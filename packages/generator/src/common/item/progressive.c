@@ -660,14 +660,18 @@ s16 Item_Progressive(s16 gi, int ovflags)
             gi = progressiveChildSwordMm();
         break;
     case GI_MM_SWORD_MASTER:
-        if (!Config_Flag(CFG_SHARED_MASTER_SWORD) && !Config_Flag(CFG_SHARED_GORON_SWORDS) && Config_Flag(CFG_MM_PROGRESSIVE_SWORDS))
+        if (Config_Flag(CFG_SHARED_MASTER_SWORD) && Config_Flag(CFG_SHARED_GORON_SWORDS) && Config_Flag(CFG_OOT_PROGRESSIVE_SWORDS))
+            gi = progressiveSwordMm();
+        else if (!Config_Flag(CFG_SHARED_MASTER_SWORD) && !Config_Flag(CFG_SHARED_GORON_SWORDS) && Config_Flag(CFG_MM_PROGRESSIVE_SWORDS))
             gi = progressiveSwordMm();
         break;
     case GI_MM_SWORD_KNIFE:
     case GI_MM_SWORD_BIGGORON:
         if (Config_Flag(CFG_SHARED_GORON_SWORDS))
         {
-            if (Config_Flag(CFG_OOT_PROGRESSIVE_SWORDS) || Config_Flag(CFG_OOT_PROGRESSIVE_SWORDS_GORON))
+            if (Config_Flag(CFG_SHARED_MASTER_SWORD) && Config_Flag(CFG_OOT_PROGRESSIVE_SWORDS))
+                gi = progressiveSwordMm();
+            else if (Config_Flag(CFG_OOT_PROGRESSIVE_SWORDS) || Config_Flag(CFG_OOT_PROGRESSIVE_SWORDS_GORON))
                 gi = progressiveSwordGoronMm();
         }
         else if (Config_Flag(CFG_MM_PROGRESSIVE_SWORDS) && !Config_Flag(CFG_SHARED_MASTER_SWORD))
