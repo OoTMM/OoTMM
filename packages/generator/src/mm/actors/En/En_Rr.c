@@ -102,14 +102,11 @@ static Actor* EnRr_DropShield(
         if (!drop->isExtended)
         {
             drop->xflagGi = gi;
-            if (stolen == MM_SHIELD_HYLIAN)
-            {
-                if (!sNormalShieldDropUpdate)
-                    sNormalShieldDropUpdate = item->update;
+            if (!sNormalShieldDropUpdate)
+                sNormalShieldDropUpdate = item->update;
 
-                item->update = EnRr_UpdateShieldDrop;
-                item->draw = EnRr_DrawShieldDrop;
-            }
+            item->update = EnRr_UpdateShieldDrop;
+            item->draw = EnRr_DrawShieldDrop;
         }
     }
 
