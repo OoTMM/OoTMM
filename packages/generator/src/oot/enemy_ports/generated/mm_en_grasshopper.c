@@ -10,7 +10,197 @@
 #define gDragonflyLowerTailAnim (*(AnimationHeader*)0x06004bc8)
 #define gDragonflyHoverAnim (*(AnimationHeader*)0x0600524c)
 
-#include "types/en_grasshopper.h"
+#include <combo.h>
+
+#ifndef DRAGONFLY_LIMB_BACK_LEFT_FOOT
+#define DRAGONFLY_LIMB_BACK_LEFT_FOOT 12
+#endif
+#ifndef DRAGONFLY_LIMB_BACK_LEFT_LOWER_LEG
+#define DRAGONFLY_LIMB_BACK_LEFT_LOWER_LEG 11
+#endif
+#ifndef DRAGONFLY_LIMB_BACK_LEFT_UPPER_LEG
+#define DRAGONFLY_LIMB_BACK_LEFT_UPPER_LEG 10
+#endif
+#ifndef DRAGONFLY_LIMB_BACK_RIGHT_FOOT
+#define DRAGONFLY_LIMB_BACK_RIGHT_FOOT 15
+#endif
+#ifndef DRAGONFLY_LIMB_BACK_RIGHT_LOWER_LEG
+#define DRAGONFLY_LIMB_BACK_RIGHT_LOWER_LEG 14
+#endif
+#ifndef DRAGONFLY_LIMB_BACK_RIGHT_UPPER_LEG
+#define DRAGONFLY_LIMB_BACK_RIGHT_UPPER_LEG 13
+#endif
+#ifndef DRAGONFLY_LIMB_FRONT_LEFT_FOOT
+#define DRAGONFLY_LIMB_FRONT_LEFT_FOOT 18
+#endif
+#ifndef DRAGONFLY_LIMB_FRONT_LEFT_LOWER_LEG
+#define DRAGONFLY_LIMB_FRONT_LEFT_LOWER_LEG 17
+#endif
+#ifndef DRAGONFLY_LIMB_FRONT_LEFT_UPPER_LEG
+#define DRAGONFLY_LIMB_FRONT_LEFT_UPPER_LEG 16
+#endif
+#ifndef DRAGONFLY_LIMB_FRONT_RIGHT_FOOT
+#define DRAGONFLY_LIMB_FRONT_RIGHT_FOOT 21
+#endif
+#ifndef DRAGONFLY_LIMB_FRONT_RIGHT_LOWER_LEG
+#define DRAGONFLY_LIMB_FRONT_RIGHT_LOWER_LEG 20
+#endif
+#ifndef DRAGONFLY_LIMB_FRONT_RIGHT_UPPER_LEG
+#define DRAGONFLY_LIMB_FRONT_RIGHT_UPPER_LEG 19
+#endif
+#ifndef DRAGONFLY_LIMB_HEAD
+#define DRAGONFLY_LIMB_HEAD 22
+#endif
+#ifndef DRAGONFLY_LIMB_JAW
+#define DRAGONFLY_LIMB_JAW 23
+#endif
+#ifndef DRAGONFLY_LIMB_LEFT_WING
+#define DRAGONFLY_LIMB_LEFT_WING 8
+#endif
+#ifndef DRAGONFLY_LIMB_MAX
+#define DRAGONFLY_LIMB_MAX 24
+#endif
+#ifndef DRAGONFLY_LIMB_NONE
+#define DRAGONFLY_LIMB_NONE 0
+#endif
+#ifndef DRAGONFLY_LIMB_RIGHT_WING
+#define DRAGONFLY_LIMB_RIGHT_WING 9
+#endif
+#ifndef DRAGONFLY_LIMB_ROOT
+#define DRAGONFLY_LIMB_ROOT 1
+#endif
+#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_1
+#define DRAGONFLY_LIMB_TAIL_SEGMENT_1 2
+#endif
+#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_2
+#define DRAGONFLY_LIMB_TAIL_SEGMENT_2 3
+#endif
+#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_3
+#define DRAGONFLY_LIMB_TAIL_SEGMENT_3 4
+#endif
+#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_4
+#define DRAGONFLY_LIMB_TAIL_SEGMENT_4 5
+#endif
+#ifndef DRAGONFLY_LIMB_TAIL_TIP
+#define DRAGONFLY_LIMB_TAIL_TIP 6
+#endif
+#ifndef DRAGONFLY_LIMB_THORAX
+#define DRAGONFLY_LIMB_THORAX 7
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_DragonflyLimb
+#define COMBO_ENEMY_ASSET_ENUM_DragonflyLimb
+typedef s32 DragonflyLimb;
+#endif
+#define DRAGONFLY_GET_TYPE(thisx) ((thisx)->params)
+
+struct EnGrasshopper;
+
+typedef void (*EnGrasshopperActionFunc)(struct EnGrasshopper*, PlayState*);
+
+typedef enum EnGrasshopperType
+{
+    DRAGONFLY_TYPE_UNUSED_NORMAL = -1,
+    DRAGONFLY_TYPE_NORMAL,
+    DRAGONFLY_TYPE_GROWS_WHEN_SPAWNED,
+    DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM,
+    DRAGONFLY_TYPE_WOODFALL
+} EnGrasshopperType;
+
+typedef struct EnGrasshopperEffect
+{
+    u8 isEnabled;
+    Vec3f pos;
+    Vec3f velocity;
+    f32 yaw;
+    Vec3f scale;
+    s16 timer;
+    s16 lightningIndex;
+} EnGrasshopperEffect;
+
+#define DRAGONFLY_EFFECT_COUNT 100
+
+typedef enum EnGrasshopperBodyPart
+{
+    DRAGONFLY_BODYPART_0,
+    DRAGONFLY_BODYPART_1,
+    DRAGONFLY_BODYPART_2,
+    DRAGONFLY_BODYPART_3,
+    DRAGONFLY_BODYPART_4,
+    DRAGONFLY_BODYPART_5,
+    DRAGONFLY_BODYPART_6,
+    DRAGONFLY_BODYPART_7,
+    DRAGONFLY_BODYPART_8,
+    DRAGONFLY_BODYPART_9,
+    DRAGONFLY_BODYPART_10,
+    DRAGONFLY_BODYPART_11,
+    DRAGONFLY_BODYPART_MAX
+} EnGrasshopperBodyPart;
+
+typedef enum EnGrasshopperShadowBodyPart
+{
+    DRAGONFLY_SHADOW_BODYPART_0,
+    DRAGONFLY_SHADOW_BODYPART_1,
+    DRAGONFLY_SHADOW_BODYPART_2,
+    DRAGONFLY_SHADOW_BODYPART_3,
+    DRAGONFLY_SHADOW_BODYPART_4,
+    DRAGONFLY_SHADOW_BODYPART_5,
+    DRAGONFLY_SHADOW_BODYPART_6,
+    DRAGONFLY_SHADOW_BODYPART_7,
+    DRAGONFLY_SHADOW_BODYPART_8,
+    DRAGONFLY_SHADOW_BODYPART_9,
+    DRAGONFLY_SHADOW_BODYPART_10,
+    DRAGONFLY_SHADOW_BODYPART_11,
+    DRAGONFLY_SHADOW_BODYPART_12,
+    DRAGONFLY_SHADOW_BODYPART_13,
+    DRAGONFLY_SHADOW_BODYPART_MAX
+} EnGrasshopperShadowBodyPart;
+
+typedef struct EnGrasshopper
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[DRAGONFLY_LIMB_MAX];
+    Vec3s morphTable[DRAGONFLY_LIMB_MAX];
+    EnGrasshopperActionFunc actionFunc;
+    u8 decision;
+    u8 shouldTurn;
+    s8 unk_2AE[2];
+    s16 timer;
+    s16 waitTimer;
+    s16 postBankTimer;
+    s16 drawDmgEffTimer;
+    s16 drawDmgEffType;
+    f32 drawDmgEffScale;
+    f32 drawDmgEffFrozenSteamScale;
+    Vec3f bodyPartsPos[DRAGONFLY_BODYPART_MAX];
+    s16 bodyPartIndex;
+    s16 splashCount;
+    s16 action;
+    s16 index;
+    s16 bankState;
+    s16 type;
+    f32 dragonflyScale;
+    f32 angularVelocity;
+    f32 animEndFrame;
+    f32 approachSpeed;
+    f32 baseFlyHeight;
+    f32 targetPosY;
+    Vec3s targetRot;
+    Vec3f flyingHomePos;
+    s16 bobPhase;
+    s8 unk_38E[0x26];
+    Vec3f targetApproachPos;
+    Vec3f tailTipPos;
+    Vec3f effectBasePos;
+    Vec3f shadowBodyPartsPos[DRAGONFLY_LIMB_MAX];
+    f32 waterSurface;
+    Vec3f damagedVelocity;
+    Vec3s targetBankRot;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[2];
+    EnGrasshopperEffect effects[DRAGONFLY_EFFECT_COUNT];
+} EnGrasshopper;
+
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #undef ACTOR_EN_GRASSHOPPER
@@ -187,7 +377,8 @@ void EnGrasshopper_InitializeEffect(EnGrasshopper* this, Vec3f* pos);
 void EnGrasshopper_UpdateEffects(EnGrasshopper* this, PlayState* play);
 void EnGrasshopper_DrawEffects(EnGrasshopper* this, PlayState* play);
 
-typedef enum {
+typedef enum
+{
     DRAGONFLY_ACTION_FLY,
     DRAGONFLY_ACTION_ROAM_IN_CIRCLES,
     DRAGONFLY_ACTION_BANK,
@@ -201,15 +392,20 @@ typedef enum {
     DRAGONFLY_ACTION_FALL
 } EnGrasshopperAction;
 
-typedef enum {
+typedef enum
+{
     DRAGONFLY_DECISION_ATTACK,
     DRAGONFLY_DECISION_FLY,
     DRAGONFLY_DECISION_ROAM_IN_CIRCLES
 } EnGrasshopperNextAction;
 
-typedef enum { DRAGONFLY_BANK_STATE_BANKING, DRAGONFLY_BANK_STATE_DONE } EnGrasshopperBankState;
+typedef enum
+{
+    DRAGONFLY_BANK_STATE_BANKING, DRAGONFLY_BANK_STATE_DONE
+} EnGrasshopperBankState;
 
-typedef enum {
+typedef enum
+{
     DRAGONFLY_ANIM_RAISE_TAIL,
     DRAGONFLY_ANIM_LOWER_TAIL,
     DRAGONFLY_ANIM_FLY,
@@ -283,7 +479,8 @@ static u8 sShadowSizes[DRAGONFLY_LIMB_MAX] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
-typedef enum {
+typedef enum
+{
     DRAGONFLY_DMGEFF_IMMUNE,
     DRAGONFLY_DMGEFF_FIRE = 0x2,
     DRAGONFLY_DMGEFF_FREEZE,
@@ -361,7 +558,8 @@ static ColliderJntSphInit sJntSphInit = {
     sJntSphElementsInit,
 };
 
-void EnGrasshopper_Init(Actor* thisx, PlayState* play) {
+void EnGrasshopper_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_DRAGONFLY, 0xb14cec, 100);
     EnGrasshopper* this = (EnGrasshopper*)thisx;
     s32 i;
@@ -388,28 +586,35 @@ void EnGrasshopper_Init(Actor* thisx, PlayState* play) {
     this->action = DRAGONFLY_ACTION_FLY;
     this->index = -1;
 
-    for (i = 0; i < ARRAY_COUNT(sOccupiedIndices); i++) {
-        if (!sOccupiedIndices[i]) {
+    for (i = 0; i < ARRAY_COUNT(sOccupiedIndices); i++)
+    {
+        if (!sOccupiedIndices[i])
+        {
             this->index = i;
             sOccupiedIndices[i] = true;
             break;
         }
     }
 
-    if (this->index < 0) {
+    if (this->index < 0)
+    {
         this->index = Rand_ZeroFloat(4.99f);
     }
 
     SkelAnime_Init(play, &this->skelAnime, &gDragonflySkel, &gDragonflyFlyAnim, this->jointTable, this->morphTable,
                    DRAGONFLY_LIMB_MAX);
     this->type = DRAGONFLY_GET_TYPE(&this->actor);
-    if (this->type < DRAGONFLY_TYPE_UNUSED_NORMAL) {
+    if (this->type < DRAGONFLY_TYPE_UNUSED_NORMAL)
+    {
         this->type = DRAGONFLY_TYPE_NORMAL;
     }
 
-    if (this->type != DRAGONFLY_TYPE_GROWS_WHEN_SPAWNED) {
+    if (this->type != DRAGONFLY_TYPE_GROWS_WHEN_SPAWNED)
+    {
         this->dragonflyScale = 0.01f;
-    } else {
+    }
+    else
+    {
         this->dragonflyScale = 0.0f;
         Actor_SetScale(&this->actor, 0.0f);
         this->actor.world.rot.y = this->actor.yawTowardsPlayer;
@@ -424,7 +629,8 @@ void EnGrasshopper_Init(Actor* thisx, PlayState* play) {
     EnGrasshopper_SetupFly(this);
 }
 
-void EnGrasshopper_Destroy(Actor* thisx, PlayState* play) {
+void EnGrasshopper_Destroy(Actor* thisx, PlayState* play)
+{
     EnGrasshopper* this = (EnGrasshopper*)thisx;
 
     Collider_DestroyJntSph(play, &this->collider);
@@ -442,13 +648,15 @@ static u8 sAnimationModes[DRAGONFLY_ANIM_MAX] = {
     ANIMMODE_LOOP, ANIMMODE_ONCE, ANIMMODE_ONCE, ANIMMODE_ONCE,
 };
 
-void EnGrasshopper_ChangeAnim(EnGrasshopper* this, s32 animIndex) {
+void EnGrasshopper_ChangeAnim(EnGrasshopper* this, s32 animIndex)
+{
     f32 morphFrames;
 
     this->animEndFrame = Animation_GetLastFrame(sAnimations[animIndex]);
     morphFrames = 0.0f;
     if ((animIndex == DRAGONFLY_ANIM_ATTACK) || (animIndex == DRAGONFLY_ANIM_HOVER) ||
-        (animIndex == DRAGONFLY_ANIM_DAMAGE)) {
+        (animIndex == DRAGONFLY_ANIM_DAMAGE))
+    {
         morphFrames = -3.0f;
     }
 
@@ -456,9 +664,11 @@ void EnGrasshopper_ChangeAnim(EnGrasshopper* this, s32 animIndex) {
                      sAnimationModes[animIndex], morphFrames);
 }
 
-void EnGrasshopper_RaiseTail(EnGrasshopper* this) {
+void EnGrasshopper_RaiseTail(EnGrasshopper* this)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_RAISE_TAIL);
-    if (this->decision != DRAGONFLY_DECISION_ROAM_IN_CIRCLES) {
+    if (this->decision != DRAGONFLY_DECISION_ROAM_IN_CIRCLES)
+    {
         this->decision = DRAGONFLY_DECISION_FLY;
     }
 
@@ -466,30 +676,42 @@ void EnGrasshopper_RaiseTail(EnGrasshopper* this) {
     this->actionFunc = EnGrasshopper_DecideAction;
 }
 
-void EnGrasshopper_LowerTail(EnGrasshopper* this) {
+void EnGrasshopper_LowerTail(EnGrasshopper* this)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_LOWER_TAIL);
     this->action = DRAGONFLY_ACTION_DECIDE_ACTION;
     this->decision = DRAGONFLY_DECISION_ATTACK;
     this->actionFunc = EnGrasshopper_DecideAction;
 }
 
-void EnGrasshopper_DecideAction(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_DecideAction(EnGrasshopper* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
-    if (curFrame >= this->animEndFrame) {
-        if (this->decision == DRAGONFLY_DECISION_ATTACK) {
+    if (curFrame >= this->animEndFrame)
+    {
+        if (this->decision == DRAGONFLY_DECISION_ATTACK)
+        {
             EnGrasshopper_SetupAttack(this);
-        } else {
+        }
+        else
+        {
             Math_Vec3f_Copy(&this->flyingHomePos, &this->actor.world.pos);
             this->flyingHomePos.y = this->actor.floorHeight + 90.0f;
             EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_FLY);
-            if (this->decision != DRAGONFLY_DECISION_ROAM_IN_CIRCLES) {
-                if (Player_GetMask(play) == PLAYER_MASK_STONE) {
+            if (this->decision != DRAGONFLY_DECISION_ROAM_IN_CIRCLES)
+            {
+                if (Player_GetMask(play) == PLAYER_MASK_STONE)
+                {
                     EnGrasshopper_SetupFly(this);
-                } else {
+                }
+                else
+                {
                     EnGrasshopper_SetupApproachPlayer(this, play);
                 }
-            } else {
+            }
+            else
+            {
                 this->timer = 0;
                 this->action = DRAGONFLY_ACTION_ROAM_IN_CIRCLES;
                 this->decision = DRAGONFLY_DECISION_ATTACK;
@@ -500,14 +722,16 @@ void EnGrasshopper_DecideAction(EnGrasshopper* this, PlayState* play) {
     }
 }
 
-void EnGrasshopper_SetupFly(EnGrasshopper* this) {
+void EnGrasshopper_SetupFly(EnGrasshopper* this)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_FLY);
     this->baseFlyHeight = Rand_CenteredFloat(50.0f) + this->flyingHomePos.y;
     this->action = DRAGONFLY_ACTION_FLY;
     this->actionFunc = EnGrasshopper_Fly;
 }
 
-void EnGrasshopper_Fly(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Fly(EnGrasshopper* this, PlayState* play)
+{
     f32 diffX;
     f32 diffZ;
     f32 targetSpeed;
@@ -516,7 +740,8 @@ void EnGrasshopper_Fly(EnGrasshopper* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_BATTA_FLY - SFX_FLAG);
     diffX = this->flyingHomePos.x - this->actor.world.pos.x;
     diffZ = this->flyingHomePos.z - this->actor.world.pos.z;
-    if ((this->type != DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM) && (this->type != DRAGONFLY_TYPE_WOODFALL)) {
+    if ((this->type != DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM) && (this->type != DRAGONFLY_TYPE_WOODFALL))
+    {
         this->bobPhase += 0xAF0;
         this->targetPosY = (Math_SinS(this->bobPhase) * 10.0f) + this->baseFlyHeight;
         Math_ApproachF(&this->actor.world.pos.y, this->targetPosY, 0.1f, 10.0f);
@@ -524,23 +749,30 @@ void EnGrasshopper_Fly(EnGrasshopper* this, PlayState* play) {
         collisionCheckPos.y = this->actor.world.pos.y;
         collisionCheckPos.z = (Math_CosS(this->actor.shape.rot.y) * 100.0f) + this->actor.world.pos.z;
 
-        if (this->collider.elements[0].base.ocElemFlags & OCELEM_HIT) {
+        if (this->collider.elements[0].base.ocElemFlags & OCELEM_HIT)
+        {
             this->shouldTurn = true;
         }
 
-        if (BgCheck_SphVsFirstPoly(&play->colCtx, &collisionCheckPos, 10.0f)) {
+        if (BgCheck_SphVsFirstPoly(&play->colCtx, &collisionCheckPos, 10.0f))
+        {
             this->shouldTurn = true;
-        } else {
+        }
+        else
+        {
             this->shouldTurn = false;
         }
 
-        if (this->type == DRAGONFLY_TYPE_WOODFALL) {
-            if (sqrtf(SQ(this->actor.world.pos.x) + SQ(this->actor.world.pos.z)) < 600.0f) {
+        if (this->type == DRAGONFLY_TYPE_WOODFALL)
+        {
+            if (sqrtf(SQ(this->actor.world.pos.x) + SQ(this->actor.world.pos.z)) < 600.0f)
+            {
                 this->shouldTurn = true;
             }
         }
 
-        if (this->shouldTurn) {
+        if (this->shouldTurn)
+        {
             this->baseFlyHeight = Rand_CenteredFloat(50.0f) + this->flyingHomePos.y;
             this->targetRot.y = Math_Atan2S(diffX, diffZ);
             this->timer = Rand_S16Offset(30, 30);
@@ -548,21 +780,29 @@ void EnGrasshopper_Fly(EnGrasshopper* this, PlayState* play) {
     }
 
     if ((Player_GetMask(play) != PLAYER_MASK_STONE) && !0 && !this->shouldTurn &&
-        (this->actor.xzDistToPlayer < 200.0f)) {
+        (this->actor.xzDistToPlayer < 200.0f))
+    {
         EnGrasshopper_SetupApproachPlayer(this, play);
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->actor.world.rot.z, this->targetRot.z, 5, 0x3E8, 5);
         this->targetRot.z *= 0.8f;
-        if (this->waitTimer != 0) {
+        if (this->waitTimer != 0)
+        {
             Math_ApproachZeroF(&this->actor.speed, 0.2f, 0.5f);
-        } else {
+        }
+        else
+        {
             this->targetRot.z = (this->actor.world.rot.y - this->targetRot.y) * 0.2f;
             targetSpeed = (this->index * 0.1f) + 4.0f;
             Math_ApproachF(&this->actor.speed, targetSpeed, 0.4f, 0.7f);
             Math_ApproachF(&this->angularVelocity, 2000.0f, 1.0f, 50.0f);
             Math_SmoothStepToS(&this->actor.world.rot.y, this->targetRot.y, 5, this->angularVelocity, 5);
-            if (this->timer == 0) {
-                if (Rand_ZeroFloat(1.0f) < 0.3f) {
+            if (this->timer == 0)
+            {
+                if (Rand_ZeroFloat(1.0f) < 0.3f)
+                {
                     this->waitTimer = Rand_S16Offset(10, 10);
                     this->angularVelocity = 0.0f;
                 }
@@ -575,7 +815,8 @@ void EnGrasshopper_Fly(EnGrasshopper* this, PlayState* play) {
     }
 }
 
-void EnGrasshopper_RoamInCircles(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_RoamInCircles(EnGrasshopper* this, PlayState* play)
+{
     f32 diffX;
     f32 diffZ;
     f32 targetSpeed;
@@ -584,16 +825,20 @@ void EnGrasshopper_RoamInCircles(EnGrasshopper* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
 
     Actor_PlaySfx(&this->actor, NA_SE_EN_BATTA_FLY - SFX_FLAG);
-    if (Player_GetMask(play) == PLAYER_MASK_STONE) {
+    if (Player_GetMask(play) == PLAYER_MASK_STONE)
+    {
         EnGrasshopper_SetupFly(this);
-    } else {
+    }
+    else
+    {
         diffX = player->actor.world.pos.x - this->actor.world.pos.x;
         diffZ = player->actor.world.pos.z - this->actor.world.pos.z;
         this->bobPhase += 0xAF0;
         this->targetPosY = player->actor.world.pos.y + 60.0f;
         this->baseFlyHeight = Math_SinS(this->bobPhase) * 10.0f;
 
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             this->baseFlyHeight = Rand_CenteredFloat(10.0f);
             this->timer = Rand_S16Offset(30, 30);
         }
@@ -604,15 +849,22 @@ void EnGrasshopper_RoamInCircles(EnGrasshopper* this, PlayState* play) {
         collisionCheckPos.z = (Math_CosS(this->actor.shape.rot.y) * 100.0f) + this->actor.world.pos.z;
 
         if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) ||
-            BgCheck_SphVsFirstPoly(&play->colCtx, &collisionCheckPos, 10.0f)) {
+            BgCheck_SphVsFirstPoly(&play->colCtx, &collisionCheckPos, 10.0f))
+        {
             EnGrasshopper_SetupBank(this);
-        } else if (player->stateFlags1 & PLAYER_STATE1_8000000) {
+        }
+        else if (player->stateFlags1 & PLAYER_STATE1_8000000)
+        {
             this->collider.elements[0].base.atElemFlags |= (ATELEM_ON | ATELEM_SFX_WOOD);
             EnGrasshopper_RaiseTail(this);
-        } else if (this->collider.base.atFlags & AT_BOUNCED) {
+        }
+        else if (this->collider.base.atFlags & AT_BOUNCED)
+        {
             this->collider.elements[0].base.atElemFlags &= ~(ATELEM_ON | ATELEM_SFX_WOOD);
             EnGrasshopper_SetupBounced(this);
-        } else {
+        }
+        else
+        {
             this->targetRot.z = (this->actor.world.rot.y - this->targetRot.y) * 0.2f;
             Math_SmoothStepToS(&this->actor.world.rot.z, this->targetRot.z, 5, 0x3E8, 5);
             rotationSpeed = this->index + 70;
@@ -624,7 +876,8 @@ void EnGrasshopper_RoamInCircles(EnGrasshopper* this, PlayState* play) {
     }
 }
 
-void EnGrasshopper_SetupBank(EnGrasshopper* this) {
+void EnGrasshopper_SetupBank(EnGrasshopper* this)
+{
     Actor_PlaySfx(&this->actor, NA_SE_EN_BATTA_FLY - SFX_FLAG);
     this->targetBankRot.y = this->actor.world.rot.y + 0x8000;
     this->action = DRAGONFLY_ACTION_BANK;
@@ -633,13 +886,16 @@ void EnGrasshopper_SetupBank(EnGrasshopper* this) {
     this->actionFunc = EnGrasshopper_Bank;
 }
 
-void EnGrasshopper_Bank(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Bank(EnGrasshopper* this, PlayState* play)
+{
     Actor_PlaySfx(&this->actor, NA_SE_EN_BATTA_FLY - SFX_FLAG);
-    switch (this->bankState) {
+    switch (this->bankState)
+    {
         case DRAGONFLY_BANK_STATE_BANKING:
             Math_SmoothStepToS(&this->actor.world.rot.y, this->targetBankRot.y, 0x64, 0x3E8, 0x3E8);
             Math_SmoothStepToS(&this->actor.world.rot.z, 0x4000, 0x64, 0x1F40, 0xBB8);
-            if (fabsf(this->actor.world.rot.y - (f32)this->targetBankRot.y) < 10.0f) {
+            if (fabsf(this->actor.world.rot.y - (f32)this->targetBankRot.y) < 10.0f)
+            {
                 this->postBankTimer = 100;
                 this->bankState = DRAGONFLY_BANK_STATE_DONE;
             }
@@ -647,7 +903,8 @@ void EnGrasshopper_Bank(EnGrasshopper* this, PlayState* play) {
 
         case DRAGONFLY_BANK_STATE_DONE:
             Math_SmoothStepToS(&this->actor.world.rot.z, 0, 0x64, 0x1F40, 0xBB8);
-            if (this->postBankTimer == 0) {
+            if (this->postBankTimer == 0)
+            {
                 this->timer = 0;
                 this->action = DRAGONFLY_ACTION_ROAM_IN_CIRCLES;
                 this->decision = DRAGONFLY_DECISION_ATTACK;
@@ -661,7 +918,8 @@ void EnGrasshopper_Bank(EnGrasshopper* this, PlayState* play) {
     }
 }
 
-void EnGrasshopper_SetupBounced(EnGrasshopper* this) {
+void EnGrasshopper_SetupBounced(EnGrasshopper* this)
+{
     this->targetRot.y = -this->actor.yawTowardsPlayer;
     this->timer = Rand_S16Offset(30, 30);
     this->targetRot.z = (this->actor.world.rot.y - this->targetRot.y) * 0.2f;
@@ -669,7 +927,8 @@ void EnGrasshopper_SetupBounced(EnGrasshopper* this) {
     this->actionFunc = EnGrasshopper_Bounced;
 }
 
-void EnGrasshopper_Bounced(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Bounced(EnGrasshopper* this, PlayState* play)
+{
     f32 targetSpeed;
 
     Actor_PlaySfx(&this->actor, NA_SE_EN_BATTA_FLY - SFX_FLAG);
@@ -678,7 +937,8 @@ void EnGrasshopper_Bounced(EnGrasshopper* this, PlayState* play) {
     Math_SmoothStepToS(&this->actor.world.rot.z, this->targetRot.z, 5, 0x3E8, 5);
     this->targetRot.z *= 0.8f;
     Math_SmoothStepToS(&this->actor.world.rot.y, this->targetRot.y, 5, this->angularVelocity, 5);
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->collider.elements[0].base.atElemFlags |= (ATELEM_ON | ATELEM_SFX_WOOD);
         this->timer = 0;
         this->action = DRAGONFLY_ACTION_ROAM_IN_CIRCLES;
@@ -687,7 +947,8 @@ void EnGrasshopper_Bounced(EnGrasshopper* this, PlayState* play) {
     }
 }
 
-void EnGrasshopper_SetupApproachPlayer(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_SetupApproachPlayer(EnGrasshopper* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     this->timer = 50;
@@ -698,7 +959,8 @@ void EnGrasshopper_SetupApproachPlayer(EnGrasshopper* this, PlayState* play) {
     this->actionFunc = EnGrasshopper_ApproachPlayer;
 }
 
-void EnGrasshopper_ApproachPlayer(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_ApproachPlayer(EnGrasshopper* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     WaterBox* waterBox;
     Vec3f splashPos;
@@ -716,9 +978,12 @@ void EnGrasshopper_ApproachPlayer(EnGrasshopper* this, PlayState* play) {
     Math_ApproachF(&this->approachSpeed, 7.0f, 0.3f, 1.0f);
 
     if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, this->tailTipPos.x, this->tailTipPos.z,
-                                         &this->waterSurface, &waterBox)) {
-        if (this->tailTipPos.y < this->waterSurface) {
-            if ((this->splashCount < 3) || !(play->gameplayFrames % 8)) {
+                                         &this->waterSurface, &waterBox))
+    {
+        if (this->tailTipPos.y < this->waterSurface)
+        {
+            if ((this->splashCount < 3) || !(play->gameplayFrames % 8))
+            {
                 this->splashCount++;
                 Math_Vec3f_Copy(&splashPos, &this->tailTipPos);
                 splashPos.x += Rand_CenteredFloat(20.0f);
@@ -726,19 +991,23 @@ void EnGrasshopper_ApproachPlayer(EnGrasshopper* this, PlayState* play) {
                 EffectSsGSplash_Spawn(play, &splashPos, NULL, NULL, 0, (((s32)Rand_ZeroOne() * 100) + 400));
                 SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 50, NA_SE_EV_BOMB_DROP_WATER);
             }
-        } else {
+        }
+        else
+        {
             this->splashCount = 0;
         }
     }
 
     if ((this->timer == 0) || ((fabsf(this->targetApproachPos.x - this->actor.world.pos.x) <= 10.0f) &&
                                (fabsf(this->targetApproachPos.y - this->actor.world.pos.y) <= 20.0f) &&
-                               (fabsf(this->targetApproachPos.z - this->actor.world.pos.z) <= 10.0f))) {
+                               (fabsf(this->targetApproachPos.z - this->actor.world.pos.z) <= 10.0f)))
+    {
         EnGrasshopper_LowerTail(this);
     }
 }
 
-void EnGrasshopper_SetupAttack(EnGrasshopper* this) {
+void EnGrasshopper_SetupAttack(EnGrasshopper* this)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_ATTACK);
     this->approachSpeed = 0.0f;
     Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 0xA, 0xFA0, 0xA);
@@ -751,7 +1020,8 @@ void EnGrasshopper_SetupAttack(EnGrasshopper* this) {
     this->actionFunc = EnGrasshopper_Attack;
 }
 
-void EnGrasshopper_Attack(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Attack(EnGrasshopper* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 curFrame = this->skelAnime.curFrame;
     Vec3f hitPos;
@@ -761,14 +1031,18 @@ void EnGrasshopper_Attack(EnGrasshopper* this, PlayState* play) {
     WaterBox* waterBox;
     Vec3f splashPos;
 
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < 6; i++)
+    {
         EnGrasshopper_InitializeEffect(this, &this->tailTipPos);
     }
 
     if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, this->tailTipPos.x, this->tailTipPos.z,
-                                         &this->waterSurface, &waterBox)) {
-        if (this->tailTipPos.y < this->waterSurface) {
-            if ((this->splashCount < 3) || !(play->gameplayFrames % 8)) {
+                                         &this->waterSurface, &waterBox))
+    {
+        if (this->tailTipPos.y < this->waterSurface)
+        {
+            if ((this->splashCount < 3) || !(play->gameplayFrames % 8))
+            {
                 this->splashCount++;
                 Math_Vec3f_Copy(&splashPos, &this->tailTipPos);
                 splashPos.x += Rand_CenteredFloat(20.0f);
@@ -776,7 +1050,9 @@ void EnGrasshopper_Attack(EnGrasshopper* this, PlayState* play) {
                 EffectSsGSplash_Spawn(play, &splashPos, NULL, NULL, 0, ((s32)Rand_ZeroOne() * 100) + 400);
                 SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 50, NA_SE_EV_BOMB_DROP_WATER);
             }
-        } else {
+        }
+        else
+        {
             this->splashCount = 0;
         }
     }
@@ -795,19 +1071,22 @@ void EnGrasshopper_Attack(EnGrasshopper* this, PlayState* play) {
     if ((this->collider.base.atFlags & AT_BOUNCED) ||
         ((player->stateFlags1 & PLAYER_STATE1_400000) && (playerToHitPosDist <= 60.0f) &&
          ((s16)((player->actor.shape.rot.y - this->actor.shape.rot.y) + 0x8000) < 0x2000) &&
-         ((s16)((player->actor.shape.rot.y - this->actor.shape.rot.y) + 0x8000) > -0x2000))) {
+         ((s16)((player->actor.shape.rot.y - this->actor.shape.rot.y) + 0x8000) > -0x2000)))
+    {
         this->collider.elements[1].base.atElemFlags &= ~(ATELEM_ON | ATELEM_SFX_WOOD);
     }
 
     Math_ApproachF(&this->actor.world.pos.y, this->targetApproachPos.y, 0.1f, this->approachSpeed);
     Math_ApproachF(&this->approachSpeed, 10.0f, 0.1f, 1.0f);
     Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 0xA, 0xFA0, 0xA);
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         EnGrasshopper_SetupWaitAfterAttack(this);
     }
 }
 
-void EnGrasshopper_SetupWaitAfterAttack(EnGrasshopper* this) {
+void EnGrasshopper_SetupWaitAfterAttack(EnGrasshopper* this)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_HOVER);
     this->bobPhase += 0xAF0;
     this->targetPosY = (Math_SinS(this->bobPhase) * 10.0f) + this->baseFlyHeight;
@@ -819,17 +1098,20 @@ void EnGrasshopper_SetupWaitAfterAttack(EnGrasshopper* this) {
     this->actionFunc = EnGrasshopper_WaitAfterAttack;
 }
 
-void EnGrasshopper_WaitAfterAttack(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_WaitAfterAttack(EnGrasshopper* this, PlayState* play)
+{
     this->bobPhase += 0xAF0;
     this->targetPosY = (Math_SinS(this->bobPhase) * 10.0f) + this->baseFlyHeight;
     Math_ApproachF(&this->actor.world.pos.y, this->targetPosY, 0.1f, 10.0f);
-    if (this->waitTimer == 0) {
+    if (this->waitTimer == 0)
+    {
         this->collider.elements[0].base.atElemFlags |= (ATELEM_ON | ATELEM_SFX_WOOD);
         EnGrasshopper_RaiseTail(this);
     }
 }
 
-void EnGrasshopper_SetupDamaged(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_SetupDamaged(EnGrasshopper* this, PlayState* play)
+{
     Vec3f damagedVelocity;
 
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_DAMAGE);
@@ -842,7 +1124,8 @@ void EnGrasshopper_SetupDamaged(EnGrasshopper* this, PlayState* play) {
     Math_Vec3f_Copy(&this->damagedVelocity, &damagedVelocity);
     if (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer != 0)) {
+        (this->drawDmgEffTimer != 0))
+    {
         Actor_SpawnIceEffects(play, &this->actor, this->bodyPartsPos, DRAGONFLY_BODYPART_MAX, 2, 0.3f, 0.2f);
         this->drawDmgEffTimer = 0;
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
@@ -853,14 +1136,17 @@ void EnGrasshopper_SetupDamaged(EnGrasshopper* this, PlayState* play) {
     this->actionFunc = EnGrasshopper_Damaged;
 }
 
-void EnGrasshopper_Damaged(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Damaged(EnGrasshopper* this, PlayState* play)
+{
     Math_SmoothStepToS(&this->actor.world.rot.z, 0, 5, 0x3E8, 5);
-    if (this->actor.colorFilterTimer == 0) {
+    if (this->actor.colorFilterTimer == 0)
+    {
         EnGrasshopper_RaiseTail(this);
     }
 }
 
-void EnGrasshopper_SetupDead(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_SetupDead(EnGrasshopper* this, PlayState* play)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_DEAD);
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actor.flags |= ACTOR_FLAG_LOCK_ON_DISABLED;
@@ -870,7 +1156,8 @@ void EnGrasshopper_SetupDead(EnGrasshopper* this, PlayState* play) {
     this->actor.gravity = -0.5f;
     if (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer == 0)) {
+        (this->drawDmgEffTimer == 0))
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
     }
 
@@ -881,25 +1168,29 @@ void EnGrasshopper_SetupDead(EnGrasshopper* this, PlayState* play) {
     this->actionFunc = EnGrasshopper_Dead;
 }
 
-void EnGrasshopper_Dead(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Dead(EnGrasshopper* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
     Math_SmoothStepToS(&this->actor.world.rot.z, 0, 5, 0x3E8, 5);
     if (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer < 2)) {
+        (this->drawDmgEffTimer < 2))
+    {
         Actor_SpawnIceEffects(play, &this->actor, this->bodyPartsPos, DRAGONFLY_BODYPART_MAX, 2, 0.3f, 0.2f);
         this->drawDmgEffTimer = 0;
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
     }
 
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         EnGrasshopper_SetupFall(this);
     }
 }
 
-void EnGrasshopper_SetupFall(EnGrasshopper* this) {
+void EnGrasshopper_SetupFall(EnGrasshopper* this)
+{
     EnGrasshopper_ChangeAnim(this, DRAGONFLY_ANIM_FALL);
     this->action = DRAGONFLY_ACTION_FALL;
     this->actor.speed = 0.0f;
@@ -907,24 +1198,29 @@ void EnGrasshopper_SetupFall(EnGrasshopper* this) {
     this->actionFunc = EnGrasshopper_Fall;
 }
 
-void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play)
+{
     WaterBox* waterBox;
     f32 waterSurface;
     s32 isUnderWater = false;
 
     this->actor.shape.rot.y += 0x1388;
-    if ((this->actor.floorHeight <= BGCHECK_Y_MIN) || (this->actor.floorHeight >= BGCHECK_Y_MAX)) {
+    if ((this->actor.floorHeight <= BGCHECK_Y_MIN) || (this->actor.floorHeight >= BGCHECK_Y_MAX))
+    {
         Actor_Kill(&this->actor);
         return;
     }
 
     if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, this->actor.world.pos.x, this->actor.world.pos.z,
-                                         &waterSurface, &waterBox)) {
-        if (this->actor.world.pos.y < waterSurface) {
+                                         &waterSurface, &waterBox))
+    {
+        if (this->actor.world.pos.y < waterSurface)
+        {
             Vec3f splashPos;
             s32 i;
 
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < 3; i++)
+            {
                 Math_Vec3f_Copy(&splashPos, &this->actor.world.pos);
                 splashPos.x += Rand_CenteredFloat((i * 5.0f) + 20.0f);
                 splashPos.z += Rand_CenteredFloat((i * 5.0f) + 20.0f);
@@ -939,13 +1235,15 @@ void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play) {
     if ((BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 40.0f)) &&
         (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX)) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer != 0)) {
+        (this->drawDmgEffTimer != 0))
+    {
         Actor_SpawnIceEffects(play, &this->actor, this->bodyPartsPos, DRAGONFLY_BODYPART_MAX, 2, 0.3f, 0.2f);
         this->drawDmgEffTimer = 0;
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
     }
 
-    if (isUnderWater || (BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 10.0f))) {
+    if (isUnderWater || (BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 10.0f)))
+    {
         Vec3f firePos;
         Vec3f sFireVelocityAndAccel[] = {
             { 1.0f, 0.0f, 0.5f },   { 1.0f, 0.0f, -0.5f },  { -1.0f, 0.0f, 0.5f },
@@ -954,13 +1252,17 @@ void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play) {
         };
         s32 i;
 
-        for (i = 0; i < ARRAY_COUNT(sFireVelocityAndAccel); i++) {
+        for (i = 0; i < ARRAY_COUNT(sFireVelocityAndAccel); i++)
+        {
             Math_Vec3f_Copy(&firePos, &this->actor.world.pos);
             firePos.x += Rand_CenteredFloat(30.0f);
-            if (!isUnderWater) {
+            if (!isUnderWater)
+            {
                 firePos.y = this->actor.floorHeight;
-            } else if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, this->actor.world.pos.x,
-                                                        this->actor.world.pos.z, &waterSurface, &waterBox)) {
+            }
+            else if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, this->actor.world.pos.x,
+                                                        this->actor.world.pos.z, &waterSurface, &waterBox))
+            {
                 firePos.y = waterSurface;
             }
 
@@ -975,22 +1277,31 @@ void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play) {
     }
 }
 
-void EnGrasshopper_UpdateDamage(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_UpdateDamage(EnGrasshopper* this, PlayState* play)
+{
     s16 attackDealsDamage = false;
 
     if ((this->collider.elements[0].base.acElemFlags & ACELEM_HIT) ||
-        (this->collider.elements[1].base.acElemFlags & ACELEM_HIT)) {
+        (this->collider.elements[1].base.acElemFlags & ACELEM_HIT))
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         if ((this->action != DRAGONFLY_ACTION_DAMAGED) && (this->action != DRAGONFLY_ACTION_DEAD) &&
-            (this->action != DRAGONFLY_ACTION_FALL)) {
-            if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_NONE) {
+            (this->action != DRAGONFLY_ACTION_FALL))
+        {
+            if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_NONE)
+            {
                 attackDealsDamage = true;
-            } else if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_FIRE) {
+            }
+            else if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_FIRE)
+            {
                 this->drawDmgEffTimer = 40;
                 this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
                 attackDealsDamage = true;
-            } else if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_FREEZE) {
-                if ((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_BLUE_FIRE) || (this->drawDmgEffTimer == 0)) {
+            }
+            else if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_FREEZE)
+            {
+                if ((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_BLUE_FIRE) || (this->drawDmgEffTimer == 0))
+                {
                     Actor_ApplyDamage(&this->actor);
                     attackDealsDamage = false;
                     this->drawDmgEffTimer = 80;
@@ -999,11 +1310,14 @@ void EnGrasshopper_UpdateDamage(EnGrasshopper* this, PlayState* play) {
                     this->drawDmgEffFrozenSteamScale = 1.5f;
                 }
 
-                if (this->actor.colChkInfo.health <= 0) {
+                if (this->actor.colChkInfo.health <= 0)
+                {
                     EnGrasshopper_SetupDead(this, play);
                     return;
                 }
-            } else if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_LIGHT_ORB) {
+            }
+            else if (this->actor.colChkInfo.damageEffect == DRAGONFLY_DMGEFF_LIGHT_ORB)
+            {
                 Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_GRAY, 255, COLORFILTER_BUFFLAG_OPA, 25);
                 this->drawDmgEffTimer = 20;
                 this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
@@ -1014,18 +1328,23 @@ void EnGrasshopper_UpdateDamage(EnGrasshopper* this, PlayState* play) {
         }
     }
 
-    if (attackDealsDamage) {
+    if (attackDealsDamage)
+    {
         Actor_ApplyDamage(&this->actor);
-        if (this->actor.colChkInfo.health > 0) {
+        if (this->actor.colChkInfo.health > 0)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BATTA_DAMAGE);
             EnGrasshopper_SetupDamaged(this, play);
-        } else {
+        }
+        else
+        {
             EnGrasshopper_SetupDead(this, play);
         }
     }
 }
 
-void EnGrasshopper_Update(Actor* thisx, PlayState* play) {
+void EnGrasshopper_Update(Actor* thisx, PlayState* play)
+{
     EnGrasshopper* this = (EnGrasshopper*)thisx;
     Vec3f previous = this->actor.world.pos;
 
@@ -1048,7 +1367,8 @@ void EnGrasshopper_Update(Actor* thisx, PlayState* play) {
     Math_ApproachZeroF(&this->damagedVelocity.x, 1.0f, 2.0f);
     Math_ApproachZeroF(&this->damagedVelocity.y, 1.0f, 2.0f);
     Math_ApproachZeroF(&this->damagedVelocity.z, 1.0f, 2.0f);
-    if (this->action != DRAGONFLY_ACTION_FALL) {
+    if (this->action != DRAGONFLY_ACTION_FALL)
+    {
         Actor_UpdateBgCheckInfo(play, &this->actor, 35.0f, 60.0f, 60.0f,
                                 UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 |
                                     UPDBGCHECKINFO_FLAG_10);
@@ -1056,44 +1376,53 @@ void EnGrasshopper_Update(Actor* thisx, PlayState* play) {
     }
 
     this->actor.shape.rot.z = this->actor.world.rot.z;
-    if (this->type == DRAGONFLY_TYPE_GROWS_WHEN_SPAWNED) {
+    if (this->type == DRAGONFLY_TYPE_GROWS_WHEN_SPAWNED)
+    {
         f32 targetScale = this->type * 0.01f;
 
-        if (targetScale >= 0.018f) {
+        if (targetScale >= 0.018f)
+        {
             targetScale = 0.018f;
         }
 
         Math_ApproachF(&this->dragonflyScale, targetScale, 0.1f, 0.01f);
     }
 
-    if ((this->action != DRAGONFLY_ACTION_FALL) && (this->action != DRAGONFLY_ACTION_APPROACH_PLAYER)) {
+    if ((this->action != DRAGONFLY_ACTION_FALL) && (this->action != DRAGONFLY_ACTION_APPROACH_PLAYER))
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.world.rot.y, 5, 0x3E8, 5);
     }
 
     EnGrasshopper_UpdateEffects(this, play);
-    if ((this->action != DRAGONFLY_ACTION_DEAD) && (this->action != DRAGONFLY_ACTION_FALL)) {
+    if ((this->action != DRAGONFLY_ACTION_DEAD) && (this->action != DRAGONFLY_ACTION_FALL))
+    {
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
-        if ((this->action == DRAGONFLY_ACTION_APPROACH_PLAYER) || (this->action == DRAGONFLY_ACTION_ATTACK)) {
+        if ((this->action == DRAGONFLY_ACTION_APPROACH_PLAYER) || (this->action == DRAGONFLY_ACTION_ATTACK))
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         }
     }
 }
 
-void EnGrasshopper_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnGrasshopper_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     EnGrasshopper* this = (EnGrasshopper*)thisx;
     Vec3f sEffectOffsetFromTailTop = { 500.0f, 0.0f, 0.0f };
     Vec3f sZeroVec3f = { 0.0f, 0.0f, 0.0f };
 
     Matrix_Push();
 
-    if ((this->type != DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM) && (this->type != DRAGONFLY_TYPE_WOODFALL)) {
-        if ((s8)(sLimbToShadowBodyParts[limbIndex] > BODYPART_NONE)) {
+    if ((this->type != DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM) && (this->type != DRAGONFLY_TYPE_WOODFALL))
+    {
+        if ((s8)(sLimbToShadowBodyParts[limbIndex] > BODYPART_NONE))
+        {
             Matrix_MultVec3f(&sZeroVec3f, &this->shadowBodyPartsPos[sLimbToShadowBodyParts[limbIndex]]);
         }
     }
 
-    if (limbIndex == DRAGONFLY_LIMB_TAIL_TIP) {
+    if (limbIndex == DRAGONFLY_LIMB_TAIL_TIP)
+    {
         Matrix_Translate(0.0f, 0.0f, 0.0f, MTXMODE_APPLY);
         Matrix_MultVec3f(&gZeroVec3f, &this->tailTipPos);
         Matrix_MultVec3f(&sEffectOffsetFromTailTop, &this->effectBasePos);
@@ -1106,10 +1435,12 @@ void EnGrasshopper_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec
         (limbIndex == DRAGONFLY_LIMB_BACK_RIGHT_UPPER_LEG) || (limbIndex == DRAGONFLY_LIMB_FRONT_LEFT_UPPER_LEG) ||
         (limbIndex == DRAGONFLY_LIMB_FRONT_LEFT_FOOT) || (limbIndex == DRAGONFLY_LIMB_FRONT_RIGHT_UPPER_LEG) ||
         (limbIndex == DRAGONFLY_LIMB_HEAD) || (limbIndex == 24) || (limbIndex == 25) ||
-        (limbIndex == DRAGONFLY_LIMB_ROOT)) {
+        (limbIndex == DRAGONFLY_LIMB_ROOT))
+    {
         Matrix_MultZero(&this->bodyPartsPos[this->bodyPartIndex]);
         this->bodyPartIndex++;
-        if (this->bodyPartIndex >= DRAGONFLY_BODYPART_MAX) {
+        if (this->bodyPartIndex >= DRAGONFLY_BODYPART_MAX)
+        {
             this->bodyPartIndex = 0;
         }
     }
@@ -1117,7 +1448,8 @@ void EnGrasshopper_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec
     Matrix_Pop();
 }
 
-void EnGrasshopper_Draw(Actor* thisx, PlayState* play) {
+void EnGrasshopper_Draw(Actor* thisx, PlayState* play)
+{
     EnGrasshopper* this = (EnGrasshopper*)thisx;
     s32 i;
     u8* shadowTex = GRAPH_ALLOC(play->state.gfxCtx, SUBS_SHADOW_TEX_SIZE);
@@ -1126,36 +1458,45 @@ void EnGrasshopper_Draw(Actor* thisx, PlayState* play) {
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, NULL, EnGrasshopper_PostLimbDraw,
                       &this->actor);
-    if ((this->type != DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM) && (this->type != DRAGONFLY_TYPE_WOODFALL)) {
+    if ((this->type != DRAGONFLY_TYPE_WOODFALL_TEMPLE_FINAL_ROOM) && (this->type != DRAGONFLY_TYPE_WOODFALL))
+    {
         Matrix_RotateXS(0, MTXMODE_NEW);
 
-        for (i = 0, shadowTexIter = shadowTex; i < SUBS_SHADOW_TEX_SIZE; i++) {
+        for (i = 0, shadowTexIter = shadowTex; i < SUBS_SHADOW_TEX_SIZE; i++)
+        {
             *shadowTexIter = 0;
             shadowTexIter++;
         }
 
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < 5; i++)
+        {
             SubS_GenShadowTex(this->shadowBodyPartsPos, &this->actor.world.pos, shadowTex, i / 5.0f,
                               DRAGONFLY_SHADOW_BODYPART_MAX, sShadowSizes, sParentShadowBodyParts);
-            if (shadowTex && shadowTex && shadowTex) {
+            if (shadowTex && shadowTex && shadowTex)
+            {
             }
         }
 
         SubS_DrawShadowTex(&this->actor, &play->state, shadowTex);
     }
 
-    if (this->drawDmgEffTimer != 0) {
+    if (this->drawDmgEffTimer != 0)
+    {
         f32 drawDmgEffAlpha = this->drawDmgEffTimer * 0.05f;
 
         if ((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
-            (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) {
+            (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX))
+        {
             this->drawDmgEffScale += 0.3f;
-            if (this->drawDmgEffScale > 0.5f) {
+            if (this->drawDmgEffScale > 0.5f)
+            {
                 this->drawDmgEffScale = 0.5f;
             }
 
             Math_ApproachF(&this->drawDmgEffFrozenSteamScale, this->drawDmgEffScale, 0.1f, 0.04f);
-        } else {
+        }
+        else
+        {
             this->drawDmgEffScale = 0.8f;
             this->drawDmgEffFrozenSteamScale = 0.8f;
         }
@@ -1167,12 +1508,15 @@ void EnGrasshopper_Draw(Actor* thisx, PlayState* play) {
     EnGrasshopper_DrawEffects(this, play);
 }
 
-void EnGrasshopper_InitializeEffect(EnGrasshopper* this, Vec3f* pos) {
+void EnGrasshopper_InitializeEffect(EnGrasshopper* this, Vec3f* pos)
+{
     EnGrasshopperEffect* effect = this->effects;
     s16 i;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (!effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (!effect->isEnabled)
+        {
             effect->isEnabled = true;
             effect->pos = *pos;
             effect->timer = 10;
@@ -1185,25 +1529,33 @@ void EnGrasshopper_InitializeEffect(EnGrasshopper* this, Vec3f* pos) {
     }
 }
 
-void EnGrasshopper_UpdateEffects(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_UpdateEffects(EnGrasshopper* this, PlayState* play)
+{
     EnGrasshopperEffect* effect = this->effects;
     s32 i;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isEnabled)
+        {
             effect->pos.x = this->effectBasePos.x + effect->velocity.x;
             effect->pos.y = this->effectBasePos.y + effect->velocity.y;
             effect->pos.z = this->effectBasePos.z + effect->velocity.z;
-            if (effect->timer != 0) {
+            if (effect->timer != 0)
+            {
                 effect->timer--;
                 effect->lightningIndex++;
                 Math_ApproachF(&effect->scale.x, 0.1f, 0.1f, 0.05f);
-                if (effect->lightningIndex >= 8) {
+                if (effect->lightningIndex >= 8)
+                {
                     effect->lightningIndex = 0;
                 }
-            } else {
+            }
+            else
+            {
                 Math_ApproachZeroF(&effect->scale.x, 0.1f, 0.1f);
-                if (effect->scale.x < 0.2f) {
+                if (effect->scale.x < 0.2f)
+                {
                     effect->isEnabled = 0;
                 }
             }
@@ -1217,7 +1569,8 @@ void EnGrasshopper_UpdateEffects(EnGrasshopper* this, PlayState* play) {
 #define OOT_LIGHTNING_FRAME_BYTES 0x600u
 #define OOT_LIGHTNING_DL 0x0402d3d0u
 
-void EnGrasshopper_DrawEffects(EnGrasshopper* this, PlayState* play) {
+void EnGrasshopper_DrawEffects(EnGrasshopper* this, PlayState* play)
+{
     EnGrasshopperEffect* effect;
     s16 i;
     MtxF mfResult;
@@ -1231,8 +1584,10 @@ void EnGrasshopper_DrawEffects(EnGrasshopper* this, PlayState* play) {
     OPEN_DISPS(play->state.gfxCtx);
 
     effect = this->effects;
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isEnabled)
+        {
             u32 texture = OOT_LIGHTNING_FIRST_FRAME + (effect->lightningIndex & 7) * OOT_LIGHTNING_FRAME_BYTES;
             SkinMatrix_SetTranslate(&mfTrans, effect->pos.x, effect->pos.y, effect->pos.z);
             SkinMatrix_SetScale(&mfScale, effect->scale.x, effect->scale.y, effect->scale.z);
@@ -1245,7 +1600,8 @@ void EnGrasshopper_DrawEffects(EnGrasshopper* this, PlayState* play) {
 
             mtx = SkinMatrix_MtxFToNewMtx(play->state.gfxCtx, &mfResult);
 
-            if (mtx != NULL) {
+            if (mtx != NULL)
+            {
                 gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                 Gfx_SetupDL61_Xlu(play->state.gfxCtx);
                 gSPSegment(POLY_XLU_DISP++, 0x08, (void*)(gSegments[4] + (texture & 0xffffffu)));

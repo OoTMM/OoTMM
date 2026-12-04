@@ -3,7 +3,8 @@
 
 #include <combo.h>
 
-typedef struct {
+typedef struct
+{
     Actor* actor;
     Vec3f position;
     CollisionPoly* floor;
@@ -14,7 +15,8 @@ typedef struct {
     u8 active;
 } EnemyGroundStep;
 
-typedef struct {
+typedef struct
+{
     EnemyGroundStep steps[2];
 } EnemyGroundGuard;
 

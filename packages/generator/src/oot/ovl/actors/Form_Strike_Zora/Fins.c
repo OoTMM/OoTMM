@@ -24,11 +24,13 @@ static EffectBlure* finEffect(PlayState* play, int index, EffectBlureInit2* init
 {
     s32* slot = &sSwimFinEffect[index];
     EffectBlure* effect = *slot < 0 ? NULL : Effect_GetByIndex(*slot);
-    if (!effect) {
+    if (!effect)
+    {
         Effect_Add(play, slot, EFFECT_BLURE2, 0, 0, init);
         effect = Effect_GetByIndex(*slot);
     }
-    if (effect && effect->elemDuration != init->elemDuration) {
+    if (effect && effect->elemDuration != init->elemDuration)
+    {
         memcpy(effect->p1StartColor, init->p1StartColor, 4);
         memcpy(effect->p2StartColor, init->p2StartColor, 4);
         effect->elemDuration = init->elemDuration;
@@ -45,7 +47,8 @@ void Form_ZoraMeleeTrail(PlayState* play, Vec3f* tip, Vec3f* base)
 
 void Form_SweepArmFin(FormCombatActor* combat, PlayState* play, Player* player, int right);
 
-static struct {
+static struct
+{
     LightInfo light;
     LightNode* node;
     s16 original[11];
@@ -69,7 +72,8 @@ static void barrierLighting(PlayState* play, Player* player, int alpha)
     EnvironmentContext* env = &play->envCtx;
     CurrentEnvLightSettings* base = &env->lightSettings;
     f32 amount = alpha / 255.f;
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 3; ++i)
+    {
         barrierChannel(&env->adjAmbientColor[i], i, base->ambientColor[i], 0, amount);
         barrierChannel(&env->adjLight1Color[i], i + 3, base->light1Color[i], i == 2 ? 155 : 255, amount);
         barrierChannel(&env->adjFogColor[i], i + 6, base->fogColor[i], i == 2 ? 50 : 20, amount);
@@ -77,7 +81,8 @@ static void barrierLighting(PlayState* play, Player* player, int alpha)
     barrierChannel(&env->adjFogNear, 9, base->fogNear, 940, amount);
     barrierChannel(&env->adjZFar, 10, base->zFar, 5000, amount);
     sBarrierLight.active = alpha != 0;
-    if (alpha) {
+    if (alpha)
+    {
         s16 angle = play->gameplayFrames * 7000;
         Vec3f pos = player->actor.world.pos;
         f32 radius = Math_SinS(angle * 2) * 40.f;
@@ -85,7 +90,9 @@ static void barrierLighting(PlayState* play, Player* player, int alpha)
             pos.y + Math_SinS(angle) * radius, pos.z + Math_CosS(angle) * radius, 100, 200, 255, 600);
         if (!sBarrierLight.node)
             sBarrierLight.node = LightContext_InsertLight(play, &play->lightCtx, &sBarrierLight.light);
-    } else if (sBarrierLight.node) {
+    }
+    else if (sBarrierLight.node)
+    {
         LightContext_RemoveLight(play, &play->lightCtx, sBarrierLight.node);
         sBarrierLight.node = NULL;
     }
@@ -101,7 +108,8 @@ static ColliderCylinderInit sBarrierInit = {
 
 static void barrierCollider(PlayState* play, Player* player, FormCombatActor* combat)
 {
-    if (!sBarrierCylinderReady) {
+    if (!sBarrierCylinderReady)
+    {
         Collider_InitCylinder(play, &sBarrierCylinder);
         Collider_SetCylinder(play, &sBarrierCylinder, &combat->actor, &sBarrierInit);
         sBarrierCylinderReady = 1;
@@ -116,11 +124,13 @@ static void barrierCollider(PlayState* play, Player* player, FormCombatActor* co
 void Form_ZoraEffectsDestroy(PlayState* play)
 {
     barrierLighting(play, NULL, 0);
-    if (sBarrierCylinderReady) {
+    if (sBarrierCylinderReady)
+    {
         Collider_DestroyCylinder(play, &sBarrierCylinder);
         sBarrierCylinderReady = 0;
     }
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 2; ++i)
+    {
         if (sSwimFinEffect[i] >= 0)
             Effect_Delete(play, sSwimFinEffect[i]);
         sSwimFinEffect[i] = -1;
@@ -136,12 +146,15 @@ void Form_ZoraEffectsUpdate(PlayState* play, Player* player, FormCombatActor* co
     int drawing = (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
         (combat->swimPose == &gPlayerAnim_pz_waterroll || combat->swimPose == &gPlayerAnim_pz_fishswim ||
          combat->swimPose == &gPlayerAnim_pz_swimtowait);
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 2; ++i)
+    {
         if (drawing)
             finEffect(play, i, &sSwimFinInit);
-        if (sSwimFin[i].active && (!drawing || play->gameplayFrames - sSwimFinFrame[i] > 1)) {
+        if (sSwimFin[i].active && (!drawing || play->gameplayFrames - sSwimFinFrame[i] > 1))
+        {
             EffectBlure* blur = sSwimFinEffect[i] >= 0 ? Effect_GetByIndex(sSwimFinEffect[i]) : NULL;
-            if (blur) EffectBlure_AddSpace(blur);
+            if (blur)
+                EffectBlure_AddSpace(blur);
             sSwimFin[i].active = 0;
         }
     }
@@ -155,7 +168,8 @@ static void swimTrailVertex(PlayState* play, Player* player, int right)
         (sSwimFin[right].active && sSwimFinFrame[right] == play->gameplayFrames))
         return;
     EffectBlure* blur = Effect_GetByIndex(sSwimFinEffect[right]);
-    if (!blur) return;
+    if (!blur)
+        return;
     Vec3f tip, base;
     Matrix_MultVec3f(&tips[right], &tip);
     Matrix_MultVec3f(&bases[right], &base);
@@ -170,7 +184,8 @@ static void swimTrailVertex(PlayState* play, Player* player, int right)
     EffectBlure_AddVertex(blur, &tip, &base);
 }
 
-typedef struct {
+typedef struct
+{
     u8 frame;
     u8 x, y, z;
 } FinScale;
@@ -197,11 +212,14 @@ static int fastSwim(const FormZoraSwimState* state)
 void Form_ZoraLimb(FormCombatActor* combat, Player* player, int limb, Gfx** dList, Vec3f* pos, Vec3s* rot)
 {
     FormZoraSwimState* state = combat->swimState;
-    if (limb == PLAYER_LIMB_ROOT && state && state->phase && (state->pitch || fastSwim(state))) {
+    if (limb == PLAYER_LIMB_ROOT && state && state->phase && (state->pitch || fastSwim(state)))
+    {
         Matrix_Translate(pos->x, pos->y + (Math_CosS(state->pitch) - 1.f) * 200.f, pos->z, MTXMODE_APPLY);
         Matrix_RotateXS(state->pitch, MTXMODE_APPLY);
-        if (fastSwim(state)) {
-            if (combat->barrierAlpha && combat->drawBarrier) {
+        if (fastSwim(state))
+        {
+            if (combat->barrierAlpha && combat->drawBarrier)
+            {
                 Matrix_Push();
                 Matrix_RotateZS(state->bankDraw, MTXMODE_APPLY);
                 Matrix_RotateZYX(rot->x, rot->y, rot->z, MTXMODE_APPLY);
@@ -213,10 +231,14 @@ void Form_ZoraLimb(FormCombatActor* combat, Player* player, int limb, Gfx** dLis
         Matrix_RotateZYX(rot->x, rot->y, rot->z, MTXMODE_APPLY);
         pos->x = pos->y = pos->z = 0.f;
         rot->x = rot->y = rot->z = 0;
-    } else if (limb == PLAYER_LIMB_L_HAND || limb == PLAYER_LIMB_R_HAND) {
-        if (!(player->stateFlags2 & PLAYER_STATE2_USING_OCARINA)) {
+    }
+    else if (limb == PLAYER_LIMB_L_HAND || limb == PLAYER_LIMB_R_HAND)
+    {
+        if (!(player->stateFlags2 & PLAYER_STATE2_USING_OCARINA))
+        {
             int open = (state && state->phase) || (!combat->zoraFinArmed && player->actor.speed <= 2.f);
-            if (!(state && state->phase)) {
+            if (!(state && state->phase))
+            {
                 int right = limb == PLAYER_LIMB_R_HAND;
                 int hand = combat->drawPose ? ((u16)combat->drawPose[22].x >> (right ? 8 : 12)) & 15 : 0;
                 if (right && (player->stateFlags1 & PLAYER_STATE1_SHIELDING))
@@ -241,7 +263,8 @@ void Form_DrawZoraFins(FormCombatActor* combat, PlayState* play, Player* player,
         (player->stateFlags2 & PLAYER_STATE2_USING_OCARINA))
         return;
     int right = limb == PLAYER_LIMB_R_FOREARM;
-    if (right && (player->stateFlags1 & PLAYER_STATE1_SHIELDING) && !combat->guardBlocked) {
+    if (right && (player->stateFlags1 & PLAYER_STATE1_SHIELDING) && !combat->guardBlocked)
+    {
         OPEN_DISPS(play->state.gfxCtx);
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, 0x060110a8);
@@ -258,12 +281,18 @@ void Form_DrawZoraFins(FormCombatActor* combat, PlayState* play, Player* player,
     Vec3f scale = combat->zoraFinArmed ? (Vec3f){1.f,1.f,1.f} : (Vec3f){0.4f,0.6f,0.7f};
     if (pose == &gPlayerAnim_pz_bladeon || pose == &gPlayerAnim_pz_jumpAT || pose == &gPlayerAnim_pz_jumpATend)
         frame = combat->zoraFinFrame;
-    if (pose != &gPlayerAnim_pz_fishswim) {
-        if (pose == &gPlayerAnim_pz_bladeon) scale = finScale(draw, ARRAY_COUNT(draw), frame);
-        else if (pose == &gPlayerAnim_pz_jumpAT) scale = finScale(jump, ARRAY_COUNT(jump), frame);
-        else if (pose == &gPlayerAnim_pz_jumpATend) scale = finScale(land, ARRAY_COUNT(land), frame);
-        else if (pose == &gPlayerAnim_pz_waterroll) scale = finScale(start, ARRAY_COUNT(start), frame);
-        else if (pose == &gPlayerAnim_pz_swimtowait) scale = finScale(stop, ARRAY_COUNT(stop), frame);
+    if (pose != &gPlayerAnim_pz_fishswim)
+    {
+        if (pose == &gPlayerAnim_pz_bladeon)
+            scale = finScale(draw, ARRAY_COUNT(draw), frame);
+        else if (pose == &gPlayerAnim_pz_jumpAT)
+            scale = finScale(jump, ARRAY_COUNT(jump), frame);
+        else if (pose == &gPlayerAnim_pz_jumpATend)
+            scale = finScale(land, ARRAY_COUNT(land), frame);
+        else if (pose == &gPlayerAnim_pz_waterroll)
+            scale = finScale(start, ARRAY_COUNT(start), frame);
+        else if (pose == &gPlayerAnim_pz_swimtowait)
+            scale = finScale(stop, ARRAY_COUNT(stop), frame);
         Matrix_Push();
         Matrix_Scale(scale.x, scale.y, scale.z, MTXMODE_APPLY);
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
@@ -274,10 +303,12 @@ void Form_DrawZoraFins(FormCombatActor* combat, PlayState* play, Player* player,
     f32 large;
     if (pose == &gPlayerAnim_pz_waterroll)
         large = CLAMP(frame / 34.f, 0.f, 0.5f);
-    else if (pose == &gPlayerAnim_pz_swimtowait) {
+    else if (pose == &gPlayerAnim_pz_swimtowait)
+    {
         f32 lastScale = combat->swimState ? combat->swimState->finScale : 0.5f;
         large = (s16)(lastScale * 100.f) * 0.01f * CLAMP((9.f - frame) * 0.25f, 0.f, 1.f);
-    } else if (pose == &gPlayerAnim_pz_fishswim)
+    }
+    else if (pose == &gPlayerAnim_pz_fishswim)
         large = combat->swimState ? combat->swimState->finScale : 0.5f;
     else
         return;

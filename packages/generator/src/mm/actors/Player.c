@@ -1913,7 +1913,7 @@ static void* Player_CustomSlingshotFirstPerson(s32 limbIndex)
     if (sCustomPlayerModels[!!comboIsLinkAdult()])
     {
         if (limbIndex == PLAYER_LIMB_RIGHT_FOREARM)
-            return (void*)0x06005178;  
+            return (void*)0x06005178;
         return Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SLINGSHOT), CUSTOM_OBJECT_EQ_SLINGSHOT_0);
     }
 
@@ -3302,12 +3302,14 @@ void Player_SetMeleeWeaponInfo(Player* this, PlayerMeleeWeaponAnimation meleeWea
 
     func_80833728(this, 0, dmgInfo->dmgFlags, damage);
     func_80833728(this, 1, dmgInfo->dmgFlags, damage);
-    if (this->actor.id == ACTOR_PLAYER) {
+    if (this->actor.id == ACTOR_PLAYER)
+    {
         s32 spin = meleeWeaponAnim >= PLAYER_MWA_SPIN_ATTACK_1H &&
                    meleeWeaponAnim <= PLAYER_MWA_BIG_SPIN_2H;
         u32 sourceFlags = 0;
 
-        if (dmgInfo->dmgFlags & (DMG_SWORD | DMG_SPIN_ATTACK)) {
+        if (dmgInfo->dmgFlags & (DMG_SWORD | DMG_SPIN_ATTACK))
+        {
             sourceFlags = comboEnemyMeleeFlags(this, dmgInfo->dmgFlags, strong, spin);
         }
         comboEnemyAttackRecord(&this->actor, &this->meleeWeaponQuads[0].elem, sourceFlags);

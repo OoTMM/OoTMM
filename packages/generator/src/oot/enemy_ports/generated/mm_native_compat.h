@@ -32,7 +32,8 @@ s16 comboEnemyCurrentCutscene(void);
 #define FALLTHROUGH __attribute__((fallthrough))
 #define CHECK_FLAG_ALL(a, b) (((a) & (b)) == (b))
 #define UPDBGCHECKINFO_FLAG_40 UPDBGCHECKINFO_FLAG_MM_40
-enum {
+enum
+{
     ACTOR_DRAW_DMGEFF_FIRE = 0,
     ACTOR_DRAW_DMGEFF_BLUE_FIRE = 1,
     ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX = 10,

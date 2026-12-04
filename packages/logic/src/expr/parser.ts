@@ -71,13 +71,15 @@ export class ExprParser {
   }
 
   withMacroCache<T>(parse: () => T): T {
-    if (!this.macroCacheDepth) this.parsedMacros.clear();
+    if (!this.macroCacheDepth)
+      this.parsedMacros.clear();
     ++this.macroCacheDepth;
     try {
       return parse();
     }
     finally {
-      if (!--this.macroCacheDepth) this.parsedMacros.clear();
+      if (!--this.macroCacheDepth)
+        this.parsedMacros.clear();
     }
   }
 
@@ -90,9 +92,11 @@ export class ExprParser {
 
   addMacroSpecialization(name: string, args: readonly (string | number)[], buffer: string) {
     const macro = this.macros[name];
-    if (!macro || macro.args.length !== args.length) throw new Error(`Invalid macro specialization: ${name}`);
+    if (!macro || macro.args.length !== args.length)
+      throw new Error(`Invalid macro specialization: ${name}`);
     const key = name + JSON.stringify(args);
-    if (this.macroSpecializations.has(key)) throw new Error(`Duplicate macro specialization: ${name}`);
+    if (this.macroSpecializations.has(key))
+      throw new Error(`Duplicate macro specialization: ${name}`);
     this.parsedMacros.clear();
     this.macroSpecializations.set(key, buffer);
   }
@@ -103,7 +107,8 @@ export class ExprParser {
   }
 
   parse(input: string) {
-    if (!this.macroCacheDepth) this.parsedMacros.clear();
+    if (!this.macroCacheDepth)
+      this.parsedMacros.clear();
     this.ctx.push({ buffer: input, cursor: 0, macroValues: {} });
 
     const expr = this.parseExpr();
@@ -492,7 +497,8 @@ export class ExprParser {
 
     const cacheKey = name + JSON.stringify(args);
     const cached = this.parsedMacros.get(cacheKey);
-    if (cached) return cached;
+    if (cached)
+      return cached;
 
     /* Zip the arguments */
     const macroValues: {[k: string]: Token} = {};

@@ -580,7 +580,6 @@
 #define ITS_MM_MASK_FIERCE_DEITY    0x2f
 
 /* Extra Items */
-/* Bits 2..3 select the spell slot, bits 0..1 select its ownership bit. */
 #define XITEM_OOT_DIN_FIRE          0x0
 #define XITEM_OOT_DIN_DEKU          0x1
 #define XITEM_OOT_FARORE_WIND       0x4

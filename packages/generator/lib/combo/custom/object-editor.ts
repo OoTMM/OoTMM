@@ -21,8 +21,8 @@ export class ObjectEditor {
   private bbMax = [-Infinity, -Infinity, -Infinity];
 
   constructor(
-      private readonly segOut: number,
-      private readonly outBase: number = 0,
+    private readonly segOut: number,
+    private readonly outBase: number = 0,
   ) {
   }
 

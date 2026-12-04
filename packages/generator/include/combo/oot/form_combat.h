@@ -4,8 +4,12 @@
 #include <combo/custom_animations.h>
 
 #define FORM_DROPPED_NUT_IMPACT 1
-enum { FORM_MM_ATTACK_GORON_POUND = 10 };
-enum {
+enum
+{
+    FORM_MM_ATTACK_GORON_POUND = 10
+};
+enum
+{
     FORM_ACTION_IDLE, FORM_ACTION_DEKU_SPIN, FORM_ACTION_BUBBLE,
     FORM_ACTION_PUNCH_LEFT, FORM_ACTION_PUNCH_RIGHT, FORM_ACTION_FINISHER,
     FORM_ACTION_FIN_AIM, FORM_ACTION_FIN_THROW, FORM_ACTION_BURROW,
@@ -15,7 +19,8 @@ enum {
     FORM_ACTION_ZORA_JUMPKICK, FORM_ACTION_ZORA_JUMPKICK_LAND, FORM_ACTION_DEKU_HOP_SPIN,
     FORM_ACTION_WATER_FAIL, FORM_ACTION_PUNCH_RECOIL, FORM_ACTION_FIN_CHANGE
 };
-typedef struct {
+typedef struct
+{
     u8 rolling;
     u8 spikeCharge;
     u8 spikes;
@@ -41,12 +46,14 @@ typedef struct {
     f32 poundTint;
 } FormGoronRollState;
 
-enum {
+enum
+{
     FORM_SWIM_NONE, FORM_SWIM_START, FORM_SWIM_FAST, FORM_SWIM_EXIT,
     FORM_SWIM_AIR, FORM_SWIM_BONK, FORM_SWIM_ENTER, FORM_SWIM_WAIT,
     FORM_SWIM_SLOW, FORM_SWIM_SURFACE, FORM_SWIM_TARGET,
 };
-typedef struct {
+typedef struct
+{
     f32 speed;
     f32 frame;
     f32 finScale;
@@ -59,8 +66,8 @@ typedef struct {
     u8 bounce;
     u8 timer;
 } FormZoraSwimState;
-typedef struct {
-    /* The pose clock is shared with the resident combat pose selection. */
+typedef struct
+{
     u16 animationFrame;
     u8 instrumentFrame;
     u8 noteTimers[5];
@@ -73,14 +80,16 @@ typedef struct {
     u8 staffPosition;
     u8 playback;
 } FormInstrumentState;
-typedef struct {
+typedef struct
+{
     const ComboImportedPlayerAnimationHeader* previous;
     FormGoronRollState* goronRoll;
     FormZoraSwimState* zoraSwim;
     u16* animationFrame;
     Vec3s* joints;
 } FormPoseState;
-typedef struct FormCombatActor {
+typedef struct FormCombatActor
+{
     Actor actor;
     void (*input)(Actor*, PlayState*, Player*, Input*);
     s16 flowerPetalAngle;
@@ -98,12 +107,12 @@ typedef struct FormCombatActor {
     void (*drawAttack)(Actor*, PlayState*, Player*, int);
     void (*drawBarrier)(struct FormCombatActor*, PlayState*, u8*, u32, int);
     void (*waterHop)(Actor*, PlayState*, Player*, u8*);
-    u8 spinEffects; /* bit 0: ground particles, bit 1: active hat trail */
+    u8 spinEffects;
     u8 aiming;
     s16 aimPitch;
     s16 aimYaw;
     u8 bubbleAimMode;
-    u8 bubbleAimDelay; /* MM Action_43: 13 updates before free aim input */
+    u8 bubbleAimDelay;
     s16 (*cameraMode)(struct FormCombatActor*, Camera*, s16);
     void (*aimLimb)(struct FormCombatActor*, Player*, int, Gfx**, Vec3f*, Vec3s*);
     const ComboImportedPlayerAnimationHeader* waterPose;
@@ -155,7 +164,10 @@ extern void (*gFormPlayerBgCheck)(PlayState*, Actor*, f32, f32, f32, u32);
 extern void (*gFormPlayerMove)(Actor*);
 void comboEnemySfxActor(Actor* actor, u16 sfx);
 void comboEnemySfxFlagged(Actor* actor, u16 sfx);
-enum { FORM_BUBBLE_AIM_NONE, FORM_BUBBLE_AIM_FREE, FORM_BUBBLE_AIM_PARALLEL, FORM_BUBBLE_AIM_ACTOR };
+enum
+{
+    FORM_BUBBLE_AIM_NONE, FORM_BUBBLE_AIM_FREE, FORM_BUBBLE_AIM_PARALLEL, FORM_BUBBLE_AIM_ACTOR
+};
 void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* player, Input* input, FormGoronRollState* state);
 void Form_ResetGoronMagic(FormCombatActor* combat, PlayState* play);
 void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* player, Input* input, FormZoraSwimState* state);

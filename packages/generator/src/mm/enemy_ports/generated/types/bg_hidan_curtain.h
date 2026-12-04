@@ -7,7 +7,8 @@ struct BgHidanCurtain;
 
 typedef void (*BgHidanCurtainActionFunc)(struct BgHidanCurtain*, struct PlayState*);
 
-typedef struct BgHidanCurtain {
+typedef struct BgHidanCurtain
+{
     Actor actor;
     BgHidanCurtainActionFunc actionFunc;
     u8 type;

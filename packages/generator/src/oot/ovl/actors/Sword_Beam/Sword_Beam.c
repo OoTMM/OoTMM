@@ -1,7 +1,8 @@
 #include <combo.h>
 #include <combo/custom.h>
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     ColliderCylinder attack;
     LightInfo light;
@@ -37,7 +38,8 @@ static void Beam_Init(SwordBeam* beam, PlayState* play)
 
 static void Beam_Destroy(SwordBeam* beam, PlayState* play)
 {
-    if (beam->lightNode) LightContext_RemoveLight(play, &play->lightCtx, beam->lightNode);
+    if (beam->lightNode)
+        LightContext_RemoveLight(play, &play->lightCtx, beam->lightNode);
     Environment_AdjustLights(play, 0.f, 850.f, 0.2f, 0.f);
     Collider_DestroyCylinder(play, &beam->attack);
 }
@@ -47,7 +49,8 @@ static void Beam_Update(SwordBeam* beam, PlayState* play)
     Actor* a = &beam->actor;
     beam->alpha = MIN(1.f, beam->intensity / 0.9f);
     beam->scroll += 2.f * beam->alpha;
-    if (Math_StepToF(&beam->intensity, 0.f, 0.05f) || Play_InCsMode(play)) {
+    if (Math_StepToF(&beam->intensity, 0.f, 0.05f) || Play_InCsMode(play))
+    {
         Actor_Kill(a);
         return;
     }
@@ -75,7 +78,8 @@ static void Beam_Update(SwordBeam* beam, PlayState* play)
 static void Beam_Draw(SwordBeam* beam, PlayState* play)
 {
     void* obj = comboGetObject(CUSTOM_OBJECT_ID_FORM_PROJECTILES);
-    if (!obj) return;
+    if (!obj)
+        return;
     OPEN_DISPS(play->state.gfxCtx);
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     Matrix_Scale(0.02f, 0.02f, 0.02f, MTXMODE_APPLY);
@@ -83,10 +87,13 @@ static void Beam_Draw(SwordBeam* beam, PlayState* play)
     gSPSegment(POLY_XLU_DISP++, 8, Gfx_TwoTexScroll(play->state.gfxCtx,
         0, 0, 0, 16, 64, 1, 0, 0x1ff - ((s32)(beam->scroll * 10.f) & 0x1ff), 32, 128));
     gSPMatrix(POLY_XLU_DISP++, Matrix_Finalize(play->state.gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    if (beam->great) {
+    if (beam->great)
+    {
         gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, 0, 255, 255, (u8)(255.f * beam->alpha));
         gDPSetEnvColor(POLY_XLU_DISP++, 200, 200, 200, 128);
-    } else {
+    }
+    else
+    {
         gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, 170, 255, 255, (u8)(255.f * beam->alpha));
         gDPSetEnvColor(POLY_XLU_DISP++, 0, 100, 255, 128);
     }

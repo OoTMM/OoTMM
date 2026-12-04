@@ -5,7 +5,62 @@
 #define gNejironEyeClosedTex (*((u64 (*)[1])0x06001cc8))
 #define gNejironSkel (*(SkeletonHeader*)0x060020e8)
 
-#include "types/en_baguo.h"
+#include <combo.h>
+
+#ifndef NEJIRON_LIMB_BODY
+#define NEJIRON_LIMB_BODY 1
+#endif
+#ifndef NEJIRON_LIMB_EYES
+#define NEJIRON_LIMB_EYES 2
+#endif
+#ifndef NEJIRON_LIMB_MAX
+#define NEJIRON_LIMB_MAX 3
+#endif
+#ifndef NEJIRON_LIMB_NONE
+#define NEJIRON_LIMB_NONE 0
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_NejironLimb
+#define COMBO_ENEMY_ASSET_ENUM_NejironLimb
+typedef s32 NejironLimb;
+#endif
+struct EnBaguo;
+
+typedef void (*EnBaguoActionFunc)(struct EnBaguo*, PlayState*);
+
+typedef struct NejironEffect
+{
+    u8 isEnabled;
+    Vec3f pos;
+    Vec3f velocity;
+    Vec3f accel;
+    Vec3s rot;
+    f32 scale;
+    s16 timer;
+} NejironEffect;
+
+#define EN_BAGUO_EFFECT_COUNT 30
+
+typedef struct EnBaguo
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[NEJIRON_LIMB_MAX];
+    Vec3s morphTable[NEJIRON_LIMB_MAX];
+    EnBaguoActionFunc actionFunc;
+    s16 eyeIndex;
+    s16 blinkTimer;
+    s16 timer;
+    s16 action;
+    s16 zRollDirection;
+    f32 maxDistanceFromHome;
+    u8 bouncedFlag;
+    Vec3f currentRotation;
+    Vec3f targetRotation;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[1];
+    NejironEffect effects[EN_BAGUO_EFFECT_COUNT];
+} EnBaguo;
+
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #undef ACTOR_EN_BAGUO
@@ -111,14 +166,18 @@ void EnBaguo_InitializeEffect(EnBaguo* this, Vec3f* pos, Vec3f* velocity, Vec3f*
 void EnBaguo_UpdateEffects(EnBaguo* this, PlayState* play);
 void EnBaguo_DrawEffects(EnBaguo* this, PlayState* play);
 
-typedef enum {
+typedef enum
+{
     NEJIRON_ACTION_INACTIVE,
     NEJIRON_ACTION_ACTIVE,
     NEJIRON_ACTION_RETREATING,
     NEJIRON_ACTION_EXPLODING
 } NejironAction;
 
-typedef enum { NEJIRON_DIRECTION_RIGHT, NEJIRON_DIRECTION_LEFT } NejironRollDirection;
+typedef enum
+{
+    NEJIRON_DIRECTION_RIGHT, NEJIRON_DIRECTION_LEFT
+} NejironRollDirection;
 
 ActorProfile En_Baguo_Profile = {
     0xd55, ACTORCAT_ENEMY, FLAGS, 0x1171, sizeof(EnBaguo), EnBaguo_Init, EnBaguo_Destroy, EnBaguo_Update, NULL,
@@ -151,7 +210,10 @@ static ColliderJntSphInit sJntSphInit = {
     sJntSphElementsInit,
 };
 
-typedef enum { NEJIRON_DMGEFF_NONE, NEJIRON_DMGEFF_KILL = 14, NEJIRON_DMGEFF_RECOIL } NejironDamageEffect;
+typedef enum
+{
+    NEJIRON_DMGEFF_NONE, NEJIRON_DMGEFF_KILL = 14, NEJIRON_DMGEFF_RECOIL
+} NejironDamageEffect;
 
 static DamageTable sDamageTable = { {
     DMG_ENTRY(0, NEJIRON_DMGEFF_RECOIL), DMG_ENTRY(0, NEJIRON_DMGEFF_RECOIL), DMG_ENTRY(0, NEJIRON_DMGEFF_NONE),
@@ -167,7 +229,8 @@ static DamageTable sDamageTable = { {
     DMG_ENTRY(0, NEJIRON_DMGEFF_NONE),   DMG_ENTRY(1, NEJIRON_DMGEFF_KILL),
 } };
 
-void EnBaguo_Init(Actor* thisx, PlayState* play) {
+void EnBaguo_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_NEJIRON, 0xb14880, 104);
     EnBaguo* this = (EnBaguo*)thisx;
 
@@ -197,15 +260,18 @@ void EnBaguo_Init(Actor* thisx, PlayState* play) {
     this->actionFunc = EnBaguo_UndergroundIdle;
 }
 
-void EnBaguo_Destroy(Actor* thisx, PlayState* play) {
+void EnBaguo_Destroy(Actor* thisx, PlayState* play)
+{
     EnBaguo* this = (EnBaguo*)thisx;
 
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void EnBaguo_UndergroundIdle(EnBaguo* this, PlayState* play) {
+void EnBaguo_UndergroundIdle(EnBaguo* this, PlayState* play)
+{
     this->action = NEJIRON_ACTION_INACTIVE;
-    if ((this->actor.xzDistToPlayer < 200.0f) && (Player_GetMask(play) != PLAYER_MASK_STONE)) {
+    if ((this->actor.xzDistToPlayer < 200.0f) && (Player_GetMask(play) != PLAYER_MASK_STONE))
+    {
         this->actor.draw = EnBaguo_DrawBody;
         Actor_PlaySfx(&this->actor, NA_SE_EN_BAKUO_APPEAR);
         this->actor.world.rot.z = 0;
@@ -217,16 +283,19 @@ void EnBaguo_UndergroundIdle(EnBaguo* this, PlayState* play) {
     this->actor.shape.rot.y = this->actor.world.rot.y;
 }
 
-void EnBaguo_EmergeFromUnderground(EnBaguo* this, PlayState* play) {
+void EnBaguo_EmergeFromUnderground(EnBaguo* this, PlayState* play)
+{
     this->actor.world.rot.y += 0x1518;
     this->actor.shape.rot.y = this->actor.world.rot.y;
-    if ((play->gameplayFrames % 8) == 0) {
+    if ((play->gameplayFrames % 8) == 0)
+    {
         Actor_SpawnFloorDustRing(play, &this->actor, &this->actor.world.pos, this->actor.shape.shadowScale - 20.0f, 10,
                                  8.0f, 500, 10, true);
     }
     Math_ApproachF(&this->actor.shape.shadowScale, 50.0f, 0.3f, 5.0f);
     Math_ApproachF(&this->actor.shape.yOffset, 2700.0f, 100.0f, 500.0f);
-    if (this->actor.shape.yOffset > 2650.0f) {
+    if (this->actor.shape.yOffset > 2650.0f)
+    {
         this->action = NEJIRON_ACTION_ACTIVE;
         this->actor.shape.yOffset = 2700.0f;
         this->timer = 60;
@@ -234,18 +303,23 @@ void EnBaguo_EmergeFromUnderground(EnBaguo* this, PlayState* play) {
     }
 }
 
-void EnBaguo_Idle(EnBaguo* this, PlayState* play) {
+void EnBaguo_Idle(EnBaguo* this, PlayState* play)
+{
     s16 absoluteYaw;
     s16 yaw;
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         Math_SmoothStepToS(&this->actor.world.rot.x, 0, 10, 0x64, 0x3E8);
         Math_SmoothStepToS(&this->actor.world.rot.z, 0, 10, 0x64, 0x3E8);
 
-        if ((this->timer & 8) != 0) {
-            if (fabsf(this->actor.world.rot.y - this->actor.yawTowardsPlayer) > 200.0f) {
+        if ((this->timer & 8) != 0)
+        {
+            if (fabsf(this->actor.world.rot.y - this->actor.yawTowardsPlayer) > 200.0f)
+            {
                 Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 30, 0x12C, 0x3E8);
-                if ((play->gameplayFrames % 8) == 0) {
+                if ((play->gameplayFrames % 8) == 0)
+                {
                     Actor_SpawnFloorDustRing(play, &this->actor, &this->actor.world.pos,
                                              this->actor.shape.shadowScale - 20.0f, 10, 8.0f, 500, 10, true);
                     Actor_PlaySfx(&this->actor, NA_SE_EN_BAKUO_VOICE);
@@ -253,18 +327,24 @@ void EnBaguo_Idle(EnBaguo* this, PlayState* play) {
             }
         }
         this->actor.shape.rot.y = this->actor.world.rot.y;
-    } else {
+    }
+    else
+    {
         yaw = this->actor.yawTowardsPlayer - this->actor.world.rot.y;
         absoluteYaw = ABS_ALT(yaw);
         Math_Vec3f_Copy(&this->targetRotation, &gZeroVec3f);
         Math_Vec3f_Copy(&this->currentRotation, &gZeroVec3f);
 
-        if (absoluteYaw < 0x2000) {
+        if (absoluteYaw < 0x2000)
+        {
             this->targetRotation.x = 2000.0f;
-        } else {
+        }
+        else
+        {
             this->zRollDirection = NEJIRON_DIRECTION_RIGHT;
             this->targetRotation.z = 2000.0f;
-            if ((s16)(this->actor.yawTowardsPlayer - this->actor.world.rot.y) > 0) {
+            if ((s16)(this->actor.yawTowardsPlayer - this->actor.world.rot.y) > 0)
+            {
                 this->zRollDirection = NEJIRON_DIRECTION_LEFT;
             }
         }
@@ -276,20 +356,27 @@ void EnBaguo_Idle(EnBaguo* this, PlayState* play) {
     }
 }
 
-void EnBaguo_Roll(EnBaguo* this, PlayState* play) {
+void EnBaguo_Roll(EnBaguo* this, PlayState* play)
+{
     f32 xDistanceFromHome = this->actor.home.pos.x - this->actor.world.pos.x;
     f32 zDistanceFromHome = this->actor.home.pos.z - this->actor.world.pos.z;
 
     if ((sqrtf(SQ(xDistanceFromHome) + SQ(zDistanceFromHome)) > this->maxDistanceFromHome) ||
-        (Player_GetMask(play) == PLAYER_MASK_STONE)) {
+        (Player_GetMask(play) == PLAYER_MASK_STONE))
+    {
         EnBaguo_SetupRetreatUnderground(this);
-    } else if (this->timer == 0) {
+    }
+    else if (this->timer == 0)
+    {
         this->timer = 100;
         this->actor.world.rot.y = this->actor.shape.rot.y;
         this->actionFunc = EnBaguo_Idle;
         this->actor.speed = 0.0f;
-    } else {
-        if (!this->bouncedFlag && (this->collider.base.atFlags & AT_BOUNCED)) {
+    }
+    else
+    {
+        if (!this->bouncedFlag && (this->collider.base.atFlags & AT_BOUNCED))
+        {
             this->zRollDirection ^= 1;
             this->bouncedFlag = 1;
             this->actor.speed = -7.0f;
@@ -300,10 +387,14 @@ void EnBaguo_Roll(EnBaguo* this, PlayState* play) {
         Math_ApproachF(&this->actor.speed, 5.0f, 0.3f, 0.5f);
         this->actor.world.rot.x += TRUNCF_BINANG(this->currentRotation.x);
 
-        if (this->currentRotation.z != 0.0f) {
-            if (this->zRollDirection == NEJIRON_DIRECTION_RIGHT) {
+        if (this->currentRotation.z != 0.0f)
+        {
+            if (this->zRollDirection == NEJIRON_DIRECTION_RIGHT)
+            {
                 this->actor.world.rot.z += TRUNCF_BINANG(this->currentRotation.z);
-            } else {
+            }
+            else
+            {
                 this->actor.world.rot.z -= TRUNCF_BINANG(this->currentRotation.z);
             }
         }
@@ -312,16 +403,19 @@ void EnBaguo_Roll(EnBaguo* this, PlayState* play) {
     }
 }
 
-void EnBaguo_SetupRetreatUnderground(EnBaguo* this) {
+void EnBaguo_SetupRetreatUnderground(EnBaguo* this)
+{
     this->action = NEJIRON_ACTION_RETREATING;
     this->actionFunc = EnBaguo_RetreatUnderground;
     this->actor.speed = 0.0f;
 }
 
-void EnBaguo_RetreatUnderground(EnBaguo* this, PlayState* play) {
+void EnBaguo_RetreatUnderground(EnBaguo* this, PlayState* play)
+{
     this->actor.world.rot.y -= 0x1518;
     this->actor.shape.rot.y = this->actor.world.rot.y;
-    if ((play->gameplayFrames % 8) == 0) {
+    if ((play->gameplayFrames % 8) == 0)
+    {
         Actor_SpawnFloorDustRing(play, &this->actor, &this->actor.world.pos, this->actor.shape.shadowScale - 20.0f, 10,
                                  8.0f, 500, 10, true);
     }
@@ -329,7 +423,8 @@ void EnBaguo_RetreatUnderground(EnBaguo* this, PlayState* play) {
     Math_ApproachF(&this->actor.shape.yOffset, -3000.0f, 100.0f, 500.0f);
     Math_ApproachZeroF(&this->actor.shape.shadowScale, 0.3f, 5.0f);
 
-    if (this->actor.shape.yOffset < -2970.0f) {
+    if (this->actor.shape.yOffset < -2970.0f)
+    {
         this->actor.shape.yOffset = -3000.0f;
         this->actor.draw = EnBaguo_DrawBody;
         Math_Vec3f_Copy(&this->actor.world.pos, &this->actor.home.pos);
@@ -340,40 +435,50 @@ void EnBaguo_RetreatUnderground(EnBaguo* this, PlayState* play) {
     }
 }
 
-void EnBaguo_PostDetonation(EnBaguo* this, PlayState* play) {
-    if (this->timer == 0) {
+void EnBaguo_PostDetonation(EnBaguo* this, PlayState* play)
+{
+    if (this->timer == 0)
+    {
         Actor_Kill(&this->actor);
     }
 
-    if (this->timer >= 26) {
+    if (this->timer >= 26)
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
 }
 
-void EnBaguo_CheckForDetonation(EnBaguo* this, PlayState* play) {
+void EnBaguo_CheckForDetonation(EnBaguo* this, PlayState* play)
+{
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
     Vec3f accel = { 0.0f, 0.0f, 0.0f };
     s32 i;
 
     i = false;
-    if (this->action != NEJIRON_ACTION_EXPLODING && this->action != NEJIRON_ACTION_RETREATING) {
+    if (this->action != NEJIRON_ACTION_EXPLODING && this->action != NEJIRON_ACTION_RETREATING)
+    {
         if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
-            (this->actor.world.pos.y < (this->actor.home.pos.y - 100.0f))) {
+            (this->actor.world.pos.y < (this->actor.home.pos.y - 100.0f)))
+        {
             i = true;
         }
         if ((this->actor.bgCheckFlags & (BGCHECKFLAG_WATER | BGCHECKFLAG_WATER_TOUCH)) &&
-            (this->actor.depthInWater >= 40.0f)) {
+            (this->actor.depthInWater >= 40.0f))
+        {
             i = true;
         }
-        if ((this->collider.base.acFlags & AC_HIT) || i) {
+        if ((this->collider.base.acFlags & AC_HIT) || i)
+        {
             this->collider.base.acFlags &= ~AC_HIT;
-            if (i || (this->actor.colChkInfo.damageEffect == NEJIRON_DMGEFF_KILL)) {
+            if (i || (this->actor.colChkInfo.damageEffect == NEJIRON_DMGEFF_KILL))
+            {
                 Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 8);
                 this->action = NEJIRON_ACTION_EXPLODING;
                 this->actor.speed = 0.0f;
                 this->actor.shape.shadowScale = 0.0f;
 
-                for (i = 0; i < ARRAY_COUNT(this->effects); i++) {
+                for (i = 0; i < ARRAY_COUNT(this->effects); i++)
+                {
                     accel.x = (Rand_ZeroOne() - 0.5f) * 8.0f;
                     accel.y = -1.0f;
                     accel.z = (Rand_ZeroOne() - 0.5f) * 8.0f;
@@ -402,7 +507,8 @@ void EnBaguo_CheckForDetonation(EnBaguo* this, PlayState* play) {
     }
 }
 
-void EnBaguo_Update(Actor* thisx, PlayState* play) {
+void EnBaguo_Update(Actor* thisx, PlayState* play)
+{
     EnBaguo* this = (EnBaguo*)thisx;
 
     Actor_SetFocus(&this->actor, 30.0f);
@@ -413,17 +519,21 @@ void EnBaguo_Update(Actor* thisx, PlayState* play) {
     DECR(this->blinkTimer);
     DECR(this->timer);
 
-    if ((this->action != NEJIRON_ACTION_EXPLODING) && (this->action != NEJIRON_ACTION_INACTIVE)) {
+    if ((this->action != NEJIRON_ACTION_EXPLODING) && (this->action != NEJIRON_ACTION_INACTIVE))
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
 
-    if (this->action != NEJIRON_ACTION_EXPLODING) {
+    if (this->action != NEJIRON_ACTION_EXPLODING)
+    {
         this->actor.shape.rot.x = this->actor.world.rot.x;
         this->actor.shape.rot.z = this->actor.world.rot.z;
 
-        if (this->blinkTimer == 0) {
+        if (this->blinkTimer == 0)
+        {
             this->eyeIndex++;
-            if (this->eyeIndex >= 3) {
+            if (this->eyeIndex >= 3)
+            {
                 this->eyeIndex = 0;
                 this->blinkTimer = Rand_ZeroFloat(60.0f) + 20.0f;
             }
@@ -433,22 +543,26 @@ void EnBaguo_Update(Actor* thisx, PlayState* play) {
         Actor_UpdateBgCheckInfo(play, &this->actor, 20.0f, 20.0f, 60.0f,
                                 UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 |
                                     UPDBGCHECKINFO_FLAG_10);
-        if (this->action != NEJIRON_ACTION_INACTIVE) {
+        if (this->action != NEJIRON_ACTION_INACTIVE)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         }
-        if (this->action != NEJIRON_ACTION_EXPLODING) {
+        if (this->action != NEJIRON_ACTION_EXPLODING)
+        {
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
         }
     }
 }
 
-void EnBaguo_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnBaguo_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     EnBaguo* this = (EnBaguo*)thisx;
 
     Collider_UpdateSpheres(limbIndex, &this->collider);
 }
 
-void EnBaguo_DrawBody(Actor* thisx, PlayState* play) {
+void EnBaguo_DrawBody(Actor* thisx, PlayState* play)
+{
     static TexturePtr sEyeTextures[] = { &gNejironEyeOpenTex, &gNejironEyeHalfTex, &gNejironEyeClosedTex };
     EnBaguo* this = (EnBaguo*)thisx;
     Gfx* gfx;
@@ -475,12 +589,15 @@ void EnBaguo_DrawBody(Actor* thisx, PlayState* play) {
     EnBaguo_DrawEffects(this, play);
 }
 
-void EnBaguo_InitializeEffect(EnBaguo* this, Vec3f* pos, Vec3f* velocity, Vec3f* accel, f32 scale, s16 timer) {
+void EnBaguo_InitializeEffect(EnBaguo* this, Vec3f* pos, Vec3f* velocity, Vec3f* accel, f32 scale, s16 timer)
+{
     s16 i;
     NejironEffect* effect = this->effects;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (!effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (!effect->isEnabled)
+        {
             effect->isEnabled = true;
             effect->pos = *pos;
             effect->velocity = *velocity;
@@ -495,12 +612,15 @@ void EnBaguo_InitializeEffect(EnBaguo* this, Vec3f* pos, Vec3f* velocity, Vec3f*
     }
 }
 
-void EnBaguo_UpdateEffects(EnBaguo* this, PlayState* play) {
+void EnBaguo_UpdateEffects(EnBaguo* this, PlayState* play)
+{
     s32 i;
     NejironEffect* effect = this->effects;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isEnabled)
+        {
             effect->pos.x += effect->velocity.x;
             effect->pos.y += effect->velocity.y;
             effect->pos.z += effect->velocity.z;
@@ -511,23 +631,29 @@ void EnBaguo_UpdateEffects(EnBaguo* this, PlayState* play) {
             effect->velocity.y += effect->accel.y;
             effect->velocity.z += effect->accel.z;
 
-            if (effect->pos.y < (this->actor.world.pos.y - 10.0f)) {
+            if (effect->pos.y < (this->actor.world.pos.y - 10.0f))
+            {
                 Math_ApproachZeroF(&effect->scale, 0.2f, 0.001f);
-                if (effect->scale <= 0.0001f) {
+                if (effect->scale <= 0.0001f)
+                {
                     effect->timer = 0;
                 }
             }
 
-            if (effect->timer != 0) {
+            if (effect->timer != 0)
+            {
                 effect->timer--;
-            } else {
+            }
+            else
+            {
                 effect->isEnabled = false;
             }
         }
     }
 }
 
-void EnBaguo_DrawEffects(EnBaguo* this, PlayState* play) {
+void EnBaguo_DrawEffects(EnBaguo* this, PlayState* play)
+{
     s16 i;
     NejironEffect* effect = this->effects;
     GraphicsContext* gfxCtx = play->state.gfxCtx;
@@ -535,8 +661,10 @@ void EnBaguo_DrawEffects(EnBaguo* this, PlayState* play) {
     OPEN_DISPS(gfxCtx);
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isEnabled)
+        {
             Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
             Matrix_RotateXS(effect->rot.x, MTXMODE_APPLY);
             Matrix_RotateYS(effect->rot.y, MTXMODE_APPLY);

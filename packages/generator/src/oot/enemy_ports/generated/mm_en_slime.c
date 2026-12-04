@@ -14,7 +14,356 @@ static Gfx sEmptyDisplayList[] = { gsSPEndDisplayList() };
 #define gChuchuEyeHalfTex (*((u64 (*)[1])0x06001070))
 #define gChuchuEyeClosedTex (*((u64 (*)[1])0x06001170))
 
-#include "types/en_slime.h"
+#include <combo.h>
+
+#ifndef ARROW_LIMB_1
+#define ARROW_LIMB_1 1
+#endif
+#ifndef ARROW_LIMB_2
+#define ARROW_LIMB_2 2
+#endif
+#ifndef ARROW_LIMB_3
+#define ARROW_LIMB_3 3
+#endif
+#ifndef ARROW_LIMB_4
+#define ARROW_LIMB_4 4
+#endif
+#ifndef ARROW_LIMB_MAX
+#define ARROW_LIMB_MAX 5
+#endif
+#ifndef ARROW_LIMB_NONE
+#define ARROW_LIMB_NONE 0
+#endif
+#ifndef BUG_LIMB_01
+#define BUG_LIMB_01 1
+#endif
+#ifndef BUG_LIMB_02
+#define BUG_LIMB_02 2
+#endif
+#ifndef BUG_LIMB_03
+#define BUG_LIMB_03 3
+#endif
+#ifndef BUG_LIMB_04
+#define BUG_LIMB_04 4
+#endif
+#ifndef BUG_LIMB_05
+#define BUG_LIMB_05 5
+#endif
+#ifndef BUG_LIMB_06
+#define BUG_LIMB_06 6
+#endif
+#ifndef BUG_LIMB_07
+#define BUG_LIMB_07 7
+#endif
+#ifndef BUG_LIMB_08
+#define BUG_LIMB_08 8
+#endif
+#ifndef BUG_LIMB_09
+#define BUG_LIMB_09 9
+#endif
+#ifndef BUG_LIMB_0A
+#define BUG_LIMB_0A 10
+#endif
+#ifndef BUG_LIMB_0B
+#define BUG_LIMB_0B 11
+#endif
+#ifndef BUG_LIMB_0C
+#define BUG_LIMB_0C 12
+#endif
+#ifndef BUG_LIMB_0D
+#define BUG_LIMB_0D 13
+#endif
+#ifndef BUG_LIMB_0E
+#define BUG_LIMB_0E 14
+#endif
+#ifndef BUG_LIMB_0F
+#define BUG_LIMB_0F 15
+#endif
+#ifndef BUG_LIMB_10
+#define BUG_LIMB_10 16
+#endif
+#ifndef BUG_LIMB_11
+#define BUG_LIMB_11 17
+#endif
+#ifndef BUG_LIMB_12
+#define BUG_LIMB_12 18
+#endif
+#ifndef BUG_LIMB_13
+#define BUG_LIMB_13 19
+#endif
+#ifndef BUG_LIMB_14
+#define BUG_LIMB_14 20
+#endif
+#ifndef BUG_LIMB_15
+#define BUG_LIMB_15 21
+#endif
+#ifndef BUG_LIMB_16
+#define BUG_LIMB_16 22
+#endif
+#ifndef BUG_LIMB_17
+#define BUG_LIMB_17 23
+#endif
+#ifndef BUG_LIMB_MAX
+#define BUG_LIMB_MAX 24
+#endif
+#ifndef BUG_LIMB_NONE
+#define BUG_LIMB_NONE 0
+#endif
+#ifndef DOOR_LIMB_1
+#define DOOR_LIMB_1 1
+#endif
+#ifndef DOOR_LIMB_2
+#define DOOR_LIMB_2 2
+#endif
+#ifndef DOOR_LIMB_3
+#define DOOR_LIMB_3 3
+#endif
+#ifndef DOOR_LIMB_4
+#define DOOR_LIMB_4 4
+#endif
+#ifndef DOOR_LIMB_MAX
+#define DOOR_LIMB_MAX 5
+#endif
+#ifndef DOOR_LIMB_NONE
+#define DOOR_LIMB_NONE 0
+#endif
+#ifndef FAIRY_LIMB_1
+#define FAIRY_LIMB_1 1
+#endif
+#ifndef FAIRY_LIMB_2
+#define FAIRY_LIMB_2 2
+#endif
+#ifndef FAIRY_LIMB_3
+#define FAIRY_LIMB_3 3
+#endif
+#ifndef FAIRY_LIMB_4
+#define FAIRY_LIMB_4 4
+#endif
+#ifndef FAIRY_LIMB_5
+#define FAIRY_LIMB_5 5
+#endif
+#ifndef FAIRY_LIMB_6
+#define FAIRY_LIMB_6 6
+#endif
+#ifndef FAIRY_LIMB_MAX
+#define FAIRY_LIMB_MAX 7
+#endif
+#ifndef FAIRY_LIMB_NONE
+#define FAIRY_LIMB_NONE 0
+#endif
+#ifndef FISH_LIMB_1
+#define FISH_LIMB_1 1
+#endif
+#ifndef FISH_LIMB_2
+#define FISH_LIMB_2 2
+#endif
+#ifndef FISH_LIMB_3
+#define FISH_LIMB_3 3
+#endif
+#ifndef FISH_LIMB_4
+#define FISH_LIMB_4 4
+#endif
+#ifndef FISH_LIMB_5
+#define FISH_LIMB_5 5
+#endif
+#ifndef FISH_LIMB_6
+#define FISH_LIMB_6 6
+#endif
+#ifndef FISH_LIMB_MAX
+#define FISH_LIMB_MAX 7
+#endif
+#ifndef FISH_LIMB_NONE
+#define FISH_LIMB_NONE 0
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_BACK_LEFT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_BACK_LEFT_PETAL 10
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_BACK_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_BACK_PETAL 3
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_BACK_RIGHT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_BACK_RIGHT_PETAL 6
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_BASE
+#define GOLD_DEKU_FLOWER_LIMB_BASE 1
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_CENTER
+#define GOLD_DEKU_FLOWER_LIMB_CENTER 2
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_FRONT_LEFT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_FRONT_LEFT_PETAL 8
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_FRONT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_FRONT_PETAL 4
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_FRONT_RIGHT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_FRONT_RIGHT_PETAL 5
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_LEFT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_LEFT_PETAL 9
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_MAX
+#define GOLD_DEKU_FLOWER_LIMB_MAX 11
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_NONE
+#define GOLD_DEKU_FLOWER_LIMB_NONE 0
+#endif
+#ifndef GOLD_DEKU_FLOWER_LIMB_RIGHT_PETAL
+#define GOLD_DEKU_FLOWER_LIMB_RIGHT_PETAL 7
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_BACK_LEAF
+#define PINK_DEKU_FLOWER_LIMB_BACK_LEAF 3
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_BACK_LEFT_PETAL
+#define PINK_DEKU_FLOWER_LIMB_BACK_LEFT_PETAL 10
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_BACK_RIGHT_PETAL
+#define PINK_DEKU_FLOWER_LIMB_BACK_RIGHT_PETAL 6
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_BASE
+#define PINK_DEKU_FLOWER_LIMB_BASE 1
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_CENTER
+#define PINK_DEKU_FLOWER_LIMB_CENTER 2
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_FRONT_LEAF
+#define PINK_DEKU_FLOWER_LIMB_FRONT_LEAF 4
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_FRONT_LEFT_PETAL
+#define PINK_DEKU_FLOWER_LIMB_FRONT_LEFT_PETAL 8
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_FRONT_RIGHT_PETAL
+#define PINK_DEKU_FLOWER_LIMB_FRONT_RIGHT_PETAL 5
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_LEFT_LEAF
+#define PINK_DEKU_FLOWER_LIMB_LEFT_LEAF 9
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_MAX
+#define PINK_DEKU_FLOWER_LIMB_MAX 11
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_NONE
+#define PINK_DEKU_FLOWER_LIMB_NONE 0
+#endif
+#ifndef PINK_DEKU_FLOWER_LIMB_RIGHT_LEAF
+#define PINK_DEKU_FLOWER_LIMB_RIGHT_LEAF 7
+#endif
+#ifndef STRAY_FAIRY_LIMB_GLOW
+#define STRAY_FAIRY_LIMB_GLOW 4
+#endif
+#ifndef STRAY_FAIRY_LIMB_LEFT_ARM
+#define STRAY_FAIRY_LIMB_LEFT_ARM 8
+#endif
+#ifndef STRAY_FAIRY_LIMB_LEFT_FACING_HEAD
+#define STRAY_FAIRY_LIMB_LEFT_FACING_HEAD 9
+#endif
+#ifndef STRAY_FAIRY_LIMB_LEFT_WING
+#define STRAY_FAIRY_LIMB_LEFT_WING 2
+#endif
+#ifndef STRAY_FAIRY_LIMB_MAX
+#define STRAY_FAIRY_LIMB_MAX 10
+#endif
+#ifndef STRAY_FAIRY_LIMB_NONE
+#define STRAY_FAIRY_LIMB_NONE 0
+#endif
+#ifndef STRAY_FAIRY_LIMB_PELVIS_AND_LEGS
+#define STRAY_FAIRY_LIMB_PELVIS_AND_LEGS 7
+#endif
+#ifndef STRAY_FAIRY_LIMB_RIGHT_ARM
+#define STRAY_FAIRY_LIMB_RIGHT_ARM 6
+#endif
+#ifndef STRAY_FAIRY_LIMB_RIGHT_FACING_HEAD
+#define STRAY_FAIRY_LIMB_RIGHT_FACING_HEAD 1
+#endif
+#ifndef STRAY_FAIRY_LIMB_RIGHT_WING
+#define STRAY_FAIRY_LIMB_RIGHT_WING 3
+#endif
+#ifndef STRAY_FAIRY_LIMB_TORSO
+#define STRAY_FAIRY_LIMB_TORSO 5
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_ArrowLimb
+#define COMBO_ENEMY_ASSET_ENUM_ArrowLimb
+typedef s32 ArrowLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_BugLimb
+#define COMBO_ENEMY_ASSET_ENUM_BugLimb
+typedef s32 BugLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_DoorLimb
+#define COMBO_ENEMY_ASSET_ENUM_DoorLimb
+typedef s32 DoorLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_FairyLimb
+#define COMBO_ENEMY_ASSET_ENUM_FairyLimb
+typedef s32 FairyLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_FishLimb
+#define COMBO_ENEMY_ASSET_ENUM_FishLimb
+typedef s32 FishLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_GoldDekuFlowerLimb
+#define COMBO_ENEMY_ASSET_ENUM_GoldDekuFlowerLimb
+typedef s32 GoldDekuFlowerLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_PinkDekuFlowerLimb
+#define COMBO_ENEMY_ASSET_ENUM_PinkDekuFlowerLimb
+typedef s32 PinkDekuFlowerLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_StrayFairyLimb
+#define COMBO_ENEMY_ASSET_ENUM_StrayFairyLimb
+typedef s32 StrayFairyLimb;
+#endif
+struct EnSlime;
+
+typedef void (*EnSlimeActionFunc)(struct EnSlime*, PlayState*);
+
+#define EN_SLIME_GET_TYPE(thisx) ((thisx)->params)
+#define EN_SLIME_GET_REVIVE_TIME(thisx) ((((thisx)->params) >> 8) & 0xFF)
+
+typedef enum EnSlimeType
+{
+    EN_SLIME_TYPE_BLUE,
+    EN_SLIME_TYPE_GREEN,
+    EN_SLIME_TYPE_YELLOW,
+    EN_SLIME_TYPE_RED,
+    EN_SLIME_TYPE_MAX
+} EnSlimeType;
+
+typedef enum EnSlimeBodyPart
+{
+    EN_SLIME_BODYPART_0,
+    EN_SLIME_BODYPART_1,
+    EN_SLIME_BODYPART_2,
+    EN_SLIME_BODYPART_3,
+    EN_SLIME_BODYPART_4,
+    EN_SLIME_BODYPART_MAX
+} EnSlimeBodyPart;
+
+typedef struct EnSlime
+{
+    Actor actor;
+    EnSlimeActionFunc actionFunc;
+    u8 iceBlockTimer;
+    u8 eyeTexIndex;
+    u8 drawDmgEffType;
+    s16 timer;
+    s16 idleRotY;
+    s16 reviveRotY;
+    s16 reviveTime;
+    union
+    {
+                    Vec3f iceBlockSnapPos;
+                    Vec3f wobbleRot;
+                };
+    TexturePtr itemDropTex;
+    f32 drawDmgEffAlpha;
+    f32 drawDmgEffScale;
+    f32 drawDmgEffFrozenSteamScale;
+    f32 distLimit;
+    Vec3f reviveScale;
+    Vec3f bodyPartsPos[EN_SLIME_BODYPART_MAX];
+    ColliderCylinder collider;
+} EnSlime;
+
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #undef ACTOR_OBJ_ICEBLOCK
@@ -163,7 +512,8 @@ static Gfx sEmptyDisplayList[] = { gsSPEndDisplayList() };
 #define ICE_BLOCK_TIMER_MAX 254
 #define ICE_BLOCK_UNUSED (ICE_BLOCK_TIMER_MAX + 1)
 
-typedef enum EnSlimeEyeTexture {
+typedef enum EnSlimeEyeTexture
+{
     EN_SLIME_EYETEX_OPEN,
     EN_SLIME_EYETEX_HALF,
     EN_SLIME_EYETEX_CLOSED,
@@ -171,7 +521,8 @@ typedef enum EnSlimeEyeTexture {
     EN_SLIME_EYETEX_MAX
 } EnSlimeEyeTexture;
 
-typedef enum EnSlimeDamageEffect {
+typedef enum EnSlimeDamageEffect
+{
     EN_SLIME_DMGEFF_NORMAL,
     EN_SLIME_DMGEFF_STUN,
     EN_SLIME_DMGEFF_FREEZE = 0x3,
@@ -274,7 +625,8 @@ static Vec3f sBubbleAccel = { 0.0f, -0.8f, 0.0f };
 
 AnimatedMaterial* sSlimeTexAnim;
 
-void EnSlime_Init(Actor* thisx, PlayState* play) {
+void EnSlime_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_BLUE_CHUCHU, 0xb14610, 108);
     comboRegisterEnemyHint(TATL_HINT_ID_GREEN_CHUCHU, 0xb1676c, 124);
     comboRegisterEnemyHint(TATL_HINT_ID_RED_CHUCHU, 0xb14580, 144);
@@ -292,9 +644,12 @@ void EnSlime_Init(Actor* thisx, PlayState* play) {
     this->eyeTexIndex = EN_SLIME_EYETEX_OPEN;
     this->wobbleRot.y = 0.0f;
 
-    if (this->actor.shape.rot.x <= 0) {
+    if (this->actor.shape.rot.x <= 0)
+    {
         this->distLimit = 30000.0f;
-    } else {
+    }
+    else
+    {
         this->distLimit = this->actor.shape.rot.x * 40.0f;
     }
 
@@ -302,43 +657,55 @@ void EnSlime_Init(Actor* thisx, PlayState* play) {
     reviveTimeSeconds = EN_SLIME_GET_REVIVE_TIME(&this->actor);
     this->actor.shape.rot.z = 0;
     this->actor.params &= 0xFF;
-    if (reviveTimeSeconds == 0xFF) {
+    if (reviveTimeSeconds == 0xFF)
+    {
         reviveTimeSeconds = 0;
     }
 
     this->reviveTime = (reviveTimeSeconds * 20) + 200;
 
-    if (!sTexturesDesegmented) {
-        for (i = 0; i < EN_SLIME_EYETEX_MAX; i++) {
+    if (!sTexturesDesegmented)
+    {
+        for (i = 0; i < EN_SLIME_EYETEX_MAX; i++)
+        {
             sEyeTextures[i] = Lib_SegmentedToVirtual(sEyeTextures[i]);
         }
         sSlimeTexAnim = Lib_SegmentedToVirtual(gChuchuSlimeFlowTexAnim);
         sTexturesDesegmented = true;
     }
 
-    if (EN_SLIME_GET_TYPE(&this->actor) == EN_SLIME_TYPE_YELLOW) {
+    if (EN_SLIME_GET_TYPE(&this->actor) == EN_SLIME_TYPE_YELLOW)
+    {
         this->itemDropTex = Lib_SegmentedToVirtual(gDropArrows1Tex);
         this->actor.hintId = TATL_HINT_ID_YELLOW_CHUCHU;
-    } else if (EN_SLIME_GET_TYPE(&this->actor) == EN_SLIME_TYPE_GREEN) {
+    }
+    else if (EN_SLIME_GET_TYPE(&this->actor) == EN_SLIME_TYPE_GREEN)
+    {
         this->itemDropTex = Lib_SegmentedToVirtual(gDropMagicSmallTex);
         this->actor.hintId = TATL_HINT_ID_GREEN_CHUCHU;
-    } else if (EN_SLIME_GET_TYPE(&this->actor) == EN_SLIME_TYPE_RED) {
+    }
+    else if (EN_SLIME_GET_TYPE(&this->actor) == EN_SLIME_TYPE_RED)
+    {
         this->itemDropTex = Lib_SegmentedToVirtual(gDropRecoveryHeartTex);
         this->actor.hintId = TATL_HINT_ID_RED_CHUCHU;
-    } else {
+    }
+    else
+    {
         this->actor.hintId = TATL_HINT_ID_BLUE_CHUCHU;
     }
 
     EnSlime_SetupInitializeIdle(this);
 }
 
-void EnSlime_Destroy(Actor* thisx, PlayState* play) {
+void EnSlime_Destroy(Actor* thisx, PlayState* play)
+{
     EnSlime* this = (EnSlime*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void EnSlime_Freeze(EnSlime* this) {
+void EnSlime_Freeze(EnSlime* this)
+{
     this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX;
     this->drawDmgEffScale = 0.4f;
     this->collider.base.colMaterial = COL_MATERIAL_HIT3;
@@ -349,8 +716,10 @@ void EnSlime_Freeze(EnSlime* this) {
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_XLU, 80);
 }
 
-void EnSlime_Thaw(EnSlime* this, PlayState* play) {
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+void EnSlime_Thaw(EnSlime* this, PlayState* play)
+{
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->drawDmgEffType = 0;
         this->collider.base.colMaterial = COL_MATERIAL_NONE;
         this->drawDmgEffAlpha = 0.0f;
@@ -359,31 +728,39 @@ void EnSlime_Thaw(EnSlime* this, PlayState* play) {
     }
 }
 
-void EnSlime_Blink(EnSlime* this) {
-    if (this->eyeTexIndex != EN_SLIME_EYETEX_OPEN) {
+void EnSlime_Blink(EnSlime* this)
+{
+    if (this->eyeTexIndex != EN_SLIME_EYETEX_OPEN)
+    {
         this->eyeTexIndex++;
-        if (this->eyeTexIndex == EN_SLIME_EYETEX_MAX) {
+        if (this->eyeTexIndex == EN_SLIME_EYETEX_MAX)
+        {
             this->eyeTexIndex = EN_SLIME_EYETEX_OPEN;
         }
-    } else if (Rand_ZeroOne() < 0.05f) {
+    }
+    else if (Rand_ZeroOne() < 0.05f)
+    {
         this->eyeTexIndex = EN_SLIME_EYETEX_HALF;
     }
 }
 
-void EnSlime_SetupInitializeIdle(EnSlime* this) {
+void EnSlime_SetupInitializeIdle(EnSlime* this)
+{
     this->actor.scale.x = 0.008f;
     this->actor.scale.z = 0.008f;
     this->actor.scale.y = 0.011f;
     EnSlime_SetupIdle(this);
 }
 
-void EnSlime_SetupIdle(EnSlime* this) {
+void EnSlime_SetupIdle(EnSlime* this)
+{
     this->timer = 25;
     this->actor.speed = 0.0f;
     this->actionFunc = EnSlime_Idle;
 }
 
-void EnSlime_Idle(EnSlime* this, PlayState* play) {
+void EnSlime_Idle(EnSlime* this, PlayState* play)
+{
     f32 timerFactor;
     f32 scale;
 
@@ -394,7 +771,8 @@ void EnSlime_Idle(EnSlime* this, PlayState* play) {
     scale = ((Math_SinF(this->timer * (2 * M_PIf / 5)) * (0.13f * timerFactor)) + 1.0f) * 0.01f;
     this->actor.scale.x = scale;
     this->actor.scale.z = scale;
-    if (this->timer < 24) {
+    if (this->timer < 24)
+    {
         this->actor.scale.y = ((Math_CosF(this->timer * (2 * M_PIf / 5)) * (0.05f * timerFactor)) + 1.0f) * 0.01f;
     }
 
@@ -402,35 +780,46 @@ void EnSlime_Idle(EnSlime* this, PlayState* play) {
     this->actor.shape.rot.z = Rand_CenteredFloat(0x200) * timerFactor;
 
     if ((Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.xzDistToPlayer < 280.0f) &&
-        Actor_IsFacingPlayer(&this->actor, 0x5000)) {
+        Actor_IsFacingPlayer(&this->actor, 0x5000))
+    {
         EnSlime_SetupTurnToPlayer(this);
-    } else if (this->timer == 0) {
+    }
+    else if (this->timer == 0)
+    {
         EnSlime_SetupMoveInDirection(this);
     }
 }
 
-void EnSlime_SetupMoveInDirection(EnSlime* this) {
+void EnSlime_SetupMoveInDirection(EnSlime* this)
+{
     this->timer = 120;
 
-    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 120.0f) {
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 120.0f)
+    {
         this->idleRotY = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos);
-    } else if (Rand_ZeroOne() < 0.7f) {
+    }
+    else if (Rand_ZeroOne() < 0.7f)
+    {
         this->idleRotY = (s32)Rand_CenteredFloat(0x4000) + this->actor.shape.rot.y;
     }
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->actionFunc = EnSlime_MoveInDirection;
 }
 
-void EnSlime_MoveInDirection(EnSlime* this, PlayState* play) {
+void EnSlime_MoveInDirection(EnSlime* this, PlayState* play)
+{
     f32 sinFactor;
 
     EnSlime_Blink(this);
     this->timer--;
     Math_ApproachS(&this->actor.shape.rot.y, this->idleRotY, 4, 0x100);
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->idleRotY = this->actor.wallYaw;
-    } else if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 120.0f) {
+    }
+    else if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 120.0f)
+    {
         this->idleRotY = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos);
     }
 
@@ -443,32 +832,42 @@ void EnSlime_MoveInDirection(EnSlime* this, PlayState* play) {
     this->actor.shape.rot.x = 0x800 * sinFactor;
     this->actor.world.rot.y = this->actor.shape.rot.y;
 
-    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > this->distLimit) {
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > this->distLimit)
+    {
         EnSlime_SetupMoveToHome(this);
-    } else if ((Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.xzDistToPlayer < 280.0f) &&
-               Actor_IsFacingPlayer(&this->actor, 0x5000)) {
+    }
+    else if ((Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.xzDistToPlayer < 280.0f) &&
+               Actor_IsFacingPlayer(&this->actor, 0x5000))
+    {
         EnSlime_SetupTurnToPlayer(this);
-    } else if (this->timer == 0) {
+    }
+    else if (this->timer == 0)
+    {
         EnSlime_SetupIdle(this);
     }
 }
 
-void EnSlime_SetupMoveToHome(EnSlime* this) {
+void EnSlime_SetupMoveToHome(EnSlime* this)
+{
     this->timer = 24;
     this->idleRotY = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos);
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->actionFunc = EnSlime_MoveToHome;
 }
 
-void EnSlime_MoveToHome(EnSlime* this, PlayState* play) {
+void EnSlime_MoveToHome(EnSlime* this, PlayState* play)
+{
     f32 timerFactor;
 
     EnSlime_Blink(this);
     this->timer--;
     Math_ApproachS(&this->actor.shape.rot.y, this->idleRotY, 4, 0x400);
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->idleRotY = this->actor.wallYaw;
-    } else {
+    }
+    else
+    {
         this->idleRotY = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos);
     }
 
@@ -481,16 +880,19 @@ void EnSlime_MoveToHome(EnSlime* this, PlayState* play) {
     this->actor.shape.rot.x = 0x800 * timerFactor;
     this->actor.world.rot.y = this->actor.shape.rot.y;
 
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->timer = 24;
     }
 
-    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) < (this->distLimit * 0.8f)) {
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) < (this->distLimit * 0.8f))
+    {
         EnSlime_SetupIdle(this);
     }
 }
 
-void EnSlime_SetupTurnToPlayer(EnSlime* this) {
+void EnSlime_SetupTurnToPlayer(EnSlime* this)
+{
     this->actor.shape.rot.x = 0;
     this->actor.shape.rot.z = 0;
     this->timer = 8;
@@ -498,31 +900,38 @@ void EnSlime_SetupTurnToPlayer(EnSlime* this) {
     this->actor.speed = 0.0f;
 }
 
-void EnSlime_TurnToPlayer(EnSlime* this, PlayState* play) {
+void EnSlime_TurnToPlayer(EnSlime* this, PlayState* play)
+{
     f32 factorY;
     f32 scaleXZ;
 
     this->timer--;
     EnSlime_Blink(this);
     Math_ApproachS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 4, 0x1000);
-    if (this->timer >= 0) {
+    if (this->timer >= 0)
+    {
         factorY = 8 - this->timer;
         scaleXZ = ((factorY * 0.04f) + 1.0f) * 0.01f;
         this->actor.scale.x = scaleXZ;
         this->actor.scale.y = (1.0f - (factorY * 0.05f)) * 0.01f;
         this->actor.scale.z = scaleXZ;
     }
-    if (this->timer < -2) {
+    if (this->timer < -2)
+    {
         EnSlime_SetupJump(this);
     }
 }
 
-void EnSlime_SetupJump(EnSlime* this) {
-    if (this->actor.xzDistToPlayer > 120.0f) {
+void EnSlime_SetupJump(EnSlime* this)
+{
+    if (this->actor.xzDistToPlayer > 120.0f)
+    {
         this->actor.velocity.y = 11.0f;
         this->actor.speed = 5.0f;
         this->actor.gravity = -2.0f;
-    } else {
+    }
+    else
+    {
         this->actor.velocity.y = 18.0f;
         this->actor.speed = 7.0f;
         this->actor.gravity = -3.5f;
@@ -537,10 +946,13 @@ void EnSlime_SetupJump(EnSlime* this) {
     this->actionFunc = EnSlime_Jump;
 }
 
-void EnSlime_Jump(EnSlime* this, PlayState* play) {
+void EnSlime_Jump(EnSlime* this, PlayState* play)
+{
     this->timer--;
-    if (this->collider.base.atFlags & AT_HIT) {
-        if (this->actor.speed > 0.0f) {
+    if (this->collider.base.atFlags & AT_HIT)
+    {
+        if (this->actor.speed > 0.0f)
+        {
             this->actor.speed *= -1.2f;
             this->collider.base.atFlags &= ~AT_HIT;
         }
@@ -548,12 +960,14 @@ void EnSlime_Jump(EnSlime* this, PlayState* play) {
     Math_StepToF(&this->actor.scale.x, 0.008f, 0.0025f);
     Math_StepToF(&this->actor.scale.y, 0.011f, 0.0025f);
     this->actor.scale.z = this->actor.scale.x;
-    if ((this->actor.velocity.y < 0.0f) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if ((this->actor.velocity.y < 0.0f) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         EnSlime_SetupLand(this);
     }
 }
 
-void EnSlime_SetupLand(EnSlime* this) {
+void EnSlime_SetupLand(EnSlime* this)
+{
     this->timer = 15;
     this->actor.scale.x = 0.0132f;
     this->actor.scale.y = 0.0074399994f;
@@ -562,7 +976,8 @@ void EnSlime_SetupLand(EnSlime* this) {
     this->actionFunc = EnSlime_Land;
 }
 
-void EnSlime_Land(EnSlime* this, PlayState* play) {
+void EnSlime_Land(EnSlime* this, PlayState* play)
+{
     f32 scaleY;
     f32 rotXZ;
     f32 scaleXZ;
@@ -574,39 +989,51 @@ void EnSlime_Land(EnSlime* this, PlayState* play) {
     scaleXZ = ((Math_CosF(this->timer * (2 * M_PIf / 5)) * (0.05f * scaleY)) + 1.0f) * 0.01f;
     this->actor.scale.x = scaleXZ;
     this->actor.scale.z = scaleXZ;
-    if (this->timer < 15) {
+    if (this->timer < 15)
+    {
         this->actor.scale.y = (1.0f - (Math_SinF(this->timer * (2 * M_PIf / 5)) * (0.04f * scaleY))) * 0.01f;
     }
     this->actor.shape.rot.x = Rand_CenteredFloat(0x200) * rotXZ;
     this->actor.shape.rot.z = Rand_CenteredFloat(0x200) * rotXZ;
 
-    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > this->distLimit) {
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > this->distLimit)
+    {
         EnSlime_SetupMoveToHome(this);
-    } else if ((Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.xzDistToPlayer < 280.0f) &&
-               (this->timer < 12)) {
+    }
+    else if ((Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.xzDistToPlayer < 280.0f) &&
+               (this->timer < 12))
+    {
         EnSlime_SetupTurnToPlayer(this);
-    } else if (this->timer == 0) {
+    }
+    else if (this->timer == 0)
+    {
         EnSlime_SetupIdle(this);
     }
 }
 
-void EnSlime_SetupReactToBluntHit(EnSlime* this) {
+void EnSlime_SetupReactToBluntHit(EnSlime* this)
+{
     this->actor.speed = 10.0f;
-    if (this->actor.velocity.y > 0.0f) {
+    if (this->actor.velocity.y > 0.0f)
+    {
         this->actor.velocity.y = 0.0f;
     }
     this->collider.base.acFlags &= ~AC_ON;
     this->timer = 30;
     Actor_PlaySfx(&this->actor, NA_SE_EN_SLIME_DEFENCE);
-    if (this->collider.base.ac != NULL) {
+    if (this->collider.base.ac != NULL)
+    {
         this->actor.world.rot.y = Actor_WorldYawTowardActor(&this->actor, this->collider.base.ac) + 0x8000;
-    } else {
+    }
+    else
+    {
         this->actor.world.rot.y = this->actor.yawTowardsPlayer + 0x8000;
     }
     this->actionFunc = EnSlime_ReactToBluntHit;
 }
 
-void EnSlime_ReactToBluntHit(EnSlime* this, PlayState* play) {
+void EnSlime_ReactToBluntHit(EnSlime* this, PlayState* play)
+{
     f32 timerFactor;
     f32 scale;
 
@@ -614,30 +1041,39 @@ void EnSlime_ReactToBluntHit(EnSlime* this, PlayState* play) {
     this->timer--;
     Math_StepToF(&this->actor.speed, 0.0f, 1.0f);
     timerFactor = sqrtf(this->timer);
-    if (this->timer < 30) {
+    if (this->timer < 30)
+    {
         scale = ((Math_CosF(this->timer * (2 * M_PIf / 5)) * (0.08f * timerFactor)) + 1.0f) * 0.01f;
         this->actor.scale.x = scale;
         this->actor.scale.z = scale;
     }
-    if (this->timer == 15) {
+    if (this->timer == 15)
+    {
         this->collider.base.acFlags |= AC_ON;
     }
     this->actor.scale.y = ((Math_SinF((f32)this->timer * (2 * M_PIf / 5)) * (0.07f * timerFactor)) + 1.0f) * 0.01f;
     this->actor.shape.rot.x = Rand_CenteredFloat(0x200) * timerFactor;
     this->actor.shape.rot.z = Rand_CenteredFloat(0x200) * timerFactor;
 
-    if (this->timer == 0) {
-        if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > this->distLimit) {
+    if (this->timer == 0)
+    {
+        if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > this->distLimit)
+        {
             EnSlime_SetupMoveToHome(this);
-        } else if ((this->actor.xzDistToPlayer < 280.0f) && (Player_GetMask(play) != PLAYER_MASK_STONE)) {
+        }
+        else if ((this->actor.xzDistToPlayer < 280.0f) && (Player_GetMask(play) != PLAYER_MASK_STONE))
+        {
             EnSlime_SetupTurnToPlayer(this);
-        } else {
+        }
+        else
+        {
             EnSlime_SetupIdle(this);
         }
     }
 }
 
-void EnSlime_SetupDamaged(EnSlime* this, PlayState* play, s32 arg2) {
+void EnSlime_SetupDamaged(EnSlime* this, PlayState* play, s32 arg2)
+{
     s32 i;
     Vec3f effectVelocity;
     Vec3f effectPos;
@@ -645,13 +1081,15 @@ void EnSlime_SetupDamaged(EnSlime* this, PlayState* play, s32 arg2) {
     f32 yCos;
 
     this->collider.base.acFlags &= ~AC_ON;
-    if (this->actor.velocity.y > 0.0f) {
+    if (this->actor.velocity.y > 0.0f)
+    {
         this->actor.velocity.y = 0.0f;
     }
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_XLU, 20);
     this->timer = 20;
     this->actor.speed = 10.0f;
-    if (arg2 == true) {
+    if (arg2 == true)
+    {
         func_800BE504(&this->actor, &this->collider);
     }
 
@@ -666,7 +1104,8 @@ void EnSlime_SetupDamaged(EnSlime* this, PlayState* play, s32 arg2) {
     effectPos.z = this->actor.world.pos.z + yCos;
     EffectSsGSplash_Spawn(play, &effectPos, NULL, NULL, 1, 550);
 
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < 10; i++)
+    {
         effectPos.x = Rand_CenteredFloat(40.0f) + this->actor.world.pos.x + ySin;
         effectPos.y = Rand_CenteredFloat(10.0f) + this->actor.world.pos.y + 40.0f;
         effectPos.z = Rand_CenteredFloat(40.0f) + this->actor.world.pos.z + yCos;
@@ -679,39 +1118,53 @@ void EnSlime_SetupDamaged(EnSlime* this, PlayState* play, s32 arg2) {
                                           &sBubbleEnvColor, Rand_S16Offset(40, 20), 20, 0);
     }
 
-    if (this->actor.colChkInfo.health == 0) {
+    if (this->actor.colChkInfo.health == 0)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_SLIME_DEAD);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_SLIME_DAMAGE);
     }
     this->actionFunc = EnSlime_Damaged;
 }
 
-void EnSlime_Damaged(EnSlime* this, PlayState* play) {
+void EnSlime_Damaged(EnSlime* this, PlayState* play)
+{
     this->timer--;
     Math_StepToF(&this->actor.speed, 0.0f, 1.0f);
-    if ((this->timer % 5) == 0) {
+    if ((this->timer % 5) == 0)
+    {
         this->wobbleRot.x = Rand_ZeroOne() * (M_PIf * 2);
         this->wobbleRot.z = Rand_ZeroOne() * (M_PIf * 2);
     }
-    if (this->timer == 0) {
-        if (this->actor.colChkInfo.health != 0) {
+    if (this->timer == 0)
+    {
+        if (this->actor.colChkInfo.health != 0)
+        {
             this->collider.base.acFlags |= AC_ON;
-            if ((this->actor.xzDistToPlayer < 280.0f) && (Player_GetMask(play) != PLAYER_MASK_STONE)) {
+            if ((this->actor.xzDistToPlayer < 280.0f) && (Player_GetMask(play) != PLAYER_MASK_STONE))
+            {
                 EnSlime_SetupTurnToPlayer(this);
-            } else {
+            }
+            else
+            {
                 EnSlime_SetupIdle(this);
             }
-        } else {
+        }
+        else
+        {
             SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 40, NA_SE_EN_SLIME_BREAK);
             EnSlime_SetupDead(this);
         }
     }
 }
 
-void EnSlime_SetupDead(EnSlime* this) {
+void EnSlime_SetupDead(EnSlime* this)
+{
     this->collider.base.acFlags &= ~AC_ON;
-    if (this->actor.velocity.y > 0.0f) {
+    if (this->actor.velocity.y > 0.0f)
+    {
         this->actor.velocity.y = 0.0f;
     }
     Actor_SetScale(&this->actor, 0.01f);
@@ -719,20 +1172,23 @@ void EnSlime_SetupDead(EnSlime* this) {
     this->actionFunc = EnSlime_Dead;
 }
 
-void EnSlime_Dead(EnSlime* this, PlayState* play) {
+void EnSlime_Dead(EnSlime* this, PlayState* play)
+{
     s32 i;
     Vec3f velocity;
     Vec3f effectPos;
     f32 randFloat;
     s32 randSign;
 
-    if (Math_StepToF(&this->actor.scale.x, 0.0f, 0.002f)) {
+    if (Math_StepToF(&this->actor.scale.x, 0.0f, 0.002f))
+    {
         effectPos.x = this->actor.world.pos.x;
         effectPos.y = this->actor.world.pos.y + 20.0f;
         effectPos.z = this->actor.world.pos.z;
         EffectSsGSplash_Spawn(play, &effectPos, NULL, NULL, 1, 800);
 
-        for (i = 0; i < 15; i++) {
+        for (i = 0; i < 15; i++)
+        {
             randFloat = Rand_ZeroOne();
             randSign = Rand_ZeroOne() < 0.5f ? -1 : 1;
             velocity.x = randSign * ((randFloat * 2.5f) + 2.0f);
@@ -746,11 +1202,16 @@ void EnSlime_Dead(EnSlime* this, PlayState* play) {
                                               &sBubbleEnvColor, Rand_S16Offset(40, 20), 20, 0);
         }
 
-        if (this->actor.params == EN_SLIME_TYPE_YELLOW) {
+        if (this->actor.params == EN_SLIME_TYPE_YELLOW)
+        {
             Item_DropCollectible(play, &this->actor.world.pos, ITEM00_ARROWS_10);
-        } else if (this->actor.params == EN_SLIME_TYPE_GREEN) {
+        }
+        else if (this->actor.params == EN_SLIME_TYPE_GREEN)
+        {
             Item_DropCollectible(play, &this->actor.world.pos, ITEM00_MAGIC_JAR_SMALL);
-        } else if (this->actor.params == EN_SLIME_TYPE_RED) {
+        }
+        else if (this->actor.params == EN_SLIME_TYPE_RED)
+        {
             Item_DropCollectible(play, &this->actor.world.pos, ITEM00_RECOVERY_HEART);
         }
         EnSlime_SetupWaitForRevive(this);
@@ -759,19 +1220,24 @@ void EnSlime_Dead(EnSlime* this, PlayState* play) {
     this->actor.scale.z = this->actor.scale.x;
 }
 
-f32 EnSlime_SnapIceBlockPosition(f32 currentPosition, f32 homePosition) {
+f32 EnSlime_SnapIceBlockPosition(f32 currentPosition, f32 homePosition)
+{
     s32 dist = currentPosition - homePosition;
 
-    if (dist > 0) {
+    if (dist > 0)
+    {
         dist += 30;
-    } else {
+    }
+    else
+    {
         dist -= 30;
     }
 
     return ((dist / 60) * 60.0f) + homePosition;
 }
 
-void EnSlime_SetupSpawnIceBlock(EnSlime* this) {
+void EnSlime_SetupSpawnIceBlock(EnSlime* this)
+{
     this->collider.base.acFlags &= ~AC_ON;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->drawDmgEffAlpha = 0.0f;
@@ -787,21 +1253,26 @@ void EnSlime_SetupSpawnIceBlock(EnSlime* this) {
     this->actionFunc = EnSlime_SpawnIceBlock;
 }
 
-void EnSlime_SpawnIceBlock(EnSlime* this, PlayState* play) {
+void EnSlime_SpawnIceBlock(EnSlime* this, PlayState* play)
+{
     s32 stepCheck;
 
     stepCheck = Math_StepToF(&this->actor.world.pos.x, this->iceBlockSnapPos.x, 10.0f);
     stepCheck &= Math_StepToF(&this->actor.world.pos.z, this->iceBlockSnapPos.z, 10.0f);
 
     this->actor.colorFilterTimer = 10;
-    if (stepCheck) {
+    if (stepCheck)
+    {
         this->actor.child =
             Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_OBJ_ICEBLOCK, this->actor.world.pos.x,
                                this->actor.world.pos.y + 30.0f, this->actor.world.pos.z, 0, 0, 0, 0);
-        if (this->actor.child != NULL) {
+        if (this->actor.child != NULL)
+        {
 
             EnSlime_SetupIceBlock(this);
-        } else {
+        }
+        else
+        {
             this->actor.colorFilterTimer = 0;
             this->collider.base.acFlags |= AC_ON;
             this->iceBlockTimer = ICE_BLOCK_UNUSED;
@@ -812,46 +1283,60 @@ void EnSlime_SpawnIceBlock(EnSlime* this, PlayState* play) {
     }
 }
 
-void EnSlime_SetupIceBlock(EnSlime* this) {
+void EnSlime_SetupIceBlock(EnSlime* this)
+{
     this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
     this->actionFunc = EnSlime_IceBlock;
 }
 
-void EnSlime_IceBlock(EnSlime* this, PlayState* play) {
-    if (this->iceBlockTimer == 0) {
+void EnSlime_IceBlock(EnSlime* this, PlayState* play)
+{
+    if (this->iceBlockTimer == 0)
+    {
         if ((this->actor.child == NULL) || (this->actor.child->update == NULL) ||
-            !(this->actor.child->scale.y >= 0.1f)) {
+            !(this->actor.child->scale.y >= 0.1f))
+        {
             EnSlime_SetupIceBlockThaw(this);
         }
-    } else {
+    }
+    else
+    {
         this->actor.colorFilterTimer = 10;
         this->iceBlockTimer = CLAMP_MIN(this->iceBlockTimer - 5, 0);
     }
 }
 
-void EnSlime_SetupStun(EnSlime* this) {
+void EnSlime_SetupStun(EnSlime* this)
+{
     this->actor.speed = 0.0f;
     func_800BE504(&this->actor, &this->collider);
-    if (this->actor.velocity.y > 0.0f) {
+    if (this->actor.velocity.y > 0.0f)
+    {
         this->actor.velocity.y = 0.0f;
     }
     this->actionFunc = EnSlime_Stun;
 }
 
-void EnSlime_Stun(EnSlime* this, PlayState* play) {
+void EnSlime_Stun(EnSlime* this, PlayState* play)
+{
     this->timer--;
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         EnSlime_Thaw(this, play);
-        if (this->actor.colChkInfo.health == 0) {
+        if (this->actor.colChkInfo.health == 0)
+        {
             EnSlime_SetupDamaged(this, play, false);
-        } else {
+        }
+        else
+        {
             this->actor.world.rot.y = this->actor.shape.rot.y;
             EnSlime_SetupMoveInDirection(this);
         }
     }
 }
 
-void EnSlime_SetupIceBlockThaw(EnSlime* this) {
+void EnSlime_SetupIceBlockThaw(EnSlime* this)
+{
     this->actor.colorFilterTimer = 0;
     this->actor.gravity = -2.0f;
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_GRAY, COLORFILTER_INTENSITY_FLAG | 255,
@@ -859,20 +1344,25 @@ void EnSlime_SetupIceBlockThaw(EnSlime* this) {
     this->actionFunc = EnSlime_IceBlockThaw;
 }
 
-void EnSlime_IceBlockThaw(EnSlime* this, PlayState* play) {
+void EnSlime_IceBlockThaw(EnSlime* this, PlayState* play)
+{
     s32 iceBlockTimerAdj;
 
     this->actor.colorFilterTimer = 10;
-    if ((this->actor.child != NULL) && (this->actor.child->update != NULL)) {
+    if ((this->actor.child != NULL) && (this->actor.child->update != NULL))
+    {
         iceBlockTimerAdj = (0.1f - this->actor.child->scale.y) * 10.0f * 255.0f;
         this->iceBlockTimer = CLAMP(iceBlockTimerAdj, 0, ICE_BLOCK_UNUSED);
-    } else {
+    }
+    else
+    {
         this->actor.child = NULL;
         iceBlockTimerAdj = this->iceBlockTimer + 10;
         this->iceBlockTimer = CLAMP_MAX(iceBlockTimerAdj, ICE_BLOCK_UNUSED);
     }
 
-    if (this->iceBlockTimer == ICE_BLOCK_UNUSED) {
+    if (this->iceBlockTimer == ICE_BLOCK_UNUSED)
+    {
         this->collider.base.acFlags |= AC_ON;
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
@@ -880,21 +1370,27 @@ void EnSlime_IceBlockThaw(EnSlime* this, PlayState* play) {
     }
 }
 
-void EnSlime_SetupWaitForRevive(EnSlime* this) {
+void EnSlime_SetupWaitForRevive(EnSlime* this)
+{
 
     this->actionFunc = EnSlime_WaitForRevive;
     Actor_Kill(&this->actor);
 }
 
-void EnSlime_WaitForRevive(EnSlime* this, PlayState* play) {
-    if (this->timer == 0) {
+void EnSlime_WaitForRevive(EnSlime* this, PlayState* play)
+{
+    if (this->timer == 0)
+    {
         EnSlime_SetupRevive(this);
-    } else {
+    }
+    else
+    {
         this->timer--;
     }
 }
 
-void EnSlime_SetupRevive(EnSlime* this) {
+void EnSlime_SetupRevive(EnSlime* this)
+{
     this->actor.draw = EnSlime_Draw;
     this->actor.colChkInfo.health = sColChkInfoInit.health;
     this->iceBlockTimer = ICE_BLOCK_UNUSED;
@@ -907,32 +1403,41 @@ void EnSlime_SetupRevive(EnSlime* this) {
     this->actionFunc = EnSlime_Revive;
 }
 
-void EnSlime_Revive(EnSlime* this, PlayState* play) {
+void EnSlime_Revive(EnSlime* this, PlayState* play)
+{
     f32 rescaleFactor1;
     f32 rescaleFactor2;
 
     this->timer++;
-    if (this->timer == 28) {
+    if (this->timer == 28)
+    {
         this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         this->collider.base.acFlags |= AC_ON;
         this->actor.shape.rot.y = this->actor.home.rot.y;
         EnSlime_SetupMoveInDirection(this);
-    } else {
-        if (this->timer < 12) {
+    }
+    else
+    {
+        if (this->timer < 12)
+        {
             rescaleFactor1 = this->timer * (0.01f / 12.0f);
             this->reviveScale.x = rescaleFactor1;
             this->reviveScale.z = rescaleFactor1;
             this->reviveScale.y = 2.0f * rescaleFactor1;
             this->reviveRotY = this->timer * (0x4000 / 10.0f);
-        } else if (this->timer < 20) {
+        }
+        else if (this->timer < 20)
+        {
             rescaleFactor1 = (this->timer - 12) * (0.01f / 16.0f);
             rescaleFactor2 = 0.01f + rescaleFactor1;
             this->reviveScale.x = rescaleFactor2;
             this->reviveScale.z = rescaleFactor2;
             this->reviveScale.y = 2.0f * (0.01f - rescaleFactor1);
             this->reviveRotY = this->timer * (0x4000 / 10.0f);
-        } else if (this->timer < 24) {
+        }
+        else if (this->timer < 24)
+        {
             rescaleFactor1 = (this->timer - 20) * (0.01f / 3.0f);
             rescaleFactor2 = 0.015f - rescaleFactor1;
             this->reviveScale.x = rescaleFactor2;
@@ -941,13 +1446,16 @@ void EnSlime_Revive(EnSlime* this, PlayState* play) {
             Actor_SetScale(&this->actor, 1.5f * rescaleFactor1);
             this->reviveRotY = ((23 - this->timer) * 7281.778f) + 10922.667f;
             this->actor.shape.rot.y = (28 - this->timer) * (f32)0x1000;
-        } else {
+        }
+        else
+        {
             Actor_SetScale(&this->actor, (((28 - this->timer) * 0.1f) + 1.0f) * 0.01f);
             Math_Vec3f_Copy(&this->reviveScale, &gZeroVec3f);
             this->actor.shape.rot.y = (28 - this->timer) * (f32)0x1000;
         }
 
-        if (this->timer == 21) {
+        if (this->timer == 21)
+        {
             this->collider.base.ocFlags1 |= OC1_ON;
         }
 
@@ -956,53 +1464,73 @@ void EnSlime_Revive(EnSlime* this, PlayState* play) {
     }
 }
 
-void EnSlime_UpdateDamage(EnSlime* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+void EnSlime_UpdateDamage(EnSlime* this, PlayState* play)
+{
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
 
         if ((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) ||
-            !(this->collider.elem.acHitElem->atDmgInfo.dmgFlags & 0xDB0B3)) {
+            !(this->collider.elem.acHitElem->atDmgInfo.dmgFlags & 0xDB0B3))
+        {
 
             EnSlime_Thaw(this, play);
             if ((this->actor.params == EN_SLIME_TYPE_BLUE) &&
-                (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_FREEZE)) {
+                (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_FREEZE))
+            {
                 this->actor.colChkInfo.damage = 0;
             }
 
-            if (Actor_ApplyDamage(&this->actor) == 0) {
+            if (Actor_ApplyDamage(&this->actor) == 0)
+            {
                 Actor_SetDropFlag(&this->actor, &this->collider.elem);
                 Enemy_StartFinishingBlow(play, &this->actor);
                 this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
             }
 
-            if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_BLUNT) {
+            if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_BLUNT)
+            {
                 EnSlime_SetupReactToBluntHit(this);
-            } else if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_STUN) {
+            }
+            else if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_STUN)
+            {
                 this->timer = 40;
                 Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 255, COLORFILTER_BUFFLAG_XLU, 40);
                 Actor_PlaySfx(&this->actor, NA_SE_EN_COMMON_FREEZE);
                 EnSlime_SetupStun(this);
-            } else if (this->actor.colChkInfo.damageEffect != EN_SLIME_DMGEFF_HOOKSHOT) {
-                if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_FREEZE) {
-                    if (this->actor.params == EN_SLIME_TYPE_BLUE) {
+            }
+            else if (this->actor.colChkInfo.damageEffect != EN_SLIME_DMGEFF_HOOKSHOT)
+            {
+                if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_FREEZE)
+                {
+                    if (this->actor.params == EN_SLIME_TYPE_BLUE)
+                    {
                         EnSlime_SetupSpawnIceBlock(this);
-                    } else {
+                    }
+                    else
+                    {
                         EnSlime_Freeze(this);
-                        if (this->actor.colChkInfo.health == 0) {
+                        if (this->actor.colChkInfo.health == 0)
+                        {
                             this->timer = 3;
                             this->collider.base.acFlags &= ~AC_ON;
                         }
                         EnSlime_SetupStun(this);
                     }
-                } else {
-                    if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_LIGHT) {
+                }
+                else
+                {
+                    if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_LIGHT)
+                    {
                         this->drawDmgEffAlpha = 4.0f;
                         this->drawDmgEffScale = 0.4f;
                         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
                         Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, this->collider.elem.acDmgInfo.hitPos.x,
                                     this->collider.elem.acDmgInfo.hitPos.y, this->collider.elem.acDmgInfo.hitPos.z, 0,
                                     0, 0, CLEAR_TAG_PARAMS(CLEAR_TAG_LARGE_LIGHT_RAYS));
-                    } else if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_ELECTRIC) {
+                    }
+                    else if (this->actor.colChkInfo.damageEffect == EN_SLIME_DMGEFF_ELECTRIC)
+                    {
                         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_ELECTRIC_SPARKS_LARGE;
                         this->drawDmgEffAlpha = 4.0f;
                         this->drawDmgEffScale = 0.4f;
@@ -1014,19 +1542,23 @@ void EnSlime_UpdateDamage(EnSlime* this, PlayState* play) {
     }
 }
 
-void EnSlime_Update(Actor* thisx, PlayState* play) {
+void EnSlime_Update(Actor* thisx, PlayState* play)
+{
     EnSlime* this = (EnSlime*)thisx;
 
     EnSlime_UpdateDamage(this, play);
     this->actionFunc(this, play);
 
     thisx->shape.shadowAlpha = this->iceBlockTimer;
-    if (this->iceBlockTimer == ICE_BLOCK_UNUSED) {
-        if (thisx->scale.y > 0.0001f) {
+    if (this->iceBlockTimer == ICE_BLOCK_UNUSED)
+    {
+        if (thisx->scale.y > 0.0001f)
+        {
             thisx->targetArrowOffset = 60.0f / thisx->scale.y;
         }
 
-        if (this->collider.base.ocFlags1 & OC1_ON) {
+        if (this->collider.base.ocFlags1 & OC1_ON)
+        {
             Actor_MoveWithGravity(thisx);
             Actor_UpdateBgCheckInfo(play, thisx, 20.0f, 35.0f, 40.0f,
                                     UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 |
@@ -1037,31 +1569,41 @@ void EnSlime_Update(Actor* thisx, PlayState* play) {
         this->collider.dim.radius = sCylinderInit.dim.radius * (100.0f * thisx->scale.z);
         this->collider.dim.height = sCylinderInit.dim.height * (100.0f * thisx->scale.y);
 
-        if (this->actionFunc == EnSlime_Jump) {
+        if (this->actionFunc == EnSlime_Jump)
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         }
 
-        if (this->collider.base.acFlags & AC_ON) {
+        if (this->collider.base.acFlags & AC_ON)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         }
 
-        if (0) {
+        if (0)
+        {
             this->collider.base.ocFlags1 &= ~OC1_TYPE_PLAYER;
-        } else {
+        }
+        else
+        {
             this->collider.base.ocFlags1 |= OC1_TYPE_PLAYER;
         }
 
-        if (this->collider.base.ocFlags1 & OC1_ON) {
+        if (this->collider.base.ocFlags1 & OC1_ON)
+        {
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
         }
 
         Actor_SetFocus(thisx, 15.0f);
-        if (this->drawDmgEffAlpha > 0.0f) {
-            if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+        if (this->drawDmgEffAlpha > 0.0f)
+        {
+            if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+            {
                 Math_StepToF(&this->drawDmgEffAlpha, 0.0f, 0.05f);
                 this->drawDmgEffScale = (this->drawDmgEffAlpha + 1.0f) * 0.2f;
                 this->drawDmgEffScale = CLAMP_MAX(this->drawDmgEffScale, 0.4f);
-            } else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.4f, 0.01f)) {
+            }
+            else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.4f, 0.01f))
+            {
                 Actor_PlaySfx_Flagged(thisx, NA_SE_EV_ICE_FREEZE - SFX_FLAG);
             }
         }
@@ -1087,7 +1629,8 @@ static Vec3f sBodyPartPosOffsets[EN_SLIME_BODYPART_MAX] = {
     { 0.0f, 4000.0f, 0.0f },    { 0.0f, 2000.0f, -2000.0f },
 };
 
-void EnSlime_Draw(Actor* thisx, PlayState* play) {
+void EnSlime_Draw(Actor* thisx, PlayState* play)
+{
     s32 i;
     EnSlime* this = (EnSlime*)thisx;
     Vec3f wobbleScale;
@@ -1099,11 +1642,14 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     func_800B8118(&this->actor, play, 0);
-    if (this->iceBlockTimer != ICE_BLOCK_UNUSED) {
+    if (this->iceBlockTimer != ICE_BLOCK_UNUSED)
+    {
         gSPSegment(POLY_XLU_DISP++, 0x0A, sEmptyDisplayList);
         gDPSetPrimColor(POLY_XLU_DISP++, 0, 170, 255, 255, 255, 255);
         gDPSetEnvColor(POLY_XLU_DISP++, 150, 255, 255, this->iceBlockTimer);
-    } else {
+    }
+    else
+    {
         primColor = &sPrimColors[this->actor.params];
         envColor = &sEnvColors[this->actor.params];
         AnimatedMat_Draw(play, sSlimeTexAnim);
@@ -1111,7 +1657,8 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
         gDPSetEnvColor(POLY_XLU_DISP++, envColor->r, envColor->g, envColor->b, 255);
     }
 
-    if (this->actionFunc == EnSlime_Damaged) {
+    if (this->actionFunc == EnSlime_Damaged)
+    {
         wobbleScale.x = 1.0f - (Math_SinF((f32)this->timer * (M_PIf / 2)) * 0.3f);
         wobbleScale.y = (Math_SinF((f32)this->timer * (M_PIf / 2)) * 0.3f) + 1.0f;
         wobbleScale.z = 1.0f - (Math_CosF((f32)this->timer * (M_PIf / 2)) * 0.3f);
@@ -1126,7 +1673,8 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
     gSPDisplayList(POLY_XLU_DISP++, gChuchuBodyDL);
 
-    if (this->iceBlockTimer == ICE_BLOCK_UNUSED) {
+    if (this->iceBlockTimer == ICE_BLOCK_UNUSED)
+    {
         Scene_SetRenderModeXlu(play, 0, 1);
 
         gSPSegment(POLY_OPA_DISP++, 0x09, sEyeTextures[this->eyeTexIndex]);
@@ -1134,18 +1682,22 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, gChuchuEyesDL);
 
-    } else {
+    }
+    else
+    {
         Scene_SetRenderModeXlu(play, 1, 2);
         gSPSegment(POLY_XLU_DISP++, 0x09, sEyeTextures[this->eyeTexIndex]);
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_XLU_DISP++, gChuchuEyesDL);
     }
 
-    for (i = 0; i < EN_SLIME_BODYPART_MAX; i++) {
+    for (i = 0; i < EN_SLIME_BODYPART_MAX; i++)
+    {
         Matrix_MultVec3f(&sBodyPartPosOffsets[i], &this->bodyPartsPos[i]);
     }
 
-    if (this->actionFunc == EnSlime_Revive) {
+    if (this->actionFunc == EnSlime_Revive)
+    {
         Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
         Matrix_RotateYS(this->reviveRotY, MTXMODE_APPLY);
         Matrix_Scale(this->reviveScale.x, this->reviveScale.y, this->reviveScale.z, MTXMODE_APPLY);
@@ -1154,7 +1706,8 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
         gSPDisplayList(POLY_XLU_DISP++, gChuchuPuddleDL);
     }
 
-    if ((this->actor.params != EN_SLIME_TYPE_BLUE) && (this->actor.scale.x > 0.0f)) {
+    if ((this->actor.params != EN_SLIME_TYPE_BLUE) && (this->actor.scale.x > 0.0f))
+    {
         POLY_OPA_DISP = Play_SetFog(play, POLY_OPA_DISP);
         POLY_OPA_DISP = Gfx_SetupDL66(POLY_OPA_DISP);
 

@@ -71,7 +71,8 @@ typedef void (*EnPrActionFunc)(struct EnPr*, PlayState*);
 #define ENPR_FF00_MAX 20
 #define ENPR_FF00_MIN 0
 
-typedef enum EnPrBodyPart {
+typedef enum EnPrBodyPart
+{
     ENPR_BODYPART_0,
     ENPR_BODYPART_1,
     ENPR_BODYPART_2,
@@ -85,7 +86,8 @@ typedef enum EnPrBodyPart {
     ENPR_BODYPART_MAX
 } EnPrBodyPart;
 
-typedef struct EnPr {
+typedef struct EnPr
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[OBJECT_PR_1_LIMB_MAX];

@@ -156,8 +156,14 @@ static void FighterBlureSpace(void* effect)
 #define gFighterPirateUnusedTalkAnim (*(AnimationHeader*)0x0600ef9c)
 #define gFighterPirateLowerWeaponsAnim (*(AnimationHeader*)0x0600f288)
 #define gFighterPirateFightingIdleAnim (*(AnimationHeader*)0x0600f8e4)
-enum { KAIZOKU_LIMB_NONE, KAIZOKU_LIMB_ROOT, KAIZOKU_LIMB_TORSO, KAIZOKU_LIMB_NECK, KAIZOKU_LIMB_PONYTAIL, KAIZOKU_LIMB_VEIL, KAIZOKU_LIMB_HEAD, KAIZOKU_LIMB_RIGHT_UPPER_ARM, KAIZOKU_LIMB_RIGHT_FOREARM, KAIZOKU_LIMB_RIGHT_WRIST, KAIZOKU_LIMB_RIGHT_HAND, KAIZOKU_LIMB_RIGHT_SWORD, KAIZOKU_LIMB_LEFT_UPPER_ARM, KAIZOKU_LIMB_LEFT_FOREARM, KAIZOKU_LIMB_LEFT_WRIST, KAIZOKU_LIMB_LEFT_HAND, KAIZOKU_LIMB_LEFT_SWORD, KAIZOKU_LIMB_LEFT_THIGH, KAIZOKU_LIMB_LEFT_SHIN, KAIZOKU_LIMB_LEFT_FOOT, KAIZOKU_LIMB_RIGHT_THIGH, KAIZOKU_LIMB_RIGHT_SHIN, KAIZOKU_LIMB_RIGHT_FOOT, KAIZOKU_LIMB_WAIST, KAIZOKU_LIMB_MAX };
-typedef struct { Actor actor; void* validationFunc; } FighterPictoActor;
+enum
+{
+    KAIZOKU_LIMB_NONE, KAIZOKU_LIMB_ROOT, KAIZOKU_LIMB_TORSO, KAIZOKU_LIMB_NECK, KAIZOKU_LIMB_PONYTAIL, KAIZOKU_LIMB_VEIL, KAIZOKU_LIMB_HEAD, KAIZOKU_LIMB_RIGHT_UPPER_ARM, KAIZOKU_LIMB_RIGHT_FOREARM, KAIZOKU_LIMB_RIGHT_WRIST, KAIZOKU_LIMB_RIGHT_HAND, KAIZOKU_LIMB_RIGHT_SWORD, KAIZOKU_LIMB_LEFT_UPPER_ARM, KAIZOKU_LIMB_LEFT_FOREARM, KAIZOKU_LIMB_LEFT_WRIST, KAIZOKU_LIMB_LEFT_HAND, KAIZOKU_LIMB_LEFT_SWORD, KAIZOKU_LIMB_LEFT_THIGH, KAIZOKU_LIMB_LEFT_SHIN, KAIZOKU_LIMB_LEFT_FOOT, KAIZOKU_LIMB_RIGHT_THIGH, KAIZOKU_LIMB_RIGHT_SHIN, KAIZOKU_LIMB_RIGHT_FOOT, KAIZOKU_LIMB_WAIST, KAIZOKU_LIMB_MAX
+};
+typedef struct
+{
+    Actor actor; void* validationFunc;
+} FighterPictoActor;
 
 struct EnKaizoku;
 
@@ -170,7 +176,8 @@ typedef void (*EnKaizokuActionFunc)(struct EnKaizoku*, PlayState*);
 
 #define KAIZOKU_SWITCH_FLAG_NONE 0x7F
 
-typedef enum EnKaizokuAnimation {
+typedef enum EnKaizokuAnimation
+{
      KAIZOKU_ANIM_FIGHTING_IDLE,
      KAIZOKU_ANIM_UNUSED_CONVERSATION,
      KAIZOKU_ANIM_UNUSED_JUMP,
@@ -193,7 +200,8 @@ typedef enum EnKaizokuAnimation {
      KAIZOKU_ANIM_MAX
 } EnKaizokuAnimation;
 
-typedef enum EnKaizokuBodyPart {
+typedef enum EnKaizokuBodyPart
+{
      KAIZOKU_BODYPART_0,
      KAIZOKU_BODYPART_1,
      KAIZOKU_BODYPART_2,
@@ -212,14 +220,16 @@ typedef enum EnKaizokuBodyPart {
      KAIZOKU_BODYPART_MAX
 } EnKaizokuBodyPart;
 
-typedef enum KaizokuTextOffset {
+typedef enum KaizokuTextOffset
+{
      KAIZOKU_TALK_SHOUT_FROM_ABOVE,
      KAIZOKU_TALK_INTRO,
      KAIZOKU_TALK_PLAYER_VICTORY,
      KAIZOKU_TALK_PLAYER_DEFEAT
 } KaizokuTextOffset;
 
-typedef struct EnKaizoku {
+typedef struct EnKaizoku
+{
      FighterPictoActor picto;
      SkelAnime skelAnime;
      Vec3s jointTable[KAIZOKU_LIMB_MAX];
@@ -320,7 +330,8 @@ void EnKaizoku_Stunned(EnKaizoku* this, PlayState* play);
 void EnKaizoku_Damaged(EnKaizoku* this, PlayState* play);
 void EnKaizoku_DefeatKnockdown(EnKaizoku* this, PlayState* play);
 
-typedef enum KaizokuAction {
+typedef enum KaizokuAction
+{
      KAIZOKU_ACTION_HIDDEN,
      KAIZOKU_ACTION_READY,
      KAIZOKU_ACTION_SPIN_DODGE,
@@ -340,7 +351,8 @@ typedef enum KaizokuAction {
      KAIZOKU_ACTION_SCENE_FADE
 } KaizokuAction;
 
-typedef enum KaizokuLipstickColors {
+typedef enum KaizokuLipstickColors
+{
      KAIZOKU_LIPSTICK_YELLOW,
      KAIZOKU_LIPSTICK_PURPLE,
      KAIZOKU_LIPSTICK_SEAGREEN,
@@ -352,7 +364,8 @@ Color_RGBA8 sKaizokuLipstickColors[] = {
     { 5, 195, 110, 255 },
 };
 
-typedef enum KaizokuOutfitColors {
+typedef enum KaizokuOutfitColors
+{
      KAIZOKU_OUTFIT_ORANGE,
      KAIZOKU_OUTFIT_LAVENDER,
      KAIZOKU_OUTFIT_GREEN,
@@ -364,7 +377,8 @@ static Color_RGBA8 sKaizokuOutfitColors[] = {
     { 135, 195, 80, 255 },
 };
 
-typedef enum KaizokuDamageEffect {
+typedef enum KaizokuDamageEffect
+{
      KAIZOKU_DMGEFF_NONE,
      KAIZOKU_DMGEFF_STUN,
      KAIZOKU_DMGEFF_FIRE_ARROW,
@@ -507,7 +521,8 @@ static u8 sAnimationModes[KAIZOKU_ANIM_MAX] = {
     ANIMMODE_ONCE,
 };
 
-void EnKaizoku_Init(Actor* thisx, PlayState* play) {
+void EnKaizoku_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_PIRATE, 0xb16378, 112);
 
     EnKaizoku* this = (EnKaizoku*)thisx;
@@ -522,9 +537,12 @@ void EnKaizoku_Init(Actor* thisx, PlayState* play) {
     this->exitIndex = KAIZOKU_GET_EXIT_INDEX(&this->picto.actor);
     this->switchFlag = KAIZOKU_GET_SWITCH_FLAG(&this->picto.actor);
 
-    if (this->textType >= 2) {
+    if (this->textType >= 2)
+    {
         this->textType = 0;
-    } else if (this->textType == 2) {
+    }
+    else if (this->textType == 2)
+    {
         this->textType = 0;
     }
 
@@ -548,11 +566,13 @@ void EnKaizoku_Init(Actor* thisx, PlayState* play) {
     Actor_SetScale(&this->picto.actor, 0.0125f);
     this->picto.actor.flags |= ACTOR_FLAG_LOCK_ON_DISABLED;
     this->picto.actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-    if (this->switchFlag == KAIZOKU_SWITCH_FLAG_NONE) {
+    if (this->switchFlag == KAIZOKU_SWITCH_FLAG_NONE)
+    {
         this->switchFlag = SWITCH_FLAG_NONE;
     }
 
-    if ((this->switchFlag > SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag)) {
+    if ((this->switchFlag > SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag))
+    {
         Actor_Kill(&this->picto.actor);
         return;
     }
@@ -577,7 +597,8 @@ void EnKaizoku_Init(Actor* thisx, PlayState* play) {
     EnKaizoku_SetupReady(this);
 }
 
-void EnKaizoku_Destroy(Actor* thisx, PlayState* play) {
+void EnKaizoku_Destroy(Actor* thisx, PlayState* play)
+{
     EnKaizoku* this = (EnKaizoku*)thisx;
 
     Effect_Destroy(play, this->blureIndex);
@@ -586,121 +607,167 @@ void EnKaizoku_Destroy(Actor* thisx, PlayState* play) {
 
 }
 
-s32 EnKaizoku_DodgeRanged(EnKaizoku* this, PlayState* play) {
+s32 EnKaizoku_DodgeRanged(EnKaizoku* this, PlayState* play)
+{
     Actor* itemAction;
     Player* player = GET_PLAYER(play);
     s16 prevAction = this->action;
 
     for (itemAction = play->actorCtx.actors[ACTORCAT_ITEMACTION].first; itemAction != NULL;
-         itemAction = itemAction->next) {
-        if (((itemAction->id != ACTOR_ARMS_HOOK) && (itemAction->id != ACTOR_EN_ARROW)) || (player->unk_a73 == 0)) {
+         itemAction = itemAction->next)
+    {
+        if (((itemAction->id != ACTOR_ARMS_HOOK) && (itemAction->id != ACTOR_EN_ARROW)) || (player->unk_a73 == 0))
+        {
             continue;
         }
 
         if (((itemAction->id != ACTOR_ARMS_HOOK) || (this->action != KAIZOKU_ACTION_STUNNED)) &&
-            (this->action != KAIZOKU_ACTION_JUMP)) {
+            (this->action != KAIZOKU_ACTION_JUMP))
+        {
             EnKaizoku_SetupJump(this);
         }
         break;
     }
 
-    if (prevAction != this->action) {
+    if (prevAction != this->action)
+    {
         return true;
-    } else {
+    }
+    else
+    {
         return false;
     }
 }
 
-void EnKaizoku_TurnHead(EnKaizoku* this) {
-    if (this->action == KAIZOKU_ACTION_READY) {
+void EnKaizoku_TurnHead(EnKaizoku* this)
+{
+    if (this->action == KAIZOKU_ACTION_READY)
+    {
         this->headRot.y = Math_SinS(this->lookTimer * 4200) * 8920;
-    } else if (this->action != KAIZOKU_ACTION_STUNNED) {
-        if ((this->action == KAIZOKU_ACTION_SLASH) || (this->action == KAIZOKU_ACTION_SPIN_ATTACK)) {
+    }
+    else if (this->action != KAIZOKU_ACTION_STUNNED)
+    {
+        if ((this->action == KAIZOKU_ACTION_SLASH) || (this->action == KAIZOKU_ACTION_SPIN_ATTACK))
+        {
             Math_SmoothStepToS(&this->headRot.y, this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y, 1,
                                500, 0);
             this->headRot.y = CLAMP(this->headRot.y, -0x256F, 0x256F);
-        } else {
+        }
+        else
+        {
             this->headRot.y = 0;
         }
     }
 }
 
-s32 EnKaizoku_ReactToPlayer(EnKaizoku* this, PlayState* play, s16 arg2) {
+s32 EnKaizoku_ReactToPlayer(EnKaizoku* this, PlayState* play, s16 arg2)
+{
     Player* player = GET_PLAYER(play);
     s16 angleToWall = ABS_ALT(this->picto.actor.wallYaw - this->picto.actor.shape.rot.y);
     s16 angleToPlayer = ABS_ALT(this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y);
     Actor* explosiveActor;
 
-    if (func_800BE184(play, &this->picto.actor, 100.0f, 0x2710, 0x4000, this->picto.actor.shape.rot.y)) {
-        if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START) {
-            if (this->action != KAIZOKU_ACTION_SPIN_DODGE) {
+    if (func_800BE184(play, &this->picto.actor, 100.0f, 0x2710, 0x4000, this->picto.actor.shape.rot.y))
+    {
+        if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START)
+        {
+            if (this->action != KAIZOKU_ACTION_SPIN_DODGE)
+            {
                 EnKaizoku_SetupSpinDodge(this, play);
             }
             return true;
-        } else {
+        }
+        else
+        {
             EnKaizoku_SetupBlock(this);
             return true;
         }
-    } else if (func_800BE184(play, &this->picto.actor, 100.0f, 0x5DC0, 0x2AA8, this->picto.actor.shape.rot.y)) {
+    }
+    else if (func_800BE184(play, &this->picto.actor, 100.0f, 0x5DC0, 0x2AA8, this->picto.actor.shape.rot.y))
+    {
         this->picto.actor.shape.rot.y = this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
         if ((this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) && (ABS_ALT(angleToWall) < 0x2EE0) &&
-            (this->picto.actor.xzDistToPlayer < 90.0f)) {
-            if (this->action != KAIZOKU_ACTION_JUMP) {
+            (this->picto.actor.xzDistToPlayer < 90.0f))
+        {
+            if (this->action != KAIZOKU_ACTION_JUMP)
+            {
                 EnKaizoku_SetupJump(this);
             }
             return true;
-        } else if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START) {
-            if (this->action != KAIZOKU_ACTION_SPIN_DODGE) {
+        }
+        else if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START)
+        {
+            if (this->action != KAIZOKU_ACTION_SPIN_DODGE)
+            {
                 EnKaizoku_SetupSpinDodge(this, play);
             }
-        } else if (this->picto.actor.xzDistToPlayer < BREG(11) + 180.0f) {
+        }
+        else if (this->picto.actor.xzDistToPlayer < BREG(11) + 180.0f)
+        {
             EnKaizoku_SetupBlock(this);
-        } else if (this->action != KAIZOKU_ACTION_ROLL_BACK) {
+        }
+        else if (this->action != KAIZOKU_ACTION_ROLL_BACK)
+        {
             EnKaizoku_SetupRollBack(this);
         }
         return true;
     }
 
     explosiveActor = Actor_FindNearby(play, &this->picto.actor, -1, ACTORCAT_EXPLOSIVES, 80.0f);
-    if (explosiveActor != NULL) {
+    if (explosiveActor != NULL)
+    {
         this->picto.actor.shape.rot.y = this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
 
         if (((this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) && (angleToWall < 0x2EE0)) ||
-            (explosiveActor->id == ACTOR_EN_BOM_CHU)) {
+            (explosiveActor->id == ACTOR_EN_BOM_CHU))
+        {
             if ((explosiveActor->id == ACTOR_EN_BOM_CHU) &&
                 (Actor_WorldDistXYZToActor(&this->picto.actor, explosiveActor) < 80.0f) &&
-                (BINANG_ADD(this->picto.actor.shape.rot.y - explosiveActor->world.rot.y, 0x8000) < 0x4000)) {
-                if (this->action != KAIZOKU_ACTION_JUMP) {
+                (BINANG_ADD(this->picto.actor.shape.rot.y - explosiveActor->world.rot.y, 0x8000) < 0x4000))
+            {
+                if (this->action != KAIZOKU_ACTION_JUMP)
+                {
                     EnKaizoku_SetupJump(this);
                 }
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupBlock(this);
             }
 
             return true;
         }
 
-        if (this->action != KAIZOKU_ACTION_ROLL_BACK) {
+        if (this->action != KAIZOKU_ACTION_ROLL_BACK)
+        {
             EnKaizoku_SetupRollBack(this);
         }
         return true;
     }
 
-    if (arg2) {
+    if (arg2)
+    {
         s16 yawDiff;
 
-        if (angleToPlayer >= 0x2710) {
+        if (angleToPlayer >= 0x2710)
+        {
 
             EnKaizoku_SetupBlock(this);
-        } else {
+        }
+        else
+        {
             yawDiff = player->actor.shape.rot.y - this->picto.actor.shape.rot.y;
             if ((this->picto.actor.xzDistToPlayer <= 65.0f) && !Actor_OtherIsTargeted(play, &this->picto.actor) &&
-                (ABS_ALT(yawDiff) < 0x5000)) {
-                if (this->action != KAIZOKU_ACTION_SLASH) {
+                (ABS_ALT(yawDiff) < 0x5000))
+            {
+                if (this->action != KAIZOKU_ACTION_SLASH)
+                {
                     EnKaizoku_SetupSlash(this);
                     return true;
                 }
-            } else if (this->action != KAIZOKU_ACTION_CIRCLE) {
+            }
+            else if (this->action != KAIZOKU_ACTION_CIRCLE)
+            {
                 EnKaizoku_SetupCircle(this);
             }
         }
@@ -710,18 +777,21 @@ s32 EnKaizoku_ReactToPlayer(EnKaizoku* this, PlayState* play, s16 arg2) {
     return false;
 }
 
-void EnKaizoku_ChangeAnim(EnKaizoku* this, EnKaizokuAnimation animIndex) {
+void EnKaizoku_ChangeAnim(EnKaizoku* this, EnKaizokuAnimation animIndex)
+{
     this->animIndex = animIndex;
     this->animEndFrame = Animation_GetLastFrame(sAnimations[this->animIndex]);
     Animation_Change(&this->skelAnime, sAnimations[this->animIndex], 1.0f, 0.0f, this->animEndFrame,
                      sAnimationModes[this->animIndex], 0.0f);
 }
 
-s32 EnKaizoku_ValidatePictograph(PlayState* play, Actor* actor) {
+s32 EnKaizoku_ValidatePictograph(PlayState* play, Actor* actor)
+{
     return 0;
 }
 
-void EnKaizoku_SetupWaitForApproach(EnKaizoku* this) {
+void EnKaizoku_SetupWaitForApproach(EnKaizoku* this)
+{
     Math_Vec3f_Copy(&this->swordScaleRight, &gZeroVec3f);
     Math_Vec3f_Copy(&this->swordScaleLeft, &gZeroVec3f);
     this->animationsDisabled = true;
@@ -729,27 +799,33 @@ void EnKaizoku_SetupWaitForApproach(EnKaizoku* this) {
     this->actionFunc = EnKaizoku_WaitForApproach;
 }
 
-void EnKaizoku_WaitForApproach(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_WaitForApproach(EnKaizoku* this, PlayState* play)
+{
     EnKaizoku_SetupReady(this);
 }
 
-void EnKaizoku_SetupPlayerLoss(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_SetupPlayerLoss(EnKaizoku* this, PlayState* play)
+{
     EnKaizoku_SetupReady(this);
 }
 
-void EnKaizoku_PlayerLoss(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_PlayerLoss(EnKaizoku* this, PlayState* play)
+{
     EnKaizoku_SetupReady(this);
 }
 
-void EnKaizoku_SetupPlayerWinCutscene(EnKaizoku* this) {
+void EnKaizoku_SetupPlayerWinCutscene(EnKaizoku* this)
+{
     EnKaizoku_SetupReady(this);
 }
 
-void EnKaizoku_PlayerWinCutscene(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_PlayerWinCutscene(EnKaizoku* this, PlayState* play)
+{
     EnKaizoku_SetupReady(this);
 }
 
-void EnKaizoku_SetupReady(EnKaizoku* this) {
+void EnKaizoku_SetupReady(EnKaizoku* this)
+{
     this->picto.actor.speed = 0.0f;
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_FIGHTING_IDLE);
     this->action = KAIZOKU_ACTION_READY;
@@ -757,46 +833,69 @@ void EnKaizoku_SetupReady(EnKaizoku* this) {
     this->picto.actor.shape.shadowScale = 90.0f;
 }
 
-void EnKaizoku_Ready(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Ready(EnKaizoku* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
-    if ((this->lookTimer == 0) && !EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false)) {
+    if ((this->lookTimer == 0) && !EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false))
+    {
         s16 angleToPlayer = this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y;
 
         if ((this->picto.actor.xzDistToPlayer < 100.0f) && (player->meleeWeaponState != PLAYER_MELEE_WEAPON_STATE_0) &&
-            (angleToPlayer >= 0x1F40)) {
+            (angleToPlayer >= 0x1F40))
+        {
             this->picto.actor.shape.rot.y = this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
             EnKaizoku_SetupCircle(this);
-        } else if (Actor_IsFacingPlayer(&this->picto.actor, 0xBB8)) {
+        }
+        else if (Actor_IsFacingPlayer(&this->picto.actor, 0xBB8))
+        {
             if ((this->picto.actor.xzDistToPlayer < 400.0f) && (this->picto.actor.xzDistToPlayer > 150.0f) &&
-                (Rand_ZeroOne() < 0.7f)) {
-                if ((Rand_ZeroOne() > 0.5f) || (ABS_ALT(angleToPlayer) < 0x3000)) {
+                (Rand_ZeroOne() < 0.7f))
+            {
+                if ((Rand_ZeroOne() > 0.5f) || (ABS_ALT(angleToPlayer) < 0x3000))
+                {
                     EnKaizoku_SetupRollForward(this);
-                } else {
+                }
+                else
+                {
                     EnKaizoku_SetupSpinAttack(this);
                 }
-            } else if (Rand_ZeroOne() > 0.1f) {
+            }
+            else if (Rand_ZeroOne() > 0.1f)
+            {
                 EnKaizoku_SetupAdvance(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupCircle(this);
             }
-        } else {
+        }
+        else
+        {
             EnKaizoku_SetupPivot(this);
         }
     }
 }
 
-void EnKaizoku_SetupSpinDodge(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_SetupSpinDodge(EnKaizoku* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_SIDESTEP);
-    if (Math_SinS(player->actor.shape.rot.y - this->picto.actor.shape.rot.y) > 0.0f) {
+    if (Math_SinS(player->actor.shape.rot.y - this->picto.actor.shape.rot.y) > 0.0f)
+    {
         this->picto.actor.speed = -10.0f;
-    } else if (Math_SinS(player->actor.shape.rot.y - this->picto.actor.shape.rot.y) < 0.0f) {
+    }
+    else if (Math_SinS(player->actor.shape.rot.y - this->picto.actor.shape.rot.y) < 0.0f)
+    {
         this->picto.actor.speed = 10.0f;
-    } else if (Rand_ZeroOne() > 0.5f) {
+    }
+    else if (Rand_ZeroOne() > 0.5f)
+    {
         this->picto.actor.speed = 10.0f;
-    } else {
+    }
+    else
+    {
         this->picto.actor.speed = -10.0f;
     }
 
@@ -808,7 +907,8 @@ void EnKaizoku_SetupSpinDodge(EnKaizoku* this, PlayState* play) {
     this->actionFunc = EnKaizoku_SpinDodge;
 }
 
-void EnKaizoku_SpinDodge(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_SpinDodge(EnKaizoku* this, PlayState* play)
+{
     s16 wallAngle;
     s32 beforeCurFrame;
     s32 afterCurFrame;
@@ -816,34 +916,48 @@ void EnKaizoku_SpinDodge(EnKaizoku* this, PlayState* play) {
     this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer + 0x3A98;
     if ((this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) ||
         !Actor_TestFloorInDirection(&this->picto.actor, play, this->picto.actor.speed,
-                                    this->picto.actor.shape.rot.y + 0x4000)) {
-        if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) {
-            if (this->picto.actor.speed >= 0.0f) {
+                                    this->picto.actor.shape.rot.y + 0x4000))
+    {
+        if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL)
+        {
+            if (this->picto.actor.speed >= 0.0f)
+            {
                 wallAngle = this->picto.actor.shape.rot.y + 0x4000;
-            } else {
+            }
+            else
+            {
                 wallAngle = this->picto.actor.shape.rot.y - 0x4000;
             }
             wallAngle = this->picto.actor.wallYaw - wallAngle;
-        } else {
+        }
+        else
+        {
             this->picto.actor.speed *= -0.8f;
             wallAngle = 0;
         }
 
-        if (ABS_ALT(wallAngle) > 0x4000) {
+        if (ABS_ALT(wallAngle) > 0x4000)
+        {
             EnKaizoku_SetupJump(this);
             return;
         }
     }
 
-    if (this->picto.actor.xzDistToPlayer <= 65.0f) {
+    if (this->picto.actor.xzDistToPlayer <= 65.0f)
+    {
         Math_ApproachF(&this->circlingRate, -4.0f, 1.0f, 1.5f);
-    } else if (this->picto.actor.xzDistToPlayer > 40.0f) {
+    }
+    else if (this->picto.actor.xzDistToPlayer > 40.0f)
+    {
         Math_ApproachF(&this->circlingRate, 4.0f, 1.0f, 1.5f);
-    } else {
+    }
+    else
+    {
         Math_ApproachZeroF(&this->circlingRate, 1.0f, 6.65f);
     }
 
-    if (this->circlingRate != 0.0f) {
+    if (this->circlingRate != 0.0f)
+    {
         this->picto.actor.world.pos.x += Math_SinS(this->picto.actor.yawTowardsPlayer) * this->circlingRate;
         this->picto.actor.world.pos.z += Math_CosS(this->picto.actor.yawTowardsPlayer) * this->circlingRate;
     }
@@ -852,34 +966,47 @@ void EnKaizoku_SpinDodge(EnKaizoku* this, PlayState* play) {
     beforeCurFrame = this->skelAnime.curFrame - this->skelAnime.playSpeed;
     afterCurFrame = this->skelAnime.curFrame + this->skelAnime.playSpeed;
     if ((this->skelAnime.curFrame != 0.0f) &&
-        (((beforeCurFrame < 0) && (afterCurFrame > 0)) || ((beforeCurFrame < 5) && (afterCurFrame >= 6)))) {
+        (((beforeCurFrame < 0) && (afterCurFrame > 0)) || ((beforeCurFrame < 5) && (afterCurFrame >= 6))))
+    {
         Actor_PlaySfx(&this->picto.actor, NA_SE_EN_GERUDOFT_WALK);
     }
 
-    if (!(play->gameplayFrames & 0x5F)) {
+    if (!(play->gameplayFrames & 0x5F))
+    {
         Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_BREATH);
     }
 
-    if (this->combatTimer == 0) {
+    if (this->combatTimer == 0)
+    {
         this->picto.actor.shape.rot.y = this->picto.actor.yawTowardsPlayer;
-        if (!EnKaizoku_DodgeRanged(this, play)) {
-            if (this->picto.actor.xzDistToPlayer <= 70.0f) {
+        if (!EnKaizoku_DodgeRanged(this, play))
+        {
+            if (this->picto.actor.xzDistToPlayer <= 70.0f)
+            {
                 EnKaizoku_SetupSlash(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupRollBack(this);
             }
         }
-    } else if (this->picto.actor.speed >= 0.0f) {
+    }
+    else if (this->picto.actor.speed >= 0.0f)
+    {
         this->picto.actor.shape.rot.y += 0x4000;
-    } else {
+    }
+    else
+    {
         this->picto.actor.shape.rot.y -= 0x4000;
     }
 }
 
-void EnKaizoku_SetupBlock(EnKaizoku* this) {
+void EnKaizoku_SetupBlock(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_BLOCK);
 
-    if (this->swordState != 0) {
+    if (this->swordState != 0)
+    {
         this->swordState = -1;
     }
     this->animationsDisabled = false;
@@ -891,65 +1018,94 @@ void EnKaizoku_SetupBlock(EnKaizoku* this) {
     this->actionFunc = EnKaizoku_Block;
 }
 
-void EnKaizoku_Block(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Block(EnKaizoku* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s16 angleToPlayer;
 
     this->animationsDisabled = true;
-    if (this->combatTimer == 0) {
+    if (this->combatTimer == 0)
+    {
         this->skelAnime.playSpeed = 1.0f;
     }
-    if (this->lookTimer == 0) {
+    if (this->lookTimer == 0)
+    {
         this->animationsDisabled = false;
         angleToPlayer = this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y;
         if ((ABS_ALT(angleToPlayer) <= 0x4000) && (this->picto.actor.xzDistToPlayer < 40.0f) &&
-            (fabsf(this->picto.actor.playerHeightRel) < 50.0f)) {
-            if (func_800BE184(play, &this->picto.actor, 100.0f, 10000, 0x4000, this->picto.actor.shape.rot.y)) {
-                if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START) {
+            (fabsf(this->picto.actor.playerHeightRel) < 50.0f))
+        {
+            if (func_800BE184(play, &this->picto.actor, 100.0f, 10000, 0x4000, this->picto.actor.shape.rot.y))
+            {
+                if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START)
+                {
                     this->bodyCollider.base.acFlags &= ~AC_HARD;
                     EnKaizoku_SetupSpinDodge(this, play);
-                } else if ((play->gameplayFrames % 2) == 0) {
+                }
+                else if ((play->gameplayFrames % 2) == 0)
+                {
                     EnKaizoku_SetupBlock(this);
-                } else {
+                }
+                else
+                {
                     this->bodyCollider.base.acFlags &= ~AC_HARD;
                     EnKaizoku_SetupRollBack(this);
                 }
-            } else {
+            }
+            else
+            {
                 angleToPlayer = player->actor.shape.rot.y - this->picto.actor.shape.rot.y;
-                if (ABS_ALT(angleToPlayer) < 0x4000) {
+                if (ABS_ALT(angleToPlayer) < 0x4000)
+                {
                     this->bodyCollider.base.acFlags &= ~AC_HARD;
                     EnKaizoku_SetupSlash(this);
-                } else {
+                }
+                else
+                {
                     this->bodyCollider.base.acFlags &= ~AC_HARD;
                     EnKaizoku_SetupCircle(this);
                 }
             }
-        } else {
+        }
+        else
+        {
             this->bodyCollider.base.acFlags &= ~AC_HARD;
             EnKaizoku_SetupCircle(this);
         }
-    } else if ((this->combatTimer == 0) &&
-               func_800BE184(play, &this->picto.actor, 100.0f, 10000, 0x4000, this->picto.actor.shape.rot.y)) {
-        if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START) {
+    }
+    else if ((this->combatTimer == 0) &&
+               func_800BE184(play, &this->picto.actor, 100.0f, 10000, 0x4000, this->picto.actor.shape.rot.y))
+    {
+        if (player->meleeWeaponAnimation == PLAYER_MWA_JUMPSLASH_START)
+        {
             this->bodyCollider.base.acFlags &= ~AC_HARD;
             EnKaizoku_SetupSpinDodge(this, play);
-        } else if (!EnKaizoku_DodgeRanged(this, play)) {
-            if (!(play->gameplayFrames & 1)) {
-                if ((this->picto.actor.xzDistToPlayer < 100.0f) && (Rand_ZeroOne() > 0.7f)) {
+        }
+        else if (!EnKaizoku_DodgeRanged(this, play))
+        {
+            if (!(play->gameplayFrames & 1))
+            {
+                if ((this->picto.actor.xzDistToPlayer < 100.0f) && (Rand_ZeroOne() > 0.7f))
+                {
                     this->bodyCollider.base.acFlags &= ~AC_HARD;
                     EnKaizoku_SetupJump(this);
-                } else {
+                }
+                else
+                {
                     this->bodyCollider.base.acFlags &= ~AC_HARD;
                     EnKaizoku_SetupRollBack(this);
                 }
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupBlock(this);
             }
         }
     }
 }
 
-void EnKaizoku_SetupJump(EnKaizoku* this) {
+void EnKaizoku_SetupJump(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_FLIP);
     this->picto.actor.speed = 6.5f;
     this->picto.actor.velocity.y = 15.0f;
@@ -968,23 +1124,27 @@ static Color_RGBA8 sKaizokuDustEnvColor = { 130, 90, 50, 255 };
 static Vec3f sKaizokuDustVelocity = { 0.0f, -1.5f, 0.0f };
 static Vec3f sKaizokuDustAccel = { 0.0f, -0.2f, 0.0f };
 
-void EnKaizoku_SpawnVerticalFootDust(PlayState* play, Vec3f* pos) {
+void EnKaizoku_SpawnVerticalFootDust(PlayState* play, Vec3f* pos)
+{
     EffectSsKirakira_SpawnSmall(play, pos, &sKaizokuDustVelocity, &sKaizokuDustAccel, &sKaizokuDustPrimColor,
                                 &sKaizokuDustEnvColor);
 }
 
-void EnKaizoku_Jump(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Jump(EnKaizoku* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
     Math_SmoothStepToS(&this->picto.actor.shape.rot.y, this->picto.actor.yawTowardsPlayer, 1, 0xFA0, 1);
-    if (this->picto.actor.velocity.y >= 5.0f) {
+    if (this->picto.actor.velocity.y >= 5.0f)
+    {
         EnKaizoku_SpawnVerticalFootDust(play, &this->leftFootPos);
         EnKaizoku_SpawnVerticalFootDust(play, &this->rightFootPos);
     }
 
     this->animationsDisabled = false;
     if ((curFrame >= this->animEndFrame) &&
-        (this->picto.actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH))) {
+        (this->picto.actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)))
+    {
         this->bodyCollider.elem.elemMaterial = ELEM_MATERIAL_UNK1;
         this->bodyCollider.base.colMaterial = COL_MATERIAL_HIT3;
         this->swordCollider.elem.elemMaterial = ELEM_MATERIAL_UNK2;
@@ -997,7 +1157,8 @@ void EnKaizoku_Jump(EnKaizoku* this, PlayState* play) {
     }
 }
 
-void EnKaizoku_SetupRollBack(EnKaizoku* this) {
+void EnKaizoku_SetupRollBack(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_FLIP);
     this->picto.actor.speed = -8.0f;
     Actor_PlaySfx(&this->picto.actor, NA_SE_EN_TEKU_JUMP);
@@ -1009,24 +1170,31 @@ void EnKaizoku_SetupRollBack(EnKaizoku* this) {
     this->picto.actor.shape.rot.y = this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
 }
 
-void EnKaizoku_RollBack(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_RollBack(EnKaizoku* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
     this->animationsDisabled = false;
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         if ((this->picto.actor.xzDistToPlayer < 170.0f) && (this->picto.actor.xzDistToPlayer > 140.0f) &&
-            (Rand_ZeroOne() < 0.2f)) {
+            (Rand_ZeroOne() < 0.2f))
+        {
             EnKaizoku_SetupSpinAttack(this);
-        } else {
+        }
+        else
+        {
             EnKaizoku_SetupBlock(this);
         }
     }
-    if (!(play->gameplayFrames & 0x5F)) {
+    if (!(play->gameplayFrames & 0x5F))
+    {
         Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_BREATH);
     }
 }
 
-void EnKaizoku_SetupSlash(EnKaizoku* this) {
+void EnKaizoku_SetupSlash(EnKaizoku* this)
+{
     if (!FighterCanAttack(&this->picto.actor, 120.f))
     {
         if (this->action != KAIZOKU_ACTION_READY)
@@ -1045,7 +1213,8 @@ void EnKaizoku_SetupSlash(EnKaizoku* this) {
     this->actionFunc = EnKaizoku_Slash;
 }
 
-void EnKaizoku_Slash(EnKaizoku* this, PlayState* play2) {
+void EnKaizoku_Slash(EnKaizoku* this, PlayState* play2)
+{
     PlayState* play = play2;
     f32 curFrame;
     s16 rotYDelta;
@@ -1058,14 +1227,18 @@ void EnKaizoku_Slash(EnKaizoku* this, PlayState* play2) {
     rotYDelta2 = ABS_ALT(this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y);
     this->picto.actor.speed = 0.0f;
 
-    if (Animation_OnFrame(&this->skelAnime, 1.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 1.0f))
+    {
         Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_ATTACK);
         this->swordState = 1;
-    } else if (Animation_OnFrame(&this->skelAnime, 6.0f)) {
+    }
+    else if (Animation_OnFrame(&this->skelAnime, 6.0f))
+    {
         this->swordState = -1;
     }
 
-    if (this->swordCollider.base.atFlags & AT_BOUNCED) {
+    if (this->swordCollider.base.atFlags & AT_BOUNCED)
+    {
         this->swordState = -1;
         this->swordCollider.base.atFlags &= ~(AT_BOUNCED | AT_HIT);
         EnKaizoku_SetupRollBack(this);
@@ -1073,38 +1246,53 @@ void EnKaizoku_Slash(EnKaizoku* this, PlayState* play2) {
     }
 
     this->animationsDisabled = false;
-    if (curFrame >= this->animEndFrame) {
-        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x1554)) {
+    if (curFrame >= this->animEndFrame)
+    {
+        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x1554))
+        {
             EnKaizoku_SetupReady(this);
 
-            if (rotYDelta2 > 0x4000) {
+            if (rotYDelta2 > 0x4000)
+            {
                 this->lookTimer = 20;
             }
-        } else {
-            if ((Rand_ZeroOne() > 0.7f) || (this->picto.actor.xzDistToPlayer >= 120.0f)) {
+        }
+        else
+        {
+            if ((Rand_ZeroOne() > 0.7f) || (this->picto.actor.xzDistToPlayer >= 120.0f))
+            {
                 EnKaizoku_SetupReady(this);
                 return;
             }
 
             this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
 
-            if (BREG(12) * 0.1f + 0.01f * 40.0f < Rand_ZeroOne()) {
+            if (BREG(12) * 0.1f + 0.01f * 40.0f < Rand_ZeroOne())
+            {
                 EnKaizoku_SetupBlock(this);
-            } else if (rotYDelta <= 0x2710) {
-                if (rotYDelta2 > 0x4000) {
+            }
+            else if (rotYDelta <= 0x2710)
+            {
+                if (rotYDelta2 > 0x4000)
+                {
                     this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
                     EnKaizoku_SetupCircle(this);
-                } else {
+                }
+                else
+                {
                     EnKaizoku_ReactToPlayer(this, play, true);
                 }
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupCircle(this);
             }
         }
     }
 }
 
-void EnKaizoku_SetupRollForward(EnKaizoku* this) {
+void EnKaizoku_SetupRollForward(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_FLIP);
     this->combatTimer = 0;
     this->picto.actor.speed = 10.0f;
@@ -1114,53 +1302,69 @@ void EnKaizoku_SetupRollForward(EnKaizoku* this) {
     this->actionFunc = EnKaizoku_RollForward;
 }
 
-void EnKaizoku_RollForward(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_RollForward(EnKaizoku* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
     this->animationsDisabled = false;
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         this->picto.actor.speed = 0.0f;
-        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x1554)) {
+        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x1554))
+        {
             EnKaizoku_SetupReady(this);
             this->combatTimer = Rand_ZeroOne() * 5.0f + 5.0f;
-        } else {
+        }
+        else
+        {
             EnKaizoku_SetupSlash(this);
         }
     }
-    if (!(play->gameplayFrames & 0x5F)) {
+    if (!(play->gameplayFrames & 0x5F))
+    {
         Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_BREATH);
     }
 }
 
-void EnKaizoku_SetupAdvance(EnKaizoku* this) {
+void EnKaizoku_SetupAdvance(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_WALK);
     this->action = KAIZOKU_ACTION_ADVANCE;
     this->actionFunc = EnKaizoku_Advance;
 }
 
-void EnKaizoku_Advance(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Advance(EnKaizoku* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 beforeCurFrame;
     s32 afterCurFrame;
     s16 yawDiff;
 
-    if (!EnKaizoku_DodgeRanged(this, play)) {
+    if (!EnKaizoku_DodgeRanged(this, play))
+    {
         Math_SmoothStepToS(&this->picto.actor.shape.rot.y, this->picto.actor.yawTowardsPlayer, 1, 0x2EE, 0);
         this->picto.actor.world.rot.y = this->picto.actor.shape.rot.y;
-        if (this->picto.actor.xzDistToPlayer <= 40.0f) {
+        if (this->picto.actor.xzDistToPlayer <= 40.0f)
+        {
             Math_ApproachF(&this->picto.actor.speed, -8.0f, 1.0f, 1.5f);
-        } else if (this->picto.actor.xzDistToPlayer > 55.0f) {
+        }
+        else if (this->picto.actor.xzDistToPlayer > 55.0f)
+        {
             Math_ApproachF(&this->picto.actor.speed, 8.0f, 1.0f, 1.5f);
-        } else {
+        }
+        else
+        {
             Math_ApproachZeroF(&this->picto.actor.speed, 2.0f, 6.65f);
         }
 
         this->skelAnime.playSpeed = 1.0f;
         yawDiff = ABS_ALT(player->actor.shape.rot.y - this->picto.actor.shape.rot.y);
         if ((this->picto.actor.xzDistToPlayer < 150.0f) && (player->meleeWeaponState != PLAYER_MELEE_WEAPON_STATE_0) &&
-            (yawDiff >= 0x2000)) {
+            (yawDiff >= 0x2000))
+        {
             this->picto.actor.shape.rot.y = this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
-            if (Rand_ZeroOne() > 0.7f) {
+            if (Rand_ZeroOne() > 0.7f)
+            {
                 EnKaizoku_SetupCircle(this);
                 return;
             }
@@ -1168,84 +1372,117 @@ void EnKaizoku_Advance(EnKaizoku* this, PlayState* play) {
 
         beforeCurFrame = this->skelAnime.curFrame - this->skelAnime.playSpeed;
         afterCurFrame = this->skelAnime.curFrame + this->skelAnime.playSpeed;
-        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x11C7)) {
-            if (Rand_ZeroOne() > 0.5f) {
+        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x11C7))
+        {
+            if (Rand_ZeroOne() > 0.5f)
+            {
                 EnKaizoku_SetupCircle(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupReady(this);
             }
-        } else if (this->picto.actor.xzDistToPlayer < 90.0f) {
-            if ((Rand_ZeroOne() > 0.03f) || ((this->picto.actor.xzDistToPlayer <= 65.0f) && (yawDiff < 0x4000))) {
+        }
+        else if (this->picto.actor.xzDistToPlayer < 90.0f)
+        {
+            if ((Rand_ZeroOne() > 0.03f) || ((this->picto.actor.xzDistToPlayer <= 65.0f) && (yawDiff < 0x4000)))
+            {
                 EnKaizoku_SetupSlash(this);
-            } else if (Actor_OtherIsTargeted(play, &this->picto.actor) && (Rand_ZeroOne() > 0.5f)) {
+            }
+            else if (Actor_OtherIsTargeted(play, &this->picto.actor) && (Rand_ZeroOne() > 0.5f))
+            {
                 EnKaizoku_SetupRollBack(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupCircle(this);
             }
         }
 
-        if (!EnKaizoku_ReactToPlayer(this, play, false)) {
+        if (!EnKaizoku_ReactToPlayer(this, play, false))
+        {
             if ((this->picto.actor.xzDistToPlayer < 210.0f) && (this->picto.actor.xzDistToPlayer > 150.0f) &&
-                Actor_IsFacingPlayer(&this->picto.actor, 0x1388)) {
-                if (Actor_IsTargeted(play, &this->picto.actor)) {
-                    if (Rand_ZeroOne() > 0.5f) {
+                Actor_IsFacingPlayer(&this->picto.actor, 0x1388))
+            {
+                if (Actor_IsTargeted(play, &this->picto.actor))
+                {
+                    if (Rand_ZeroOne() > 0.5f)
+                    {
                         EnKaizoku_SetupRollForward(this);
-                    } else {
+                    }
+                    else
+                    {
                         EnKaizoku_SetupSpinAttack(this);
                     }
-                } else {
+                }
+                else
+                {
                     EnKaizoku_SetupCircle(this);
                     return;
                 }
             }
 
-            if (!(play->gameplayFrames & 0x5F)) {
+            if (!(play->gameplayFrames & 0x5F))
+            {
                 Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_BREATH);
             }
 
             if ((this->skelAnime.curFrame != 0.0f) &&
-                (((beforeCurFrame < 0) && (afterCurFrame > 0)) || ((beforeCurFrame < 4) && (afterCurFrame >= 5)))) {
+                (((beforeCurFrame < 0) && (afterCurFrame > 0)) || ((beforeCurFrame < 4) && (afterCurFrame >= 5))))
+            {
                 Actor_PlaySfx(&this->picto.actor, NA_SE_EN_GERUDOFT_WALK);
             }
         }
     }
 }
 
-void EnKaizoku_SetupPivot(EnKaizoku* this) {
+void EnKaizoku_SetupPivot(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_SIDESTEP);
     this->action = KAIZOKU_ACTION_PIVOT;
     this->actionFunc = EnKaizoku_Pivot;
 }
 
-void EnKaizoku_Pivot(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Pivot(EnKaizoku* this, PlayState* play)
+{
     s16 angleToPlayer;
     s16 turnRate;
 
-    if (!EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false)) {
+    if (!EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false))
+    {
         angleToPlayer = this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y;
-        if (angleToPlayer > 0) {
+        if (angleToPlayer > 0)
+        {
             turnRate = TRUNCF_BINANG(angleToPlayer * 0.25f) + 0x7D0;
-        } else {
+        }
+        else
+        {
             turnRate = TRUNCF_BINANG(angleToPlayer * 0.25f) - 0x7D0;
         }
         this->picto.actor.shape.rot.y += turnRate;
         this->picto.actor.world.rot.y = this->picto.actor.shape.rot.y;
         this->skelAnime.playSpeed = 1.0f;
 
-        if (Actor_IsFacingPlayer(&this->picto.actor, 0x1388)) {
-            if (Rand_ZeroOne() > 0.8f) {
+        if (Actor_IsFacingPlayer(&this->picto.actor, 0x1388))
+        {
+            if (Rand_ZeroOne() > 0.8f)
+            {
                 EnKaizoku_SetupCircle(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupAdvance(this);
             }
         }
-        if (!(play->gameplayFrames & 0x5F)) {
+        if (!(play->gameplayFrames & 0x5F))
+        {
             Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_BREATH);
         }
     }
 }
 
-void EnKaizoku_SetupSpinAttack(EnKaizoku* this) {
+void EnKaizoku_SetupSpinAttack(EnKaizoku* this)
+{
     if (!FighterCanAttack(&this->picto.actor, 400.f))
     {
         if (this->action != KAIZOKU_ACTION_READY)
@@ -1263,14 +1500,17 @@ void EnKaizoku_SetupSpinAttack(EnKaizoku* this) {
     this->picto.actor.speed = 0.0f;
 }
 
-void EnKaizoku_SpinAttack(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_SpinAttack(EnKaizoku* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 curFrame = this->skelAnime.curFrame;
     s16 yawDiff;
     s16 angleToPlayer;
 
-    if (this->spinAttackState < 2) {
-        if (this->swordCollider.base.atFlags & AT_BOUNCED) {
+    if (this->spinAttackState < 2)
+    {
+        if (this->swordCollider.base.atFlags & AT_BOUNCED)
+        {
             this->swordCollider.base.atFlags &= ~(AT_BOUNCED | AT_HIT);
             this->spinAttackState = 1;
             this->skelAnime.playSpeed = 1.0f;
@@ -1278,62 +1518,81 @@ void EnKaizoku_SpinAttack(EnKaizoku* this, PlayState* play) {
 
     }
 
-    if (this->skelAnime.curFrame <= 8.0f) {
+    if (this->skelAnime.curFrame <= 8.0f)
+    {
         this->picto.actor.shape.rot.y = this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
-    } else if (Animation_OnFrame(&this->skelAnime, 13.0f)) {
+    }
+    else if (Animation_OnFrame(&this->skelAnime, 13.0f))
+    {
         Actor_SpawnFloorDustRing(play, &this->picto.actor, &this->leftFootPos, 3.0f, 2, 2.0f, 0, 0, false);
         Actor_SpawnFloorDustRing(play, &this->picto.actor, &this->rightFootPos, 3.0f, 2, 2.0f, 0, 0, false);
         this->swordState = 1;
         this->picto.actor.speed = 10.0f;
         Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_ATTACK);
-    } else if (Animation_OnFrame(&this->skelAnime, 21.0f)) {
+    }
+    else if (Animation_OnFrame(&this->skelAnime, 21.0f))
+    {
         this->picto.actor.speed = 0.0f;
-    } else if (Animation_OnFrame(&this->skelAnime, 24.0f)) {
+    }
+    else if (Animation_OnFrame(&this->skelAnime, 24.0f))
+    {
         this->swordState = -1;
     }
 
     this->animationsDisabled = false;
-    if ((curFrame >= this->animEndFrame) && (this->spinAttackState < 2)) {
-        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x1554)) {
+    if ((curFrame >= this->animEndFrame) && (this->spinAttackState < 2))
+    {
+        if (!Actor_IsFacingPlayer(&this->picto.actor, 0x1554))
+        {
             EnKaizoku_SetupReady(this);
             this->combatTimer = Rand_ZeroOne() * 5.0f + 5.0f;
             this->lookTimer = 46;
             return;
         }
 
-        if (this->spinAttackState != 0) {
+        if (this->spinAttackState != 0)
+        {
             EnKaizoku_SetupRollBack(this);
             return;
         }
 
-        if ((Rand_ZeroOne() > 0.7f) || (this->picto.actor.xzDistToPlayer >= 120.0f)) {
+        if ((Rand_ZeroOne() > 0.7f) || (this->picto.actor.xzDistToPlayer >= 120.0f))
+        {
             EnKaizoku_SetupReady(this);
             this->combatTimer = Rand_ZeroOne() * 5.0f + 5.0f;
             return;
         }
 
         this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
-        if (BREG(12) * 0.1f + 0.01f * 40.0f < Rand_ZeroOne()) {
+        if (BREG(12) * 0.1f + 0.01f * 40.0f < Rand_ZeroOne())
+        {
             EnKaizoku_SetupBlock(this);
             return;
         }
 
         angleToPlayer = ABS_ALT(player->actor.shape.rot.y - this->picto.actor.shape.rot.y);
-        if (angleToPlayer <= 0x2710) {
+        if (angleToPlayer <= 0x2710)
+        {
             yawDiff = ABS_ALT(this->picto.actor.yawTowardsPlayer - this->picto.actor.shape.rot.y);
-            if (yawDiff > 0x4000) {
+            if (yawDiff > 0x4000)
+            {
                 this->picto.actor.world.rot.y = this->picto.actor.yawTowardsPlayer;
                 EnKaizoku_SetupCircle(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_ReactToPlayer(this, play, true);
             }
-        } else {
+        }
+        else
+        {
             EnKaizoku_SetupCircle(this);
         }
     }
 }
 
-void EnKaizoku_SetupCircle(EnKaizoku* this) {
+void EnKaizoku_SetupCircle(EnKaizoku* this)
+{
     EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_SIDESTEP);
     this->picto.actor.speed = Rand_CenteredFloat(12.0f);
     this->skelAnime.playSpeed = 1.0f;
@@ -1344,7 +1603,8 @@ void EnKaizoku_SetupCircle(EnKaizoku* this) {
     this->circlingRate = 0.0f;
 }
 
-void EnKaizoku_Circle(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Circle(EnKaizoku* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s16 angleBehindPlayer;
     s32 beforeCurFrame;
@@ -1352,96 +1612,132 @@ void EnKaizoku_Circle(EnKaizoku* this, PlayState* play) {
     s16 yaw;
 
     Math_SmoothStepToS(&this->picto.actor.shape.rot.y, this->picto.actor.yawTowardsPlayer, 1, 0xFA0, 1);
-    if (!EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false)) {
+    if (!EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false))
+    {
         this->picto.actor.world.rot.y = this->picto.actor.shape.rot.y + 0x4000;
         angleBehindPlayer = player->actor.shape.rot.y + 0x8000;
-        if (Math_SinS(angleBehindPlayer - this->picto.actor.shape.rot.y) >= 0.0f) {
+        if (Math_SinS(angleBehindPlayer - this->picto.actor.shape.rot.y) >= 0.0f)
+        {
             this->picto.actor.speed -= 0.25f;
-            if (this->picto.actor.speed < -8.0f) {
+            if (this->picto.actor.speed < -8.0f)
+            {
                 this->picto.actor.speed = -8.0f;
             }
-        } else if (Math_SinS(angleBehindPlayer - this->picto.actor.shape.rot.y) < 0.0f) {
+        }
+        else if (Math_SinS(angleBehindPlayer - this->picto.actor.shape.rot.y) < 0.0f)
+        {
             this->picto.actor.speed += 0.25f;
-            if (this->picto.actor.speed > 8.0f) {
+            if (this->picto.actor.speed > 8.0f)
+            {
                 this->picto.actor.speed = 8.0f;
             }
         }
 
         if ((this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) ||
             !Actor_TestFloorInDirection(&this->picto.actor, play, this->picto.actor.speed,
-                                        this->picto.actor.shape.rot.y + 0x4000)) {
+                                        this->picto.actor.shape.rot.y + 0x4000))
+        {
 
-            if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) {
-                if (this->picto.actor.speed >= 0.0f) {
+            if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL)
+            {
+                if (this->picto.actor.speed >= 0.0f)
+                {
                     yaw = this->picto.actor.shape.rot.y + 0x4000;
-                } else {
+                }
+                else
+                {
                     yaw = this->picto.actor.shape.rot.y - 0x4000;
                 }
                 yaw = this->picto.actor.wallYaw - yaw;
-            } else {
+            }
+            else
+            {
                 this->picto.actor.speed *= -0.8f;
                 yaw = 0;
             }
 
-            if (ABS_ALT(yaw) > 0x4000) {
+            if (ABS_ALT(yaw) > 0x4000)
+            {
                 this->picto.actor.speed *= -0.8f;
-                if (this->picto.actor.speed < 0.0f) {
+                if (this->picto.actor.speed < 0.0f)
+                {
                     this->picto.actor.speed -= 0.5f;
-                } else {
+                }
+                else
+                {
                     this->picto.actor.speed += 0.5f;
                 }
             }
         }
 
-        if (this->picto.actor.xzDistToPlayer <= 65.0f) {
+        if (this->picto.actor.xzDistToPlayer <= 65.0f)
+        {
             Math_ApproachF(&this->circlingRate, -4.0f, 1.0f, 1.5f);
-        } else if (this->picto.actor.xzDistToPlayer > 40.0f) {
+        }
+        else if (this->picto.actor.xzDistToPlayer > 40.0f)
+        {
             Math_ApproachF(&this->circlingRate, 4.0f, 1.0f, 1.5f);
-        } else {
+        }
+        else
+        {
             Math_ApproachZeroF(&this->circlingRate, 1.0f, 6.65f);
         }
 
-        if (this->circlingRate != 0.0f) {
+        if (this->circlingRate != 0.0f)
+        {
             this->picto.actor.world.pos.x += Math_SinS(this->picto.actor.shape.rot.y) * this->circlingRate;
             this->picto.actor.world.pos.z += Math_CosS(this->picto.actor.shape.rot.y) * this->circlingRate;
         }
 
         beforeCurFrame = this->skelAnime.curFrame - this->skelAnime.playSpeed;
         afterCurFrame = this->skelAnime.curFrame + this->skelAnime.playSpeed;
-        if (this->skelAnime.curFrame != 0.0f) {
-            if ((((beforeCurFrame < 0) && (afterCurFrame > 0)) || ((beforeCurFrame < 5) && (afterCurFrame > 5)))) {
+        if (this->skelAnime.curFrame != 0.0f)
+        {
+            if ((((beforeCurFrame < 0) && (afterCurFrame > 0)) || ((beforeCurFrame < 5) && (afterCurFrame > 5))))
+            {
                 Actor_PlaySfx(&this->picto.actor, NA_SE_EN_GERUDOFT_WALK);
             }
         }
 
-        if (!(play->gameplayFrames & 0x5F)) {
+        if (!(play->gameplayFrames & 0x5F))
+        {
             Actor_PlaySfx(&this->picto.actor, NA_SE_EN_PIRATE_BREATH);
         }
 
-        if (this->picto.actor.xzDistToPlayer <= 65.0f) {
+        if (this->picto.actor.xzDistToPlayer <= 65.0f)
+        {
             EnKaizoku_SetupSlash(this);
-        } else if (this->combatTimer == 0) {
-            if (Actor_OtherIsTargeted(play, &this->picto.actor) && (Rand_ZeroOne() > 0.5f)) {
+        }
+        else if (this->combatTimer == 0)
+        {
+            if (Actor_OtherIsTargeted(play, &this->picto.actor) && (Rand_ZeroOne() > 0.5f))
+            {
                 EnKaizoku_SetupRollBack(this);
-            } else {
+            }
+            else
+            {
                 EnKaizoku_SetupReady(this);
             }
         }
     }
 }
 
-void EnKaizoku_SetupStunned(EnKaizoku* this) {
-    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+void EnKaizoku_SetupStunned(EnKaizoku* this)
+{
+    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         this->picto.actor.speed = 0.0f;
     }
 
-    if (this->action == KAIZOKU_ACTION_SPIN_ATTACK) {
+    if (this->action == KAIZOKU_ACTION_SPIN_ATTACK)
+    {
         EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_DAMAGE);
     }
 
     if (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer == 0)) {
+        (this->drawDmgEffTimer == 0))
+    {
         this->drawDmgEffTimer = 0;
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
     }
@@ -1450,7 +1746,8 @@ void EnKaizoku_SetupStunned(EnKaizoku* this) {
     this->animationsDisabled = true;
 
     if ((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_SFX) &&
-        (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) {
+        (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX))
+    {
         this->iceTimer = 40;
     }
 
@@ -1458,31 +1755,39 @@ void EnKaizoku_SetupStunned(EnKaizoku* this) {
     this->actionFunc = EnKaizoku_Stunned;
 }
 
-void EnKaizoku_Stunned(EnKaizoku* this, PlayState* play) {
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) {
-        if ((this->drawDmgEffTimer != 0) && (this->drawDmgEffTimer < 60)) {
+void EnKaizoku_Stunned(EnKaizoku* this, PlayState* play)
+{
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX)
+    {
+        if ((this->drawDmgEffTimer != 0) && (this->drawDmgEffTimer < 60))
+        {
             this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX;
         }
     }
 
-    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) {
+    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
+    {
         this->picto.actor.speed = 0.0f;
     }
 
-    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
-        if (this->picto.actor.speed < 0.0f) {
+    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
+        if (this->picto.actor.speed < 0.0f)
+        {
             this->picto.actor.speed += 0.05f;
         }
     }
 
     if ((this->iceTimer == 0) && (this->drawDmgEffTimer == 0) &&
         !CHECK_FLAG_ALL(this->picto.actor.flags, ACTOR_FLAG_HOOKSHOT_ATTACHED) &&
-        (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+        (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         this->animationsDisabled = false;
         EnKaizoku_ReactToPlayer(this, play, true);
 
         if ((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
-            (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) {
+            (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX))
+        {
             Actor_SpawnIceEffects(play, &this->picto.actor, this->bodyPartsPos, KAIZOKU_BODYPART_MAX, 2, 0.7f, 0.4f);
             this->drawDmgEffTimer = 0;
             this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
@@ -1491,7 +1796,8 @@ void EnKaizoku_Stunned(EnKaizoku* this, PlayState* play) {
     }
 }
 
-void EnKaizoku_SetupDamaged(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_SetupDamaged(EnKaizoku* this, PlayState* play)
+{
     Vec3f velocity;
 
     Matrix_RotateYS(this->picto.actor.yawTowardsPlayer, MTXMODE_NEW);
@@ -1504,7 +1810,8 @@ void EnKaizoku_SetupDamaged(EnKaizoku* this, PlayState* play) {
 
     if (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer != 0)) {
+        (this->drawDmgEffTimer != 0))
+    {
         Actor_SpawnIceEffects(play, &this->picto.actor, this->bodyPartsPos, KAIZOKU_BODYPART_MAX, 2, 0.7f, 0.4f);
         this->drawDmgEffTimer = 0;
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
@@ -1516,30 +1823,38 @@ void EnKaizoku_SetupDamaged(EnKaizoku* this, PlayState* play) {
     this->actionFunc = EnKaizoku_Damaged;
 }
 
-void EnKaizoku_Damaged(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_Damaged(EnKaizoku* this, PlayState* play)
+{
     s16 angleToWall;
 
     Math_SmoothStepToS(&this->picto.actor.shape.rot.y, this->picto.actor.yawTowardsPlayer, 1, 0x1194, 0);
     if (!EnKaizoku_DodgeRanged(this, play) && !EnKaizoku_ReactToPlayer(this, play, false) &&
-        (this->velocity.x < 1.0f) && (this->velocity.z < 1.0f)) {
+        (this->velocity.x < 1.0f) && (this->velocity.z < 1.0f))
+    {
         angleToWall = this->picto.actor.wallYaw - this->picto.actor.shape.rot.y;
-        if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) {
-            if (ABS_ALT(angleToWall) < 0x3000 && (this->picto.actor.xzDistToPlayer < 90.0f)) {
+        if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL)
+        {
+            if (ABS_ALT(angleToWall) < 0x3000 && (this->picto.actor.xzDistToPlayer < 90.0f))
+            {
                 EnKaizoku_SetupJump(this);
                 return;
             }
         }
 
-        if ((this->picto.actor.xzDistToPlayer <= 65.0f) && ((play->gameplayFrames % 8) != 0)) {
+        if ((this->picto.actor.xzDistToPlayer <= 65.0f) && ((play->gameplayFrames % 8) != 0))
+        {
             this->swordCollider.elem.elemMaterial = ELEM_MATERIAL_UNK2;
             EnKaizoku_SetupSlash(this);
-        } else {
+        }
+        else
+        {
             EnKaizoku_SetupRollBack(this);
         }
     }
 }
 
-void EnKaizoku_SetupDefeatKnockdown(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_SetupDefeatKnockdown(EnKaizoku* this, PlayState* play)
+{
     Vec3f sp24;
 
     this->picto.actor.flags &= ~ACTOR_FLAG_FREEZE_EXCEPTION;
@@ -1550,7 +1865,8 @@ void EnKaizoku_SetupDefeatKnockdown(EnKaizoku* this, PlayState* play) {
 
     if (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
-        (this->drawDmgEffTimer == 0)) {
+        (this->drawDmgEffTimer == 0))
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
     }
     this->picto.actor.speed = 0.0f;
@@ -1568,15 +1884,20 @@ void EnKaizoku_SetupDefeatKnockdown(EnKaizoku* this, PlayState* play) {
     this->actionFunc = EnKaizoku_DefeatKnockdown;
 }
 
-void EnKaizoku_DefeatKnockdown(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_DefeatKnockdown(EnKaizoku* this, PlayState* play)
+{
     Actor* actor = &this->picto.actor;
-    if (this->animIndex == KAIZOKU_ANIM_DEFEAT && this->skelAnime.curFrame >= this->animEndFrame) {
+    if (this->animIndex == KAIZOKU_ANIM_DEFEAT && this->skelAnime.curFrame >= this->animEndFrame)
+    {
         EnKaizoku_ChangeAnim(this, KAIZOKU_ANIM_THROW_FLASH);
-    } else if (this->animIndex == KAIZOKU_ANIM_THROW_FLASH) {
+    }
+    else if (this->animIndex == KAIZOKU_ANIM_THROW_FLASH)
+    {
         Math_ApproachZeroF(&this->swordScaleRight.x, 0.3f, 0.3f);
         this->swordScaleRight.y = this->swordScaleRight.z = this->swordScaleRight.x;
         this->swordScaleLeft = this->swordScaleRight;
-        if (Animation_OnFrame(&this->skelAnime, 18.f)) {
+        if (Animation_OnFrame(&this->skelAnime, 18.f))
+        {
             Actor_PlaySfx(actor, NA_SE_EN_PIRATE_SHOUT);
             _Actor_Spawn(&play->actorCtx, play, ACTOR_EN_ARROW, actor->world.pos.x,
                           actor->world.pos.y + 10.f, actor->world.pos.z, 0x4000, actor->shape.rot.y, 0,
@@ -1587,7 +1908,8 @@ void EnKaizoku_DefeatKnockdown(EnKaizoku* this, PlayState* play) {
     }
 }
 
-void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
+void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play)
+{
     s32 wasHit = false;
 
     this->swordCollider.elem.atDmgInfo.damage = 4;
@@ -1606,22 +1928,26 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
 
     if ((this->picto.actor.bgCheckFlags & BGCHECKFLAG_WALL) && (this->picto.actor.wallBgId != BG_ACTOR_MAX) &&
         ((this->action == KAIZOKU_ACTION_SPIN_DODGE) || (this->action == KAIZOKU_ACTION_CIRCLE) ||
-         (this->action == KAIZOKU_ACTION_ADVANCE) || (this->action == KAIZOKU_ACTION_READY))) {
+         (this->action == KAIZOKU_ACTION_ADVANCE) || (this->action == KAIZOKU_ACTION_READY)))
+    {
         EnKaizoku_SetupSlash(this);
     }
 
     if ((this->bodyCollider.base.acFlags & AC_HIT) && (this->action > KAIZOKU_ACTION_HIDDEN) &&
         (this->spinAttackState < 2) && (this->action != KAIZOKU_ACTION_JUMP) &&
         (this->action != KAIZOKU_ACTION_BLOCK) && (this->action != KAIZOKU_ACTION_DAMAGED) &&
-        (this->action != KAIZOKU_ACTION_KNOCK_DOWN)) {
+        (this->action != KAIZOKU_ACTION_KNOCK_DOWN))
+    {
         Actor_SetDropFlag(&this->picto.actor, &this->bodyCollider.elem);
         AudioSfx_StopByPosAndId(&this->picto.actor.projectedPos, NA_SE_EN_PIRATE_BREATH);
 
-        switch (this->picto.actor.colChkInfo.damageEffect) {
+        switch (this->picto.actor.colChkInfo.damageEffect)
+        {
             case KAIZOKU_DMGEFF_ZORA_SHIELD:
                 if (((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_SFX) &&
                      (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) ||
-                    (this->drawDmgEffTimer == 0)) {
+                    (this->drawDmgEffTimer == 0))
+                {
                     this->drawDmgEffTimer = 40;
                     this->drawDmgEffType = ACTOR_DRAW_DMGEFF_ELECTRIC_SPARKS_MEDIUM;
                 }
@@ -1629,7 +1955,8 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
             case KAIZOKU_DMGEFF_STUN:
                 if (((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_SFX) &&
                      (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) ||
-                    this->drawDmgEffTimer == 0) {
+                    this->drawDmgEffTimer == 0)
+                {
                     Actor_SetColorFilter(&this->picto.actor, COLORFILTER_COLORFLAG_BLUE, 120, COLORFILTER_BUFFLAG_OPA,
                                          40);
                     this->bodyCollider.elem.elemMaterial = ELEM_MATERIAL_UNK1;
@@ -1641,7 +1968,8 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
 
             case KAIZOKU_DMGEFF_IFRAME_PROTECTED:
                 if ((this->action != KAIZOKU_ACTION_ROLL_FORWARD) && (this->action != KAIZOKU_ACTION_ROLL_BACK) &&
-                    (this->action < KAIZOKU_ACTION_DAMAGED)) {
+                    (this->action < KAIZOKU_ACTION_DAMAGED))
+                {
                     wasHit = true;
                 }
                 break;
@@ -1651,16 +1979,20 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
                 break;
 
             case KAIZOKU_DMGEFF_STUNNED_ONLY:
-                if (this->action == KAIZOKU_ACTION_STUNNED) {
+                if (this->action == KAIZOKU_ACTION_STUNNED)
+                {
                     wasHit = true;
-                } else if (this->action != KAIZOKU_ACTION_JUMP) {
+                }
+                else if (this->action != KAIZOKU_ACTION_JUMP)
+                {
                     EnKaizoku_SetupJump(this);
                 }
                 break;
 
             case KAIZOKU_DMGEFF_FIRE_ARROW:
                 if ((this->action != KAIZOKU_ACTION_ROLL_FORWARD) && (this->action != KAIZOKU_ACTION_ROLL_BACK) &&
-                    (this->action < KAIZOKU_ACTION_DAMAGED)) {
+                    (this->action < KAIZOKU_ACTION_DAMAGED))
+                {
                     this->drawDmgEffTimer = 40;
                     this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
                     wasHit = true;
@@ -1670,7 +2002,8 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
             case KAIZOKU_DMGEFF_FREEZE:
                 if (((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_SFX) &&
                      (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) ||
-                    (this->drawDmgEffTimer == 0)) {
+                    (this->drawDmgEffTimer == 0))
+                {
                     Actor_ApplyDamage(&this->picto.actor);
                     this->bodyCollider.elem.elemMaterial = ELEM_MATERIAL_UNK1;
                     this->bodyCollider.base.colMaterial = COL_MATERIAL_HIT3;
@@ -1680,9 +2013,12 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
                     this->drawDmgEffScale = 0.0f;
                     this->drawDmgEffFrozenSteamScale = 1.5f;
                     this->picto.actor.flags &= ~ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER;
-                    if (this->picto.actor.colChkInfo.health <= 0) {
+                    if (this->picto.actor.colChkInfo.health <= 0)
+                    {
                         EnKaizoku_SetupDefeatKnockdown(this, play);
-                    } else {
+                    }
+                    else
+                    {
                         EnKaizoku_SetupStunned(this);
                     }
                 }
@@ -1691,7 +2027,8 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
             case KAIZOKU_DMGEFF_LIGHT_ARROW:
                 if (((this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_SFX) &&
                      (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) ||
-                    (this->drawDmgEffTimer == 0)) {
+                    (this->drawDmgEffTimer == 0))
+                {
                     this->drawDmgEffTimer = 20;
                     this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
                     Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, this->picto.actor.focus.pos.x,
@@ -1705,13 +2042,15 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
                 break;
         }
 
-        if (wasHit) {
+        if (wasHit)
+        {
             Vec3f bloodPos;
             s32 i;
 
             Actor_SetColorFilter(&this->picto.actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 8);
             Actor_ApplyDamage(&this->picto.actor);
-            if (this->picto.actor.colChkInfo.health <= 0) {
+            if (this->picto.actor.colChkInfo.health <= 0)
+            {
                 EnKaizoku_SetupDefeatKnockdown(this, play);
                 return;
             }
@@ -1720,16 +2059,20 @@ void EnKaizoku_UpdateDamage(EnKaizoku* this, PlayState* play) {
             this->bodyCollider.base.colMaterial = COL_MATERIAL_HIT3;
             this->swordCollider.elem.elemMaterial = ELEM_MATERIAL_UNK4;
             Math_Vec3f_Copy(&bloodPos, &this->picto.actor.focus.pos);
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < 3; i++)
+            {
                 bloodPos.y += Rand_ZeroFloat(20.0f);
                 CollisionCheck_BlueBlood(play, NULL, &bloodPos);
             }
 
             EnKaizoku_SetupDamaged(this, play);
         }
-    } else if (this->bodyCollider.base.acFlags & AC_HIT) {
+    }
+    else if (this->bodyCollider.base.acFlags & AC_HIT)
+    {
         if ((this->action != KAIZOKU_ACTION_JUMP) && (this->action != KAIZOKU_ACTION_DAMAGED) &&
-            (this->action != KAIZOKU_ACTION_KNOCK_DOWN)) {
+            (this->action != KAIZOKU_ACTION_KNOCK_DOWN))
+        {
             Vec3f pos;
 
             pos.x = this->bodyCollider.elem.acDmgInfo.hitPos.x;
@@ -1761,7 +2104,8 @@ static TexturePtr sEyeTextures[] = {
     gFighterPirateEyeHalfTex,
 };
 
-void EnKaizoku_Update(Actor* thisx, PlayState* play2) {
+void EnKaizoku_Update(Actor* thisx, PlayState* play2)
+{
     EnKaizoku* this = (EnKaizoku*)thisx;
     PlayState* play = play2;
     EnemyGroundGuard ground;
@@ -1770,11 +2114,13 @@ void EnKaizoku_Update(Actor* thisx, PlayState* play2) {
         (thisx->xzDistToPlayer > 600.f || fabsf(thisx->yDistanceFromLink) >= 50.f))
         this->lookTimer = 2;
 
-    if (!this->animationsDisabled) {
+    if (!this->animationsDisabled)
+    {
         SkelAnime_Update(&this->skelAnime);
     }
 
-    if (this->action != KAIZOKU_ACTION_HIDDEN) {
+    if (this->action != KAIZOKU_ACTION_HIDDEN)
+    {
         EnKaizoku_TurnHead(this);
     }
 
@@ -1787,23 +2133,28 @@ void EnKaizoku_Update(Actor* thisx, PlayState* play2) {
 
     this->actionFunc(this, play);
     Actor_MoveWithGravity(&this->picto.actor);
-    if (this->action != KAIZOKU_ACTION_HIDDEN) {
+    if (this->action != KAIZOKU_ACTION_HIDDEN)
+    {
         EnKaizoku_UpdateDamage(this, play);
     }
-    if (this->action != KAIZOKU_ACTION_HIDDEN) {
+    if (this->action != KAIZOKU_ACTION_HIDDEN)
+    {
         Actor_SetFocus(&this->picto.actor, 60.0f);
     }
 
     Actor_SetScale(&this->picto.actor, 0.0125f);
-    if (this->blinkTimer == 0) {
+    if (this->blinkTimer == 0)
+    {
         this->eyeIndex++;
-        if (this->eyeIndex >= ARRAY_COUNT(sEyeTextures)) {
+        if (this->eyeIndex >= ARRAY_COUNT(sEyeTextures))
+        {
             this->eyeIndex = 0;
             this->blinkTimer = Rand_S16Offset(20, 60);
         }
     }
 
-    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->picto.actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         Vec3f bounceVelocity;
 
         Matrix_RotateYS(this->picto.actor.shape.rot.y + this->boyoBounceAngle, MTXMODE_NEW);
@@ -1820,33 +2171,42 @@ void EnKaizoku_Update(Actor* thisx, PlayState* play2) {
                                 UPDBGCHECKINFO_FLAG_8 | UPDBGCHECKINFO_FLAG_10);
     Collider_UpdateCylinder(&this->picto.actor, &this->bodyCollider);
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->bodyCollider.base);
-    if ((this->spinAttackState < 2) && (this->action != KAIZOKU_ACTION_HIDDEN)) {
+    if ((this->spinAttackState < 2) && (this->action != KAIZOKU_ACTION_HIDDEN))
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->bodyCollider.base);
     }
-    if (this->swordState > 0) {
+    if (this->swordState > 0)
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->swordCollider.base);
     }
     comboEnemyGroundGuardEnd(play, &ground);
 }
 
-s32 EnKaizoku_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx) {
+s32 EnKaizoku_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx)
+{
     EnKaizoku* this = (EnKaizoku*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);
 
-    if (limbIndex == KAIZOKU_LIMB_VEIL) {
+    if (limbIndex == KAIZOKU_LIMB_VEIL)
+    {
         *dList = NULL;
     }
 
-    if (limbIndex == KAIZOKU_LIMB_NECK) {
+    if (limbIndex == KAIZOKU_LIMB_NECK)
+    {
         rot->z += this->headRot.x;
         rot->x += this->headRot.y;
         rot->y += this->headRot.z;
-    } else if (limbIndex == KAIZOKU_LIMB_HEAD) {
+    }
+    else if (limbIndex == KAIZOKU_LIMB_HEAD)
+    {
         gDPPipeSync(POLY_OPA_DISP++);
         gDPSetEnvColor(POLY_OPA_DISP++, sKaizokuLipstickColors[this->colorType].r,
                        sKaizokuLipstickColors[this->colorType].g, sKaizokuLipstickColors[this->colorType].b, 255);
-    } else {
+    }
+    else
+    {
         gDPPipeSync(POLY_OPA_DISP++);
         gDPSetEnvColor(POLY_OPA_DISP++, sKaizokuOutfitColors[this->colorType].r,
                        sKaizokuOutfitColors[this->colorType].g, sKaizokuOutfitColors[this->colorType].b, 255);
@@ -1857,12 +2217,14 @@ s32 EnKaizoku_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
     return false;
 }
 
-void EnKaizoku_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnKaizoku_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     Vec3f swordTip;
     Vec3f swordHilt;
     EnKaizoku* this = (EnKaizoku*)thisx;
 
-    if (limbIndex == KAIZOKU_LIMB_RIGHT_SWORD) {
+    if (limbIndex == KAIZOKU_LIMB_RIGHT_SWORD)
+    {
         Matrix_MultVec3f(&sSwordQuadOffset1, &this->swordCollider.dim.quad[1]);
         Matrix_MultVec3f(&sSwordQuadOffset0, &this->swordCollider.dim.quad[0]);
         Matrix_MultVec3f(&sSwordQuadOffset3, &this->swordCollider.dim.quad[3]);
@@ -1874,20 +2236,28 @@ void EnKaizoku_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
         Matrix_MultVec3f(&sSwordHiltOffset, &swordHilt);
 
         if ((this->swordState == 1) &&
-            ((this->action == KAIZOKU_ACTION_SLASH) || (this->action == KAIZOKU_ACTION_SPIN_ATTACK))) {
+            ((this->action == KAIZOKU_ACTION_SLASH) || (this->action == KAIZOKU_ACTION_SPIN_ATTACK)))
+        {
             FighterBlureVertex(Effect_GetByIndex(this->blureIndex), &swordTip, &swordHilt);
-        } else if (this->swordState != 0) {
+        }
+        else if (this->swordState != 0)
+        {
             FighterBlureSpace(Effect_GetByIndex(this->blureIndex));
             this->swordState = 0;
         }
-    } else {
+    }
+    else
+    {
         Actor_SetFeetPos(&this->picto.actor, limbIndex, KAIZOKU_LIMB_LEFT_FOOT, &sFootOffset, KAIZOKU_LIMB_RIGHT_FOOT,
                          &sFootOffset);
     }
 
-    if (limbIndex == KAIZOKU_LIMB_LEFT_FOOT) {
+    if (limbIndex == KAIZOKU_LIMB_LEFT_FOOT)
+    {
         Matrix_MultVec3f(&sFootOffset, &this->leftFootPos);
-    } else if (limbIndex == KAIZOKU_LIMB_RIGHT_FOOT) {
+    }
+    else if (limbIndex == KAIZOKU_LIMB_RIGHT_FOOT)
+    {
         Matrix_MultVec3f(&sFootOffset, &this->rightFootPos);
     }
 
@@ -1898,28 +2268,34 @@ void EnKaizoku_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
         (limbIndex == KAIZOKU_LIMB_LEFT_THIGH) || (limbIndex == KAIZOKU_LIMB_LEFT_SHIN) ||
         (limbIndex == KAIZOKU_LIMB_LEFT_FOOT) || (limbIndex == KAIZOKU_LIMB_RIGHT_THIGH) ||
         (limbIndex == KAIZOKU_LIMB_RIGHT_SHIN) || (limbIndex == KAIZOKU_LIMB_RIGHT_FOOT) ||
-        (limbIndex == KAIZOKU_LIMB_WAIST)) {
+        (limbIndex == KAIZOKU_LIMB_WAIST))
+    {
 
         Matrix_MultZero(&this->bodyPartsPos[this->bodyPartIndex]);
         this->bodyPartIndex++;
-        if (this->bodyPartIndex >= KAIZOKU_BODYPART_MAX) {
+        if (this->bodyPartIndex >= KAIZOKU_BODYPART_MAX)
+        {
             this->bodyPartIndex = 0;
         }
     }
 }
 
-void EnKaizoku_TransformLimbDraw(PlayState* play, s32 limbIndex, Actor* thisx) {
+void EnKaizoku_TransformLimbDraw(PlayState* play, s32 limbIndex, Actor* thisx)
+{
     EnKaizoku* this = (EnKaizoku*)thisx;
 
-    if (limbIndex == KAIZOKU_LIMB_RIGHT_SWORD) {
+    if (limbIndex == KAIZOKU_LIMB_RIGHT_SWORD)
+    {
         Matrix_Scale(this->swordScaleRight.x, this->swordScaleRight.y, this->swordScaleRight.z, MTXMODE_APPLY);
     }
-    if (limbIndex == KAIZOKU_LIMB_LEFT_SWORD) {
+    if (limbIndex == KAIZOKU_LIMB_LEFT_SWORD)
+    {
         Matrix_Scale(this->swordScaleLeft.x, this->swordScaleLeft.y, this->swordScaleLeft.z, MTXMODE_APPLY);
     }
 }
 
-void EnKaizoku_Draw(Actor* thisx, PlayState* play) {
+void EnKaizoku_Draw(Actor* thisx, PlayState* play)
+{
 
     f32 drawDmgEffAlpha;
     EnKaizoku* this = (EnKaizoku*)thisx;
@@ -1934,17 +2310,22 @@ void EnKaizoku_Draw(Actor* thisx, PlayState* play) {
                                    this->skelAnime.dListCount, EnKaizoku_OverrideLimbDraw, EnKaizoku_PostLimbDraw,
                                    EnKaizoku_TransformLimbDraw, &this->picto.actor);
 
-    if (this->drawDmgEffTimer != 0) {
+    if (this->drawDmgEffTimer != 0)
+    {
         drawDmgEffAlpha = this->drawDmgEffTimer * 0.05f;
 
         if ((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX) ||
-            (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) {
+            (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX))
+        {
             this->drawDmgEffScale += 0.3f;
-            if (this->drawDmgEffScale > 0.5f) {
+            if (this->drawDmgEffScale > 0.5f)
+            {
                 this->drawDmgEffScale = 0.5f;
             }
             Math_ApproachF(&this->drawDmgEffFrozenSteamScale, this->drawDmgEffScale, 0.1f, 0.04f);
-        } else {
+        }
+        else
+        {
             this->drawDmgEffScale = 0.8f;
             this->drawDmgEffFrozenSteamScale = 0.8f;
         }

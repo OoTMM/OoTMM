@@ -13,7 +13,49 @@
 #define gBadBatWingsFrame7DL (*((Gfx (*)[1])0x06000840))
 #define gBadBatWingsFrame8DL (*((Gfx (*)[1])0x06000930))
 
-#include "types/en_bat.h"
+#include <combo.h>
+#include "types/native_sphere.h"
+
+#define BAD_BAT_GET_TYPE(thisx) (((thisx)->params >> 0) & 0x1F)
+#define BAD_BAT_GET_PARAMFLAGS(thisx) (((thisx)->params >> 5) & 7)
+#define BAD_BAT_GET_SWITCH_FLAG(thisx) (((thisx)->params >> 8) & 0xFF)
+#define BAD_BAT_PARAMS(switchFlag, paramflags, type) ((type) | ((paramflags) << 5) | ((switchFlag) << 8))
+
+#define BAD_BAT_PARAMFLAG_CHECK_HEIGHTREL (1 << 1)
+#define BAD_BAT_PARAMFLAG_PERCH (1 << 2)
+
+#define BAD_BAT_GET_NUMBER_TO_SPAWN(thisx) ((thisx)->params)
+
+struct EnBat;
+
+typedef void (*EnBatActionFunc)(struct EnBat*, PlayState*);
+
+typedef enum BadBatBodyPart
+{
+    BAD_BAT_BODYPART_0,
+    BAD_BAT_BODYPART_1,
+    BAD_BAT_BODYPART_2,
+    BAD_BAT_BODYPART_MAX
+} BadBatBodyPart;
+
+typedef struct EnBat
+{
+    Actor actor;
+    EnBatActionFunc actionFunc;
+    u8 drawDmgEffType;
+    u8 paramFlags;
+    s16 switchFlag;
+    s16 timer;
+    s16 pitchTarget;
+    s16 yawTarget;
+    s16 animationFrame;
+    f32 drawDmgEffScale;
+    f32 drawDmgEffFrozenSteamScale;
+    f32 drawDmgEffAlpha;
+    Vec3f bodyPartsPos[BAD_BAT_BODYPART_MAX];
+    ColliderSphere collider;
+} EnBat;
+
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #undef ACTOR_EN_BAT
@@ -47,7 +89,8 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Actor_PlaySfx ((void (*)(Actor* actor, u16 sfxId))(void*)FOREIGN_ENEMY_API_SFX_ACTOR)
 #undef Player_GetMask
 #define Player_GetMask ((s32 (*)(struct PlayState* play))(void*)FOREIGN_ENEMY_API_PLAYER_MASK)
-static int EnBat_PlayerProtected(PlayState* play) {
+static int EnBat_PlayerProtected(PlayState* play)
+{
     return GET_PLAYER(play)->mask == MASK_SKULL || Player_GetMask(play) == PLAYER_MASK_STONE;
 }
 
@@ -171,7 +214,8 @@ static ColliderSphereInit sSphereInit = {
     { 1, { { 0, 0, 0 }, 15 }, 100 },
 };
 
-typedef enum {
+typedef enum
+{
     BAD_BAT_DMGEFF_NONE,
     BAD_BAT_DMGEFF_STUN,
     BAD_BAT_DMGEFF_FIRE,
@@ -213,7 +257,8 @@ static Gfx* sWingsDLs[] = {
 s32 sNumberAttacking;
 s32 sAlreadySpawned;
 
-void EnBat_Init(Actor* thisx, PlayState* play) {
+void EnBat_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_BAD_BAT, 0xb1689c, 124);
     EnBat* this = (EnBat*)thisx;
 
@@ -232,25 +277,36 @@ void EnBat_Init(Actor* thisx, PlayState* play) {
     thisx->depthInWater = BGCHECK_Y_MIN;
     Actor_SetFocus(thisx, 20.0f);
 
-    if (sAlreadySpawned) {
+    if (sAlreadySpawned)
+    {
         Actor_Kill(thisx);
-    } else if (EnBat_IsGraveyardOnSecondDay(play)) {
-        if (Flags_GetSwitch(play, this->switchFlag)) {
+    }
+    else if (EnBat_IsGraveyardOnSecondDay(play))
+    {
+        if (Flags_GetSwitch(play, this->switchFlag))
+        {
             Actor_Kill(thisx);
-        } else {
+        }
+        else
+        {
             this->actor.room = -1;
         }
     }
 
-    if (this->paramFlags & BAD_BAT_PARAMFLAG_PERCH) {
+    if (this->paramFlags & BAD_BAT_PARAMFLAG_PERCH)
+    {
         thisx->params = 0;
         EnBat_SetupPerch(this);
-    } else {
-        if (thisx->params == 0x1F) {
+    }
+    else
+    {
+        if (thisx->params == 0x1F)
+        {
             thisx->params = 0;
         }
         EnBat_SetupFlyIdle(this);
-        while (BAD_BAT_GET_NUMBER_TO_SPAWN(thisx) > 1) {
+        while (BAD_BAT_GET_NUMBER_TO_SPAWN(thisx) > 1)
+        {
             Actor_SpawnAsChildAndCutscene(
                 &play->actorCtx, play, ACTOR_EN_BAT, thisx->world.pos.x + Rand_CenteredFloat(200.0f),
                 thisx->world.pos.y + Rand_CenteredFloat(100.0f), thisx->world.pos.z + Rand_CenteredFloat(200.0f),
@@ -262,33 +318,42 @@ void EnBat_Init(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnBat_Destroy(Actor* thisx, PlayState* play) {
+void EnBat_Destroy(Actor* thisx, PlayState* play)
+{
     EnBat* this = (EnBat*)thisx;
 
     Collider_DestroySphere(play, &this->collider);
 }
 
-s32 EnBat_IsGraveyardOnSecondDay(PlayState* play) {
-    if ((gMmSave.day == 2) && (0)) {
+s32 EnBat_IsGraveyardOnSecondDay(PlayState* play)
+{
+    if ((gMmSave.day == 2) && (0))
+    {
         return true;
-    } else {
+    }
+    else
+    {
         return false;
     }
 }
 
-void EnBat_StepAnimation(EnBat* this, s32 frameStep) {
+void EnBat_StepAnimation(EnBat* this, s32 frameStep)
+{
     s32 prevFrame = this->animationFrame;
 
     this->animationFrame += frameStep;
-    if (this->animationFrame >= ARRAY_COUNT(sWingsDLs)) {
+    if (this->animationFrame >= ARRAY_COUNT(sWingsDLs))
+    {
         this->animationFrame -= ARRAY_COUNT(sWingsDLs);
     }
-    if ((prevFrame < BAD_BAT_FLAP_FRAME) && (this->animationFrame >= BAD_BAT_FLAP_FRAME)) {
+    if ((prevFrame < BAD_BAT_FLAP_FRAME) && (this->animationFrame >= BAD_BAT_FLAP_FRAME))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_FFLY_FLY);
     }
 }
 
-void EnBat_SetupPerch(EnBat* this) {
+void EnBat_SetupPerch(EnBat* this)
+{
     this->collider.base.acFlags |= AC_ON;
     this->collider.base.atFlags |= AT_ON;
     this->collider.dim.worldSphere.center.x = this->actor.focus.pos.x;
@@ -298,59 +363,77 @@ void EnBat_SetupPerch(EnBat* this) {
     this->actionFunc = EnBat_Perch;
 }
 
-void EnBat_Perch(EnBat* this, PlayState* play) {
+void EnBat_Perch(EnBat* this, PlayState* play)
+{
     EnBat_StepAnimation(this, 1);
 }
 
-void EnBat_SetupFlyIdle(EnBat* this) {
+void EnBat_SetupFlyIdle(EnBat* this)
+{
     this->timer = 100;
     this->collider.base.acFlags |= AC_ON;
     this->actor.speed = 3.5f;
     this->actionFunc = EnBat_FlyIdle;
 }
 
-void EnBat_FlyIdle(EnBat* this, PlayState* play) {
+void EnBat_FlyIdle(EnBat* this, PlayState* play)
+{
     s32 finishedRotStep;
 
     EnBat_StepAnimation(this, 1);
 
     finishedRotStep = Math_ScaledStepToS(&this->actor.shape.rot.y, this->yawTarget, 0x300);
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_WALL;
         this->yawTarget = this->actor.wallYaw;
-    } else if (Math3D_Dist2DSq(this->actor.world.pos.x, this->actor.world.pos.z, this->actor.home.pos.x,
-                               this->actor.home.pos.z) > SQ(300.0f)) {
+    }
+    else if (Math3D_Dist2DSq(this->actor.world.pos.x, this->actor.world.pos.z, this->actor.home.pos.x,
+                               this->actor.home.pos.z) > SQ(300.0f))
+    {
         this->yawTarget = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos);
-    } else if (finishedRotStep && (Rand_ZeroOne() < 0.015f)) {
+    }
+    else if (finishedRotStep && (Rand_ZeroOne() < 0.015f))
+    {
         this->yawTarget =
             this->actor.shape.rot.y + (((s32)(0x1000 * Rand_ZeroOne()) + 0x1000) * ((Rand_ZeroOne() < 0.5f) ? -1 : 1));
     }
 
     finishedRotStep = Math_ScaledStepToS(&this->actor.shape.rot.x, this->pitchTarget, 0x100);
 
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.depthInWater > -40.0f)) {
+    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.depthInWater > -40.0f))
+    {
         this->pitchTarget = -0x1000;
-    } else if (this->actor.world.pos.y < (this->actor.home.pos.y - 100.0f)) {
+    }
+    else if (this->actor.world.pos.y < (this->actor.home.pos.y - 100.0f))
+    {
         this->pitchTarget = -((s32)(0x800 * Rand_ZeroOne()) + 0x800);
-    } else if ((this->actor.home.pos.y + 100.0f) < this->actor.world.pos.y) {
+    }
+    else if ((this->actor.home.pos.y + 100.0f) < this->actor.world.pos.y)
+    {
         this->pitchTarget = (s32)(0x800 * Rand_ZeroOne()) + 0x800;
-    } else if ((finishedRotStep) && (Rand_ZeroOne() < 0.015f)) {
+    }
+    else if ((finishedRotStep) && (Rand_ZeroOne() < 0.015f))
+    {
         this->pitchTarget += (s16)(((s32)(0x400 * Rand_ZeroOne()) + 0x400) * ((Rand_ZeroOne() < 0.5f) ? -1 : 1));
         this->pitchTarget = CLAMP(this->pitchTarget, -0x1000, 0x1000);
     }
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
     if ((this->actor.xzDistToPlayer < 300.0f) && (this->timer == 0) && !EnBat_PlayerProtected(play) &&
         (sNumberAttacking < BAD_BAT_MAX_NUMBER_ATTACKING) &&
-        (!(this->paramFlags & BAD_BAT_PARAMFLAG_CHECK_HEIGHTREL) || (fabsf(this->actor.yDistanceFromLink) < 150.0f))) {
+        (!(this->paramFlags & BAD_BAT_PARAMFLAG_CHECK_HEIGHTREL) || (fabsf(this->actor.yDistanceFromLink) < 150.0f)))
+    {
         EnBat_SetupDiveAttack(this);
     }
 }
 
-void EnBat_SetupDiveAttack(EnBat* this) {
+void EnBat_SetupDiveAttack(EnBat* this)
+{
     this->collider.base.atFlags |= AT_ON;
     this->timer = 300;
     this->actor.speed = 4.0f;
@@ -358,7 +441,8 @@ void EnBat_SetupDiveAttack(EnBat* this) {
     this->actionFunc = EnBat_DiveAttack;
 }
 
-void EnBat_DiveAttack(EnBat* this, PlayState* play) {
+void EnBat_DiveAttack(EnBat* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 isFacingPlayer;
     Vec3f preyPos;
@@ -366,7 +450,8 @@ void EnBat_DiveAttack(EnBat* this, PlayState* play) {
     EnBat_StepAnimation(this, 2);
     isFacingPlayer = Actor_IsFacingPlayer(&this->actor, 0x2800);
 
-    if (isFacingPlayer) {
+    if (isFacingPlayer)
+    {
         s16 pitchTarget;
 
         preyPos.x = player->actor.world.pos.x;
@@ -376,10 +461,13 @@ void EnBat_DiveAttack(EnBat* this, PlayState* play) {
         pitchTarget = Actor_WorldPitchTowardPoint(&this->actor, &preyPos);
         pitchTarget = CLAMP(pitchTarget, -0x3000, 0x3000);
         Math_SmoothStepToS(&this->actor.shape.rot.x, pitchTarget, 2, 0x400, 0x40);
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.x, -0x800, 2, 0x100, 0x10);
     }
-    if (isFacingPlayer || (this->actor.xzDistToPlayer > 80.0f)) {
+    if (isFacingPlayer || (this->actor.xzDistToPlayer > 80.0f))
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 4, 0xC00, 0xC0);
     }
 
@@ -387,16 +475,20 @@ void EnBat_DiveAttack(EnBat* this, PlayState* play) {
 
     if ((this->timer == 0) || (this->collider.base.atFlags & AT_HIT) || EnBat_PlayerProtected(play) ||
         (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (player->stateFlags1 & PLAYER_STATE1_800000) ||
-        (this->actor.depthInWater > -40.0f)) {
-        if (this->collider.base.atFlags & AT_HIT) {
+        (this->actor.depthInWater > -40.0f))
+    {
+        if (this->collider.base.atFlags & AT_HIT)
+        {
             this->collider.base.atFlags &= ~AT_HIT;
             Actor_PlaySfx(&this->actor, NA_SE_EN_FFLY_ATTACK);
         }
         this->collider.base.atFlags &= ~AT_ON;
         sNumberAttacking--;
         EnBat_SetupFlyIdle(this);
-    } else if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
-               (ABS_ALT(BINANG_SUB(this->actor.wallYaw, this->actor.yawTowardsPlayer)) > 0x6800)) {
+    }
+    else if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
+               (ABS_ALT(BINANG_SUB(this->actor.wallYaw, this->actor.yawTowardsPlayer)) > 0x6800))
+    {
         sNumberAttacking--;
         this->collider.base.atFlags &= ~AT_ON;
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_WALL;
@@ -405,7 +497,8 @@ void EnBat_DiveAttack(EnBat* this, PlayState* play) {
     }
 }
 
-void EnBat_SetupDie(EnBat* this, PlayState* play) {
+void EnBat_SetupDie(EnBat* this, PlayState* play)
+{
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     Enemy_StartFinishingBlow(play, &this->actor);
     this->actor.speed *= Math_CosS(this->actor.world.rot.x);
@@ -413,19 +506,24 @@ void EnBat_SetupDie(EnBat* this, PlayState* play) {
     this->actor.velocity.y = 0.0f;
     Actor_PlaySfx(&this->actor, NA_SE_EN_FFLY_DEAD);
 
-    if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_ICE) {
+    if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_ICE)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX;
         this->drawDmgEffAlpha = 1.0f;
         this->drawDmgEffFrozenSteamScale = 60.0f * (0.45f / 40.0f);
         this->drawDmgEffScale = 0.45f;
-    } else if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_LIGHT) {
+    }
+    else if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_LIGHT)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
         this->drawDmgEffAlpha = 4.0f;
         this->drawDmgEffScale = 0.45f;
         Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, this->collider.elem.acDmgInfo.hitPos.x,
                     this->collider.elem.acDmgInfo.hitPos.y, this->collider.elem.acDmgInfo.hitPos.z, 0, 0, 0,
                     CLEAR_TAG_PARAMS(CLEAR_TAG_SMALL_LIGHT_RAYS));
-    } else if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_FIRE) {
+    }
+    else if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_FIRE)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
         this->drawDmgEffAlpha = 4.0f;
         this->drawDmgEffScale = 0.45f;
@@ -433,7 +531,8 @@ void EnBat_SetupDie(EnBat* this, PlayState* play) {
 
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 40);
 
-    if (this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW) {
+    if (this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW)
+    {
         this->actor.speed = 0.0f;
     }
 
@@ -442,18 +541,23 @@ void EnBat_SetupDie(EnBat* this, PlayState* play) {
     this->actionFunc = EnBat_Die;
 }
 
-void EnBat_Die(EnBat* this, PlayState* play) {
+void EnBat_Die(EnBat* this, PlayState* play)
+{
     Math_StepToF(&this->actor.speed, 0.0f, 0.5f);
     this->actor.colorFilterTimer = 40;
 
-    if (!(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW)) {
-        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (!(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW))
+    {
+        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+        {
             Math_ScaledStepToS(&this->actor.shape.rot.x, 0x4000, 0x200);
             this->actor.shape.rot.z += 0x1780;
         }
 
-        if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.floorHeight == BGCHECK_Y_MIN)) {
-            if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+        if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.floorHeight == BGCHECK_Y_MIN))
+        {
+            if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+            {
                 Actor_SpawnIceEffects(play, &this->actor, this->bodyPartsPos, BAD_BAT_BODYPART_MAX, 2, 0.2f, 0.2f);
             }
 
@@ -461,20 +565,25 @@ void EnBat_Die(EnBat* this, PlayState* play) {
             SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 11, NA_SE_EN_EXTINCT);
             Actor_Kill(&this->actor);
 
-            if (0 == -1) {
+            if (0 == -1)
+            {
                 Actor* enemy = NULL;
 
-                do {
+                do
+                {
                     enemy = SubS_FindActor(play, enemy, ACTORCAT_ENEMY, ACTOR_EN_BAT);
-                    if (enemy != NULL) {
-                        if (enemy != &this->actor) {
+                    if (enemy != NULL)
+                    {
+                        if (enemy != &this->actor)
+                        {
                             break;
                         }
                         enemy = enemy->next;
                     }
                 } while (enemy != NULL);
 
-                if (enemy == NULL) {
+                if (enemy == NULL)
+                {
                     Flags_SetSwitch(play, this->switchFlag);
                 }
             }
@@ -482,8 +591,10 @@ void EnBat_Die(EnBat* this, PlayState* play) {
     }
 }
 
-void EnBat_SetupStunned(EnBat* this) {
-    if (this->actionFunc != EnBat_Stunned) {
+void EnBat_SetupStunned(EnBat* this)
+{
+    if (this->actionFunc != EnBat_Stunned)
+    {
         this->actor.shape.yOffset = 700.0f;
         this->actor.velocity.y = 0.0f;
         this->actor.speed = 0.0f;
@@ -495,78 +606,101 @@ void EnBat_SetupStunned(EnBat* this) {
     this->actionFunc = EnBat_Stunned;
 }
 
-void EnBat_Stunned(EnBat* this, PlayState* play) {
+void EnBat_Stunned(EnBat* this, PlayState* play)
+{
     Math_ScaledStepToS(&this->actor.shape.rot.x, 0, 0x100);
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.floorHeight == BGCHECK_Y_MIN)) {
-        if (this->timer != 0) {
+    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.floorHeight == BGCHECK_Y_MIN))
+    {
+        if (this->timer != 0)
+        {
             this->timer--;
         }
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             EnBat_SetupFlyIdle(this);
         }
-    } else {
+    }
+    else
+    {
         this->actor.colorFilterTimer = 40;
-        if (this->drawDmgEffAlpha > 0.0f) {
+        if (this->drawDmgEffAlpha > 0.0f)
+        {
             this->drawDmgEffAlpha = 2.0f;
         }
     }
 }
 
-void EnBat_UpdateDamage(EnBat* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+void EnBat_UpdateDamage(EnBat* this, PlayState* play)
+{
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
 
         Actor_SetDropFlag(&this->actor, &this->collider.elem);
         this->collider.base.atFlags &= ~AT_ON;
 
-        if (this->actionFunc == EnBat_DiveAttack) {
+        if (this->actionFunc == EnBat_DiveAttack)
+        {
             sNumberAttacking--;
         }
 
-        if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_ELECTRIC) {
+        if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_ELECTRIC)
+        {
             this->timer = 40;
             this->drawDmgEffType = ACTOR_DRAW_DMGEFF_ELECTRIC_SPARKS_LARGE;
             this->drawDmgEffAlpha = 2.0f;
             this->drawDmgEffScale = 0.45f;
             EnBat_SetupStunned(this);
-        } else if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_STUN) {
+        }
+        else if (this->actor.colChkInfo.damageEffect == BAD_BAT_DMGEFF_STUN)
+        {
             this->timer = 40;
             EnBat_SetupStunned(this);
-        } else {
+        }
+        else
+        {
             Actor_ApplyDamage(&this->actor);
             EnBat_SetupDie(this, play);
         }
     }
 }
 
-void EnBat_Update(Actor* thisx, PlayState* play) {
+void EnBat_Update(Actor* thisx, PlayState* play)
+{
     EnBat* this = (EnBat*)thisx;
 
-    if (0 == -1) {
+    if (0 == -1)
+    {
         sAlreadySpawned = true;
     }
 
     EnBat_UpdateDamage(this, play);
     this->actionFunc(this, play);
 
-    if (this->actionFunc != EnBat_Stunned) {
+    if (this->actionFunc != EnBat_Stunned)
+    {
         Math_StepToF(&this->actor.shape.yOffset, 2000.0f, 200.0f);
     }
 
-    if (this->actionFunc != EnBat_Perch) {
+    if (this->actionFunc != EnBat_Perch)
+    {
         this->actor.world.rot.y = this->actor.shape.rot.y;
         this->actor.world.rot.x = -this->actor.shape.rot.x;
 
-        if ((this->actor.colChkInfo.health != 0) && (this->actionFunc != EnBat_Stunned)) {
+        if ((this->actor.colChkInfo.health != 0) && (this->actionFunc != EnBat_Stunned))
+        {
             Actor_MoveWithoutGravity(&this->actor);
-        } else {
+        }
+        else
+        {
             Actor_MoveWithGravity(&this->actor);
         }
 
         Vec3f previous = this->actor.prevPos;
         Actor_UpdateBgCheckInfo(play, &this->actor, 12.0f, 15.0f, 50.0f,
                                 UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_4);
-        if ((this->actor.colChkInfo.health != 0) && (this->actionFunc != EnBat_Stunned)) {
+        if ((this->actor.colChkInfo.health != 0) && (this->actionFunc != EnBat_Stunned))
+        {
             enemyFlightCheckWall(play, &this->actor, previous);
         }
 
@@ -576,32 +710,41 @@ void EnBat_Update(Actor* thisx, PlayState* play) {
         this->collider.dim.worldSphere.center.z = this->actor.focus.pos.z;
     }
 
-    if (this->collider.base.atFlags & AT_ON) {
+    if (this->collider.base.atFlags & AT_ON)
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
-    if (this->actionFunc == EnBat_DiveAttack) {
+    if (this->actionFunc == EnBat_DiveAttack)
+    {
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
     }
-    if (this->collider.base.acFlags & AC_ON) {
+    if (this->collider.base.acFlags & AC_ON)
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     }
 
-    if (this->drawDmgEffAlpha > 0.0f) {
-        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (this->drawDmgEffAlpha > 0.0f)
+    {
+        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+        {
             Math_StepToF(&this->drawDmgEffAlpha, 0.0f, 0.05f);
             this->drawDmgEffScale = (this->drawDmgEffAlpha + 1.0f) * 0.225f;
             this->drawDmgEffScale = CLAMP_MAX(this->drawDmgEffScale, 0.45f);
-        } else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.45f, 0.45f / 40.0f)) {
+        }
+        else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.45f, 0.45f / 40.0f))
+        {
             Actor_PlaySfx_Flagged(&this->actor, NA_SE_EV_ICE_FREEZE - SFX_FLAG);
         }
     }
 }
 
-void EnBat_Draw(Actor* thisx, PlayState* play) {
+void EnBat_Draw(Actor* thisx, PlayState* play)
+{
     EnBat* this = (EnBat*)thisx;
     Gfx* gfx;
 
-    if (this->actor.projectedPos.z > 0.0f) {
+    if (this->actor.projectedPos.z > 0.0f)
+    {
         OPEN_DISPS(play->state.gfxCtx);
 
         gfx = POLY_OPA_DISP;
@@ -617,12 +760,16 @@ void EnBat_Draw(Actor* thisx, PlayState* play) {
         CLOSE_DISPS();
     }
 
-    if (this->drawDmgEffAlpha > 0.0f) {
+    if (this->drawDmgEffAlpha > 0.0f)
+    {
         s16 rollAngle;
 
-        if (this->animationFrame < BAD_BAT_FLAP_FRAME - 1) {
+        if (this->animationFrame < BAD_BAT_FLAP_FRAME - 1)
+        {
             rollAngle = this->animationFrame * (15 * (0x10000 / 360));
-        } else {
+        }
+        else
+        {
             rollAngle = (this->animationFrame >= BAD_BAT_FLAP_FRAME)
                             ? (this->animationFrame * (15 * (0x10000 / 360))) - (120 * (0x10000 / 360))
                             : 0;

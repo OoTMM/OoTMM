@@ -1,5 +1,24 @@
 #include "oot_compat.h"
-#include "types/en_eiyer.h"
+
+#include <combo.h>
+
+struct EnEiyer;
+
+typedef void (*EnEiyerActionFunc)(struct EnEiyer*, struct PlayState*);
+
+typedef struct EnEiyer
+{
+    Actor actor;
+    SkelAnime skelanime;
+    EnEiyerActionFunc actionFunc;
+    s16 timer;
+    s16 targetYaw;
+    Vec3s jointTable[19];
+    Vec3s morphTable[19];
+    Vec3f basePos;
+    ColliderCylinder collider;
+} EnEiyer;
+
 #undef ACTOR_EN_EIYER
 #define ACTOR_EN_EIYER 0x003a
 #undef OBJECT_EI
@@ -212,7 +231,8 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 2500, ICHAIN_STOP),
 };
 
-void EnEiyer_Init(Actor* thisx, PlayState* play) {
+void EnEiyer_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_STINGER, 0x93a1bc, 52);
     EnEiyer* this = (EnEiyer*)thisx;
 
@@ -223,31 +243,40 @@ void EnEiyer_Init(Actor* thisx, PlayState* play) {
     Collider_SetCylinder(play, &this->collider, &this->actor, &sColliderCylinderInit);
     CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
 
-    if (this->actor.params < 3) {
+    if (this->actor.params < 3)
+    {
         if (Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_EN_EIYER, this->actor.home.pos.x,
                                this->actor.home.pos.y, this->actor.home.pos.z, 0, this->actor.shape.rot.y + 0x4000, 0,
-                               this->actor.params + 1) == NULL) {
+                               this->actor.params + 1) == NULL)
+        {
             Actor_Kill(&this->actor);
             return;
         }
 
-        if (this->actor.params == 0) {
+        if (this->actor.params == 0)
+        {
             Actor* child = this->actor.child;
             s32 clonesSpawned;
 
-            for (clonesSpawned = 0; clonesSpawned != 3; clonesSpawned++) {
-                if (child == NULL) {
+            for (clonesSpawned = 0; clonesSpawned != 3; clonesSpawned++)
+            {
+                if (child == NULL)
+                {
                     break;
                 }
                 child = child->child;
             }
 
-            if (clonesSpawned != 3) {
-                for (child = &this->actor; child != NULL; child = child->child) {
+            if (clonesSpawned != 3)
+            {
+                for (child = &this->actor; child != NULL; child = child->child)
+                {
                     Actor_Kill(child);
                 }
                 return;
-            } else {
+            }
+            else
+            {
                 this->actor.child->parent = &this->actor;
                 this->actor.child->child->parent = &this->actor;
                 this->actor.child->child->child->parent = &this->actor;
@@ -255,25 +284,31 @@ void EnEiyer_Init(Actor* thisx, PlayState* play) {
         }
     }
 
-    if (this->actor.params == 0 || this->actor.params == 10) {
+    if (this->actor.params == 0 || this->actor.params == 10)
+    {
         EnEiyer_SetupAppearFromGround(this);
-    } else {
+    }
+    else
+    {
         EnEiyer_SetupInactive(this);
     }
 }
 
-void EnEiyer_Destroy(Actor* thisx, PlayState* play) {
+void EnEiyer_Destroy(Actor* thisx, PlayState* play)
+{
     EnEiyer* this = (EnEiyer*)thisx;
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void EnEiyer_RotateAroundHome(EnEiyer* this) {
+void EnEiyer_RotateAroundHome(EnEiyer* this)
+{
     this->actor.world.pos.x = Math_SinS(this->actor.world.rot.y) * 80.0f + this->actor.home.pos.x;
     this->actor.world.pos.z = Math_CosS(this->actor.world.rot.y) * 80.0f + this->actor.home.pos.z;
     this->actor.shape.rot.y = this->actor.world.rot.y + 0x4000;
 }
 
-void EnEiyer_SetupAppearFromGround(EnEiyer* this) {
+void EnEiyer_SetupAppearFromGround(EnEiyer* this)
+{
     this->collider.elem.acDmgInfo.dmgFlags = DMG_BOOMERANG | DMG_EXPLOSIVE | DMG_DEKU_NUT;
     Animation_PlayLoop(&this->skelanime, &gStingerIdleAnim);
 
@@ -283,14 +318,20 @@ void EnEiyer_SetupAppearFromGround(EnEiyer* this) {
     this->actor.velocity.y = 0.0f;
     this->actor.speed = 0.0f;
 
-    if (this->actor.params != 0xA) {
-        if (this->actor.params == 0) {
+    if (this->actor.params != 0xA)
+    {
+        if (this->actor.params == 0)
+        {
             this->actor.world.rot.y = Rand_ZeroOne() * 0x10000;
-        } else {
+        }
+        else
+        {
             this->actor.world.rot.y = this->actor.parent->world.rot.y + this->actor.params * 0x4000;
         }
         EnEiyer_RotateAroundHome(this);
-    } else {
+    }
+    else
+    {
         this->actor.world.rot.y = this->actor.shape.rot.y = Rand_ZeroOne() * 0x10000;
     }
 
@@ -302,11 +343,15 @@ void EnEiyer_SetupAppearFromGround(EnEiyer* this) {
     this->actionFunc = EnEiyer_AppearFromGround;
 }
 
-void EnEiyer_SetupUnderground(EnEiyer* this) {
-    if (this->actor.params == 0xA) {
+void EnEiyer_SetupUnderground(EnEiyer* this)
+{
+    if (this->actor.params == 0xA)
+    {
         this->actor.speed = -0.5f;
         this->actionFunc = EnEiyer_WanderUnderground;
-    } else {
+    }
+    else
+    {
         this->actionFunc = EnEiyer_CircleUnderground;
     }
 
@@ -315,13 +360,15 @@ void EnEiyer_SetupUnderground(EnEiyer* this) {
     this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
 }
 
-void EnEiyer_SetupInactive(EnEiyer* this) {
+void EnEiyer_SetupInactive(EnEiyer* this)
+{
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->actionFunc = EnEiyer_Inactive;
 }
 
-void EnEiyer_SetupAmbush(EnEiyer* this, PlayState* play) {
+void EnEiyer_SetupAmbush(EnEiyer* this, PlayState* play)
+{
     this->actor.speed = 0.0f;
     Animation_PlayOnce(&this->skelanime, &gStingerBackflipAnim);
     this->collider.elem.acDmgInfo.dmgFlags = DMG_DEFAULT;
@@ -336,7 +383,8 @@ void EnEiyer_SetupAmbush(EnEiyer* this, PlayState* play) {
     this->actionFunc = EnEiyer_Ambush;
 }
 
-void EnEiyer_SetupGlide(EnEiyer* this) {
+void EnEiyer_SetupGlide(EnEiyer* this)
+{
     this->targetYaw = this->actor.shape.rot.y;
     this->basePos.y = (cosf(-M_PI / 8) * 5.0f) + this->actor.world.pos.y;
     Animation_MorphToLoop(&this->skelanime, &gStingerHitAnim, -5.0f);
@@ -344,11 +392,13 @@ void EnEiyer_SetupGlide(EnEiyer* this) {
     this->actionFunc = EnEiyer_Glide;
 }
 
-void EnEiyer_SetupStartAttack(EnEiyer* this) {
+void EnEiyer_SetupStartAttack(EnEiyer* this)
+{
     this->actionFunc = EnEiyer_StartAttack;
 }
 
-void EnEiyer_SetupDiveAttack(EnEiyer* this, PlayState* play) {
+void EnEiyer_SetupDiveAttack(EnEiyer* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     this->actor.velocity.y = 0.0f;
@@ -358,7 +408,8 @@ void EnEiyer_SetupDiveAttack(EnEiyer* this, PlayState* play) {
     this->actionFunc = EnEiyer_DiveAttack;
 }
 
-void EnEiyer_SetupLand(EnEiyer* this) {
+void EnEiyer_SetupLand(EnEiyer* this)
+{
     Animation_MorphToPlayOnce(&this->skelanime, &gStingerDiveAnim, -3.0f);
     this->collider.base.atFlags &= ~AT_ON;
     this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
@@ -369,7 +420,8 @@ void EnEiyer_SetupLand(EnEiyer* this) {
     this->actionFunc = EnEiyer_Land;
 }
 
-void EnEiyer_SetupHurt(EnEiyer* this) {
+void EnEiyer_SetupHurt(EnEiyer* this)
+{
     this->basePos.y = this->actor.world.pos.y;
     Animation_Change(&this->skelanime, &gStingerHitAnim, 2.0f, 0.0f, 0.0f, 0, -3.0f);
     this->timer = 40;
@@ -381,14 +433,18 @@ void EnEiyer_SetupHurt(EnEiyer* this) {
     this->actionFunc = EnEiyer_Hurt;
 }
 
-void EnEiyer_SetupDie(EnEiyer* this) {
+void EnEiyer_SetupDie(EnEiyer* this)
+{
     this->timer = 20;
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 200, COLORFILTER_BUFFLAG_OPA, 40);
 
-    if (this->collider.elem.acDmgInfo.dmgFlags != (DMG_BOOMERANG | DMG_EXPLOSIVE | DMG_DEKU_NUT)) {
+    if (this->collider.elem.acDmgInfo.dmgFlags != (DMG_BOOMERANG | DMG_EXPLOSIVE | DMG_DEKU_NUT))
+    {
         this->actor.speed = 6.0f;
         Animation_MorphToLoop(&this->skelanime, &gStingerHitAnim, -3.0f);
-    } else {
+    }
+    else
+    {
         this->actor.speed -= 6.0f;
     }
 
@@ -398,14 +454,16 @@ void EnEiyer_SetupDie(EnEiyer* this) {
     this->actionFunc = EnEiyer_Die;
 }
 
-void EnEiyer_SetupDead(EnEiyer* this) {
+void EnEiyer_SetupDead(EnEiyer* this)
+{
     this->actor.speed = 0.0f;
     this->actor.velocity.y = 0.0f;
     this->actor.colorFilterParams |= 0x2000;
     this->actionFunc = EnEiyer_Dead;
 }
 
-void EnEiyer_SetupStunned(EnEiyer* this) {
+void EnEiyer_SetupStunned(EnEiyer* this)
+{
     Animation_Change(&this->skelanime, &gStingerPopOutAnim, 2.0f, 0.0f, 0.0f, 0, -8.0f);
     this->timer = 80;
     this->actor.speed = 0.0f;
@@ -418,38 +476,48 @@ void EnEiyer_SetupStunned(EnEiyer* this) {
     this->actionFunc = EnEiyer_Stunned;
 }
 
-void EnEiyer_AppearFromGround(EnEiyer* this, PlayState* play) {
+void EnEiyer_AppearFromGround(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y, 0.75f)) {
+    if (Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y, 0.75f))
+    {
         EnEiyer_SetupUnderground(this);
     }
 }
 
-void EnEiyer_CheckPlayerCollision(EnEiyer* this, PlayState* play) {
-    if (this->collider.base.ocFlags2 & OC2_HIT_PLAYER) {
+void EnEiyer_CheckPlayerCollision(EnEiyer* this, PlayState* play)
+{
+    if (this->collider.base.ocFlags2 & OC2_HIT_PLAYER)
+    {
         this->collider.base.ocFlags2 &= ~OC2_HIT_PLAYER;
         EnEiyer_SetupAmbush(this, play);
     }
 }
 
-void EnEiyer_CircleUnderground(EnEiyer* this, PlayState* play) {
+void EnEiyer_CircleUnderground(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
     this->actor.world.rot.y += -0x60;
     EnEiyer_RotateAroundHome(this);
     EnEiyer_CheckPlayerCollision(this, play);
 
-    if (this->actor.params != 0 && ((EnEiyer*)this->actor.parent)->actionFunc != EnEiyer_CircleUnderground) {
+    if (this->actor.params != 0 && ((EnEiyer*)this->actor.parent)->actionFunc != EnEiyer_CircleUnderground)
+    {
         EnEiyer_SetupInactive(this);
     }
 }
 
-void EnEiyer_WanderUnderground(EnEiyer* this, PlayState* play) {
+void EnEiyer_WanderUnderground(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 100.0f) {
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 100.0f)
+    {
         this->targetYaw = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos) + 0x8000;
-    } else if (this->targetYaw == this->actor.world.rot.y && Rand_ZeroOne() > 0.99f) {
+    }
+    else if (this->targetYaw == this->actor.world.rot.y && Rand_ZeroOne() > 0.99f)
+    {
         this->targetYaw =
             this->actor.world.rot.y + (Rand_ZeroOne() < 0.5f ? -1 : 1) * (Rand_ZeroOne() * 0x2000 + 0x2000);
     }
@@ -458,22 +526,28 @@ void EnEiyer_WanderUnderground(EnEiyer* this, PlayState* play) {
     EnEiyer_CheckPlayerCollision(this, play);
 }
 
-void EnEiyer_Inactive(EnEiyer* this, PlayState* play) {
+void EnEiyer_Inactive(EnEiyer* this, PlayState* play)
+{
     EnEiyer* parent;
 
-    if (this->actor.home.pos.y - 50.0f < this->actor.world.pos.y) {
+    if (this->actor.home.pos.y - 50.0f < this->actor.world.pos.y)
+    {
         this->actor.world.pos.y -= 0.5f;
     }
 
     parent = (EnEiyer*)this->actor.parent;
-    if (parent->actionFunc == EnEiyer_Dead) {
+    if (parent->actionFunc == EnEiyer_Dead)
+    {
         Actor_Kill(&this->actor);
-    } else if (parent->actionFunc == EnEiyer_AppearFromGround) {
+    }
+    else if (parent->actionFunc == EnEiyer_AppearFromGround)
+    {
         EnEiyer_SetupAppearFromGround(this);
     }
 }
 
-void EnEiyer_Ambush(EnEiyer* this, PlayState* play) {
+void EnEiyer_Ambush(EnEiyer* this, PlayState* play)
+{
     s32 animFinished;
     f32 curFrame;
     f32 xzOffset;
@@ -482,32 +556,40 @@ void EnEiyer_Ambush(EnEiyer* this, PlayState* play) {
     animFinished = SkelAnime_Update(&this->skelanime);
     curFrame = this->skelanime.curFrame;
 
-    if (this->skelanime.curFrame < 12.0f) {
+    if (this->skelanime.curFrame < 12.0f)
+    {
         this->actor.world.pos.y = ((1.0f - cosf((0.996f * M_PI / 12.0f) * curFrame)) * 40.0f) + this->actor.home.pos.y;
         xzOffset = sinf((0.996f * M_PI / 12.0f) * curFrame) * -40.0f;
         this->actor.world.pos.x = (Math_SinS(this->actor.shape.rot.y) * xzOffset) + this->basePos.x;
         this->actor.world.pos.z = (Math_CosS(this->actor.shape.rot.y) * xzOffset) + this->basePos.z;
-    } else {
+    }
+    else
+    {
         Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 80.0f, 0.5f);
         this->actor.speed = 0.8f;
     }
 
-    if (animFinished) {
+    if (animFinished)
+    {
         this->collider.base.acFlags |= AC_ON;
         EnEiyer_SetupGlide(this);
-    } else {
+    }
+    else
+    {
         this->actor.floorHeight = BgCheck_EntityRaycastDown4(&play->colCtx, &this->actor.floorPoly, &bgId, &this->actor,
                                                              &this->actor.world.pos);
     }
 }
 
-void EnEiyer_Glide(EnEiyer* this, PlayState* play) {
+void EnEiyer_Glide(EnEiyer* this, PlayState* play)
+{
     f32 curFrame;
     s16 yawChange;
 
     SkelAnime_Update(&this->skelanime);
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
@@ -515,47 +597,61 @@ void EnEiyer_Glide(EnEiyer* this, PlayState* play) {
     Math_ApproachF(&this->basePos.y, this->actor.floorHeight + 80.0f + 5.0f, 0.3f, this->actor.speed);
     this->actor.world.pos.y = this->basePos.y - cosf((curFrame - 5.0f) * (M_PI / 40)) * 5.0f;
 
-    if (curFrame <= 45.0f) {
+    if (curFrame <= 45.0f)
+    {
         Math_StepToF(&this->actor.speed, 1.0f, 0.03f);
-    } else {
+    }
+    else
+    {
         Math_StepToF(&this->actor.speed, 1.5f, 0.03f);
     }
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->targetYaw = this->actor.wallYaw;
     }
 
-    if (Math_ScaledStepToS(&this->actor.world.rot.y, this->targetYaw, 0xB6)) {
-        if (this->timer != 0 || Rand_ZeroOne() > 0.05f) {
+    if (Math_ScaledStepToS(&this->actor.world.rot.y, this->targetYaw, 0xB6))
+    {
+        if (this->timer != 0 || Rand_ZeroOne() > 0.05f)
+        {
             this->actor.world.rot.y += 0x100;
-        } else {
+        }
+        else
+        {
             yawChange = Rand_S16Offset(0x2000, 0x2000);
             this->targetYaw = (Rand_ZeroOne() < 0.5f ? -1 : 1) * yawChange + this->actor.world.rot.y;
         }
     }
 
-    if (this->timer == 0 && this->actor.yDistanceFromLink < 0.0f && this->actor.xzDistToPlayer < 120.0f) {
+    if (this->timer == 0 && this->actor.yDistanceFromLink < 0.0f && this->actor.xzDistToPlayer < 120.0f)
+    {
         EnEiyer_SetupStartAttack(this);
     }
 
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_EIER_FLY - SFX_FLAG);
 }
 
-void EnEiyer_StartAttack(EnEiyer* this, PlayState* play) {
+void EnEiyer_StartAttack(EnEiyer* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Vec3f focus;
 
     SkelAnime_Update(&this->skelanime);
 
-    if (this->actor.shape.rot.x > 0 && this->actor.shape.rot.x < 0x8000) {
+    if (this->actor.shape.rot.x > 0 && this->actor.shape.rot.x < 0x8000)
+    {
         focus.x = player->actor.world.pos.x;
         focus.y = player->actor.world.pos.y + 20.0f;
         focus.z = player->actor.world.pos.z;
 
-        if (Math_ScaledStepToS(&this->actor.shape.rot.x, Actor_WorldPitchTowardPoint(&this->actor, &focus), 0x1000)) {
+        if (Math_ScaledStepToS(&this->actor.shape.rot.x, Actor_WorldPitchTowardPoint(&this->actor, &focus), 0x1000))
+        {
             EnEiyer_SetupDiveAttack(this, play);
         }
-    } else {
+    }
+    else
+    {
         this->actor.shape.rot.x -= 0x1000;
     }
 
@@ -565,41 +661,52 @@ void EnEiyer_StartAttack(EnEiyer* this, PlayState* play) {
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_EIER_FLY - SFX_FLAG);
 }
 
-void EnEiyer_DiveAttack(EnEiyer* this, PlayState* play) {
+void EnEiyer_DiveAttack(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
     this->actor.speed *= 1.1f;
 
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         EnEiyer_SetupLand(this);
     }
 
-    if (this->collider.base.atFlags & AT_HIT) {
+    if (this->collider.base.atFlags & AT_HIT)
+    {
         this->collider.base.atFlags &= ~(AT_ON | AT_HIT);
     }
 
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_EIER_FLY - SFX_FLAG);
 }
 
-void EnEiyer_Land(EnEiyer* this, PlayState* play) {
+void EnEiyer_Land(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
     Math_ScaledStepToS(&this->actor.world.rot.x, -0x4000, 0x450);
     Math_StepToF(&this->actor.speed, 7.0f, 1.0f);
 
-    if (this->timer == -1) {
-        if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if (this->timer == -1)
+    {
+        if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+        {
             this->timer = 10;
             SfxSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 30, NA_SE_EN_OCTAROCK_SINK);
 
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+            {
                 EffectSsGSplash_Spawn(play, &this->actor.world.pos, NULL, NULL, 1, 700);
             }
         }
-    } else {
-        if (this->timer != 0) {
+    }
+    else
+    {
+        if (this->timer != 0)
+        {
             this->timer--;
         }
 
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             this->actor.shape.rot.x = 0;
             this->actor.world.rot.x = 0;
             EnEiyer_SetupAppearFromGround(this);
@@ -607,19 +714,24 @@ void EnEiyer_Land(EnEiyer* this, PlayState* play) {
     }
 }
 
-void EnEiyer_Hurt(EnEiyer* this, PlayState* play) {
+void EnEiyer_Hurt(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
     Math_ApproachF(&this->basePos.y, this->actor.floorHeight + 80.0f + 5.0f, 0.5f, this->actor.speed);
     this->actor.world.pos.y = this->basePos.y - 5.0f;
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->targetYaw = this->actor.wallYaw;
-    } else {
+    }
+    else
+    {
         this->targetYaw = this->actor.yawTowardsPlayer + 0x8000;
     }
 
@@ -627,7 +739,8 @@ void EnEiyer_Hurt(EnEiyer* this, PlayState* play) {
     Math_ScaledStepToS(&this->actor.shape.rot.x, 0, 0x200);
     this->actor.shape.rot.z = sinf(this->timer * (M_PI / 5)) * 5120.0f;
 
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->actor.shape.rot.x = 0;
         this->actor.shape.rot.z = 0;
         this->collider.base.acFlags |= AC_ON;
@@ -636,56 +749,69 @@ void EnEiyer_Hurt(EnEiyer* this, PlayState* play) {
     this->actor.world.rot.x = -this->actor.shape.rot.x;
 }
 
-void EnEiyer_Die(EnEiyer* this, PlayState* play) {
+void EnEiyer_Die(EnEiyer* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (this->actor.speed > 0.0f) {
+    if (this->actor.speed > 0.0f)
+    {
         Math_ScaledStepToS(&this->actor.shape.rot.x, -0x4000, 0x400);
-    } else {
+    }
+    else
+    {
         Math_ScaledStepToS(&this->actor.shape.rot.x, 0x4000, 0x400);
     }
 
     this->actor.shape.rot.z += 0x1000;
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
     this->actor.world.rot.x = -this->actor.shape.rot.x;
 
-    if (this->timer == 0 || this->actor.bgCheckFlags & BGCHECKFLAG_CEILING) {
+    if (this->timer == 0 || this->actor.bgCheckFlags & BGCHECKFLAG_CEILING)
+    {
         EnEiyer_SetupDead(this);
     }
 }
 
-void EnEiyer_Dead(EnEiyer* this, PlayState* play) {
+void EnEiyer_Dead(EnEiyer* this, PlayState* play)
+{
     this->actor.shape.shadowAlpha = CLAMP_MIN((s16)(this->actor.shape.shadowAlpha - 5), 0);
     this->actor.world.pos.y -= 2.0f;
 
-    if (this->actor.shape.shadowAlpha == 0) {
+    if (this->actor.shape.shadowAlpha == 0)
+    {
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                    COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_5, false));
         Actor_Kill(&this->actor);
     }
 }
 
-void EnEiyer_Stunned(EnEiyer* this, PlayState* play) {
-    if (this->timer != 0) {
+void EnEiyer_Stunned(EnEiyer* this, PlayState* play)
+{
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
     Math_ScaledStepToS(&this->actor.shape.rot.x, 0, 0x200);
     SkelAnime_Update(&this->skelanime);
 
-    if (Animation_OnFrame(&this->skelanime, 0.0f)) {
+    if (Animation_OnFrame(&this->skelanime, 0.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_EIER_FLUTTER);
     }
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
     }
 
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->actor.gravity = 0.0f;
         this->actor.velocity.y = 0.0f;
         this->collider.dim.height = sColliderCylinderInit.dim.height;
@@ -693,32 +819,47 @@ void EnEiyer_Stunned(EnEiyer* this, PlayState* play) {
     }
 }
 
-void EnEiyer_UpdateDamage(EnEiyer* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+void EnEiyer_UpdateDamage(EnEiyer* this, PlayState* play)
+{
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         Actor_SetDropFlag(&this->actor, &this->collider.elem, true);
 
-        if (this->actor.colChkInfo.damageEffect != 0 || this->actor.colChkInfo.damage != 0) {
-            if (Actor_ApplyDamage(&this->actor) == 0) {
+        if (this->actor.colChkInfo.damageEffect != 0 || this->actor.colChkInfo.damage != 0)
+        {
+            if (Actor_ApplyDamage(&this->actor) == 0)
+            {
                 Enemy_StartFinishingBlow(play, &this->actor);
                 Actor_PlaySfx(&this->actor, NA_SE_EN_EIER_DEAD);
                 this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
             }
 
-            if (this->collider.elem.acDmgInfo.dmgFlags == (DMG_BOOMERANG | DMG_EXPLOSIVE | DMG_DEKU_NUT)) {
-                if (this->actor.colChkInfo.damage == 0) {
+            if (this->collider.elem.acDmgInfo.dmgFlags == (DMG_BOOMERANG | DMG_EXPLOSIVE | DMG_DEKU_NUT))
+            {
+                if (this->actor.colChkInfo.damage == 0)
+                {
                     EnEiyer_SetupAmbush(this, play);
-                } else {
+                }
+                else
+                {
                     EnEiyer_SetupDie(this);
                 }
-            } else if (this->actor.colChkInfo.damageEffect == 1) {
-                if (this->actionFunc != EnEiyer_Stunned) {
+            }
+            else if (this->actor.colChkInfo.damageEffect == 1)
+            {
+                if (this->actionFunc != EnEiyer_Stunned)
+                {
                     EnEiyer_SetupStunned(this);
                 }
-            } else if (this->actor.colChkInfo.health != 0) {
+            }
+            else if (this->actor.colChkInfo.health != 0)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_EIER_DAMAGE);
                 EnEiyer_SetupHurt(this);
-            } else {
+            }
+            else
+            {
                 this->collider.dim.height = sColliderCylinderInit.dim.height;
                 EnEiyer_SetupDie(this);
             }
@@ -726,44 +867,55 @@ void EnEiyer_UpdateDamage(EnEiyer* this, PlayState* play) {
     }
 }
 
-void EnEiyer_Update(Actor* thisx, PlayState* play) {
+void EnEiyer_Update(Actor* thisx, PlayState* play)
+{
     EnEiyer* this = (EnEiyer*)thisx;
 
     EnEiyer_UpdateDamage(this, play);
     this->actionFunc(this, play);
 
-    if (this->actor.world.rot.x == 0 || this->actionFunc == EnEiyer_Stunned) {
+    if (this->actor.world.rot.x == 0 || this->actionFunc == EnEiyer_Stunned)
+    {
         Actor_MoveXZGravity(&this->actor);
-    } else {
+    }
+    else
+    {
         Actor_MoveXYZ(&this->actor);
     }
 
     if (this->actionFunc == EnEiyer_Glide || this->actionFunc == EnEiyer_DiveAttack ||
         this->actionFunc == EnEiyer_Stunned || this->actionFunc == EnEiyer_Die || this->actionFunc == EnEiyer_Hurt ||
-        (this->actionFunc == EnEiyer_Land && this->timer == -1)) {
+        (this->actionFunc == EnEiyer_Land && this->timer == -1))
+    {
         Actor_UpdateBgCheckInfo(play, &this->actor, 5.0f, 27.0f, 30.0f,
                                 UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2);
     }
 
     if (this->actor.params == 0xA ||
-        (this->actionFunc != EnEiyer_AppearFromGround && this->actionFunc != EnEiyer_CircleUnderground)) {
+        (this->actionFunc != EnEiyer_AppearFromGround && this->actionFunc != EnEiyer_CircleUnderground))
+    {
         this->actor.shape.rot.y = this->actor.world.rot.y;
     }
 
-    if (this->actor.params == 0 || this->actor.params == 0xA) {
+    if (this->actor.params == 0 || this->actor.params == 0xA)
+    {
         Collider_UpdateCylinder(&this->actor, &this->collider);
-        if (this->collider.base.atFlags & AT_ON) {
+        if (this->collider.base.atFlags & AT_ON)
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         }
-        if (this->collider.base.acFlags & AC_ON) {
+        if (this->collider.base.acFlags & AC_ON)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         }
-        if (this->actionFunc != EnEiyer_Ambush) {
+        if (this->actionFunc != EnEiyer_Ambush)
+        {
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
         }
     }
 
-    if (this->actor.flags & ACTOR_FLAG_ATTENTION_ENABLED) {
+    if (this->actor.flags & ACTOR_FLAG_ATTENTION_ENABLED)
+    {
         this->actor.focus.pos.x = this->actor.world.pos.x + Math_SinS(this->actor.shape.rot.y) * 12.5f;
         this->actor.focus.pos.z = this->actor.world.pos.z + Math_CosS(this->actor.shape.rot.y) * 12.5f;
         this->actor.focus.pos.y = this->actor.world.pos.y;
@@ -771,25 +923,30 @@ void EnEiyer_Update(Actor* thisx, PlayState* play) {
 }
 
 s32 EnEiyer_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx,
-                             Gfx** gfx) {
+                             Gfx** gfx)
+{
     EnEiyer* this = (EnEiyer*)thisx;
 
-    if (limbIndex == 1) {
+    if (limbIndex == 1)
+    {
         pos->z += 2500.0f;
     }
 
     if (this->collider.elem.acDmgInfo.dmgFlags == (DMG_BOOMERANG | DMG_EXPLOSIVE | DMG_DEKU_NUT) && limbIndex != 9 &&
-        limbIndex != 10) {
+        limbIndex != 10)
+    {
         *dList = NULL;
     }
     return 0;
 }
 
-void EnEiyer_Draw(Actor* thisx, PlayState* play) {
+void EnEiyer_Draw(Actor* thisx, PlayState* play)
+{
     EnEiyer* this = (EnEiyer*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);
-    if (this->actionFunc != EnEiyer_Dead) {
+    if (this->actionFunc != EnEiyer_Dead)
+    {
         Gfx_SetupDL_25Opa(play->state.gfxCtx);
 
         gSPSegment(POLY_OPA_DISP++, 0x08, ACTOR_SETUP_OPA_DL);
@@ -797,7 +954,9 @@ void EnEiyer_Draw(Actor* thisx, PlayState* play) {
 
         POLY_OPA_DISP = SkelAnime_Draw(play, this->skelanime.skeleton, this->skelanime.jointTable,
                                        EnEiyer_OverrideLimbDraw, NULL, this, POLY_OPA_DISP);
-    } else {
+    }
+    else
+    {
         Gfx_SetupDL_25Xlu(play->state.gfxCtx);
         gSPSegment(POLY_XLU_DISP++, 0x08, gActorSetupXluDL);
         gDPSetEnvColor(POLY_XLU_DISP++, 255, 255, 255, this->actor.shape.shadowAlpha);

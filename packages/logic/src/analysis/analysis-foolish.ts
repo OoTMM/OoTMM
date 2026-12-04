@@ -69,9 +69,11 @@ class LogicPassAnalysisFoolish {
       locations.delete(loc);
       forbidden.add(loc);
 
-      if (witness && !witness.locations.has(loc)) continue;
+      if (witness && !witness.locations.has(loc))
+        continue;
       const pathfinderState = this.pathfinder.run(null, { recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true });
-      if (pathfinderState.goal) witness = pathfinderState;
+      if (pathfinderState.goal)
+        witness = pathfinderState;
       if (!pathfinderState.goal) {
         if (!this.conditionallyRequiredLocations.has(loc)) {
           this.markAsSometimesRequired(loc);

@@ -69,7 +69,7 @@ static void findEnemyMessage(PlayState* play, u16 textId)
 #if defined(GAME_OOT)
         font->msgOffset = vrom - NATIVE_TEXT_VROM;
         font->msgLength = sEnemyHints[hint].size;
-        font->charTexBuf[0] = 0x20;  
+        font->charTexBuf[0] = 0x20;
 #else
         font->messageStart = (u8*)(vrom - NATIVE_TEXT_VROM);
         font->messageEnd = (u8*)(u32)sEnemyHints[hint].size;

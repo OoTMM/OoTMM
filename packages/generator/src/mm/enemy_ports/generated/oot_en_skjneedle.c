@@ -1,5 +1,19 @@
 #include "oot_compat.h"
-#include "types/en_skjneedle.h"
+
+#include <combo.h>
+
+struct EnSkjneedle;
+
+typedef struct EnSkjneedle
+{
+    Actor actor;
+    char unk_14C[0x48];
+    ColliderCylinder collider;
+    s16 unusedTimer1;
+    s16 killTimer;
+    char unk_1E4[4];
+} EnSkjneedle;
+
 #undef ACTOR_EN_SKJNEEDLE
 #define ACTOR_EN_SKJNEEDLE 0x0116
 #undef OBJECT_SKJ
@@ -80,7 +94,8 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 30, ICHAIN_STOP),
 };
 
-void EnSkjneedle_Init(Actor* thisx, PlayState* play) {
+void EnSkjneedle_Init(Actor* thisx, PlayState* play)
+{
     EnSkjneedle* this = (EnSkjneedle*)thisx;
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
@@ -91,36 +106,45 @@ void EnSkjneedle_Init(Actor* thisx, PlayState* play) {
     Actor_SetScale(&this->actor, 0.01f);
 }
 
-void EnSkjneedle_Destroy(Actor* thisx, PlayState* play) {
+void EnSkjneedle_Destroy(Actor* thisx, PlayState* play)
+{
     EnSkjneedle* this = (EnSkjneedle*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-s32 EnSkjNeedle_CollisionCheck(EnSkjneedle* this) {
-    if (this->collider.base.atFlags & AT_HIT) {
+s32 EnSkjNeedle_CollisionCheck(EnSkjneedle* this)
+{
+    if (this->collider.base.atFlags & AT_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         return 1;
     }
     return 0;
 }
 
-void EnSkjneedle_Update(Actor* thisx, PlayState* play2) {
+void EnSkjneedle_Update(Actor* thisx, PlayState* play2)
+{
     EnSkjneedle* this = (EnSkjneedle*)thisx;
     PlayState* play = play2;
 
     this->unusedTimer1++;
-    if (this->killTimer != 0) {
+    if (this->killTimer != 0)
+    {
         this->killTimer--;
     }
-    if (EnSkjNeedle_CollisionCheck(this) || this->killTimer == 0) {
+    if (EnSkjNeedle_CollisionCheck(this) || this->killTimer == 0)
+    {
         Actor_Kill(&this->actor);
-    } else {
+    }
+    else
+    {
         Actor_SetScale(&this->actor, 0.01f);
         Actor_MoveXZGravity(&this->actor);
         Actor_UpdateBgCheckInfo(play, &this->actor, 20.0f, 20.0f, 20.0f,
                                 UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2);
-        if (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_WALL | BGCHECKFLAG_CEILING)) {
+        if (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_WALL | BGCHECKFLAG_CEILING))
+        {
             Actor_Kill(&this->actor);
             return;
         }
@@ -130,7 +154,8 @@ void EnSkjneedle_Update(Actor* thisx, PlayState* play2) {
     }
 }
 
-void EnSkjneedle_Draw(Actor* thisx, PlayState* play) {
+void EnSkjneedle_Draw(Actor* thisx, PlayState* play)
+{
 
     OPEN_DISPS(play->state.gfxCtx);
 

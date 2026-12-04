@@ -58,7 +58,8 @@ Actor* comboEnemyFamilySpawnVanillaChild(EnemyFamily*, ActorContext*, Actor*, Pl
                                         f32, f32, f32, s16, s16, s16, s32);
 void comboEnemyFamilyClear(EnemyFamily*);
 int comboEnemyFamilySetVirtualFloor(EnemyFamily*, PlayState*, const ActorEntry*);
-typedef struct {
+typedef struct
+{
     EnemyFamily* family;
     EnemyFamily* previous;
     int collecting;

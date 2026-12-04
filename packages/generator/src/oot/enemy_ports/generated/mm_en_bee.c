@@ -2,7 +2,74 @@
 #define gBeeFlyingAnim (*(AnimationHeader*)0x0600005c)
 #define gBeeSkel (*(SkeletonHeader*)0x06001398)
 
-#include "types/en_bee.h"
+#include <combo.h>
+
+#ifndef OBJECT_BEE_LIMB_ANTENNAE
+#define OBJECT_BEE_LIMB_ANTENNAE 8
+#endif
+#ifndef OBJECT_BEE_LIMB_BODY
+#define OBJECT_BEE_LIMB_BODY 7
+#endif
+#ifndef OBJECT_BEE_LIMB_HEAD
+#define OBJECT_BEE_LIMB_HEAD 9
+#endif
+#ifndef OBJECT_BEE_LIMB_LEFT_WING
+#define OBJECT_BEE_LIMB_LEFT_WING 4
+#endif
+#ifndef OBJECT_BEE_LIMB_LEFT_WING_ROOT
+#define OBJECT_BEE_LIMB_LEFT_WING_ROOT 3
+#endif
+#ifndef OBJECT_BEE_LIMB_MAX
+#define OBJECT_BEE_LIMB_MAX 10
+#endif
+#ifndef OBJECT_BEE_LIMB_NONE
+#define OBJECT_BEE_LIMB_NONE 0
+#endif
+#ifndef OBJECT_BEE_LIMB_RIGHT_WING
+#define OBJECT_BEE_LIMB_RIGHT_WING 6
+#endif
+#ifndef OBJECT_BEE_LIMB_RIGHT_WING_ROOT
+#define OBJECT_BEE_LIMB_RIGHT_WING_ROOT 5
+#endif
+#ifndef OBJECT_BEE_LIMB_ROOT
+#define OBJECT_BEE_LIMB_ROOT 1
+#endif
+#ifndef OBJECT_BEE_LIMB_WINGS_ROOT
+#define OBJECT_BEE_LIMB_WINGS_ROOT 2
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_ObjectBeeLimb
+#define COMBO_ENEMY_ASSET_ENUM_ObjectBeeLimb
+typedef s32 ObjectBeeLimb;
+#endif
+struct EnBee;
+
+typedef void (*EnBeeActionFunc)(struct EnBee*, PlayState*);
+
+typedef enum
+{
+    BEE_BEHAVIOR_IDLE,
+    BEE_BEHAVIOR_ATTACK
+} BeeBehaviorType;
+
+typedef struct EnBee
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[OBJECT_BEE_LIMB_MAX];
+    Vec3s morphTable[OBJECT_BEE_LIMB_MAX];
+    EnBeeActionFunc actionFunc;
+    s16 attackDelayTimer;
+    s16 sfxHitTimer;
+    s16 isHostile;
+    s32 targetYaw;
+    s32 flightHoverOffset;
+    s32 posIndex;
+    s32 instanceId;
+    Vec3f targetPos[2];
+    s8 pad234[8];
+    ColliderCylinder collider;
+} EnBee;
+
 #undef ACTOR_EN_BEE
 #define ACTOR_EN_BEE 0x204
 #undef OBJECT_BEE
@@ -136,7 +203,8 @@ static ColliderCylinderInit sCylinderInit = {
     { 6, 13, -4, { 0, 0, 0 } },
 };
 
-void EnBee_Init(Actor* thisx, PlayState* play) {
+void EnBee_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_GIANT_BEE, 0xb148e8, 96);
     EnBee* this = (EnBee*)thisx;
 
@@ -152,7 +220,8 @@ void EnBee_Init(Actor* thisx, PlayState* play) {
     sNumLoadedBees++;
     this->actor.shape.shadowScale = 12.0f;
 
-    if (CutsceneManager_GetCurrentCsId() != CS_ID_NONE) {
+    if (CutsceneManager_GetCurrentCsId() != CS_ID_NONE)
+    {
         Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_ITEMACTION);
     }
 
@@ -160,13 +229,15 @@ void EnBee_Init(Actor* thisx, PlayState* play) {
     EnBee_SetupFlyIdle(this);
 }
 
-void EnBee_Destroy(Actor* thisx, PlayState* play) {
+void EnBee_Destroy(Actor* thisx, PlayState* play)
+{
     EnBee* this = (EnBee*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void EnBee_SetupFlyIdle(EnBee* this) {
+void EnBee_SetupFlyIdle(EnBee* this)
+{
     Vec3f tempPos;
     s16 yawOffset;
 
@@ -193,10 +264,12 @@ void EnBee_SetupFlyIdle(EnBee* this) {
     this->actionFunc = EnBee_FlyIdle;
 }
 
-void EnBee_FlyIdle(EnBee* this, PlayState* play) {
+void EnBee_FlyIdle(EnBee* this, PlayState* play)
+{
     Vec3f nextPos;
 
-    if ((this->actor.category != ACTORCAT_ENEMY) && (CutsceneManager_GetCurrentCsId() == CS_ID_NONE)) {
+    if ((this->actor.category != ACTORCAT_ENEMY) && (CutsceneManager_GetCurrentCsId() == CS_ID_NONE))
+    {
         Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_ENEMY);
     }
 
@@ -204,16 +277,20 @@ void EnBee_FlyIdle(EnBee* this, PlayState* play) {
     nextPos.x += Math_SinS(this->targetYaw) * 30.0f;
     nextPos.z += Math_CosS(this->targetYaw) * 30.0f;
 
-    if ((this->instanceId % 2) == 0) {
+    if ((this->instanceId % 2) == 0)
+    {
         this->targetYaw += (s16)((s32)Rand_CenteredFloat(1000.0f) + 4000);
-    } else {
+    }
+    else
+    {
         this->targetYaw -= (s16)((s32)Rand_CenteredFloat(1000.0f) + 4000);
     }
 
     this->flightHoverOffset += 1000;
     this->actor.velocity.y = Math_SinS(this->flightHoverOffset);
 
-    if (this->targetYaw > 0x10000) {
+    if (this->targetYaw > 0x10000)
+    {
         this->targetYaw = 0;
         this->posIndex++;
         this->posIndex &= 1;
@@ -223,22 +300,26 @@ void EnBee_FlyIdle(EnBee* this, PlayState* play) {
     Math_ApproachF(&this->actor.speed, 3.0f, 0.3f, 1.0f);
 
 #if defined(GAME_OOT)
-    if (this->attackDelayTimer == 0 && this->actor.category == ACTORCAT_ENEMY) {
+    if (this->attackDelayTimer == 0 && this->actor.category == ACTORCAT_ENEMY)
+    {
 #else
-    if (this->attackDelayTimer == 0 && this->actor.params != BEE_BEHAVIOR_IDLE) {
+    if (this->attackDelayTimer == 0 && this->actor.params != BEE_BEHAVIOR_IDLE)
+    {
 #endif
         EnBee_SetupAttack(this);
     }
 }
 
-void EnBee_SetupAttack(EnBee* this) {
+void EnBee_SetupAttack(EnBee* this)
+{
     Animation_Change(&this->skelAnime, &gBeeFlyingAnim, 1.0f, 0.0f, Animation_GetLastFrame(&gBeeFlyingAnim),
                      ANIMMODE_LOOP, -10.0f);
     this->isHostile = true;
     this->actionFunc = EnBee_Attack;
 }
 
-void EnBee_Attack(EnBee* this, PlayState* play) {
+void EnBee_Attack(EnBee* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Vec3f nextPos;
     f32 rand;
@@ -248,7 +329,8 @@ void EnBee_Attack(EnBee* this, PlayState* play) {
     Math_Vec3f_Copy(&nextPos, &player->actor.world.pos);
     yawOffset = (this->instanceId * 0x700) + 0x2000;
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+    {
         rand = Rand_CenteredFloat(20.0f);
         nextPos.x += Math_SinS((f32)this->actor.yawTowardsPlayer + this->targetYaw + yawOffset) * (rand + 30.0f);
         nextPos.y = (Math_SinS(this->flightHoverOffset) * 10.0f) + (player->actor.floorHeight + 40.0f);
@@ -261,15 +343,19 @@ void EnBee_Attack(EnBee* this, PlayState* play) {
 
     Math_Vec3f_Copy(&nextPos, &this->targetPos[this->posIndex]);
 
-    if ((this->instanceId % 2) == 0) {
+    if ((this->instanceId % 2) == 0)
+    {
         this->targetYaw += (this->instanceId * 0x700) + (s32)Rand_CenteredFloat((this->instanceId * 0x700) * 0.5f);
-    } else {
+    }
+    else
+    {
         this->targetYaw -= (this->instanceId * 0x700) + (s32)Rand_CenteredFloat((this->instanceId * 0x700) * 0.5f);
     }
 
     this->flightHoverOffset += (s32)Rand_CenteredFloat(500.0f) + 1000;
 
-    if (this->targetYaw > 0x10000) {
+    if (this->targetYaw > 0x10000)
+    {
         this->targetYaw = 0;
         this->posIndex++;
         this->posIndex &= 1;
@@ -280,13 +366,16 @@ void EnBee_Attack(EnBee* this, PlayState* play) {
     Math_ApproachF(&this->actor.speed, 5.0f, 0.3f, 1.0f);
 }
 
-void EnBee_UpdateDamage(EnBee* this, PlayState* play) {
-    if ((this->sfxHitTimer == 0) && (this->collider.base.atFlags & AT_HIT)) {
+void EnBee_UpdateDamage(EnBee* this, PlayState* play)
+{
+    if ((this->sfxHitTimer == 0) && (this->collider.base.atFlags & AT_HIT))
+    {
         AudioSfx_StopByPosAndId(&this->actor.projectedPos, NA_SE_EN_BEE_FLY - SFX_FLAG);
         this->sfxHitTimer = 5;
     }
 
-    if (this->collider.base.acFlags & AC_HIT) {
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         Enemy_StartFinishingBlow(play, &this->actor);
         this->actor.speed = 0.0f;
         SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 10, NA_SE_EN_CUTBODY);
@@ -297,16 +386,20 @@ void EnBee_UpdateDamage(EnBee* this, PlayState* play) {
     }
 }
 
-void EnBee_Update(Actor* thisx, PlayState* play) {
+void EnBee_Update(Actor* thisx, PlayState* play)
+{
     EnBee* this = (EnBee*)thisx;
 
     SkelAnime_Update(&this->skelAnime);
 
-    if (this->actor.category == ACTORCAT_ENEMY) {
-        if (this->attackDelayTimer != 0) {
+    if (this->actor.category == ACTORCAT_ENEMY)
+    {
+        if (this->attackDelayTimer != 0)
+        {
             this->attackDelayTimer--;
         }
-        if (this->sfxHitTimer != 0) {
+        if (this->sfxHitTimer != 0)
+        {
             this->sfxHitTimer--;
         }
     }
@@ -330,7 +423,8 @@ void EnBee_Update(Actor* thisx, PlayState* play) {
     CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
 }
 
-void EnBee_Draw(Actor* thisx, PlayState* play) {
+void EnBee_Draw(Actor* thisx, PlayState* play)
+{
     EnBee* this = (EnBee*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);

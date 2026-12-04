@@ -362,7 +362,8 @@ int SpecialConds_Eval(int special)
             mm && gMmSave.info.inventory.items[ITS_MM_MASK_ZORA] == ITEM_MM_MASK_ZORA);
         count += countMaskPair(CFG_SHARED_MASK_FIERCE_DEITY, oot && (gOotExtraAmmo.spellMaskSlots[2] & 4),
             mm && (gMmExtraItems.fierceDeityAdult & 1));
-        if (mm && (gMmExtraItems.fierceDeityAdult & 2)) count++;
+        if (mm && (gMmExtraItems.fierceDeityAdult & 2))
+            count++;
     }
 
     if (cond->flags & SPF_MASKS_OOT)

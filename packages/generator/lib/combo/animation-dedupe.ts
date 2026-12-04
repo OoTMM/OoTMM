@@ -54,10 +54,14 @@ function buildAnimationStoragePass(
     while (nextAnchor + ANCHOR_SIZE <= used) {
       const hash = anchorHash(poolView, nextAnchor);
       const prior = anchors.get(hash);
-      if (prior === undefined) anchors.set(hash, nextAnchor);
-      else if (typeof prior === 'number') anchors.set(hash, [prior, nextAnchor]);
-      else if (prior.length < maxCandidates) prior.push(nextAnchor);
-      else prior[prior.length - 1] = nextAnchor;
+      if (prior === undefined)
+        anchors.set(hash, nextAnchor);
+      else if (typeof prior === 'number')
+        anchors.set(hash, [prior, nextAnchor]);
+      else if (prior.length < maxCandidates)
+        prior.push(nextAnchor);
+      else
+        prior[prior.length - 1] = nextAnchor;
       nextAnchor += ANCHOR_STEP;
     }
   }
@@ -75,7 +79,8 @@ function buildAnimationStoragePass(
           const candidates = typeof found === 'number' ? [found] : found;
           for (const physical of candidates) {
             const limit = Math.min(source.length - logical, used - physical);
-            if (limit < minMatch || limit <= bestLength) continue;
+            if (limit < minMatch || limit <= bestLength)
+              continue;
             let length = 0;
             while (length < limit && source[logical + length] === pool[physical + length])
               ++length;
@@ -83,7 +88,8 @@ function buildAnimationStoragePass(
             if (length >= minMatch && length > bestLength) {
               best = physical;
               bestLength = length;
-              if (length === ((source.length - logical) & ~1)) break;
+              if (length === ((source.length - logical) & ~1))
+                break;
             }
           }
         }
@@ -95,7 +101,8 @@ function buildAnimationStoragePass(
         const size = Math.min(2, source.length - logical);
         addRange(ranges, logical, used);
         pool[used] = source[logical];
-        if (size === 2) pool[used + 1] = source[logical + 1];
+        if (size === 2)
+          pool[used + 1] = source[logical + 1];
         used += size;
         logical += size;
         indexPool();
@@ -156,7 +163,8 @@ export function buildAnimationStorage(sources: readonly [Uint8Array, Uint8Array]
   ];
   for (const profile of alternatives) {
     const candidate = buildAnimationStoragePass(sources, profile.minMatch, profile.maxCandidates, profile.reverse);
-    if (candidate.data.length < best.data.length) best = candidate;
+    if (candidate.data.length < best.data.length)
+      best = candidate;
   }
   return best;
 }
@@ -173,7 +181,8 @@ export async function applyAnimationStorageDedupe(builder: RomBuilder, patch: Pa
   }
 
   const storage = buildAnimationStorage([sourceFiles[0].data, sourceFiles[1].data]);
-  if (storage.savedBytes <= 0) return null;
+  if (storage.savedBytes <= 0)
+    return null;
 
   const end = STORAGE_VROM + storage.data.length;
   if (end > STORAGE_LIMIT || builder.allFiles().some(file => file.vaddr !== undefined &&
@@ -227,7 +236,8 @@ export async function applyAnimationStorageDedupe(builder: RomBuilder, patch: Pa
 
   const destinations = GAMES.map((game: Game) => {
     const symbols = patch.symbols[game].get('ANIMATION_DMA_MAP');
-    if (symbols?.length !== 1) throw new Error('Rebuild the payload for address-preserving animation dedupe');
+    if (symbols?.length !== 1)
+      throw new Error('Rebuild the payload for address-preserving animation dedupe');
     const file = builder.fileByVRAM(game, symbols[0]);
     const span = file?.vram?.[game];
     const offset = symbols[0] - (span?.[0] ?? 0);
@@ -243,8 +253,10 @@ export async function applyAnimationStorageDedupe(builder: RomBuilder, patch: Pa
   await builder.inject(packed);
   if (packed.paddr !== mapPaddr || packed.dma?.physEnd !== 0)
     throw new Error('Player animation storage physical address changed');
-  for (const { file, offset } of destinations) file.data.set(config, offset);
-  for (const file of sourceFiles) builder.removeFile(file.name!);
+  for (const { file, offset } of destinations)
+    file.data.set(config, offset);
+  for (const file of sourceFiles)
+    builder.removeFile(file.name!);
   return { savedBytes: storage.savedBytes, tableBytes: storage.tableSize,
     ranges: storage.banks.map(bank => bank.ranges.length) };
 }

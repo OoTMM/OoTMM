@@ -1,5 +1,36 @@
 #include "oot_compat.h"
-#include "types/en_ny.h"
+
+#include <combo.h>
+
+struct EnNy;
+
+typedef void (*EnNyActionFunc)(struct EnNy*, struct PlayState*);
+
+typedef struct EnNy
+{
+    Actor actor;
+    EnNyActionFunc actionFunc;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[1];
+    char unk_1B0[0x18];
+    s16 timer;
+    s16 unk_1CA;
+    s16 hitPlayer;
+    u16 unk_1CE;
+    u8 unk_1D0;
+    s8 unk_1D1;
+    s32 unk_1D4;
+    s32 unk_1D8;
+    s32 stoneTimer;
+    f32 unk_1E0;
+    f32 unk_1E4;
+    f32 unk_1E8;
+    f32 unk_1EC;
+    f32 unk_1F0;
+    f32 unk_1F4;
+    Vec3f unk_1F8[16];
+} EnNy;
+
 #undef ACTOR_EN_NY
 #define ACTOR_EN_NY 0x00ec
 #undef OBJECT_NY
@@ -169,7 +200,8 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 30, ICHAIN_STOP),
 };
 
-void EnNy_Init(Actor* thisx, PlayState* play) {
+void EnNy_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_SPIKE, 0x93a68c, 52);
     EnNy* this = (EnNy*)thisx;
 
@@ -192,75 +224,90 @@ void EnNy_Init(Actor* thisx, PlayState* play) {
     this->unk_1D8 = 0;
     this->unk_1E8 = 0.0f;
     this->unk_1E0 = 0.25f;
-    if (this->actor.params == 0) {
+    if (this->actor.params == 0)
+    {
         this->actor.colChkInfo.mass = 0;
         this->unk_1D4 = 0;
         this->unk_1D8 = 0xFF;
         this->unk_1E0 = 1.0f;
         func_80ABCDBC(this);
-    } else {
+    }
+    else
+    {
         this->actor.colChkInfo.mass = MASS_IMMOVABLE;
         this->actor.update = EnNy_UpdateUnused;
         this->collider.base.colMaterial = COL_MATERIAL_METAL;
     }
 }
 
-void EnNy_Destroy(Actor* thisx, PlayState* play) {
+void EnNy_Destroy(Actor* thisx, PlayState* play)
+{
     EnNy* this = (EnNy*)thisx;
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void func_80ABCD40(EnNy* this) {
+void func_80ABCD40(EnNy* this)
+{
     f32 temp;
 
     temp = (this->actor.depthInWater > 0.0f) ? 0.7f : 1.0f;
     this->unk_1E8 = 2.8f * temp;
 }
 
-void func_80ABCD84(EnNy* this) {
+void func_80ABCD84(EnNy* this)
+{
     this->actionFunc = func_80ABCE50;
 }
 
-void func_80ABCD94(EnNy* this) {
+void func_80ABCD94(EnNy* this)
+{
     this->stoneTimer = 0x14;
     this->actionFunc = func_80ABCE90;
 }
 
-void func_80ABCDAC(EnNy* this) {
+void func_80ABCDAC(EnNy* this)
+{
     this->actionFunc = func_80ABCEEC;
 }
 
-void func_80ABCDBC(EnNy* this) {
+void func_80ABCDBC(EnNy* this)
+{
     this->unk_1F4 = 0.0f;
     func_80ABCD40(this);
     this->stoneTimer = 180;
     this->actionFunc = EnNy_Move;
 }
 
-void EnNy_SetupTurnToStone(EnNy* this) {
+void EnNy_SetupTurnToStone(EnNy* this)
+{
     Actor_PlaySfx(&this->actor, NA_SE_EN_NYU_HIT_STOP);
     this->actionFunc = EnNy_TurnToStone;
     this->unk_1E8 = 0.0f;
 }
 
-void func_80ABCE38(EnNy* this) {
+void func_80ABCE38(EnNy* this)
+{
     this->stoneTimer = 0x3C;
     this->actionFunc = func_80ABD11C;
 }
 
-void func_80ABCE50(EnNy* this, PlayState* play) {
-    if (this->actor.xyzDistToPlayerSq <= SQ(160.0f)) {
+void func_80ABCE50(EnNy* this, PlayState* play)
+{
+    if (this->actor.xyzDistToPlayerSq <= SQ(160.0f))
+    {
         func_80ABCD94(this);
     }
 }
 
-void func_80ABCE90(EnNy* this, PlayState* play) {
+void func_80ABCE90(EnNy* this, PlayState* play)
+{
     s32 phi_v1;
     s32 phi_v0;
 
     phi_v1 = this->unk_1D4 - 0x40;
     phi_v0 = this->unk_1D8 + 0x40;
-    if (phi_v0 >= 0xFF) {
+    if (phi_v0 >= 0xFF)
+    {
         phi_v1 = 0;
         phi_v0 = 0xFF;
         func_80ABCDAC(this);
@@ -269,19 +316,22 @@ void func_80ABCE90(EnNy* this, PlayState* play) {
     this->unk_1D8 = phi_v0;
 }
 
-void func_80ABCEEC(EnNy* this, PlayState* play) {
+void func_80ABCEEC(EnNy* this, PlayState* play)
+{
     f32 phi_f0;
 
     phi_f0 = this->unk_1E0;
     phi_f0 += 2.0f;
-    if (phi_f0 >= 1.0f) {
+    if (phi_f0 >= 1.0f)
+    {
         phi_f0 = 1.0f;
         func_80ABCDBC(this);
     }
     this->unk_1E0 = phi_f0;
 }
 
-void EnNy_Move(EnNy* this, PlayState* play) {
+void EnNy_Move(EnNy* this, PlayState* play)
+{
     f32 yawDiff;
     s32 stoneTimer;
 
@@ -289,29 +339,37 @@ void EnNy_Move(EnNy* this, PlayState* play) {
     func_80ABCD40(this);
     stoneTimer = this->stoneTimer;
     this->stoneTimer--;
-    if ((stoneTimer <= 0) || this->hitPlayer) {
+    if ((stoneTimer <= 0) || this->hitPlayer)
+    {
         EnNy_SetupTurnToStone(this);
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 0xA, this->unk_1F4, 0);
         Math_ApproachF(&this->unk_1F4, 2000.0f, 1.0f, 100.0f);
         this->actor.world.rot.y = this->actor.shape.rot.y;
         yawDiff = Math_FAtan2F(this->actor.yDistanceFromLink, this->actor.xzDistToPlayer);
         this->actor.speed = fabsf(cosf(yawDiff) * this->unk_1E8);
-        if (this->unk_1F0 < this->actor.depthInWater) {
+        if (this->unk_1F0 < this->actor.depthInWater)
+        {
             this->unk_1EC = sinf(yawDiff) * this->unk_1E8;
         }
     }
 }
 
-void EnNy_TurnToStone(EnNy* this, PlayState* play) {
+void EnNy_TurnToStone(EnNy* this, PlayState* play)
+{
     f32 phi_f0;
 
     phi_f0 = this->unk_1E0;
     phi_f0 -= 2.0f;
-    if (phi_f0 <= 0.25f) {
+    if (phi_f0 <= 0.25f)
+    {
         phi_f0 = 0.25f;
-        if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) {
-            if (!(this->unk_1F0 < this->actor.depthInWater)) {
+        if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
+        {
+            if (!(this->unk_1F0 < this->actor.depthInWater))
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
             }
             this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND_TOUCH;
@@ -323,7 +381,8 @@ void EnNy_TurnToStone(EnNy* this, PlayState* play) {
     this->unk_1E0 = phi_f0;
 }
 
-void func_80ABD11C(EnNy* this, PlayState* play) {
+void func_80ABD11C(EnNy* this, PlayState* play)
+{
     s32 phi_v0;
     s32 phi_v1;
 
@@ -331,12 +390,16 @@ void func_80ABD11C(EnNy* this, PlayState* play) {
     phi_v0 += 0x40;
     phi_v1 = this->unk_1D8;
     phi_v1 -= 0x40;
-    if (phi_v0 >= 0xFF) {
+    if (phi_v0 >= 0xFF)
+    {
         phi_v0 = 0xFF;
         phi_v1 = 0;
-        if (this->stoneTimer != 0) {
+        if (this->stoneTimer != 0)
+        {
             this->stoneTimer--;
-        } else {
+        }
+        else
+        {
             func_80ABCD84(this);
         }
     }
@@ -344,31 +407,39 @@ void func_80ABD11C(EnNy* this, PlayState* play) {
     this->unk_1D8 = phi_v1;
 }
 
-s32 EnNy_CollisionCheck(EnNy* this, PlayState* play) {
+s32 EnNy_CollisionCheck(EnNy* this, PlayState* play)
+{
     u8 sp3F;
     Vec3f effectPos;
 
     sp3F = 0;
     this->hitPlayer = 0;
-    if (this->collider.base.atFlags & AT_BOUNCED) {
+    if (this->collider.base.atFlags & AT_BOUNCED)
+    {
         this->collider.base.atFlags &= ~AT_BOUNCED;
         this->hitPlayer = 1;
         this->actor.world.rot.y = this->actor.yawTowardsPlayer;
         this->actor.speed = -4.0f;
         return 0;
     }
-    if (this->collider.base.atFlags & AT_HIT) {
+    if (this->collider.base.atFlags & AT_HIT)
+    {
         this->collider.base.atFlags &= ~AT_HIT;
         this->hitPlayer = 1;
         return 0;
-    } else {
-        if (this->collider.base.acFlags & AC_HIT) {
+    }
+    else
+    {
+        if (this->collider.base.acFlags & AC_HIT)
+        {
             this->collider.base.acFlags &= ~AC_HIT;
             effectPos.x = this->collider.elements[0].base.acDmgInfo.hitPos.x;
             effectPos.y = this->collider.elements[0].base.acDmgInfo.hitPos.y;
             effectPos.z = this->collider.elements[0].base.acDmgInfo.hitPos.z;
-            if ((this->unk_1E0 == 0.25f) && (this->unk_1D4 == 0xFF)) {
-                switch (this->actor.colChkInfo.damageEffect) {
+            if ((this->unk_1E0 == 0.25f) && (this->unk_1D4 == 0xFF))
+            {
+                switch (this->actor.colChkInfo.damageEffect)
+                {
                     case 0xE:
                         sp3F = 1;
                         FALLTHROUGH;
@@ -388,7 +459,8 @@ s32 EnNy_CollisionCheck(EnNy* this, PlayState* play) {
                 }
             }
             this->stoneTimer = 0;
-            if (this->actor.colChkInfo.health == 0) {
+            if (this->actor.colChkInfo.health == 0)
+            {
                 this->actor.shape.shadowAlpha = 0;
                 this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
                 this->unk_1D0 = sp3F;
@@ -402,35 +474,48 @@ s32 EnNy_CollisionCheck(EnNy* this, PlayState* play) {
     return 0;
 }
 
-void func_80ABD3B8(EnNy* this, f32 arg1, f32 arg2) {
-    if (this->unk_1E8 == 0.0f) {
+void func_80ABD3B8(EnNy* this, f32 arg1, f32 arg2)
+{
+    if (this->unk_1E8 == 0.0f)
+    {
         this->actor.gravity = -0.4f;
-    } else if (!(arg1 < this->actor.depthInWater)) {
+    }
+    else if (!(arg1 < this->actor.depthInWater))
+    {
         this->actor.gravity = -0.4f;
-    } else if (arg2 < this->actor.depthInWater) {
+    }
+    else if (arg2 < this->actor.depthInWater)
+    {
         this->actor.gravity = 0.0;
-        if (this->unk_1EC < this->actor.velocity.y) {
+        if (this->unk_1EC < this->actor.velocity.y)
+        {
             this->actor.velocity.y -= 0.4f;
-            if (this->actor.velocity.y < this->unk_1EC) {
+            if (this->actor.velocity.y < this->unk_1EC)
+            {
                 this->actor.velocity.y = this->unk_1EC;
             }
-        } else if (this->actor.velocity.y < this->unk_1EC) {
+        }
+        else if (this->actor.velocity.y < this->unk_1EC)
+        {
             this->actor.velocity.y += 0.4f;
-            if (this->unk_1EC < this->actor.velocity.y) {
+            if (this->unk_1EC < this->actor.velocity.y)
+            {
                 this->actor.velocity.y = this->unk_1EC;
             }
         }
     }
 }
 
-void EnNy_Update(Actor* thisx, PlayState* play) {
+void EnNy_Update(Actor* thisx, PlayState* play)
+{
     EnNy* this = (EnNy*)thisx;
     f32 temp_f20;
     f32 temp_f22;
 
     this->timer++;
     temp_f20 = this->unk_1E0 - 0.25f;
-    if (this->unk_1CA != 0) {
+    if (this->unk_1CA != 0)
+    {
         this->unk_1CA--;
     }
     Actor_SetFocus(&this->actor, 0.0f);
@@ -448,10 +533,12 @@ void EnNy_Update(Actor* thisx, PlayState* play) {
                             UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2);
     this->unk_1F0 = temp_f22;
     this->actor.world.pos.y += temp_f22;
-    if (EnNy_CollisionCheck(this, play) != 0) {
+    if (EnNy_CollisionCheck(this, play) != 0)
+    {
         s32 i;
 
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < 8; i++)
+        {
             this->unk_1F8[i].x = (Rand_CenteredFloat(20.0f) + this->actor.world.pos.x);
             this->unk_1F8[i].y = (Rand_CenteredFloat(20.0f) + this->actor.world.pos.y);
             this->unk_1F8[i].z = (Rand_CenteredFloat(20.0f) + this->actor.world.pos.z);
@@ -462,23 +549,28 @@ void EnNy_Update(Actor* thisx, PlayState* play) {
         this->actionFunc = EnNy_SetupDie;
         return;
     }
-    if (this->unk_1E0 > 0.25f) {
+    if (this->unk_1E0 > 0.25f)
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
     CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
 }
 
-void EnNy_SetupDie(EnNy* this, PlayState* play) {
+void EnNy_SetupDie(EnNy* this, PlayState* play)
+{
     s32 effectScale;
     s32 i;
     Vec3f effectPos;
     Vec3f effectVelocity = { 0.0f, 0.0f, 0.0f };
     Vec3f effectAccel = { 0.0f, 0.1f, 0.0f };
 
-    if (this->timer >= 2) {
-        if (this->actor.depthInWater > 0.0f) {
-            for (i = 0; i < 10; i++) {
+    if (this->timer >= 2)
+    {
+        if (this->actor.depthInWater > 0.0f)
+        {
+            for (i = 0; i < 10; i++)
+            {
                 effectPos.x = Rand_CenteredFloat(30.0f) + this->actor.world.pos.x;
                 effectPos.y = Rand_CenteredFloat(30.0f) + this->actor.world.pos.y;
                 effectPos.z = Rand_CenteredFloat(30.0f) + this->actor.world.pos.z;
@@ -486,23 +578,28 @@ void EnNy_SetupDie(EnNy* this, PlayState* play) {
                 EffectSsDtBubble_SpawnColorProfile(play, &effectPos, &effectVelocity, &effectAccel, effectScale, 25, 0,
                                                    1);
             }
-            for (i = 0; i < 0x14; i++) {
+            for (i = 0; i < 0x14; i++)
+            {
                 effectPos.x = Rand_CenteredFloat(30.0f) + this->actor.world.pos.x;
                 effectPos.y = Rand_CenteredFloat(30.0f) + this->actor.world.pos.y;
                 effectPos.z = Rand_CenteredFloat(30.0f) + this->actor.world.pos.z;
                 EffectSsBubble_Spawn(play, &effectPos, 10.0f, 10.0f, 30.0f, 0.25f);
             }
         }
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < 8; i++)
+        {
             this->unk_1F8[i + 8].x = Rand_CenteredFloat(10.0f);
             this->unk_1F8[i + 8].z = Rand_CenteredFloat(10.0f);
             this->unk_1F8[i + 8].y = Rand_ZeroFloat(4.0f) + 4.0f;
         }
         this->timer = 0;
-        if (this->unk_1D0 == 0) {
+        if (this->unk_1D0 == 0)
+        {
             Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                        COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_10, false));
-        } else {
+        }
+        else
+        {
             Item_DropCollectible(play, &this->actor.world.pos, ITEM00_ARROWS_SMALL);
         }
         Actor_PlaySfx(&this->actor, NA_SE_EN_NYU_DEAD);
@@ -510,11 +607,14 @@ void EnNy_SetupDie(EnNy* this, PlayState* play) {
     }
 }
 
-void EnNy_Die(EnNy* this, PlayState* play) {
+void EnNy_Die(EnNy* this, PlayState* play)
+{
     s32 i;
 
-    if (this->actor.depthInWater > 0.0f) {
-        for (i = 0; i < 8; i += 1) {
+    if (this->actor.depthInWater > 0.0f)
+    {
+        for (i = 0; i < 8; i += 1)
+        {
             this->unk_1F8[i].x += this->unk_1F8[i + 8].x;
             this->unk_1F8[i].y += this->unk_1F8[i + 8].y;
             this->unk_1F8[i].z += this->unk_1F8[i + 8].z;
@@ -522,12 +622,16 @@ void EnNy_Die(EnNy* this, PlayState* play) {
             Math_StepToF(&this->unk_1F8[i + 8].y, -1.0f, 0.4f);
             Math_StepToF(&this->unk_1F8[i + 8].z, 0.0f, 0.1f);
         }
-        if (this->timer >= 0x1F) {
+        if (this->timer >= 0x1F)
+        {
             Actor_Kill(&this->actor);
             return;
         }
-    } else {
-        for (i = 0; i < 8; i += 1) {
+    }
+    else
+    {
+        for (i = 0; i < 8; i += 1)
+        {
             this->unk_1F8[i].x += this->unk_1F8[i + 8].x;
             this->unk_1F8[i].y += this->unk_1F8[i + 8].y;
             this->unk_1F8[i].z += this->unk_1F8[i + 8].z;
@@ -535,24 +639,28 @@ void EnNy_Die(EnNy* this, PlayState* play) {
             Math_StepToF(&this->unk_1F8[i + 8].y, -1.0f, 0.6f);
             Math_StepToF(&this->unk_1F8[i + 8].z, 0.0f, 0.15f);
         }
-        if (this->timer >= 0x10) {
+        if (this->timer >= 0x10)
+        {
             Actor_Kill(&this->actor);
             return;
         }
     }
 }
 
-void EnNy_UpdateDeath(Actor* thisx, PlayState* play) {
+void EnNy_UpdateDeath(Actor* thisx, PlayState* play)
+{
     EnNy* this = (EnNy*)thisx;
 
     this->timer++;
-    if (this->unk_1CA != 0) {
+    if (this->unk_1CA != 0)
+    {
         this->unk_1CA--;
     }
     this->actionFunc(this, play);
 }
 
-void EnNy_UpdateUnused(Actor* thisx, PlayState* play2) {
+void EnNy_UpdateUnused(Actor* thisx, PlayState* play2)
+{
     EnNy* this = (EnNy*)thisx;
     PlayState* play = play2;
     f32 sp3C;
@@ -584,7 +692,8 @@ static Vec3f sFireOffsets[] = {
     { 0.0f, 0.0f, -5.0f },
 };
 
-void EnNy_Draw(Actor* thisx, PlayState* play) {
+void EnNy_Draw(Actor* thisx, PlayState* play)
+{
     EnNy* this = (EnNy*)thisx;
     const void* nativeKeep = (const void*)(gSegments[4] + K0BASE);
     const void* highlightBase = (const void*)((u32)nativeKeep + 0x2cab0 - 0x16ef0);
@@ -604,7 +713,8 @@ void EnNy_Draw(Actor* thisx, PlayState* play) {
     gDPSetRenderMode(POLY_XLU_DISP++, G_RM_FOG_SHADE_A, G_RM_AA_ZB_XLU_SURF2);
     gDPSetEnvColor(POLY_XLU_DISP++, 0, 0, 0, this->unk_1D4);
     gSPDisplayList(POLY_XLU_DISP++, gEnNyRockBodyDL);
-    if (this->unk_1E0 > 0.25f) {
+    if (this->unk_1E0 > 0.25f)
+    {
         Matrix_Scale(this->unk_1E0, this->unk_1E0, this->unk_1E0, MTXMODE_APPLY);
         func_8002EBCC(&this->actor, play, 1);
         Gfx_SetupDL_25Opa(play->state.gfxCtx);
@@ -614,14 +724,16 @@ void EnNy_Draw(Actor* thisx, PlayState* play) {
         gSPSegment(POLY_OPA_DISP++, 4, nativeKeep);
     }
     CLOSE_DISPS();
-    if (this->unk_1CA != 0) {
+    if (this->unk_1CA != 0)
+    {
         Vec3f tempVec;
         Vec3f* fireOffset;
         s16 temp;
 
         temp = this->unk_1CA - 1;
         this->actor.colorFilterTimer++;
-        if (temp == 0) {
+        if (temp == 0)
+        {
             fireOffset = &sFireOffsets[temp & 3];
             tempVec.x = Rand_CenteredFloat(5.0f) + (this->actor.world.pos.x + fireOffset->x);
             tempVec.y = Rand_CenteredFloat(5.0f) + (this->actor.world.pos.y + fireOffset->y);
@@ -631,7 +743,8 @@ void EnNy_Draw(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnNy_DrawDeathEffect(Actor* thisx, PlayState* play) {
+void EnNy_DrawDeathEffect(Actor* thisx, PlayState* play)
+{
     EnNy* this = (EnNy*)thisx;
     Vec3f* temp;
     f32 scale;
@@ -642,8 +755,10 @@ void EnNy_DrawDeathEffect(Actor* thisx, PlayState* play) {
     gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 255);
     gDPSetRenderMode(POLY_OPA_DISP++, G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2);
     gDPPipeSync(POLY_OPA_DISP++);
-    for (i = 0; i < 8; i++) {
-        if (this->timer < (i + 22)) {
+    for (i = 0; i < 8; i++)
+    {
+        if (this->timer < (i + 22))
+        {
             temp = &this->unk_1F8[i];
             Matrix_Translate(temp->x, temp->y, temp->z, MTXMODE_NEW);
             scale = this->actor.scale.x * 0.4f * (1.0f + (i * 0.04f));
@@ -653,14 +768,16 @@ void EnNy_DrawDeathEffect(Actor* thisx, PlayState* play) {
         }
     }
     CLOSE_DISPS();
-    if (this->unk_1CA != 0) {
+    if (this->unk_1CA != 0)
+    {
         Vec3f tempVec;
         Vec3f* fireOffset;
         s16 fireOffsetIndex;
 
         fireOffsetIndex = this->unk_1CA - 1;
         this->actor.colorFilterTimer++;
-        if ((fireOffsetIndex & 1) == 0) {
+        if ((fireOffsetIndex & 1) == 0)
+        {
             fireOffset = &sFireOffsets[fireOffsetIndex & 3];
             tempVec.x = Rand_CenteredFloat(5.0f) + (this->actor.world.pos.x + fireOffset->x);
             tempVec.y = Rand_CenteredFloat(5.0f) + (this->actor.world.pos.y + fireOffset->y);

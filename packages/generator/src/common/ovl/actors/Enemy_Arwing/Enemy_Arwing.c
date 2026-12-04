@@ -16,16 +16,21 @@
 #define ARWING_CRASH_SFX NA_SE_IT_BOMB_EXPLOSION2
 #endif
 
-enum { ARWING_FLYING, ARWING_TARGET_LOCKED, ARWING_CRASHING, ARWING_DEBRIS, ARWING_LASER };
+enum
+{
+    ARWING_FLYING, ARWING_TARGET_LOCKED, ARWING_CRASHING, ARWING_DEBRIS, ARWING_LASER
+};
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     Vec3f velocity;
     Vec3s rot;
     f32 scale;
 } ArwingDebris;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     ColliderCylinder collider;
     Vec3f target;

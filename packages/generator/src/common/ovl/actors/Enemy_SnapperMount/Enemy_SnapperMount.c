@@ -454,7 +454,10 @@ static void Mount_Update(Actor* actor, PlayState* play)
 #else
     Actor_UpdateBgCheckInfo(play, actor, 25.f, 34.f, 35.f, 5);
 #endif
-    enum { HOOKSHOT_PULLS_PLAYER = 1u << 10 };
+    enum
+    {
+        HOOKSHOT_PULLS_PLAYER = 1u << 10
+    };
     if (!mount->carrying)
         actor->flags &= ~(ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | HOOKSHOT_PULLS_PLAYER);
     mount->body.base.atFlags &= ~(AT_HIT | AT_BOUNCED);

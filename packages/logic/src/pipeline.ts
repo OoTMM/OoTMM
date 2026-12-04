@@ -105,14 +105,17 @@ function enemyCompatibilityRules(world: World, settings: Options['settings']) {
   const expressions = new Map<string, Expr>();
   return (name: string, allows: (candidate: Expr) => boolean) => {
     const row = world.enemyPlan.find(row => enemyPlacementLogicName(row) === name);
-    if (!row) throw new Error('Missing incompatible enemy placement: ' + name);
+    if (!row)
+      throw new Error('Missing incompatible enemy placement: ' + name);
     const host = enemyDefinition(row.source).game;
     const cache = new Map<string, boolean>();
     return (target: EnemyDefinition): boolean => {
-      if (enemyWeight(settings, host, target) <= 0) return false;
+      if (enemyWeight(settings, host, target) <= 0)
+        return false;
       const key = host + '/' + target.key + '/' + target.spawnParams;
       let result = cache.get(key);
-      if (result !== undefined) return result;
+      if (result !== undefined)
+        return result;
       let expr = expressions.get(key);
       if (!expr) {
         const probe = { source: row.source, target: target.key, kind: 'gold' as const };
@@ -123,9 +126,12 @@ function enemyCompatibilityRules(world: World, settings: Options['settings']) {
           parser.addMacro(macro, args, body);
         }
         const assumeSoul = (value: Expr): Expr => {
-          if (value.type === 'item' && ItemGroups.SOULS_ENEMY.has(value.item)) return exprTrue();
-          if (value.type === 'and') return exprAnd(value.exprs.map(assumeSoul));
-          if (value.type === 'or') return exprOr(value.exprs.map(assumeSoul));
+          if (value.type === 'item' && ItemGroups.SOULS_ENEMY.has(value.item))
+            return exprTrue();
+          if (value.type === 'and')
+            return exprAnd(value.exprs.map(assumeSoul));
+          if (value.type === 'or')
+            return exprOr(value.exprs.map(assumeSoul));
           return value;
         };
         expr = assumeSoul(parser.parse(enemyPlacementLogicName(probe)!));
@@ -150,19 +156,22 @@ export const solvedWorldState = async (monitor: Monitor, opts: PlanningOptions) 
         .apply(logicPassPrice)
         .apply(logicPassSongEvents)
         .apply(state => {
-          if (retryWorlds) state.worlds.forEach((world, i) => {
-            world.prices = [...retryWorlds![i].prices];
-            world.songEventsOot = [...retryWorlds![i].songEventsOot];
-            world.songEventsMm = [...retryWorlds![i].songEventsMm];
-          });
+          if (retryWorlds)
+            state.worlds.forEach((world, i) => {
+              world.prices = [...retryWorlds![i].prices];
+              world.songEventsOot = [...retryWorlds![i].songEventsOot];
+              world.songEventsMm = [...retryWorlds![i].songEventsMm];
+            });
           return logicPassEntrances({ ...state, enemyEntranceOverrides: retryWorlds?.map(world => world.entranceOverrides) });
         })
         .apply(logicPassSolver)
         .apply(logicPassMinimize)
         .exec();
     } catch (error) {
-      if (!(error instanceof EnemyCompatibilityError) || opts.settings.logic !== 'allLocations') throw error;
-      if (attempt >= 15) throw new Error('Could not find compatible enemy replacements after 16 attempts');
+      if (!(error instanceof EnemyCompatibilityError) || opts.settings.logic !== 'allLocations')
+        throw error;
+      if (attempt >= 15)
+        throw new Error('Could not find compatible enemy replacements after 16 attempts');
       retryWorlds = error.worlds;
       const rules = state.worlds.map(world => enemyCompatibilityRules(world, opts.settings));
       for (const failure of error.failures) {

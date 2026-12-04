@@ -7,7 +7,8 @@ struct EnAnubiceTag;
 
 typedef void (*EnAnubiceTagActionFunc)(struct EnAnubiceTag*, struct PlayState*);
 
-typedef struct EnAnubiceTag {
+typedef struct EnAnubiceTag
+{
     Actor actor;
     EnAnubiceTagActionFunc actionFunc;
     struct EnAnubice* anubis;

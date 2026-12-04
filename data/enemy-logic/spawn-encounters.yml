@@ -11224,9 +11224,9 @@ encounters:
       oot/MQ Fire Temple - Keep the early lower-left chest fight reachable:
         deny:
           - game: oot
-            actor: 29 # Peahat
+            actor: 29
           - game: mm
-            actor: 20 # Peahat
+            actor: 20
     deny: chest-blockers
   oot/mq/4/18/0/0:
     game: oot
@@ -21654,24 +21654,23 @@ encounters:
     excluded: false
 sharedPolicies:
   Grottos - exclude large enemies:
-    # Cover every room, setup and grotto instance, including shuffled children.
     rooms:
       - { game: oot, scene: 62 }
       - { game: mm, scene: 7 }
     deny: large-enemies
   Confined rooms - exclude large enemies:
     rooms:
-      - { game: mm, scene: 33, room: 0 } # Snowhead Temple entrance block
-      - { game: mm, scene: 82 } # Deku Butler race
-      - { game: mm, scene: 41, room: 0 } # Bombers' Hideout
-      - { game: oot, scene: 3, room: 1 } # Forest Temple entrance hallway
-      - { game: oot, scene: 3, room: 4, mq: false } # Forest Temple hallway before the block puzzle
-      - { game: oot, scene: 3, room: 5, mq: true } # MQ hallway before the block puzzle
-      - { game: oot, scene: 6, room: 26 } # Spirit Temple upper mirrors
-      - { game: oot, scene: 7, room: 0 } # Shadow Temple entrance maze
-      - { game: oot, scene: 7, room: 8 } # Shadow Temple guillotine hallway
-      - { game: oot, scene: 7, room: 18 } # Shadow Temple wind tunnel
-      - { game: oot, scene: 9, room: 6 } # Ice Cavern final hallway
+      - { game: mm, scene: 33, room: 0 }
+      - { game: mm, scene: 82 }
+      - { game: mm, scene: 41, room: 0 }
+      - { game: oot, scene: 3, room: 1 }
+      - { game: oot, scene: 3, room: 4, mq: false }
+      - { game: oot, scene: 3, room: 5, mq: true }
+      - { game: oot, scene: 6, room: 26 }
+      - { game: oot, scene: 7, room: 0 }
+      - { game: oot, scene: 7, room: 8 }
+      - { game: oot, scene: 7, room: 18 }
+      - { game: oot, scene: 9, room: 6 }
     deny: large-enemies
   oot/Temple Spirit - Adult Beamos and Anubis room requires flying enemies:
     rooms:
@@ -21679,8 +21678,8 @@ sharedPolicies:
     allow: flying
   mm/Deku Palace JP Line and Climb grottos - exclude Club Moblin:
     rooms:
-      - { game: mm, scene: 7, room: 6 } # Line
-      - { game: mm, scene: 7, room: 8 } # Climb
+      - { game: mm, scene: 7, room: 6 }
+      - { game: mm, scene: 7, room: 8 }
     deny: club-moblin
   mm/Grottos - exclude traversal-blocking Eyegore:
     rooms:
@@ -27635,16 +27634,15 @@ sharedPolicies:
           - 15
           - 16
     allow:
-      # Small replacements that leave the flower or can be cleared by Deku Link.
       - mm-native/MadScrub
-      - { game: mm, actor: 18, params: [0xffff, 0xfffe] } # Mobile red and blue Tektites.
-      - mm-native/Nejiron # Rolls toward Link and explodes on contact.
-      - mm-native/RealBombchu # Chases Link and detonates.
+      - { game: mm, actor: 18, params: [0xffff, 0xfffe] }
+      - mm-native/Nejiron
+      - mm-native/RealBombchu
       - mm-native/Boe
       - mm-native/Shabom
       - mm-native/Keese
-      - { game: oot, actor: 19 } # Keese
-      - { game: oot, actor: 45 } # Shabom
+      - { game: oot, actor: 19 }
+      - { game: oot, actor: 45 }
   mm/overworld/Woodfall - Masked Hiploop:
     rooms:
       - game: mm
@@ -27678,7 +27676,6 @@ sharedPolicies:
         slots:
           - 8
           - 9
-    # Preserve the authored placement and throw behavior.
     preserve: true
   mm/GB/Great Bay Temple Baba Room Surface - Bio Baba lily pad:
     rooms:
@@ -27715,7 +27712,6 @@ sharedPolicies:
           - 17
           - 18
           - 19
-    # Preserve the authored placement and throw behavior.
     preserve: true
   mm/Temple Great Bay/Room 5/Setup 0 - Great Bay Gekko:
     rooms:

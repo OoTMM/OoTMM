@@ -26,7 +26,10 @@ PATCH_CALL(0x809a140c, EnSyatekiMan_GiveItem);
 
 static void EnSyatekiMan_UpdateResultAnimation(SkelAnime* skel)
 {
-    enum { RESULT_ALMOST = 2, RESULT_FAILURE = 3 };
+    enum
+    {
+        RESULT_ALMOST = 2, RESULT_FAILURE = 3
+    };
     Actor* owner = (Actor*)((u8*)skel - sizeof(Actor));
     s16* result = (s16*)((u8*)owner + 0x204);
     if (*result == RESULT_ALMOST && OotPlayerForm() != ITEM_NONE)

@@ -12,7 +12,8 @@ export function exportSettings(settings: Settings): string {
 
   /* Normal settings & fallback */
   for (const k in settings) {
-    if (k === 'enemyShuffleExcluded') continue;
+    if (k === 'enemyShuffleExcluded')
+      continue;
     const v = settings[k as keyof typeof settings] as any;
     const data = SETTINGS.find(s => s.key === k);
     if (!data) {

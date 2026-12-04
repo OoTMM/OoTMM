@@ -1,11 +1,5 @@
-import { EXTRA_COMBAT_PORTS } from './extra-port-data';
-import { align, toU32Buffer } from '../util';
-import { debugEnemyForms } from './debug-catalog';
-import { matchesRomBytes, bufReadU32BE, bufReadU16BE, bufWriteU32BE, bufReadI16BE, bufWriteU16BE } from '../util/buffer';
-import CRC32 from 'crc-32';
-import { CONFIG } from '../config';
-import type { Addresses, GameAddresses } from '../addresses';
 import {
+  EXTRA_COMBAT_PORTS,
   native_extra_oot_sources as extraOotSources,
   native_extra_oot_facts as extraOotPorts,
   native_extra_mm_sources as extraMmSources,
@@ -19,7 +13,21 @@ import {
   animation_audit as animationFacts,
   defeat_respawn as respawnFacts,
 } from './enemy-rom-data';
-import { SFX_IDS, ENGINE_ACTORS, ENEMY_ACTOR_CATALOG, FILES, ENEMY_SOUNDS_MM, ENEMY_SOUNDS_OOT, type Game } from '@ootmm/data';
+import { align, toU32Buffer } from '../util';
+import { debugEnemyForms } from './debug-catalog';
+import { matchesRomBytes, bufReadU32BE, bufReadU16BE, bufWriteU32BE, bufReadI16BE, bufWriteU16BE } from '../util/buffer';
+import CRC32 from 'crc-32';
+import { CONFIG } from '../config';
+import type { Addresses, GameAddresses } from '../addresses';
+import {
+  SFX_IDS,
+  ENGINE_ACTORS,
+  ENEMY_ACTOR_CATALOG,
+  FILES,
+  ENEMY_SOUNDS_MM,
+  ENEMY_SOUNDS_OOT,
+  type Game,
+} from '@ootmm/data';
 import { GI } from '../data';
 import type { RomBuilder } from '../rom-builder';
 import { enemy_oot_source_corrections as ootSourceCorrectionsFacts } from '../../../../core/src/enemy-data';
@@ -68,7 +76,8 @@ type OverlayLayout = {
 };
 
 export function readOverlayLayout(data: Uint8Array): OverlayLayout {
-  if (data.length < 0x1c || data.length % 4) throw new Error('Invalid actor overlay length');
+  if (data.length < 0x1c || data.length % 4)
+    throw new Error('Invalid actor overlay length');
   const relocationSize = bufReadU32BE(data, data.length - 4);
   if (relocationSize < 0x18 || relocationSize > data.length || relocationSize % 4)
     throw new Error('Invalid actor overlay relocation footer');
@@ -76,8 +85,10 @@ export function readOverlayLayout(data: Uint8Array): OverlayLayout {
   const [textSize, dataSize, rodataSize, bssSize, count] = Array.from({ length: 5 }, (_, i) => bufReadU32BE(data, relocationOffset + i * 4));
   if (textSize % 4 || dataSize % 4 || rodataSize % 4 || textSize + dataSize + rodataSize !== relocationOffset)
     throw new Error('Actor overlay sections do not match relocation footer');
-  if (count > (relocationSize - 0x18) / 4) throw new Error('Truncated actor overlay relocations');
-  if (data.length + bssSize > 0x800000) throw new Error('Actor overlay exceeds RDRAM');
+  if (count > (relocationSize - 0x18) / 4)
+    throw new Error('Truncated actor overlay relocations');
+  if (data.length + bssSize > 0x800000)
+    throw new Error('Actor overlay exceeds RDRAM');
   const sections = [0, 0, textSize, textSize + dataSize];
   const sizes = [0, textSize, dataSize, rodataSize];
   const relocations = [];
@@ -87,10 +98,13 @@ export function readOverlayLayout(data: Uint8Array): OverlayLayout {
     const section = value >>> 30;
     const type = (value >>> 24) & 0x3f;
     const relative = value & 0xffffff;
-    if (!section || relative % 4 || relative + 4 > sizes[section]) throw new Error('Invalid actor relocation address');
-    if (![2, 4, 5, 6].includes(type)) throw new Error(`Unsupported actor relocation type: ${type}`);
+    if (!section || relative % 4 || relative + 4 > sizes[section])
+      throw new Error('Invalid actor relocation address');
+    if (![2, 4, 5, 6].includes(type))
+      throw new Error(`Unsupported actor relocation type: ${type}`);
     const offset = sections[section] + relative;
-    if (visited.has(offset)) throw new Error('Duplicate actor overlay relocation');
+    if (visited.has(offset))
+      throw new Error('Duplicate actor overlay relocation');
     visited.add(offset);
     relocations.push({ section, type, offset });
   }
@@ -102,17 +116,20 @@ const ENEMY_ARCHIVE_START = 0xd0000000;
 const ENEMY_ARCHIVE_END = 0xd1000000;
 
 export function archiveEnemyPort(patch: Patchfile, targetGame: Game, actorId: number, source: Uint8Array): number {
-  if (!Number.isInteger(actorId) || actorId < 0 || actorId >= 0x400) throw new Error('Invalid native enemy port ID');
+  if (!Number.isInteger(actorId) || actorId < 0 || actorId >= 0x400)
+    throw new Error('Invalid native enemy port ID');
   return archiveEnemyImage(patch, `enemy/port/${targetGame}/${actorId.toString(16)}`, source);
 }
 
 function archiveEnemyObject(patch: Patchfile, sourceGame: Game, objectId: number, source: Uint8Array): number {
-  if (!Number.isInteger(objectId) || objectId < 1 || objectId >= 0x1000 || !source.length) throw new Error('Invalid pristine enemy object');
+  if (!Number.isInteger(objectId) || objectId < 1 || objectId >= 0x1000 || !source.length)
+    throw new Error('Invalid pristine enemy object');
   return archiveEnemyImage(patch, `enemy/object/${sourceGame}/${objectId.toString(16)}`, source, false);
 }
 
 function archiveEnemyImage(patch: Patchfile, name: string, source: Uint8Array, overlay = true): number {
-  if (overlay) readOverlayLayout(source);
+  if (overlay)
+    readOverlayLayout(source);
   const existing = patch.newFiles.find(f => f.name === name);
   if (existing) {
     if (existing.vrom < ENEMY_ARCHIVE_START || existing.vrom + existing.data.length > ENEMY_ARCHIVE_END ||
@@ -125,11 +142,14 @@ function archiveEnemyImage(patch: Patchfile, name: string, source: Uint8Array, o
   const files = [...patch.newFiles].sort((a, b) => a.vrom - b.vrom);
   for (const file of files) {
     const end = file.vrom + align(file.data.length, 16);
-    if (end <= vrom) continue;
-    if (file.vrom >= vrom + size) break;
+    if (end <= vrom)
+      continue;
+    if (file.vrom >= vrom + size)
+      break;
     vrom = end;
   }
-  if (vrom + size > ENEMY_ARCHIVE_END) throw new Error('Pristine enemy overlay archive exhausted');
+  if (vrom + size > ENEMY_ARCHIVE_END)
+    throw new Error('Pristine enemy overlay archive exhausted');
   patch.addNewFile({ name, vrom, data: new Uint8Array(source), compressed: source.length % 16 === 0 });
   return vrom;
 }
@@ -195,7 +215,8 @@ function validateForeignEnemyRootProfile(manifest: ForeignEnemyManifest, image: 
   const offset = manifest.profileOffset;
   if (!Number.isInteger(offset) || offset < 0 || offset % 4 || offset + 32 > image.length)
     throw new Error('Invalid foreign enemy root profile bounds');
-  if (manifest.patches.length) throw new Error('Native enemy profiles cannot contain donor code patches');
+  if (manifest.patches.length)
+    throw new Error('Native enemy profiles cannot contain donor code patches');
   const category = (bufReadU32BE(image, offset) >>> 8) & 0xff;
   if (category !== 5 && category !== 9)
     throw new Error('Foreign enemy root profile must use ENEMY or BOSS category');
@@ -277,12 +298,14 @@ function instantiateNativeEnemyPort(patch: Patchfile, target: Game, program: For
   verifyNativeEnemyPortSource(program, port, sourceRom);
   const keepExports = verifyNativePortKeeps(program, port, sourceRom, targetRom);
   for (const key of [...(port.requiredRuntimeExports ?? []), ...keepExports])
-    if (patch.symbols[target].get(key)?.length !== 1) throw new Error('Missing native enemy adapter: ' + key);
+    if (patch.symbols[target].get(key)?.length !== 1)
+      throw new Error('Missing native enemy adapter: ' + key);
   return instantiateNativeEnemyOverlay(patch, target, program, port);
 }
 
 export function verifyNativeEnemyPortSource(program: ForeignEnemyProgram, port: NativeEnemyPort, sourceRom: Uint8Array) {
-  if (!['oot', 'mm'].includes(program.sourceGame) || port.version !== 1) throw new Error('Unsupported native combat-port donor');
+  if (!['oot', 'mm'].includes(program.sourceGame) || port.version !== 1)
+    throw new Error('Unsupported native combat-port donor');
   const original = program.manifest;
   const actorEntry = CONFIG[program.sourceGame].actorsOvlAddr + program.sourceActorId * 32;
   const modelObject = port.modelObject ?? program.sourceObjectId;
@@ -349,7 +372,8 @@ function instantiateNativeEnemyOverlay(patch: Patchfile, target: Game,
     throw new Error('Generated native enemy profile layout mismatch');
   for (const [i, suffix] of ['INIT', 'DESTROY', 'UPDATE', 'DRAW'].entries()) {
     const callback = bufReadU32BE(file.data, profile + 16 + i * 4);
-    if (!callback && (suffix === 'DESTROY' || suffix === 'DRAW')) continue;
+    if (!callback && (suffix === 'DESTROY' || suffix === 'DRAW'))
+      continue;
     if (callback !== span[0] + symbol(suffix, 4, 'text'))
       throw new Error('Generated native enemy callback mismatch');
   }
@@ -382,7 +406,8 @@ const GARO_SOURCE_SOUNDS = SFX_IDS.mm;
 
 const garoSounds = garoPort.sourceSounds.map(id => {
   const entry = Object.entries(GARO_SOURCE_SOUNDS).find(([, value]) => value === id);
-  if (!entry) throw new Error('Missing verified Garo source sound: ' + id.toString(16));
+  if (!entry)
+    throw new Error('Missing verified Garo source sound: ' + id.toString(16));
   return entry[0];
 });
 
@@ -625,12 +650,14 @@ function bundledForeignEnemies(): ForeignEnemyArtifacts {
     const program = original?.sourceGame === 'mm' && original.runtimeImports.some(ref => ref.symbol === 'FOREIGN_ENEMY_API_DEATH_FLAME_PRESET') &&
       !original.romData?.some(data => data.nativePointer === MM_DEATH_FLAME_PALETTE.nativePointer)
       ? { ...original, romData: [...(original.romData ?? []), MM_DEATH_FLAME_PALETTE] } : original;
-    if (!program || program.sourceGame !== row.sourceGame || program.sourceActorId !== row.sourceActorId || program.sourceObjectId !== row.sourceObjectId) throw new Error('Additional native enemy source mismatch');
+    if (!program || program.sourceGame !== row.sourceGame || program.sourceActorId !== row.sourceActorId || program.sourceObjectId !== row.sourceObjectId)
+      throw new Error('Additional native enemy source mismatch');
     const shuffleSoul = row.sourceGame === 'mm' ?
       row.sourceActorId === 0x23d ? GI.MM_SOUL_ENEMY_MOTH :
         row.sourceActorId === 0x23f ? GI.MM_SOUL_ENEMY_GARAHNA : undefined : undefined;
     const soul = row.soul ? GI[row.soul as keyof typeof GI] : shuffleSoul;
-    if (row.soul && !soul) throw new Error('Unknown additional native enemy soul');
+    if (row.soul && !soul)
+      throw new Error('Unknown additional native enemy soul');
     const sounds = program.sourceGame === 'mm' && program.sourceActorId === 0x12c
       ? [...row.sourceSounds, 'NA_SE_EN_ME_EXIST', 'NA_SE_EN_IKURA_DAMAGE', 'NA_SE_EN_IKURA_DEAD', 'NA_SE_EN_B_SLIME_EAT']
       : program.sourceGame === 'mm' && program.sourceActorId === 0x43
@@ -711,7 +738,8 @@ function bundledForeignEnemies(): ForeignEnemyArtifacts {
     actor.sourceAudio = false;
   }
   const complete = (rows: Map<number, PendingPort>) => new Map([...rows].map(([id, actor]) => {
-    if (!actor.nativePort) throw new Error('Missing receiving-native enemy port');
+    if (!actor.nativePort)
+      throw new Error('Missing receiving-native enemy port');
     return [id, { ...actor, nativePort: actor.nativePort }] as const;
   }));
   return { oot: complete(actors.oot), mm: complete(actors.mm) };
@@ -724,16 +752,19 @@ export function nativeEnemyObjectDependencies(game: Game, actorId: number,
     const actor = enemyCatalogActor(game, id);
     if (!actor) {
       const object = profileObject(id);
-      if (object === undefined || object < 0) return undefined;
+      if (object === undefined || object < 0)
+        return undefined;
       objects.add(object);
       continue;
     }
-    if (actor.unresolvedSpawnCalls.length) return undefined;
+    if (actor.unresolvedSpawnCalls.length)
+      return undefined;
     objects.add(actor.objectId);
     actor.requiredObjects.forEach(object => objects.add(object));
     for (const name of actor.spawnActors) {
       const child = engineActorByName(game, name);
-      if (!child) return undefined;
+      if (!child)
+        return undefined;
       pending.add(child.actorId);
     }
   }
@@ -762,29 +793,39 @@ function validateMmExtendedObjectPatches(rom: Uint8Array): void {
 
 function bindPristineEnemyObject(patch: Patchfile, target: Game, sourceRom: Uint8Array, objectId: number, port: NativeEnemyPort, addresses: GameAddresses): boolean {
   const source = target === 'oot' ? 'mm' : 'oot', config = CONFIG[source];
-  if (!Number.isInteger(objectId) || objectId < 1 || objectId >= config.objectCount) throw new Error('Invalid pristine enemy object identity');
+  if (!Number.isInteger(objectId) || objectId < 1 || objectId >= config.objectCount)
+    throw new Error('Invalid pristine enemy object identity');
   const entry = config.objectTableAddr + objectId * 8;
   if (entry + 8 > sourceRom.length || bufReadU32BE(sourceRom, entry) !== port.objectVrom || bufReadU32BE(sourceRom, entry + 4) !== port.objectVrom + port.objectSize ||
-    port.objectSize < 1 || port.objectVrom + port.objectSize > sourceRom.length) throw new Error('Pristine enemy object donor table mismatch');
+    port.objectSize < 1 || port.objectVrom + port.objectSize > sourceRom.length)
+    throw new Error('Pristine enemy object donor table mismatch');
   const bytes = sourceRom.subarray(port.objectVrom, port.objectVrom + port.objectSize);
   const model = addresses[source].fileFromROM(port.objectVrom);
-  if (model.offset) throw new Error('Modified native combat-port source model: nonzero file offset');
-  if (!patch.removedFiles.includes(model.name) && !patch.patches[model.name]?.length && !patch.newFiles.some(f => f.name === model.name)) return false;
+  if (model.offset)
+    throw new Error('Modified native combat-port source model: nonzero file offset');
+  if (!patch.removedFiles.includes(model.name) && !patch.patches[model.name]?.length && !patch.newFiles.some(f => f.name === model.name))
+    return false;
   const files = patch.newFiles.filter(f => f.name === `${target}/payload`), payload = files.length === 1 ? files[0] : undefined, span = payload?.vram?.[target];
   const capName = `FOREIGN_ENEMY_OBJECT_TABLE_${target.toUpperCase()}_V1`;
   const caps = patch.symbols[target].get(capName);
   const tableSize = config.objectCount * 8;
-  if (!span || span[1] - span[0] !== payload!.data.length || caps?.length !== 1 || caps[0] % 16 || caps[0] < span[0] || caps[0] + tableSize > span[1]) throw new Error('Missing native foreign object table export');
+  if (!span || span[1] - span[0] !== payload!.data.length || caps?.length !== 1 || caps[0] % 16 || caps[0] < span[0] || caps[0] + tableSize > span[1])
+    throw new Error('Missing native foreign object table export');
   const tableOffset = caps[0] - span[0], offset = objectId * 8;
   const originalTable = payload!.data.slice(tableOffset, tableOffset + tableSize);
-  for (let i = 0; i < config.objectCount; i++)for (let field = 0; field < 2; field++)
-    if (bufReadU32BE(originalTable, i * 8 + field * 4) !== ((bufReadU32BE(sourceRom, config.objectTableAddr + i * 8 + field * 4) | 0x04000000) >>> 0)) throw new Error('Native foreign object table source row mismatch');
-  if ((patch.patches[payload!.name!] ?? []).some(edit => edit.addr < tableOffset + tableSize && edit.addr + edit.data.length > tableOffset)) throw new Error('Modified native foreign object binding');
+  for (let i = 0; i < config.objectCount; i++)
+    for (let field = 0; field < 2; field++)
+      if (bufReadU32BE(originalTable, i * 8 + field * 4) !== ((bufReadU32BE(sourceRom, config.objectTableAddr + i * 8 + field * 4) | 0x04000000) >>> 0))
+        throw new Error('Native foreign object table source row mismatch');
+  if ((patch.patches[payload!.name!] ?? []).some(edit => edit.addr < tableOffset + tableSize && edit.addr + edit.data.length > tableOffset))
+    throw new Error('Modified native foreign object binding');
   const prior = patch.symPatches.get(capName);
-  if (prior && prior.length !== tableSize) throw new Error('Modified native foreign object binding');
+  if (prior && prior.length !== tableSize)
+    throw new Error('Modified native foreign object binding');
   const table = prior ? Uint8Array.from(prior) : originalTable;
   for (let i = 0; i < config.objectCount; i++) {
-    if ([0, 4].every(f => bufReadU32BE(table, i * 8 + f) === bufReadU32BE(originalTable, i * 8 + f))) continue;
+    if ([0, 4].every(f => bufReadU32BE(table, i * 8 + f) === bufReadU32BE(originalTable, i * 8 + f)))
+      continue;
     const archives = patch.newFiles.filter(f => f.name === `enemy/object/${source}/${i.toString(16)}`);
     const archive = archives.length === 1 ? archives[0] : undefined;
     const begin = bufReadU32BE(sourceRom, config.objectTableAddr + i * 8), end = bufReadU32BE(sourceRom, config.objectTableAddr + i * 8 + 4);
@@ -792,10 +833,12 @@ function bindPristineEnemyObject(patch: Patchfile, target: Game, sourceRom: Uint
       archive.vrom < 0xd0000000 || archive.vrom + archive.data.length > 0xd1000000 ||
       patch.removedFiles.includes(archive.name!) || patch.patches[archive.name!]?.length ||
       !archive.data.every((v, k) => v === sourceRom[begin + k]) ||
-      bufReadU32BE(table, i * 8) !== archive.vrom || bufReadU32BE(table, i * 8 + 4) !== archive.vrom + archive.data.length) throw new Error('Modified native foreign object binding');
+      bufReadU32BE(table, i * 8) !== archive.vrom || bufReadU32BE(table, i * 8 + 4) !== archive.vrom + archive.data.length)
+      throw new Error('Modified native foreign object binding');
   }
   const existing = patch.newFiles.filter(f => f.name === `enemy/object/${source}/${objectId.toString(16)}`);
-  if (existing.length > 1 || existing.some(f => patch.removedFiles.includes(f.name!) || !!patch.patches[f.name!]?.length) || existing.some(f => f.data.length !== bytes.length || !f.data.every((v, i) => v === bytes[i]))) throw new Error('Conflicting pristine enemy object archive');
+  if (existing.length > 1 || existing.some(f => patch.removedFiles.includes(f.name!) || !!patch.patches[f.name!]?.length) || existing.some(f => f.data.length !== bytes.length || !f.data.every((v, i) => v === bytes[i])))
+    throw new Error('Conflicting pristine enemy object archive');
   const vrom = archiveEnemyObject(patch, source, objectId, bytes);
   bufWriteU32BE(table, offset, vrom);
   bufWriteU32BE(table, offset + 4, vrom + bytes.length);
@@ -830,7 +873,8 @@ function selectiveKeepAssetConfig(game: Game, sourceRom: Uint8Array): Uint8Array
       (prior.objectId === e.objectId && prior.sourceOffset + prior.size > e.sourceOffset)))
       throw Error('Overlapping or unsorted selective source assets');
     const asset = sourceRom.subarray(original.start + e.sourceOffset, original.start + end);
-    if ((CRC32.buf(asset) >>> 0) !== e.crc32) throw Error('Modified selective keep source asset');
+    if ((CRC32.buf(asset) >>> 0) !== e.crc32)
+      throw Error('Modified selective keep source asset');
     let previous = -4;
     for (const fixup of e.fixups) {
       if (fixup.offset % 4 || fixup.offset < 0 || fixup.offset + 4 > e.size ||
@@ -845,13 +889,15 @@ function selectiveKeepAssetConfig(game: Game, sourceRom: Uint8Array): Uint8Array
     size += e.fixups.length * 12;
   });
   const walk = (index: number, path: Set<number>) => {
-    if (path.has(index) || path.size >= 32) throw Error('Cyclic or deep selective keep dependency');
+    if (path.has(index) || path.size >= 32)
+      throw Error('Cyclic or deep selective keep dependency');
     const next = new Set(path).add(index);
     for (const fixup of entries[index].fixups)
       walk(contains(fixup.targetObjectId, fixup.targetSourceOffset), next);
   };
   entries.forEach((_, i) => walk(i, new Set()));
-  if (size > 0x10000) throw Error('Selective keep metadata overflow');
+  if (size > 0x10000)
+    throw Error('Selective keep metadata overflow');
 
   let cursor = entriesEnd;
   const blob = new Uint8Array(size);
@@ -899,13 +945,16 @@ function installSelectiveKeepAssets(patch: Patchfile, game: Game, sourceRom: Uin
     const object = sourceFacts.objects[id];
     const end = object.start + object.size;
     const index = dmaIndices.get(dmaKey(object.start, end)) ?? -1;
-    if (index === -2) throw Error('Ambiguous selective keep source DMA identity');
+    if (index === -2)
+      throw Error('Ambiguous selective keep source DMA identity');
     const name = FILES[source][index];
-    if (index < 6 || !name) throw Error('Missing selective keep source DMA identity');
+    if (index < 6 || !name)
+      throw Error('Missing selective keep source DMA identity');
     return { game: source, index, name: source + '/' + name, vromStart: object.start, vromEnd: end, crc32: object.crc32 };
   });
   const prior = patch.meta.enemyKeepRawSources ?? [];
-  if (!Array.isArray(prior)) throw Error('Invalid selective keep raw source metadata');
+  if (!Array.isArray(prior))
+    throw Error('Invalid selective keep raw source metadata');
   const additions = records.filter(row => {
     const matching = prior.filter(old => old.name === row.name);
     if (matching.some(old => JSON.stringify(old) !== JSON.stringify(row)))
@@ -920,9 +969,11 @@ function installSelectiveKeepAssets(patch: Patchfile, game: Game, sourceRom: Uin
 export function forceSelectiveKeepSourcesRaw(builder: Pick<RomBuilder, 'fileByNameRequired'>, patch: Patchfile,
   phase: 'original' | 'patched' = 'original'): void {
   const records = patch.meta.enemyKeepRawSources ?? [];
-  if (!Array.isArray(records)) throw Error('Invalid selective keep source packaging metadata');
+  if (!Array.isArray(records))
+    throw Error('Invalid selective keep source packaging metadata');
   for (const game of ['oot', 'mm'] as const) {
-    if (!patch.newFiles.some(file => file.name === game + '/enemy-keep-assets')) continue;
+    if (!patch.newFiles.some(file => file.name === game + '/enemy-keep-assets'))
+      continue;
     const source = game === 'oot' ? 'mm' : 'oot';
     const { entries, objects } = KEEP_ASSET_GAMES[source];
     for (const id of new Set(entries.map(entry => entry.objectId))) {
@@ -960,7 +1011,8 @@ export function forceSelectiveKeepSourcesRaw(builder: Pick<RomBuilder, 'fileByNa
     if (phase === 'patched') {
       const objectId = Number(matching[0][0]);
       for (const entry of entries) {
-        if (entry.objectId !== objectId) continue;
+        if (entry.objectId !== objectId)
+          continue;
         const end = entry.sourceOffset + entry.size;
         if (entry.sourceOffset < 0 || end > file.data.length ||
           (CRC32.buf(file.data.subarray(entry.sourceOffset, end)) >>> 0) !== entry.crc32)
@@ -969,7 +1021,8 @@ export function forceSelectiveKeepSourcesRaw(builder: Pick<RomBuilder, 'fileByNa
     }
     verifiedFiles.push(file);
   }
-  for (const file of verifiedFiles) file.type = 'uncompressed';
+  for (const file of verifiedFiles)
+    file.type = 'uncompressed';
 }
 
 const MUSCLE_BLOCK = {
@@ -986,7 +1039,8 @@ function verifyMuscleBlockModel(model: Uint8Array) {
     word(h + 0x1c) !== 0x06001978 || word(h + 0x20) !== 0x06001970 || half(h + 0x24) !== 0 || word(h + 0x28) !== 0)
     throw new Error('Unexpected muscle block collision header');
   if (word(0x1978) !== 0 || word(0x197c) !== 0x7c3 ||
-    half(0x1970) > 1 || half(0x1972) !== 0 || word(0x1974) !== 0) throw new Error('Unmapped muscle block surface or camera');
+    half(0x1970) > 1 || half(0x1972) !== 0 || word(0x1974) !== 0)
+    throw new Error('Unmapped muscle block surface or camera');
   for (let at = 0x1980; at < 0x1a40; at += 16) {
     if (half(at) !== 0 || (half(at + 2) & 0x1fff) >= 8 || half(at + 4) >= 8 || half(at + 6) >= 8)
       throw new Error('Unmapped muscle block polygon');
@@ -1006,17 +1060,21 @@ function verifyTileModel(model: Uint8Array) {
   let mesh = false, texture = false;
   for (let pc = 0xa60; pc < 0xaf0; pc += 8) {
     const cmd = bufReadU32BE(model, pc), arg = bufReadU32BE(model, pc + 4), op = cmd >>> 24;
-    if (!commands.has(op) || (op === 0xdf) !== (pc === 0xae8)) throw new Error('Unexpected floor tile fragment command');
+    if (!commands.has(op) || (op === 0xdf) !== (pc === 0xae8))
+      throw new Error('Unexpected floor tile fragment command');
     if (op === 1) {
-      if (arg !== 0x06000a30 || (cmd >>> 12 & 255) !== 3) throw new Error('Unexpected floor tile fragment vertices');
+      if (arg !== 0x06000a30 || (cmd >>> 12 & 255) !== 3)
+        throw new Error('Unexpected floor tile fragment vertices');
       mesh = true;
     }
     if (op === 0xfd) {
-      if (arg !== 0x060012f0) throw new Error('Unexpected floor tile fragment texture');
+      if (arg !== 0x060012f0)
+        throw new Error('Unexpected floor tile fragment texture');
       texture = true;
     }
   }
-  if (!mesh || !texture) throw new Error('Incomplete floor tile fragment geometry');
+  if (!mesh || !texture)
+    throw new Error('Incomplete floor tile fragment geometry');
 }
 
 function verifyNativePortKeeps(program: ForeignEnemyProgram, port: NativeEnemyPort, sourceRom: Uint8Array, targetRom?: Uint8Array): readonly string[] {
@@ -1026,29 +1084,37 @@ function verifyNativePortKeeps(program: ForeignEnemyProgram, port: NativeEnemyPo
     objectVrom: 23019520, objectSize: 8560, objectCrc32: 4125912761,
     roots: [0x1dd0, 0x1ea8, 0x1fc8],
   } : nativePortKeepsFacts.ports.find(p => p.prefix === port.prefix);
-  if (!proof) return [];
+  if (!proof)
+    return [];
   if (program.sourceGame !== 'oot' || program.sourceActorId !== proof.actorId || program.sourceObjectId !== proof.objectId ||
     program.manifest.sourceCrc32 !== proof.sourceCrc32 || port.objectVrom !== proof.objectVrom || port.objectSize !== proof.objectSize || port.objectCrc32 !== proof.objectCrc32)
     throw Error('Native combat-port keep model proof mismatch');
   const visited = new Set<number>(), external: { offset: number; word: number; pointer: number }[] = [];
   const walk = (offset: number) => {
-    if (visited.has(offset)) return;
+    if (visited.has(offset))
+      return;
     visited.add(offset);
-    if (offset % 8 || offset < 0 || offset >= port.objectSize) throw Error('Invalid native combat-port display list');
+    if (offset % 8 || offset < 0 || offset >= port.objectSize)
+      throw Error('Invalid native combat-port display list');
     for (let at = offset; at + 8 <= port.objectSize; at += 8) {
       const word = bufReadU32BE(sourceRom, port.objectVrom + at), pointer = bufReadU32BE(sourceRom, port.objectVrom + at + 4), op = word >>> 24;
-      if ([1, 0xde, 0xfd, 0xda].includes(op) && [4, 5].includes(pointer >>> 24)) external.push({ offset: at, word, pointer });
+      if ([1, 0xde, 0xfd, 0xda].includes(op) && [4, 5].includes(pointer >>> 24))
+        external.push({ offset: at, word, pointer });
       if (op === 0xde) {
-        if (pointer >>> 24 === 6) walk(pointer & 0xffffff);
-        if ((word >>> 16) & 255) return;
+        if (pointer >>> 24 === 6)
+          walk(pointer & 0xffffff);
+        if ((word >>> 16) & 255)
+          return;
       }
-      if (op === 0xdf) return;
+      if (op === 0xdf)
+        return;
     }
     throw Error('Unterminated native combat-port display list');
   };
   proof.roots.forEach(walk);
   if (proof.actorId !== 0x25 && !spike) {
-    if (external.length) throw Error('Unexpected donor keep dependency in native combat port');
+    if (external.length)
+      throw Error('Unexpected donor keep dependency in native combat port');
     return [];
   }
   const k = nativePortKeepsFacts.lizalfos;
@@ -1060,7 +1126,8 @@ function verifyNativePortKeeps(program: ForeignEnemyProgram, port: NativeEnemyPo
     bufReadU32BE(targetRom, CONFIG.mm.objectTableAddr + 8) !== k.targetKeepStart || bufReadU32BE(targetRom, CONFIG.mm.objectTableAddr + 12) !== k.targetKeepEnd)
     throw Error('Native reflection keep table revision mismatch');
   const source = sourceRom.subarray(k.sourceKeepStart + k.sourceOffset, k.sourceKeepStart + k.sourceOffset + k.bytes), target = targetRom.subarray(k.targetKeepStart + k.targetOffset, k.targetKeepStart + k.targetOffset + k.bytes);
-  if (CRC32.buf(source) >>> 0 !== k.crc32 || !source.every((value, i) => value === target[i])) throw Error('Native reflection keep texture revision mismatch');
+  if (CRC32.buf(source) >>> 0 !== k.crc32 || !source.every((value, i) => value === target[i]))
+    throw Error('Native reflection keep texture revision mismatch');
   return spike ? [] : ['FOREIGN_ENEMY_PORT_LIZALFOS_NATIVE_KEEP_V1'];
 }
 
@@ -1075,13 +1142,15 @@ function resolve(segments: readonly AnimationSegment[], address: number, size: n
 }
 
 function validateForeignAnimationHeader(segments: readonly AnimationSegment[], address: number, jointCount: number): void {
-  if (!Number.isSafeInteger(jointCount) || jointCount < 1 || jointCount > 256) throw new Error('Invalid enemy animation joint count');
+  if (!Number.isSafeInteger(jointCount) || jointCount < 1 || jointCount > 256)
+    throw new Error('Invalid enemy animation joint count');
   const header = resolve(segments, address, 16);
   const frameCount = bufReadU16BE(header.data, header.offset);
   const frameData = bufReadU32BE(header.data, header.offset + 4);
   const jointIndices = bufReadU32BE(header.data, header.offset + 8);
   const staticIndexMax = bufReadU16BE(header.data, header.offset + 12);
-  if (!frameCount) throw new Error('Enemy animation has no frames');
+  if (!frameCount)
+    throw new Error('Enemy animation has no frames');
   const joints = resolve(segments, jointIndices, jointCount * 6);
   let samples = staticIndexMax;
   for (let i = 0; i < jointCount * 3; ++i) {
@@ -1121,39 +1190,50 @@ function validateForeignSkeleton(data: Uint8Array, skeleton: AnimationObjectFact
     links.push([child, sibling]);
     for (let j = 0; j < (skeleton.limbType === 'LOD' ? 2 : 1); ++j) {
       const dl = bufReadU32BE(data, limb + 8 + j * 4);
-      if ((dl >>> 24) === 6) local(data, dl, 8, 8);
+      if ((dl >>> 24) === 6)
+        local(data, dl, 8, 8);
     }
   }
   const active = new Set<number>();
   const done = new Set<number>();
   function visit(index: number) {
-    if (index === 255 || done.has(index)) return;
-    if (active.has(index)) throw new Error('Foreign skeleton cyclic limb links');
+    if (index === 255 || done.has(index))
+      return;
+    if (active.has(index))
+      throw new Error('Foreign skeleton cyclic limb links');
     active.add(index);
-    for (const next of links[index]) visit(next);
+    for (const next of links[index])
+      visit(next);
     active.delete(index);
     done.add(index);
   }
-  for (let i = 0; i < limbCount; ++i) visit(i);
+  for (let i = 0; i < limbCount; ++i)
+    visit(i);
 }
 
 function validateForeignAnimationObject(data: Uint8Array, object: AnimationObjectFact) {
-  if (data.length !== object.size || (CRC32.buf(data) >>> 0) !== object.crc32) throw new Error(`Foreign animation object fingerprint mismatch: ${object.game}/${object.objectId}`);
-  for (const skeleton of object.skeletons) validateForeignSkeleton(data, skeleton);
+  if (data.length !== object.size || (CRC32.buf(data) >>> 0) !== object.crc32)
+    throw new Error(`Foreign animation object fingerprint mismatch: ${object.game}/${object.objectId}`);
+  for (const skeleton of object.skeletons)
+    validateForeignSkeleton(data, skeleton);
   const segments = [{ id: 6, data }];
   for (const { offset, jointCount } of object.animations) {
-    if (offset % 4) throw new Error('Foreign animation header is not word aligned');
+    if (offset % 4)
+      throw new Error('Foreign animation header is not word aligned');
     validateForeignAnimationHeader(segments, 0x06000000 + offset, jointCount);
   }
 }
 
 function validateForeignEnemyAnimations(rom: Uint8Array, game: Game, actorId: number, checkedObjects: Set<number>, modelObject?: number) {
   const actor = animationFacts.actors.find(a => a.game === game && a.actorId === actorId);
-  if (!actor) throw new Error(`Missing foreign animation audit actor: ${game}/${actorId}`);
+  if (!actor)
+    throw new Error(`Missing foreign animation audit actor: ${game}/${actorId}`);
   const id = modelObject ?? actor.objectId;
-  if (!id || checkedObjects.has(id)) return;
+  if (!id || checkedObjects.has(id))
+    return;
   const object = animationFacts.objects.find(o => o.game === game && o.objectId === id);
-  if (!object || object.vrom + object.size > rom.length) throw new Error('Foreign animation object outside original ROM');
+  if (!object || object.vrom + object.size > rom.length)
+    throw new Error('Foreign animation object outside original ROM');
   const table = CONFIG[game].objectTableAddr + id * 8;
   if (table + 8 > rom.length || bufReadU32BE(rom, table) !== object.vrom || bufReadU32BE(rom, table + 4) !== object.vrom + object.size)
     throw new Error('Foreign animation source object table mismatch');
@@ -1189,7 +1269,8 @@ const MM_DEATH_FLAME_PALETTE: ForeignEnemyRomDataInput = {
 };
 
 function verifyDeathFlameProgram(source: Game, imports: readonly { symbol: string }[], data: readonly ForeignEnemyRomData[], rom?: Uint8Array) {
-  if (!imports.some(i => i.symbol === 'FOREIGN_ENEMY_API_DEATH_FLAME_PRESET')) return;
+  if (!imports.some(i => i.symbol === 'FOREIGN_ENEMY_API_DEATH_FLAME_PRESET'))
+    return;
   const palette = data.find(d => d.nativePointer === MM_DEATH_FLAME_PALETTE.nativePointer);
   if (source !== 'mm' || !palette ||
     (['symbol', 'sourceVram', 'sourceVrom', 'crc32', 'size', 'format', 'alignment'] as const).some(k => palette[k] !== MM_DEATH_FLAME_PALETTE[k]))
@@ -1221,18 +1302,23 @@ function validateEnemyRomData(facts: ForeignEnemyRomData, sourceRom?: Uint8Array
     if (!reference || reference.size !== facts.size || reference.format !== facts.format)
       throw new Error('Invalid native enemy data reference');
   }
-  if (!sourceRom) return;
+  if (!sourceRom)
+    return;
   const bytes = sourceRom.subarray(facts.sourceVrom, facts.sourceVrom + facts.size);
   if (bytes.length !== facts.size || (CRC32.buf(bytes) >>> 0) !== facts.crc32)
     throw new Error(`Foreign enemy data ROM revision mismatch: ${facts.symbol}`);
-  if (facts.format === 'bits') for (let index = 0; index < 32; ++index)
-    if (bufReadU32BE(bytes, index * 4) !== 2 ** index) throw new Error('Foreign enemy bit table is not the reviewed powers-of-two table');
-  if (facts.format === 'zero' && bytes.some(value => value !== 0)) throw new Error('Foreign enemy zero data is not zero');
+  if (facts.format === 'bits')
+    for (let index = 0; index < 32; ++index)
+      if (bufReadU32BE(bytes, index * 4) !== 2 ** index)
+        throw new Error('Foreign enemy bit table is not the reviewed powers-of-two table');
+  if (facts.format === 'zero' && bytes.some(value => value !== 0))
+    throw new Error('Foreign enemy zero data is not zero');
   if (facts.format === 'gfx') {
     const commands = new Set([0xd7, 0xd9, 0xdf, 0xe2, 0xe3, 0xe6, 0xe7, 0xe8, 0xe9,
       0xed, 0xee, 0xef, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc]);
     for (let offset = 0; offset < bytes.length; offset += 8)
-      if (!commands.has(bytes[offset])) throw new Error(`Foreign enemy graphics data requires pointer relocation: ${facts.symbol}`);
+      if (!commands.has(bytes[offset]))
+        throw new Error(`Foreign enemy graphics data requires pointer relocation: ${facts.symbol}`);
   }
 }
 
@@ -1255,9 +1341,11 @@ function packEnemyRomData(target: Game, requested: readonly ForeignEnemyRomData[
     const end = block.sourceVrom + block.size, delta = block.sourceVram - block.sourceVrom;
     const last = groups.at(-1);
     if (last && block.sourceVrom < last.end) {
-      if (last.delta !== delta) throw new Error('Foreign enemy data aliases disagree about source addresses');
+      if (last.delta !== delta)
+        throw new Error('Foreign enemy data aliases disagree about source addresses');
       last.end = Math.max(last.end, end);
-    } else groups.push({ start: block.sourceVrom, end, offset: 0, delta });
+    } else
+      groups.push({ start: block.sourceVrom, end, offset: 0, delta });
   }
   let size = 0;
   for (const group of groups) {
@@ -1265,9 +1353,11 @@ function packEnemyRomData(target: Game, requested: readonly ForeignEnemyRomData[
     size = group.offset + group.end - group.start;
   }
   size = align(size, 16);
-  if (size > FOREIGN_ENEMY_DATA_CAPACITIES[target]) throw new Error('Foreign enemy ROM data capacity exceeded');
+  if (size > FOREIGN_ENEMY_DATA_CAPACITIES[target])
+    throw new Error('Foreign enemy ROM data capacity exceeded');
   const bytes = new Uint8Array(size), offsets = new Map<string, { offset: number; size: number }>();
-  for (const group of groups) bytes.set(sourceRom.subarray(group.start, group.end), group.offset);
+  for (const group of groups)
+    bytes.set(sourceRom.subarray(group.start, group.end), group.offset);
   for (const block of facts) {
     const group = groups.find(group => block.sourceVrom >= group.start && block.sourceVrom + block.size <= group.end)!;
     offsets.set(block.symbol, { offset: group.offset + block.sourceVrom - group.start, size: block.size });
@@ -1286,11 +1376,13 @@ function packEnemyRomData(target: Game, requested: readonly ForeignEnemyRomData[
 }
 
 function installEnemyRomData(patch: Patchfile, target: Game, requested: readonly ForeignEnemyRomData[], sourceRom: Uint8Array) {
-  if (!requested.length) return patch.symbols[target];
+  if (!requested.length)
+    return patch.symbols[target];
   const symbols = new Map<string, readonly number[]>(patch.symbols[target]);
   const config = `FOREIGN_ENEMY_DATA_CONFIG_${target.toUpperCase()}`, arena = `FOREIGN_ENEMY_DATA_BASE_${target.toUpperCase()}`;
   const base = symbols.get(arena), pointer = symbols.get(config);
-  if (patch.symPatches.has(config)) throw new Error('Foreign enemy ROM data is already installed');
+  if (patch.symPatches.has(config))
+    throw new Error('Foreign enemy ROM data is already installed');
   for (const [name, values] of [[arena, base], [config, pointer]] as const)
     if (!values || values.length !== 1 || !Number.isInteger(values[0]) || values[0] < 0x80000000 || values[0] % (name === arena ? 16 : 4) ||
       values[0] + (name === arena ? FOREIGN_ENEMY_DATA_CAPACITIES[target] : 4) > 0x80800000)
@@ -1306,18 +1398,23 @@ function installEnemyRomData(patch: Patchfile, target: Game, requested: readonly
   const end = next + 0x800000;
   for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
     const after = file.vrom + align(file.data.length, 16);
-    if (after <= next) continue;
-    if (file.vrom >= next + size) break;
+    if (after <= next)
+      continue;
+    if (file.vrom >= next + size)
+      break;
     next = after;
   }
-  if (next + size > end) throw new Error('Foreign enemy ROM data DMA space exhausted');
+  if (next + size > end)
+    throw new Error('Foreign enemy ROM data DMA space exhausted');
   for (const [symbol, block] of offsets) {
-    if (symbols.has(symbol)) throw new Error(`Foreign enemy data alias conflicts with native payload symbol: ${symbol}`);
+    if (symbols.has(symbol))
+      throw new Error(`Foreign enemy data alias conflicts with native payload symbol: ${symbol}`);
     symbols.set(symbol, [base![0] + block.offset]);
   }
   const references = new Map<string, number>();
   for (const fact of requested) {
-    if (!fact.nativePointer) continue;
+    if (!fact.nativePointer)
+      continue;
     const native = symbols.get(fact.nativePointer), address = symbols.get(fact.symbol)![0];
     if (!native || native.length !== 1 || !Number.isInteger(native[0]) || native[0] < 0x80000000 ||
       native[0] + 4 > 0x80800000 || native[0] % 4 || patch.symPatches.has(fact.nativePointer))
@@ -1365,7 +1462,8 @@ const LARVA = {
 function donorProfileId(game: Game, child: ForeignEnemyChildLayout) {
   if (game === 'oot' && child.sourceActorId === LARVA.actor && child.sourceVrom === LARVA.vrom &&
     child.sourceVram === LARVA.vram && child.profileOffset === LARVA.profile && child.fileSize === LARVA.size &&
-    child.instanceSize === LARVA.instance && child.crc32 === LARVA.crc) return 0x28;
+    child.instanceSize === LARVA.instance && child.crc32 === LARVA.crc)
+    return 0x28;
   return child.sourceActorId;
 }
 
@@ -1374,14 +1472,18 @@ const FACTS: readonly (readonly [Game, number, number, number, readonly (readonl
 export function reviewedNativeLayoutFile(rom: Uint8Array, game: Game, start: number, end: number, addresses: GameAddresses, patch: Patchfile): boolean {
   try {
     const f = addresses[game].fileFromROM(start), last = addresses[game].fileFromROM(end - 1);
-    if (f.offset || end <= start || end > rom.length || f.name !== last.name || last.offset !== end - start - 1 || patch.removedFiles.includes(f.name) || patch.newFiles.some(r => r.name === f.name)) return false;
+    if (f.offset || end <= start || end > rom.length || f.name !== last.name || last.offset !== end - start - 1 || patch.removedFiles.includes(f.name) || patch.newFiles.some(r => r.name === f.name))
+      return false;
     const rows = patch.patches[f.name] ?? [];
-    if (!rows.some(r => r.data.length)) return true;
+    if (!rows.some(r => r.data.length))
+      return true;
     const fact = FACTS.find(f => f[0] === game && f[1] === start && f[2] === end);
-    if (!fact || CRC32.buf(rom.subarray(start, end)) >>> 0 !== fact[3]) return false;
+    if (!fact || CRC32.buf(rom.subarray(start, end)) >>> 0 !== fact[3])
+      return false;
     const word = (bytes: Uint8Array, at: number, n: number) => {
       let v = 0;
-      for (let i = 0; i < n; i++)v = v * 256 + bytes[at + i];
+      for (let i = 0; i < n; i++)
+        v = v * 256 + bytes[at + i];
       return v;
     };
     return rows.every(r => fact[4].some(([at, n, old, value]) => r.addr === at && r.data.length === n && word(rom, start + at, n) === old && word(r.data, 0, n) === value));
@@ -1394,7 +1496,8 @@ const GROUND_STINGER = { actor: 0x3a, params: 10, crc: 0x3c860de1 } as const;
 
 function verifyStandaloneStinger(game: Game, registration: { sourceActorId: number; root: boolean; manifest: ForeignEnemyManifest; nativePort?: boolean; sourceOverlayCrc32?: number },
   symbols: ReadonlyMap<string, readonly number[]>) {
-  if (game !== 'mm' || registration.sourceActorId !== GROUND_STINGER.actor || !registration.root) return;
+  if (game !== 'mm' || registration.sourceActorId !== GROUND_STINGER.actor || !registration.root)
+    return;
   if (registration.nativePort) {
     if (registration.sourceOverlayCrc32 !== GROUND_STINGER.crc || symbols.get('FOREIGN_ENEMY_API_SPAWN_CHILD')?.length !== 1)
       throw new Error('Unverified native ground Stinger source contract');
@@ -1405,21 +1508,28 @@ function verifyStandaloneStinger(game: Game, registration: { sourceActorId: numb
 
 export function installOotEnemyNativeArena(rom: Uint8Array, addresses: GameAddresses, patch: Patchfile): void {
   const refs = patch.symbols.oot.get('ENEMY_NATIVE_ARENA_OOT_V1'), enable = patch.symbols.oot.get('ENEMY_NATIVE_ARENA_OOT_ENABLE'), files = patch.newFiles.filter(f => f.name === 'oot/payload');
-  if (refs?.length !== 1 || enable?.length !== 1 || files.length !== 1) throw Error('Rebuild OoT native enemy arena capability');
+  if (refs?.length !== 1 || enable?.length !== 1 || files.length !== 1)
+    throw Error('Rebuild OoT native enemy arena capability');
   const file = files[0], span = file.vram?.oot, record = refs[0], toggle = enable[0];
-  if (!span || span[0] !== 0x80400000 || span[1] - span[0] !== file.data.length || span[1] > 0x80480000 || ![record, toggle].every(x => Number.isInteger(x) && x % 4 === 0 && x >= span[0]) || record + 24 > span[1] || toggle + 4 > span[1] || toggle < record + 24 && record < toggle + 4) throw Error('Invalid OoT enemy arena capability span');
+  if (!span || span[0] !== 0x80400000 || span[1] - span[0] !== file.data.length || span[1] > 0x80480000 || ![record, toggle].every(x => Number.isInteger(x) && x % 4 === 0 && x >= span[0]) || record + 24 > span[1] || toggle + 4 > span[1] || toggle < record + 24 && record < toggle + 4)
+    throw Error('Invalid OoT enemy arena capability span');
   const at = record - span[0], values = Array.from({ length: 6 }, (_, i) => bufReadU32BE(file.data, at + i * 4));
-  if (values.slice(0, 5).some((word, i) => word !== [0x45415231, 2, 0x80480000, 0x100000, 0x8009ade8][i]) || values[5] % 4 || values[5] < span[0] || values[5] + 4 > span[1] || bufReadU32BE(file.data, toggle - span[0]) !== 0) throw Error('Unknown OoT enemy arena layout');
+  if (values.slice(0, 5).some((word, i) => word !== [0x45415231, 2, 0x80480000, 0x100000, 0x8009ade8][i]) || values[5] % 4 || values[5] < span[0] || values[5] + 4 > span[1] || bufReadU32BE(file.data, toggle - span[0]) !== 0)
+    throw Error('Unknown OoT enemy arena layout');
   const hook = 0xb10d48;
-  if (hook + 8 > rom.length || bufReadU32BE(rom, hook) !== 0x0c019b5b || bufReadU32BE(rom, hook + 4) !== 0x00c02025) throw Error('Modified native OoT arena initialization call');
+  if (hook + 8 > rom.length || bufReadU32BE(rom, hook) !== 0x0c019b5b || bufReadU32BE(rom, hook + 4) !== 0x00c02025)
+    throw Error('Modified native OoT arena initialization call');
   const source = addresses.oot.fileFromROM(hook), end = addresses.oot.fileFromROM(hook + 7);
-  if (source.name !== end.name || end.offset !== source.offset + 7 || patch.removedFiles.includes(source.name) || patch.newFiles.some(f => f.name === source.name)) throw Error('Replaced native OoT arena call file');
+  if (source.name !== end.name || end.offset !== source.offset + 7 || patch.removedFiles.includes(source.name) || patch.newFiles.some(f => f.name === source.name))
+    throw Error('Replaced native OoT arena call file');
   const words = Uint8Array.from(rom.subarray(hook, hook + 8));
   for (const edit of patch.patches[source.name] ?? []) {
     const from = Math.max(source.offset, edit.addr), to = Math.min(source.offset + 8, edit.addr + edit.data.length);
-    if (from < to) words.set(edit.data.subarray(from - edit.addr, to - edit.addr), from - source.offset);
+    if (from < to)
+      words.set(edit.data.subarray(from - edit.addr, to - edit.addr), from - source.offset);
   }
-  if (bufReadU32BE(words, 0) !== ((0x0c000000 | ((values[5] >>> 2) & 0x3ffffff)) >>> 0) || bufReadU32BE(words, 4) !== 0x00c02025) throw Error('Missing native OoT arena initialization wrapper');
+  if (bufReadU32BE(words, 0) !== ((0x0c000000 | ((values[5] >>> 2) & 0x3ffffff)) >>> 0) || bufReadU32BE(words, 4) !== 0x00c02025)
+    throw Error('Missing native OoT arena initialization wrapper');
   const gameplay = patch.symbols.oot.get('ENEMY_GAMEPLAY_RESERVE_OOT_V1');
   const policy = OOT_GAMEPLAY_POLICY;
   const expected = [0x47504d31, 1, policy.nativeReserve, policy.customReserve, policy.fragmentationReserve,
@@ -1427,7 +1537,8 @@ export function installOotEnemyNativeArena(rom: Uint8Array, addresses: GameAddre
   if (gameplay?.length !== 1 || gameplay[0] < span[0] || gameplay[0] + expected.length * 4 > span[1] ||
     expected.some((word, i) => bufReadU32BE(file.data, gameplay[0] - span[0] + i * 4) !== word))
     throw Error('OoT gameplay headroom policy and compiled allocator disagree');
-  if (patch.symPatches.has('ENEMY_NATIVE_ARENA_OOT_ENABLE')) throw Error('Duplicate native OoT arena activation');
+  if (patch.symPatches.has('ENEMY_NATIVE_ARENA_OOT_ENABLE'))
+    throw Error('Duplicate native OoT arena activation');
   const data = new Uint8Array(4);
   bufWriteU32BE(data, 0, 1);
   patch.addSymbolPatch('ENEMY_NATIVE_ARENA_OOT_ENABLE', data);
@@ -1449,7 +1560,8 @@ function verifySnowFragmentObject(object: Uint8Array) {
         break;
       }
     }
-    if (!ended) throw new Error('Incomplete Eeno snow-fragment display list');
+    if (!ended)
+      throw new Error('Incomplete Eeno snow-fragment display list');
   }
 }
 
@@ -1526,11 +1638,14 @@ function foreignEnemyObjects(game: Game, root: number, rom: Uint8Array,
   const source = game === 'oot' ? 'mm' : 'oot';
   const config = CONFIG[source], pinned = new Map<number, number>(), nativeChildren = new Set<number>();
   function add(id: number) {
-    if (pinned.has(0x1000 | id)) return;
+    if (pinned.has(0x1000 | id))
+      return;
     const entry = config.objectTableAddr + id * 8;
-    if (id < 1 || id >= config.objectCount || entry + 8 > rom.length) throw new Error('Invalid foreign dependency object');
+    if (id < 1 || id >= config.objectCount || entry + 8 > rom.length)
+      throw new Error('Invalid foreign dependency object');
     const start = bufReadU32BE(rom, entry), end = bufReadU32BE(rom, entry + 4);
-    if (!start || end <= start || end > rom.length) throw new Error('Missing foreign dependency object');
+    if (!start || end <= start || end > rom.length)
+      throw new Error('Missing foreign dependency object');
     const fragmentList = game === 'mm' && id === 0x5f ? 32 : game === 'oot' && id === 0x1c4 ? 96 : 0;
     pinned.set(0x1000 | id, id <= 3 ? 16 : align(end - start, 16) + fragmentList);
   }
@@ -1538,29 +1653,42 @@ function foreignEnemyObjects(game: Game, root: number, rom: Uint8Array,
   for (const id of pending) {
     const registration = registrations.find(r => r.sourceActorId === id);
     const actor = enemyCatalogActor(source, id);
-    if (!registration || !actor || actor.unresolvedSpawnCalls.length) throw new Error('Incomplete foreign object dependency graph');
+    if (!registration || !actor || actor.unresolvedSpawnCalls.length)
+      throw new Error('Incomplete foreign object dependency graph');
     const port = actors.get(id)?.nativePort;
-    for (const child of port?.sourceChildren ?? []) pending.add(child);
-    for (const child of port?.nativeChildren ?? []) nativeChildren.add(child);
+    for (const child of port?.sourceChildren ?? [])
+      pending.add(child);
+    for (const child of port?.nativeChildren ?? [])
+      nativeChildren.add(child);
     const nativeObject = port?.nativeObject;
-    if (nativeObject && (game !== 'mm' || id !== 7 || actor.objectId !== 1)) throw new Error('Unreviewed native support object');
-    if (!nativeObject) add(port?.modelObject ?? actor.objectId);
+    if (nativeObject && (game !== 'mm' || id !== 7 || actor.objectId !== 1))
+      throw new Error('Unreviewed native support object');
+    if (!nativeObject)
+      add(port?.modelObject ?? actor.objectId);
     for (const object of port?.modelObject === undefined ? actor.requiredObjects : []) {
-      if (!nativeObject || object !== actor.objectId) add(object);
+      if (!nativeObject || object !== actor.objectId)
+        add(object);
     }
-    for (const object of port?.requiredObjects ?? []) add(object);
-    if (registration.mainKeep) add(1);
-    if (registration.subKeep) add(registration.subKeep === 'field' ? 2 : 3);
+    for (const object of port?.requiredObjects ?? [])
+      add(object);
+    if (registration.mainKeep)
+      add(1);
+    if (registration.subKeep)
+      add(registration.subKeep === 'field' ? 2 : 3);
     for (const name of enemyPortSpawnActors(source, id)) {
       const child = engineActorByName(source, name);
       const dispatch = child && rules.filter(rule => rule.sourceActorId === child.actorId);
-      if (!dispatch?.length) throw new Error('Missing foreign child object dispatch');
+      if (!dispatch?.length)
+        throw new Error('Missing foreign child object dispatch');
       for (const rule of dispatch) {
-        if (rule.targetActorId === 0xc00 + rule.sourceActorId) pending.add(rule.sourceActorId);
+        if (rule.targetActorId === 0xc00 + rule.sourceActorId)
+          pending.add(rule.sourceActorId);
         else if (game === 'oot' && rule.sourceActorId === MM_LARGE_RAYS.sourceActorId && rule.targetActorId === MM_LARGE_RAYS.targetActorId) {
-          if (!lightRayObject) throw new Error('Missing installed light-ray object');
+          if (!lightRayObject)
+            throw new Error('Missing installed light-ray object');
           pinned.set(lightRayObject.id, lightRayObject.size);
-        } else nativeChildren.add(rule.targetActorId);
+        } else
+          nativeChildren.add(rule.targetActorId);
       }
     }
   }
@@ -1602,34 +1730,37 @@ function ootFormSounds(settings?: Settings): string[] {
     'NA_SE_PL_TRANSFORM_VOICE', 'NA_SE_PL_FACE_CHANGE',
     'NA_SE_SY_TRANSFORM_MASK_FLASH', 'NA_SE_EV_LIGHTNING_HARD',
   ];
-  if (settings.dekuMaskOot !== 'off') sounds.push(
-    'NA_SE_PL_CHANGE_ARMS',
-    'NA_SE_PL_DEKUNUTS_FIRE', 'NA_SE_PL_DEKUNUTS_BUBLE_BREATH',
-    'NA_SE_PL_DEKUNUTS_OUT_GRD', 'NA_SE_IT_DEKUNUTS_FLOWER_OPEN',
-    'NA_SE_IT_DEKUNUTS_FLOWER_ROLL', 'NA_SE_IT_DEKUNUTS_BUBLE_BROKEN',
-    'NA_SE_IT_DEKUNUTS_BUBLE_VANISH', 'NA_SE_IT_DEKUNUTS_BUBLE_SHOT_LEVEL',
-    'NA_SE_PL_DEKUNUTS_ATTACK', 'NA_SE_PL_DEKUNUTS_DROP_BOMB',
-    'NA_SE_PL_DEKUNUTS_JUMP', 'NA_SE_PL_DEKUNUTS_JUMP2',
-    'NA_SE_PL_DEKUNUTS_JUMP3', 'NA_SE_PL_DEKUNUTS_JUMP4',
-    'NA_SE_PL_DEKUNUTS_JUMP5',
-    'NA_SE_SY_DEKUNUTS_JUMP_FAILED',
-    'NA_SE_PL_DEKUNUTS_IN_GRD', 'NA_SE_PL_DEKUNUTS_BUD',
-    'NA_SE_PL_DEKUNUTS_STRUGGLE', 'NA_SE_IT_DEKUNUTS_FLOWER_CLOSE',
-  );
-  if (settings.goronMaskOot) sounds.push(
-    'NA_SE_PL_GORON_TO_BALL', 'NA_SE_IT_GORON_PUNCH_SWING',
-    'NA_SE_PL_GORON_PUNCH', 'NA_SE_PL_GORON_BALLJUMP',
-    'NA_SE_PL_GORON_BALL_CHARGE', 'NA_SE_PL_GORON_ROLL',
-    'NA_SE_PL_GORON_BALL_CHARGE_DASH', 'NA_SE_PL_GORON_SQUAT',
-    'NA_SE_IT_GORON_ROLLING_REFLECTION', 'NA_SE_PL_BALL_TO_GORON',
-    'NA_SE_PL_GORON_BALL_CHARGE_FAILED', 'NA_SE_PL_GORON_SLIP',
-    'NA_SE_PL_ROLL_DUST', 'NA_SE_PL_ROLL_SNOW_DUST', 'NA_SE_PL_BODY_HIT',
-  );
-  if (settings.zoraMaskOot) sounds.push(
-    'NA_SE_PL_ZORA_SPARK_BARRIER', 'NA_SE_IT_ZORA_KICK_SWING',
-    'NA_SE_PL_ZORA_SWIM_DASH', 'NA_SE_PL_ZORA_SWIM_LV',
-    'NA_SE_PL_ZORA_SWIM_ROLL', 'NA_SE_PL_BODY_BOUND',
-  );
+  if (settings.dekuMaskOot !== 'off')
+    sounds.push(
+      'NA_SE_PL_CHANGE_ARMS',
+      'NA_SE_PL_DEKUNUTS_FIRE', 'NA_SE_PL_DEKUNUTS_BUBLE_BREATH',
+      'NA_SE_PL_DEKUNUTS_OUT_GRD', 'NA_SE_IT_DEKUNUTS_FLOWER_OPEN',
+      'NA_SE_IT_DEKUNUTS_FLOWER_ROLL', 'NA_SE_IT_DEKUNUTS_BUBLE_BROKEN',
+      'NA_SE_IT_DEKUNUTS_BUBLE_VANISH', 'NA_SE_IT_DEKUNUTS_BUBLE_SHOT_LEVEL',
+      'NA_SE_PL_DEKUNUTS_ATTACK', 'NA_SE_PL_DEKUNUTS_DROP_BOMB',
+      'NA_SE_PL_DEKUNUTS_JUMP', 'NA_SE_PL_DEKUNUTS_JUMP2',
+      'NA_SE_PL_DEKUNUTS_JUMP3', 'NA_SE_PL_DEKUNUTS_JUMP4',
+      'NA_SE_PL_DEKUNUTS_JUMP5',
+      'NA_SE_SY_DEKUNUTS_JUMP_FAILED',
+      'NA_SE_PL_DEKUNUTS_IN_GRD', 'NA_SE_PL_DEKUNUTS_BUD',
+      'NA_SE_PL_DEKUNUTS_STRUGGLE', 'NA_SE_IT_DEKUNUTS_FLOWER_CLOSE',
+    );
+  if (settings.goronMaskOot)
+    sounds.push(
+      'NA_SE_PL_GORON_TO_BALL', 'NA_SE_IT_GORON_PUNCH_SWING',
+      'NA_SE_PL_GORON_PUNCH', 'NA_SE_PL_GORON_BALLJUMP',
+      'NA_SE_PL_GORON_BALL_CHARGE', 'NA_SE_PL_GORON_ROLL',
+      'NA_SE_PL_GORON_BALL_CHARGE_DASH', 'NA_SE_PL_GORON_SQUAT',
+      'NA_SE_IT_GORON_ROLLING_REFLECTION', 'NA_SE_PL_BALL_TO_GORON',
+      'NA_SE_PL_GORON_BALL_CHARGE_FAILED', 'NA_SE_PL_GORON_SLIP',
+      'NA_SE_PL_ROLL_DUST', 'NA_SE_PL_ROLL_SNOW_DUST', 'NA_SE_PL_BODY_HIT',
+    );
+  if (settings.zoraMaskOot)
+    sounds.push(
+      'NA_SE_PL_ZORA_SPARK_BARRIER', 'NA_SE_IT_ZORA_KICK_SWING',
+      'NA_SE_PL_ZORA_SWIM_DASH', 'NA_SE_PL_ZORA_SWIM_LV',
+      'NA_SE_PL_ZORA_SWIM_ROLL', 'NA_SE_PL_BODY_BOUND',
+    );
   const groups: [boolean, number, number][] = [
     [settings.dekuMaskOot !== 'off', 0x6880, 0x08f0],
     [settings.goronMaskOot, 0x68c0, 0x0950],
@@ -1638,7 +1769,8 @@ function ootFormSounds(settings?: Settings): string[] {
   ];
   for (const { name, id } of ENEMY_SOUNDS_MM.sharedSounds) {
     if ((settings.goronMaskOot && id >= 0x980 && id < 0x9a0) || groups.some(([enabled, voice, step]) => enabled &&
-      ((id >= voice && id < voice + 32) || (id >= step && id < step + 48)))) sounds.push(name);
+      ((id >= voice && id < voice + 32) || (id >= step && id < step + 48))))
+      sounds.push(name);
   }
   return sounds;
 }
@@ -1649,29 +1781,36 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
   const targets = new Map<string, ForeignEnemyPlacement>();
   const roots: Record<Game, Map<number, ReturnType<typeof enemyDefinition>>> = { oot: new Map(), mm: new Map() };
   for (const pair of plan) {
-    if (pair.kind === 'variant') continue;
+    if (pair.kind === 'variant')
+      continue;
     const source = enemyDefinition(pair.source), target = enemyDefinition(pair.target);
     const exactStandalone = !!pair.ootr || !!pair.placement || !!pair.field || !!pair.kind;
     const scripted = pair.kind === 'scripted' && !!scriptedMmSource(source.key) && scriptedMmTargetAllowed(target, true, source);
-    if (pair.kind === 'scripted' && !scripted) throw new Error('Unreviewed scripted MM encounter target');
+    if (pair.kind === 'scripted' && !scripted)
+      throw new Error('Unreviewed scripted MM encounter target');
     if (!exactStandalone && !scripted && !enemyEncounterCompatible(source.game, source.actorId, target.game, target.actorId))
       throw new Error('Enemy replacement requires a compatible scripted arena');
-    if (source.game === target.game) continue;
+    if (source.game === target.game)
+      continue;
     if (!exactStandalone && !scripted && !standaloneEnemyTransfer(source, target))
       throw new Error('Cross-game replacement is outside the standalone enemy shuffle pools');
     assertForeignEnemyExclusive(target.game, target.actorId, source.game, target.spawnParams);
-    if (target.nativeOnly) throw new Error('Enemy variant is verified for native placements only');
+    if (target.nativeOnly)
+      throw new Error('Enemy variant is verified for native placements only');
     roots[source.game].set(target.actorId, target);
   }
   for (const game of ['oot', 'mm'] as const) {
-    if (!patch.symbols[game].has('DEBUG_ENEMY_PICKER')) continue;
+    if (!patch.symbols[game].has('DEBUG_ENEMY_PICKER'))
+      continue;
     for (const { enemy, foreign } of debugEnemyForms(game)) {
-      if (foreign && !roots[game].has(enemy.actorId)) roots[game].set(enemy.actorId, enemy);
+      if (foreign && !roots[game].has(enemy.actorId))
+        roots[game].set(enemy.actorId, enemy);
     }
   }
   const formSounds = new Set(ootFormSounds(settings));
   if (!roots.oot.size && !roots.mm.size) {
-    if (formSounds.size) installForeignEnemyAudio(patch, 'oot', formSounds, roms, addresses, formSounds);
+    if (formSounds.size)
+      installForeignEnemyAudio(patch, 'oot', formSounds, roms, addresses, formSounds);
     return targets;
   }
   const artifacts = bundledForeignEnemies();
@@ -1679,7 +1818,8 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
   for (const game of ['oot', 'mm'] as const) {
     const requestedSounds = new Set(game === 'oot' ? formSounds : []);
     if (!roots[game].size) {
-      if (requestedSounds.size) installForeignEnemyAudio(staged, game, requestedSounds, roms, addresses, game === 'oot' ? formSounds : undefined);
+      if (requestedSounds.size)
+        installForeignEnemyAudio(staged, game, requestedSounds, roms, addresses, game === 'oot' ? formSounds : undefined);
       continue;
     }
     verifyEnemyRoomEntryHook(game, roms[game].rom);
@@ -1694,7 +1834,8 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
     const selected = new Set(roots[game].keys());
     for (const id of selected) {
       for (const child of gameActors.get(id)?.nativePort?.sourceChildren ?? []) {
-        if (!Number.isInteger(child) || !gameActors.has(child)) throw new Error('Missing native combat-port support actor');
+        if (!Number.isInteger(child) || !gameActors.has(child))
+          throw new Error('Missing native combat-port support actor');
         selected.add(child);
       }
       const rules = buildEnemySpawnRules(game, [id]);
@@ -1703,23 +1844,29 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
         throw new Error(`Invalid foreign enemy dependency: ${foreign}/${id.toString(16)}`);
       for (const symbol of enemyPortSpawnActors(foreign, id)) {
         const dependency = engineActorByName(foreign, symbol);
-        if (!dependency) throw new Error(`Unknown enemy spawn dependency: ${symbol}`);
-        if (!rules.some(rule => rule.sourceActorId === dependency.actorId && rule.targetActorId < 0xc00)) selected.add(dependency.actorId);
+        if (!dependency)
+          throw new Error(`Unknown enemy spawn dependency: ${symbol}`);
+        if (!rules.some(rule => rule.sourceActorId === dependency.actorId && rule.targetActorId < 0xc00))
+          selected.add(dependency.actorId);
       }
     }
-    if (game === 'oot' && selected.has(0x109)) installMmEnemyShadow(staged, roms.mm.rom);
+    if (game === 'oot' && selected.has(0x109))
+      installMmEnemyShadow(staged, roms.mm.rom);
     const spawnRules = buildEnemySpawnRules(game, [...selected]);
     assertEnemySpawnDependencies(game, [...selected], spawnRules);
     const romData = [...selected].flatMap(id => gameActors.get(id)?.program.romData ?? []);
-    if (romData.length) installEnemyRomData(staged, game, romData, roms[foreign].rom);
+    if (romData.length)
+      installEnemyRomData(staged, game, romData, roms[foreign].rom);
     const registrations: ForeignEnemyRegistration[] = [];
     let needsDamage = false, needsAudio = false, checkedDamageEffects = false, checkedParticles = false;
     for (const id of [...selected].sort((a, b) => a - b)) {
       const actorFacts = gameActors.get(id);
-      if (!actorFacts) throw new Error(`Missing verified native actor metadata: ${foreign}/${id.toString(16)}`);
+      if (!actorFacts)
+        throw new Error(`Missing verified native actor metadata: ${foreign}/${id.toString(16)}`);
       const rom = roms[foreign].rom, config = CONFIG[foreign];
       const entry = config.actorsOvlAddr + id * 0x20;
-      if (id >= config.actorsOvlCount || entry + 0x20 > rom.length) throw new Error('Invalid source actor table');
+      if (id >= config.actorsOvlCount || entry + 0x20 > rom.length)
+        throw new Error('Invalid source actor table');
       const start = bufReadU32BE(rom, entry), end = bufReadU32BE(rom, entry + 4), vram = bufReadU32BE(rom, entry + 8);
       const profile = bufReadU32BE(rom, entry + 0x14);
       if (!start || end <= start || end > rom.length || profile < vram || profile - vram + 0x20 > end - start)
@@ -1731,17 +1878,24 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
       if (catalog?.objectId !== objectId || (root && root.objectId !== modelObject))
         throw new Error(`Foreign enemy profile/object mismatch: ${foreign}/${id.toString(16)}`);
       const objectEntry = config.objectTableAddr + objectId * 8;
-      if (objectId >= config.objectCount || objectEntry + 8 > rom.length) throw new Error('Invalid source enemy object table');
+      if (objectId >= config.objectCount || objectEntry + 8 > rom.length)
+        throw new Error('Invalid source enemy object table');
       const objectStart = bufReadU32BE(rom, objectEntry), objectEnd = bufReadU32BE(rom, objectEntry + 4);
-      if (!objectStart || objectEnd <= objectStart || objectEnd > rom.length) throw new Error('Missing source enemy object');
-      if (!actorFacts.nativePort) throw new Error(`Missing native enemy port: ${foreign}/${id.toString(16)}`);
+      if (!objectStart || objectEnd <= objectStart || objectEnd > rom.length)
+        throw new Error('Missing source enemy object');
+      if (!actorFacts.nativePort)
+        throw new Error(`Missing native enemy port: ${foreign}/${id.toString(16)}`);
       const compiled = instantiateNativeEnemyPort(staged, game, actorFacts.program, actorFacts.nativePort, rom, roms[game].rom);
-      if (modelObject > 3) bindPristineEnemyObject(staged, game, rom, modelObject, actorFacts.nativePort, addresses);
+      if (modelObject > 3)
+        bindPristineEnemyObject(staged, game, rom, modelObject, actorFacts.nativePort, addresses);
       if ((foreign === 'oot' && (id === OOT_TILE.actor || id === MUSCLE_BLOCK.actor)) || (foreign === 'mm' && id === 0x1e6)) {
         const model = rom.subarray(objectStart, objectEnd);
-        if (foreign === 'mm') verifySnowFragmentObject(model);
-        else if (id === OOT_TILE.actor) verifyTileModel(model);
-        else verifyMuscleBlockModel(model);
+        if (foreign === 'mm')
+          verifySnowFragmentObject(model);
+        else if (id === OOT_TILE.actor)
+          verifyTileModel(model);
+        else
+          verifyMuscleBlockModel(model);
       }
       if (actorFacts.program.sourceGame !== foreign || actorFacts.program.sourceActorId !== id || actorFacts.program.sourceObjectId !== objectId)
         throw new Error('Native enemy metadata identity mismatch');
@@ -1751,23 +1905,30 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
         throw new Error('Native enemy collider adapter requires the source damage policy');
       const damageEffects = !!actorFacts.nativePort.damageEffects || actorFacts.program.runtimeImports.some(ref => ref.symbol === 'FOREIGN_ENEMY_API_DAMAGE_EFFECTS');
       if (damageEffects) {
-        if (foreign !== 'mm' || game !== 'oot') throw new Error('MM damage-effect adapter requires its source gameplay_keep');
-        if (!checkedDamageEffects) validateMmDamageEffectAssets(rom);
+        if (foreign !== 'mm' || game !== 'oot')
+          throw new Error('MM damage-effect adapter requires its source gameplay_keep');
+        if (!checkedDamageEffects)
+          validateMmDamageEffectAssets(rom);
         checkedDamageEffects = true;
         needsAudio = true;
-        for (const sound of MM_DAMAGE_EFFECT_SOUNDS) requestedSounds.add(sound);
+        for (const sound of MM_DAMAGE_EFFECT_SOUNDS)
+          requestedSounds.add(sound);
       }
       if (actorFacts.program.runtimeImports.some(ref => ref.symbol === 'FOREIGN_ENEMY_API_PARTICLE_ICE_BLOCK')) {
-        if (foreign !== 'mm' || game !== 'oot') throw new Error('Source ice particles require the MM source object');
-        if (!checkedParticles) validateMmEnemyParticleAssets(rom);
+        if (foreign !== 'mm' || game !== 'oot')
+          throw new Error('Source ice particles require the MM source object');
+        if (!checkedParticles)
+          validateMmEnemyParticleAssets(rom);
         checkedParticles = true;
       }
-      for (const child of actorFacts.program.foreignChildren ?? []) verifyForeignEnemyChildSource(foreign, rom, child);
+      for (const child of actorFacts.program.foreignChildren ?? [])
+        verifyForeignEnemyChildSource(foreign, rom, child);
       if (compiled.actorId !== 0xc00 + id || compiled.objectId !== (actorFacts.nativePort.nativeObject ?? (0x1000 | modelObject)))
         throw new Error('Native enemy profile revision mismatch');
       if (root) {
         const image = staged.newFiles.find(file => file.vrom === compiled.manifest.sourceVrom)?.data;
-        if (!image) throw new Error('Missing compiled foreign root profile image');
+        if (!image)
+          throw new Error('Missing compiled foreign root profile image');
         validateForeignEnemyRootProfile(compiled.manifest, image);
       }
       const manifest = compiled.manifest;
@@ -1784,29 +1945,35 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
       needsDamage ||= actorFacts.sourceDamage;
       needsAudio ||= actorFacts.sourceAudio || actorFacts.program.runtimeImports.some(ref =>
         ref.symbol.startsWith('FOREIGN_ENEMY_API_SFX_') || ref.symbol === 'FOREIGN_ENEMY_API_OOT_PLAYER_SFX');
-      for (const sound of actorFacts.sounds) requestedSounds.add(sound);
+      for (const sound of actorFacts.sounds)
+        requestedSounds.add(sound);
       if (foreign === 'mm') {
         const overlay = engineActorById('mm', id)?.overlay;
-        if (overlay) for (const name of mmComputedDamageVoices(overlay)) requestedSounds.add(name);
+        if (overlay)
+          for (const name of mmComputedDamageVoices(overlay))
+            requestedSounds.add(name);
       }
     }
     installSelectiveKeepAssets(staged, game, roms[foreign].rom);
     installEnemyRandomDrops(staged, game, roms[foreign].rom, [...selected].flatMap(id => {
       const actor = gameActors.get(id)!;
-      if (!actor.nativePort) throw new Error('Missing native enemy port');
+      if (!actor.nativePort)
+        throw new Error('Missing native enemy port');
       return actor.nativePort.randomDrops ?? (actor.nativePort.randomDropRows ?? []).map(params => ({ offset: 0, params, self: true }));
     }));
     if (needsDamage) {
       installEnemyDamagePresets(staged, game, roms, defaultEnemyDamagePolicy(foreign, game));
     }
-    if (requestedSounds.size || needsAudio) installForeignEnemyAudio(staged, game, requestedSounds, roms, addresses, game === 'oot' ? formSounds : undefined);
+    if (requestedSounds.size || needsAudio)
+      installForeignEnemyAudio(staged, game, requestedSounds, roms, addresses, game === 'oot' ? formSounds : undefined);
     const lightRayAssets = game === 'oot' && spawnRules.some(rule => rule.sourceActorId === MM_LARGE_RAYS.sourceActorId)
       ? { addresses: addresses.oot, object: new CustomObjectsBuilder(roms).makeClearTag() } : undefined;
     const { lightRayObject } = installForeignEnemyRegistry(staged, game, registrations, lightRayAssets);
     const closures = new Map<number, EnemyObjectClosure>();
     for (const pair of plan) {
       const source = enemyDefinition(pair.source), target = enemyDefinition(pair.target);
-      if (source.game !== game || target.game !== foreign || targets.has(target.key)) continue;
+      if (source.game !== game || target.game !== foreign || targets.has(target.key))
+        continue;
       const id = target.actorId, objectId = 0x1000 | target.objectId;
       let objects = closures.get(id);
       if (!objects) {
@@ -1860,11 +2027,14 @@ function rule(input: EnemyNativeSpawn): EnemySpawnRule {
     matchRotX: requireZeroRotation ? [0xffff, 0] : input.matchRotX ?? ANY,
     params: input.params ?? KEEP, rotations: input.rotations ?? [KEEP, KEEP, KEEP]
   } as EnemySpawnRule;
-  if (result.rotations.length !== 3) throw new Error('A spawn rule needs three rotation transforms');
+  if (result.rotations.length !== 3)
+    throw new Error('A spawn rule needs three rotation transforms');
   for (const [mask, value] of [result.matchParams, result.matchRotX])
-    if (!word(mask) || !word(value) || (value & ~mask)) throw new Error('Invalid spawn variant match');
+    if (!word(mask) || !word(value) || (value & ~mask))
+      throw new Error('Invalid spawn variant match');
   for (const [mask, value] of [result.params, ...result.rotations])
-    if (!word(mask) || !word(value) || (mask & value)) throw new Error('Invalid spawn bit transform');
+    if (!word(mask) || !word(value) || (mask & value))
+      throw new Error('Invalid spawn bit transform');
   return result;
 }
 
@@ -1879,11 +2049,15 @@ function bombRules(source: Game, target: Game): EnemyNativeSpawn[] {
 
 function enemyPortSpawnActors(game: Game, actorId: number): readonly string[] {
   const actor = enemyCatalogActor(game, actorId);
-  if (!actor) throw Error(`Missing enemy port dependency catalog: ${game}/${actorId.toString(16)}`);
-  if (game === 'oot' && actorId === 0x197 || game === 'mm' && actorId === 0x21d) return [];
-  if (game === 'mm' && [0x43, 0x15d, 0x182, 0x12c, 0x7, 0x65, 0x115, 0x28f].includes(actorId)) return [];
+  if (!actor)
+    throw Error(`Missing enemy port dependency catalog: ${game}/${actorId.toString(16)}`);
+  if (game === 'oot' && actorId === 0x197 || game === 'mm' && actorId === 0x21d)
+    return [];
+  if (game === 'mm' && [0x43, 0x15d, 0x182, 0x12c, 0x7, 0x65, 0x115, 0x28f].includes(actorId))
+    return [];
 
-  if (game === 'oot' && actorId === 0x69) return actor.spawnActors.filter(name => name !== 'ACTOR_EN_BB');
+  if (game === 'oot' && actorId === 0x69)
+    return actor.spawnActors.filter(name => name !== 'ACTOR_EN_BB');
   return game === 'mm' && actorId === 0x2d ? actor.spawnActors.filter(name => name !== 'ACTOR_EN_TEST') : actor.spawnActors;
 }
 
@@ -1893,19 +2067,23 @@ function buildEnemySpawnRules(target: Game, imported: readonly number[]): readon
     if (!Number.isInteger(sourceActorId) || sourceActorId < 0 || sourceActorId >= 0x400 || !engineActorById(source, sourceActorId))
       throw new Error('Invalid imported spawn actor');
     const actor = enemyCatalogActor(source, sourceActorId);
-    if (!actor || actor.role === 'dungeon-boss' || actor.role === 'noncombat') throw new Error(`Spawn import is outside the enemy dependency scope: ${source}/${sourceActorId.toString(16)} (${actor?.role ?? 'unlisted'})`);
+    if (!actor || actor.role === 'dungeon-boss' || actor.role === 'noncombat')
+      throw new Error(`Spawn import is outside the enemy dependency scope: ${source}/${sourceActorId.toString(16)} (${actor?.role ?? 'unlisted'})`);
     const mixed = (actor.role === 'enemy' || actor.role === 'miniboss') && nativeEnemyCounterparts(source, sourceActorId, target).length > 0;
     if (mixed || (source === 'oot' ? sourceActorId === 0x25 : sourceActorId === 0x19)) {
       const supported = foreignEnemyForms(source, sourceActorId, target)
         .filter(params => foreignEnemyRuntimeReady(source, sourceActorId, params));
-      if (!supported.length) throw new Error('No exclusive imported enemy forms');
+      if (!supported.length)
+        throw new Error('No exclusive imported enemy forms');
       const unique = [...new Set(supported)];
       unique.forEach(params => assertForeignEnemyExclusive(source, sourceActorId, target, params));
 
-      if (target === 'mm' && sourceActorId === 0x1d) unique.push(1);
+      if (target === 'mm' && sourceActorId === 0x1d)
+        unique.push(1);
       return unique.map(params => rule({ sourceActorId, targetActorId: 0xc00 + sourceActorId, matchParams: [0xffff, params] }));
     }
-    if (actor.role === 'enemy' || actor.role === 'miniboss') assertForeignEnemyExclusive(source, sourceActorId, target);
+    if (actor.role === 'enemy' || actor.role === 'miniboss')
+      assertForeignEnemyExclusive(source, sourceActorId, target);
     const matchParams = target === 'mm' && sourceActorId === GROUND_STINGER.actor
       ? [0xffff, GROUND_STINGER.params] as const : undefined;
     return rule({ sourceActorId, targetActorId: 0xc00 + sourceActorId, matchParams });
@@ -1913,36 +2091,46 @@ function buildEnemySpawnRules(target: Game, imported: readonly number[]): readon
   for (const input of [...bombRules(source, target), ...nativeEnemyEffectRules(target, imported)]) {
     const entry = rule(input), a = engineActorById(source, entry.sourceActorId);
     const b = engineActorById(target, entry.targetActorId);
-    if (!a || !b || entry.targetActorId >= 0xc00) throw new Error('Invalid native spawn identity');
+    if (!a || !b || entry.targetActorId >= 0xc00)
+      throw new Error('Invalid native spawn identity');
     const from = enemyCatalogActor(source, entry.sourceActorId), to = enemyCatalogActor(target, entry.targetActorId);
-    if (from?.role === 'dungeon-boss' || to?.role === 'dungeon-boss') throw new Error('Dungeon bosses remain in boss shuffle');
+    if (from?.role === 'dungeon-boss' || to?.role === 'dungeon-boss')
+      throw new Error('Dungeon bosses remain in boss shuffle');
     if (from?.role === 'enemy' || from?.role === 'miniboss') {
-      if (!to || !['enemy', 'miniboss'].includes(to.role)) throw new Error('Native spawn counterpart must be an enemy');
+      if (!to || !['enemy', 'miniboss'].includes(to.role))
+        throw new Error('Native spawn counterpart must be an enemy');
       const species = enemyActorSpecies(source, entry.sourceActorId, (entry.matchParams[0] & 0xff) === 0xff ? entry.matchParams[1] : undefined);
       const host = enemyActorSpecies(target, entry.targetActorId);
-      if (!species.every(s => host.includes(s))) throw new Error('Native spawn rule needs an exact species/variant counterpart');
-    } else if (a.overlay !== b.overlay) throw new Error('Unreviewed support actor counterpart');
+      if (!species.every(s => host.includes(s)))
+        throw new Error('Native spawn rule needs an exact species/variant counterpart');
+    } else if (a.overlay !== b.overlay)
+      throw new Error('Unreviewed support actor counterpart');
     rows.push(entry);
   }
-  if (rows.length > 4096) throw new Error('Spawn namespace table exceeds its runtime limit');
+  if (rows.length > 4096)
+    throw new Error('Spawn namespace table exceeds its runtime limit');
   rows.sort((a, b) => a.sourceActorId - b.sourceActorId || a.matchParams[0] - b.matchParams[0] || a.matchParams[1] - b.matchParams[1] || a.matchRotX[0] - b.matchRotX[0] || a.matchRotX[1] - b.matchRotX[1]);
-  for (let i = 0; i < rows.length; ++i) for (let j = i + 1; j < rows.length && rows[j].sourceActorId === rows[i].sourceActorId; ++j) {
-    const a = rows[i], b = rows[j];
-    const overlap = (x: SpawnBits, y: SpawnBits) => !((x[1] ^ y[1]) & x[0] & y[0]);
-    if (overlap(a.matchParams, b.matchParams) && overlap(a.matchRotX, b.matchRotX)) throw new Error('Overlapping enemy spawn variants');
-  }
+  for (let i = 0; i < rows.length; ++i)
+    for (let j = i + 1; j < rows.length && rows[j].sourceActorId === rows[i].sourceActorId; ++j) {
+      const a = rows[i], b = rows[j];
+      const overlap = (x: SpawnBits, y: SpawnBits) => !((x[1] ^ y[1]) & x[0] & y[0]);
+      if (overlap(a.matchParams, b.matchParams) && overlap(a.matchRotX, b.matchRotX))
+        throw new Error('Overlapping enemy spawn variants');
+    }
   return rows;
 }
 
 function serializeEnemySpawnRules(target: Game, rows: readonly EnemySpawnRule[]): Uint8Array {
-  if (rows.length > 4096) throw new Error('Spawn namespace table exceeds its runtime limit');
+  if (rows.length > 4096)
+    throw new Error('Spawn namespace table exceeds its runtime limit');
   const data = new Uint8Array(16 + rows.length * 32);
   const version = rows.some(row => row.requireZeroRotation) ? 2 : 1;
   [0x454e5350, version, target === 'oot' ? 0 : 1, rows.length].forEach((v, i) => bufWriteU32BE(data, i * 4, v));
   rows.forEach((entry, i) => {
     const values = [entry.sourceActorId, entry.targetActorId, ...entry.matchParams, ...entry.matchRotX, ...entry.params, ...entry.rotations.flat()];
     values.forEach((value, j) => bufWriteU16BE(data, 16 + i * 32 + j * 2, value));
-    if (entry.requireZeroRotation) bufWriteU32BE(data, 16 + i * 32 + 28, 1);
+    if (entry.requireZeroRotation)
+      bufWriteU32BE(data, 16 + i * 32 + 28, 1);
   });
   return data;
 }
@@ -1951,8 +2139,10 @@ function assertEnemySpawnDependencies(target: Game, imported: readonly number[],
   const source = target === 'oot' ? 'mm' : 'oot';
   for (const id of imported) {
     const actor = enemyCatalogActor(source, id);
-    if (!actor) throw new Error(`Missing enemy dependency catalog entry: ${source}/${id}`);
-    if (actor.unresolvedSpawnCalls.length) throw new Error(`Dynamic spawn IDs require compiler-derived dependencies: ${source}/${actor.overlay}`);
+    if (!actor)
+      throw new Error(`Missing enemy dependency catalog entry: ${source}/${id}`);
+    if (actor.unresolvedSpawnCalls.length)
+      throw new Error(`Dynamic spawn IDs require compiler-derived dependencies: ${source}/${actor.overlay}`);
     for (const symbol of enemyPortSpawnActors(source, id)) {
       const dependency = engineActorByName(source, symbol);
       if (!dependency || !rules.some(rule => rule.sourceActorId === dependency.actorId))
@@ -1981,18 +2171,21 @@ export function verifyEnemyRoomEntryHook(game: Game, rom: Uint8Array) {
   const [offset, jal, delay] = game === 'oot' ? [0xa99d48, 0x0c009571, 0x02203025] : [0xb4f970, 0x0c02ecb4, 0x02e03025];
   if (offset + 8 > rom.length || bufReadU32BE(rom, offset) !== jal || bufReadU32BE(rom, offset + 4) !== delay)
     throw new Error('Room actor-entry hook source revision mismatch: ' + game);
-  if (game === 'mm' && bufReadU32BE(rom, 0xb4fd28) !== 0x0c02e4cd) throw new Error('Native-first MM setup hook source revision mismatch');
+  if (game === 'mm' && bufReadU32BE(rom, 0xb4fd28) !== 0x0c02e4cd)
+    throw new Error('Native-first MM setup hook source revision mismatch');
 }
 
 type Root = { sourceActorId: number; root: boolean; manifest: ForeignEnemyManifest; nativePort?: boolean; sourceOverlayCrc32?: number; nativeDefeat?: readonly [number, number, number] };
 
 function enemyDefeatTransition(target: Game, root: Root): readonly [field: number, from: number, to: number] | undefined {
-  if (!root.root || target !== 'oot') return;
+  if (!root.root || target !== 'oot')
+    return;
   const proof = respawnFacts.find(p => p.actorId === root.sourceActorId);
   if (root.nativePort) {
     const expected = proof?.sourceCrc32 ?? (root.sourceActorId === 0x14a ? 0xe81d2667 : undefined);
     if (expected === undefined) {
-      if (root.nativeDefeat) throw new Error('Unexpected native enemy defeat descriptor');
+      if (root.nativeDefeat)
+        throw new Error('Unexpected native enemy defeat descriptor');
       return;
     }
     if (root.sourceOverlayCrc32 !== expected || !root.nativeDefeat)
@@ -2017,34 +2210,49 @@ function retailTables(source: Game, rom: Uint8Array) {
   for (let pos = start; pos + size * 2 <= end && pos + size * 2 <= rom.length; pos += 4) {
     if (rom[pos] !== 0 || rom[pos + 1] !== (mm ? 0 : 1) || rom[pos + 2] !== (mm ? 1 : 255) ||
       rom[pos + 3] !== 255 || CRC32.buf(rom.subarray(pos, pos + size)) >>> 0 !== idsCrc ||
-      CRC32.buf(rom.subarray(pos + size, pos + size * 2)) >>> 0 !== qtyCrc) continue;
-    if (found !== -1) throw new Error('Ambiguous source enemy drop tables');
+      CRC32.buf(rom.subarray(pos + size, pos + size * 2)) >>> 0 !== qtyCrc)
+      continue;
+    if (found !== -1)
+      throw new Error('Ambiguous source enemy drop tables');
     found = pos;
   }
-  if (found === -1) throw new Error('Source enemy drop table revision mismatch');
+  if (found === -1)
+    throw new Error('Source enemy drop table revision mismatch');
   return { ids: rom.subarray(found, found + size), quantities: rom.subarray(found + size, found + size * 2) };
 }
 
 function hostDrop(source: Game, item: number): number | undefined {
-  if (item === 255 || item <= 4 || [11, 13, 14, 15, 19, 20].includes(item)) return item;
+  if (item === 255 || item <= 4 || [11, 13, 14, 15, 19, 20].includes(item))
+    return item;
   if (source === 'mm') {
-    if (item === 12) return 0xfb;
-    if (item === 5 || item === 16) return 9;
-    if (item === 8) return 10;
-    if (item === 18) return 0xfe;
+    if (item === 12)
+      return 0xfb;
+    if (item === 5 || item === 16)
+      return 9;
+    if (item === 8)
+      return 10;
+    if (item === 18)
+      return 0xfe;
   } else {
-    if (item === 8) return 0xfd;
-    if (item === 12) return 0xfc;
-    if (item === 18) return 0xfe;
-    if (item === 9) return 5;
-    if (item === 10) return 8;
-    if (item === 16) return 0x1e;
+    if (item === 8)
+      return 0xfd;
+    if (item === 12)
+      return 0xfc;
+    if (item === 18)
+      return 0xfe;
+    if (item === 9)
+      return 5;
+    if (item === 10)
+      return 8;
+    if (item === 16)
+      return 0x1e;
   }
   return undefined;
 }
 
 function installEnemyRandomDrops(patch: Patchfile, game: Game, rom: Uint8Array, sites: readonly EnemyRandomDropSite[]) {
-  if (!sites.length) return;
+  if (!sites.length)
+    return;
   const source = game === 'oot' ? 'mm' : 'oot';
   const { ids, quantities } = retailTables(source, rom);
   const tail = 4 + 17 * 32;
@@ -2052,8 +2260,10 @@ function installEnemyRandomDrops(patch: Patchfile, game: Game, rom: Uint8Array, 
   let singleNut = false;
   function installCell(at: number, index: number) {
     const mapped = hostDrop(source, ids[index]), quantity = quantities[index];
-    if (mapped === undefined || quantity > 3) throw new Error('Unproven random enemy drop cell ' + index);
-    if (mapped === 0xfb) singleNut = true;
+    if (mapped === undefined || quantity > 3)
+      throw new Error('Unproven random enemy drop cell ' + index);
+    if (mapped === 0xfb)
+      singleNut = true;
     data[at] = mapped;
     data[at + 1] = quantity;
   }
@@ -2067,7 +2277,8 @@ function installEnemyRandomDrops(patch: Patchfile, game: Game, rom: Uint8Array, 
     if (!Number.isInteger(site.params) || !Number.isInteger(last) || ((site.params | last) & 15) !== 0 ||
       site.params < 0 || last < site.params || last > (source === 'mm' ? 0x100 : 0xe0))
       throw new Error('Invalid random enemy drop row range');
-    for (let params = site.params; params <= last; params += 16) rows.add(params >>> 4);
+    for (let params = site.params; params <= last; params += 16)
+      rows.add(params >>> 4);
   }
   for (const row of rows) {
     mask |= 1 << row;
@@ -2113,7 +2324,8 @@ function foreignEnemyActorId(sourceActorId: number): number {
 }
 
 function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registrations: readonly ForeignEnemyRegistration[], lightRayAssets?: LightRayAssets) {
-  if (registrations.some(row => !row.nativePort)) throw new Error('Enemy registry requires receiving-native ports');
+  if (registrations.some(row => !row.nativePort))
+    throw new Error('Enemy registry requires receiving-native ports');
   const sourceGame = targetGame === 'oot' ? 'mm' : 'oot';
   if (registrations.some(registration => registration.sourceDamage) &&
     (!patch.symPatches.has(`FOREIGN_ENEMY_DAMAGE_TABLES_${targetGame.toUpperCase()}`) ||
@@ -2126,7 +2338,8 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
   if (targetGame === 'oot' && registrations.some(registration => registration.sourceAudio))
     throw new Error('Native OoT ports cannot use donor audio-header emulation');
   const prefix = `enemy/import/${targetGame}/`;
-  if (patch.newFiles.some(f => f.name?.startsWith(prefix))) throw new Error(`Foreign registry already installed: ${targetGame}`);
+  if (patch.newFiles.some(f => f.name?.startsWith(prefix)))
+    throw new Error(`Foreign registry already installed: ${targetGame}`);
   const sorted = [...registrations].sort((a, b) => a.sourceActorId - b.sourceActorId);
   const sourceCrc = (row: ForeignEnemyRegistration | undefined) => row && (row.sourceOverlayCrc32 ?? row.manifest.sourceCrc32);
   const family = targetGame === 'oot' ? [[0x14b, 0x770f3d95], [0x181, 0xad532661]] :
@@ -2137,12 +2350,14 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
   const splitOwner = targetGame === 'mm' && sorted.find(r => r.sourceActorId === BARI_SPLIT.owner);
   if (splitOwner && (!splitOwner.root || sourceCrc(splitOwner) !== BARI_SPLIT.ownerCrc ||
     sourceCrc(sorted.find(r => r.sourceActorId === BARI_SPLIT.member)!) !== BARI_SPLIT.memberCrc ||
-    patch.symbols.mm.get(BARI_SPLIT.symbol)?.length !== 1)) throw new Error('Missing Bari split encounter support');
+    patch.symbols.mm.get(BARI_SPLIT.symbol)?.length !== 1))
+    throw new Error('Missing Bari split encounter support');
   const tail = targetGame === 'mm' && sorted.find(r => r.sourceActorId === TAILPASARAN.actor);
   if (tail) {
     const hook = patch.symbols.mm.get(TAILPASARAN.symbol);
     if (!tail.root || sourceCrc(tail) !== TAILPASARAN.crc || hook?.length !== 1 ||
-      !Number.isInteger(hook[0]) || hook[0] < 0x80000000 || hook[0] >= 0x90000000 || hook[0] % 4) throw new Error('Missing Tailpasaran encounter support');
+      !Number.isInteger(hook[0]) || hook[0] < 0x80000000 || hook[0] >= 0x90000000 || hook[0] % 4)
+      throw new Error('Missing Tailpasaran encounter support');
   }
   const egg = targetGame === 'mm' && sorted.find(r => r.sourceActorId === LARVA.actor);
   if (egg) {
@@ -2162,11 +2377,14 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
     const size = align(data.length, 16);
     for (const file of [...patch.newFiles, ...files].sort((a, b) => a.vrom - b.vrom)) {
       const fileEnd = file.vrom + align(file.data.length, 16);
-      if (fileEnd <= next) continue;
-      if (file.vrom >= next + size) break;
+      if (fileEnd <= next)
+        continue;
+      if (file.vrom >= next + size)
+        break;
       next = fileEnd;
     }
-    if (next + size > end) throw new Error('Foreign enemy manifest DMA space exhausted');
+    if (next + size > end)
+      throw new Error('Foreign enemy manifest DMA space exhausted');
     const vrom = next;
     next += size;
     files.push({ name, vrom, data, compressed: false });
@@ -2188,7 +2406,8 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
   sorted.forEach((registration, i) => {
     const id = foreignEnemyActorId(registration.sourceActorId);
     verifyStandaloneStinger(targetGame, registration, patch.symbols[targetGame]);
-    if (ids.has(id)) throw new Error(`Duplicate foreign actor registration: ${id.toString(16)}`);
+    if (ids.has(id))
+      throw new Error(`Duplicate foreign actor registration: ${id.toString(16)}`);
     ids.add(id);
     const actor = enemyCatalogActor(sourceGame, registration.sourceActorId);
     if (!actor || actor.role === 'dungeon-boss' || (registration.root && !isEnemyEncounter(actor)))
@@ -2197,7 +2416,8 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
       const forms = foreignEnemyForms(sourceGame, registration.sourceActorId, targetGame).filter(params => foreignEnemyRuntimeReady(sourceGame, registration.sourceActorId, params));
       const mixed = nativeEnemyCounterparts(sourceGame, registration.sourceActorId, targetGame).length > 0;
       if (mixed) {
-        if (!forms.length) throw new Error('No exclusive imported enemy forms');
+        if (!forms.length)
+          throw new Error('No exclusive imported enemy forms');
         for (const params of new Set(forms))
           assertForeignEnemyExclusive(sourceGame, registration.sourceActorId, targetGame, params);
       } else {
@@ -2226,7 +2446,8 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
       throw new Error('Foreign root is outside its standalone enemy shuffle pool');
     if (!Number.isInteger(registration.soulGi) || registration.soulGi < 0 || registration.soulGi > 0x7fff)
       throw new Error('Invalid source soul GI');
-    if (registration.root && registration.bodyPart) throw new Error('An enemy root cannot be a body-break fragment');
+    if (registration.root && registration.bodyPart)
+      throw new Error('An enemy root cannot be a body-break fragment');
     const manifestVrom = allocate(prefix + registration.sourceActorId.toString(16), serializeForeignEnemyManifest(registration.manifest));
     const offset = 16 + i * stride;
     bufWriteU16BE(table, offset, id);
@@ -2249,7 +2470,8 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
   bufWriteU32BE(spawnPointer, 0, spawnsVrom);
   const vrom = allocate(prefix + 'registry', table);
   const pointer = toU32Buffer([vrom]);
-  for (const file of files) patch.addNewFile(file);
+  for (const file of files)
+    patch.addNewFile(file);
   patch.addSymbolPatch(`FOREIGN_ENEMY_SPAWNS_${targetGame.toUpperCase()}`, spawnPointer);
   patch.addSymbolPatch(`FOREIGN_ENEMY_REGISTRY_${targetGame.toUpperCase()}`, pointer);
   return { vrom, spawnsVrom, count: sorted.length, lightRayObject };
@@ -2280,18 +2502,20 @@ const ENEMY_DAMAGE_EQUIVALENTS = {
 } as const satisfies Record<Game, Partial<Record<DamageAttack, DamageAttack>>>;
 
 function defaultEnemyDamagePolicy(source: Game, target: Game): DamagePolicy {
-  if (source === target) return {};
-  if (source === 'oot' && target === 'mm') return {
-    sword: { hit: ['kokiriSlash', 'masterSlash', 'giantSlash', 'kokiriJump', 'masterJump', 'giantJump', 'kokiriSpin', 'masterSpin', 'giantSpin'], fallback: 'kokiriSlash' },
-    swordSpin: { hit: ['kokiriSpin', 'masterSpin', 'giantSpin'], fallback: 'kokiriSpin' },
-    goronPunch: { hit: ['hammer', 'hammerJump'] },
-    fireArrow: { hit: ['fireArrow', 'fireMagic'], fallback: 'fireArrow' },
-    horse: 'giantSlash', thrownObject: 'stick',
-    goronSpikes: 'kokiriSlash', roll: null, dekuSpin: 'stick',
-    dekuLaunch: 'hammerJump', zoraPunch: { hit: ['kokiriSlash', 'kokiriJump'], fallback: 'kokiriSlash' },
-    zoraBarrier: 'lightMagic', swordBeam: 'giantSlash', powderKeg: 'explosive',
-    unknown6: null, unknown18: null, unknown27: null, unknown28: null, unknown30: null,
-  };
+  if (source === target)
+    return {};
+  if (source === 'oot' && target === 'mm')
+    return {
+      sword: { hit: ['kokiriSlash', 'masterSlash', 'giantSlash', 'kokiriJump', 'masterJump', 'giantJump', 'kokiriSpin', 'masterSpin', 'giantSpin'], fallback: 'kokiriSlash' },
+      swordSpin: { hit: ['kokiriSpin', 'masterSpin', 'giantSpin'], fallback: 'kokiriSpin' },
+      goronPunch: { hit: ['hammer', 'hammerJump'] },
+      fireArrow: { hit: ['fireArrow', 'fireMagic'], fallback: 'fireArrow' },
+      horse: 'giantSlash', thrownObject: 'stick',
+      goronSpikes: 'kokiriSlash', roll: null, dekuSpin: 'stick',
+      dekuLaunch: 'hammerJump', zoraPunch: { hit: ['kokiriSlash', 'kokiriJump'], fallback: 'kokiriSlash' },
+      zoraBarrier: 'lightMagic', swordBeam: 'giantSlash', powderKeg: 'explosive',
+      unknown6: null, unknown18: null, unknown27: null, unknown28: null, unknown30: null,
+    };
   return {
     nut: { hit: ['nut', 'unknown18'], fallback: 'nut' },
     stick: { hit: ['stick', 'dekuSpin'], fallback: 'stick' },
@@ -2309,7 +2533,8 @@ function defaultEnemyDamagePolicy(source: Game, target: Game): DamagePolicy {
 
 function attackIndex(game: Game, name: DamageAttack) {
   const index = (DAMAGE_ATTACKS[game] as readonly string[]).indexOf(name);
-  if (index < 0) throw new Error(`Attack ${name} does not exist in ${game}`);
+  if (index < 0)
+    throw new Error(`Attack ${name} does not exist in ${game}`);
   return index;
 }
 
@@ -2318,7 +2543,8 @@ function damageAttackCandidates(source: Game, target: Game, policy: DamagePolicy
   return DAMAGE_ATTACKS[target].map(name => {
     if (Object.hasOwn(policy, name)) {
       const replacement = policy[name];
-      if (replacement === null) return [];
+      if (replacement === null)
+        return [];
       if (typeof replacement === 'object') {
         if (!Array.isArray(replacement.hit) || replacement.hit.length < 2 || new Set(replacement.hit).size !== replacement.hit.length)
           throw new Error('Invalid hit-specific damage policy');
@@ -2329,9 +2555,11 @@ function damageAttackCandidates(source: Game, target: Game, policy: DamagePolicy
       }
       return [attackIndex(source, replacement!)];
     }
-    if (names.has(name) && (source === target || !name.startsWith('unknown'))) return [attackIndex(source, name)];
+    if (names.has(name) && (source === target || !name.startsWith('unknown')))
+      return [attackIndex(source, name)];
     const equivalent = (ENEMY_DAMAGE_EQUIVALENTS[source] as Partial<Record<DamageAttack, DamageAttack>>)[name];
-    if (source !== target && equivalent) return [attackIndex(source, equivalent)];
+    if (source !== target && equivalent)
+      return [attackIndex(source, equivalent)];
     throw new Error(`Missing ${source} -> ${target} damage policy for ${name}`);
   });
 }
@@ -2341,27 +2569,32 @@ const PRESETS = { oot: { vrom: 0xb65620, crc: 0x5735879e }, mm: { vrom: 0xc50460
 function compileEnemyDamagePresets(target: Game, sourceRom: Uint8Array, policy: DamagePolicy): Uint8Array {
   const source = target === 'oot' ? 'mm' : 'oot', presetFacts = PRESETS[source];
   const bytes = sourceRom.subarray(presetFacts.vrom, presetFacts.vrom + 23 * 32);
-  if (bytes.length !== 23 * 32 || (CRC32.buf(bytes) >>> 0) !== presetFacts.crc) throw new Error('Source damage preset table revision mismatch');
+  if (bytes.length !== 23 * 32 || (CRC32.buf(bytes) >>> 0) !== presetFacts.crc)
+    throw new Error('Source damage preset table revision mismatch');
   const candidates = damageAttackCandidates(source, target, policy);
   const dynamic = candidates.some(indices => indices.length > 1);
   const tableOffset = dynamic ? 176 : 48;
   const data = new Uint8Array(tableOffset + bytes.length);
   [0x45444d47, dynamic ? 3 : 2, target === 'oot' ? 0 : 1, 23].forEach((v, i) => bufWriteU32BE(data, i * 4, v));
   data.set(Uint8Array.from(candidates, (indices, index) => {
-    if (indices.length < 2) return indices[0] ?? 0xff;
+    if (indices.length < 2)
+      return indices[0] ?? 0xff;
     const entry = policy[DAMAGE_ATTACKS[target][index]];
     return entry && typeof entry === 'object' && entry.fallback !== undefined
       ? 0x80 | (DAMAGE_ATTACKS[source] as readonly string[]).indexOf(entry.fallback) : 0xfe;
   }), 16);
-  if (dynamic) candidates.forEach((indices, index) => bufWriteU32BE(data, 48 + index * 4, indices.reduce((mask, bit) => (mask | 2 ** bit) >>> 0, 0)));
+  if (dynamic)
+    candidates.forEach((indices, index) => bufWriteU32BE(data, 48 + index * 4, indices.reduce((mask, bit) => (mask | 2 ** bit) >>> 0, 0)));
   data.set(bytes, tableOffset);
   return data;
 }
 
 function installEnemyDamagePresets(patch: Patchfile, target: Game, roms: DecompressedRoms, policy: DamagePolicy) {
   const symbol = `FOREIGN_ENEMY_DAMAGE_TABLES_${target.toUpperCase()}`;
-  if (patch.symPatches.has(symbol)) throw new Error('Enemy damage presets already installed');
-  if (!patch.symbols[target].has(symbol)) throw new Error('Rebuild the native payload to include source damage table support');
+  if (patch.symPatches.has(symbol))
+    throw new Error('Enemy damage presets already installed');
+  if (!patch.symbols[target].has(symbol))
+    throw new Error('Rebuild the native payload to include source damage table support');
   const data = compileEnemyDamagePresets(target, roms[target === 'oot' ? 'mm' : 'oot'].rom, policy);
   if (bufReadU32BE(data, 4) === 3 && !patch.symbols[target].has('FOREIGN_ENEMY_DAMAGE_POLICY_V3'))
     throw new Error('Rebuild the native payload to include hit-specific enemy damage policy support');
@@ -2369,11 +2602,14 @@ function installEnemyDamagePresets(patch: Patchfile, target: Game, roms: Decompr
   const end = next + 0x800000, size = (data.length + 15) & ~15;
   for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
     const fileEnd = file.vrom + ((file.data.length + 15) & ~15);
-    if (fileEnd <= next) continue;
-    if (file.vrom >= next + size) break;
+    if (fileEnd <= next)
+      continue;
+    if (file.vrom >= next + size)
+      break;
     next = fileEnd;
   }
-  if (next + size > end) throw new Error('Enemy damage preset DMA space exhausted');
+  if (next + size > end)
+    throw new Error('Enemy damage preset DMA space exhausted');
   const pointer = toU32Buffer([next]);
   patch.addNewFile({ name: `enemy/damage/${target}/presets`, vrom: next, data, compressed: false });
   patch.addSymbolPatch(symbol, pointer);
@@ -2511,10 +2747,12 @@ const CLEAR_TAG_CALLERS: readonly ClearTagCaller[] = [
 ];
 
 function nativeEnemyEffectRules(target: Game, imported: readonly number[]): readonly EnemyNativeSpawn[] {
-  if (target !== 'oot') return [];
+  if (target !== 'oot')
+    return [];
   const callers = imported.filter(id => ENEMY_ACTOR_CATALOG.some(actor => actor.game === 'mm' &&
     actor.actorId === id && actor.spawnActors.some(name => name === 'ACTOR_EN_CLEAR_TAG')));
-  if (callers.some(id => !CLEAR_TAG_CALLERS.some(caller => caller.actorId === id))) throw new Error('Unverified MM Clear Tag spawn variant');
+  if (callers.some(id => !CLEAR_TAG_CALLERS.some(caller => caller.actorId === id)))
+    throw new Error('Unverified MM Clear Tag spawn variant');
   const variants = new Set(callers.flatMap(id => CLEAR_TAG_CALLERS.find(c => c.actorId === id)!.sites.map(s => s.variant ?? 4)));
   return [...variants].sort((a, b) => a - b).map(params => ({ ...MM_LARGE_RAYS, matchParams: [0xffff, params] as const }));
 }
@@ -2537,7 +2775,8 @@ function verifyMmLargeLightRays(patch: Patchfile, callers: readonly Caller[], as
       throw new Error('Missing or modified native light-ray file: ' + name);
     return matches[0];
   };
-  if (!assets) throw new Error('Missing native light-ray assets');
+  if (!assets)
+    throw new Error('Missing native light-ray assets');
   const { overlay, vram, profile, layout } = installedEnemyDependency(patch, 'oot', assets.addresses,
     MM_LARGE_RAYS.targetActorId, 7, 'ovl/oot/oot_ovl_En_Clear_Tag.zovlx');
 
@@ -2596,14 +2835,16 @@ const vertexRom = 0xb3c000 + 0x120260;
 function installMmEnemyShadow(patch: Patchfile, rom: Uint8Array) {
   const symbol = 'FOREIGN_ENEMY_MM_SHADOW_ASSETS', refs = patch.symbols.oot.get(symbol), size = 720;
   if (!refs || refs.length !== 1 || !Number.isInteger(refs[0]) || refs[0] % 16 || refs[0] < 0x80000000 ||
-    refs[0] + size > 0x80800000 || patch.symPatches.has(symbol)) throw new Error('Invalid MM shadow asset export');
+    refs[0] + size > 0x80800000 || patch.symPatches.has(symbol))
+    throw new Error('Invalid MM shadow asset export');
   const matches = (p: number, n: number, crc: number) => p + n <= rom.length && (CRC32.buf(rom.subarray(p, p + n)) >>> 0) === crc;
   if (!matches(0xc74b20, 0x2b0, 0x4dd59f2d) || !matches(vertexRom, 64, 0x978b561d) ||
     vertexRom + 144 > rom.length || ![...material, ...model].every((w, i) => bufReadU32BE(rom, vertexRom + 64 + i * 4) === w))
     throw new Error('Unexpected MM shadow graphics revision');
   const data = new Uint8Array(size);
   data.set(rom.subarray(0xc74b20, 0xc74b20 + 576));
-  if (data.subarray(0, 576).some(x => x > 1)) throw new Error('Unexpected MM shadow coverage value');
+  if (data.subarray(0, 576).some(x => x > 1))
+    throw new Error('Unexpected MM shadow coverage value');
   data.set(rom.subarray(vertexRom, vertexRom + 144), 576);
   bufWriteU32BE(data, 576 + 64 + 32 + 7 * 4, refs[0] + 576);
   patch.addSymbolPatch(symbol, data);
@@ -2619,7 +2860,8 @@ const MM_ICE_BLOCK_PARTICLE = {
 
 function validateMmEnemyParticleAssets(rom: Uint8Array): void {
   const entry = CONFIG.mm.objectTableAddr + MM_ICE_BLOCK_PARTICLE.objectId * 8;
-  if (entry + 8 > rom.length) throw new Error('Missing MM particle source object table');
+  if (entry + 8 > rom.length)
+    throw new Error('Missing MM particle source object table');
   const start = bufReadU32BE(rom, entry), end = bufReadU32BE(rom, entry + 4);
   if (!start || end - start !== MM_ICE_BLOCK_PARTICLE.objectSize || end > rom.length ||
     (CRC32.buf(rom.subarray(start, end)) >>> 0) !== MM_ICE_BLOCK_PARTICLE.objectCrc32)
@@ -2642,7 +2884,8 @@ const MM_DAMAGE_EFFECT_ASSETS = {
 
 function validateMmDamageEffectAssets(rom: Uint8Array): void {
   const entry = CONFIG.mm.objectTableAddr + 8;
-  if (entry + 8 > rom.length) throw new Error('Missing MM damage-effect source object table');
+  if (entry + 8 > rom.length)
+    throw new Error('Missing MM damage-effect source object table');
   const start = bufReadU32BE(rom, entry), end = bufReadU32BE(rom, entry + 4);
   if (!start || end - start !== 0x925e0 || end > rom.length ||
     (CRC32.buf(rom.subarray(start, end)) >>> 0) !== 0x20a1350e)
@@ -2667,7 +2910,8 @@ function verifyNativeEnemyEffectBoundary(game: Game, rom: Uint8Array, addresses:
   const symbol = (name: string, size = 4) => {
     const rows = patch.symbols[game].get(name);
     if (!span || span[1] - span[0] !== payload!.data.length || rows?.length !== 1 || rows[0] % 4 ||
-      rows[0] < span[0] || rows[0] + size > span[1]) throw new Error('Missing native effect constructor boundary: ' + name);
+      rows[0] < span[0] || rows[0] + size > span[1])
+      throw new Error('Missing native effect constructor boundary: ' + name);
     return rows[0];
   };
   const hook = symbol('FOREIGN_ENEMY_NATIVE_EFFECT_INIT_V1');
@@ -2680,9 +2924,11 @@ function verifyNativeEnemyEffectBoundary(game: Game, rom: Uint8Array, addresses:
   bufWriteU32BE(expected, 0, (0x08000000 | ((hook >>> 2) & 0x03ffffff)) >>> 0);
   for (const edit of patch.patches[file.name] ?? []) {
     const start = Math.max(file.offset, edit.addr), end = Math.min(file.offset + 8, edit.addr + edit.data.length);
-    if (start < end) staged.set(edit.data.subarray(start - edit.addr, end - edit.addr), start - file.offset);
+    if (start < end)
+      staged.set(edit.data.subarray(start - edit.addr, end - edit.addr), start - file.offset);
   }
-  if (!staged.every((v, i) => v === expected[i])) throw new Error('Native effect constructor hook missing or modified');
+  if (!staged.every((v, i) => v === expected[i]))
+    throw new Error('Native effect constructor hook missing or modified');
 }
 
 type EnemySound = { name: string; id: number; fixed?: boolean; form?: boolean };
@@ -2692,12 +2938,14 @@ type EnemySoundBinding = { source: EnemySound; target?: EnemySound; mode: 'nativ
 function bindEnemySounds(source: readonly EnemySound[], target: readonly EnemySound[]): EnemySoundBinding[] {
   const targetByName = new Map<string, EnemySound>();
   for (const sfx of target) {
-    if (targetByName.has(sfx.name)) throw new Error(`Duplicate target sound: ${sfx.name}`);
+    if (targetByName.has(sfx.name))
+      throw new Error(`Duplicate target sound: ${sfx.name}`);
     targetByName.set(sfx.name, sfx);
   }
   const sourceIds = new Set<number>();
   return source.map(sfx => {
-    if (!Number.isInteger(sfx.id) || sfx.id < 0 || sfx.id > 0xffff || sourceIds.has(sfx.id)) throw new Error('Invalid or duplicate source sound ID');
+    if (!Number.isInteger(sfx.id) || sfx.id < 0 || sfx.id > 0xffff || sourceIds.has(sfx.id))
+      throw new Error('Invalid or duplicate source sound ID');
     sourceIds.add(sfx.id);
     const native = sfx.fixed ? undefined : targetByName.get(sfx.name);
     return { source: sfx, target: native, mode: native ? 'native' : 'import' };
@@ -2707,15 +2955,19 @@ function bindEnemySounds(source: readonly EnemySound[], target: readonly EnemySo
 function serializeEnemySoundMap(game: Game, bindings: readonly EnemySoundBinding[]): Uint8Array {
   const ids = new Map<number, number>();
   for (const binding of bindings) {
-    if (!binding.target) throw new Error(`Missing imported enemy sound program: ${binding.source.name}`);
+    if (!binding.target)
+      throw new Error(`Missing imported enemy sound program: ${binding.source.name}`);
     for (const id of [binding.source.id, binding.target.id])
-      if (!Number.isInteger(id) || id < 0 || id > 0x6fff) throw new Error('Invalid enemy sound namespace ID');
+      if (!Number.isInteger(id) || id < 0 || id > 0x6fff)
+        throw new Error('Invalid enemy sound namespace ID');
     const source = binding.source.id & 0xf3ff, target = binding.target.id & 0xf3ff;
-    if (ids.has(source) && ids.get(source) !== target) throw new Error('Ambiguous enemy sound namespace mapping');
+    if (ids.has(source) && ids.get(source) !== target)
+      throw new Error('Ambiguous enemy sound namespace mapping');
     ids.set(source, target);
   }
   const sorted = [...ids].sort((a, b) => a[0] - b[0]);
-  if (sorted.length > 7168) throw new Error('Enemy sound namespace exceeds its runtime limit');
+  if (sorted.length > 7168)
+    throw new Error('Enemy sound namespace exceeds its runtime limit');
   const data = new Uint8Array(16 + sorted.length * 4);
   [0x45534658, 1, game === 'oot' ? 0 : 1, sorted.length].forEach((value, i) => bufWriteU32BE(data, i * 4, value));
   sorted.forEach(([source, target], i) => {
@@ -2727,18 +2979,23 @@ function serializeEnemySoundMap(game: Game, bindings: readonly EnemySoundBinding
 
 function installEnemySoundMap(patch: Patchfile, game: Game, bindings: readonly EnemySoundBinding[]): void {
   const symbol = `FOREIGN_ENEMY_SFX_MAP_${game.toUpperCase()}`;
-  if (patch.symPatches.has(symbol)) throw new Error('Foreign enemy sound namespace already installed');
-  if (!patch.symbols[game].has(symbol)) throw new Error('Rebuild the native payload to include enemy sound namespace support');
+  if (patch.symPatches.has(symbol))
+    throw new Error('Foreign enemy sound namespace already installed');
+  if (!patch.symbols[game].has(symbol))
+    throw new Error('Rebuild the native payload to include enemy sound namespace support');
   const data = serializeEnemySoundMap(game, bindings), size = align(data.length, 16);
   let next = game === 'oot' ? 0xd3000000 : 0xd3800000;
   const end = next + 0x800000;
   for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
     const fileEnd = file.vrom + align(file.data.length, 16);
-    if (fileEnd <= next) continue;
-    if (file.vrom >= next + size) break;
+    if (fileEnd <= next)
+      continue;
+    if (file.vrom >= next + size)
+      break;
     next = fileEnd;
   }
-  if (next + size > end) throw new Error('Foreign enemy sound namespace DMA space exhausted');
+  if (next + size > end)
+    throw new Error('Foreign enemy sound namespace DMA space exhausted');
   const pointer = toU32Buffer([next]);
   patch.addNewFile({ name: `enemy/audio/${game}/sfx-map`, vrom: next, data, compressed: false });
   patch.addSymbolPatch(symbol, pointer);
@@ -2771,7 +3028,8 @@ function partitionEnemySoundRequests(game: Game, requested: ReadonlySet<string>,
   const target = ENEMY_SOUND_IDS[game];
   const enemyRequests: string[] = [], nativeBindings: EnemySoundBinding[] = [];
   for (const name of [...requested].sort()) {
-    if (!Object.hasOwn(source, name)) throw new Error(`Unknown source sound: ${name}`);
+    if (!Object.hasOwn(source, name))
+      throw new Error(`Unknown source sound: ${name}`);
     if (formSounds?.has(name) || requiresForeignEnemySound(game, foreign, name)) {
       enemyRequests.push(name);
       continue;
@@ -2784,7 +3042,8 @@ function partitionEnemySoundRequests(game: Game, requested: ReadonlySet<string>,
       enemyRequests.push(name);
       continue;
     }
-    if ((source[name] >>> 12) === 3) throw new Error(`Enemy sound requires sequence metadata: ${name}`);
+    if ((source[name] >>> 12) === 3)
+      throw new Error(`Enemy sound requires sequence metadata: ${name}`);
     throw new Error(`Missing shared sound requires a foreign bank adapter: ${name}`);
   }
   return { enemyRequests, nativeBindings };
@@ -2815,7 +3074,8 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
     const tableOffset = source === 'oot' ? 0x102ae0 : 0x13bb80;
     const audioseq = source === 'oot' ? 0x29de0 : 0x46af0;
     const offset = bufReadU32BE(rom, code.addr + tableOffset), size = bufReadU32BE(rom, code.addr + tableOffset + 4);
-    if (size !== ENEMY_SOUND_METADATA[source].size || audioseq + offset + size > rom.length) throw new Error('Source sound sequence table revision mismatch');
+    if (size !== ENEMY_SOUND_METADATA[source].size || audioseq + offset + size > rom.length)
+      throw new Error('Source sound sequence table revision mismatch');
     return rom.slice(audioseq + offset, audioseq + offset + size);
   };
   const parameters = (source: Game, bank: 3 | 6 = 3) => {
@@ -2830,13 +3090,16 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   };
   const foreignSharedParameters: Record<string, EnemySoundParameters> = {};
   for (const sound of ENEMY_SOUND_METADATA[foreign].sharedSounds) {
-    if (!enemyRequests.includes(sound.name)) continue;
+    if (!enemyRequests.includes(sound.name))
+      continue;
     const rom = roms[foreign].rom, bank = sound.id >>> 12, index = sound.id & 0x3ff;
-    if (bank >= 7) throw new Error('Invalid shared source sound bank');
+    if (bank >= 7)
+      throw new Error('Invalid shared source sound bank');
     const table = addresses[foreign].fileFromRAM(foreign === 'oot' ? 0x8010433c : 0x801db450);
     const base = bufReadU32BE(rom, table.addr + bank * 4);
     const first = addresses[foreign].fileFromRAM(base + index * 4), last = addresses[foreign].fileFromRAM(base + index * 4 + 3);
-    if (first.name !== `${foreign}/code` || last.name !== first.name) throw new Error('Shared sound parameters are outside the original code file');
+    if (first.name !== `${foreign}/code` || last.name !== first.name)
+      throw new Error('Shared sound parameters are outside the original code file');
     foreignSharedParameters[sound.name] = { importance: rom[first.addr], flags2: rom[first.addr + 1], params: bufReadU16BE(rom, first.addr + 2) };
   }
   const original = sourceSequence(game);
@@ -2862,26 +3125,31 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   }
   const symbols = [2, 3].map(v => `FOREIGN_ENEMY_AUDIO_V${v}_${game.toUpperCase()}`);
   const symbol = symbols[result.voiceParameters ? 1 : 0];
-  if (symbols.some(s => patch.symPatches.has(s))) throw new Error('Foreign enemy audio is already installed');
-  if (!patch.symbols[game].has(symbol)) throw new Error('Rebuild the native payload to include foreign enemy audio support');
+  if (symbols.some(s => patch.symPatches.has(s)))
+    throw new Error('Foreign enemy audio is already installed');
+  if (!patch.symbols[game].has(symbol))
+    throw new Error('Rebuild the native payload to include foreign enemy audio support');
   const staged = patch.dup();
   if (game === 'oot' && result.voiceParameters && result.voiceParameters.length > 256 * 4) {
     const largeVoiceBank = addresses.oot.fileFromRAM(0x80101886);
-    if (roms.oot.rom[largeVoiceBank.addr] !== 0) throw new Error('OoT voice bank revision mismatch');
+    if (roms.oot.rom[largeVoiceBank.addr] !== 0)
+      throw new Error('OoT voice bank revision mismatch');
     staged.addPatch(largeVoiceBank.name, largeVoiceBank.offset, Uint8Array.of(1));
   }
   if (game === 'oot' && result.enemyImports) {
     for (const [vram, expected] of [[0x800c8358, 0x30ff01ff], [0x800c83d4, 0x308e01ff],
     [0x800c8410, 0x308f01ff], [0x800c8664, 0x30f901ff], [0x800c91c4, 0x30a50100]]) {
       const file = addresses.oot.fileFromRAM(vram);
-      if (bufReadU32BE(roms.oot.rom, file.addr) !== expected) throw new Error('OoT SFX engine revision mismatch');
+      if (bufReadU32BE(roms.oot.rom, file.addr) !== expected)
+        throw new Error('OoT SFX engine revision mismatch');
       const data = new Uint8Array(4);
       bufWriteU32BE(data, 0, (expected & 0xffff0000) | (vram === 0x800c91c4 ? 0x300 : 0x3ff));
       staged.addPatch(file.name, file.offset, data);
     }
   }
   const foreignBanks = staged.newFiles.find(f => f.name === `${foreign}/bank_table`)?.data;
-  if (!foreignBanks) throw new Error('Custom cross-game soundfont table is missing');
+  if (!foreignBanks)
+    throw new Error('Custom cross-game soundfont table is missing');
   const align = (n: number) => (n + 15) & ~15;
   const growth = align(result.sequence.length) - align(sequence.length) +
     align(bufReadU32BE(foreignBanks, 4)) + align(bufReadU32BE(foreignBanks, 0x14));
@@ -2889,21 +3157,27 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   const heap = roms[game].rom.slice(heapFile.addr, heapFile.addr + 12);
   for (const previous of staged.patches[heapFile.name] ?? []) {
     const start = Math.max(previous.addr, heapFile.offset), end = Math.min(previous.addr + previous.data.length, heapFile.offset + 12);
-    if (start < end) heap.set(previous.data.subarray(start - previous.addr, end - previous.addr), start - heapFile.offset);
+    if (start < end)
+      heap.set(previous.data.subarray(start - previous.addr, end - previous.addr), start - heapFile.offset);
   }
-  for (const field of [4, 8]) bufWriteU32BE(heap, field, align(bufReadU32BE(heap, field) + growth));
-  if (bufReadU32BE(heap, 4) >= bufReadU32BE(heap, 0)) throw new Error('Foreign SFX exhaust the native audio heap');
+  for (const field of [4, 8])
+    bufWriteU32BE(heap, field, align(bufReadU32BE(heap, field) + growth));
+  if (bufReadU32BE(heap, 4) >= bufReadU32BE(heap, 0))
+    throw new Error('Foreign SFX exhaust the native audio heap');
   staged.addPatch(heapFile.name, heapFile.offset, heap);
   const prefix = `enemy/audio/${game}/`, end = game === 'oot' ? 0xd2800000 : 0xd3000000;
   let next = game === 'oot' ? 0xd2000000 : 0xd2800000;
   const add = (name: string, data: Uint8Array) => {
     const size = align(data.length);
     for (const file of [...staged.newFiles].sort((a, b) => a.vrom - b.vrom)) {
-      if (file.vrom + align(file.data.length) <= next) continue;
-      if (file.vrom >= next + size) break;
+      if (file.vrom + align(file.data.length) <= next)
+        continue;
+      if (file.vrom >= next + size)
+        break;
       next = file.vrom + align(file.data.length);
     }
-    if (next + size > end) throw new Error('Foreign sound DMA space exhausted');
+    if (next + size > end)
+      throw new Error('Foreign sound DMA space exhausted');
     const vrom = next;
     next += size;
     staged.addNewFile({ name: prefix + name, vrom, data, compressed: false });
@@ -2911,11 +3185,13 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   };
   const allParams = new Uint8Array(result.parameters.length + (result.voiceParameters?.length ?? 0));
   allParams.set(result.parameters);
-  if (result.voiceParameters) allParams.set(result.voiceParameters, result.parameters.length);
+  if (result.voiceParameters)
+    allParams.set(result.voiceParameters, result.parameters.length);
   const seqVrom = add('sequence', result.sequence), paramsVrom = add('parameters', allParams);
   const words = [0x46585331, result.voiceParameters ? 3 : 2, game === 'oot' ? 0 : 1, seqVrom, result.sequence.length,
     paramsVrom, result.parameters.length / 4, result.programStart, result.programEnd];
-  if (result.voiceParameters) words.push(result.voiceParameters.length / 4);
+  if (result.voiceParameters)
+    words.push(result.voiceParameters.length / 4);
   const pointer = toU32Buffer([add('config', toU32Buffer(words))]);
   staged.addSymbolPatch(symbol, pointer);
   installEnemySoundMap(staged, game, bindings);
@@ -2967,33 +3243,41 @@ function compileForeignSoundPrograms(source: Uint8Array, graph: SoundSequenceGra
         throw new Error('Invalid source sound reference');
       let actual = ref.width === 1 ? source[node.offset + ref.offset] : bufReadU16BE(source, node.offset + ref.offset);
       if (ref.relative) {
-        if (actual & (ref.width === 1 ? 0x80 : 0x8000)) actual -= ref.width === 1 ? 0x100 : 0x10000;
+        if (actual & (ref.width === 1 ? 0x80 : 0x8000))
+          actual -= ref.width === 1 ? 0x100 : 0x10000;
         actual += node.offset + ref.offset + ref.width;
       }
-      if (actual !== ref.target) throw new Error('Source sound pointer fingerprint mismatch');
+      if (actual !== ref.target)
+        throw new Error('Source sound pointer fingerprint mismatch');
     }
     const fields = [...node.references.map(r => [r.offset, r.offset + r.width]), ...(node.fonts ?? []).map(f => [f, f + 1])];
     fields.sort((a, b) => a[0] - b[0]);
-    for (let i = 0; i < fields.length; ++i) if (!Number.isInteger(fields[i][0]) || fields[i][0] < 0 || fields[i][1] > node.size || (i && fields[i][0] < fields[i - 1][1]))
-      throw new Error('Overlapping source sound relocation fields');
+    for (let i = 0; i < fields.length; ++i)
+      if (!Number.isInteger(fields[i][0]) || fields[i][0] < 0 || fields[i][1] > node.size || (i && fields[i][0] < fields[i - 1][1]))
+        throw new Error('Overlapping source sound relocation fields');
   }
   const containing = (address: number) => {
     let low = 0, high = nodes.length;
     while (low < high) {
       const mid = (low + high) >>> 1;
-      if (nodes[mid].offset <= address) low = mid + 1; else high = mid;
+      if (nodes[mid].offset <= address)
+        low = mid + 1; else
+        high = mid;
     }
     const node = nodes[low - 1];
-    if (!node || address >= node.offset + node.size) throw new Error(`Unresolved source sound data at 0x${address.toString(16)}`);
+    if (!node || address >= node.offset + node.size)
+      throw new Error(`Unresolved source sound data at 0x${address.toString(16)}`);
     return node;
   };
   const externalCalls = adapters.channelCalls ?? new Map<number, number>();
   for (const [sourceOffset, targetOffset] of externalCalls) {
     if (!Number.isInteger(sourceOffset) || !Number.isInteger(targetOffset) || targetOffset < 0 || targetOffset > 0xffff ||
-      byOffset.get(sourceOffset)?.section !== 'channel') throw new Error('Invalid native sound helper binding');
+      byOffset.get(sourceOffset)?.section !== 'channel')
+      throw new Error('Invalid native sound helper binding');
   }
   const external = (node: SoundSequenceNode, ref: SoundSequenceReference) => {
-    if (!externalCalls.has(ref.target)) return undefined;
+    if (!externalCalls.has(ref.target))
+      return undefined;
     if (node.section !== 'channel' || source[node.offset] !== 0xfc || node.size !== 3 || ref.offset !== 1 || ref.width !== 2 || ref.relative)
       throw new Error('Native sound helper binding requires a direct channel call');
     return externalCalls.get(ref.target)!;
@@ -3008,7 +3292,8 @@ function compileForeignSoundPrograms(source: Uint8Array, graph: SoundSequenceGra
   };
   for (const name of names) {
     const entry = graph.entries[name], node = byOffset.get(entry);
-    if (!node || node.section !== 'channel') throw new Error(`Unknown foreign sound channel: ${name}`);
+    if (!node || node.section !== 'channel')
+      throw new Error(`Unknown foreign sound channel: ${name}`);
     include(node);
   }
   for (let i = 0; i < pending.length; ++i) {
@@ -3020,19 +3305,23 @@ function compileForeignSoundPrograms(source: Uint8Array, graph: SoundSequenceGra
       } else if (graph.game === 'mm' && target === 'oot' && node.section === 'channel' && opcode === 0xbd &&
         node.size === 2 && source[node.offset + 1] === 0 && adapters.mmSampleStartZero) {
         replacements.set(node.offset, Uint8Array.of(0xc9, 0xff));
-      } else throw new Error(`Foreign sound opcode needs a ${target} adapter at 0x${node.offset.toString(16)}`);
+      } else
+        throw new Error(`Foreign sound opcode needs a ${target} adapter at 0x${node.offset.toString(16)}`);
     }
     if (graph.game === 'oot' && target === 'mm' && node.offset === 0x4826) {
       replacements.set(node.offset, Uint8Array.of(...source.subarray(node.offset, node.offset + node.size), 0xff));
     } else if (node.next) {
       const next = byOffset.get(node.offset + node.size);
-      if (!next) throw new Error('Source sound falls through unclassified data');
+      if (!next)
+        throw new Error('Source sound falls through unclassified data');
       include(next);
     }
     for (const ref of node.references) {
-      if (external(node, ref) !== undefined) continue;
+      if (external(node, ref) !== undefined)
+        continue;
       include(containing(ref.target));
-      if (node.targetPrefix) include(containing(ref.target - node.targetPrefix));
+      if (node.targetPrefix)
+        include(containing(ref.target - node.targetPrefix));
     }
   }
   const offsets = new Map<number, number>();
@@ -3041,7 +3330,8 @@ function compileForeignSoundPrograms(source: Uint8Array, graph: SoundSequenceGra
     cursor += (node.offset - cursor) & 15;
     offsets.set(node.offset, cursor);
     cursor += replacements.get(node.offset)?.length ?? node.size;
-    if (cursor > 0x10000) throw new Error('Hybrid SFX sequence exceeds 16-bit addressing');
+    if (cursor > 0x10000)
+      throw new Error('Hybrid SFX sequence exceeds 16-bit addressing');
   }
   const data = new Uint8Array(cursor - targetOffset);
   for (const node of nodes.filter(n => selected.has(n.offset))) {
@@ -3051,17 +3341,22 @@ function compileForeignSoundPrograms(source: Uint8Array, graph: SoundSequenceGra
       const native = external(node, ref);
       const referencedNode = native === undefined ? containing(ref.target) : undefined;
       let translated = native ?? (offsets.get(referencedNode!.offset)! + ref.target - referencedNode!.offset);
-      if (ref.relative) translated -= destination + ref.offset + ref.width;
+      if (ref.relative)
+        translated -= destination + ref.offset + ref.width;
       const minimum = ref.relative ? (ref.width === 1 ? -0x80 : -0x8000) : 0;
       const maximum = ref.relative ? (ref.width === 1 ? 0x7f : 0x7fff) : (ref.width === 1 ? 0xff : 0xffff);
-      if (translated < minimum || translated > maximum) throw new Error('Imported sound pointer exceeds its encoded range');
+      if (translated < minimum || translated > maximum)
+        throw new Error('Imported sound pointer exceeds its encoded range');
       const field = destination - targetOffset + ref.offset;
-      if (ref.width === 1) data[field] = translated & 0xff;
-      else bufWriteU16BE(data, field, translated & 0xffff);
+      if (ref.width === 1)
+        data[field] = translated & 0xff;
+      else
+        bufWriteU16BE(data, field, translated & 0xffff);
     }
     for (const field of node.fonts ?? []) {
       const original = source[node.offset + field];
-      if (original > 1) throw new Error('Foreign sound uses an unregistered source font');
+      if (original > 1)
+        throw new Error('Foreign sound uses an unregistered source font');
       data[destination - targetOffset + field] = original + 2;
     }
   }
@@ -3079,17 +3374,20 @@ function translateEnemySoundParameters(value: EnemySoundParameters, source: Game
   const result = new Uint8Array(4);
   result[0] = importance;
   let translated = params;
-  if (source === 'oot' && flags2 !== 0) throw new Error('OoT sound parameter padding must be zero');
+  if (source === 'oot' && flags2 !== 0)
+    throw new Error('OoT sound parameter padding must be zero');
   if (source !== target) {
     if (source === 'oot') {
       result[1] = (params >>> 2) & 1;
       translated &= ~4;
     } else {
-      if (((params & 7) > 3 && !mmSpatial) || (flags2 & ~1)) throw new Error('MM sound needs a spatial parameter adapter');
+      if (((params & 7) > 3 && !mmSpatial) || (flags2 & ~1))
+        throw new Error('MM sound needs a spatial parameter adapter');
       result[1] = (params & 4) >>> 1;
       translated = (params & ~4) | ((flags2 & 1) << 2);
     }
-  } else result[1] = flags2;
+  } else
+    result[1] = flags2;
   bufWriteU16BE(result, 2, translated);
   return result;
 }
@@ -3103,14 +3401,16 @@ class SoundAssembler {
     return this.base + this.bytes.length;
   }
   label(name: string) {
-    if (this.labels.has(name)) throw new Error('Duplicate sound label');
+    if (this.labels.has(name))
+      throw new Error('Duplicate sound label');
     this.labels.set(name, this.cursor);
   }
   emit(...bytes: number[]) {
     this.bytes.push(...bytes);
   }
   align(alignment: number) {
-    while (this.cursor % alignment) this.emit(0);
+    while (this.cursor % alignment)
+      this.emit(0);
   }
   ptr(target: string | number) {
     this.refs.push({ offset: this.bytes.length, target });
@@ -3122,15 +3422,18 @@ class SoundAssembler {
   }
   address(name: string) {
     const value = this.labels.get(name);
-    if (value === undefined) throw new Error(`Missing sound label: ${name}`);
+    if (value === undefined)
+      throw new Error(`Missing sound label: ${name}`);
     return value;
   }
   finish() {
-    if (this.cursor > 0x10000) throw new Error('Hybrid SFX sequence exceeds 16-bit addressing');
+    if (this.cursor > 0x10000)
+      throw new Error('Hybrid SFX sequence exceeds 16-bit addressing');
     const result = Uint8Array.from(this.bytes);
     for (const ref of this.refs) {
       const target = typeof ref.target === 'number' ? ref.target : this.address(ref.target);
-      if (!Number.isInteger(target) || target < 0 || target > 0xffff) throw new Error('Invalid sound sequence pointer');
+      if (!Number.isInteger(target) || target < 0 || target > 0xffff)
+        throw new Error('Invalid sound sequence pointer');
       bufWriteU16BE(result, ref.offset, target);
     }
     return result;
@@ -3140,21 +3443,21 @@ class SoundAssembler {
 function installFormInstruments(sequence: Uint8Array, mm: Uint8Array): Uint8Array<ArrayBuffer> {
   const entry = 0x5ef5;
   if (sequence[entry] !== 0xcc || sequence[entry + 1] !== 80 || sequence[entry + 2] !== 0x71 ||
-      mm[0xb1ce] !== 52 || mm[0xb1de] !== 115)
+    mm[0xb1ce] !== 52 || mm[0xb1de] !== 115)
     throw new Error('Unrecognized ocarina sequence tables');
 
   const b = new SoundAssembler(sequence.length);
-  b.emit(0x67, 0xc9, 8);             
+  b.emit(0x67, 0xc9, 8);
   b.jump(0xfa, 'native');
-  b.emit(0xc6, 2, 0xcc, 80, 0x71);  
+  b.emit(0xc6, 2, 0xcc, 80, 0x71);
   b.emit(0x67, 0xc9, 3);
   b.jump(0xcb, 'programs');
   b.emit(0xc7, 0);
-  b.ptr(0x5f0d);                    
+  b.ptr(0x5f0d);
   b.emit(0x67, 0xc9, 3);
   b.jump(0xcb, 'velocities');
   b.emit(0xc7, 0);
-  b.ptr(0x5f2e);                    
+  b.ptr(0x5f2e);
   b.jump(0xfb, 0x5f0c);
   b.label('native');
   b.emit(0xc6, 0, 0xcc, 80, 0x71);
@@ -3209,7 +3512,8 @@ function emitVoiceDispatch(b: SoundAssembler, input: HybridEnemySoundInput, voic
   linked: Readonly<Record<string, number>>) {
   const { game, foreignGraph } = input;
   const nativeCount = game === 'oot' ? 128 : 400;
-  if (input.nativeVoiceParameters?.length !== nativeCount * 4) throw new Error('Native voice parameter table revision mismatch');
+  if (input.nativeVoiceParameters?.length !== nativeCount * 4)
+    throw new Error('Native voice parameter table revision mismatch');
   const rows = voices.map((binding, i) => {
     const { name, id, fixed, form } = binding.source;
     const params = input.foreignSharedParameters?.[name];
@@ -3275,16 +3579,19 @@ function emitVoiceDispatch(b: SoundAssembler, input: HybridEnemySoundInput, voic
   if (game === 'oot') {
     b.align(2);
     b.label('voice-low-table');
-    for (const { index } of rows.slice(0, 128)) b.ptr(`voice-${index}`);
+    for (const { index } of rows.slice(0, 128))
+      b.ptr(`voice-${index}`);
     b.label('voice-high-table');
-    for (const { index } of rows.slice(128)) b.ptr(`voice-${index}`);
+    for (const { index } of rows.slice(128))
+      b.ptr(`voice-${index}`);
   }
   return parameters;
 }
 
 function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   const { game, sequence, nativeSounds, foreignSounds, foreignGraph } = input;
-  if (game === foreignGraph.game) throw new Error('Sound import requires the other game');
+  if (game === foreignGraph.game)
+    throw new Error('Sound import requires the other game');
   const nativeCount = game === 'oot' ? 499 : 736;
   if (input.nativeParameters.length !== nativeCount * 4 || input.foreignParameters.length !== (game === 'oot' ? 736 : 499) * 4)
     throw new Error('Enemy sound parameter table revision mismatch');
@@ -3302,15 +3609,18 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   const definitions = new Map(foreignSounds.map(s => [s.name, s]));
   const selected = requested.map(name => {
     const sound = definitions.get(name);
-    if (!sound) throw new Error(`Unknown foreign enemy sound: ${name}`);
+    if (!sound)
+      throw new Error(`Unknown foreign enemy sound: ${name}`);
     return sound;
   });
   const bindings = bindEnemySounds(selected, nativeSounds);
   const imports = bindings.filter(b => b.mode === 'import');
   const voices = imports.filter(b => (b.source.id >>> 12) === 6);
   const enemies = imports.filter(b => (b.source.id >>> 12) !== 6);
-  if (!imports.length) return { sequence: sequence.slice(), parameters: input.nativeParameters.slice(), bindings, imports: 0, enemyImports: 0, voiceParameters: undefined, programStart: 0, programEnd: 0 };
-  if (nativeCount + enemies.length > 1024) throw new Error('Hybrid enemy sound bank exceeds its 10-bit index');
+  if (!imports.length)
+    return { sequence: sequence.slice(), parameters: input.nativeParameters.slice(), bindings, imports: 0, enemyImports: 0, voiceParameters: undefined, programStart: 0, programEnd: 0 };
+  if (nativeCount + enemies.length > 1024)
+    throw new Error('Hybrid enemy sound bank exceeds its 10-bit index');
 
   const fingerprint = (offset: number, expected: readonly number[]) => {
     if (offset + expected.length > sequence.length || expected.some((v, i) => sequence[offset + i] !== v))
@@ -3319,14 +3629,18 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   const resetCall = game === 'oot' ? 0x310e : 0x5634;
   const resetRoutine = game === 'oot' ? 0x7c : 0x76;
   const voiceHook = game === 'oot' ? 0x5fc4 : 0xb2d5;
-  if (voices.length) fingerprint(voiceHook, game === 'oot' ?
-    [0xcc, 0, 0x71, 0x64, 0xf5, 0x5f, 0xd2] : [0xcc, 0, 0x71, 0x65, 0xc9, 0x7f, 0xb2, 0xb2, 0xfe]);
+  if (voices.length)
+    fingerprint(voiceHook, game === 'oot' ?
+      [0xcc, 0, 0x71, 0x64, 0xf5, 0x5f, 0xd2] : [0xcc, 0, 0x71, 0x65, 0xc9, 0x7f, 0xb2, 0xb2, 0xfe]);
   fingerprint(resetCall, [0xfc, 0, resetRoutine]);
-  if (game === 'oot') fingerprint(0x3119, [0x65, 0xc8, 1, 0xf3, 0x0b]);
-  else fingerprint(0x5645, [0xb2, 0x56, 0x6e]);
+  if (game === 'oot')
+    fingerprint(0x3119, [0x65, 0xc8, 1, 0xf3, 0x0b]);
+  else
+    fingerprint(0x5645, [0xb2, 0x56, 0x6e]);
   const originalTable = game === 'oot' ? 0x315e : 0x567e;
   const nativeProgramCount = game === 'oot' ? 499 : 733;
-  if (originalTable + nativeProgramCount * 2 > sequence.length) throw new Error('Truncated native sound pointer table');
+  if (originalTable + nativeProgramCount * 2 > sequence.length)
+    throw new Error('Truncated native sound pointer table');
 
   const helpers = new SoundAssembler(sequence.length);
   const calls = new Map<number, number>();
@@ -3336,7 +3650,8 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
     helpers.ptr(helper + 6);
 
     helpers.emit(0xb3, 0, 0xfb, 0, 0x84);
-    if (foreignGraph.nodes.some(node => node.offset === 0x7e && node.section === 'channel')) calls.set(0x7e, helper);
+    if (foreignGraph.nodes.some(node => node.offset === 0x7e && node.section === 'channel'))
+      calls.set(0x7e, helper);
   }
   const helperData = helpers.finish();
   const programStart = sequence.length + helperData.length;
@@ -3352,7 +3667,8 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
     b.jump(0xfc, resetRoutine);
     b.emit(0xff);
     const entries: (string | number)[] = Array.from({ length: 1024 }, () => 'silent');
-    for (let i = 0; i < nativeProgramCount; ++i) entries[i] = bufReadU16BE(sequence, originalTable + i * 2);
+    for (let i = 0; i < nativeProgramCount; ++i)
+      entries[i] = bufReadU16BE(sequence, originalTable + i * 2);
     enemies.forEach((binding, i) => {
       const index = nativeCount + i, sourceIndex = binding.source.id & 0x3ff, label = `foreign-${i}`;
       if ((binding.source.id >>> 12) !== 3 && !input.foreignSharedParameters?.[binding.source.name])
@@ -3371,7 +3687,8 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
       const high = foreignGraph.game === 'oot' ? sourceIndex >>> 8 : sourceIndex >>> 7;
       const font = (binding.source.id >>> 12) === 3 ? 3 : 2;
       b.emit(0xc6, font, 0xcc, sourceIndex & 255, 0x74, 0xcc, high, 0x75);
-      if (foreignGraph.game === 'mm') b.emit(0xcc, sourceIndex & 0x7f);
+      if (foreignGraph.game === 'mm')
+        b.emit(0xcc, sourceIndex & 0x7f);
       b.jump(0xfb, linked.entries[binding.source.name]);
     });
     b.label('silent');
@@ -3382,7 +3699,8 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
     const table = b.address('entries');
     if (game === 'mm') {
       b.label('pages');
-      for (let page = 0; page < 8; ++page) b.ptr(table + page * 256);
+      for (let page = 0; page < 8; ++page)
+        b.ptr(table + page * 256);
     } else {
       b.label('dispatch');
       for (let chunk = 0; chunk < 3; ++chunk) {
@@ -3419,7 +3737,8 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   }
   if (enemies.length) {
     bufWriteU16BE(result, resetCall + 1, b.address('reset'));
-    if (game === 'mm') bufWriteU16BE(result, 0x5646, b.address('pages'));
+    if (game === 'mm')
+      bufWriteU16BE(result, 0x5646, b.address('pages'));
     else {
       result[0x3119] = 0xfb;
       bufWriteU16BE(result, 0x311a, b.address('dispatch'));

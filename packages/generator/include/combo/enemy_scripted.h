@@ -6,7 +6,8 @@
 
 #define ENEMY_SCRIPTED_MM 128u
 #define ENEMY_SCRIPTED_MAGIC 0x45534131u
-typedef struct {
+typedef struct
+{
     Actor actor;
     u32 binding;
     ActorEntry original;

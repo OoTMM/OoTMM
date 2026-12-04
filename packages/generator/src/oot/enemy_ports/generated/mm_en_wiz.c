@@ -22,7 +22,8 @@
 #define WIZ_DAMAGE ((AnimationHeader*)0x06002218)
 #define WIZ_SKELETON ((FlexSkeletonHeader*)0x0600b320)
 
-typedef enum {
+typedef enum
+{
     WIZ_WAIT,
     WIZ_APPEAR,
     WIZ_DANCE,
@@ -34,13 +35,15 @@ typedef enum {
     WIZ_DASH,
 } WizAction;
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     s16 yaw;
     u8 alpha;
 } WizGhost;
 
-typedef struct {
+typedef struct
+{
     ColliderCylinder collider;
     Vec3f pos;
     Vec3f velocity;
@@ -52,7 +55,8 @@ typedef struct {
     u8 smallFlame;
 } WizFireShard;
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     Vec3f velocity;
     Vec3f accel;
@@ -61,7 +65,8 @@ typedef struct {
     u8 age;
 } WizIceSmoke;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skel;
     SkelAnime decoySkel;
@@ -192,7 +197,8 @@ static ColliderCylinderInit sBolt = {
     { 25, 25, -5, { 0, 0, 0 } },
 };
 
-static void Wiz_Init(Actor* actor, PlayState* play) {
+static void Wiz_Init(Actor* actor, PlayState* play)
+{
 #if defined(GAME_OOT)
     comboRegisterEnemyHint(TATL_HINT_ID_WIZROBE, 0xb16084, 112);
 #endif
@@ -220,7 +226,8 @@ static void Wiz_Init(Actor* actor, PlayState* play) {
 #else
     wiz->bolt.elem.atDmgInfo.effect = wiz->ice ? 2 : 1;
 #endif
-    for (int i = 0; i < WIZ_SHARD_COUNT; ++i) {
+    for (int i = 0; i < WIZ_SHARD_COUNT; ++i)
+    {
         ColliderCylinder* col = &wiz->shards[i].collider;
         Collider_InitCylinder(play, col);
         Collider_SetCylinder(play, col, actor, &sBolt);
@@ -229,7 +236,8 @@ static void Wiz_Init(Actor* actor, PlayState* play) {
     wiz->timer = 25;
 }
 
-static void Wiz_Destroy(Actor* actor, PlayState* play) {
+static void Wiz_Destroy(Actor* actor, PlayState* play)
+{
     StandaloneWiz* wiz = (StandaloneWiz*)actor;
     Collider_DestroyCylinder(play, &wiz->body);
     Collider_DestroyCylinder(play, &wiz->bolt);
@@ -237,13 +245,15 @@ static void Wiz_Destroy(Actor* actor, PlayState* play) {
         Collider_DestroyCylinder(play, &wiz->shards[i].collider);
 }
 
-static int Wiz_ClearLine(PlayState* play, Vec3f* from, Vec3f* to) {
+static int Wiz_ClearLine(PlayState* play, Vec3f* from, Vec3f* to)
+{
     CollisionPoly* poly;
     Vec3f hit;
     return !Wiz_LineTest(&play->colCtx, from, to, &hit, &poly, 0);
 }
 
-static void Wiz_BeginAppear(StandaloneWiz* wiz) {
+static void Wiz_BeginAppear(StandaloneWiz* wiz)
+{
     Actor* actor = &wiz->actor;
     actor->world.pos = actor->prevPos = wiz->warpTo;
     wiz->action = WIZ_APPEAR;
@@ -255,7 +265,8 @@ static void Wiz_BeginAppear(StandaloneWiz* wiz) {
     Animation_PlayLoop(&wiz->skel, WIZ_IDLE);
 }
 
-static int Wiz_TestWaypoint(StandaloneWiz* wiz, PlayState* play, int index, Vec3f* result) {
+static int Wiz_TestWaypoint(StandaloneWiz* wiz, PlayState* play, int index, Vec3f* result)
+{
     Actor* actor = &wiz->actor;
     f32 radius = index < 8 ? 640.f : index < 16 ? 320.f : index < 24 ? 192.f : 105.f;
     s16 yaw = (index & 7) * 0x2000;
@@ -284,10 +295,12 @@ static int Wiz_TestWaypoint(StandaloneWiz* wiz, PlayState* play, int index, Vec3
     return 1;
 }
 
-static int Wiz_FindEscape(StandaloneWiz* wiz, PlayState* play, Vec3f* result) {
+static int Wiz_FindEscape(StandaloneWiz* wiz, PlayState* play, Vec3f* result)
+{
     Vec3f* playerPos = &GET_PLAYER(play)->actor.world.pos;
     int first = wiz->teleport + 1;
-    for (int i = 0; i < 32; ++i) {
+    for (int i = 0; i < 32; ++i)
+    {
         int index = (i & 24) | ((first + i) & 7);
         Vec3f pos;
         if (!Wiz_TestWaypoint(wiz, play, index, &pos))
@@ -302,13 +315,16 @@ static int Wiz_FindEscape(StandaloneWiz* wiz, PlayState* play, Vec3f* result) {
     return -1;
 }
 
-static void Wiz_Reposition(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_Reposition(StandaloneWiz* wiz, PlayState* play)
+{
     Actor* actor = &wiz->actor;
     wiz->decoyCount = wiz->decoyRunning = 0;
-    if (wiz->escapePending) {
+    if (wiz->escapePending)
+    {
         wiz->escapePending = 0;
         int escape = Wiz_FindEscape(wiz, play, &wiz->warpTo);
-        if (escape >= 0) {
+        if (escape >= 0)
+        {
             wiz->teleport = escape & 7;
             wiz->warpFrom = actor->world.pos;
             Wiz_BeginAppear(wiz);
@@ -317,12 +333,14 @@ static void Wiz_Reposition(StandaloneWiz* wiz, PlayState* play) {
     }
     int found = 0;
     int first = wiz->teleport + 1;
-    for (int i = 0; i < 32; ++i) {
+    for (int i = 0; i < 32; ++i)
+    {
         int index = (i & 24) | ((first + i) & 7);
         Vec3f pos;
         if (!Wiz_TestWaypoint(wiz, play, index, &pos))
             continue;
-        if (found) {
+        if (found)
+        {
             Vec3f from = pos, to = wiz->warpTo;
             from.y += 35.f;
             to.y += 35.f;
@@ -348,7 +366,8 @@ static void Wiz_Reposition(StandaloneWiz* wiz, PlayState* play) {
         if (!wiz->secondPhase)
             break;
     }
-    if (found) {
+    if (found)
+    {
         if (wiz->phaseDash)
             wiz->phaseDash = 0;
         else
@@ -356,13 +375,15 @@ static void Wiz_Reposition(StandaloneWiz* wiz, PlayState* play) {
     }
 }
 
-static int Wiz_PlayerFired(PlayState* play, Player* player) {
+static int Wiz_PlayerFired(PlayState* play, Player* player)
+{
 #if defined(GAME_MM)
     return player->unk_D57 != 0;
 #else
     int limit = 32;
     for (Actor* projectile = play->actorCtx.actors[ACTORCAT_ITEMACTION].first; projectile && limit--;
-         projectile = projectile->next) {
+         projectile = projectile->next)
+    {
         if (projectile->id == ACTOR_EN_ARROW && projectile->update && !projectile->parent && projectile->speed > 0.f &&
             Math_Vec3f_DistXYZ(&projectile->world.pos, &player->actor.world.pos) < 80.f)
             return 1;
@@ -371,7 +392,8 @@ static int Wiz_PlayerFired(PlayState* play, Player* player) {
 #endif
 }
 
-static int Wiz_AppearanceThreat(StandaloneWiz* wiz, PlayState* play) {
+static int Wiz_AppearanceThreat(StandaloneWiz* wiz, PlayState* play)
+{
     Actor* actor = &wiz->actor;
     if (actor->xzDistToPlayer < 200.f)
         return 1;
@@ -381,7 +403,8 @@ static int Wiz_AppearanceThreat(StandaloneWiz* wiz, PlayState* play) {
     return ABS(facing) < 0x7d0 && ABS(aimed) < 0x7d0 && Wiz_PlayerFired(play, player);
 }
 
-static void Wiz_BeginVanish(StandaloneWiz* wiz) {
+static void Wiz_BeginVanish(StandaloneWiz* wiz)
+{
     wiz->staffFlameLit = 0;
     Actor* actor = &wiz->actor;
     wiz->hurtVanish = wiz->action == WIZ_HURT;
@@ -395,7 +418,8 @@ static void Wiz_BeginVanish(StandaloneWiz* wiz) {
         Animation_PlayLoop(&wiz->skel, WIZ_IDLE);
 }
 
-static int Wiz_HasMirrorShield(PlayState* play) {
+static int Wiz_HasMirrorShield(PlayState* play)
+{
 #if defined(GAME_MM)
     return GET_PLAYER(play)->currentShield == 2;
 #else
@@ -403,22 +427,26 @@ static int Wiz_HasMirrorShield(PlayState* play) {
 #endif
 }
 
-static int Wiz_IceArrowHit(ColliderCylinder* col) {
+static int Wiz_IceArrowHit(ColliderCylinder* col)
+{
     if (!(col->base.acFlags & AC_HIT))
         return 0;
     col->base.acFlags &= ~AC_HIT;
     return col->elem.acHitElem && (col->elem.acHitElem->atDmgInfo.dmgFlags & WIZ_ICE_ARROW_MASK);
 }
 
-static void Wiz_SetProjectilePosition(ColliderCylinder* col, const Vec3f* pos) {
+static void Wiz_SetProjectilePosition(ColliderCylinder* col, const Vec3f* pos)
+{
     col->dim.pos.x = pos->x;
     col->dim.pos.y = pos->y;
     col->dim.pos.z = pos->z;
 }
 
-static void Wiz_SpawnFireShards(StandaloneWiz* wiz) {
+static void Wiz_SpawnFireShards(StandaloneWiz* wiz)
+{
     s16 yaw = 0;
-    for (int i = 0; i < WIZ_SHARD_COUNT; ++i) {
+    for (int i = 0; i < WIZ_SHARD_COUNT; ++i)
+    {
         WizFireShard* shard = &wiz->shards[i];
         f32 speed = 7.f + Rand_ZeroOne() * 2.f;
         shard->pos = wiz->pool;
@@ -436,13 +464,16 @@ static void Wiz_SpawnFireShards(StandaloneWiz* wiz) {
     }
 }
 
-static void Wiz_UpdateFireShards(StandaloneWiz* wiz, PlayState* play) {
-    for (int i = 0; i < WIZ_SHARD_COUNT; ++i) {
+static void Wiz_UpdateFireShards(StandaloneWiz* wiz, PlayState* play)
+{
+    for (int i = 0; i < WIZ_SHARD_COUNT; ++i)
+    {
         WizFireShard* shard = &wiz->shards[i];
         ColliderCylinder* col = &shard->collider;
         if (!shard->timer)
             continue;
-        if (Wiz_IceArrowHit(col)) {
+        if (Wiz_IceArrowHit(col))
+        {
             if (shard->smallFlame)
                 shard->timer = 10;
             else
@@ -452,14 +483,17 @@ static void Wiz_UpdateFireShards(StandaloneWiz* wiz, PlayState* play) {
         if (!shard->timer)
             continue;
         --shard->timer;
-        if (!shard->smallFlame) {
+        if (!shard->smallFlame)
+        {
             Vec3f next = { shard->pos.x + shard->velocity.x, shard->pos.y + shard->velocity.y,
                            shard->pos.z + shard->velocity.z };
             Vec3f hit;
             CollisionPoly* poly;
             s32 bgId;
-            if (BgCheck_EntityLineTest1(&play->colCtx, &shard->pos, &next, &hit, &poly, 1, 1, 1, 0, &bgId)) {
-                if (!poly || poly->normal.y <= 0x4000 || shard->velocity.y >= 0.f) {
+            if (BgCheck_EntityLineTest1(&play->colCtx, &shard->pos, &next, &hit, &poly, 1, 1, 1, 0, &bgId))
+            {
+                if (!poly || poly->normal.y <= 0x4000 || shard->velocity.y >= 0.f)
+                {
                     shard->timer = 0;
                     continue;
                 }
@@ -472,20 +506,26 @@ static void Wiz_UpdateFireShards(StandaloneWiz* wiz, PlayState* play) {
                 shard->flameScroll = (u16)(Rand_ZeroOne() * 10000.f);
                 shard->scale = 0.f;
                 col->elem.atDmgInfo.damage = 2;
-            } else {
+            }
+            else
+            {
                 shard->pos = next;
                 WizProjectile_RecordTrail(&shard->trail, &next);
                 shard->velocity.y -= 1.f;
             }
         }
-        if (shard->smallFlame) {
+        if (shard->smallFlame)
+        {
             ++shard->flameScroll;
-            if (shard->timer <= 10) {
+            if (shard->timer <= 10)
+            {
                 Math_ApproachF(&shard->scale, .04f, .2f, .002f);
                 continue;
             }
             Math_ApproachF(&shard->scale, .02f, .3f, .01f);
-        } else {
+        }
+        else
+        {
             Math_ApproachF(&shard->scale, .01f, .2f, .01f);
         }
         Wiz_SetProjectilePosition(col, &shard->pos);
@@ -497,7 +537,8 @@ static void Wiz_UpdateFireShards(StandaloneWiz* wiz, PlayState* play) {
     }
 }
 
-static void Wiz_Launch(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_Launch(StandaloneWiz* wiz, PlayState* play)
+{
     Actor* actor = &wiz->actor;
     Vec3f target = GET_PLAYER(play)->actor.world.pos;
     wiz->boltPos = actor->world.pos;
@@ -531,10 +572,12 @@ static void Wiz_Launch(StandaloneWiz* wiz, PlayState* play) {
     Wiz_Sfx(actor, 0x0879);
 }
 
-static void Wiz_SpawnIceSmoke(StandaloneWiz* wiz) {
+static void Wiz_SpawnIceSmoke(StandaloneWiz* wiz)
+{
     if (wiz->poolRadius <= 0)
         return;
-    for (int i = 0; i < WIZ_ICE_SMOKE_COUNT; ++i) {
+    for (int i = 0; i < WIZ_ICE_SMOKE_COUNT; ++i)
+    {
         WizIceSmoke* smoke = &wiz->iceSmoke[i];
         if (smoke->age)
             continue;
@@ -555,14 +598,17 @@ static void Wiz_SpawnIceSmoke(StandaloneWiz* wiz) {
     }
 }
 
-static void Wiz_UpdateIceSmoke(StandaloneWiz* wiz) {
+static void Wiz_UpdateIceSmoke(StandaloneWiz* wiz)
+{
     if (!wiz->iceSmokeCount)
         return;
-    for (int i = 0; i < WIZ_ICE_SMOKE_COUNT; ++i) {
+    for (int i = 0; i < WIZ_ICE_SMOKE_COUNT; ++i)
+    {
         WizIceSmoke* smoke = &wiz->iceSmoke[i];
         if (!smoke->age)
             continue;
-        if (++smoke->age == 24) {
+        if (++smoke->age == 24)
+        {
             smoke->age = 0;
             --wiz->iceSmokeCount;
             continue;
@@ -577,26 +623,34 @@ static void Wiz_UpdateIceSmoke(StandaloneWiz* wiz) {
     }
 }
 
-static int Wiz_HasActiveProjectile(const StandaloneWiz* wiz) {
+static int Wiz_HasActiveProjectile(const StandaloneWiz* wiz)
+{
     return wiz->boltTimer || wiz->boltScale || wiz->boltTailTimer || wiz->poolTimer || (!wiz->ice && wiz->poolAlpha);
 }
 
-static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 #if defined(GAME_MM)
     if (wiz->ice && (wiz->bolt.base.atFlags & AT_HIT))
         wiz->iceContact = 2;
-    if (wiz->iceContact) {
-        if (Wiz_HasActiveProjectile(wiz) && (player->stateFlags2 & 0x4000)) {
+    if (wiz->iceContact)
+    {
+        if (Wiz_HasActiveProjectile(wiz) && (player->stateFlags2 & 0x4000))
+        {
             player->av2.actionVar2 = MAX(player->av2.actionVar2, 90);
-        } else {
+        }
+        else
+        {
             --wiz->iceContact;
         }
     }
 #endif
     Wiz_UpdateFireShards(wiz, play);
-    if (wiz->poolTimer) {
-        if (!wiz->ice && Wiz_IceArrowHit(&wiz->bolt)) {
+    if (wiz->poolTimer)
+    {
+        if (!wiz->ice && Wiz_IceArrowHit(&wiz->bolt))
+        {
             wiz->poolTimer = 0;
             Wiz_SfxWorld(play, &wiz->pool, 50, NA_SE_EV_ICE_MELT);
             return;
@@ -605,9 +659,12 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
         Wiz_SetProjectilePosition(&wiz->bolt, &wiz->pool);
         f32 size = wiz->ice ? .022f : .02f;
         Math_ApproachF(&wiz->poolScale, size, .3f, wiz->ice ? .01f : .002f);
-        if (wiz->ice) {
+        if (wiz->ice)
+        {
             Wiz_SpawnIceSmoke(wiz);
-        } else {
+        }
+        else
+        {
             Math_ApproachF(&wiz->poolSmokeScale, .02f, .3f, .002f);
             Math_ApproachF(&wiz->poolFlameScale, .02f, .3f, .2f);
         }
@@ -624,7 +681,8 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
             CollisionCheck_SetAT(play, &play->colChkCtx, &wiz->bolt.base);
         return;
     }
-    if (wiz->poolAlpha) {
+    if (wiz->poolAlpha)
+    {
         if (wiz->ice)
             Math_ApproachF(&wiz->poolScale, 0.f, .046f, .001f);
         else
@@ -634,12 +692,15 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
         if (!wiz->poolAlpha)
             wiz->poolScale = 0.f;
     }
-    if (!wiz->boltTimer) {
+    if (!wiz->boltTimer)
+    {
         if (wiz->boltTailTimer)
             --wiz->boltTailTimer;
-        if (wiz->boltScale) {
+        if (wiz->boltScale)
+        {
             Math_ApproachF(&wiz->boltScale, 0.f, .2f, .01f);
-            if (wiz->boltScale < .001f) {
+            if (wiz->boltScale < .001f)
+            {
                 wiz->boltScale = 0.f;
                 wiz->boltTailTimer = 12;
             }
@@ -647,15 +708,18 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
         return;
     }
     Math_ApproachF(&wiz->boltScale, .02f, .2f, .01f);
-    if (!wiz->ice && Wiz_IceArrowHit(&wiz->bolt)) {
+    if (!wiz->ice && Wiz_IceArrowHit(&wiz->bolt))
+    {
         wiz->boltTimer = 0;
         Wiz_SfxWorld(play, &wiz->boltPos, 50, NA_SE_EV_ICE_MELT);
         return;
     }
-    if ((wiz->bolt.base.atFlags & AT_BOUNCED) && Wiz_HasMirrorShield(play)) {
+    if ((wiz->bolt.base.atFlags & AT_BOUNCED) && Wiz_HasMirrorShield(play))
+    {
         Actor* bolt = Actor_Spawn(&play->actorCtx, play, ACTOR_ENEMY_WIZ_REFLECTED_BOLT, wiz->boltPos.x, wiz->boltPos.y,
                                   wiz->boltPos.z, 0, 0, 0, wiz->ice);
-        if (bolt) {
+        if (bolt)
+        {
             bolt->velocity.x = -wiz->boltVelocity.x;
             bolt->velocity.y = -.5f * wiz->boltVelocity.y;
             bolt->velocity.z = -wiz->boltVelocity.z;
@@ -668,12 +732,14 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
         Wiz_SfxWorld(play, &wiz->boltPos, 50, NA_SE_IT_SHIELD_REFLECT_MG);
         return;
     }
-    if (wiz->bolt.base.atFlags & AT_BOUNCED) {
+    if (wiz->bolt.base.atFlags & AT_BOUNCED)
+    {
         wiz->bolt.base.atFlags &= ~(AT_HIT | AT_BOUNCED);
         wiz->boltTimer = 0;
         return;
     }
-    if (wiz->bolt.base.atFlags & AT_HIT) {
+    if (wiz->bolt.base.atFlags & AT_HIT)
+    {
         wiz->bolt.base.atFlags &= ~AT_HIT;
         Wiz_SfxWorld(play, &wiz->boltPos, 50, 0x38b0);
         if (player->invincibilityTimer > 0)
@@ -684,11 +750,13 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
     Vec3f impact;
     CollisionPoly* poly;
     s32 bgId;
-    if (BgCheck_EntityLineTest1(&play->colCtx, &wiz->boltPos, &next, &impact, &poly, 1, 1, 1, 0, &bgId)) {
+    if (BgCheck_EntityLineTest1(&play->colCtx, &wiz->boltPos, &next, &impact, &poly, 1, 1, 1, 0, &bgId))
+    {
         wiz->boltPos = impact;
         WizProjectile_RecordTrail(&wiz->boltTrail, &impact);
         wiz->boltTimer = 0;
-        if (bgId == BGCHECK_SCENE && poly && poly->normal.y > 0x4000 && wiz->boltVelocity.y < 0.f) {
+        if (bgId == BGCHECK_SCENE && poly && poly->normal.y > 0x4000 && wiz->boltVelocity.y < 0.f)
+        {
             wiz->pool = impact;
             wiz->pool.y += 1.f;
             wiz->poolTimer = wiz->ice ? 100 : 70 + (u8)(Rand_ZeroOne() * 30.f);
@@ -698,22 +766,27 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
             wiz->poolRadius = wiz->ice ? 94 : 80;
             Vec3f from = wiz->pool;
             from.y += 20.f;
-            for (int i = 0; i < 8; ++i) {
+            for (int i = 0; i < 8; ++i)
+            {
                 Vec3f to = from;
                 to.x += Math_SinS(i * 0x2000) * wiz->poolRadius;
                 to.z += Math_CosS(i * 0x2000) * wiz->poolRadius;
                 Vec3f wall;
-                if (BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &wall, &poly, 1, 0, 0, 0, &bgId)) {
+                if (BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &wall, &poly, 1, 0, 0, 0, &bgId))
+                {
                     f32 room = Math_Vec3f_DistXZ(&from, &wall);
                     wiz->poolRadius = MAX(0, (s16)room - 2);
                 }
             }
             wiz->boltScale = 0.f;
-            if (!wiz->ice) {
+            if (!wiz->ice)
+            {
                 Wiz_SpawnFireShards(wiz);
                 Wiz_SfxWorld(play, &wiz->pool, 35, 0x180e);
                 Wiz_SfxWorld(play, &wiz->pool, 50, 0x38ab);
-            } else {
+            }
+            else
+            {
                 Wiz_SfxWorld(play, &wiz->pool, 50, 0x28b2);
             }
         }
@@ -729,7 +802,8 @@ static void Wiz_UpdateBolt(StandaloneWiz* wiz, PlayState* play) {
         CollisionCheck_SetAT(play, &play->colChkCtx, &wiz->bolt.base);
 }
 
-static void Wiz_Dash(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_Dash(StandaloneWiz* wiz, PlayState* play)
+{
     Actor* actor = &wiz->actor;
     Vec3f* pos = &actor->world.pos;
     actor->shape.rot.y = actor->world.rot.y = Math_Vec3f_Yaw(pos, &wiz->warpTo);
@@ -747,44 +821,53 @@ static void Wiz_Dash(StandaloneWiz* wiz, PlayState* play) {
     Vec3f from = *pos, to = next;
     from.y += 35.f;
     to.y += 35.f;
-    if (!Wiz_ClearLine(play, &from, &to) || !wiz->warpTimer) {
+    if (!Wiz_ClearLine(play, &from, &to) || !wiz->warpTimer)
+    {
         wiz->warpTo = *pos;
         wiz->decoyTargets[ARRAY_COUNT(wiz->decoys)] = *pos;
         Wiz_BeginAppear(wiz);
         return;
     }
     *pos = next;
-    if (fabsf(pos->x - wiz->warpTo.x) + fabsf(pos->y - wiz->warpTo.y) + fabsf(pos->z - wiz->warpTo.z) < 4.f) {
+    if (fabsf(pos->x - wiz->warpTo.x) + fabsf(pos->y - wiz->warpTo.y) + fabsf(pos->z - wiz->warpTo.z) < 4.f)
+    {
         Wiz_BeginAppear(wiz);
     }
 }
 
-static void Wiz_AdvanceDecoy(StandaloneWiz* wiz, PlayState* play, int slot) {
+static void Wiz_AdvanceDecoy(StandaloneWiz* wiz, PlayState* play, int slot)
+{
     int index = wiz->decoyRoute[slot];
     int platform = ARRAY_COUNT(wiz->decoys);
     Vec3f from = wiz->decoys[slot];
     from.y += 35.f;
-    for (int hop = 0; hop <= wiz->decoyCount; ++hop) {
+    for (int hop = 0; hop <= wiz->decoyCount; ++hop)
+    {
         index = index == platform ? wiz->decoyCount - 1 : index ? index - 1 : platform;
         Vec3f to = wiz->decoyTargets[index];
         to.y += 35.f;
-        if (Wiz_ClearLine(play, &from, &to)) {
+        if (Wiz_ClearLine(play, &from, &to))
+        {
             wiz->decoyRoute[slot] = index;
             return;
         }
     }
 }
 
-static __attribute__((noinline)) void Wiz_UpdateDecoys(StandaloneWiz* wiz, PlayState* play) {
+static __attribute__((noinline)) void Wiz_UpdateDecoys(StandaloneWiz* wiz, PlayState* play)
+{
     int route = wiz->action == WIZ_DANCE || wiz->action == WIZ_CAST || wiz->action == WIZ_RECOVER;
     Player* player = GET_PLAYER(play);
-    for (int i = 0; i < wiz->decoyCount; ++i) {
+    for (int i = 0; i < wiz->decoyCount; ++i)
+    {
         Vec3f* pos = &wiz->decoys[i];
-        if (R_TRANS_FADE_FLASH_ALPHA_STEP != 0) {
+        if (R_TRANS_FADE_FLASH_ALPHA_STEP != 0)
+        {
             static Color_RGBA8 prim = { 250, 250, 250, 255 };
             static Color_RGBA8 env = { 180, 180, 180, 255 };
             Vec3f rise = { 0.f, 1.f, 0.f };
-            for (int puff = 0; puff < 9; ++puff) {
+            for (int puff = 0; puff < 9; ++puff)
+            {
                 Vec3f smoke = *pos;
                 smoke.x += (20.f + Rand_ZeroOne() * 20.f) * (Rand_ZeroOne() < .5f ? -1.f : 1.f);
                 smoke.y += 55.f + Rand_ZeroOne() * 30.f;
@@ -800,7 +883,8 @@ static __attribute__((noinline)) void Wiz_UpdateDecoys(StandaloneWiz* wiz, PlayS
             Wiz_SfxWorld(play, pos, 50, 0x38a7);
             continue;
         }
-        if (!wiz->decoyRunning) {
+        if (!wiz->decoyRunning)
+        {
             if (wiz->action == WIZ_APPEAR || wiz->action == WIZ_WAIT)
                 wiz->decoyYaw[i] = Math_Vec3f_Yaw(pos, &player->actor.world.pos);
             continue;
@@ -811,7 +895,8 @@ static __attribute__((noinline)) void Wiz_UpdateDecoys(StandaloneWiz* wiz, PlayS
         f32 dx = pos->x - target->x;
         f32 dy = pos->y - target->y;
         f32 dz = pos->z - target->z;
-        if (dx * dx + dy * dy + dz * dz < 30.f * 30.f) {
+        if (dx * dx + dy * dy + dz * dz < 30.f * 30.f)
+        {
             Wiz_AdvanceDecoy(wiz, play, i);
             target = &wiz->decoyTargets[wiz->decoyRoute[i]];
         }
@@ -832,25 +917,31 @@ static __attribute__((noinline)) void Wiz_UpdateDecoys(StandaloneWiz* wiz, PlayS
         wiz->decoyCount = wiz->decoyRunning = 0;
 }
 
-static void Wiz_Update(Actor* actor, PlayState* play) {
+static void Wiz_Update(Actor* actor, PlayState* play)
+{
     StandaloneWiz* wiz = (StandaloneWiz*)actor;
     int finished = SkelAnime_Update(&wiz->skel);
     if (wiz->timer)
         --wiz->timer;
     if (wiz->warpTimer)
         --wiz->warpTimer;
-    if (wiz->action != WIZ_DASH) {
+    if (wiz->action != WIZ_DASH)
+    {
         for (int i = 0; i < WIZ_TRAIL_COUNT; ++i)
             wiz->trail[i].alpha = wiz->trail[i].alpha > 16 ? wiz->trail[i].alpha - 16 : 0;
     }
-    if (wiz->action == WIZ_DEFEAT) {
+    if (wiz->action == WIZ_DEFEAT)
+    {
         Wiz_UpdateIceSmoke(wiz);
         actor->shape.rot.y += wiz->defeatSpin;
         Math_SmoothStepToS(&wiz->defeatSpin, 0, 10, 0xbb8, 0x14);
-        if (wiz->defeatSpin < 0x1e) {
-            if (wiz->defeatAlpha == 255) {
+        if (wiz->defeatSpin < 0x1e)
+        {
+            if (wiz->defeatAlpha == 255)
+            {
                 Vec3f still = { 0.f, 0.f, 0.f };
-                for (int i = 0; i < 12; ++i) {
+                for (int i = 0; i < 12; ++i)
+                {
                     Vec3f flame = actor->world.pos;
                     flame.x += Rand_ZeroOne() * 36.f - 18.f;
                     flame.y += Rand_ZeroOne() * 60.f;
@@ -865,7 +956,8 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
                 }
             }
             wiz->defeatAlpha = MAX(0, wiz->defeatAlpha - 20);
-            if (wiz->defeatAlpha < 30) {
+            if (wiz->defeatAlpha < 30)
+            {
                 Wiz_SfxWorld(play, &actor->world.pos, 50, NA_SE_EN_EXTINCT);
                 Actor_Kill(actor);
             }
@@ -874,7 +966,8 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
     }
 
     Math_ApproachF(&wiz->staffFlameScale, wiz->staffFlameLit ? .006f : 0.f, .3f, .002f);
-    if (wiz->decoyCount) {
+    if (wiz->decoyCount)
+    {
         if (wiz->decoyRunning && wiz->action != WIZ_APPEAR)
             SkelAnime_Update(&wiz->decoySkel);
         Wiz_UpdateDecoys(wiz, play);
@@ -883,18 +976,25 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
     Wiz_UpdateIceSmoke(wiz);
     if (wiz->action != WIZ_APPEAR && wiz->bodyAlpha < 255)
         Math_SmoothStepToS(&wiz->bodyAlpha, 255, 1, 5, 0);
-    if (wiz->action == WIZ_DASH) {
+    if (wiz->action == WIZ_DASH)
+    {
         Wiz_Dash(wiz, play);
         return;
     }
-    if (wiz->action == WIZ_APPEAR) {
-        if (!wiz->appearanceFled) {
-            if (!Wiz_AppearanceThreat(wiz, play)) {
+    if (wiz->action == WIZ_APPEAR)
+    {
+        if (!wiz->appearanceFled)
+        {
+            if (!Wiz_AppearanceThreat(wiz, play))
+            {
                 wiz->escapeChecked = 0;
-            } else if (!wiz->escapeChecked) {
+            }
+            else if (!wiz->escapeChecked)
+            {
                 Vec3f escape;
                 wiz->escapeChecked = 1;
-                if (Wiz_FindEscape(wiz, play, &escape) >= 0) {
+                if (Wiz_FindEscape(wiz, play, &escape) >= 0)
+                {
                     wiz->appearanceFled = wiz->escapePending = 1;
                     wiz->timer = 0;
                     Wiz_BeginVanish(wiz);
@@ -919,9 +1019,11 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
         wiz->appeared = 1;
         wiz->action = WIZ_WAIT;
     }
-    if (wiz->body.base.acFlags & AC_HIT) {
+    if (wiz->body.base.acFlags & AC_HIT)
+    {
         wiz->body.base.acFlags &= ~AC_HIT;
-        if (actor->colChkInfo.damage) {
+        if (actor->colChkInfo.damage)
+        {
             Actor_ApplyDamage(actor);
             Animation_PlayOnce(&wiz->skel, WIZ_DAMAGE);
             Actor_SetColorFilter(actor, 0x4000, 255, 0, 8);
@@ -949,8 +1051,10 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
         }
     }
 
-    if (wiz->action == WIZ_HURT) {
-        if (wiz->damageTimer) {
+    if (wiz->action == WIZ_HURT)
+    {
+        if (wiz->damageTimer)
+        {
             --wiz->damageTimer;
             if (wiz->damageTimer >= (wiz->damageType == 11 ? 50 : 30))
                 return;
@@ -966,8 +1070,10 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
         Math_SmoothStepToS(&wiz->hurtSpin, 0, 10, 0xbb8, 0x14);
         for (int i = 0; i < wiz->decoyCount; ++i)
             wiz->decoyYaw[i] += wiz->hurtSpin;
-        if (wiz->hurtHop) {
-            if (actor->velocity.y > 0.f) {
+        if (wiz->hurtHop)
+        {
+            if (actor->velocity.y > 0.f)
+            {
                 Vec3f from = actor->world.pos, to = from;
                 from.y += 65.f;
                 to.y = from.y + actor->velocity.y;
@@ -983,10 +1089,13 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
         }
         if (wiz->timer)
             return;
-        if (!actor->colChkInfo.health && !wiz->secondPhase) {
+        if (!actor->colChkInfo.health && !wiz->secondPhase)
+        {
             wiz->secondPhase = wiz->phaseDash = 1;
             actor->colChkInfo.health = wiz->ice ? 6 : 8;
-        } else if (!actor->colChkInfo.health) {
+        }
+        else if (!actor->colChkInfo.health)
+        {
             wiz->action = WIZ_DEFEAT;
             wiz->decoyCount = wiz->decoyRunning = 0;
             wiz->defeatSpin = 0x2710;
@@ -1000,17 +1109,20 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
         }
     }
 
-    if (wiz->action == WIZ_VANISH) {
+    if (wiz->action == WIZ_VANISH)
+    {
         actor->world.rot.y += wiz->danceSpin;
         Math_SmoothStepToS(&wiz->danceSpin, 0, 10, 0xbb8, 0x14);
         f32 scale = actor->scale.x;
-        if (!wiz->hurtVanish) {
+        if (!wiz->hurtVanish)
+        {
             for (int i = 0; i < wiz->decoyCount; ++i)
                 wiz->decoyYaw[i] += wiz->danceSpin;
         }
         Math_ApproachF(&scale, 0.f, .3f, wiz->secondPhase && !wiz->hurtVanish ? .001f : .01f);
         Actor_SetScale(actor, scale);
-        if (scale >= .001f) {
+        if (scale >= .001f)
+        {
             actor->shape.rot.y = actor->world.rot.y;
             return;
         }
@@ -1027,27 +1139,36 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
     }
     if (wiz->action == WIZ_DANCE)
         Wiz_Sfx(actor, 0x38a5 - SFX_FLAG);
-    if (wiz->action == WIZ_DANCE) {
+    if (wiz->action == WIZ_DANCE)
+    {
         actor->world.rot.y += wiz->danceSpin;
         Math_SmoothStepToS(&wiz->danceSpin, 0x1388, 0x64, 0x3e8, 0x3e8);
-    } else if (wiz->action == WIZ_CAST) {
+    }
+    else if (wiz->action == WIZ_CAST)
+    {
         Math_SmoothStepToS(&actor->world.rot.y, actor->yawTowardsPlayer, 0xc8, 0x1f40, 0x1388);
-    } else if (wiz->action != WIZ_RECOVER) {
+    }
+    else if (wiz->action != WIZ_RECOVER)
+    {
         actor->world.rot.y = actor->yawTowardsPlayer;
     }
     actor->shape.rot.y = actor->world.rot.y;
     actor->focus.pos = actor->world.pos;
     actor->focus.pos.y += 60.f;
-    if (wiz->action == WIZ_RECOVER && !wiz->timer) {
+    if (wiz->action == WIZ_RECOVER && !wiz->timer)
+    {
         if (Animation_OnFrame(&wiz->skel, 6.f) && !Wiz_HasActiveProjectile(wiz))
             Wiz_Launch(wiz, play);
-        if (wiz->skel.curFrame >= 8.f && !wiz->attackDelayStarted) {
+        if (wiz->skel.curFrame >= 8.f && !wiz->attackDelayStarted)
+        {
             wiz->timer = 3;
             wiz->attackDelayStarted = 1;
         }
     }
-    if (!wiz->timer) {
-        if (wiz->action == WIZ_WAIT && (wiz->appeared || actor->xzDistToPlayer < 360.f)) {
+    if (!wiz->timer)
+    {
+        if (wiz->action == WIZ_WAIT && (wiz->appeared || actor->xzDistToPlayer < 360.f))
+        {
             wiz->appeared = wiz->appearanceFled = 0;
             Wiz_Sfx(actor, 0x38a4);
             wiz->action = WIZ_DANCE;
@@ -1058,26 +1179,37 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
             if (wiz->decoyRunning)
                 Animation_PlayLoop(&wiz->decoySkel, WIZ_RUN);
             Animation_PlayOnce(&wiz->skel, WIZ_DANCE_ANIM);
-        } else if (wiz->action == WIZ_DANCE) {
-            if (finished && wiz->windupLoops) {
+        }
+        else if (wiz->action == WIZ_DANCE)
+        {
+            if (finished && wiz->windupLoops)
+            {
                 if (--wiz->windupLoops)
                     Animation_PlayOnce(&wiz->skel, WIZ_DANCE_ANIM);
             }
-            if (!wiz->windupLoops && !Wiz_HasActiveProjectile(wiz)) {
+            if (!wiz->windupLoops && !Wiz_HasActiveProjectile(wiz))
+            {
                 wiz->action = WIZ_CAST;
                 wiz->windupLoops = 2;
                 Animation_PlayOnce(&wiz->skel, WIZ_WINDUP);
             }
-        } else if (wiz->action == WIZ_CAST && finished) {
-            if (--wiz->windupLoops) {
+        }
+        else if (wiz->action == WIZ_CAST && finished)
+        {
+            if (--wiz->windupLoops)
+            {
                 Animation_PlayOnce(&wiz->skel, WIZ_WINDUP);
-            } else {
+            }
+            else
+            {
                 wiz->action = WIZ_RECOVER;
                 wiz->attackDelayStarted = 0;
                 Animation_PlayOnce(&wiz->skel, WIZ_ATTACK);
             }
-        } else if ((wiz->action == WIZ_RECOVER && wiz->skel.curFrame >= wiz->skel.endFrame) ||
-                   wiz->action == WIZ_HURT) {
+        }
+        else if ((wiz->action == WIZ_RECOVER && wiz->skel.curFrame >= wiz->skel.endFrame) ||
+                   wiz->action == WIZ_HURT)
+        {
             Wiz_BeginVanish(wiz);
             return;
         }
@@ -1088,15 +1220,18 @@ static void Wiz_Update(Actor* actor, PlayState* play) {
     CollisionCheck_SetOC(play, &play->colChkCtx, &wiz->body.base);
 }
 
-static void Wiz_DrawFloorEffects(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_DrawFloorEffects(StandaloneWiz* wiz, PlayState* play)
+{
     OPEN_DISPS(play->state.gfxCtx);
     GraphicsContext* gfx = play->state.gfxCtx;
     u32 frame = play->gameplayFrames;
     Matrix_Push();
-    if (wiz->warpTimer) {
+    if (wiz->warpTimer)
+    {
         gSPSegment(POLY_XLU_DISP++, 9, Gfx_TwoTexScroll(gfx, 0, 0, 0, 16, 32, 1, frame * 2, frame * 2, 32, 32));
         gSPSegment(POLY_XLU_DISP++, 10, Gfx_TexScroll(gfx, frame, 0, 32, 32));
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < 2; ++i)
+        {
             Vec3f* pos = i ? &wiz->warpTo : &wiz->warpFrom;
             Matrix_Translate(pos->x, pos->y, pos->z, MTXMODE_NEW);
             Matrix_Scale(.01f, .01f, .01f, MTXMODE_APPLY);
@@ -1108,7 +1243,8 @@ static void Wiz_DrawFloorEffects(StandaloneWiz* wiz, PlayState* play) {
             gSPDisplayList(POLY_XLU_DISP++, 0x06001860);
         }
     }
-    if (wiz->poolAlpha && wiz->poolRadius > 0) {
+    if (wiz->poolAlpha && wiz->poolRadius > 0)
+    {
         Matrix_Translate(wiz->pool.x, wiz->pool.y, wiz->pool.z, MTXMODE_NEW);
         f32 radiusScale = wiz->poolRadius / (wiz->ice ? 4300.f : 4000.f);
         f32 scale = MIN(wiz->poolScale, radiusScale);
@@ -1116,7 +1252,8 @@ static void Wiz_DrawFloorEffects(StandaloneWiz* wiz, PlayState* play) {
         gDPPipeSync(POLY_XLU_DISP++);
         gSPMatrix(POLY_XLU_DISP++, Wiz_ToMtx(GRAPH_ALLOC(gfx, sizeof(Mtx))),
                   G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
-        if (wiz->ice) {
+        if (wiz->ice)
+        {
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, wiz->poolAlpha);
             gDPSetEnvColor(POLY_XLU_DISP++, 0, 40, 30, 80);
             gSPDisplayList(POLY_XLU_DISP++, 0x06005190);
@@ -1127,7 +1264,9 @@ static void Wiz_DrawFloorEffects(StandaloneWiz* wiz, PlayState* play) {
                 POLY_XLU_DISP++, 8,
                 Gfx_TwoTexScroll(gfx, 0, -frame & 127, -frame & 127, 32, 64, 1, frame & 255, frame & 255, 16, 16));
             gSPDisplayList(POLY_XLU_DISP++, 0x06005750);
-        } else {
+        }
+        else
+        {
             gSPSegment(POLY_XLU_DISP++, 8,
                        Gfx_TwoTexScroll(gfx, 0, -frame & 127, 0, 32, 32, 1, frame * 2 & 127, 0, 32, 32));
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 100, 40, 0, wiz->poolAlpha);
@@ -1170,22 +1309,27 @@ static void Wiz_DrawFloorEffects(StandaloneWiz* wiz, PlayState* play) {
 void Scene_SetRenderModeXlu(PlayState* play, s32 index, u32 flags);
 #endif
 
-static void Wiz_DrawTrail(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_DrawTrail(StandaloneWiz* wiz, PlayState* play)
+{
     Scene_SetRenderModeXlu(play, 1, 2);
     OPEN_DISPS(play->state.gfxCtx);
     Matrix_Push();
-    for (int i = WIZ_TRAIL_COUNT + wiz->decoyCount - 1; i >= 0; --i) {
+    for (int i = WIZ_TRAIL_COUNT + wiz->decoyCount - 1; i >= 0; --i)
+    {
         WizGhost* ghost;
         Vec3f* pos;
         Vec3s* pose;
         int alpha;
         s16 yaw;
-        if (i >= WIZ_TRAIL_COUNT) {
+        if (i >= WIZ_TRAIL_COUNT)
+        {
             pos = &wiz->decoys[i - WIZ_TRAIL_COUNT];
             pose = wiz->decoyRunning ? wiz->decoyJoint : wiz->joint;
             alpha = 100;
             yaw = wiz->decoyYaw[i - WIZ_TRAIL_COUNT];
-        } else {
+        }
+        else
+        {
             ghost = &wiz->trail[i];
             alpha = ghost->alpha - 10 * i;
             if (alpha <= 0)
@@ -1207,20 +1351,24 @@ static void Wiz_DrawTrail(StandaloneWiz* wiz, PlayState* play) {
     CLOSE_DISPS();
 }
 
-static void Wiz_DrawProjectiles(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_DrawProjectiles(StandaloneWiz* wiz, PlayState* play)
+{
     GraphicsContext* gfx = play->state.gfxCtx;
     OPEN_DISPS(gfx);
     Matrix_Push();
-    if (wiz->boltScale || wiz->boltTailTimer) {
+    if (wiz->boltScale || wiz->boltTailTimer)
+    {
         int first = wiz->boltScale > 0.f ? 0 : 6 - (wiz->boltTailTimer + 1) / 2;
         POLY_XLU_DISP =
             WizProjectile_DrawTrail(POLY_XLU_DISP, play, &wiz->boltTrail, 0x06002b40, wiz->boltScale, first, wiz->ice);
     }
-    for (int i = 0; i < WIZ_SHARD_COUNT; ++i) {
+    for (int i = 0; i < WIZ_SHARD_COUNT; ++i)
+    {
         WizFireShard* shard = &wiz->shards[i];
         if (!shard->timer)
             continue;
-        if (!shard->smallFlame) {
+        if (!shard->smallFlame)
+        {
             POLY_XLU_DISP = WizProjectile_DrawTrail(POLY_XLU_DISP, play, &shard->trail, 0x06002b40, shard->scale, 0, 0);
             continue;
         }
@@ -1245,7 +1393,8 @@ static void Wiz_DrawProjectiles(StandaloneWiz* wiz, PlayState* play) {
     CLOSE_DISPS();
 }
 
-static void Wiz_DrawIceSmoke(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_DrawIceSmoke(StandaloneWiz* wiz, PlayState* play)
+{
     if (!wiz->iceSmokeCount)
         return;
     GraphicsContext* gfx = play->state.gfxCtx;
@@ -1254,7 +1403,8 @@ static void Wiz_DrawIceSmoke(StandaloneWiz* wiz, PlayState* play) {
     gSPDisplayList(POLY_XLU_DISP++, 0x06000e70);
     gDPSetRenderMode(POLY_XLU_DISP++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2);
     gSPClearGeometryMode(POLY_XLU_DISP++, G_CULL_BACK | G_FOG);
-    for (int i = 0; i < WIZ_ICE_SMOKE_COUNT; ++i) {
+    for (int i = 0; i < WIZ_ICE_SMOKE_COUNT; ++i)
+    {
         WizIceSmoke* smoke = &wiz->iceSmoke[i];
         if (!smoke->age)
             continue;
@@ -1275,19 +1425,23 @@ static void Wiz_DrawIceSmoke(StandaloneWiz* wiz, PlayState* play) {
     CLOSE_DISPS();
 }
 
-static void Wiz_DamageLimb(PlayState* play, s32 limb, Gfx** dList, Vec3s* rot, void* arg) {
+static void Wiz_DamageLimb(PlayState* play, s32 limb, Gfx** dList, Vec3s* rot, void* arg)
+{
     static const u8 limbs[] = { 1, 2, 3, 4, 6, 7, 10, 11, 12, 13, 15, 18 };
     StandaloneWiz* wiz = arg;
-    if (limb == 9) {
+    if (limb == 9)
+    {
         Vec3f tip = { 5300.f, 0.f, 0.f };
-        if (wiz->action == WIZ_DANCE) {
+        if (wiz->action == WIZ_DANCE)
+        {
             tip.x = 7300.f;
             tip.y = -1500.f;
         }
         Matrix_MultVec3f(&tip, &wiz->staffTip);
         wiz->staffPoseValid = 1;
     }
-    for (int i = 0; i < ARRAY_COUNT(limbs); ++i) {
+    for (int i = 0; i < ARRAY_COUNT(limbs); ++i)
+    {
         if (limb != limbs[i])
             continue;
         Vec3f origin = { 0.f, 0.f, 0.f };
@@ -1297,11 +1451,13 @@ static void Wiz_DamageLimb(PlayState* play, s32 limb, Gfx** dList, Vec3s* rot, v
     }
 }
 
-static void Wiz_SampleLimbXlu(PlayState* play, s32 limb, Gfx** dList, Vec3s* rot, Actor* actor, Gfx** gfx) {
+static void Wiz_SampleLimbXlu(PlayState* play, s32 limb, Gfx** dList, Vec3s* rot, Actor* actor, Gfx** gfx)
+{
     Wiz_DamageLimb(play, limb, dList, rot, actor);
 }
 
-static void Wiz_DrawStaffFlame(StandaloneWiz* wiz, PlayState* play) {
+static void Wiz_DrawStaffFlame(StandaloneWiz* wiz, PlayState* play)
+{
     if (!wiz->staffPoseValid || wiz->staffFlameScale < .0001f || wiz->action == WIZ_DEFEAT)
         return;
     GraphicsContext* gfx = play->state.gfxCtx;
@@ -1326,9 +1482,11 @@ static void Wiz_DrawStaffFlame(StandaloneWiz* wiz, PlayState* play) {
     CLOSE_DISPS();
 }
 
-static void Wiz_Draw(Actor* actor, PlayState* play) {
+static void Wiz_Draw(Actor* actor, PlayState* play)
+{
     StandaloneWiz* wiz = (StandaloneWiz*)actor;
-    if (wiz->action == WIZ_DEFEAT && wiz->defeatAlpha != 255) {
+    if (wiz->action == WIZ_DEFEAT && wiz->defeatAlpha != 255)
+    {
         Wiz_SetupXlu(play->state.gfxCtx);
         Scene_SetRenderModeXlu(play, 1, 2);
         OPEN_DISPS(play->state.gfxCtx);
@@ -1341,7 +1499,8 @@ static void Wiz_Draw(Actor* actor, PlayState* play) {
     }
     wiz->damagePartMask = 0;
     wiz->staffPoseValid = 0;
-    if (wiz->bodyAlpha == 255) {
+    if (wiz->bodyAlpha == 255)
+    {
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
         Scene_SetRenderModeXlu(play, 0, 1);
         OPEN_DISPS(play->state.gfxCtx);
@@ -1349,7 +1508,9 @@ static void Wiz_Draw(Actor* actor, PlayState* play) {
         CLOSE_DISPS();
         SkelAnime_DrawFlexOpa(play, wiz->skel.skeleton, wiz->skel.jointTable, wiz->skel.dListCount, NULL,
                               Wiz_DamageLimb, actor);
-    } else if (wiz->bodyAlpha) {
+    }
+    else if (wiz->bodyAlpha)
+    {
         Wiz_SetupXlu(play->state.gfxCtx);
         Scene_SetRenderModeXlu(play, 1, 2);
         OPEN_DISPS(play->state.gfxCtx);
@@ -1359,7 +1520,8 @@ static void Wiz_Draw(Actor* actor, PlayState* play) {
         CLOSE_DISPS();
     }
     Wiz_DrawStaffFlame(wiz, play);
-    if (wiz->damageTimer && wiz->damagePartMask == 0xfff) {
+    if (wiz->damageTimer && wiz->damagePartMask == 0xfff)
+    {
         f32 scale = wiz->damageType == 11 ? MIN(.7f, (80 - wiz->damageTimer) * .04f) : .7f;
         Wiz_DrawDamageEffects(play, actor, wiz->damageParts, ARRAY_COUNT(wiz->damageParts), scale, 1.5f, 1.f,
                               wiz->damageType);

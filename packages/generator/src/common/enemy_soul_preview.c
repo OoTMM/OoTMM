@@ -10,7 +10,8 @@
 #define PreviewFree ((void (*)(void*))0x80102ce0)
 #endif
 
-static struct {
+static struct
+{
     ForeignEnemyOverlay code;
     u32 table;
 } sPreviewConfig __attribute__((section(".data"))) = { 0 };

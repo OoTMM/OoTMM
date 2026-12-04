@@ -15,7 +15,8 @@ static Actor* sFighterSelected;
 #define FIGHTER_READY 0x80b41b58
 #define FIGHTER_RESTORE 0x800c6894
 #define NativeFighterSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800255c4)
-typedef struct {
+typedef struct
+{
     Actor actor;
     Vec3s parts[10];
     SkelAnime skeleton;
@@ -83,7 +84,8 @@ static void fighterDraw(Actor* actor, PlayState* play)
 #define FIGHTER_READY 0x80b872a4
 #define FIGHTER_RESTORE 0x801a2ed8
 #define NativeFighterSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800bb2d0)
-typedef struct {
+typedef struct
+{
     Actor actor;
     void* validate;
     SkelAnime skeleton;

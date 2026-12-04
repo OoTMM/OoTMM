@@ -7,7 +7,7 @@
     "Spirit Temple Adult Entrance": "can_lift_silver"
   events:
     SPIRIT_CHILD_DOOR: "can_crawl && small_keys_spirit(5)"
-    SPIRIT_ADULT_DOOR: "can_lift_silver && cond(setting(agelessBoots) || setting(agelessHookshot) || setting(agelessStrength) || (!setting(dekuMaskOot, off) && setting(agelessMaskDeku)) || !setting(climbMostSurfacesOot, off) || !setting(ageChange, none), small_keys_spirit(5), small_keys_spirit(3))" # Both sides can spend keys when either age can cross to the other side.
+    SPIRIT_ADULT_DOOR: "can_lift_silver && cond(setting(agelessBoots) || setting(agelessHookshot) || setting(agelessStrength) || (!setting(dekuMaskOot, off) && setting(agelessMaskDeku)) || !setting(climbMostSurfacesOot, off) || !setting(ageChange, none), small_keys_spirit(5), small_keys_spirit(3))"
     MAGIC: "true"
   locations:
     "Spirit Temple Pot Lobby 1": "true"
@@ -86,7 +86,7 @@
   dungeon: Spirit
   exits:
     "Spirit Temple Child Entrance": "can_crawl"
-    "Spirit Temple Child Climb": "(is_child || setting(dekuMaskOot, off) || !setting(agelessMaskDeku) || small_keys_spirit(5)) && cond(!setting(climbMostSurfacesOot, off), (small_keys_spirit(1) && can_reflect_light && has_explosives) || small_keys_spirit(2), small_keys_spirit(1))" # Adult Deku can spend keys on either side.
+    "Spirit Temple Child Climb": "(is_child || setting(dekuMaskOot, off) || !setting(agelessMaskDeku) || small_keys_spirit(5)) && cond(!setting(climbMostSurfacesOot, off), (small_keys_spirit(1) && can_reflect_light && has_explosives) || small_keys_spirit(2), small_keys_spirit(1))"
   locations:
     "Spirit Temple Crate 1": "can_crawl"
     "Spirit Temple Crate 2": "can_crawl"

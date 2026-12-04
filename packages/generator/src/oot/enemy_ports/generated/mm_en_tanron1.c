@@ -146,7 +146,8 @@ void FOREIGN_ENEMY_API_MM_KNOCKBACK_SMALL(PlayState*, Actor*, f32, s16, f32, s32
 #define EnemyMothAlloc           ((void* (*)(u32))0x80066c10)
 #define EnemyMothFree            ((void (*)(void*))0x80066c90)
 #endif
-static void enemyMothAllocationFailed(Actor* actor, PlayState* play) {
+static void enemyMothAllocationFailed(Actor* actor, PlayState* play)
+{
     g.roomEnemyLackSoul = 1;
 #if defined(GAME_MM)
     comboEnemyNativePlacementBlock(play->roomCtx.curRoom.num);
@@ -156,18 +157,21 @@ static void enemyMothAllocationFailed(Actor* actor, PlayState* play) {
 
 static ColliderCylinderInit sEnemyMothCollider = {
     { COL_MATERIAL_NONE, AT_NONE, AC_ON | AC_TYPE_PLAYER, OC1_NONE, OC2_TYPE_1, COLSHAPE_CYLINDER },
-    { ELEM_MATERIAL_UNK0, { 0, 0, 0 }, { 1u << 3, 0, 0 }, ATELEM_NONE, ACELEM_ON, OCELEM_NONE },  
+    { ELEM_MATERIAL_UNK0, { 0, 0, 0 }, { 1u << 3, 0, 0 }, ATELEM_NONE, ACELEM_ON, OCELEM_NONE },
     { 55, 80, -40, { 0, 0, 0 } }
 };
 void func_80BB4E50(EnTanron1Struct*, Vec3f*, s16, s16);
 
-static void enemyMothKnockDown(EnTanron1* this) {
+static void enemyMothKnockDown(EnTanron1* this)
+{
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actor.colChkInfo.health = 0;
     this->mothDeathTimer = 120;
-    for (s32 i = 0; i < this->mothCapacity; ++i) {
+    for (s32 i = 0; i < this->mothCapacity; ++i)
+    {
         EnTanron1Struct* moth = &this->unk_160[i];
-        if (moth->unk_24 == 1) {
+        if (moth->unk_24 == 1)
+        {
             moth->unk_24 = 2;
             moth->unk_28 = 6;
             moth->unk_0C.y = -2.f;
@@ -176,36 +180,43 @@ static void enemyMothKnockDown(EnTanron1* this) {
     }
 }
 
-static void enemyMothCombat(EnTanron1* this, PlayState* play) {
+static void enemyMothCombat(EnTanron1* this, PlayState* play)
+{
     Vec3f center = { 0 };
     s32 live = 0, moving = 0;
-    for (s32 i = 0; i < this->mothCapacity; ++i) {
+    for (s32 i = 0; i < this->mothCapacity; ++i)
+    {
         EnTanron1Struct* moth = &this->unk_160[i];
         if (moth->unk_24)
             ++moving;
-        if (moth->unk_24 == 1) {
+        if (moth->unk_24 == 1)
+        {
             ++live;
             center.x += moth->unk_00.x;
             center.y += moth->unk_00.y;
             center.z += moth->unk_00.z;
         }
     }
-    if (!moving) {
+    if (!moving)
+    {
         this->actor.colChkInfo.health = 0;
         Actor_Kill(&this->actor);
         return;
     }
-    if (!live && this->actor.colChkInfo.health) {
+    if (!live && this->actor.colChkInfo.health)
+    {
         this->actor.colChkInfo.health = 0;
         this->mothDeathTimer = 120;
     }
-    if (!this->actor.colChkInfo.health) {
+    if (!this->actor.colChkInfo.health)
+    {
         this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
         if (this->mothDeathTimer && !--this->mothDeathTimer)
             Actor_Kill(&this->actor);
         return;
     }
-    if (live) {
+    if (live)
+    {
         center.x /= live;
         center.y /= live;
         center.z /= live;
@@ -213,9 +224,11 @@ static void enemyMothCombat(EnTanron1* this, PlayState* play) {
         this->actor.focus.pos = center;
         this->actor.focus.rot = this->actor.world.rot;
     }
-    if (this->standaloneCollider.base.acFlags & AC_HIT) {
+    if (this->standaloneCollider.base.acFlags & AC_HIT)
+    {
         this->standaloneCollider.base.acFlags &= ~AC_HIT;
-        if (this->actor.colChkInfo.damage) {
+        if (this->actor.colChkInfo.damage)
+        {
             enemyMothKnockDown(this);
             return;
         }
@@ -517,20 +530,23 @@ Gfx ovl_En_Tanron1_DL_001900[] = {
     gsSPEndDisplayList(),
 };
 
-void EnTanron1_Init(Actor* thisx, PlayState* play) {
+void EnTanron1_Init(Actor* thisx, PlayState* play)
+{
     EnTanron1* this = (EnTanron1*)thisx;
 
     this->standalone = this->actor.params == 0x14 || this->actor.params == ENEMY_MOTH_STANDALONE;
     this->mothCapacity = this->standalone ? 1 + (s16)Rand_ZeroFloat(10.f) : 200;
     this->unk_160 = EnemyMothAlloc(sizeof(*this->unk_160) * this->mothCapacity);
-    if (!this->unk_160) {
+    if (!this->unk_160)
+    {
         this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
         if (this->standalone)
             enemyMothAllocationFailed(thisx, play);
         return;
     }
     memset(this->unk_160, 0, sizeof(*this->unk_160) * this->mothCapacity);
-    if (this->standalone) {
+    if (this->standalone)
+    {
         this->actor.params = this->mothCapacity;
         this->actor.colChkInfo.health = 1;
         Collider_InitCylinder(play, &this->standaloneCollider);
@@ -539,15 +555,19 @@ void EnTanron1_Init(Actor* thisx, PlayState* play) {
         return;
     }
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-    if (!ENTANRON1_GET_100(&this->actor)) {
+    if (!ENTANRON1_GET_100(&this->actor))
+    {
         this->unk_144 = 0;
-    } else {
+    }
+    else
+    {
         this->actor.params = 200;
         this->unk_144 = 1;
     }
 }
 
-void EnTanron1_Destroy(Actor* thisx, PlayState* play) {
+void EnTanron1_Destroy(Actor* thisx, PlayState* play)
+{
     EnTanron1* this = (EnTanron1*)thisx;
     if (this->standalone && this->unk_160)
         Collider_DestroyCylinder(play, &this->standaloneCollider);
@@ -558,11 +578,14 @@ void EnTanron1_Destroy(Actor* thisx, PlayState* play) {
     this->unk_160 = NULL;
 }
 
-void func_80BB4E50(EnTanron1Struct* arg0, Vec3f* arg1, s16 arg2, s16 capacity) {
+void func_80BB4E50(EnTanron1Struct* arg0, Vec3f* arg1, s16 arg2, s16 capacity)
+{
     s16 i;
 
-    for (i = 0; i < capacity; i++, arg0++) {
-        if (arg0->unk_24 == 0) {
+    for (i = 0; i < capacity; i++, arg0++)
+    {
+        if (arg0->unk_24 == 0)
+        {
             arg0->unk_24 = 1;
             arg0->unk_2C = 0.0f;
             arg0->unk_00 = *arg1;
@@ -570,9 +593,12 @@ void func_80BB4E50(EnTanron1Struct* arg0, Vec3f* arg1, s16 arg2, s16 capacity) {
             arg0->unk_1A = arg2;
             arg0->unk_26 = Rand_ZeroFloat(100.0f);
             arg0->unk_28 = 0;
-            if (Rand_ZeroOne() < 0.5f) {
+            if (Rand_ZeroOne() < 0.5f)
+            {
                 arg0->unk_2A = 0xC00;
-            } else {
+            }
+            else
+            {
                 arg0->unk_2A = -0xC00;
             }
             break;
@@ -580,7 +606,8 @@ void func_80BB4E50(EnTanron1Struct* arg0, Vec3f* arg1, s16 arg2, s16 capacity) {
     }
 }
 
-void EnTanron1_Update(Actor* thisx, PlayState* play) {
+void EnTanron1_Update(Actor* thisx, PlayState* play)
+{
     EnTanron1* this = (EnTanron1*)thisx;
     Actor* temp_a0;
     Player* player = GET_PLAYER(play);
@@ -589,26 +616,31 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
     Vec3f temp;
     f32 phi_f18;
 
-    if (!this->unk_160) {
+    if (!this->unk_160)
+    {
         this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
         if (this->standalone)
             enemyMothAllocationFailed(thisx, play);
         return;
     }
-    if (this->standalone && this->unk_144 != 0) {
+    if (this->standalone && this->unk_144 != 0)
+    {
         f32 dx = player->actor.world.pos.x - this->actor.home.pos.x;
         f32 dz = player->actor.world.pos.z - this->actor.home.pos.z;
         this->unk_144 = dx * dx + dz * dz < 122500.f ? 1 : 200;
         if (this->unk_144 == 200)
             this->actor.world.pos = this->actor.home.pos;
     }
-    if (this->unk_148 != 0) {
+    if (this->unk_148 != 0)
+    {
         this->unk_148--;
     }
 
-    switch (this->unk_144) {
+    switch (this->unk_144)
+    {
         case 0:
-            for (i = 0; i < this->actor.params && i < this->mothCapacity; i++) {
+            for (i = 0; i < this->actor.params && i < this->mothCapacity; i++)
+            {
                 func_80BB4E50(this->unk_160, &this->actor.world.pos, Rand_ZeroFloat(0x10000), this->mothCapacity);
             }
             this->unk_144 = 200;
@@ -618,7 +650,8 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
             this->unk_14C.x = player->actor.world.pos.x;
             this->unk_14C.y = player->actor.world.pos.y + 60.0f;
             this->unk_14C.z = player->actor.world.pos.z;
-            if (this->unk_148 != 0) {
+            if (this->unk_148 != 0)
+            {
                 func_80BB4E50(this->unk_160, &this->actor.world.pos, this->actor.world.rot.y, this->mothCapacity);
             }
             this->unk_158 = 0x1000;
@@ -628,10 +661,13 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
         case 100:
             phi_f18 = 10.0f;
 
-            while (phi_f18 < 1000.0f) {
+            while (phi_f18 < 1000.0f)
+            {
                 temp_a0 = play->actorCtx.actors[ACTORCAT_PROP].first;
-                while (temp_a0 != NULL) {
-                    if (temp_a0->id != ENEMY_MOTH_TORCH_ID) {
+                while (temp_a0 != NULL)
+                {
+                    if (temp_a0->id != ENEMY_MOTH_TORCH_ID)
+                    {
                         temp_a0 = temp_a0->next;
                         continue;
                     }
@@ -640,7 +676,8 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
                     temp.y = this->unk_14C.y - temp_a0->world.pos.y + 70.0f;
                     temp.z = this->unk_14C.z - temp_a0->world.pos.z;
 
-                    if (sqrtf(SQXYZ(temp)) < phi_f18) {
+                    if (sqrtf(SQXYZ(temp)) < phi_f18)
+                    {
                         this->unk_14C.x = temp_a0->world.pos.x;
                         this->unk_14C.y = temp_a0->world.pos.y + 70.0f;
                         this->unk_14C.z = temp_a0->world.pos.z;
@@ -660,8 +697,10 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
             break;
 
         case 250:
-            for (i = 0; i < this->mothCapacity; i++, ptr++) {
-                if ((ptr->unk_24 != 0) && (ptr->unk_28 < 8)) {
+            for (i = 0; i < this->mothCapacity; i++, ptr++)
+            {
+                if ((ptr->unk_24 != 0) && (ptr->unk_28 < 8))
+                {
                     ptr->unk_28 = 8;
                     ptr->unk_24 = 2;
                 }
@@ -673,20 +712,26 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
             break;
     }
 
-    if ((player->heldItemAction == PLAYER_IA_DEKU_STICK) && (EnemyMothBurning(player) != 0)) {
+    if ((player->heldItemAction == PLAYER_IA_DEKU_STICK) && (EnemyMothBurning(player) != 0))
+    {
         this->unk_14C.x = player->meleeWeaponInfo[0].tip.x;
         this->unk_14C.y = player->meleeWeaponInfo[0].tip.y;
         this->unk_14C.z = player->meleeWeaponInfo[0].tip.z;
 
         this->unk_158 = 0x5000;
         this->unk_15C = 50.0f;
-        if (this->unk_144 != 1) {
+        if (this->unk_144 != 1)
+        {
             this->unk_144 = 100;
         }
-    } else {
+    }
+    else
+    {
         temp_a0 = play->actorCtx.actors[ACTORCAT_EXPLOSIVE].first;
-        while (temp_a0 != NULL) {
-            if (temp_a0->params == 1) {
+        while (temp_a0 != NULL)
+        {
+            if (temp_a0->params == 1)
+            {
                 temp_a0 = temp_a0->next;
                 continue;
             }
@@ -697,15 +742,18 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
 
             this->unk_15C = 150.0f;
             this->unk_158 = 0x1000;
-            if (this->unk_144 != 1) {
+            if (this->unk_144 != 1)
+            {
                 this->unk_144 = 100;
             }
             break;
         }
     }
-    if (this->standalone && this->unk_144 == 200) {
+    if (this->standalone && this->unk_144 == 200)
+    {
         f32 nearest = 300.f * 300.f;
-        for (Actor* torch = play->actorCtx.actors[ACTORCAT_PROP].first; torch; torch = torch->next) {
+        for (Actor* torch = play->actorCtx.actors[ACTORCAT_PROP].first; torch; torch = torch->next)
+        {
             if (torch->id != ENEMY_MOTH_TORCH_ID || !torch->update || !((EnemyNativeTorch*)torch)->litTimer)
                 continue;
             f32 dx = torch->world.pos.x - this->actor.home.pos.x;
@@ -724,13 +772,15 @@ void EnTanron1_Update(Actor* thisx, PlayState* play) {
         enemyMothCombat(this, play);
 }
 
-void EnTanron1_Draw(Actor* thisx, PlayState* play) {
+void EnTanron1_Draw(Actor* thisx, PlayState* play)
+{
     EnTanron1* this = (EnTanron1*)thisx;
 
     func_80BB5AAC(this, play);
 }
 
-void func_80BB5318(EnTanron1* this, PlayState* play) {
+void func_80BB5318(EnTanron1* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     EnTanron1Struct* ptr = NULL;
     f32 phi_f28 = 0.0f;
@@ -748,18 +798,24 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
     s16 i;
     f32 temp_f30 = this->unk_15C;
 
-    if (!this->standalone && EnemyMothMelee(player) != 0) {
+    if (!this->standalone && EnemyMothMelee(player) != 0)
+    {
         phi_s2 = &player->meleeWeaponInfo[0].tip;
-        if (player->meleeWeaponAnimation >= PLAYER_MWA_SPIN_ATTACK_1H) {
+        if (player->meleeWeaponAnimation >= PLAYER_MWA_SPIN_ATTACK_1H)
+        {
             phi_f28 = 2500.0f;
-        } else {
+        }
+        else
+        {
             phi_f28 = 400.0f;
         }
     }
 
     temp_v0 = play->actorCtx.actors[ACTORCAT_EXPLOSIVE].first;
-    while (temp_v0 != NULL) {
-        if (temp_v0->params != 1) {
+    while (temp_v0 != NULL)
+    {
+        if (temp_v0->params != 1)
+        {
             temp_v0 = temp_v0->next;
             continue;
         }
@@ -769,27 +825,35 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
     }
 
     ptr = &this->unk_160[0];
-    for (i = 0; i < this->actor.params && i < this->mothCapacity; i++, ptr++) {
-        if (ptr->unk_24 != 0) {
+    for (i = 0; i < this->actor.params && i < this->mothCapacity; i++, ptr++)
+    {
+        if (ptr->unk_24 != 0)
+        {
             ptr->unk_26++;
             ptr->unk_00.x += ptr->unk_0C.x;
             ptr->unk_00.y += ptr->unk_0C.y;
             ptr->unk_00.z += ptr->unk_0C.z;
 
-            if (ptr->unk_24 == 0) {
-            } else {
+            if (ptr->unk_24 == 0)
+            {
+            }
+            else
+            {
                 spB4 = &ptr->unk_00;
-                if (ptr->unk_28 == 0) {
+                if (ptr->unk_28 == 0)
+                {
                     spBA++;
                     ptr->unk_2C = Math_SinS(ptr->unk_26 * 0x5000) * 1.2f;
-                    if ((ptr->unk_26 & 3) == 0) {
+                    if ((ptr->unk_26 & 3) == 0)
+                    {
                         temp.x = ptr->unk_30 + (this->unk_14C.x - ptr->unk_00.x);
                         temp.y = ptr->unk_34 + (this->unk_14C.y - ptr->unk_00.y);
                         temp.z = ptr->unk_38 + (this->unk_14C.z - ptr->unk_00.z);
 
                         ptr->unk_20 = Math_Atan2S(temp.x, temp.z);
                         ptr->unk_1E = Math_Atan2S(temp.y, sqrtf(SQXZ(temp)));
-                        if ((ptr->unk_26 & 0xF) == 0) {
+                        if ((ptr->unk_26 & 0xF) == 0)
+                        {
                             ptr->unk_30 = Rand_CenteredFloat(temp_f30);
                             ptr->unk_34 = Rand_CenteredFloat(temp_f30 * 0.5f);
                             ptr->unk_38 = Rand_CenteredFloat(temp_f30);
@@ -799,7 +863,8 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
                         temp.y = (player->actor.world.pos.y + 40.0f) - ptr->unk_00.y;
                         temp.z = player->actor.world.pos.z - ptr->unk_00.z;
 
-                        if ((SQXYZ(temp) < 400.0f) && (!EnemyMothDeku(player))) {
+                        if ((SQXYZ(temp) < 400.0f) && (!EnemyMothDeku(player)))
+                        {
                             EnemyMothKnockback(play, &this->actor, 0.0f, 0, 0.0f, 1, 1);
                         }
                     }
@@ -810,12 +875,14 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
                     Matrix_RotateXS(-ptr->unk_18, MTXMODE_APPLY);
                     Matrix_MultVecZ(6.0f, &ptr->unk_0C);
 
-                    if (phi_s2 != NULL) {
+                    if (phi_s2 != NULL)
+                    {
                         temp.x = phi_s2->x - ptr->unk_00.x;
                         temp.y = phi_s2->y - ptr->unk_00.y;
                         temp.z = phi_s2->z - ptr->unk_00.z;
 
-                        if (SQXYZ(temp) < phi_f28) {
+                        if (SQXYZ(temp) < phi_f28)
+                        {
                             ptr->unk_20 = Math_Atan2S(temp.x, temp.z);
                             ptr->unk_1E = Math_Atan2S(temp.y, sqrtf(SQXZ(temp)));
 
@@ -823,22 +890,29 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
                             Matrix_RotateXS(-ptr->unk_1E, MTXMODE_APPLY);
                             Matrix_MultVecZ(-20.0f, &ptr->unk_0C);
 
-                            if (phi_f28 >= 100000.0f) {
+                            if (phi_f28 >= 100000.0f)
+                            {
                                 ptr->unk_28 = 1;
-                            } else {
+                            }
+                            else
+                            {
                                 ptr->unk_28 = 6;
                             }
                             ptr->unk_24 = 2;
                             spB8++;
                         }
                     }
-                } else if (ptr->unk_28 < 9) {
+                }
+                else if (ptr->unk_28 < 9)
+                {
                     ptr->unk_18 += 0x3000;
                     ptr->unk_1A += 0x5000;
                     ptr->unk_30 = 0.0f;
                     ptr->unk_34 = 0.0f;
                     ptr->unk_28++;
-                } else {
+                }
+                else
+                {
                     ptr->unk_1A += ptr->unk_2A;
                     Math_ApproachS(&ptr->unk_18, 0, 0xA, 0x1000);
                     Matrix_RotateYS(ptr->unk_1A, MTXMODE_NEW);
@@ -848,12 +922,14 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
                     ptr->unk_0C.z = spA4.z;
                     ptr->unk_0C.y = -2.0f;
 
-                    if (phi_s2 != NULL) {
+                    if (phi_s2 != NULL)
+                    {
                         temp.x = phi_s2->x - ptr->unk_00.x;
                         temp.y = phi_s2->y - ptr->unk_00.y;
                         temp.z = phi_s2->z - ptr->unk_00.z;
 
-                        if (SQXYZ(temp) < phi_f28) {
+                        if (SQXYZ(temp) < phi_f28)
+                        {
                             ptr->unk_20 = Math_Atan2S(temp.x, temp.z);
                             ptr->unk_1E = Math_Atan2S(temp.y, sqrtf(SQXZ(temp)));
 
@@ -866,18 +942,24 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
                         }
                     }
 
-                    if (ptr->unk_00.y <= (ptr->unk_3C + 5.0f)) {
+                    if (ptr->unk_00.y <= (ptr->unk_3C + 5.0f))
+                    {
                         ptr->unk_00.y = (ptr->unk_3C + 5.0f);
                         Math_ApproachZeroF(&ptr->unk_30, 1.0f, 0.3f);
                         Math_ApproachS(&ptr->unk_2A, 0, 1, 0x100);
                         ptr->unk_28++;
-                        if (ptr->unk_28 > 50) {
+                        if (ptr->unk_28 > 50)
+                        {
                             ptr->unk_24 = 0;
                         }
-                    } else {
+                    }
+                    else
+                    {
                         Math_ApproachF(&ptr->unk_30, ptr->unk_34, 1.0f, 0.5f);
-                        if ((ptr->unk_26 & 0xF) == 0) {
-                            if (Rand_ZeroOne() < 0.5f) {
+                        if ((ptr->unk_26 & 0xF) == 0)
+                        {
+                            if (Rand_ZeroOne() < 0.5f)
+                            {
                                 ptr->unk_34 = Rand_CenteredFloat(12.0f);
                             }
                             ptr->unk_3C = EnemyMothRaycast(&play->colCtx, &sp98, &ptr->unk_00);
@@ -886,7 +968,8 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
                             sp9C = ptr->unk_00.y;
                             BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, ptr->unk_00.x, ptr->unk_00.z, &sp9C,
                                                              &waterBox);
-                            if ((sp9C < ptr->unk_00.y) && (ptr->unk_3C < sp9C)) {
+                            if ((sp9C < ptr->unk_00.y) && (ptr->unk_3C < sp9C))
+                            {
                                 ptr->unk_3C = sp9C;
                             }
                         }
@@ -896,17 +979,22 @@ void func_80BB5318(EnTanron1* this, PlayState* play) {
         }
     }
 
-    if (spB4 != NULL) {
+    if (spB4 != NULL)
+    {
         SkinMatrix_Vec3fMtxFMultXYZW(&play->viewProjectionMtxF, spB4, &this->unk_3360, &spB0);
-        if (spB8 >= (s16)EnemyMothSoundThreshold) {
+        if (spB8 >= (s16)EnemyMothSoundThreshold)
+        {
             EnemyMothAudio(&this->unk_3360, NA_SE_EN_MB_MOTH_DEAD);
-        } else if (spBA >= 20) {
+        }
+        else if (spBA >= 20)
+        {
             EnemyMothAudio(&this->unk_3360, NA_SE_EN_MB_MOTH_FLY - SFX_FLAG);
         }
     }
 }
 
-void func_80BB5AAC(EnTanron1* this, PlayState* play) {
+void func_80BB5AAC(EnTanron1* this, PlayState* play)
+{
     EnTanron1Struct* ptrBase = &this->unk_160[0];
     s16 i;
     u8 flag = 0;
@@ -918,9 +1006,12 @@ void func_80BB5AAC(EnTanron1* this, PlayState* play) {
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
 
-    for (i = 0; i < this->actor.params && i < this->mothCapacity; i++, ptr++) {
-        if (ptr->unk_24 == 1) {
-            if (!flag) {
+    for (i = 0; i < this->actor.params && i < this->mothCapacity; i++, ptr++)
+    {
+        if (ptr->unk_24 == 1)
+        {
+            if (!flag)
+            {
                 gSPDisplayList(POLY_OPA_DISP++, ovl_En_Tanron1_DL_001888);
                 flag++;
             }
@@ -936,9 +1027,12 @@ void func_80BB5AAC(EnTanron1* this, PlayState* play) {
 
     flag = 0;
     ptr = ptrBase;
-    for (i = 0; i < this->actor.params && i < this->mothCapacity; i++, ptr++) {
-        if (ptr->unk_24 == 2) {
-            if (!flag) {
+    for (i = 0; i < this->actor.params && i < this->mothCapacity; i++, ptr++)
+    {
+        if (ptr->unk_24 == 2)
+        {
+            if (!flag)
+            {
                 gSPDisplayList(POLY_OPA_DISP++, ovl_En_Tanron1_DL_001888);
                 gDPLoadTextureBlock(POLY_OPA_DISP++, ovl_En_Tanron1_DL_001428, G_IM_FMT_RGBA, G_IM_SIZ_16b, 16, 32, 0,
                                     G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, 4, 5, G_TX_NOLOD,

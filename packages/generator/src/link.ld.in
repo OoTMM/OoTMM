@@ -16,7 +16,6 @@ SECTIONS
 # include "link_assets_mm.ld"
 #endif
 
-/* Overlays and patch/export tables are runtime entry points, not dead code. */
 #define OVL(name) \
   .name.text   :   ALIGN(16) { KEEP(SORT(*)(.name.text*)); } \
   .name.data   :   ALIGN(16) { KEEP(SORT(*)(.name.data*)); KEEP(SORT(*)(.name.bss*)); } \
@@ -38,7 +37,6 @@ SECTIONS
     SORT(*)(.MIPS.abiflags*);
   }
 
-  /* ROM-only data. The game reads one record directly into the text builder. */
   .item_names 0 : { KEEP(*(.item_names)); }
 
   . = 0x80800000;

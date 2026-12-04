@@ -1,19 +1,23 @@
 #include <combo.h>
 #include <combo/enemy.h>
 
-typedef struct {
+typedef struct
+{
     s8 segment;
     s16 type;
     void* params;
 } EnemyMaterial;
-typedef struct {
+typedef struct
+{
     s8 x, y;
     u8 width, height;
 } EnemyMaterialScroll;
-typedef struct {
+typedef struct
+{
     u8 r, g, b, a, lod;
 } EnemyMaterialPrim;
-typedef struct {
+typedef struct
+{
     u8 r, g, b, a;
 } EnemyMaterialEnv;
 typedef struct
@@ -23,7 +27,8 @@ typedef struct
     EnemyMaterialEnv* env;
     u16* frames;
 } EnemyMaterialColor;
-typedef struct {
+typedef struct
+{
     u16 length;
     void** textures;
     u8* indices;
@@ -310,7 +315,8 @@ static void enemyFloorRotation(Actor* actor, s16 angle, Vec3s* out)
 }
 EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_FLOOR_ROTATION, enemyFloorRotation);
 
-typedef struct {
+typedef struct
+{
     u8 coverage[4][12][12];
     Vtx vertices[4];
     Gfx material[4];

@@ -149,8 +149,12 @@ static int Bat_HasDynamicGeometry(const PlayState* play, const Vec3f* pos, f32 h
 
 static int Bat_ClearStaticEffectArea(PlayState* play, const Vec3f* pos, f32 fallbackExtent)
 {
-    enum { BUCKET_SIZE = 8, CACHE_SIZE = 128 };
-    typedef struct {
+    enum
+    {
+        BUCKET_SIZE = 8, CACHE_SIZE = 128
+    };
+    typedef struct
+    {
         s32 x, y, z;
         u8 clearExtent;
         u8 used;

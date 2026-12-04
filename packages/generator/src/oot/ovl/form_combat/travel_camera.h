@@ -1,7 +1,8 @@
 #ifndef OOT_FORM_COMBAT_TRAVEL_CAMERA_H
 #define OOT_FORM_COMBAT_TRAVEL_CAMERA_H
 
-typedef struct {
+typedef struct
+{
     const s16* data;
     s32 (*update)(Camera*, s16);
     s16 view;
@@ -12,10 +13,10 @@ typedef struct {
 } FormTravelCamera;
 
 #if FORM_MASK == ITEM_OOT_FORM_GORON
-/* Only the Goron roll overrides the native Normal1 eye and bank. */
 static s16 sTravelYawDelta;
 
-static struct {
+static struct
+{
     int idle;
     f32 distance, speed, radialRate, pitchRate, yawRate;
     Vec3f at;
@@ -30,8 +31,10 @@ static s16 flowerCameraStep(s16 target, s16 current, f32 rate, int threshold)
 static f32 flowerAttenuation(f32 range, f32 x)
 {
     f32 d = fabsf(x);
-    if (d > range) return 1.f;
-    if (d < .6f * range) return SQ(x) * .6f / SQ(.6f * range);
+    if (d > range)
+        return 1.f;
+    if (d < .6f * range)
+        return SQ(x) * .6f / SQ(.6f * range);
     return 1.f - SQ(range - d) * .4f / SQ(.4f * range);
 }
 
@@ -60,12 +63,17 @@ static Vec3f formMovementNormalEye(Vec3f* at, VecSphGeo* eye, VecSphGeo* old)
     at->y = MAX(at->y, minAt);
     f32 actual = Math_Vec3f_DistXYZ(at, &cam->eyeNext);
     f32 target = CLAMP(actual, minDist, maxDist);
-    if (sMovementView.idle < 0) {
+    if (sMovementView.idle < 0)
+    {
         target = 115.f;
         sMovementView.radialRate = flowerCameraLerp(sMovementView.radialRate, 1000.f, .5f, .1f);
-    } else if (actual > 1.2f * maxDist) {
+    }
+    else if (actual > 1.2f * maxDist)
+    {
         sMovementView.radialRate = MAX(10.f, 20.f * maxDist / actual);
-    } else {
+    }
+    else
+    {
         sMovementView.radialRate = flowerCameraLerp(sMovementView.radialRate, target == actual ? 1.f : 20.f, .5f, .1f);
     }
     sMovementView.distance = flowerCameraLerp(sMovementView.distance, target, 1.f / sMovementView.radialRate, .1f);
@@ -80,7 +88,8 @@ static Vec3f formMovementNormalEye(Vec3f* at, VecSphGeo* eye, VecSphGeo* old)
 
     eye->yaw = old->yaw;
     eye->pitch = old->pitch;
-    if (ratio > .1f || sMovementView.idle > 1200) {
+    if (ratio > .1f || sMovementView.idle > 1200)
+    {
         s16 direction = Math_Atan2S(cam->playerPosDelta.z, cam->playerPosDelta.x);
         s16 diff = direction - (s16)(old->yaw + 0x8000);
         f32 x = cam->xzSpeed > .001f ? (s16)(diff + 0x8000) / 32768.f : .3f;
@@ -115,7 +124,8 @@ static s32 runTravelCamera(Camera* camera, s16 view, s32 (*nativeUpdate)(Camera*
 {
     Player* player = GET_PLAYER(camera->play);
     if (sTravelCameraFrame != camera->play->gameplayFrames || player->csAction ||
-        camera != GET_ACTIVE_CAM(camera->play) || camera->focalActor != &player->actor) {
+        camera != GET_ACTIVE_CAM(camera->play) || camera->focalActor != &player->actor)
+    {
         camera->animState = 0;
         gOotMovementCamera = NULL;
         gOotMovementCameraUpdate = NULL;
@@ -149,7 +159,8 @@ static s16 applyTravelCamera(FormCombatActor* combat, Camera* camera, FormTravel
     if ((gOotMovementCamera == camera && changed) || ((travel.data || travel.update) && gOotMovementCamera != camera))
         camera->animState = 0;
 #if FORM_MASK == ITEM_OOT_FORM_GORON
-    if (travel.data && (changed || gOotMovementCamera != camera)) {
+    if (travel.data && (changed || gOotMovementCamera != camera))
+    {
         sMovementView.idle = 1300;
         sMovementView.speed = camera->xzSpeed;
         sMovementView.pitchRate = MAX(1.f, camera->pitchUpdateRateInv);
@@ -174,7 +185,8 @@ static s16 applyTravelCamera(FormCombatActor* combat, Camera* camera, FormTravel
 #endif
     gOotMovementView = travel.view;
     gOotMovementCamera = travel.data || travel.update ? camera : NULL;
-    if (gOotMovementCamera) {
+    if (gOotMovementCamera)
+    {
         gOotMovementCameraSetting = camera->setting;
         gOotMovementCameraMode = travel.engineMode;
         return travel.engineMode;

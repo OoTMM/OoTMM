@@ -194,7 +194,8 @@ class LogicPassWorld {
     for (const g of GAMES) {
       const parser = new ExprParser(this.state.settings, resolvedFlags, g);
       exprParsers[g] = parser;
-      if (settingsListsOnly) continue;
+      if (settingsListsOnly)
+        continue;
       const macros = { ...MACROS.common, ...MACROS[g] };
       this.loadMacrosFile(parser, enemyLogicMacros(macros, enemyPlan, g));
       if (settings.sharedSoulsEnemy) {
@@ -207,11 +208,12 @@ class LogicPassWorld {
           }
         }
       }
-      if (this.state.settings.logic === 'allLocations') for (const row of enemyPlan) {
-        const name = enemyPlacementLogicName(row);
-        if (name && enemyDefinition(row.source).game === g)
-          parser.addEnemyMacro(name, row.target);
-      }
+      if (this.state.settings.logic === 'allLocations')
+        for (const row of enemyPlan) {
+          const name = enemyPlacementLogicName(row);
+          if (name && enemyDefinition(row.source).game === g)
+            parser.addEnemyMacro(name, row.target);
+        }
       for (const specialization of enemySoulSpecializations(macros, enemyPlan, g))
         parser.addMacroSpecialization(specialization.name, specialization.args, specialization.buffer);
     }

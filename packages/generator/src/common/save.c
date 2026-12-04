@@ -154,7 +154,6 @@ void Save_ReadOwn(void)
 #endif
 }
 
-/* Some builds stored Fierce Deity in the last child trade bit. */
 static void restoreFierceDeitySpellSlot(void)
 {
     const u16 oldBit = 1u << 15;

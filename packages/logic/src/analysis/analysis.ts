@@ -119,11 +119,13 @@ class LogicPassAnalysis {
       const entriesIndex = entries.indexOf(e);
       entries.splice(entriesIndex, 1);
 
-      if (witness && (e.type === 'location' ? !witness.locations.has(e.location) : !witness.ws[e.playerId].events.has(e.event))) continue;
+      if (witness && (e.type === 'location' ? !witness.locations.has(e.location) : !witness.ws[e.playerId].events.has(e.event)))
+        continue;
       const worlds = this.worldFromEntries(this.state.worlds, entries);
       const pathfinder = new Pathfinder(worlds, this.state.settings, this.state.startingItems);
       const pathfinderState = pathfinder.run(null, { recursive: true, items: this.state.items, stopAtGoal: true });
-      if (pathfinderState.goal) witness = pathfinderState;
+      if (pathfinderState.goal)
+        witness = pathfinderState;
       if (!pathfinderState.goal) {
         entries.push(e);
       }

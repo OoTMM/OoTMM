@@ -1,10 +1,19 @@
 import { parseChecks } from './checks';
-import { parseDrawGi, parseEntrances, parseGi, parseHints, parseLinkAnimations, parseNpcs, parseRegions, parseScenes } from './common';
+import {
+  parseDrawGi,
+  parseEntrances,
+  parseGi,
+  parseHints,
+  parseLinkAnimations,
+  parseNpcs,
+  parseOotDekuFlowers,
+  parseRegions,
+  parseScenes,
+} from './common';
 import { parseFiles } from './files';
 import { parseGossips } from './gossips';
 import { emit, emitJson, loadYaml } from './helpers';
 import { parseMacros } from './macros';
-import { parseOotDekuFlowers } from './oot-deku-flowers';
 import { parseWorld } from './world';
 import { compileEnemySpawnPolicies } from '../lib/enemy-spawn-rules';
 

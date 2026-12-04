@@ -2,12 +2,14 @@
 #include <combo/enemy_native.h>
 #include <combo/global.h>
 
-typedef struct {
+typedef struct
+{
     u8 count, additional;
     s16 value;
     void* points;
 } NativeEyegorePath;
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skeleton;
     Vec3s joints[24], morph[24];

@@ -1,6 +1,94 @@
 #include "mm_native_compat.h"
 #include <combo/oot/form.h>
-#include "types/en_raf.h"
+
+#include <combo.h>
+
+typedef enum CarnivorousLilyPadLimb
+{
+    CARNIVOROUS_LILY_PAD_LIMB_NONE,
+    CARNIVOROUS_LILY_PAD_LIMB_FLOWER,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_MIDDLE_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_UPPER_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_LOWER_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_LOWER_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_MIDDLE_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT,
+    CARNIVOROUS_LILY_PAD_LIMB_ROOTS,
+    CARNIVOROUS_LILY_PAD_LIMB_MAX
+} CarnivorousLilyPadLimb;
+#ifndef Z_EN_RAF_H
+#define Z_EN_RAF_H
+
+#define CARNIVOROUS_LILY_GET_TYPE(thisx) (((thisx)->params >> 12) & 0xF)
+#define CARNIVOROUS_LILY_GET_REVIVE_TIMER(thisx) (((thisx)->params >> 7) & 0x1F)
+#define CARNIVOROUS_LILY_GET_SWITCH_FLAG(thisx) ((thisx)->params & 0x7F)
+
+#define CARNIVOROUS_LILY_SWITCH_FLAG_NONE 0x7F
+
+typedef enum CarnivorousLilyType
+{
+    CARNIVOROUS_LILY_TYPE_NORMAL,
+    CARNIVOROUS_LILY_TYPE_DORMANT,
+    CARNIVOROUS_LILY_TYPE_NO_WATER_INTERACTIONS
+} CarnivorousLilyType;
+
+struct EnRaf;
+
+typedef void (*EnRafActionFunc)(struct EnRaf*, PlayState*);
+
+typedef struct
+{
+    u8 isEnabled;
+    Vec3f pos;
+    Vec3f velocity;
+    Vec3f accel;
+    Vec3s rot;
+    f32 scale;
+    s16 timer;
+} CarnivorousLilyEffect;
+
+#define CARNIVOROUS_LILY_EFFECT_COUNT 31
+
+typedef struct EnRaf
+{
+    DynaPolyActor dyna;
+    SkelAnime skelAnime;
+    Vec3s jointTable[CARNIVOROUS_LILY_PAD_LIMB_MAX];
+    Vec3s morphTable[CARNIVOROUS_LILY_PAD_LIMB_MAX];
+    EnRafActionFunc actionFunc;
+    Vec3f limbScale[CARNIVOROUS_LILY_PAD_LIMB_MAX];
+    Vec3f targetLimbScale[CARNIVOROUS_LILY_PAD_LIMB_MAX];
+    Vec3s chewLimbRot[CARNIVOROUS_LILY_PAD_LIMB_MAX];
+    s16 grabTarget;
+    u8 isCurrentlyInRidingMovingState;
+    f32 animEndFrame;
+    f32 chewScale;
+    f32 bobOffset;
+    f32 heightDiffFromPlayer;
+    f32 bobPhase;
+    s16 timer;
+    s16 dissolveTimer;
+    s16 rippleTimer;
+    s16 reviveTimer;
+    s16 playerRotYWhenGrabbed;
+    s16 mainType;
+    s16 switchFlag;
+    s16 petalScaleType;
+    s16 chewCount;
+    s16 action;
+    s16 petalClearPixelFirstPassIndex;
+    s16 teethClearPixelFirstPassIndex;
+    s16 petalClearPixelSecondPassIndex;
+    s16 teethClearPixelSecondPassIndex;
+    ColliderCylinder collider;
+    CarnivorousLilyEffect effects[CARNIVOROUS_LILY_EFFECT_COUNT];
+} EnRaf;
+
+#endif
+
 #define gCarnivorousLilyPadCol (*(CollisionHeader*)0x6000108)
 #define gCarnivorousLilyPadConvulseAnim (*(AnimationHeader*)0x60003fc)
 #define gCarnivorousLilyPadDeathAnim (*(AnimationHeader*)0x60007a8)
@@ -111,6 +199,7 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define CHECK_WEEKEVENTREG(x) 0
 #undef BREG
 #define BREG(x) 0
+#undef SWITCH_FLAG_NONE
 #define SWITCH_FLAG_NONE (-1)
 static Vec3f rafZeroVec;
 #define gZeroVec3f rafZeroVec
@@ -166,7 +255,8 @@ void EnRaf_InitializeEffect(EnRaf* this, Vec3f* pos, Vec3f* velocity, Vec3f* acc
 void EnRaf_UpdateEffects(EnRaf* this, PlayState* play);
 void EnRaf_DrawEffects(EnRaf* this, PlayState* play);
 
-typedef enum CarnivorousLilyAction {
+typedef enum CarnivorousLilyAction
+{
     CARNIVOROUS_LILY_ACTION_IDLE,
     CARNIVOROUS_LILY_ACTION_GRAB,
     CARNIVOROUS_LILY_ACTION_CHEW,
@@ -177,13 +267,15 @@ typedef enum CarnivorousLilyAction {
     CARNIVOROUS_LILY_ACTION_DORMANT
 } CarnivorousLilyAction;
 
-typedef enum CarnivorousLilyGrabTarget {
+typedef enum CarnivorousLilyGrabTarget
+{
     CARNIVOROUS_LILY_GRAB_TARGET_PLAYER,
     CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE,
     CARNIVOROUS_LILY_GRAB_TARGET_GORON_PLAYER
 } CarnivorousLilyGrabTarget;
 
-typedef enum CarnivorousLilyPetalScaleType {
+typedef enum CarnivorousLilyPetalScaleType
+{
     CARNIVOROUS_LILY_PETAL_SCALE_TYPE_DEAD,
     CARNIVOROUS_LILY_PETAL_SCALE_TYPE_GRAB,
     CARNIVOROUS_LILY_PETAL_SCALE_TYPE_CHEW,
@@ -259,30 +351,36 @@ static u8 sPetalClearPixelTableSecondPass[] = {
 };
 
 static DamageTable sDamageTable = {
-    DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(1, 0xE), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
-    DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
-    DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
-    DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
-    DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0),
-    DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF),
+    .attack = {
+        DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(1, 0xE), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
+        DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
+        DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
+        DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0xF),
+        DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0xF),
+    },
 };
 
-void EnRaf_ClearPixelTeeth(u16* texture, u8* clearPixelTable, s32 index) {
-    if ((index < (8 * 8)) && (clearPixelTable[index] != 0)) {
+void EnRaf_ClearPixelTeeth(u16* texture, u8* clearPixelTable, s32 index)
+{
+    if ((index < (8 * 8)) && (clearPixelTable[index] != 0))
+    {
         texture[index] = 0;
     }
 }
 
-void EnRaf_ClearPixelPetal(u16* texture, u8* clearPixelTable, s32 index) {
-    if (clearPixelTable[index] != 0) {
+void EnRaf_ClearPixelPetal(u16* texture, u8* clearPixelTable, s32 index)
+{
+    if (clearPixelTable[index] != 0)
+    {
         texture[index] = 0;
     }
 }
 
-void EnRaf_Init(Actor* thisx, PlayState* play) {
+void EnRaf_Init(Actor* thisx, PlayState* play)
+{
     EnRaf* this = (EnRaf*)thisx;
     Vec3f limbScale = { 1.0f, 1.0f, 1.0f };
-    s32 pad;
     s32 i;
     CollisionHeader* colHeader = NULL;
 
@@ -301,7 +399,8 @@ void EnRaf_Init(Actor* thisx, PlayState* play) {
     CollisionHeader_GetVirtual(&gCarnivorousLilyPadCol, &colHeader);
     this->dyna.bgId = DynaPoly_SetBgActor(play, &play->colCtx.dyna, &this->dyna.actor, colHeader);
     Collider_InitAndSetCylinder(play, &this->collider, &this->dyna.actor, &sCylinderInit);
-    if (this->dyna.bgId == BGCHECK_SCENE) {
+    if (this->dyna.bgId == BGCHECK_SCENE)
+    {
         Actor_Kill(&this->dyna.actor);
         return;
     }
@@ -310,7 +409,8 @@ void EnRaf_Init(Actor* thisx, PlayState* play) {
     SkelAnime_InitFlex(play, &this->skelAnime, &gCarnivorousLilyPadSkel, &gCarnivorousLilyPadSpitAnim, this->jointTable,
                        this->morphTable, CARNIVOROUS_LILY_PAD_LIMB_MAX);
 
-    for (i = 0; i < ARRAY_COUNT(this->limbScale); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->limbScale); i++)
+    {
         Math_Vec3f_Copy(&this->targetLimbScale[i], &limbScale);
         Math_Vec3f_Copy(&this->limbScale[i], &limbScale);
     }
@@ -320,39 +420,49 @@ void EnRaf_Init(Actor* thisx, PlayState* play) {
     this->mainType = CARNIVOROUS_LILY_GET_TYPE(&this->dyna.actor);
     this->reviveTimer = CARNIVOROUS_LILY_GET_REVIVE_TIMER(&this->dyna.actor);
     this->switchFlag = CARNIVOROUS_LILY_GET_SWITCH_FLAG(&this->dyna.actor);
-    if (this->switchFlag == CARNIVOROUS_LILY_SWITCH_FLAG_NONE) {
+    if (this->switchFlag == CARNIVOROUS_LILY_SWITCH_FLAG_NONE)
+    {
         this->switchFlag = SWITCH_FLAG_NONE;
     }
 
-    if (this->reviveTimer == 31) {
+    if (this->reviveTimer == 31)
+    {
         this->reviveTimer = -1;
-    } else {
+    }
+    else
+    {
         this->reviveTimer = 30;
     }
 
     if (((this->switchFlag > SWITCH_FLAG_NONE) || (this->mainType == CARNIVOROUS_LILY_TYPE_DORMANT) ||
          CHECK_WEEKEVENTREG(WEEKEVENTREG_12_01)) &&
-        (Flags_GetSwitch(play, this->switchFlag) || (this->mainType == CARNIVOROUS_LILY_TYPE_DORMANT))) {
+        (Flags_GetSwitch(play, this->switchFlag) || (this->mainType == CARNIVOROUS_LILY_TYPE_DORMANT)))
+    {
         s32 i;
 
         for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT; i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT;
-             i++) {
+             i++)
+        {
             Math_Vec3f_Copy(&this->limbScale[i], &gZeroVec3f);
             Math_Vec3f_Copy(&this->targetLimbScale[i], &gZeroVec3f);
         }
 
         EnRaf_SetupDormant(this);
-    } else {
+    }
+    else
+    {
         this->bobPhase = Rand_ZeroFloat(1.0f) * 20000.0f;
         Actor_SetScale(&this->dyna.actor, 0.01f);
         EnRaf_SetupIdle(this);
     }
 }
 
-void EnRaf_Destroy(Actor* thisx, PlayState* play) {
+void EnRaf_Destroy(Actor* thisx, PlayState* play)
+{
     EnRaf* this = (EnRaf*)thisx;
     Player* player = GET_PLAYER(play);
-    if (player != NULL && player->actor.parent == thisx) {
+    if (player != NULL && player->actor.parent == thisx)
+    {
         player->actor.parent = NULL;
         player->actor.freezeTimer = 0;
         player->av2.actionVar2 = 1000;
@@ -362,7 +472,8 @@ void EnRaf_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-typedef enum CarnivorousLilyAnimation {
+typedef enum CarnivorousLilyAnimation
+{
     CARNIVOROUS_LILY_ANIM_IDLE,
     CARNIVOROUS_LILY_ANIM_CLOSE,
     CARNIVOROUS_LILY_ANIM_CHEW,
@@ -381,14 +492,18 @@ static u8 sAnimationModes[CARNIVOROUS_LILY_ANIM_MAX] = {
     ANIMMODE_ONCE, ANIMMODE_ONCE, ANIMMODE_LOOP, ANIMMODE_ONCE, ANIMMODE_LOOP, ANIMMODE_ONCE,
 };
 
-void EnRaf_ChangeAnim(EnRaf* this, s32 animIndex) {
+void EnRaf_ChangeAnim(EnRaf* this, s32 animIndex)
+{
     f32 startFrame = 0.0f;
     f32 playSpeed = 1.0f;
 
     this->animEndFrame = Animation_GetLastFrame(sAnimations[animIndex]);
-    if (animIndex == CARNIVOROUS_LILY_ANIM_IDLE) {
+    if (animIndex == CARNIVOROUS_LILY_ANIM_IDLE)
+    {
         startFrame = this->animEndFrame;
-    } else if (animIndex == CARNIVOROUS_LILY_ANIM_CLOSE) {
+    }
+    else if (animIndex == CARNIVOROUS_LILY_ANIM_CLOSE)
+    {
         playSpeed = 2.0f;
     }
 
@@ -396,13 +511,15 @@ void EnRaf_ChangeAnim(EnRaf* this, s32 animIndex) {
                      sAnimationModes[animIndex], -4.0f);
 }
 
-void EnRaf_SetupIdle(EnRaf* this) {
+void EnRaf_SetupIdle(EnRaf* this)
+{
     Vec3f targetLimbScale = { 1.0f, 1.0f, 1.0f };
     s32 i;
 
     EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_IDLE);
 
-    for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT; i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT; i++) {
+    for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT; i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT; i++)
+    {
         Math_Vec3f_Copy(&this->targetLimbScale[i], &targetLimbScale);
     }
 
@@ -411,23 +528,29 @@ void EnRaf_SetupIdle(EnRaf* this) {
     this->actionFunc = EnRaf_Idle;
 }
 
-void EnRaf_Idle(EnRaf* this, PlayState* play) {
+void EnRaf_Idle(EnRaf* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Actor* explosive;
     f32 xDiff;
     f32 yDiff;
     f32 zDiff;
 
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         u8 form = OotPlayerForm();
         if (form != ITEM_OOT_FORM_DEKU && this->dyna.actor.xzDistToPlayer < (BREG(48) + 80.0f) &&
             player->invincibilityTimer == 0 && DynaPolyActor_IsPlayerOnTop(&this->dyna) &&
-            !(player->stateFlags1 & PLAYER_STATE1_8000000) && play->grabPlayer(play, player)) {
+            !(player->stateFlags1 & PLAYER_STATE1_8000000) && play->grabPlayer(play, player))
+        {
             player->actor.parent = &this->dyna.actor;
 
-            if (form == ITEM_OOT_FORM_GORON) {
+            if (form == ITEM_OOT_FORM_GORON)
+            {
                 this->grabTarget = CARNIVOROUS_LILY_GRAB_TARGET_GORON_PLAYER;
-            } else {
+            }
+            else
+            {
                 this->grabTarget = CARNIVOROUS_LILY_GRAB_TARGET_PLAYER;
                 player->av2.actionVar2 = 50;
             }
@@ -437,14 +560,17 @@ void EnRaf_Idle(EnRaf* this, PlayState* play) {
             return;
         }
 
-        if ((play->gameplayFrames % 2) == 0) {
+        if ((play->gameplayFrames % 2) == 0)
+        {
             return;
         }
 
         explosive = play->actorCtx.actors[ACTORCAT_EXPLOSIVE].first;
-        while (explosive != NULL) {
+        while (explosive != NULL)
+        {
 
-            if ((EnRaf*)explosive == this) {
+            if ((EnRaf*)explosive == this)
+            {
                 explosive = explosive->next;
                 continue;
             }
@@ -453,7 +579,8 @@ void EnRaf_Idle(EnRaf* this, PlayState* play) {
             yDiff = explosive->world.pos.y - this->dyna.actor.world.pos.y;
             zDiff = explosive->world.pos.z - this->dyna.actor.world.pos.z;
             if ((fabsf(xDiff) < 80.0f) && (fabsf(yDiff) < 30.0f) && (fabsf(zDiff) < 80.0f) &&
-                (explosive->update != NULL) && (explosive->velocity.y != 0.0f)) {
+                (explosive->update != NULL) && (explosive->velocity.y != 0.0f))
+            {
                 Actor_Kill(explosive);
                 this->grabTarget = CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE;
                 this->collider.dim.radius = 30;
@@ -468,7 +595,8 @@ void EnRaf_Idle(EnRaf* this, PlayState* play) {
     }
 }
 
-void EnRaf_SetupGrab(EnRaf* this) {
+void EnRaf_SetupGrab(EnRaf* this)
+{
     EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_CLOSE);
     this->petalScaleType = CARNIVOROUS_LILY_PETAL_SCALE_TYPE_GRAB;
     Actor_PlaySfx(&this->dyna.actor, NA_SE_EN_SUISEN_DRINK);
@@ -476,28 +604,33 @@ void EnRaf_SetupGrab(EnRaf* this) {
     this->actionFunc = EnRaf_Grab;
 }
 
-void EnRaf_Grab(EnRaf* this, PlayState* play) {
+void EnRaf_Grab(EnRaf* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 curFrame = this->skelAnime.curFrame;
 
     if ((this->grabTarget != CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE) && (player->stateFlags2 & PLAYER_STATE2_80) &&
-        (&this->dyna.actor == player->actor.parent)) {
+        (&this->dyna.actor == player->actor.parent))
+    {
         Math_ApproachF(&player->actor.world.pos.x, this->dyna.actor.world.pos.x, 0.3f, 10.0f);
         Math_ApproachF(&player->actor.world.pos.y, this->dyna.actor.world.pos.y, 0.3f, 10.0f);
         Math_ApproachF(&player->actor.world.pos.z, this->dyna.actor.world.pos.z, 0.3f, 10.0f);
     }
 
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         EnRaf_SetupChew(this);
     }
 }
 
-void EnRaf_SetupChew(EnRaf* this) {
+void EnRaf_SetupChew(EnRaf* this)
+{
     s32 i;
 
     EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_CHEW);
     this->chewCount = 0;
-    for (i = 0; i < ARRAY_COUNT(this->chewLimbRot); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->chewLimbRot); i++)
+    {
         this->chewLimbRot[i].x = Rand_S16Offset(8, 8) << 8;
         this->chewLimbRot[i].y = Rand_S16Offset(8, 8) << 8;
         this->chewLimbRot[i].z = Rand_S16Offset(8, 8) << 8;
@@ -508,7 +641,8 @@ void EnRaf_SetupChew(EnRaf* this) {
     this->actionFunc = EnRaf_Chew;
 }
 
-void EnRaf_Chew(EnRaf* this, PlayState* play) {
+void EnRaf_Chew(EnRaf* this, PlayState* play)
+{
     f32 targetChewScale;
     f32 curFrame;
     Player* player = GET_PLAYER(play);
@@ -518,25 +652,30 @@ void EnRaf_Chew(EnRaf* this, PlayState* play) {
     Math_ApproachF(&this->chewScale, targetChewScale, 0.2f, 0.03f);
 
     if ((player->stateFlags2 & PLAYER_STATE2_80) && (this->grabTarget != CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE) &&
-        (&this->dyna.actor == player->actor.parent)) {
+        (&this->dyna.actor == player->actor.parent))
+    {
         Math_ApproachF(&player->actor.world.pos.x, this->dyna.actor.world.pos.x, 0.3f, 10.0f);
         Math_ApproachF(&player->actor.world.pos.y, this->dyna.actor.world.pos.y, 0.3f, 10.0f);
         Math_ApproachF(&player->actor.world.pos.z, this->dyna.actor.world.pos.z, 0.3f, 10.0f);
     }
 
-    if (curFrame >= this->animEndFrame) {
-        if (BREG(52) == 0) {
+    if (curFrame >= this->animEndFrame)
+    {
+        if (BREG(52) == 0)
+        {
             this->chewCount++;
         }
 
         Actor_PlaySfx(&this->dyna.actor, NA_SE_EN_SUISEN_EAT);
-        switch (this->grabTarget) {
+        switch (this->grabTarget)
+        {
             case CARNIVOROUS_LILY_GRAB_TARGET_PLAYER:
                 play->damagePlayer(play, -2);
 
                 OotForm_PlayVoice(player, NA_SE_VO_LI_DAMAGE_S);
                 CollisionCheck_GreenBlood(play, NULL, &player->actor.world.pos);
-                if ((this->chewCount > (BREG(53) + 5)) || !(player->stateFlags2 & PLAYER_STATE2_80)) {
+                if ((this->chewCount > (BREG(53) + 5)) || !(player->stateFlags2 & PLAYER_STATE2_80))
+                {
                     player->actor.freezeTimer = 10;
                     EnRaf_SetupThrow(this, play);
                     return;
@@ -545,14 +684,16 @@ void EnRaf_Chew(EnRaf* this, PlayState* play) {
 
             case CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE:
                 Actor_ApplyDamage(&this->dyna.actor);
-                if (this->chewCount > (BREG(54) + 4)) {
+                if (this->chewCount > (BREG(54) + 4))
+                {
                     EnRaf_Explode(this, play);
                     return;
                 }
                 break;
 
             case CARNIVOROUS_LILY_GRAB_TARGET_GORON_PLAYER:
-                if (this->chewCount > (BREG(54) + 4)) {
+                if (this->chewCount > (BREG(54) + 4))
+                {
                     player->actor.parent = NULL;
                     player->av2.actionVar2 = 1000;
                     EnRaf_Explode(this, play);
@@ -565,7 +706,8 @@ void EnRaf_Chew(EnRaf* this, PlayState* play) {
     }
 }
 
-void EnRaf_SetupThrow(EnRaf* this, PlayState* play) {
+void EnRaf_SetupThrow(EnRaf* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_SPIT);
@@ -575,21 +717,26 @@ void EnRaf_SetupThrow(EnRaf* this, PlayState* play) {
     this->actionFunc = EnRaf_Throw;
 }
 
-void EnRaf_Throw(EnRaf* this, PlayState* play) {
+void EnRaf_Throw(EnRaf* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 curFrame = this->skelAnime.curFrame;
 
-    if (Animation_OnFrame(&this->skelAnime, 10.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 10.0f))
+    {
         player->actor.freezeTimer = 0;
         player->actor.parent = NULL;
         Actor_PlaySfx(&this->dyna.actor, NA_SE_EN_SUISEN_THROW);
         func_800B8D50(play, &this->dyna.actor, BREG(55) + 3.0f, this->playerRotYWhenGrabbed + 0x8000, BREG(56) + 10.0f,
                       0);
-    } else if (curFrame < 10.0f) {
+    }
+    else if (curFrame < 10.0f)
+    {
         player->actor.freezeTimer = 10;
     }
 
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         this->petalScaleType = CARNIVOROUS_LILY_PETAL_SCALE_TYPE_IDLE_OR_THROW;
         this->action = CARNIVOROUS_LILY_ACTION_IDLE;
         this->timer = 20;
@@ -597,12 +744,12 @@ void EnRaf_Throw(EnRaf* this, PlayState* play) {
     }
 }
 
-void EnRaf_Explode(EnRaf* this, PlayState* play) {
+void EnRaf_Explode(EnRaf* this, PlayState* play)
+{
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
     Vec3f accel = { 0.0f, 0.0f, 0.0f };
     Vec3f explosionPos;
     s32 i;
-    s32 pad;
 
     this->action = CARNIVOROUS_LILY_ACTION_EXPLODE;
     Math_Vec3f_Copy(&explosionPos, &this->dyna.actor.world.pos);
@@ -611,12 +758,14 @@ void EnRaf_Explode(EnRaf* this, PlayState* play) {
                 CLEAR_TAG_PARAMS(CLEAR_TAG_SMALL_EXPLOSION));
     Actor_PlaySfx(&this->dyna.actor, NA_SE_IT_BOMB_EXPLOSION);
     Actor_PlaySfx(&this->dyna.actor, NA_SE_EN_SUISEN_DEAD);
-    if (this->switchFlag > SWITCH_FLAG_NONE) {
+    if (this->switchFlag > SWITCH_FLAG_NONE)
+    {
         Flags_SetSwitch(play, this->switchFlag);
     }
 
     this->petalScaleType = CARNIVOROUS_LILY_PETAL_SCALE_TYPE_DEAD;
-    for (i = 0; i < BREG(57) + 30; i++) {
+    for (i = 0; i < BREG(57) + 30; i++)
+    {
         accel.x = (Rand_ZeroOne() - 0.5f) * 0.5f;
         accel.y = -0.3f;
         accel.z = (Rand_ZeroOne() - 0.5f) * 0.5f;
@@ -627,12 +776,14 @@ void EnRaf_Explode(EnRaf* this, PlayState* play) {
                                (Rand_ZeroFloat(1.0f) / 500.0f) + 0.002f, 90);
     }
 
-    for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT; i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT; i++) {
+    for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT; i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT; i++)
+    {
         Math_Vec3f_Copy(&this->targetLimbScale[i], &gZeroVec3f);
     }
 
     this->timer = 5;
-    if (this->grabTarget == CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE) {
+    if (this->grabTarget == CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE)
+    {
         Actor_ChangeCategory(play, &play->actorCtx, &this->dyna.actor, ACTORCAT_ENEMY);
         this->dyna.actor.flags |= (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE);
     }
@@ -640,34 +791,43 @@ void EnRaf_Explode(EnRaf* this, PlayState* play) {
     this->actionFunc = EnRaf_PostDetonation;
 }
 
-void EnRaf_PostDetonation(EnRaf* this, PlayState* play) {
-    if (this->timer == 0) {
+void EnRaf_PostDetonation(EnRaf* this, PlayState* play)
+{
+    if (this->timer == 0)
+    {
         this->collider.dim.radius = 50;
         this->collider.dim.height = 10;
 
         this->dyna.actor.flags &= ~(ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE);
         EnRaf_SetupDormant(this);
-    } else if (this->grabTarget == CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE) {
+    }
+    else if (this->grabTarget == CARNIVOROUS_LILY_GRAB_TARGET_EXPLOSIVE)
+    {
         this->collider.dim.radius = 80;
         this->collider.dim.height = 50;
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
 }
 
-void EnRaf_SetupConvulse(EnRaf* this) {
+void EnRaf_SetupConvulse(EnRaf* this)
+{
     EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_CONVULSE);
     this->chewCount = 0;
     this->action = CARNIVOROUS_LILY_ACTION_CONVULSE;
     this->actionFunc = EnRaf_Convulse;
 }
 
-void EnRaf_Convulse(EnRaf* this, PlayState* play) {
+void EnRaf_Convulse(EnRaf* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         this->chewCount++;
-        if (this->chewCount > (BREG(2) + 2)) {
-            if (this->switchFlag > SWITCH_FLAG_NONE) {
+        if (this->chewCount > (BREG(2) + 2))
+        {
+            if (this->switchFlag > SWITCH_FLAG_NONE)
+            {
                 Flags_SetSwitch(play, this->switchFlag);
             }
 
@@ -676,55 +836,68 @@ void EnRaf_Convulse(EnRaf* this, PlayState* play) {
     }
 }
 
-void EnRaf_SetupDissolve(EnRaf* this) {
+void EnRaf_SetupDissolve(EnRaf* this)
+{
     EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_DEATH);
     this->action = CARNIVOROUS_LILY_ACTION_DISSOLVE;
     this->dissolveTimer = 0;
     this->actionFunc = EnRaf_Dissolve;
 }
 
-void EnRaf_Dissolve(EnRaf* this, PlayState* play) {
+void EnRaf_Dissolve(EnRaf* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
     s32 i;
 
-    if (curFrame >= this->animEndFrame) {
+    if (curFrame >= this->animEndFrame)
+    {
         this->dissolveTimer++;
-        if (this->dissolveTimer < (BREG(3) + 105)) {
-            for (i = 0; i < (BREG(4) + 5); i++) {
+        if (this->dissolveTimer < (BREG(3) + 105))
+        {
+            for (i = 0; i < (BREG(4) + 5); i++)
+            {
                 EnRaf_ClearPixelPetal(Lib_SegmentedToVirtual(gCarnivorousLilyPadTrapPetalTex),
                                       sPetalClearPixelTableFirstPass, this->petalClearPixelFirstPassIndex);
                 EnRaf_ClearPixelTeeth(Lib_SegmentedToVirtual(gCarnivorousLilyPadTrapTeethTex),
                                       sTeethClearPixelTableFirstPass, this->teethClearPixelFirstPassIndex);
-                if (this->petalClearPixelFirstPassIndex < (16 * 32)) {
+                if (this->petalClearPixelFirstPassIndex < (16 * 32))
+                {
                     this->petalClearPixelFirstPassIndex++;
                 }
 
-                if (this->teethClearPixelFirstPassIndex < (8 * 8)) {
+                if (this->teethClearPixelFirstPassIndex < (8 * 8))
+                {
                     this->teethClearPixelFirstPassIndex++;
                 }
             }
         }
     }
 
-    if (this->dissolveTimer > (BREG(5) + 50)) {
-        for (i = 0; i < (BREG(6) + 5); i++) {
+    if (this->dissolveTimer > (BREG(5) + 50))
+    {
+        for (i = 0; i < (BREG(6) + 5); i++)
+        {
             EnRaf_ClearPixelPetal(Lib_SegmentedToVirtual(gCarnivorousLilyPadTrapPetalTex),
                                   sPetalClearPixelTableSecondPass, this->petalClearPixelSecondPassIndex);
             EnRaf_ClearPixelTeeth(Lib_SegmentedToVirtual(gCarnivorousLilyPadTrapTeethTex),
                                   sTeethClearPixelTableSecondPass, this->teethClearPixelSecondPassIndex);
-            if (this->petalClearPixelSecondPassIndex < (16 * 32)) {
+            if (this->petalClearPixelSecondPassIndex < (16 * 32))
+            {
                 this->petalClearPixelSecondPassIndex++;
             }
 
-            if (this->teethClearPixelSecondPassIndex < (8 * 8)) {
+            if (this->teethClearPixelSecondPassIndex < (8 * 8))
+            {
                 this->teethClearPixelSecondPassIndex++;
             }
         }
     }
 
-    if (this->dissolveTimer > (BREG(7) + 160)) {
+    if (this->dissolveTimer > (BREG(7) + 160))
+    {
         for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT; i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT;
-             i++) {
+             i++)
+        {
             Math_Vec3f_Copy(&this->limbScale[i], &gZeroVec3f);
             Math_Vec3f_Copy(&this->targetLimbScale[i], &gZeroVec3f);
         }
@@ -733,32 +906,41 @@ void EnRaf_Dissolve(EnRaf* this, PlayState* play) {
     }
 }
 
-void EnRaf_SetupDormant(EnRaf* this) {
-    if (this->action == CARNIVOROUS_LILY_ACTION_EXPLODE) {
+void EnRaf_SetupDormant(EnRaf* this)
+{
+    if (this->action == CARNIVOROUS_LILY_ACTION_EXPLODE)
+    {
         this->timer = 90;
-    } else {
+    }
+    else
+    {
         this->action = CARNIVOROUS_LILY_ACTION_DORMANT;
     }
 
     this->actionFunc = EnRaf_Dormant;
 }
 
-void EnRaf_Dormant(EnRaf* this, PlayState* play) {
+void EnRaf_Dormant(EnRaf* this, PlayState* play)
+{
     Vec3f targetLimbScale = { 1.0f, 1.0f, 1.0f };
     s32 i;
 
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->action = CARNIVOROUS_LILY_ACTION_DORMANT;
     }
 
-    if (this->reviveTimer >= 0) {
+    if (this->reviveTimer >= 0)
+    {
         DECR(this->reviveTimer);
 
-        if (this->reviveTimer == 0) {
+        if (this->reviveTimer == 0)
+        {
             EnRaf_ChangeAnim(this, CARNIVOROUS_LILY_ANIM_SPIT);
 
             for (i = CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_LOWER_SEGMENT;
-                 i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT; i++) {
+                 i <= CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT; i++)
+            {
                 Math_Vec3f_Copy(&this->targetLimbScale[i], &targetLimbScale);
             }
 
@@ -771,8 +953,8 @@ void EnRaf_Dormant(EnRaf* this, PlayState* play) {
     }
 }
 
-void EnRaf_Update(Actor* thisx, PlayState* play) {
-    s32 pad;
+void EnRaf_Update(Actor* thisx, PlayState* play)
+{
     EnRaf* this = (EnRaf*)thisx;
     WaterBox* waterBox;
     f32 ySurface;
@@ -784,39 +966,49 @@ void EnRaf_Update(Actor* thisx, PlayState* play) {
     DECR(this->timer);
     int terminal = this->action == CARNIVOROUS_LILY_ACTION_EXPLODE && this->actionFunc == EnRaf_Dormant;
     this->actionFunc(this, play);
-    if (terminal && this->action == CARNIVOROUS_LILY_ACTION_DORMANT) {
+    if (terminal && this->action == CARNIVOROUS_LILY_ACTION_DORMANT)
+    {
         Actor_Kill(&this->dyna.actor);
         return;
     }
 
-    if ((this->action == CARNIVOROUS_LILY_ACTION_IDLE) && CHECK_WEEKEVENTREG(WEEKEVENTREG_12_01)) {
+    if ((this->action == CARNIVOROUS_LILY_ACTION_IDLE) && CHECK_WEEKEVENTREG(WEEKEVENTREG_12_01))
+    {
         this->petalScaleType = CARNIVOROUS_LILY_PETAL_SCALE_TYPE_DEAD;
         EnRaf_SetupConvulse(this);
         return;
     }
 
-    if (DynaPolyActor_IsPlayerOnTop(&this->dyna)) {
-        if ((this->heightDiffFromPlayer > -0.1f) && !this->isCurrentlyInRidingMovingState) {
+    if (DynaPolyActor_IsPlayerOnTop(&this->dyna))
+    {
+        if ((this->heightDiffFromPlayer > -0.1f) && !this->isCurrentlyInRidingMovingState)
+        {
             this->heightDiffFromPlayer = -20.0f;
             this->isCurrentlyInRidingMovingState = true;
             Actor_PlaySfx(&this->dyna.actor, NA_SE_EN_COMMON_WATER_MID);
         }
-    } else {
+    }
+    else
+    {
         this->isCurrentlyInRidingMovingState = false;
     }
 
     this->bobPhase += 3000.0f;
     this->bobOffset = 2.0f * Math_SinS(this->bobPhase);
 
-    if (this->mainType != CARNIVOROUS_LILY_TYPE_NO_WATER_INTERACTIONS) {
+    if (this->mainType != CARNIVOROUS_LILY_TYPE_NO_WATER_INTERACTIONS)
+    {
         ySurface = BREG(60) + (this->dyna.actor.world.pos.y - 60.0f);
         if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, this->dyna.actor.world.pos.x,
-                                             this->dyna.actor.world.pos.z, &ySurface, &waterBox)) {
+                                             this->dyna.actor.world.pos.z, &ySurface, &waterBox))
+        {
             ySurface -= this->bobOffset + BREG(59);
             Math_ApproachF(&this->dyna.actor.world.pos.y, this->heightDiffFromPlayer + ySurface, 0.5f, 40.0f);
-            if (this->rippleTimer == 0) {
+            if (this->rippleTimer == 0)
+            {
                 this->rippleTimer = 30;
-                if (this->petalScaleType == CARNIVOROUS_LILY_PETAL_SCALE_TYPE_CHEW) {
+                if (this->petalScaleType == CARNIVOROUS_LILY_PETAL_SCALE_TYPE_CHEW)
+                {
                     this->rippleTimer = 10;
                 }
 
@@ -825,23 +1017,30 @@ void EnRaf_Update(Actor* thisx, PlayState* play) {
                 EffectSsGRipple_Spawn(play, &ripplePos, 650, 3150, 0);
             }
         }
-    } else {
+    }
+    else
+    {
         Math_ApproachF(&this->dyna.actor.world.pos.y,
                        (this->dyna.actor.home.pos.y + this->heightDiffFromPlayer) - this->bobOffset, 0.5f, 40.0f);
     }
 
     Math_ApproachZeroF(&this->heightDiffFromPlayer, 0.3f, 2.0f);
 
-    if (this->action == CARNIVOROUS_LILY_ACTION_EXPLODE) {
+    if (this->action == CARNIVOROUS_LILY_ACTION_EXPLODE)
+    {
         EnRaf_UpdateEffects(this, play);
     }
 
-    for (i = 0; i < ARRAY_COUNT(this->limbScale); i++) {
-        if (this->action < CARNIVOROUS_LILY_ACTION_EXPLODE) {
+    for (i = 0; i < ARRAY_COUNT(this->limbScale); i++)
+    {
+        if (this->action < CARNIVOROUS_LILY_ACTION_EXPLODE)
+        {
             Math_ApproachF(&this->limbScale[i].x, this->targetLimbScale[i].x, 0.4f, 0.5f);
             Math_ApproachF(&this->limbScale[i].y, this->targetLimbScale[i].y, 0.4f, 0.5f);
             Math_ApproachF(&this->limbScale[i].z, this->targetLimbScale[i].z, 0.4f, 0.5f);
-        } else {
+        }
+        else
+        {
             Math_ApproachF(&this->limbScale[i].x, this->targetLimbScale[i].x, 1.0f, 1.0f);
             Math_ApproachF(&this->limbScale[i].y, this->targetLimbScale[i].y, 1.0f, 1.0f);
             Math_ApproachF(&this->limbScale[i].z, this->targetLimbScale[i].z, 1.0f, 1.0f);
@@ -849,7 +1048,8 @@ void EnRaf_Update(Actor* thisx, PlayState* play) {
     }
 
     Collider_UpdateCylinder(&this->dyna.actor, &this->collider);
-    if (this->action < CARNIVOROUS_LILY_ACTION_EXPLODE) {
+    if (this->action < CARNIVOROUS_LILY_ACTION_EXPLODE)
+    {
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
     }
 }
@@ -878,18 +1078,23 @@ static Vec3f sUpperSegmentTargetScaleDuringSpit[] = {
     { 1.5f, 1.5f, 1.7f }, { 1.5f, 1.5f, 1.3f }, { 3.0f, 1.0f, 0.5f }, { 1.0f, 1.0f, 0.5f }, { 1.0f, 1.0f, 1.0f },
 };
 
-void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx) {
+void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx)
+{
     PlayState* play = play2;
     EnRaf* this = (EnRaf*)thisx;
     s32 i;
 
-    switch (this->petalScaleType) {
+    switch (this->petalScaleType)
+    {
         case CARNIVOROUS_LILY_PETAL_SCALE_TYPE_GRAB:
             if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_MIDDLE_SEGMENT) ||
                 (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_MIDDLE_SEGMENT) ||
-                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT)) {
-                for (i = 0; i < ARRAY_COUNT(sGrabAnimationCheckFrames); i++) {
-                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sGrabAnimationCheckFrames[i]) {
+                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT))
+            {
+                for (i = 0; i < ARRAY_COUNT(sGrabAnimationCheckFrames); i++)
+                {
+                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sGrabAnimationCheckFrames[i])
+                    {
                         Math_Vec3f_Copy(&this->targetLimbScale[limbIndex], &sMiddleSegmentTargetScaleDuringGrab[i]);
                     }
                 }
@@ -897,9 +1102,12 @@ void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx) {
 
             if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_UPPER_SEGMENT) ||
                 (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT) ||
-                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT)) {
-                for (i = 0; i < ARRAY_COUNT(sGrabAnimationCheckFrames); i++) {
-                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sGrabAnimationCheckFrames[i]) {
+                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT))
+            {
+                for (i = 0; i < ARRAY_COUNT(sGrabAnimationCheckFrames); i++)
+                {
+                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sGrabAnimationCheckFrames[i])
+                    {
                         Math_Vec3f_Copy(&this->targetLimbScale[limbIndex], &sUpperSegmentTargetScaleDuringGrab[i]);
                     }
                 }
@@ -909,15 +1117,19 @@ void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx) {
         case CARNIVOROUS_LILY_PETAL_SCALE_TYPE_CHEW:
             if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_MIDDLE_SEGMENT) ||
                 (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_MIDDLE_SEGMENT) ||
-                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT)) {
+                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT))
+            {
                 Math_Vec3f_Copy(&this->targetLimbScale[limbIndex], &sMiddleSegmentTargetScaleDuringGrab[2]);
-            } else if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_UPPER_SEGMENT) ||
+            }
+            else if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_UPPER_SEGMENT) ||
                        (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT) ||
-                       (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT)) {
+                       (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT))
+            {
                 Math_Vec3f_Copy(&this->targetLimbScale[limbIndex], &sUpperSegmentTargetScaleDuringGrab[2]);
             }
 
-            if ((limbIndex > CARNIVOROUS_LILY_PAD_LIMB_FLOWER) && (limbIndex < CARNIVOROUS_LILY_PAD_LIMB_ROOTS)) {
+            if ((limbIndex > CARNIVOROUS_LILY_PAD_LIMB_FLOWER) && (limbIndex < CARNIVOROUS_LILY_PAD_LIMB_ROOTS))
+            {
                 Matrix_RotateYS((this->chewLimbRot[limbIndex].y * play->gameplayFrames), MTXMODE_APPLY);
                 Matrix_RotateXS((this->chewLimbRot[limbIndex].x * play->gameplayFrames), MTXMODE_APPLY);
                 Matrix_RotateZS((this->chewLimbRot[limbIndex].z * play->gameplayFrames), MTXMODE_APPLY);
@@ -931,9 +1143,12 @@ void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx) {
         case CARNIVOROUS_LILY_PETAL_SCALE_TYPE_IDLE_OR_THROW:
             if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_MIDDLE_SEGMENT) ||
                 (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_MIDDLE_SEGMENT) ||
-                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT)) {
-                for (i = 0; i < ARRAY_COUNT(sSpitAnimationCheckFrames); i++) {
-                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sSpitAnimationCheckFrames[i]) {
+                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_MIDDLE_SEGMENT))
+            {
+                for (i = 0; i < ARRAY_COUNT(sSpitAnimationCheckFrames); i++)
+                {
+                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sSpitAnimationCheckFrames[i])
+                    {
                         Math_Vec3f_Copy(&this->targetLimbScale[limbIndex], &sMiddleSegmentTargetScaleDuringSpit[i]);
                     }
                 }
@@ -941,9 +1156,12 @@ void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx) {
 
             if ((limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_1_UPPER_SEGMENT) ||
                 (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_3_UPPER_SEGMENT) ||
-                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT)) {
-                for (i = 0; i < 4; i++) {
-                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sSpitAnimationCheckFrames[i]) {
+                (limbIndex == CARNIVOROUS_LILY_PAD_LIMB_TRAP_2_UPPER_SEGMENT))
+            {
+                for (i = 0; i < 4; i++)
+                {
+                    if (TRUNCF_BINANG(this->skelAnime.curFrame) == sSpitAnimationCheckFrames[i])
+                    {
                         Math_Vec3f_Copy(&this->targetLimbScale[limbIndex], &sUpperSegmentTargetScaleDuringSpit[i]);
                     }
                 }
@@ -958,7 +1176,8 @@ void EnRaf_TransformLimbDraw(PlayState* play2, s32 limbIndex, Actor* thisx) {
                  MTXMODE_APPLY);
 }
 
-void EnRaf_Draw(Actor* thisx, PlayState* play) {
+void EnRaf_Draw(Actor* thisx, PlayState* play)
+{
     EnRaf* this = (EnRaf*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
@@ -966,17 +1185,21 @@ void EnRaf_Draw(Actor* thisx, PlayState* play) {
     SkelAnime_DrawTransformFlexOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable,
                                    this->skelAnime.dListCount, NULL, NULL, EnRaf_TransformLimbDraw, &this->dyna.actor);
 
-    if (this->action == CARNIVOROUS_LILY_ACTION_EXPLODE) {
+    if (this->action == CARNIVOROUS_LILY_ACTION_EXPLODE)
+    {
         EnRaf_DrawEffects(this, play);
     }
 }
 
-void EnRaf_InitializeEffect(EnRaf* this, Vec3f* pos, Vec3f* velocity, Vec3f* accel, f32 scale, s16 timer) {
+void EnRaf_InitializeEffect(EnRaf* this, Vec3f* pos, Vec3f* velocity, Vec3f* accel, f32 scale, s16 timer)
+{
     s16 i;
     CarnivorousLilyEffect* effect = this->effects;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (!effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (!effect->isEnabled)
+        {
             effect->isEnabled = true;
             effect->pos = *pos;
             effect->velocity = *velocity;
@@ -991,12 +1214,15 @@ void EnRaf_InitializeEffect(EnRaf* this, Vec3f* pos, Vec3f* velocity, Vec3f* acc
     }
 }
 
-void EnRaf_UpdateEffects(EnRaf* this, PlayState* play) {
+void EnRaf_UpdateEffects(EnRaf* this, PlayState* play)
+{
     s32 i;
     CarnivorousLilyEffect* effect = this->effects;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isEnabled)
+        {
             effect->pos.x += effect->velocity.x;
             effect->pos.y += effect->velocity.y;
             effect->pos.z += effect->velocity.z;
@@ -1007,29 +1233,38 @@ void EnRaf_UpdateEffects(EnRaf* this, PlayState* play) {
             effect->velocity.y += effect->accel.y;
             effect->velocity.z += effect->accel.z;
 
-            if (this->mainType != CARNIVOROUS_LILY_TYPE_NO_WATER_INTERACTIONS) {
-                if (effect->pos.y < (this->dyna.actor.world.pos.y - 10.0f)) {
+            if (this->mainType != CARNIVOROUS_LILY_TYPE_NO_WATER_INTERACTIONS)
+            {
+                if (effect->pos.y < (this->dyna.actor.world.pos.y - 10.0f))
+                {
                     EffectSsGSplash_Spawn(play, &effect->pos, NULL, NULL, 0, effect->scale * 200000.0f);
                     SoundSource_PlaySfxAtFixedWorldPos(play, &effect->pos, 50, NA_SE_EV_BOMB_DROP_WATER);
                     effect->isEnabled = false;
                 }
-            } else if (effect->pos.y < (this->dyna.actor.world.pos.y - 10.0f)) {
+            }
+            else if (effect->pos.y < (this->dyna.actor.world.pos.y - 10.0f))
+            {
                 Math_ApproachZeroF(&effect->scale, 0.2f, 0.001f);
-                if (effect->scale <= 0.0001f) {
+                if (effect->scale <= 0.0001f)
+                {
                     effect->timer = 0;
                 }
             }
 
-            if (effect->timer != 0) {
+            if (effect->timer != 0)
+            {
                 effect->timer--;
-            } else {
+            }
+            else
+            {
                 effect->isEnabled = false;
             }
         }
     }
 }
 
-void EnRaf_DrawEffects(EnRaf* this, PlayState* play) {
+void EnRaf_DrawEffects(EnRaf* this, PlayState* play)
+{
     s16 i;
     CarnivorousLilyEffect* effect = this->effects;
     GraphicsContext* gfxCtx = play->state.gfxCtx;
@@ -1037,8 +1272,10 @@ void EnRaf_DrawEffects(EnRaf* this, PlayState* play) {
     OPEN_DISPS(gfxCtx);
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isEnabled) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isEnabled)
+        {
             Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
             Matrix_Scale(effect->scale, effect->scale, effect->scale, MTXMODE_APPLY);
             Matrix_RotateXS(effect->rot.x, MTXMODE_APPLY);

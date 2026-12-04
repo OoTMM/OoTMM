@@ -4,7 +4,7 @@
     "GLOBAL": "true"
     "Zora Fountain Frozen": "true"
     "Ice Cavern Scythe": "soul_freezard && (can_use_sword_master || can_use_sword_biggoron || can_hammer || can_use_sticks || has_fire || has_explosives)"
-    "Ice Cavern End": "can_sink && (climb_anywhere || hookshot_anywhere)" # Climb or hook to the ledge, then sink through the flooded passage.
+    "Ice Cavern End": "can_sink && (climb_anywhere || hookshot_anywhere)"
   locations:
     "Ice Cavern Rupee Ice": "has_blue_fire"
     "Ice Cavern Entrance Big Fairy": "can_play_storms"

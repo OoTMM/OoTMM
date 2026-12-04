@@ -10,7 +10,89 @@
 #define gRealBombchuRunAnim (*(AnimationHeader*)0x0600026c)
 #define gRealBombchuSkel (*(FlexSkeletonHeader*)0x06001858)
 
-#include "types/en_rat.h"
+#include <combo.h>
+#include "types/native_sphere.h"
+
+#ifndef REAL_BOMBCHU_LIMB_BACK_LEFT_LEG
+#define REAL_BOMBCHU_LIMB_BACK_LEFT_LEG 7
+#endif
+#ifndef REAL_BOMBCHU_LIMB_BACK_RIGHT_LEG
+#define REAL_BOMBCHU_LIMB_BACK_RIGHT_LEG 9
+#endif
+#ifndef REAL_BOMBCHU_LIMB_BODY
+#define REAL_BOMBCHU_LIMB_BODY 1
+#endif
+#ifndef REAL_BOMBCHU_LIMB_FRONT_LEFT_LEG
+#define REAL_BOMBCHU_LIMB_FRONT_LEFT_LEG 6
+#endif
+#ifndef REAL_BOMBCHU_LIMB_FRONT_RIGHT_LEG
+#define REAL_BOMBCHU_LIMB_FRONT_RIGHT_LEG 8
+#endif
+#ifndef REAL_BOMBCHU_LIMB_HEAD
+#define REAL_BOMBCHU_LIMB_HEAD 2
+#endif
+#ifndef REAL_BOMBCHU_LIMB_MAX
+#define REAL_BOMBCHU_LIMB_MAX 10
+#endif
+#ifndef REAL_BOMBCHU_LIMB_NONE
+#define REAL_BOMBCHU_LIMB_NONE 0
+#endif
+#ifndef REAL_BOMBCHU_LIMB_TAIL_BASE
+#define REAL_BOMBCHU_LIMB_TAIL_BASE 3
+#endif
+#ifndef REAL_BOMBCHU_LIMB_TAIL_END
+#define REAL_BOMBCHU_LIMB_TAIL_END 5
+#endif
+#ifndef REAL_BOMBCHU_LIMB_TAIL_MIDDLE
+#define REAL_BOMBCHU_LIMB_TAIL_MIDDLE 4
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_RealBombchuLimb
+#define COMBO_ENEMY_ASSET_ENUM_RealBombchuLimb
+typedef s32 RealBombchuLimb;
+#endif
+#define EN_RAT_IS_OVERWORLD_TYPE(thisx) ((thisx)->params & 0x8000)
+#define EN_RAT_GET_TYPE(thisx) ((thisx)->params)
+#define EN_RAT_GET_ATTACK_RANGE(thisx) ((thisx)->params & 0xFF)
+
+typedef enum
+{
+    EN_RAT_TYPE_DUNGEON,
+    EN_RAT_TYPE_OVERWORLD
+} EnRatType;
+
+struct EnRat;
+
+typedef void (*EnRatActionFunc)(struct EnRat*, PlayState*);
+
+typedef struct EnRat
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    EnRatActionFunc actionFunc;
+    u8 hasLostTrackOfPlayer;
+    u8 shouldRotateOntoSurfaces;
+    s16 animLoopCounter;
+    s16 timer;
+    union
+    {
+                    s16 stunTimer;
+                    s16 hookedState;
+                } damageReaction;
+    Vec3s jointTable[REAL_BOMBCHU_LIMB_MAX];
+    Vec3s morphTable[REAL_BOMBCHU_LIMB_MAX];
+    Vec3f axisForwards;
+    Vec3f axisUp;
+    Vec3f axisLeft;
+    Vec3f smokePos;
+    Vec3f sparkOffsets[2];
+    f32 visualJitter;
+    f32 attackRange;
+    f32 revivePosY;
+    s32 blure1Index;
+    s32 blure2Index;
+    ColliderSphere collider;
+} EnRat;
+
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x9
 #undef ACTOR_EN_RAT
@@ -196,7 +278,10 @@ void EnRat_Bounced(EnRat* this, PlayState* play);
 void EnRat_Explode(EnRat* this, PlayState* play);
 void EnRat_PostDetonation(EnRat* this, PlayState* play);
 
-typedef enum { EN_RAT_HOOK_STARTED = -2, EN_RAT_HOOKED } EnRatHookedState;
+typedef enum
+{
+    EN_RAT_HOOK_STARTED = -2, EN_RAT_HOOKED
+} EnRatHookedState;
 
 ActorProfile En_Rat_Profile = {
     0xd6f, ACTORCAT_ENEMY, FLAGS, 0x1181, sizeof(EnRat), EnRat_Init, EnRat_Destroy, EnRat_Update, EnRat_Draw,
@@ -222,7 +307,10 @@ static ColliderSphereInit sSphereInit = {
     { 1, { { 0, 0, 0 }, 23 }, 100 },
 };
 
-typedef enum { EN_RAT_DMGEFF_NONE, EN_RAT_DMGEFF_STUN, EN_RAT_DMGEFF_HOOKSHOT = 0xF } EnRatDamageEffect;
+typedef enum
+{
+    EN_RAT_DMGEFF_NONE, EN_RAT_DMGEFF_STUN, EN_RAT_DMGEFF_HOOKSHOT = 0xF
+} EnRatDamageEffect;
 
 static DamageTable sDamageTable = { {
     DMG_ENTRY(0, EN_RAT_DMGEFF_STUN), DMG_ENTRY(1, EN_RAT_DMGEFF_NONE),     DMG_ENTRY(1, EN_RAT_DMGEFF_NONE),
@@ -269,7 +357,8 @@ static EffectBlureInit2 sBlureInit = {
     { 0, 0, 0, 0 },
 };
 
-void EnRat_Init(Actor* thisx, PlayState* play) {
+void EnRat_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_REAL_BOMBCHU, 0xb16918, 112);
     EnRat* this = (EnRat*)thisx;
     s32 attackRange;
@@ -279,9 +368,12 @@ void EnRat_Init(Actor* thisx, PlayState* play) {
     this->collider.dim.worldSphere.radius = sSphereInit.dim.modelSphere.radius;
 
     attackRange = EN_RAT_GET_ATTACK_RANGE(&this->actor);
-    if (EN_RAT_IS_OVERWORLD_TYPE(&this->actor)) {
+    if (EN_RAT_IS_OVERWORLD_TYPE(&this->actor))
+    {
         this->actor.params = EN_RAT_TYPE_OVERWORLD;
-    } else {
+    }
+    else
+    {
         this->actor.params = EN_RAT_TYPE_DUNGEON;
     }
 
@@ -289,11 +381,14 @@ void EnRat_Init(Actor* thisx, PlayState* play) {
                        this->morphTable, REAL_BOMBCHU_LIMB_MAX);
     ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 25.0f);
 
-    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON) {
+    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON)
+    {
         Effect_Add(play, &this->blure1Index, EFFECT_BLURE2, 0, 0, &sBlureInit);
         Effect_Add(play, &this->blure2Index, EFFECT_BLURE2, 0, 0, &sBlureInit);
         this->timer = 30;
-    } else {
+    }
+    else
+    {
         this->timer = 150;
     }
 
@@ -301,21 +396,28 @@ void EnRat_Init(Actor* thisx, PlayState* play) {
     EnRat_InitializeAxes(this);
     EnRat_UpdateRotation(this);
 
-    if ((attackRange == 255) || (attackRange == 0)) {
+    if ((attackRange == 255) || (attackRange == 0))
+    {
         this->attackRange = 350.0f;
-    } else if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON) {
+    }
+    else if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON)
+    {
         this->attackRange = attackRange * 0.1f * 40.0f;
-    } else {
+    }
+    else
+    {
         this->attackRange = attackRange * 0.5f * 40.0f;
     }
 
     EnRat_SetupIdle(this);
 }
 
-void EnRat_Destroy(Actor* thisx, PlayState* play) {
+void EnRat_Destroy(Actor* thisx, PlayState* play)
+{
     EnRat* this = (EnRat*)thisx;
 
-    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON) {
+    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON)
+    {
         Effect_Destroy(play, this->blure1Index);
         Effect_Destroy(play, this->blure2Index);
     }
@@ -323,7 +425,8 @@ void EnRat_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroySphere(play, &this->collider);
 }
 
-void EnRat_InitializeAxes(EnRat* this) {
+void EnRat_InitializeAxes(EnRat* this)
+{
     Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_NEW);
     Matrix_RotateXS(this->actor.shape.rot.x, MTXMODE_APPLY);
     Matrix_RotateZS(this->actor.shape.rot.z, MTXMODE_APPLY);
@@ -333,7 +436,8 @@ void EnRat_InitializeAxes(EnRat* this) {
     Matrix_MultVecX(1.0f, &this->axisLeft);
 }
 
-s32 EnRat_UpdateFloorPoly(EnRat* this, CollisionPoly* floorPoly, PlayState* play) {
+s32 EnRat_UpdateFloorPoly(EnRat* this, CollisionPoly* floorPoly, PlayState* play)
+{
     Vec3f normal;
     Vec3f vec;
     f32 angle;
@@ -342,30 +446,36 @@ s32 EnRat_UpdateFloorPoly(EnRat* this, CollisionPoly* floorPoly, PlayState* play
 
     this->actor.floorPoly = floorPoly;
 
-    if (floorPoly != NULL) {
+    if (floorPoly != NULL)
+    {
         normal.x = COLPOLY_GET_NORMAL(floorPoly->normal.x);
         normal.y = COLPOLY_GET_NORMAL(floorPoly->normal.y);
         normal.z = COLPOLY_GET_NORMAL(floorPoly->normal.z);
-    } else {
+    }
+    else
+    {
         normal.x = 0.0f;
         normal.z = 0.0f;
         normal.y = 1.0f;
     }
 
     normDotUp = DOTXYZ(normal, this->axisUp);
-    if (fabsf(normDotUp) >= 0.999f) {
+    if (fabsf(normDotUp) >= 0.999f)
+    {
         return false;
     }
 
     angle = Math_FAcosF(normDotUp);
-    if (angle < 0.001f) {
+    if (angle < 0.001f)
+    {
         return false;
     }
 
     Math3D_Vec3f_Cross(&this->axisUp, &normal, &vec);
 
     magnitude = Math3D_Vec3fMagnitude(&vec);
-    if (magnitude < 0.001f) {
+    if (magnitude < 0.001f)
+    {
         EnRat_Explode(this, play);
         return false;
     }
@@ -377,7 +487,8 @@ s32 EnRat_UpdateFloorPoly(EnRat* this, CollisionPoly* floorPoly, PlayState* play
     Math3D_Vec3f_Cross(&this->axisLeft, &normal, &this->axisForwards);
 
     magnitude = Math3D_Vec3fMagnitude(&this->axisForwards);
-    if (magnitude < 0.001f) {
+    if (magnitude < 0.001f)
+    {
         EnRat_Explode(this, play);
         return false;
     }
@@ -387,7 +498,8 @@ s32 EnRat_UpdateFloorPoly(EnRat* this, CollisionPoly* floorPoly, PlayState* play
     return true;
 }
 
-void EnRat_UpdateRotation(EnRat* this) {
+void EnRat_UpdateRotation(EnRat* this)
+{
     MtxF mf;
 
     mf.xx = this->axisLeft.x;
@@ -406,17 +518,23 @@ void EnRat_UpdateRotation(EnRat* this) {
     this->actor.world.rot.x = -this->actor.world.rot.x;
 }
 
-void EnRat_ChooseDirection(EnRat* this) {
+void EnRat_ChooseDirection(EnRat* this)
+{
     Vec3f newAxisForwards;
     s16 angle;
 
-    if (this->actionFunc != EnRat_Idle) {
+    if (this->actionFunc != EnRat_Idle)
+    {
         angle = this->actor.yawTowardsPlayer - this->actor.shape.rot.y;
-        if (this->axisUp.y < -0.25f) {
+        if (this->axisUp.y < -0.25f)
+        {
             angle -= 0x8000;
         }
-    } else {
-        if (Actor_WorldDistXYZToPoint(&this->actor, &this->actor.home.pos) > 50.0f) {
+    }
+    else
+    {
+        if (Actor_WorldDistXYZToPoint(&this->actor, &this->actor.home.pos) > 50.0f)
+        {
             Vec3f homeInHome;
             Vec3f worldInHome;
             Vec3f worldPlusForwardInHome;
@@ -437,12 +555,15 @@ void EnRat_ChooseDirection(EnRat* this) {
             Matrix_MultVec3f(&this->actor.world.pos, &worldInHome);
 
             angle = Math_Vec3f_Yaw(&worldInHome, &homeInHome) - Math_Vec3f_Yaw(&worldInHome, &worldPlusForwardInHome);
-            if (upInHome.y < -0.25f) {
+            if (upInHome.y < -0.25f)
+            {
                 angle -= 0x8000;
             }
 
             angle += TRUNCF_BINANG(Rand_CenteredFloat(0x800));
-        } else {
+        }
+        else
+        {
             angle = (Rand_ZeroOne() < 0.1f) ? TRUNCF_BINANG(Rand_CenteredFloat(0x800)) : 0;
         }
     }
@@ -456,26 +577,33 @@ void EnRat_ChooseDirection(EnRat* this) {
 }
 
 s32 EnRat_IsOnCollisionPoly(PlayState* play, Vec3f* posA, Vec3f* posB, Vec3f* posResult, CollisionPoly** poly,
-                            s32* bgId) {
+                            s32* bgId)
+{
     WaterBox* waterBox;
     s32 isOnWater;
     f32 waterSurface;
 
     if (BgCheck_GetWaterSurfaceNoBgIdAlt(play, &play->colCtx, posB->x, posB->z, &waterSurface, &waterBox) &&
-        (waterSurface <= posA->y) && (posB->y <= waterSurface)) {
+        (waterSurface <= posA->y) && (posB->y <= waterSurface))
+    {
         isOnWater = true;
-    } else {
+    }
+    else
+    {
         isOnWater = false;
     }
 
-    if (BgCheck_EntityLineTest1(&play->colCtx, posA, posB, posResult, poly, 1, 1, 1, 1, bgId)) {
+    if (BgCheck_EntityLineTest1(&play->colCtx, posA, posB, posResult, poly, 1, 1, 1, 1, bgId))
+    {
         if (!(SurfaceType_GetWallFlags(&play->colCtx, *poly, *bgId) & (WALL_FLAG_4 | WALL_FLAG_5)) &&
-            (!isOnWater || (waterSurface <= posResult->y))) {
+            (!isOnWater || (waterSurface <= posResult->y)))
+        {
             return true;
         }
     }
 
-    if (isOnWater) {
+    if (isOnWater)
+    {
         posResult->x = posB->x;
         posResult->y = waterSurface;
         posResult->z = posB->z;
@@ -487,7 +615,8 @@ s32 EnRat_IsOnCollisionPoly(PlayState* play, Vec3f* posA, Vec3f* posB, Vec3f* po
     return false;
 }
 
-s32 EnRat_IsTouchingSurface(EnRat* this, PlayState* play) {
+s32 EnRat_IsTouchingSurface(EnRat* this, PlayState* play)
+{
     CollisionPoly* polySide = NULL;
     CollisionPoly* polyUpDown = NULL;
     s32 bgIdSide;
@@ -511,13 +640,16 @@ s32 EnRat_IsTouchingSurface(EnRat* this, PlayState* play) {
     posB.y = this->actor.world.pos.y - (this->axisUp.y * 4.0f);
     posB.z = this->actor.world.pos.z - (this->axisUp.z * 4.0f);
 
-    if (EnRat_IsOnCollisionPoly(play, &posA, &posB, &posUpDown, &polyUpDown, &bgIdUpDown)) {
+    if (EnRat_IsOnCollisionPoly(play, &posA, &posB, &posUpDown, &polyUpDown, &bgIdUpDown))
+    {
         posB.x = (this->axisForwards.x * lineLength) + posA.x;
         posB.y = (this->axisForwards.y * lineLength) + posA.y;
         posB.z = (this->axisForwards.z * lineLength) + posA.z;
 
-        if (EnRat_IsOnCollisionPoly(play, &posA, &posB, &posSide, &polySide, &bgIdSide)) {
-            if ((polySide != NULL) && this->hasLostTrackOfPlayer) {
+        if (EnRat_IsOnCollisionPoly(play, &posA, &posB, &posSide, &polySide, &bgIdSide))
+        {
+            if ((polySide != NULL) && this->hasLostTrackOfPlayer)
+            {
                 return false;
             }
 
@@ -525,35 +657,47 @@ s32 EnRat_IsTouchingSurface(EnRat* this, PlayState* play) {
             Math_Vec3f_Copy(&this->actor.world.pos, &posSide);
             this->actor.floorBgId = bgIdSide;
             this->actor.speed = 0.0f;
-        } else {
-            if (polyUpDown != this->actor.floorPoly) {
+        }
+        else
+        {
+            if (polyUpDown != this->actor.floorPoly)
+            {
                 this->shouldRotateOntoSurfaces |= EnRat_UpdateFloorPoly(this, polyUpDown, play);
             }
 
             Math_Vec3f_Copy(&this->actor.world.pos, &posUpDown);
             this->actor.floorBgId = bgIdUpDown;
         }
-    } else {
+    }
+    else
+    {
         this->actor.speed = 0.0f;
         lineLength *= 3.0f;
         Math_Vec3f_Copy(&posA, &posB);
 
-        for (i = 0; i < 3; i++) {
-            if (i == 0) {
+        for (i = 0; i < 3; i++)
+        {
+            if (i == 0)
+            {
                 posB.x = posA.x - (this->axisForwards.x * lineLength);
                 posB.y = posA.y - (this->axisForwards.y * lineLength);
                 posB.z = posA.z - (this->axisForwards.z * lineLength);
-            } else if (i == 1) {
+            }
+            else if (i == 1)
+            {
                 posB.x = posA.x + (this->axisLeft.x * lineLength);
                 posB.y = posA.y + (this->axisLeft.y * lineLength);
                 posB.z = posA.z + (this->axisLeft.z * lineLength);
-            } else {
+            }
+            else
+            {
                 posB.x = posA.x - (this->axisLeft.x * lineLength);
                 posB.y = posA.y - (this->axisLeft.y * lineLength);
                 posB.z = posA.z - (this->axisLeft.z * lineLength);
             }
 
-            if (EnRat_IsOnCollisionPoly(play, &posA, &posB, &posSide, &polySide, &bgIdSide)) {
+            if (EnRat_IsOnCollisionPoly(play, &posA, &posB, &posSide, &polySide, &bgIdSide))
+            {
                 this->shouldRotateOntoSurfaces |= EnRat_UpdateFloorPoly(this, polySide, play);
                 Math_Vec3f_Copy(&this->actor.world.pos, &posSide);
                 this->actor.floorBgId = bgIdSide;
@@ -561,7 +705,8 @@ s32 EnRat_IsTouchingSurface(EnRat* this, PlayState* play) {
             }
         }
 
-        if (i == 3) {
+        if (i == 3)
+        {
             return false;
         }
     }
@@ -569,7 +714,8 @@ s32 EnRat_IsTouchingSurface(EnRat* this, PlayState* play) {
     return true;
 }
 
-void EnRat_ActorCoordsToWorld(EnRat* this, Vec3f* offset, Vec3f* pos) {
+void EnRat_ActorCoordsToWorld(EnRat* this, Vec3f* offset, Vec3f* pos)
+{
     f32 x = offset->x + this->visualJitter;
 
     pos->x = this->actor.world.pos.x + (this->axisLeft.x * x) + (this->axisUp.x * offset->y) +
@@ -580,7 +726,8 @@ void EnRat_ActorCoordsToWorld(EnRat* this, Vec3f* offset, Vec3f* pos) {
              (this->axisForwards.z * offset->z);
 }
 
-void EnRat_SpawnWaterEffects(EnRat* this, PlayState* play) {
+void EnRat_SpawnWaterEffects(EnRat* this, PlayState* play)
+{
     Vec3f splashPos;
 
     EffectSsGRipple_Spawn(play, &this->actor.world.pos, 70, 500, 0);
@@ -590,7 +737,8 @@ void EnRat_SpawnWaterEffects(EnRat* this, PlayState* play) {
     EffectSsGSplash_Spawn(play, &splashPos, NULL, NULL, 1, 450);
 }
 
-void EnRat_HandleNonSceneCollision(EnRat* this, PlayState* play) {
+void EnRat_HandleNonSceneCollision(EnRat* this, PlayState* play)
+{
     s16 yaw = this->actor.shape.rot.y;
     f32 sin;
     f32 cos;
@@ -598,7 +746,8 @@ void EnRat_HandleNonSceneCollision(EnRat* this, PlayState* play) {
 
     DynaPolyActor_TransformCarriedActor(&play->colCtx, this->actor.floorBgId, &this->actor);
 
-    if (yaw != this->actor.shape.rot.y) {
+    if (yaw != this->actor.shape.rot.y)
+    {
         yaw = this->actor.shape.rot.y - yaw;
 
         sin = Math_SinS(yaw);
@@ -621,11 +770,13 @@ void EnRat_HandleNonSceneCollision(EnRat* this, PlayState* play) {
 static Vec3f sSmokeAccel = { 0.0f, 0.6f, 0.0f };
 static Color_RGBA8 sSmokeColor = { 255, 255, 255, 255 };
 
-void EnRat_SpawnSmoke(EnRat* this, PlayState* play) {
+void EnRat_SpawnSmoke(EnRat* this, PlayState* play)
+{
     func_800B0EB0(play, &this->smokePos, &gZeroVec3f, &sSmokeAccel, &sSmokeColor, &sSmokeColor, 75, 7, 8);
 }
 
-void EnRat_SetupRevive(EnRat* this) {
+void EnRat_SetupRevive(EnRat* this)
+{
     this->hasLostTrackOfPlayer = false;
     this->timer = 200;
     this->damageReaction.stunTimer = 0;
@@ -645,22 +796,29 @@ void EnRat_SetupRevive(EnRat* this) {
     this->actionFunc = EnRat_Revive;
 }
 
-void EnRat_Revive(EnRat* this, PlayState* play) {
-    if (this->timer > 0) {
+void EnRat_Revive(EnRat* this, PlayState* play)
+{
+    if (this->timer > 0)
+    {
         this->timer--;
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
             this->actor.draw = EnRat_Draw;
             this->skelAnime.playSpeed = 1.0f;
         }
-    } else {
+    }
+    else
+    {
         Math_StepToF(&this->revivePosY, 0.0f, 666.6667f);
-        if (Animation_OnFrame(&this->skelAnime, 2.0f)) {
+        if (Animation_OnFrame(&this->skelAnime, 2.0f))
+        {
             func_800B1210(play, &this->actor.world.pos, &this->axisUp, &gZeroVec3f, 600, 100);
             this->actor.shape.shadowDraw = ActorShadow_DrawCircle;
         }
 
-        if (Animation_OnFrame(&this->skelAnime, 0.0f)) {
+        if (Animation_OnFrame(&this->skelAnime, 0.0f))
+        {
             this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
             this->timer = 150;
             EnRat_SetupIdle(this);
@@ -668,35 +826,42 @@ void EnRat_Revive(EnRat* this, PlayState* play) {
     }
 }
 
-void EnRat_SetupIdle(EnRat* this) {
+void EnRat_SetupIdle(EnRat* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gRealBombchuRunAnim);
     this->animLoopCounter = 5;
     this->actor.speed = 2.0f;
     this->actionFunc = EnRat_Idle;
 }
 
-void EnRat_Idle(EnRat* this, PlayState* play) {
+void EnRat_Idle(EnRat* this, PlayState* play)
+{
 
     this->actor.speed = 2.0f;
-    if (Animation_OnFrame(&this->skelAnime, 0.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BOMCHU_WALK);
-        if (this->animLoopCounter != 0) {
+        if (this->animLoopCounter != 0)
+        {
             this->animLoopCounter--;
         }
     }
 
-    if ((this->animLoopCounter == 0) && (Rand_ZeroOne() < 0.05f)) {
+    if ((this->animLoopCounter == 0) && (Rand_ZeroOne() < 0.05f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BOMCHU_VOICE);
         this->animLoopCounter = 5;
     }
 
     if (!(0) && (this->actor.xzDistToPlayer < this->attackRange) && (Player_GetMask(play) != PLAYER_MASK_STONE) &&
-        Actor_IsFacingPlayer(&this->actor, 0x3800)) {
+        Actor_IsFacingPlayer(&this->actor, 0x3800))
+    {
         EnRat_SetupSpottedPlayer(this);
     }
 }
 
-void EnRat_SetupSpottedPlayer(EnRat* this) {
+void EnRat_SetupSpottedPlayer(EnRat* this)
+{
     this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
     Animation_MorphToLoop(&this->skelAnime, &gRealBombchuSpotAnim, -5.0f);
     this->animLoopCounter = 3;
@@ -704,24 +869,30 @@ void EnRat_SetupSpottedPlayer(EnRat* this) {
     this->actionFunc = EnRat_SpottedPlayer;
 }
 
-void EnRat_SpottedPlayer(EnRat* this, PlayState* play) {
-    if ((this->animLoopCounter == 3) && Animation_OnFrame(&this->skelAnime, 5.0f)) {
+void EnRat_SpottedPlayer(EnRat* this, PlayState* play)
+{
+    if ((this->animLoopCounter == 3) && Animation_OnFrame(&this->skelAnime, 5.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BOMCHU_AIM);
     }
 
-    if (Animation_OnFrame(&this->skelAnime, 0.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f))
+    {
         this->animLoopCounter--;
-        if (this->animLoopCounter == 0) {
+        if (this->animLoopCounter == 0)
+        {
             EnRat_SetupChasePlayer(this);
         }
     }
 }
 
-void EnRat_UpdateSparkOffsets(EnRat* this) {
+void EnRat_UpdateSparkOffsets(EnRat* this)
+{
     s32 i;
     Vec3f* ptr;
 
-    for (i = 0; i < ARRAY_COUNT(this->sparkOffsets); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->sparkOffsets); i++)
+    {
         ptr = &this->sparkOffsets[i];
         ptr->x = Rand_CenteredFloat(6.0f);
         ptr->y = Rand_CenteredFloat(6.0f);
@@ -729,7 +900,8 @@ void EnRat_UpdateSparkOffsets(EnRat* this) {
     }
 }
 
-void EnRat_SetupChasePlayer(EnRat* this) {
+void EnRat_SetupChasePlayer(EnRat* this)
+{
     Animation_MorphToLoop(&this->skelAnime, &gRealBombchuRunAnim, -5.0f);
     this->actor.speed = 6.1f;
     EnRat_UpdateSparkOffsets(this);
@@ -741,21 +913,28 @@ static Vec3f sBlureP2LeftOffset = { 18.0f, 0.0f, -7.5f };
 static Vec3f sBlureP2RightOffset = { -18.0f, 0.0f, -7.5f };
 static Vec3f sDustVelocity = { 0.0f, 3.0f, 0.0f };
 
-void EnRat_ChasePlayer(EnRat* this, PlayState* play) {
+void EnRat_ChasePlayer(EnRat* this, PlayState* play)
+{
     Vec3f blureP1;
     Vec3f blureP2;
 
     this->actor.speed = 6.1f;
-    if (this->hasLostTrackOfPlayer) {
-        if (!(0) && (Player_GetMask(play) != PLAYER_MASK_STONE) && Actor_IsFacingPlayer(&this->actor, 0x3000)) {
+    if (this->hasLostTrackOfPlayer)
+    {
+        if (!(0) && (Player_GetMask(play) != PLAYER_MASK_STONE) && Actor_IsFacingPlayer(&this->actor, 0x3000))
+        {
             this->hasLostTrackOfPlayer = false;
         }
-    } else if ((0) || (Player_GetMask(play) == PLAYER_MASK_STONE)) {
+    }
+    else if ((0) || (Player_GetMask(play) == PLAYER_MASK_STONE))
+    {
         this->hasLostTrackOfPlayer = true;
     }
 
-    if (Animation_OnFrame(&this->skelAnime, 0.0f)) {
-        if (this->animLoopCounter != 0) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f))
+    {
+        if (this->animLoopCounter != 0)
+        {
             this->animLoopCounter--;
         }
 
@@ -764,7 +943,8 @@ void EnRat_ChasePlayer(EnRat* this, PlayState* play) {
 
     DECR(this->timer);
 
-    if ((this->timer == 0) && (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON)) {
+    if ((this->timer == 0) && (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON))
+    {
         this->timer = 30;
     }
 
@@ -772,7 +952,8 @@ void EnRat_ChasePlayer(EnRat* this, PlayState* play) {
     this->visualJitter =
         (5.0f + (Rand_ZeroOne() * 3.0f)) * Math_SinS(((Rand_ZeroOne() * 0x200) + 0x3000) * this->timer);
 
-    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON) {
+    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON)
+    {
         EnRat_ActorCoordsToWorld(this, &sBlureP1Offset, &blureP1);
 
         EnRat_ActorCoordsToWorld(this, &sBlureP2LeftOffset, &blureP2);
@@ -780,15 +961,19 @@ void EnRat_ChasePlayer(EnRat* this, PlayState* play) {
 
         EnRat_ActorCoordsToWorld(this, &sBlureP2RightOffset, &blureP2);
         EffectBlure_AddVertex(Effect_GetByIndex(this->blure2Index), &blureP1, &blureP2);
-    } else if ((this->actor.floorPoly != NULL) && ((play->gameplayFrames % 4) == 0)) {
+    }
+    else if ((this->actor.floorPoly != NULL) && ((play->gameplayFrames % 4) == 0))
+    {
         func_800B1210(play, &this->actor.world.pos, &sDustVelocity, &gZeroVec3f, 550, 50);
     }
 
-    if ((this->actor.floorPoly == NULL) && Animation_OnFrame(&this->skelAnime, 0.0f)) {
+    if ((this->actor.floorPoly == NULL) && Animation_OnFrame(&this->skelAnime, 0.0f))
+    {
         EnRat_SpawnWaterEffects(this, play);
     }
 
-    if ((this->animLoopCounter == 0) && (Rand_ZeroOne() < 0.05f)) {
+    if ((this->animLoopCounter == 0) && (Rand_ZeroOne() < 0.05f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BOMCHU_AIM);
         this->animLoopCounter = 5;
     }
@@ -797,7 +982,8 @@ void EnRat_ChasePlayer(EnRat* this, PlayState* play) {
     EnRat_UpdateSparkOffsets(this);
 }
 
-void EnRat_SetupBounced(EnRat* this) {
+void EnRat_SetupBounced(EnRat* this)
+{
     this->actor.speed = 5.0f;
     this->actor.velocity.y = 8.0f;
     this->actor.world.rot.y = this->actor.yawTowardsPlayer + 0x8000;
@@ -807,29 +993,35 @@ void EnRat_SetupBounced(EnRat* this) {
     this->actionFunc = EnRat_Bounced;
 }
 
-void EnRat_Bounced(EnRat* this, PlayState* play) {
+void EnRat_Bounced(EnRat* this, PlayState* play)
+{
     this->actor.shape.rot.x -= 0x700;
     Math_StepToF(&this->actor.shape.yOffset, 1700.0f, 170.0f);
     this->timer--;
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->timer = 30;
     }
 
-    if (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_WALL | BGCHECKFLAG_CEILING)) {
+    if (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_WALL | BGCHECKFLAG_CEILING))
+    {
         EnRat_Explode(this, play);
     }
 }
 
-void EnRat_Explode(EnRat* this, PlayState* play) {
+void EnRat_Explode(EnRat* this, PlayState* play)
+{
     EnBom* bomb =
         (EnBom*)Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BOM, this->actor.world.pos.x, this->actor.world.pos.y,
                             this->actor.world.pos.z, BOMB_EXPLOSIVE_TYPE_BOMB, 0, 0, BOMB_TYPE_BODY);
 
-    if (bomb != NULL) {
+    if (bomb != NULL)
+    {
         bomb->timer = 0;
     }
 
-    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_OVERWORLD) {
+    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_OVERWORLD)
+    {
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos, 0x100);
     }
 
@@ -837,55 +1029,78 @@ void EnRat_Explode(EnRat* this, PlayState* play) {
     this->actionFunc = EnRat_PostDetonation;
 }
 
-void EnRat_PostDetonation(EnRat* this, PlayState* play) {
-    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_OVERWORLD) {
+void EnRat_PostDetonation(EnRat* this, PlayState* play)
+{
+    if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_OVERWORLD)
+    {
         EnRat_SetupRevive(this);
-    } else {
+    }
+    else
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnRat_Update(Actor* thisx, PlayState* play) {
+void EnRat_Update(Actor* thisx, PlayState* play)
+{
     EnRat* this = (EnRat*)thisx;
 
     this->shouldRotateOntoSurfaces = false;
-    if (this->damageReaction.stunTimer == 0) {
+    if (this->damageReaction.stunTimer == 0)
+    {
         SkelAnime_Update(&this->skelAnime);
     }
 
-    if (this->collider.base.atFlags & AT_HIT) {
+    if (this->collider.base.atFlags & AT_HIT)
+    {
         this->collider.base.atFlags &= ~AT_HIT;
         this->collider.base.acFlags &= ~AC_HIT;
         this->collider.base.ocFlags1 &= ~OC1_HIT;
-        if (this->collider.base.atFlags & AT_BOUNCED) {
+        if (this->collider.base.atFlags & AT_BOUNCED)
+        {
             EnRat_SetupBounced(this);
-        } else {
+        }
+        else
+        {
             EnRat_Explode(this, play);
             return;
         }
-    } else if (this->collider.base.acFlags & AC_HIT) {
+    }
+    else if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
-        if (this->actor.colChkInfo.damageEffect == EN_RAT_DMGEFF_HOOKSHOT) {
+        if (this->actor.colChkInfo.damageEffect == EN_RAT_DMGEFF_HOOKSHOT)
+        {
             this->damageReaction.hookedState = EN_RAT_HOOK_STARTED;
-        } else if (this->actor.colChkInfo.damageEffect == EN_RAT_DMGEFF_STUN) {
+        }
+        else if (this->actor.colChkInfo.damageEffect == EN_RAT_DMGEFF_STUN)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_COMMON_FREEZE);
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 120, COLORFILTER_BUFFLAG_OPA, 40);
-            if (this->actionFunc == EnRat_Bounced) {
+            if (this->actionFunc == EnRat_Bounced)
+            {
                 this->actor.speed = 0.0f;
-                if (this->actor.velocity.y > 0.0f) {
+                if (this->actor.velocity.y > 0.0f)
+                {
                     this->actor.velocity.y = 0.0f;
                 }
-            } else {
+            }
+            else
+            {
                 this->damageReaction.stunTimer = 40;
             }
-        } else {
+        }
+        else
+        {
             EnRat_Explode(this, play);
             return;
         }
-    } else if (((this->collider.base.ocFlags1 & OC1_HIT) && (((this->collider.base.oc->category == ACTORCAT_ENEMY)) ||
+    }
+    else if (((this->collider.base.ocFlags1 & OC1_HIT) && (((this->collider.base.oc->category == ACTORCAT_ENEMY)) ||
                                                              (this->collider.base.oc->category == ACTORCAT_BOSS) ||
                                                              (this->collider.base.oc->category == ACTORCAT_PLAYER))) ||
-               ((this->actionFunc == EnRat_ChasePlayer) && (this->timer == 0))) {
+               ((this->actionFunc == EnRat_ChasePlayer) && (this->timer == 0)))
+    {
         this->collider.base.ocFlags1 &= ~OC1_HIT;
         EnRat_Explode(this, play);
         return;
@@ -893,31 +1108,44 @@ void EnRat_Update(Actor* thisx, PlayState* play) {
 
     this->actionFunc(this, play);
 
-    if ((this->actionFunc != EnRat_PostDetonation) && (this->actionFunc != EnRat_Revive)) {
-        if (this->damageReaction.stunTimer > 0) {
+    if ((this->actionFunc != EnRat_PostDetonation) && (this->actionFunc != EnRat_Revive))
+    {
+        if (this->damageReaction.stunTimer > 0)
+        {
             this->damageReaction.stunTimer--;
-        } else if (this->damageReaction.hookedState < 0) {
-            if (this->damageReaction.hookedState == EN_RAT_HOOK_STARTED) {
+        }
+        else if (this->damageReaction.hookedState < 0)
+        {
+            if (this->damageReaction.hookedState == EN_RAT_HOOK_STARTED)
+            {
                 this->damageReaction.hookedState = EN_RAT_HOOKED;
-            } else if (!CHECK_FLAG_ALL(this->actor.flags, ACTOR_FLAG_HOOKSHOT_ATTACHED)) {
+            }
+            else if (!CHECK_FLAG_ALL(this->actor.flags, ACTOR_FLAG_HOOKSHOT_ATTACHED))
+            {
                 EnRat_Explode(this, play);
                 return;
             }
-        } else if (this->actionFunc != EnRat_Bounced) {
-            if (this->actor.floorBgId != BGCHECK_SCENE) {
+        }
+        else if (this->actionFunc != EnRat_Bounced)
+        {
+            if (this->actor.floorBgId != BGCHECK_SCENE)
+            {
                 EnRat_HandleNonSceneCollision(this, play);
             }
 
-            if (!this->hasLostTrackOfPlayer) {
+            if (!this->hasLostTrackOfPlayer)
+            {
                 EnRat_ChooseDirection(this);
             }
 
-            if ((this->actionFunc != EnRat_SpottedPlayer) && !EnRat_IsTouchingSurface(this, play)) {
+            if ((this->actionFunc != EnRat_SpottedPlayer) && !EnRat_IsTouchingSurface(this, play))
+            {
                 EnRat_Explode(this, play);
                 return;
             }
 
-            if (this->shouldRotateOntoSurfaces) {
+            if (this->shouldRotateOntoSurfaces)
+            {
                 EnRat_UpdateRotation(this);
                 this->actor.shape.rot.x = -this->actor.world.rot.x;
                 this->actor.shape.rot.y = this->actor.world.rot.y;
@@ -926,13 +1154,16 @@ void EnRat_Update(Actor* thisx, PlayState* play) {
 
             Actor_MoveWithoutGravity(&this->actor);
             this->actor.floorHeight = this->actor.world.pos.y;
-        } else {
+        }
+        else
+        {
             Actor_MoveWithGravity(&this->actor);
             Actor_UpdateBgCheckInfo(play, &this->actor, 20.0f, 30.0f, 60.0f,
                                     UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_4);
         }
 
-        if (SurfaceType_IsWallDamage(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId)) {
+        if (SurfaceType_IsWallDamage(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId))
+        {
             EnRat_Explode(this, play);
             return;
         }
@@ -941,8 +1172,10 @@ void EnRat_Update(Actor* thisx, PlayState* play) {
         this->collider.dim.worldSphere.center.y = this->actor.world.pos.y + (this->axisUp.y * 10.0f);
         this->collider.dim.worldSphere.center.z = this->actor.world.pos.z + (this->axisUp.z * 10.0f);
 
-        if (this->actionFunc != EnRat_Revive) {
-            if (this->damageReaction.stunTimer == 0) {
+        if (this->actionFunc != EnRat_Revive)
+        {
+            if (this->damageReaction.stunTimer == 0)
+            {
                 CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
             }
 
@@ -954,28 +1187,33 @@ void EnRat_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-s32 EnRat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx) {
+s32 EnRat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx)
+{
     EnRat* this = (EnRat*)thisx;
 
-    if (limbIndex == REAL_BOMBCHU_LIMB_BODY) {
+    if (limbIndex == REAL_BOMBCHU_LIMB_BODY)
+    {
         pos->y -= this->revivePosY;
     }
 
-    if (limbIndex == REAL_BOMBCHU_LIMB_TAIL_END) {
+    if (limbIndex == REAL_BOMBCHU_LIMB_TAIL_END)
+    {
         *dList = NULL;
     }
 
     return false;
 }
 
-void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     PlayState* play = play2;
     EnRat* this = (EnRat*)thisx;
     MtxF* currentMatrixState;
     Vec3f* ptr;
     f32 redModifier;
 
-    if (limbIndex == REAL_BOMBCHU_LIMB_TAIL_END) {
+    if (limbIndex == REAL_BOMBCHU_LIMB_TAIL_END)
+    {
         OPEN_DISPS(play->state.gfxCtx);
 
         Matrix_ReplaceRotation(&play->billboardMtxF);
@@ -983,14 +1221,16 @@ void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
         this->smokePos.y += 15.0f;
         currentMatrixState = Matrix_GetCurrent();
 
-        if (this->actionFunc == EnRat_ChasePlayer) {
+        if (this->actionFunc == EnRat_ChasePlayer)
+        {
             s32 i;
 
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 150, 255);
             gDPSetEnvColor(POLY_XLU_DISP++, 255, 0, 0, 0);
             Matrix_Scale(45.0f, 45.0f, 45.0f, MTXMODE_APPLY);
 
-            for (i = 0; i < ARRAY_COUNT(this->sparkOffsets); i++) {
+            for (i = 0; i < ARRAY_COUNT(this->sparkOffsets); i++)
+            {
                 ptr = &this->sparkOffsets[i];
                 currentMatrixState->mf[3][0] = this->smokePos.x + ptr->x;
                 currentMatrixState->mf[3][1] = this->smokePos.y + ptr->y;
@@ -1009,14 +1249,22 @@ void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
 
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, gBombCapDL);
-        if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON) {
+        if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON)
+        {
             redModifier = fabsf(Math_CosF(this->timer * (M_PIf / 30)));
-        } else {
-            if (this->timer >= 120) {
+        }
+        else
+        {
+            if (this->timer >= 120)
+            {
                 redModifier = fabsf(Math_CosF((this->timer % 30) * (M_PIf / 30)));
-            } else if (this->timer >= 30) {
+            }
+            else if (this->timer >= 30)
+            {
                 redModifier = fabsf(Math_CosF((this->timer % 6) * (M_PIf / 6)));
-            } else {
+            }
+            else
+            {
                 redModifier = fabsf(Math_CosF((this->timer % 3) * (M_PIf / 3)));
             }
         }
@@ -1031,7 +1279,8 @@ void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
     }
 }
 
-void EnRat_Draw(Actor* thisx, PlayState* play) {
+void EnRat_Draw(Actor* thisx, PlayState* play)
+{
     EnRat* this = (EnRat*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);

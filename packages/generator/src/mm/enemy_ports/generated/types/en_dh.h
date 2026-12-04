@@ -7,7 +7,8 @@ struct EnDh;
 
 typedef void (*EnDhActionFunc)(struct EnDh*, struct PlayState*);
 
-typedef struct EnDh {
+typedef struct EnDh
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[16];
@@ -31,7 +32,8 @@ typedef struct EnDh {
     f32 dirtWaveAlpha;
 } EnDh;
 
-typedef enum EnDhParams {
+typedef enum EnDhParams
+{
     ENDH_HANDS_KILLED_4 = -4,
     ENDH_HANDS_KILLED_3,
     ENDH_HANDS_KILLED_2,

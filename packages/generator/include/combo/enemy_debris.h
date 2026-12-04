@@ -34,8 +34,6 @@ static inline int comboEnemyDebrisHiploop(u16 params)
 
 static inline int comboEnemyDebrisOotPart(u16 params)
 {
-    /* 12/13 reassemble Stalfos, negative params can be damaging shockwaves.
-     * Keep 5..8 (armor-related) unrestricted at spawn as well. */
     return (params >= 1 && params <= 4) || params == 9 || params == 10 || params == 11 || params == 14;
 }
 

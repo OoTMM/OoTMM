@@ -1,9 +1,13 @@
 import type { OotFormOptions } from './oot-form-memory';
-import { ENEMY_SOUL_PREVIEW_MEMORY, ENEMY_SOUL_PREVIEW_OBJECTS, ENEMY_UTILITY_MODULE_BYTES } from './enemy-soul-preview-memory-data';
-import { ENEMY_DYNAMIC_COLLISION } from './enemy-collision-data';
+import {
+  ENEMY_SOUL_PREVIEW_MEMORY,
+  ENEMY_SOUL_PREVIEW_OBJECTS,
+  ENEMY_UTILITY_MODULE_BYTES,
+  ENEMY_DYNAMIC_COLLISION,
+  ENEMY_MEMORY_FACTS,
+} from './enemy-memory-data';
 import type { Game } from '@ootmm/data';
 import type { Settings } from './settings';
-import { ENEMY_MEMORY_FACTS } from './enemy-memory-data';
 import { enemy_oot_resources } from './enemy-data';
 import { OOT_GAMEPLAY_MEMORY } from './oot-gameplay-memory-data';
 
@@ -50,7 +54,7 @@ const facts = ENEMY_MEMORY_FACTS as {
 };
 
 export const ENEMY_MEMORY_POLICY = {
-  mmRecovered: 0x39000 + 2 * 0x25800, 
+  mmRecovered: 0x39000 + 2 * 0x25800,
   engineAllowance: 0x20000,
   gameplayReserve: 0x18000,
   fragmentationReserve: 0x10000,
@@ -100,7 +104,8 @@ export function enemyNativeDynamicCollisionCount(game: Game, actorId: number, pa
   if (game === 'mm' && actorId === 0x193 && params !== undefined && [0, 1, 2, 3].includes(params))
     return [1, 0, 2, 2][params];
   const visit = (id: number, seen: readonly number[]): number => {
-    if (seen.includes(id)) return 0;
+    if (seen.includes(id))
+      return 0;
     const own = ENEMY_DYNAMIC_COLLISION.actors[game].includes(id) ? 1 : 0;
     return own + Object.entries(facts.children[`${game}/${id}`] ?? {}).reduce((n, [child, count]) =>
       n + count * visit(+child, [...seen, id]), 0);
@@ -156,14 +161,16 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
         cost.shared = { ...cost.shared, [key]: Math.max(cost.shared[key] ?? 0, align(enemyObjectBytes(source as Game, id)) + 16) };
       }
     }
-    if (size) cost.preview = { key: `${game}/${actorId}`, sharedBytes: size, instances: 96 };
+    if (size)
+      cost.preview = { key: `${game}/${actorId}`, sharedBytes: size, instances: 96 };
     costs.set(cacheKey, cost);
     return cost;
   };
   if (game === 'mm' && actorId === 0x23d && params === 0x14) {
     const swarm = facts.helpers[`${host}/MothSwarm`];
     shared['code/mm/573'] = swarm.code;
-    if (host !== game) shared['foreign/mm/573'] = 0;
+    if (host !== game)
+      shared['foreign/mm/573'] = 0;
     return finish({ shared, instances: swarm.instance, actors: 1, dynamicCollisions: 0 });
   }
   if (game === host && actorId === (game === 'oot' ? 0x91 : 0x1e8) && params === 0x4000) {
@@ -190,7 +197,8 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
       shared[`model/${game}/${object}`] = align(enemyObjectBytes(game, object)) + 16;
     instances += count * (Math.max(row.instance, align(port?.instance ?? 0) + 16) + (foreign ? 128 : 0));
     actors += count;
-    if (ENEMY_DYNAMIC_COLLISION.actors[game].includes(id)) dynamicCollisions += count;
+    if (ENEMY_DYNAMIC_COLLISION.actors[game].includes(id))
+      dynamicCollisions += count;
     for (const [child, n] of Object.entries(port?.children ?? facts.children[key] ?? {}))
       if (!ancestors.includes(+child) && +child !== id && !(redIce && game === 'mm' && id === actorId && +child === 0x8e))
         add(+child, count * n, [...ancestors, id]);
@@ -354,11 +362,14 @@ export function enemyMemoryTotal(costs: readonly EnemyMemoryCost[], prepaid: Rea
       previews.set(preview.key, group);
     }
     for (const [key, size, code] of memorySharedEntries(cost.shared)) {
-      if (!prepaid.has(key)) shared.set(key, Math.max(shared.get(key) ?? 0, size));
+      if (!prepaid.has(key))
+        shared.set(key, Math.max(shared.get(key) ?? 0, size));
       if (hasPreviews && code) {
         const owner = preview?.key ?? null;
-        if (!owners.has(key)) owners.set(key, owner);
-        else if (owners.get(key) !== owner) owners.set(key, null);
+        if (!owners.has(key))
+          owners.set(key, owner);
+        else if (owners.get(key) !== owner)
+          owners.set(key, null);
       }
     }
   }
@@ -368,8 +379,9 @@ export function enemyMemoryTotal(costs: readonly EnemyMemoryCost[], prepaid: Rea
     largest = Math.max(largest, size);
   }
   const credits = new Map<string, number>();
-  for (const [key, owner] of owners) if (owner !== null)
-    credits.set(owner, (credits.get(owner) ?? 0) + (shared.get(key) ?? 0));
+  for (const [key, owner] of owners)
+    if (owner !== null)
+      credits.set(owner, (credits.get(owner) ?? 0) + (shared.get(key) ?? 0));
   for (const [key, group] of previews) {
     const allMissing = group.size + group.sum - (credits.get(key) ?? 0);
     let mixed = -Infinity;
@@ -395,10 +407,12 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
   let epoch = 0;
   const compile = (cost: EnemyMemoryCost): Compiled => {
     const old = compiled.get(cost);
-    if (old) return old;
+    if (old)
+      return old;
     const keys: number[] = [], sizes: number[] = [];
     for (const [key, size, code] of memorySharedEntries(cost.shared)) {
-      if (prepaid.has(key)) continue;
+      if (prepaid.has(key))
+        continue;
       let id = resources.get(key);
       if (id === undefined) {
         id = resources.size;
@@ -463,11 +477,14 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
           touched[resourceCount++] = id;
           sizes[id] = Math.max(0, size);
           owners[id] = owner;
-          if (kinds[id] === 1) ++foreign;
-          else if (kinds[id] === 2) ++models;
+          if (kinds[id] === 1)
+            ++foreign;
+          else if (kinds[id] === 2)
+            ++models;
         } else {
           sizes[id] = Math.max(sizes[id], size);
-          if (owners[id] !== owner) owners[id] = -1;
+          if (owners[id] !== owner)
+            owners[id] = -1;
         }
       }
     }
@@ -475,7 +492,8 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
       const id = touched[i], size = sizes[id], owner = owners[id];
       bytes += size;
       largest = Math.max(largest, size);
-      if (codes[id] && owner >= 0) credits[owner] += size;
+      if (codes[id] && owner >= 0)
+        credits[owner] += size;
     }
     for (let i = 0; i < previewCount; ++i) {
       const id = previewTouched[i], size = previewSizes[id];
@@ -854,11 +872,14 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       similarityCache.set(a, peers);
     }
     const cached = peers.get(b);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined)
+      return cached;
     const common = choiceFamilies(merge(a, b)).size;
     const first = choiceFamilies(a.choices), second = choiceFamilies(b.choices);
     let all = first.size;
-    for (const family of second) if (!first.has(family)) ++all;
+    for (const family of second)
+      if (!first.has(family))
+        ++all;
     const value = common / Math.max(1, all);
     peers.set(b, value);
     return value;
@@ -920,11 +941,14 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
         (layout?.distinctFamilies ?? layout?.canShare)?.(i, j) ?? true))));
       const families = groups.map(g => [...new Set(g.choices.map(c => c.family))]);
       const familyIds = new Map<string, number>();
-      for (const list of families) for (const family of list)
-        if (!familyIds.has(family)) familyIds.set(family, familyIds.size);
+      for (const list of families)
+        for (const family of list)
+          if (!familyIds.has(family))
+            familyIds.set(family, familyIds.size);
       const familySets = families.map(list => {
         const present = new Uint8Array(familyIds.size);
-        for (const family of list) present[familyIds.get(family)!] = 1;
+        for (const family of list)
+          present[familyIds.get(family)!] = 1;
         return present;
       });
       const blocked = groups.map(() => new Uint32Array(familyIds.size));
@@ -932,11 +956,14 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       const peers = conflicting.map(row => row.flatMap((conflict, j) => conflict ? [j] : []));
       const markFamily = (index: number, family: number, delta: number) => {
         for (const j of peers[index]) {
-          if (!familySets[j][family]) continue;
+          if (!familySets[j][family])
+            continue;
           const before = blocked[j][family];
           blocked[j][family] += delta;
-          if (!before) --available[j];
-          else if (!blocked[j][family]) ++available[j];
+          if (!before)
+            --available[j];
+          else if (!blocked[j][family])
+            ++available[j];
         }
       };
       const allCoexist = groups.every((_, i) => groups.slice(i + 1).every((_, j) => conflicting[i][i + j + 1]));
@@ -1179,7 +1206,8 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     const members = initial.filter(g => affected.has(g.slots[0]));
     if (failures(draft).some(scope => scope.individual && scope.slots.some(i => affected.has(i)))) {
       const selected = rollGroups(members, 2);
-      if (selected) return { groups: members, selected };
+      if (selected)
+        return { groups: members, selected };
     }
     const anchors = shuffle(members).filter(g => {
       if (layout?.jointSlots?.includes(g.slots[0]))

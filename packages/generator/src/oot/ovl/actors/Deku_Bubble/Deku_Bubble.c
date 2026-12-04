@@ -8,7 +8,8 @@
 void EffectSsStone1_Spawn(PlayState*, Vec3f*, s32);
 void comboEnemySfxWorld(PlayState*, Vec3f*, s32, u16);
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     ColliderQuad collider;
     WeaponInfo sweep;
@@ -36,7 +37,8 @@ static void Bubble_Init(DekuBubble* bubble, PlayState* play)
 
 static void Bubble_Destroy(DekuBubble* bubble, PlayState* play)
 {
-    if (bubble->actor.parent && bubble->actor.parent->child == &bubble->actor) {
+    if (bubble->actor.parent && bubble->actor.parent->child == &bubble->actor)
+    {
         ((FormCombatActor*)bubble->actor.parent)->bubbleCharge = 0.f;
         bubble->actor.parent->child = NULL;
     }
@@ -52,15 +54,18 @@ static void updateDroppedNut(DekuBubble* nut, PlayState* play)
 
     if (nut->fullFrames++ == 0)
         return;
-    if (nut->fullFrames > 40) {
+    if (nut->fullFrames > 40)
+    {
         Actor_Kill(actor);
         return;
     }
-    if (nut->released) {
+    if (nut->released)
+    {
         R_TRANS_FADE_FLASH_ALPHA_STEP = -1;
         Actor* flash = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_M_FIRE1, from.x, from.y, from.z,
                                    0, 0, 0, FORM_DROPPED_NUT_IMPACT);
-        if (flash) {
+        if (flash)
+        {
             ColliderCylinder* cylinder = (ColliderCylinder*)(flash + 1);
             cylinder->dim.radius = cylinder->dim.height = 100;
         }
@@ -71,7 +76,8 @@ static void updateDroppedNut(DekuBubble* nut, PlayState* play)
     }
     actor->velocity.y = MAX(actor->velocity.y - 1.f, actor->minVelocityY);
     Actor_UpdatePos(actor);
-    if (BgCheck_ProjectileLineTest(&play->colCtx, &from, &actor->world.pos, &hit, &poly, 1, 1, 1, 1, &bgId)) {
+    if (BgCheck_ProjectileLineTest(&play->colCtx, &from, &actor->world.pos, &hit, &poly, 1, 1, 1, 1, &bgId))
+    {
         actor->world.pos = hit;
         nut->released = 1;
     }
@@ -80,25 +86,31 @@ static void updateDroppedNut(DekuBubble* nut, PlayState* play)
 static void Bubble_Update(DekuBubble* bubble, PlayState* play)
 {
     Actor* actor = &bubble->actor;
-    if (actor->params == 2) {
+    if (actor->params == 2)
+    {
         updateDroppedNut(bubble, play);
         return;
     }
-    if (!bubble->released) {
+    if (!bubble->released)
+    {
         FormCombatActor* combat = (FormCombatActor*)actor->parent;
-        if (actor->params == 0) {
+        if (actor->params == 0)
+        {
             if (OotPlayerForm() != ITEM_OOT_FORM_DEKU || !combat ||
                 combat->actor.id != ACTOR_OOT_FORM_STRIKE || !combat->actor.update ||
-                combat->actor.child != actor || combat->action != FORM_ACTION_BUBBLE) {
+                combat->actor.child != actor || combat->action != FORM_ACTION_BUBBLE)
+            {
                 Actor_Kill(actor);
                 return;
             }
         }
         actor->shape.rot = actor->world.rot;
-        if (actor->params == 0) {
+        if (actor->params == 0)
+        {
             if (Math_SmoothStepToF(&bubble->charge, 16.f, 0.07f, 1.8f, 0.f) > 0.5f)
                 comboEnemySfxFlagged(actor, 0x09a1 - SFX_FLAG);
-            else if (++bubble->fullFrames > 20) {
+            else if (++bubble->fullFrames > 20)
+            {
                 comboEnemySfxWorld(play, &actor->world.pos, 20, 0x1854);
                 Actor_Kill(actor);
             }
@@ -109,14 +121,19 @@ static void Bubble_Update(DekuBubble* bubble, PlayState* play)
         if (bubble->charge < 3.5f)
             bubble->charge = 3.5f;
         comboEnemySfxActor(actor, 0x08e0);
-    } else if (bubble->collider.base.atFlags & AT_HIT) {
-        if ((bubble->collider.base.atFlags & AT_BOUNCED) && !bubble->ricochet) {
+    }
+    else if (bubble->collider.base.atFlags & AT_HIT)
+    {
+        if ((bubble->collider.base.atFlags & AT_BOUNCED) && !bubble->ricochet)
+        {
             actor->world.pos = actor->prevPos;
             actor->world.rot.y += 0x8000 + (s16)Rand_CenteredFloat(8000.f);
             actor->world.rot.x = -actor->world.rot.x;
             bubble->ricochet = 1;
             bubble->collider.base.atFlags &= ~(AT_BOUNCED | AT_HIT);
-        } else {
+        }
+        else
+        {
             EffectSsStone1_Spawn(play, &actor->world.pos, 0);
             comboEnemySfxWorld(play, &actor->world.pos, 20, 0x1854);
             Actor_Kill(actor);
@@ -132,8 +149,10 @@ static void Bubble_Update(DekuBubble* bubble, PlayState* play)
     actor->velocity.y = -Math_SinS(actor->world.rot.x) * speed;
     Actor_MoveWithGravity(actor);
     if (BgCheck_EntityLineTest1(&play->colCtx, &from, &actor->world.pos, &hit, &poly, 1, 1, 1, 1, &bgId) &&
-        !SurfaceType_IsIgnoredByProjectiles(&play->colCtx, poly, bgId)) {
-        if (bgId == BG_ACTOR_MAX) {
+        !SurfaceType_IsIgnoredByProjectiles(&play->colCtx, poly, bgId))
+    {
+        if (bgId == BG_ACTOR_MAX)
+        {
             DekuBubbleSplashParams splash = { hit, poly, bubble->charge };
             EffectSs_Spawn(play, EFFECT_SS_DEKU_BUBBLE_SPLASH, 128, &splash);
         }
@@ -142,7 +161,8 @@ static void Bubble_Update(DekuBubble* bubble, PlayState* play)
         Actor_Kill(actor);
         return;
     }
-    if (Math_StepToF(&bubble->charge, 1.f, 0.4f)) {
+    if (Math_StepToF(&bubble->charge, 1.f, 0.4f))
+    {
         comboEnemySfxWorld(play, &actor->world.pos, 20, 0x1854);
         Actor_Kill(actor);
         return;
@@ -166,8 +186,10 @@ static void Bubble_Update(DekuBubble* bubble, PlayState* play)
 static void Bubble_Draw(DekuBubble* bubble, PlayState* play)
 {
     void* object = comboGetObject(CUSTOM_OBJECT_ID_FORM_PROJECTILES);
-    if (!object) return;
-    if (bubble->actor.params == 2) {
+    if (!object)
+        return;
+    if (bubble->actor.params == 2)
+    {
         OPEN_DISPS(play->state.gfxCtx);
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
         gSPSegment(POLY_OPA_DISP++, 6, object);
@@ -182,7 +204,8 @@ static void Bubble_Draw(DekuBubble* bubble, PlayState* play)
     Matrix_Scale(size / stretch, size / stretch, size * stretch, MTXMODE_APPLY);
     Matrix_Translate(0.f, 0.f, 460.f, MTXMODE_APPLY);
     OPEN_DISPS(play->state.gfxCtx);
-    if (bubble->released) {
+    if (bubble->released)
+    {
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
         PreDraw1(&bubble->actor, play, 0);
         gSPSegment(POLY_OPA_DISP++, 6, object);
@@ -192,7 +215,9 @@ static void Bubble_Draw(DekuBubble* bubble, PlayState* play)
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0x7f, 230, 225, 150, 255);
         gSPMatrix(POLY_OPA_DISP++, Matrix_Finalize(play->state.gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gSPDisplayList(POLY_OPA_DISP++, CUSTOM_OBJECT_FORM_PROJECTILES_4);
-    } else {
+    }
+    else
+    {
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
         PreDraw2(&bubble->actor, play, 0);
         gSPSegment(POLY_XLU_DISP++, 6, object);

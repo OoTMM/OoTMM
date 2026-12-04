@@ -114,9 +114,12 @@ static int virtualFloorPlacement(u32 key)
         u32 mid = low + (high - low) / 2, value;
         if (comboDmaLoadFilePartial(&value, sVirtualFloorPlacementVrom, 4 + mid * 4, 4) != 4)
             return 0;
-        if (value == key) return 1;
-        if (value < key) low = mid + 1;
-        else high = mid;
+        if (value == key)
+            return 1;
+        if (value < key)
+            low = mid + 1;
+        else
+            high = mid;
     }
     return 0;
 }
@@ -559,7 +562,8 @@ Actor* comboEnemyNativeArenaSpawn(ActorContext* ctx, ActorEntry* entry, PlayStat
         return NULL;
     EnemyFamily* family = &sNativeFamilies[owner - sNativeStates];
     family->complete = nativeFamilyComplete;
-    if (owner->virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, entry)) return NULL;
+    if (owner->virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, entry))
+        return NULL;
     return comboEnemyFamilySpawn(family, ctx, entry, play, 0xffff);
 }
 
@@ -2134,7 +2138,9 @@ void comboEnemyEncounterInit(void)
     if (!sEncounterStorage)
     {
         Fault_AddHungupAndCrashImpl("Enemy encounters", "Out of memory");
-        for (;;) {}
+        for (;;)
+        {
+        }
     }
     memset(sEncounterStorage, 0, sizeof(sEncounters));
 }
@@ -2691,7 +2697,8 @@ Actor* comboEnemyScriptedSpawnTarget(Actor* monitor, PlayState* play, f32 x, f32
     ActorEntry entry = { .id = binding->targetId, .params = binding->targetParams,
         .pos = { x, y, z }, .rot = { 7, ((u16)(s16)(yaw * (360.f / 65536.f)) << 7) | 0x7f, 0x7f } };
     NativePlacementState* state = nativePlacementState(monitor);
-    if (state && state->virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, &entry)) return NULL;
+    if (state && state->virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, &entry))
+        return NULL;
     return comboEnemyFamilySpawn(family, &play->actorCtx, &entry, play, 0xffff);
 }
 

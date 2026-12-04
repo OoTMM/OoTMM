@@ -58,7 +58,8 @@ void comboEnemySfxLeave(Actor* actor, ForeignEnemyAudioState* state, u32 nativeF
 
 #endif
 
-typedef struct {
+typedef struct
+{
     u32 field;
     u32 from;
     u32 to;
@@ -114,7 +115,8 @@ void comboEnemyCollisionLeave(Actor* actor);
 void comboEnemyCollisionRelease(Actor* actor);
 void comboEnemyCollisionReset(void);
 u32 comboEnemyCurrentCallback(void);
-typedef struct {
+typedef struct
+{
     u32 listVrom;
     u32 visit;
     u8 room;

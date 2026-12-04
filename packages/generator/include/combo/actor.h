@@ -465,12 +465,13 @@ void Actor_RequestQuakeAndRumble(Actor* actor, PlayState* play, s16 quakeY, s16 
 void Actor_SetClosestSecretDistance(Actor* actor, PlayState* play);
 void Actor_GetScreenPos(PlayState* play, Actor* actor, s16* x, s16* y);
 
-/* Both native and ported actors use the source game hint IDs. */
 #define FOREIGN_ENEMY_HINT_BASE 0x80
-typedef struct { u16 offset, size; } EnemyHintRange;
+typedef struct
+{
+    u16 offset, size;
+} EnemyHintRange;
 EnemyHintRange* comboEnemyHintRanges(void);
 
-/* The English hint messages in each ROM share a single 64 KiB page. */
 static inline void comboRegisterEnemyHint(u8 hint, u32 sourceVrom, u16 size)
 {
     EnemyHintRange* ranges = comboEnemyHintRanges();

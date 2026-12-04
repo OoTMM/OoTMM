@@ -6,7 +6,8 @@
 #include <combo/global.h>
 #include <combo/enemy_soul_preview.h>
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skeleton;
     ActorFunc action;

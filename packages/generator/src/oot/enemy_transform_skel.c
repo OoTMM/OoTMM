@@ -3,7 +3,8 @@
 typedef s32 (*EnemyOverride)(PlayState*, s32, Gfx**, Vec3f*, Vec3s*, Actor*);
 typedef void (*EnemyPost)(PlayState*, s32, Gfx**, Vec3s*, Actor*);
 typedef void (*EnemyTransform)(PlayState*, s32, Actor*);
-typedef struct {
+typedef struct
+{
     EnemyOverride override;
     EnemyPost post;
     EnemyTransform transform;

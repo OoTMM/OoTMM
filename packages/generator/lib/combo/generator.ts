@@ -131,7 +131,8 @@ export class Generator {
       const mmModelReserve = mmModelEnemyReserve(this.opts.cosmetics) && this.opts.settings.games !== 'oot'
         && (this.opts.settings.enemyShuffleMm || this.opts.settings.enemyShuffleMmMinibossOnly || this.opts.settings.enemyShuffleGoldSkulltulas)
         ? await measureMmModelGrowth(this.monitor, this.opts, roms, patchfile) : 0;
-      if (mmModelReserve) this.monitor.log(`Reserving ${mmModelReserve} bytes for MM player cosmetics during enemy placement`);
+      if (mmModelReserve)
+        this.monitor.log(`Reserving ${mmModelReserve} bytes for MM player cosmetics during enemy placement`);
       const logicResult = await logic(this.monitor, { ...this.opts, mmModelReserve });
       patchfile.setHash(logicResult.hash);
       patchfiles = await buildPatchfiles({

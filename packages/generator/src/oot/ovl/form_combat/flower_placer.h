@@ -11,8 +11,10 @@ static s8 sFlowerPlacerLastRoom;
 
 static void FlowerPlacer_Track(PlayState* play)
 {
-    for (Actor* actor = play->actorCtx.actors[ACTORCAT_BG].first; actor; actor = actor->next) {
-        if (actor->id == ACTOR_OOT_DEKU_FLOWER && actor->update && (actor->params & 0x800)) {
+    for (Actor* actor = play->actorCtx.actors[ACTORCAT_BG].first; actor; actor = actor->next)
+    {
+        if (actor->id == ACTOR_OOT_DEKU_FLOWER && actor->update && (actor->params & 0x800))
+        {
             sFlowerPlacerLastType = (actor->params & 0x100) ? 2 : 1;
             sFlowerPlacerLastPos = actor->world.pos;
             sFlowerPlacerLastScene = play->sceneId;
@@ -55,7 +57,8 @@ static int FlowerPlacer_Number(Gfx** gfx, int x, int y, s32 value)
     char digits[12];
     int count = 0;
     u32 magnitude = value < 0 ? -(u32)value : (u32)value;
-    do {
+    do
+    {
         digits[count++] = '0' + magnitude % 10;
         magnitude /= 10;
     } while (magnitude);
@@ -77,7 +80,6 @@ static void FlowerPlacer_Draw(PlayState* play)
     Player* player = GET_PLAYER(play);
     if (!player)
         return;
-    /* Called by Debug_Update after normal gameplay HUD rendering. */
     GraphicsContext* ctx = play->state.gfxCtx;
     if ((u8*)ctx->polyOpa.end - (u8*)ctx->polyOpa.append < 0x3800)
         return;
@@ -107,7 +109,8 @@ static void FlowerPlacer_Draw(PlayState* play)
     x = FlowerPlacer_Text(&gfx, x, 196, " Z ");
     FlowerPlacer_Number(&gfx, x, 196, player->actor.world.pos.z);
 
-    if (sFlowerPlacerLastType) {
+    if (sFlowerPlacerLastType)
+    {
         x = FlowerPlacer_Text(&gfx, 8, 208, sFlowerPlacerLastType == 2 ? "GOLD X " : "PINK X ");
         x = FlowerPlacer_Number(&gfx, x, 208, sFlowerPlacerLastPos.x);
         x = FlowerPlacer_Text(&gfx, x, 208, " Y ");
@@ -118,7 +121,9 @@ static void FlowerPlacer_Draw(PlayState* play)
         x = FlowerPlacer_Number(&gfx, x, 220, sFlowerPlacerLastScene);
         x = FlowerPlacer_Text(&gfx, x, 220, " ROOM ");
         FlowerPlacer_Number(&gfx, x, 220, sFlowerPlacerLastRoom);
-    } else {
+    }
+    else
+    {
         FlowerPlacer_Text(&gfx, 8, 208, "NO FLOWER PLACED YET");
         FlowerPlacer_Text(&gfx, 8, 220, "CHEATS > SPAWN ENEMY: PINK/GOLD");
     }

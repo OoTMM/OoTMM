@@ -36,7 +36,8 @@ export function darkLinkModel(source: Uint8Array, weapons: readonly [number, num
   let size = header.length;
   function append(bytes: Uint8Array) {
     const pad = (-size) & 15;
-    if (pad) chunks.push(new Uint8Array(pad));
+    if (pad)
+      chunks.push(new Uint8Array(pad));
     const addr = BASE + size + pad;
     chunks.push(bytes);
     size += pad + bytes.length;
@@ -54,7 +55,8 @@ export function darkLinkModel(source: Uint8Array, weapons: readonly [number, num
     const off = addr & 0xffffff;
     if (!buffer || off + length > buffer.length)
       throw new Error('Invalid player geometry reference in Dark Link model');
-    if (!legacyObject) return segment === 4 ? addr : 0x0e000000 + off;
+    if (!legacyObject)
+      return segment === 4 ? addr : 0x0e000000 + off;
     const key = addr + '/' + length;
     let dest = blocks.get(key);
     if (dest === undefined) {
@@ -81,15 +83,20 @@ export function darkLinkModel(source: Uint8Array, weapons: readonly [number, num
         const w = bufReadU32BE(buffer, p);
         const v = bufReadU32BE(buffer, p + 4);
         const op = w >>> 24;
-        if (op === 0xdf) break;
+        if (op === 0xdf)
+          break;
         if (op === 0xde) {
-          if ((v >>> 24) === 6 || ((v >>> 24) === 4 && gameplayKeep)) visit(v);
-          if (w & 0x10000) break;
+          if ((v >>> 24) === 6 || ((v >>> 24) === 4 && gameplayKeep))
+            visit(v);
+          if (w & 0x10000)
+            break;
         } else if (op === 1) {
           words.push(w, copy(v, ((w >>> 12) & 255) * 16));
         } else if (op === 0xda) {
-          if ((v >>> 24) === 13) words.push(w, v);
-          else if ((v >>> 24) === 6 || ((v >>> 24) === 4 && gameplayKeep)) words.push(w, copy(v, 64));
+          if ((v >>> 24) === 13)
+            words.push(w, v);
+          else if ((v >>> 24) === 6 || ((v >>> 24) === 4 && gameplayKeep))
+            words.push(w, copy(v, 64));
         } else if ([2, 5, 6, 7, 0xd8].includes(op)) {
           words.push(w, v);
         } else if (op === 0xd9) {
@@ -99,7 +106,8 @@ export function darkLinkModel(source: Uint8Array, weapons: readonly [number, num
           textureSegment = v >>> 24;
         } else if (head && (op === 0xf3 || op === 0xf4)) {
           const next = textureSegment === 8;
-          if (eye !== next) words.push(0xde000000, next ? EYES : BODY);
+          if (eye !== next)
+            words.push(0xde000000, next ? EYES : BODY);
           eye = next;
         }
       }
@@ -115,9 +123,12 @@ export function darkLinkModel(source: Uint8Array, weapons: readonly [number, num
     bufWriteU32BE(header, 16 + i * 4, BASE + p);
     header.set(source.subarray(limb.recordOffset, limb.recordOffset + 8), p);
     let root = limb.dlistNear || limb.dlistFar;
-    if (!root) continue;
-    if (i === 15) root = weapons[0];
-    if (i === 18) root = weapons[1];
+    if (!root)
+      continue;
+    if (i === 15)
+      root = weapons[0];
+    if (i === 18)
+      root = weapons[1];
     bufWriteU32BE(header, p + 8, mesh(root, i === 10));
   }
   const output = new Uint8Array((size + 15) & ~15);

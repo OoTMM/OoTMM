@@ -36,8 +36,8 @@ static int formMinigameOffer(PlayState* play)
     case SCE_OOT_GERUDO_VALLEY:
     case SCE_OOT_GERUDO_FORTRESS: return id == 0x6041;
     case SCE_OOT_LON_LON_RANCH:
-        return id == 0x2030 || id == 0x2031 || id == 0x2038 || id == 0x205b ||  
-            id == 0x2002 || id == 0x2003;  
+        return id == 0x2030 || id == 0x2031 || id == 0x2038 || id == 0x205b ||
+            id == 0x2002 || id == 0x2003;
     default: return 0;
     }
 }

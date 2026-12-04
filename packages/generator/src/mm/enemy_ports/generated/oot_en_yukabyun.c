@@ -1,6 +1,21 @@
 #include "oot_compat.h"
 #include <combo/enemy_placement.h>
-#include "types/en_yukabyun.h"
+
+#include <combo.h>
+
+struct EnYukabyun;
+
+typedef void (*EnYukabyunActionFunc)(struct EnYukabyun*, struct PlayState*);
+
+typedef struct EnYukabyun
+{
+    Actor actor;
+    EnYukabyunActionFunc actionfunc;
+    s16 unk_150;
+    u8 unk_152;
+    ColliderCylinder collider;
+} EnYukabyun;
+
 #undef ACTOR_EN_YUKABYUN
 #define ACTOR_EN_YUKABYUN 0x0c6b
 #undef OBJECT_YUKABYUN
@@ -94,7 +109,8 @@ static InitChainEntry sInitChain[] = {
 
 static void* D_80B43F64[] = { gFloorTileEnemyTopTex, gFloorTileEnemyBottomTex };
 
-void EnYukabyun_Init(Actor* thisx, PlayState* play) {
+void EnYukabyun_Init(Actor* thisx, PlayState* play)
+{
     EnYukabyun* this = (EnYukabyun*)thisx;
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
@@ -107,27 +123,33 @@ void EnYukabyun_Init(Actor* thisx, PlayState* play) {
     this->actionfunc = func_80B43A94;
 }
 
-void EnYukabyun_Destroy(Actor* thisx, PlayState* play) {
+void EnYukabyun_Destroy(Actor* thisx, PlayState* play)
+{
     EnYukabyun* this = (EnYukabyun*)thisx;
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void func_80B43A94(EnYukabyun* this, PlayState* play) {
+void func_80B43A94(EnYukabyun* this, PlayState* play)
+{
     if (!comboEnemyFlyingAttackInRange(&this->actor, play, 400.f))
         return;
-    if (this->unk_150 != 0) {
+    if (this->unk_150 != 0)
+    {
         this->unk_150--;
     }
-    if (this->unk_150 == 0) {
+    if (this->unk_150 == 0)
+    {
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_IGNORE_QUAKE;
         this->actionfunc = func_80B43AD4;
     }
 }
 
-void func_80B43AD4(EnYukabyun* this, PlayState* play) {
+void func_80B43AD4(EnYukabyun* this, PlayState* play)
+{
     this->unk_150 += 0xA0;
     this->actor.shape.rot.y += this->unk_150;
-    if (this->unk_150 >= 0x2000) {
+    if (this->unk_150 >= 0x2000)
+    {
         this->actor.world.rot.y = this->actor.yawTowardsPlayer;
         this->actor.speed = 10.0f;
         comboEnemyFlyingAttackAim(&this->actor, play, 1);
@@ -137,28 +159,32 @@ void func_80B43AD4(EnYukabyun* this, PlayState* play) {
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_YUKABYUN_FLY - SFX_FLAG);
 }
 
-void func_80B43B6C(EnYukabyun* this, PlayState* play) {
+void func_80B43B6C(EnYukabyun* this, PlayState* play)
+{
     comboEnemyFlyingAttackAim(&this->actor, play, 0);
     this->actor.shape.rot.y += this->unk_150;
-    if (this->actor.xzDistToPlayer > 5000.0f) {
+    if (this->actor.xzDistToPlayer > 5000.0f)
+    {
         Actor_Kill(&this->actor);
         return;
     }
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_YUKABYUN_FLY - SFX_FLAG);
 }
 
-void EnYukabyun_Break(EnYukabyun* this, PlayState* play) {
+void EnYukabyun_Break(EnYukabyun* this, PlayState* play)
+{
     EffectSsHahen_SpawnBurst(play, &this->actor.world.pos, 8.0f, 0, 1300, 300, 15, 0x5f, 10, gFloorTileEnemyFragmentDL);
     Actor_Kill(&this->actor);
 }
 
-void EnYukabyun_Update(Actor* thisx, PlayState* play) {
+void EnYukabyun_Update(Actor* thisx, PlayState* play)
+{
     EnYukabyun* this = (EnYukabyun*)thisx;
-    s32 pad;
 
     if (((this->collider.base.atFlags & AT_HIT) || (this->collider.base.acFlags & AC_HIT) ||
          ((this->collider.base.ocFlags1 & OC1_HIT) && !(this->collider.base.oc->id == ACTOR_EN_YUKABYUN))) ||
-        ((this->actionfunc == func_80B43B6C) && (this->actor.bgCheckFlags & (BGCHECKFLAG_WALL | BGCHECKFLAG_GROUND | BGCHECKFLAG_CEILING)))) {
+        ((this->actionfunc == func_80B43B6C) && (this->actor.bgCheckFlags & (BGCHECKFLAG_WALL | BGCHECKFLAG_GROUND | BGCHECKFLAG_CEILING))))
+    {
         this->collider.base.atFlags &= ~AT_HIT;
         this->collider.base.acFlags &= ~AC_HIT;
         this->collider.base.ocFlags1 &= ~OC1_HIT;
@@ -170,10 +196,12 @@ void EnYukabyun_Update(Actor* thisx, PlayState* play) {
     this->actionfunc(this, play);
     Actor_MoveXZGravity(&this->actor);
 
-    if (!(this->actionfunc == func_80B43A94 || this->actionfunc == EnYukabyun_Break)) {
+    if (!(this->actionfunc == func_80B43A94 || this->actionfunc == EnYukabyun_Break))
+    {
         Actor_UpdateBgCheckInfo(play, &this->actor, 5.0f, 20.0f, 8.0f, UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_FLOOR | UPDBGCHECKINFO_FLAG_CEILING);
         if (this->actionfunc == func_80B43B6C &&
-            (this->actor.bgCheckFlags & (BGCHECKFLAG_WALL | BGCHECKFLAG_GROUND | BGCHECKFLAG_CEILING))) {
+            (this->actor.bgCheckFlags & (BGCHECKFLAG_WALL | BGCHECKFLAG_GROUND | BGCHECKFLAG_CEILING)))
+        {
             this->actor.flags &= ~(ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE);
             SfxSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 30, NA_SE_EN_OCTAROCK_ROCK);
             EnYukabyun_Break(this, play);
@@ -190,7 +218,8 @@ void EnYukabyun_Update(Actor* thisx, PlayState* play) {
     Actor_SetFocus(&this->actor, 4.0f);
 }
 
-void EnYukabyun_Draw(Actor* thisx, PlayState* play) {
+void EnYukabyun_Draw(Actor* thisx, PlayState* play)
+{
     EnYukabyun* this = (EnYukabyun*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);

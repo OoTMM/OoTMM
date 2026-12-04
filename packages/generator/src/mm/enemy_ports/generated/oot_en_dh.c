@@ -134,7 +134,10 @@
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
      ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
-typedef enum EnDhAction { DH_WAIT, DH_RETREAT, DH_BURROW, DH_WALK, DH_ATTACK, DH_DEATH, DH_DAMAGE } EnDhAction;
+typedef enum EnDhAction
+{
+    DH_WAIT, DH_RETREAT, DH_BURROW, DH_WALK, DH_ATTACK, DH_DEATH, DH_DAMAGE
+} EnDhAction;
 
 Actor* FOREIGN_ENEMY_API_SPAWN_CHILD(ActorContext*, Actor*, PlayState*, s16, f32, f32, f32, s16, s16, s16, s32);
 #define DEAD_HAND_SPAWN_ARM FOREIGN_ENEMY_API_SPAWN_CHILD
@@ -226,11 +229,13 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32_DIV1000(gravity, -3500, ICHAIN_STOP),
 };
 
-void EnDh_SetupAction(EnDh* this, EnDhActionFunc actionFunc) {
+void EnDh_SetupAction(EnDh* this, EnDhActionFunc actionFunc)
+{
     this->actionFunc = actionFunc;
 }
 
-void EnDh_Init(Actor* thisx, PlayState* play) {
+void EnDh_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_DEAD_HAND, 0x93a89c, 68);
     EnDh* this = (EnDh*)thisx;
 
@@ -252,14 +257,16 @@ void EnDh_Init(Actor* thisx, PlayState* play) {
     this->handsPlaced = DeadHand_PlaceHands(thisx, play);
 }
 
-void EnDh_Destroy(Actor* thisx, PlayState* play) {
+void EnDh_Destroy(Actor* thisx, PlayState* play)
+{
     EnDh* this = (EnDh*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider1);
     Collider_DestroyJntSph(play, &this->colliderJntSph);
 }
 
-void EnDh_SpawnDebris(PlayState* play, EnDh* this, Vec3f* spawnPos, f32 spread, s32 arg4, f32 accelXZ, f32 scale) {
+void EnDh_SpawnDebris(PlayState* play, EnDh* this, Vec3f* spawnPos, f32 spread, s32 arg4, f32 accelXZ, f32 scale)
+{
     Vec3f pos;
     Vec3f vel = { 0.0f, 8.0f, 0.0f };
     Vec3f accel = { 0.0f, -1.5f, 0.0f };
@@ -277,7 +284,8 @@ void EnDh_SpawnDebris(PlayState* play, EnDh* this, Vec3f* spawnPos, f32 spread, 
     EffectSsHahen_Spawn(play, &pos, &vel, &accel, arg4, scaleMod * scale, -1, 10, NULL);
 }
 
-void EnDh_SetupWait(EnDh* this) {
+void EnDh_SetupWait(EnDh* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_dh_Anim_003A8C);
     this->curAction = DH_WAIT;
     this->actor.world.pos = this->actor.home.pos;
@@ -289,15 +297,20 @@ void EnDh_SetupWait(EnDh* this) {
     EnDh_SetupAction(this, EnDh_Wait);
 }
 
-void EnDh_Wait(EnDh* this, PlayState* play) {
+void EnDh_Wait(EnDh* this, PlayState* play)
+{
     const Actor* player = &GET_PLAYER(play)->actor;
     float dy = player->world.pos.y - this->actor.home.pos.y;
     Collider* cylinder = &this->collider1.base;
-    if (!this->actionState) {
-        if ((cylinder->acFlags & AC_HIT) && cylinder->ac && cylinder->ac->category == ACTORCAT_EXPLOSIVE) {
+    if (!this->actionState)
+    {
+        if ((cylinder->acFlags & AC_HIT) && cylinder->ac && cylinder->ac->category == ACTORCAT_EXPLOSIVE)
+        {
             cylinder->acFlags &= ~AC_HIT;
             this->actor.params = ENDH_START_ATTACK_BOMB;
-        } else if (!this->handsPlaced && this->actor.xzDistToPlayer < 200.f && dy > -80.f && dy < 100.f) {
+        }
+        else if (!this->handsPlaced && this->actor.xzDistToPlayer < 200.f && dy > -80.f && dy < 100.f)
+        {
             Vec3f from = this->actor.home.pos;
             Vec3f to = player->world.pos;
             Vec3f hit;
@@ -310,8 +323,10 @@ void EnDh_Wait(EnDh* this, PlayState* play) {
         }
     }
     if (this->actionState || this->actor.params >= ENDH_START_ATTACK_GRAB ||
-        (this->handsPlaced && this->actor.params <= -this->handsPlaced)) {
-        switch (this->actionState) {
+        (this->handsPlaced && this->actor.params <= -this->handsPlaced))
+    {
+        switch (this->actionState)
+        {
             case 0:
                 this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
                 this->actor.shape.rot.y = this->actor.yawTowardsPlayer;
@@ -326,10 +341,13 @@ void EnDh_Wait(EnDh* this, PlayState* play) {
                 this->dirtWaveHeight = Math_SinS(this->dirtWavePhase) * 55.0f;
                 this->dirtWaveAlpha = (s16)(Math_SinS(this->dirtWavePhase) * 255.0f);
                 EnDh_SpawnDebris(play, this, &this->actor.world.pos, this->dirtWaveSpread, 4, 2.05f, 1.2f);
-                if (this->actor.shape.yOffset == 0.0f) {
+                if (this->actor.shape.yOffset == 0.0f)
+                {
                     this->drawDirtWave = false;
                     this->actionState++;
-                } else if (this->dirtWavePhase > 0x12C0) {
+                }
+                else if (this->dirtWavePhase > 0x12C0)
+                {
                     this->actor.shape.yOffset += 500.0f;
                 }
                 break;
@@ -339,14 +357,16 @@ void EnDh_Wait(EnDh* this, PlayState* play) {
         }
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0x7D0, 0);
         SkelAnime_Update(&this->skelAnime);
-        if (this->actor.params != ENDH_START_ATTACK_BOMB) {
+        if (this->actor.params != ENDH_START_ATTACK_BOMB)
+        {
             void (*setAutoLockOn)(PlayState*, Actor*) = (void*)0x80123e90;
             setAutoLockOn(play, &this->actor);
         }
     }
 }
 
-void EnDh_SetupWalk(EnDh* this) {
+void EnDh_SetupWalk(EnDh* this)
+{
     Animation_Change(&this->skelAnime, &object_dh_Anim_003A8C, 1.0f, 0.0f,
                      Animation_GetLastFrame(&object_dh_Anim_003A8C) - 3.0f, ANIMMODE_LOOP, -6.0f);
     this->curAction = DH_WALK;
@@ -355,27 +375,35 @@ void EnDh_SetupWalk(EnDh* this) {
     EnDh_SetupAction(this, EnDh_Walk);
 }
 
-void EnDh_Walk(EnDh* this, PlayState* play) {
+void EnDh_Walk(EnDh* this, PlayState* play)
+{
     Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0xFA, 0);
     this->actor.world.rot.y = this->actor.shape.rot.y;
     SkelAnime_Update(&this->skelAnime);
-    if (((s32)this->skelAnime.curFrame % 8) == 0) {
+    if (((s32)this->skelAnime.curFrame % 8) == 0)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_WALK);
     }
-    if ((play->gameplayFrames & 0x5F) == 0) {
+    if ((play->gameplayFrames & 0x5F) == 0)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_LAUGH);
     }
-    if (this->actor.xzDistToPlayer <= 100.0f) {
+    if (this->actor.xzDistToPlayer <= 100.0f)
+    {
         this->actor.speed = 0.0f;
-        if (Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360)) {
+        if (Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360))
+        {
             EnDh_SetupAttack(this);
         }
-    } else if (--this->timer == 0) {
+    }
+    else if (--this->timer == 0)
+    {
         EnDh_SetupBurrow(this);
     }
 }
 
-void EnDh_SetupRetreat(EnDh* this, PlayState* play) {
+void EnDh_SetupRetreat(EnDh* this, PlayState* play)
+{
     Animation_MorphToLoop(&this->skelAnime, &object_dh_Anim_005880, -4.0f);
     this->curAction = DH_RETREAT;
     this->timer = 70;
@@ -383,19 +411,24 @@ void EnDh_SetupRetreat(EnDh* this, PlayState* play) {
     EnDh_SetupAction(this, EnDh_Retreat);
 }
 
-void EnDh_Retreat(EnDh* this, PlayState* play) {
+void EnDh_Retreat(EnDh* this, PlayState* play)
+{
     this->timer--;
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->retreat = false;
         EnDh_SetupBurrow(this);
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, (s16)(this->actor.yawTowardsPlayer + 0x8000), 1, 0xBB8, 0);
     }
     this->actor.world.rot.y = this->actor.shape.rot.y;
     SkelAnime_Update(&this->skelAnime);
 }
 
-void EnDh_SetupAttack(EnDh* this) {
+void EnDh_SetupAttack(EnDh* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &object_dh_Anim_004658, -6.0f);
     this->timer = this->actionState = 0;
     this->curAction = DH_ATTACK;
@@ -403,10 +436,14 @@ void EnDh_SetupAttack(EnDh* this) {
     EnDh_SetupAction(this, EnDh_Attack);
 }
 
-void EnDh_Attack(EnDh* this, PlayState* play) {
-    if (SkelAnime_Update(&this->skelAnime)) {
+void EnDh_Attack(EnDh* this, PlayState* play)
+{
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         this->actionState++;
-    } else if ((this->actor.xzDistToPlayer > 100.0f) || !Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360)) {
+    }
+    else if ((this->actor.xzDistToPlayer > 100.0f) || !Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360))
+    {
         Animation_Change(&this->skelAnime, &object_dh_Anim_004658, -1.0f, this->skelAnime.curFrame, 0.0f, ANIMMODE_ONCE,
                          -4.0f);
         this->actionState = 4;
@@ -414,7 +451,8 @@ void EnDh_Attack(EnDh* this, PlayState* play) {
         this->colliderJntSph.elements[0].base.atDmgInfo.dmgFlags =
             this->colliderJntSph.elements[0].base.atDmgInfo.damage = 0;
     }
-    switch (this->actionState) {
+    switch (this->actionState)
+    {
         case 1:
             Animation_PlayOnce(&this->skelAnime, &object_dh_Anim_001A3C);
             this->actionState++;
@@ -424,19 +462,23 @@ void EnDh_Attack(EnDh* this, PlayState* play) {
             Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0x5DC, 0);
             break;
         case 2:
-            if (this->skelAnime.curFrame >= 4.0f) {
+            if (this->skelAnime.curFrame >= 4.0f)
+            {
                 this->colliderJntSph.base.atFlags |= AT_ON | AT_TYPE_ENEMY;
                 this->colliderJntSph.elements[0].base.atElemFlags = ATELEM_ON | ATELEM_SFX_NORMAL;
                 this->colliderJntSph.elements[0].base.atDmgInfo.dmgFlags = DMG_DEFAULT;
                 this->colliderJntSph.elements[0].base.atDmgInfo.damage = 8;
             }
-            if (this->colliderJntSph.base.atFlags & AT_BOUNCED) {
+            if (this->colliderJntSph.base.atFlags & AT_BOUNCED)
+            {
                 this->colliderJntSph.base.atFlags &= ~(AT_HIT | AT_BOUNCED);
                 this->colliderJntSph.base.atFlags = this->colliderJntSph.elements[0].base.atElemFlags = AT_NONE;
                 this->colliderJntSph.elements[0].base.atDmgInfo.dmgFlags =
                     this->colliderJntSph.elements[0].base.atDmgInfo.damage = 0;
                 this->actionState++;
-            } else if (this->colliderJntSph.base.atFlags & AT_HIT) {
+            }
+            else if (this->colliderJntSph.base.atFlags & AT_HIT)
+            {
                 this->colliderJntSph.base.atFlags &= ~AT_HIT;
                 Player* player = GET_PLAYER(play);
                 Actor* hand = player->actor.parent;
@@ -445,12 +487,15 @@ void EnDh_Attack(EnDh* this, PlayState* play) {
             }
             break;
         case 3:
-            if ((this->actor.xzDistToPlayer <= 100.0f) && (Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360))) {
+            if ((this->actor.xzDistToPlayer <= 100.0f) && (Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360)))
+            {
 
                 Animation_Change(&this->skelAnime, &object_dh_Anim_004658, 1.0f, 20.0f,
                                  Animation_GetLastFrame(&object_dh_Anim_004658), ANIMMODE_ONCE, -6.0f);
                 this->actionState = 0;
-            } else {
+            }
+            else
+            {
                 Animation_Change(&this->skelAnime, &object_dh_Anim_004658, -1.0f,
                                  Animation_GetLastFrame(&object_dh_Anim_004658), 0.0f, ANIMMODE_ONCE, -4.0f);
                 this->actionState++;
@@ -468,7 +513,8 @@ void EnDh_Attack(EnDh* this, PlayState* play) {
     this->actor.world.rot.y = this->actor.shape.rot.y;
 }
 
-void EnDh_SetupBurrow(EnDh* this) {
+void EnDh_SetupBurrow(EnDh* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &object_dh_Anim_002148, -6.0f);
     this->curAction = DH_BURROW;
     this->dirtWaveSpread = this->actor.speed = 0.0f;
@@ -480,8 +526,10 @@ void EnDh_SetupBurrow(EnDh* this) {
     EnDh_SetupAction(this, EnDh_Burrow);
 }
 
-void EnDh_Burrow(EnDh* this, PlayState* play) {
-    switch (this->actionState) {
+void EnDh_Burrow(EnDh* this, PlayState* play)
+{
+    switch (this->actionState)
+    {
         case 0:
             this->actionState++;
             this->drawDirtWave++;
@@ -497,7 +545,8 @@ void EnDh_Burrow(EnDh* this, PlayState* play) {
             this->dirtWaveAlpha = (s16)(Math_SinS(this->dirtWavePhase) * 255.0f);
             EnDh_SpawnDebris(play, this, &this->actor.world.pos, this->dirtWaveSpread, 4, 2.05f, 1.2f);
             this->collider1.dim.radius = this->dirtWaveSpread * 0.6f;
-            if (SkelAnime_Update(&this->skelAnime)) {
+            if (SkelAnime_Update(&this->skelAnime))
+            {
                 this->actionState++;
             }
             break;
@@ -511,9 +560,11 @@ void EnDh_Burrow(EnDh* this, PlayState* play) {
     }
 }
 
-void EnDh_SetupDamage(EnDh* this) {
+void EnDh_SetupDamage(EnDh* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &object_dh_Anim_003D6C, -6.0f);
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         this->actor.speed = -1.0f;
     }
     Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_DAMAGE);
@@ -521,28 +572,37 @@ void EnDh_SetupDamage(EnDh* this) {
     EnDh_SetupAction(this, EnDh_Damage);
 }
 
-void EnDh_Damage(EnDh* this, PlayState* play) {
-    if (this->actor.speed < 0.0f) {
+void EnDh_Damage(EnDh* this, PlayState* play)
+{
+    if (this->actor.speed < 0.0f)
+    {
         this->actor.speed += 0.15f;
     }
     this->actor.world.rot.y = this->actor.yawTowardsPlayer;
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         this->actor.world.rot.y = this->actor.shape.rot.y;
-        if (this->retreat) {
+        if (this->retreat)
+        {
             EnDh_SetupRetreat(this, play);
-        } else if ((this->actor.xzDistToPlayer <= 105.0f) && Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360)) {
+        }
+        else if ((this->actor.xzDistToPlayer <= 105.0f) && Actor_IsFacingPlayer(&this->actor, 60 * 0x10000 / 360))
+        {
             f32 frames = Animation_GetLastFrame(&object_dh_Anim_004658);
 
             EnDh_SetupAttack(this);
             Animation_Change(&this->skelAnime, &object_dh_Anim_004658, 1.0f, 20.0f, frames, ANIMMODE_ONCE, -6.0f);
-        } else {
+        }
+        else
+        {
             EnDh_SetupWalk(this);
         }
         this->unk_258 = 255;
     }
 }
 
-void EnDh_SetupDeath(EnDh* this) {
+void EnDh_SetupDeath(EnDh* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &object_dh_Anim_0032BC, -1.0f);
     this->curAction = DH_DEATH;
     this->timer = 300;
@@ -553,51 +613,69 @@ void EnDh_SetupDeath(EnDh* this) {
     EnDh_SetupAction(this, EnDh_Death);
 }
 
-void EnDh_Death(EnDh* this, PlayState* play) {
-    if (SkelAnime_Update(&this->skelAnime) || (this->timer != 300)) {
-        if (this->timer == 300) {
+void EnDh_Death(EnDh* this, PlayState* play)
+{
+    if (SkelAnime_Update(&this->skelAnime) || (this->timer != 300))
+    {
+        if (this->timer == 300)
+        {
             Animation_PlayLoop(&this->skelAnime, &object_dh_Anim_00375C);
         }
         this->timer--;
-        if (this->timer < 150) {
-            if (this->alpha != 0) {
+        if (this->timer < 150)
+        {
+            if (this->alpha != 0)
+            {
                 this->actor.scale.y -= 0.000075f;
                 this->actor.shape.shadowAlpha = this->alpha -= 5;
-            } else {
+            }
+            else
+            {
                 Actor_Kill(&this->actor);
                 return;
             }
         }
-    } else {
+    }
+    else
+    {
         if (((s32)this->skelAnime.curFrame == 53) || ((s32)this->skelAnime.curFrame == 56) ||
-            ((s32)this->skelAnime.curFrame == 61)) {
+            ((s32)this->skelAnime.curFrame == 61))
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_RIZA_DOWN);
         }
-        if ((s32)this->skelAnime.curFrame == 61) {
+        if ((s32)this->skelAnime.curFrame == 61)
+        {
             Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_PROP);
         }
     }
 }
 
-void EnDh_CollisionCheck(EnDh* this, PlayState* play) {
+void EnDh_CollisionCheck(EnDh* this, PlayState* play)
+{
     s32 lastHealth;
 
-    if ((this->colliderJntSph.base.acFlags & AC_HIT) && !this->retreat) {
+    if ((this->colliderJntSph.base.acFlags & AC_HIT) && !this->retreat)
+    {
         this->colliderJntSph.base.acFlags &= ~AC_HIT;
-        if ((this->actor.colChkInfo.damageEffect != 0) && (this->actor.colChkInfo.damageEffect != 6)) {
+        if ((this->actor.colChkInfo.damageEffect != 0) && (this->actor.colChkInfo.damageEffect != 6))
+        {
             this->colliderJntSph.base.atFlags = this->colliderJntSph.elements[0].base.atElemFlags = AT_NONE;
             this->colliderJntSph.elements[0].base.atDmgInfo.dmgFlags =
                 this->colliderJntSph.elements[0].base.atDmgInfo.damage = 0;
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 8);
             lastHealth = this->actor.colChkInfo.health;
-            if (Actor_ApplyDamage(&this->actor) == 0) {
+            if (Actor_ApplyDamage(&this->actor) == 0)
+            {
                 EnDh_SetupDeath(this);
                 Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                            COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_9, false));
-            } else {
+            }
+            else
+            {
                 if (((lastHealth >= 15) && (this->actor.colChkInfo.health < 15)) ||
                     ((lastHealth >= 9) && (this->actor.colChkInfo.health < 9)) ||
-                    ((lastHealth >= 3) && (this->actor.colChkInfo.health < 3))) {
+                    ((lastHealth >= 3) && (this->actor.colChkInfo.health < 3)))
+                {
 
                     this->retreat++;
                 }
@@ -607,7 +685,8 @@ void EnDh_CollisionCheck(EnDh* this, PlayState* play) {
     }
 }
 
-void EnDh_Update(Actor* thisx, PlayState* play) {
+void EnDh_Update(Actor* thisx, PlayState* play)
+{
     EnDh* this = (EnDh*)thisx;
 
     EnDh_CollisionCheck(this, play);
@@ -617,29 +696,38 @@ void EnDh_Update(Actor* thisx, PlayState* play) {
                             UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_3);
     this->actor.focus.pos = this->headPos;
     Collider_UpdateCylinder(&this->actor, &this->collider1);
-    if (this->actor.colChkInfo.health > 0) {
-        if (this->curAction == DH_WAIT) {
+    if (this->actor.colChkInfo.health > 0)
+    {
+        if (this->curAction == DH_WAIT)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider1.base);
-        } else {
+        }
+        else
+        {
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider1.base);
         }
-        if (this->curAction != DH_DAMAGE && this->actor.shape.yOffset == 0.f) {
+        if (this->curAction != DH_DAMAGE && this->actor.shape.yOffset == 0.f)
+        {
 
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderJntSph.base);
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->colliderJntSph.base);
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider1.base);
         }
-    } else {
+    }
+    else
+    {
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider1.base);
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->colliderJntSph.base);
     }
 }
 
-void EnDh_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx, Gfx** gfx) {
+void EnDh_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx, Gfx** gfx)
+{
     Vec3f headOffset = { 2000.0f, 1000.0f, 0.0f };
     EnDh* this = (EnDh*)thisx;
 
-    if (limbIndex == 13) {
+    if (limbIndex == 13)
+    {
         Matrix_MultVec3f(&headOffset, &this->headPos);
         Matrix_Push();
         Matrix_Translate(headOffset.x, headOffset.y, headOffset.z, MTXMODE_APPLY);
@@ -648,25 +736,30 @@ void EnDh_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, 
     }
 }
 
-void EnDh_Draw(Actor* thisx, PlayState* play) {
+void EnDh_Draw(Actor* thisx, PlayState* play)
+{
     EnDh* this = (EnDh*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);
-    if (this->alpha == 255) {
+    if (this->alpha == 255)
+    {
         Gfx_SetupDL_25Opa(play->state.gfxCtx);
         gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, this->alpha);
         gSPSegment(POLY_OPA_DISP++, 0x08, ACTOR_SETUP_OPA_DL);
         POLY_OPA_DISP =
             SkelAnime_DrawFlex(play, this->skelAnime.skeleton, this->skelAnime.jointTable, this->skelAnime.dListCount,
                                NULL, EnDh_PostLimbDraw, &this->actor, POLY_OPA_DISP);
-    } else {
+    }
+    else
+    {
         Gfx_SetupDL_25Xlu(play->state.gfxCtx);
         gDPSetEnvColor(POLY_XLU_DISP++, 0, 0, 0, this->alpha);
         gSPSegment(POLY_XLU_DISP++, 0x08, gActorSetupXluDL);
         POLY_XLU_DISP = SkelAnime_DrawFlex(play, this->skelAnime.skeleton, this->skelAnime.jointTable,
                                            this->skelAnime.dListCount, NULL, NULL, &this->actor, POLY_XLU_DISP);
     }
-    if (this->drawDirtWave) {
+    if (this->drawDirtWave)
+    {
         Gfx_SetupDL_25Xlu(play->state.gfxCtx);
         gDPSetEnvColor(POLY_XLU_DISP++, 85, 55, 0, 130);
         gSPSegment(POLY_XLU_DISP++, 0x08,

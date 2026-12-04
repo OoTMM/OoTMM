@@ -81,14 +81,14 @@ function brightness(color: number, bright: number): number {
 
 function resolveColor(random: Random, c: ColorArg, auto?: () => number | null): number | null {
   switch (c) {
-    case 'default':
-      return null;
-    case 'random':
-      return sample(random, Object.values(COLORS)).value;
-    case 'auto':
-      return auto ? auto() : null;
-    default:
-      return COLORS[c].value;
+  case 'default':
+    return null;
+  case 'random':
+    return sample(random, Object.values(COLORS)).value;
+  case 'auto':
+    return auto ? auto() : null;
+  default:
+    return COLORS[c].value;
   }
 }
 
@@ -106,12 +106,12 @@ class CosmeticsPass {
   private logWriter: LogWriter;
 
   constructor(
-      private monitor: Monitor,
-      private opts: Options,
-      private builder: RomBuilder,
-      private mmEnemyModelReserve: number | undefined,
-      private symbols: Record<Game, Map<string, number[]>>,
-      private directRoots: DirectEquipmentRoots = {},
+    private monitor: Monitor,
+    private opts: Options,
+    private builder: RomBuilder,
+    private mmEnemyModelReserve: number | undefined,
+    private symbols: Record<Game, Map<string, number[]>>,
+    private directRoots: DirectEquipmentRoots = {},
   ) {
     this.assetsPromise = null;
     this.logWriter = new LogWriter();
@@ -303,8 +303,10 @@ class CosmeticsPass {
   }
 
   private equipmentInputName(path: BufferPath, index: number) {
-    if (typeof path === 'string') return path;
-    if (typeof File !== 'undefined' && path instanceof File) return path.name;
+    if (typeof path === 'string')
+      return path;
+    if (typeof File !== 'undefined' && path instanceof File)
+      return path.name;
     return `equipment-${index + 1}`;
   }
 
@@ -313,7 +315,8 @@ class CosmeticsPass {
 
     for (let i = 0; i < paths.length; ++i) {
       const data = await this.getPathBuffer(paths[i]);
-      if (!data) continue;
+      if (!data)
+        continue;
       const sourceName = this.equipmentInputName(paths[i], i);
       const overrides = await resolveEquipmentInput(data, sourceName);
       for (let j = 0; j < overrides.length; ++j) {
@@ -333,7 +336,8 @@ class CosmeticsPass {
     const file = typeof path === 'string' ? path.split(/[\\/]/).pop() :
       typeof File !== 'undefined' && path instanceof File ? path.name : undefined;
     for (const model of Object.values(pair)) {
-      if (model) model.name = [file, model.name].filter(Boolean).join(' / ') || 'Uploaded model';
+      if (model)
+        model.name = [file, model.name].filter(Boolean).join(' / ') || 'Uploaded model';
     }
     return pair;
   }
@@ -341,13 +345,14 @@ class CosmeticsPass {
   private logCompaction(game: 'OoT' | 'MM', age: 'adult' | 'child', before: number, used: number, replaced: string[], reducedTextures = 0) {
     this.logWriter.write(`${game} ${age} compacted size 0x${used.toString(16)} bytes (from 0x${before.toString(16)}), ${reducedTextures} textures reduced` +
       (replaced.length ? `, stock fallback for ${replaced.join(', ')}` : ''));
-    if (reducedTextures) this.monitor.log(`${game} ${age}: reduced the resolution of ${reducedTextures} textures to fit the cosmetic memory budget.`);
+    if (reducedTextures)
+      this.monitor.log(`${game} ${age}: reduced the resolution of ${reducedTextures} textures to fit the cosmetic memory budget.`);
     const fallback = replaced.length > 0
-        ? `; forced vanilla equipment: ${replaced.join(', ')}`
-        : '';
+      ? `; forced vanilla equipment: ${replaced.join(', ')}`
+      : '';
     this.monitor.log(
-        `${game} ${age} player model compacted: ` +
-        `0x${before.toString(16)} -> 0x${used.toString(16)}${fallback}`
+      `${game} ${age} player model compacted: ` +
+      `0x${before.toString(16)} -> 0x${used.toString(16)}${fallback}`
     );
   }
 
@@ -356,7 +361,8 @@ class CosmeticsPass {
 
     if (!modelInput) {
       const patched = applyEquipmentOverridesToOotModel(original.data, 'child', equipment.values());
-      if (patched !== original.data) this.patchDarkLink('oot', 'child', patched, true);
+      if (patched !== original.data)
+        this.patchDarkLink('oot', 'child', patched, true);
       if (patched === original.data || patched.length === original.data.length) {
         original.data = patched;
       } else {
@@ -372,13 +378,13 @@ class CosmeticsPass {
     let model = prepareOotModel(modelInput.data, original.data, 'child', crossGame);
 
     const equipmentResult = applyEquipmentOverridesToPreparedOotModel(
-        model.data, 'child', equipment.values());
+      model.data, 'child', equipment.values());
     model = { ...model, data: equipmentResult.data };
 
     const before = model.data.length;
     model = compactOotPlayerModel(
-        model, original.data, 'child', OOT_CHILD_MODEL_SIZE,
-        equipmentResult.preservedPieces);
+      model, original.data, 'child', OOT_CHILD_MODEL_SIZE,
+      equipmentResult.preservedPieces);
     if (model.compaction) {
       this.logCompaction('OoT', 'child', before, model.compaction.usedSize, model.compaction.replacedPieces);
       if (equipmentResult.preservedPieces.length > 0) {
@@ -404,7 +410,8 @@ class CosmeticsPass {
 
     if (!modelInput) {
       const patched = applyEquipmentOverridesToOotModel(original.data, 'adult', equipment.values());
-      if (patched !== original.data) this.patchDarkLink('oot', 'adult', patched, true);
+      if (patched !== original.data)
+        this.patchDarkLink('oot', 'adult', patched, true);
       if (patched === original.data || patched.length === original.data.length) {
         original.data = patched;
       } else {
@@ -419,13 +426,13 @@ class CosmeticsPass {
     const crossGame = modelInput.sourceGame !== null && modelInput.sourceGame !== 'oot';
     let model = prepareOotModel(modelInput.data, original.data, 'adult', crossGame);
     const equipmentResult = applyEquipmentOverridesToPreparedOotModel(
-        model.data, 'adult', equipment.values());
+      model.data, 'adult', equipment.values());
     model = { ...model, data: equipmentResult.data };
 
     const before = model.data.length;
     model = compactOotPlayerModel(
-        model, original.data, 'adult', OOT_ADULT_MODEL_SIZE,
-        equipmentResult.preservedPieces);
+      model, original.data, 'adult', OOT_ADULT_MODEL_SIZE,
+      equipmentResult.preservedPieces);
     if (model.compaction) {
       this.logCompaction('OoT', 'adult', before, model.compaction.usedSize, model.compaction.replacedPieces);
       if (equipmentResult.preservedPieces.length > 0) {
@@ -449,7 +456,8 @@ class CosmeticsPass {
   private patchDarkLink(game: Game, age: 'child' | 'adult', model: Uint8Array, native = false) {
     const name = `custom/dark_link_${game}_${age}`;
     const table = this.builder.fileByName('custom/dark_list_table');
-    if (!table && !this.builder.fileByName(name)) return;
+    if (!table && !this.builder.fileByName(name))
+      return;
     const weapons: [number, number] = game === 'mm'
       ? [MM_LINK_OFFSETS.LUT_DL_LFIST_KOKIRI_SWORD, MM_LINK_OFFSETS.LUT_DL_RFIST_SHIELD_HERO]
       : age === 'adult'
@@ -458,7 +466,8 @@ class CosmeticsPass {
     const keep = (this.builder.fileByName(`custom/cosmetic_${game}_gameplay_keep`) ??
       this.builder.fileByNameRequired(`${game}/objects/gameplay_keep`)).data;
     const data = darkLinkModel(model, native ? DARK_LINK_STOCK_HANDS[game][age] : weapons, !table, keep);
-    if (!table) return this.replaceCustomObject(name, data);
+    if (!table)
+      return this.replaceCustomObject(name, data);
     const index = (game === 'mm' ? 2 : 0) + Number(age === 'adult');
     const old = `custom/dark_lists_${game}_${age}`;
     const [start] = this.addNewFile(data, true, old + '_runtime');
@@ -507,12 +516,15 @@ class CosmeticsPass {
   private prepareDirectEquipment(game: Game, equipment: Map<string, EquipmentResolvedOverride>) {
     const files = [];
     let growth = 0;
-    if (!equipment.size) return { files: [], growth };
+    if (!equipment.size)
+      return { files: [], growth };
     for (const [name, roots] of Object.entries(this.directRoots)) {
-      if (game === 'mm' && !MM_DIRECT_OBJECTS.has(name)) continue;
+      if (game === 'mm' && !MM_DIRECT_OBJECTS.has(name))
+        continue;
       const stock = this.builder.fileByNameRequired('custom/' + name);
       const replacement = directEquipmentObject(game, name, roots, stock.data, equipment);
-      if (!replacement) continue;
+      if (!replacement)
+        continue;
       const { data, hasSheath } = replacement;
       files.push({ name, stock, data, hasSheath });
       growth += Math.max(0, align(data.length, 16) - align(stock.data.length, 16));
@@ -521,19 +533,23 @@ class CosmeticsPass {
   }
 
   private patchDirectEquipment(game: Game, prepared: ReturnType<CosmeticsPass['prepareDirectEquipment']>) {
-    if (!prepared.files.length) return;
+    if (!prepared.files.length)
+      return;
     const table = this.builder.fileByNameRequired('custom/object_table').data.slice();
     const replaced = new Uint8Array(Math.ceil(table.length / 64));
     const sheaths = new Uint8Array(replaced.length);
     for (const { name, stock, data, hasSheath } of prepared.files) {
       let offset = 0;
-      while (offset < table.length && bufReadU32BE(table, offset) !== stock.vaddr) offset += 8;
-      if (offset === table.length) throw new Error('Missing equipment object table entry: ' + name);
+      while (offset < table.length && bufReadU32BE(table, offset) !== stock.vaddr)
+        offset += 8;
+      if (offset === table.length)
+        throw new Error('Missing equipment object table entry: ' + name);
       const [start, end] = this.addNewFile(data, true, 'custom/' + game + '_' + name);
       bufWriteU32BE(table, offset, start);
       bufWriteU32BE(table, offset + 4, end);
       const index = offset / 8;
-      if (hasSheath) sheaths[index >> 3] |= 1 << (index & 7);
+      if (hasSheath)
+        sheaths[index >> 3] |= 1 << (index & 7);
       replaced[index >> 3] |= 1 << (index & 7);
     }
     const [start] = this.addNewFile(table, true, 'custom/' + game + '_equipment_table');
@@ -555,10 +571,10 @@ class CosmeticsPass {
   }
 
   private async patchMmChildModel(
-      modelInput: ResolvedPlayerModel | null,
-      equipment: Map<string, EquipmentResolvedOverride>,
-      persistentFootprintGrowth = 0,
-      playerLimit?: number,
+    modelInput: ResolvedPlayerModel | null,
+    equipment: Map<string, EquipmentResolvedOverride>,
+    persistentFootprintGrowth = 0,
+    playerLimit?: number,
   ) {
     const original = this.builder.fileByNameRequired('mm/objects/object_link_child');
     const code = this.builder.fileByNameRequired('mm/code');
@@ -576,7 +592,8 @@ class CosmeticsPass {
 
     if (!modelInput) {
       const patched = applyEquipmentOverridesToMmModel(original.data, equipment.values());
-      if (patched !== original.data) this.patchDarkLink('mm', 'child', patched, true);
+      if (patched !== original.data)
+        this.patchDarkLink('mm', 'child', patched, true);
       const patchedFootprint = align(patched.length, 16);
       if (patchedFootprint > childObjectBudget) {
         throw new Error(
@@ -647,7 +664,8 @@ class CosmeticsPass {
     );
 
     if (!modelInput) {
-      if (!hasMmPlayerEquipment(equipment)) return;
+      if (!hasMmPlayerEquipment(equipment))
+        return;
       let model = prepareStockMmAdultModel(adultTemplate.data, vanilla.data, code.data);
       const equipmentResult = applyEquipmentOverridesToPreparedMmModel(model.data, equipment.values(), mmEquipmentKeepRoots(equipment.values()));
       model = { ...model, data: equipmentResult.data };
@@ -691,7 +709,8 @@ class CosmeticsPass {
   private patchMmGameplayKeepEquipment(equipment: Map<string, EquipmentResolvedOverride>): number {
     const keep = this.builder.fileByNameRequired('mm/objects/gameplay_keep');
     const patched = applyEquipmentOverridesToMmGameplayKeep(keep.data, equipment.values());
-    if (patched === keep.data) return 0;
+    if (patched === keep.data)
+      return 0;
 
     const originalFootprint = (keep.data.length + 0x0f) & ~0x0f;
     const patchedFootprint = (patched.length + 0x0f) & ~0x0f;
@@ -711,19 +730,21 @@ class CosmeticsPass {
 
   async applyMmModels(equipment?: Map<string, EquipmentResolvedOverride>): Promise<number> {
     const c = this.opts.cosmetics;
-    if (!c.modelMmChildLink && !c.modelMmAdultLink && !c.equipmentMm.length) return 0;
+    if (!c.modelMmChildLink && !c.modelMmAdultLink && !c.equipmentMm.length)
+      return 0;
     equipment ??= await this.resolveEquipmentCosmetics('mm', c.equipmentMm);
     const mmChildInput = await this.resolveModel(c.modelMmChildLink, 'mm', 'child');
 
     const mmAdultInput = await this.resolveModel(c.modelMmAdultLink, 'mm', 'adult');
 
     const mmModels = mergePlayerModelInputs(
-        mmChildInput,
-        mmAdultInput
+      mmChildInput,
+      mmAdultInput
     );
     for (const age of ['child', 'adult'] as const) {
       const model = mmModels[age];
-      if (model) this.logWriter.write(`MM ${age} player — ${model.name}`);
+      if (model)
+        this.logWriter.write(`MM ${age} player — ${model.name}`);
     }
     this.patchSymbol('MM_CUSTOM_PLAYER_MODELS', new Uint8Array([Number(!!mmModels.child), Number(!!mmModels.adult)]));
     const stockHumanSize = Math.max(this.builder.fileByNameRequired('mm/objects/object_link_child').data.length,
@@ -740,8 +761,10 @@ class CosmeticsPass {
     await this.patchMmChildModel(mmModels.child, equipment, mmGameplayKeepGrowth, playerLimit);
 
     const spike = toU32Buffer([MM_LINK_OFFSETS.LUT_DL_HOOKSHOT_SPIKE]);
-    if (mmModels.child) this.patchSymbol('MM_CHILD_HOOKSHOT_SPIKE_DL', spike, ['mm']);
-    if (mmModels.adult || hasMmPlayerEquipment(equipment)) this.patchSymbol('MM_ADULT_HOOKSHOT_SPIKE_DL', spike, ['mm']);
+    if (mmModels.child)
+      this.patchSymbol('MM_CHILD_HOOKSHOT_SPIKE_DL', spike, ['mm']);
+    if (mmModels.adult || hasMmPlayerEquipment(equipment))
+      this.patchSymbol('MM_ADULT_HOOKSHOT_SPIKE_DL', spike, ['mm']);
 
     const size = (base: string, replacement: string) =>
       align((this.builder.fileByName(replacement) ?? this.builder.fileByNameRequired(base)).data.length, 16);
@@ -835,12 +858,13 @@ class CosmeticsPass {
     const ootAdultInput = await this.resolveModel(c.modelOotAdultLink, 'oot', 'adult');
 
     const ootModels = mergePlayerModelInputs(
-        ootChildInput,
-        ootAdultInput
+      ootChildInput,
+      ootAdultInput
     );
     for (const age of ['child', 'adult'] as const) {
       const model = ootModels[age];
-      if (model) this.logWriter.write(`OoT ${age} player — ${model.name}`);
+      if (model)
+        this.logWriter.write(`OoT ${age} player — ${model.name}`);
     }
 
     await this.patchOotChildModel(ootModels.child, equipmentOot);
@@ -858,35 +882,34 @@ class CosmeticsPass {
       }
     }
 
-
     const ootChildVoiceInput = await resolvePlayerVoiceInput(
-        await this.getPathBuffer(c.voiceOotChildLink),
-        'child'
+      await this.getPathBuffer(c.voiceOotChildLink),
+      'child'
     );
 
     const ootAdultVoiceInput = await resolvePlayerVoiceInput(
-        await this.getPathBuffer(c.voiceOotAdultLink),
-        'adult'
+      await this.getPathBuffer(c.voiceOotAdultLink),
+      'adult'
     );
 
     const mmChildVoiceInput = await resolvePlayerVoiceInput(
-        await this.getPathBuffer(c.voiceMmChildLink),
-        'child'
+      await this.getPathBuffer(c.voiceMmChildLink),
+      'child'
     );
 
     const mmAdultVoiceInput = await resolvePlayerVoiceInput(
-        await this.getPathBuffer(c.voiceMmAdultLink),
-        'adult'
+      await this.getPathBuffer(c.voiceMmAdultLink),
+      'adult'
     );
 
     const ootVoices = mergePlayerVoiceInputs(
-        ootChildVoiceInput,
-        ootAdultVoiceInput
+      ootChildVoiceInput,
+      ootAdultVoiceInput
     );
 
     const mmVoices = mergePlayerVoiceInputs(
-        mmChildVoiceInput,
-        mmAdultVoiceInput
+      mmChildVoiceInput,
+      mmAdultVoiceInput
     );
 
     /* Custom music */
@@ -926,7 +949,8 @@ export async function measureMmModelGrowth(monitor: Monitor, opts: Options, roms
   }
   for (const name of ['mm_adult_link', 'object_table', 'mm_age_model_child_tables', 'mm_age_model_tables', ...Object.keys(patch.meta.directEquipmentRoots ?? {}).filter(name => MM_DIRECT_OBJECTS.has(name))]) {
     const file = patch.newFiles.find(f => f.name === 'custom/' + name);
-    if (!file) throw new Error('Missing MM cosmetic input: ' + name);
+    if (!file)
+      throw new Error('Missing MM cosmetic input: ' + name);
     builder.addFile({ game: 'custom', name: file.name, vaddr: file.vrom, type: 'uncompressed', data: file.data.slice() });
   }
   return new CosmeticsPass(monitor, opts, builder, MM_MODEL_ENEMY_RESERVE, { oot: new Map(), mm: new Map() }, patch.meta.directEquipmentRoots).applyMmModels();

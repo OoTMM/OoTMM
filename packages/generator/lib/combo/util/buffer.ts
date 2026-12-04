@@ -74,17 +74,52 @@ export function bufWriteU32BE(data: Uint8Array, offset: number, value: number) {
 }
 
 export function bufEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
+  if (a === b)
+    return true;
+  if (a.length !== b.length)
+    return false;
   for (let i = 0; i < a.length; ++i) {
-    if (a[i] !== b[i]) return false;
+    if (a[i] !== b[i])
+      return false;
   }
   return true;
 }
 
 export function matchesRomBytes(rom: Uint8Array, offset: number, hex: string): boolean {
   const size = hex.length / 2;
-  if (offset < 0 || offset + size > rom.length) return false;
+  if (offset < 0 || offset + size > rom.length)
+    return false;
   return rom.subarray(offset, offset + size).every((value, i) =>
     value === parseInt(hex.slice(i * 2, i * 2 + 2), 16));
+}
+
+export function hashBytes(data: Uint8Array): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < data.length; ++i) {
+    h ^= data[i];
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+export function bufMatches(data: Uint8Array, offset: number, value: Uint8Array) {
+  if (offset < 0 || offset + value.length > data.length) {
+    return false;
+  }
+
+  for (let i = 0; i < value.length; ++i) {
+    if (data[offset + i] !== value[i]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function bufInsert(data: Uint8Array, offset: number, insert: Uint8Array) {
+  const out = new Uint8Array(data.length + insert.length);
+  out.set(data.subarray(0, offset));
+  out.set(insert, offset);
+  out.set(data.subarray(offset), offset + insert.length);
+  return out;
 }

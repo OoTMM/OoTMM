@@ -16,26 +16,32 @@ void func_80931A38(ObjIcePoly* this, PlayState* play);
 void func_80931E58(ObjIcePoly* this, PlayState* play);
 void func_80931EEC(ObjIcePoly* this, PlayState* play);
 
-static int ObjIcePoly_IsFrozenEnemy(const Actor* actor) {
+static int ObjIcePoly_IsFrozenEnemy(const Actor* actor)
+{
     return actor && actor->parent &&
            ((actor->parent->id == ACTOR_EN_RD && (actor->parent->params & 0xff) == 4) ||
             comboEnemyFrozenWallmaster(actor->parent));
 }
 
-static void ObjIcePoly_StartMelt(ObjIcePoly* this, PlayState* play) {
-    if (ObjIcePoly_IsFrozenEnemy(&this->actor)) {
+static void ObjIcePoly_StartMelt(ObjIcePoly* this, PlayState* play)
+{
+    if (ObjIcePoly_IsFrozenEnemy(&this->actor))
+    {
         this->actor.csId = -1;
         this->unk_14A = 40;
         this->actionFunc = func_80931EEC;
         Actor_PlaySfx(&this->actor, NA_SE_EV_ICE_MELT);
-    } else {
+    }
+    else
+    {
         CutsceneManager_Queue(this->actor.csId);
         this->unk_14A = 0;
         this->actionFunc = func_80931E58;
     }
 }
 
-static int ObjIcePoly_ShouldChain(ObjIcePoly* this, PlayState* play, Actor* target) {
+static int ObjIcePoly_ShouldChain(ObjIcePoly* this, PlayState* play, Actor* target)
+{
     return play->sceneId == SCE_MM_TERMINA_FIELD && !ObjIcePoly_IsFrozenEnemy(&this->actor) &&
            !ObjIcePoly_IsFrozenEnemy(target);
 }
@@ -141,7 +147,8 @@ void ObjIcePoly_Init(Actor* thisx, PlayState* play) {
     thisx->shape.rot.z = -0x500;
 
     if (((this->switchFlag != OBJICEPOLY_SWITCH_FLAG_NONE) && Flags_GetSwitch(play, this->switchFlag)) ||
-        (!frozenStart && (play->sceneId == SCE_MM_BLACKSMITH) && MM_GET_EVENT_WEEK(EV_MM_WEEK_DUNGEON_SH))) {
+        (!frozenStart && (play->sceneId == SCE_MM_BLACKSMITH) && MM_GET_EVENT_WEEK(EV_MM_WEEK_DUNGEON_SH)))
+    {
         Actor_Kill(thisx);
         return;
     }
@@ -221,17 +228,20 @@ void func_80931A38(ObjIcePoly* this, PlayState* play) {
           ((this->colliders2[1].base.ac->id != ACTOR_OBJ_AQUA) &&
            (this->colliders2[1].elem.acHitElem->atDmgInfo.dmgFlags == 0x800)) ||
           ((this->colliders2[1].base.ac->id == ACTOR_OBJ_AQUA) &&
-           (this->colliders2[1].base.ac->params == 1))))) {
+           (this->colliders2[1].base.ac->params == 1)))))
+    {
         ObjIcePoly_StartMelt(this, play);
         this->actor.focus.rot.y = this->actor.yawTowardsPlayer;
 
-        if (ObjIcePoly_ShouldChain(this, play, NULL)) {
+        if (ObjIcePoly_ShouldChain(this, play, NULL))
+        {
             Actor* actor = NULL;
 
             do {
                 actor = SubS_FindActor(play, actor, ACTORCAT_ITEMACTION, ACTOR_OBJ_ICE_POLY);
                 if (actor != NULL) {
-                    if ((&this->actor != actor) && ObjIcePoly_ShouldChain(this, play, actor)) {
+                    if ((&this->actor != actor) && ObjIcePoly_ShouldChain(this, play, actor))
+                    {
                         ((ObjIcePoly*)actor)->unk_14A = 0;
                         ((ObjIcePoly*)actor)->actionFunc = func_80931E58;
                     }
@@ -285,7 +295,8 @@ void func_80931A38(ObjIcePoly* this, PlayState* play) {
 }
 
 void func_80931E58(ObjIcePoly* this, PlayState* play) {
-    if (ObjIcePoly_IsFrozenEnemy(&this->actor)) {
+    if (ObjIcePoly_IsFrozenEnemy(&this->actor))
+    {
         ObjIcePoly_StartMelt(this, play);
         return;
     }

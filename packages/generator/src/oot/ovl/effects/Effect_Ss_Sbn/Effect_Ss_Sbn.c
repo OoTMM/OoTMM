@@ -41,7 +41,8 @@ static void Splash_Update(PlayState* play, u32 index, EffectSs* effect)
 static void Splash_Draw(PlayState* play, u32 index, EffectSs* effect)
 {
     u8* object = comboGetObject(CUSTOM_OBJECT_ID_DEKU_BUBBLE_SPLASH);
-    if (!object) return;
+    if (!object)
+        return;
     MtxF matrix;
     surfaceMatrix(effect, &matrix);
     Matrix_Mult(&matrix, MTXMODE_NEW);
@@ -58,14 +59,16 @@ static void Splash_Draw(PlayState* play, u32 index, EffectSs* effect)
     u32 frames = effect->rSliding ? CUSTOM_OBJECT_DEKU_BUBBLE_SPLASH_2 : CUSTOM_OBJECT_DEKU_BUBBLE_SPLASH_3;
     int count = effect->rSliding ? 12 : 5;
     gSPSegment(POLY_XLU_DISP++, 8, object + (frames & 0xffffff) + MIN(effect->rFrame, count - 1) * 0x400);
-    if (effect->rSliding) {
+    if (effect->rSliding)
+    {
         if (effect->rFrame == count && effect->rScrollStep >= 2 && !(play->state.frameCount & 1))
             --effect->rScrollStep;
         effect->rScroll += effect->rScrollStep;
         gSPSegment(POLY_XLU_DISP++, 9, Gfx_TwoTexScroll(play->state.gfxCtx,
             0, 0, 0, 32, 64, 1, 0, effect->rScroll, 32, 32));
     }
-    if (effect->rFrame < count) ++effect->rFrame;
+    if (effect->rFrame < count)
+        ++effect->rFrame;
     gSPDisplayList(POLY_XLU_DISP++, effect->rSliding ? CUSTOM_OBJECT_DEKU_BUBBLE_SPLASH_0 : CUSTOM_OBJECT_DEKU_BUBBLE_SPLASH_1);
     CLOSE_DISPS();
 }
@@ -74,7 +77,8 @@ static u32 Splash_Init(PlayState* play, u32 index, EffectSs* effect, void* data)
 {
     DekuBubbleSplashParams* params = data;
     CollisionPoly* poly = params->poly;
-    if (!poly) return 0;
+    if (!poly)
+        return 0;
     effect->pos = params->pos;
     effect->vec.x = COLPOLY_GET_NORMAL(poly->normal.x);
     effect->vec.y = COLPOLY_GET_NORMAL(poly->normal.y);
@@ -85,10 +89,12 @@ static u32 Splash_Init(PlayState* play, u32 index, EffectSs* effect, void* data)
     effect->rAlpha = 200;
     effect->rScale = CLAMP((s32)(Rand_CenteredFloat(100.f) + params->charge * 120.f), 600, 1500);
     effect->rSliding = fabsf(effect->vec.y) <= 0.95f;
-    if (effect->rSliding) {
+    if (effect->rSliding)
+    {
         Vec3f n = effect->vec;
         Vec3f downhill = { 0.f, -10.f, 0.f };
-        if (fabsf(n.y) > 0.05f) {
+        if (fabsf(n.y) > 0.05f)
+        {
             f32 direction = n.y > 0.f ? 10.f : -10.f;
             downhill.x = direction * n.x;
             downhill.y = -10.f * (SQ(n.x) + SQ(n.z)) / fabsf(n.y);

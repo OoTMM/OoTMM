@@ -1,7 +1,10 @@
 #ifndef FORM_INSTRUMENT_SCALE_H
 #define FORM_INSTRUMENT_SCALE_H
 
-typedef struct { s16 frame, x, y, z; } InstrumentScale;
+typedef struct
+{
+    s16 frame, x, y, z;
+} InstrumentScale;
 
 static Vec3f sampleScale(const InstrumentScale* keys, unsigned count, f32 frame)
 {

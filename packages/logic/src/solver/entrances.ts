@@ -868,7 +868,8 @@ class WorldShuffler {
   }
 
   run(fixed?: ReadonlyMap<string, string>) {
-    if (fixed) return { world: this.changedWorld(Object.fromEntries(fixed) as EntranceOverrides), changed: true };
+    if (fixed)
+      return { world: this.changedWorld(Object.fromEntries(fixed) as EntranceOverrides), changed: true };
     this.overrides = {};
 
     /* Connect the games */
@@ -1066,7 +1067,8 @@ class LogicPassEntrances {
       const pathfinder = new Pathfinder(this.worlds, this.input.settings, this.input.startingItems);
       pathfinder.run(null, { assumedItems: this.input.allItems, recursive: true, ignoreEnemyCombat: true });
       const failures = pathfinder.enemyCompatibilityFailures();
-      if (failures.length) throw new EnemyCompatibilityError(failures, this.worlds);
+      if (failures.length)
+        throw new EnemyCompatibilityError(failures, this.worlds);
     }
 
     /* Validate */

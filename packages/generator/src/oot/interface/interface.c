@@ -279,19 +279,23 @@ void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
 
     Player* p = GET_PLAYER(play);
     InterfaceContext* hud = &play->interfaceCtx;
-    if (waterItemsAllowed(play, p)) {
-        for (int i = 0; i < 3; ++i) {
+    if (waterItemsAllowed(play, p))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
             u8 item = buttons[i];
             if (gSaveContext.buttonStatus[i + 1] != BTN_DISABLED || OotForm_ItemBlocked(item))
                 continue;
             if (OotForm_CanUseMaskInWater(play, item) ||
                 (OotPlayerForm() == ITEM_OOT_FORM_ZORA && !hud->restrictions.ocarina &&
-                 (item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME))) {
+                 (item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME)))
+            {
                 gSaveContext.buttonStatus[i + 1] = BTN_ENABLED;
                 sWaterEnabledButtons |= 1 << i;
             }
         }
-        if (sWaterEnabledButtons != previousWaterButtons) {
+        if (sWaterEnabledButtons != previousWaterButtons)
+        {
             gSaveContext.hudVisibilityMode = 0;
             Interface_ChangeHudVisibilityMode(50);
         }

@@ -1,5 +1,39 @@
 #include "oot_compat.h"
-#include "types/en_ba.h"
+
+#include <combo.h>
+
+struct EnBa;
+
+typedef void (*EnBaActionFunc)(struct EnBa*, struct PlayState*);
+
+typedef enum EnBaType
+{
+    EN_BA_TENTACLE_RED,
+    EN_BA_TENTACLE_GREEN,
+    EN_BA_TENTACLE_GRAY,
+    EN_BA_DEAD_BLOB
+} EnBaType;
+
+typedef struct EnBa
+{
+    Actor actor;
+    s32 unk_14C;
+    EnBaActionFunc actionFunc;
+    s16 upperParams;
+    s16 unk_156;
+    Vec3f unk_158[14];
+    Vec3f unk_200[14];
+    Vec3s unk_2A8[14];
+    Vec3f unk_2FC;
+    Vec3f unk_308;
+    f32 unk_314;
+    s16 unk_318;
+    s16 unk_31A;
+    s16 unk_31C;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[2];
+} EnBa;
+
 #undef ACTOR_EN_BA
 #define ACTOR_EN_BA 0x00de
 #undef OBJECT_BXA
@@ -88,13 +122,15 @@
 #include <combo/enemy_native.h>
 #define MATRIX_TO_MTX(mtx, filename, line) ((Mtx* (*)(Mtx*))0x80181a18)(mtx)
 void comboEnemySfxWorld(PlayState*, Vec3f*, s32, u16);
-static void tentacleApproach(Vec3f* goal, Vec3f* point, f32 scale, f32 step, f32 near, f32 far) {
+static void tentacleApproach(Vec3f* goal, Vec3f* point, f32 scale, f32 step, f32 near, f32 far)
+{
     Math_SmoothStepToF(&point->x, goal->x, scale, step, 0.f);
     Math_SmoothStepToF(&point->y, goal->y, scale, step, 0.f);
     Math_SmoothStepToF(&point->z, goal->z, scale, step, 0.f);
 }
 
-static void tentacleAngles(Vec3f* from, Vec3f* to, Vec3s* rotation, s32 reverse) {
+static void tentacleAngles(Vec3f* from, Vec3f* to, Vec3s* rotation, s32 reverse)
+{
     rotation->x = Math_Vec3f_Pitch(from, to);
     rotation->y = Math_Vec3f_Yaw(from, to);
 }
@@ -159,7 +195,8 @@ static ColliderJntSphInit sJntSphInit = {
     sJntSphElementsInit,
 };
 
-void EnBa_SetupAction(EnBa* this, EnBaActionFunc actionFunc) {
+void EnBa_SetupAction(EnBa* this, EnBaActionFunc actionFunc)
+{
     this->actionFunc = actionFunc;
 }
 
@@ -172,19 +209,22 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 0, ICHAIN_STOP),
 };
 
-void EnBa_Init(Actor* thisx, PlayState* play) {
+void EnBa_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_PARASITIC_TENTACLE, 0x93a08c, 124);
     EnBa* this = (EnBa*)thisx;
     Vec3f sp38 = D_809B80E4;
     s16 i;
 
-    if ((u16)this->actor.params >= 0xff00 && !comboEnemyTentacleCeiling(play, &this->actor.home.pos)) {
+    if ((u16)this->actor.params >= 0xff00 && !comboEnemyTentacleCeiling(play, &this->actor.home.pos))
+    {
         Actor_Kill(thisx);
         return;
     }
     Actor_ProcessInitChain(&this->actor, sInitChain);
     this->actor.world.pos.y = this->actor.home.pos.y + 100.0f;
-    for (i = 13; i >= 0; i--) {
+    for (i = 13; i >= 0; i--)
+    {
         this->unk_200[i] = sp38;
         this->unk_2A8[i].x = -0x4000;
         this->unk_158[i] = this->actor.world.pos;
@@ -195,8 +235,10 @@ void EnBa_Init(Actor* thisx, PlayState* play) {
     this->upperParams = PARAMS_GET_U(thisx->params, 8, 8);
     thisx->params &= 0xFF;
 
-    if (this->actor.params < EN_BA_DEAD_BLOB) {
-        if (this->upperParams != 0xff) {
+    if (this->actor.params < EN_BA_DEAD_BLOB)
+    {
+        if (this->upperParams != 0xff)
+        {
             Actor_Kill(&this->actor);
             return;
         }
@@ -207,37 +249,46 @@ void EnBa_Init(Actor* thisx, PlayState* play) {
         this->actor.colChkInfo.mass = MASS_HEAVY;
         Collider_InitJntSph(play, &this->collider);
         Collider_SetJntSph(play, &this->collider, &this->actor, &sJntSphInit, this->colliderElements);
-    } else {
+    }
+    else
+    {
         Actor_SetScale(&this->actor, 0.021f);
         EnBa_SetupFallAsBlob(this);
     }
 }
 
-void EnBa_Destroy(Actor* thisx, PlayState* play) {
+void EnBa_Destroy(Actor* thisx, PlayState* play)
+{
     EnBa* this = (EnBa*)thisx;
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void EnBa_SetupIdle(EnBa* this) {
+void EnBa_SetupIdle(EnBa* this)
+{
     this->unk_14C = 2;
     this->unk_31C = 1500;
     this->actor.speed = 10.0f;
     EnBa_SetupAction(this, EnBa_Idle);
 }
 
-void EnBa_Idle(EnBa* this, PlayState* play) {
+void EnBa_Idle(EnBa* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 i;
     Vec3s sp5C;
 
-    if ((this->actor.colChkInfo.mass == MASS_IMMOVABLE) && (this->actor.xzDistToPlayer > 175.0f)) {
+    if ((this->actor.colChkInfo.mass == MASS_IMMOVABLE) && (this->actor.xzDistToPlayer > 175.0f))
+    {
         Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 330.0f, 1.0f, 7.0f, 0.0f);
-    } else {
+    }
+    else
+    {
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 100.0f, 1.0f, 10.0f, 0.0f);
     }
     this->unk_2FC = this->actor.world.pos;
-    if (play->gameplayFrames % 16 == 0) {
+    if (play->gameplayFrames % 16 == 0)
+    {
         this->unk_308.z += Rand_CenteredFloat(180.0f);
         this->unk_314 += Rand_CenteredFloat(180.0f);
         this->unk_308.x = Math_SinF(this->unk_308.z) * 80.0f;
@@ -247,7 +298,8 @@ void EnBa_Idle(EnBa* this, PlayState* play) {
     this->unk_2FC.x += this->unk_308.x;
     this->unk_2FC.z += this->unk_308.y;
     tentacleApproach(&this->unk_2FC, &this->unk_158[13], 1.0f, this->actor.speed, 0.0f, 0.0f);
-    for (i = 12; i >= 0; i--) {
+    for (i = 12; i >= 0; i--)
+    {
         tentacleAngles(&this->unk_158[i + 1], &this->unk_158[i], &sp5C, 0);
         Matrix_Translate(this->unk_158[i + 1].x, this->unk_158[i + 1].y, this->unk_158[i + 1].z, MTXMODE_NEW);
         Matrix_RotateZYX(sp5C.x, sp5C.y, 0, MTXMODE_APPLY);
@@ -262,7 +314,8 @@ void EnBa_Idle(EnBa* this, PlayState* play) {
     this->unk_2A8[13].y = sp5C.y;
     this->unk_2A8[13].x = sp5C.x + 0x8000;
 
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < 13; i++)
+    {
         Matrix_Translate(this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, MTXMODE_NEW);
         Math_SmoothStepToS(&this->unk_2A8[i].y, this->unk_2A8[i + 1].y, 3, this->unk_31C, 182);
         Math_SmoothStepToS(&this->unk_2A8[i].x, this->unk_2A8[i + 1].x, 3, this->unk_31C, 182);
@@ -272,12 +325,14 @@ void EnBa_Idle(EnBa* this, PlayState* play) {
     this->unk_2A8[13].x = this->unk_2A8[12].x;
     this->unk_2A8[13].y = this->unk_2A8[12].y;
     if (!(player->stateFlags1 & PLAYER_STATE1_26) && (this->actor.xzDistToPlayer <= 175.0f) &&
-        (this->actor.world.pos.y == this->actor.home.pos.y + 100.0f)) {
+        (this->actor.world.pos.y == this->actor.home.pos.y + 100.0f))
+    {
         EnBa_SetupSwingAtPlayer(this);
     }
 }
 
-void EnBa_SetupFallAsBlob(EnBa* this) {
+void EnBa_SetupFallAsBlob(EnBa* this)
+{
     this->unk_14C = 0;
     this->actor.speed = Rand_CenteredFloat(8.0f);
     this->actor.world.rot.y = Rand_CenteredFloat(65535.0f);
@@ -286,22 +341,28 @@ void EnBa_SetupFallAsBlob(EnBa* this) {
     EnBa_SetupAction(this, EnBa_FallAsBlob);
 }
 
-void EnBa_FallAsBlob(EnBa* this, PlayState* play) {
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+void EnBa_FallAsBlob(EnBa* this, PlayState* play)
+{
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         this->actor.scale.y -= 0.001f;
         this->actor.scale.x += 0.0005f;
         this->actor.scale.z += 0.0005f;
         this->unk_318--;
-        if (this->unk_318 == 0) {
+        if (this->unk_318 == 0)
+        {
             Actor_Kill(&this->actor);
         }
-    } else {
+    }
+    else
+    {
         Actor_MoveXZGravity(&this->actor);
         Actor_UpdateBgCheckInfo(play, &this->actor, 30.0f, 28.0f, 80.0f, UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2);
     }
 }
 
-void EnBa_SetupSwingAtPlayer(EnBa* this) {
+void EnBa_SetupSwingAtPlayer(EnBa* this)
+{
     this->unk_14C = 3;
     this->unk_318 = 20;
     this->unk_31A = 0;
@@ -311,7 +372,8 @@ void EnBa_SetupSwingAtPlayer(EnBa* this) {
     EnBa_SetupAction(this, EnBa_SwingAtPlayer);
 }
 
-void EnBa_SwingAtPlayer(EnBa* this, PlayState* play) {
+void EnBa_SwingAtPlayer(EnBa* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s16 temp;
     s16 i;
@@ -320,19 +382,25 @@ void EnBa_SwingAtPlayer(EnBa* this, PlayState* play) {
 
     Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 60.0f, 1.0f, 10.0f, 0.0f);
 
-    if ((this->actor.xzDistToPlayer <= 175.0f) || (this->unk_31A != 0)) {
-        if (this->unk_318 == 20) {
+    if ((this->actor.xzDistToPlayer <= 175.0f) || (this->unk_31A != 0))
+    {
+        if (this->unk_318 == 20)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BALINADE_HAND_UP);
             this->unk_31C = 1500;
         }
-        if (this->unk_318 != 0) {
+        if (this->unk_318 != 0)
+        {
             this->unk_31A = 10;
             this->unk_318--;
-            if (this->unk_318 >= 11) {
+            if (this->unk_318 >= 11)
+            {
                 this->unk_2FC = player->actor.world.pos;
                 this->unk_2FC.y += 30.0f;
                 phi_fp = this->actor.yawTowardsPlayer;
-            } else {
+            }
+            else
+            {
                 phi_fp = Math_Vec3f_Yaw(&this->actor.world.pos, &this->unk_2FC);
             }
             Math_SmoothStepToS(&this->unk_31C, 1500, 1, 30, 0);
@@ -343,18 +411,23 @@ void EnBa_SwingAtPlayer(EnBa* this, PlayState* play) {
             Matrix_RotateZYX((this->actor.shape.rot.x - 0x8000), this->actor.shape.rot.y, 0, MTXMODE_APPLY);
             Matrix_MultVec3f(&D_809B8080, &this->unk_158[0]);
 
-            for (i = 0; i < 13; i++) {
+            for (i = 0; i < 13; i++)
+            {
                 Math_SmoothStepToS(&this->unk_2A8[i].x, (i * 1200) - 0x4000, 1, this->unk_31C, 0);
                 Math_SmoothStepToS(&this->unk_2A8[i].y, phi_fp, 1, this->unk_31C, 0);
                 Matrix_Translate(this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, MTXMODE_NEW);
                 Matrix_RotateZYX((this->unk_2A8[i].x - 0x8000), this->unk_2A8[i].y, 0, MTXMODE_APPLY);
                 Matrix_MultVec3f(&D_809B8080, &this->unk_158[i + 1]);
             }
-        } else {
-            if (this->unk_31A == 10) {
+        }
+        else
+        {
+            if (this->unk_31A == 10)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_BALINADE_HAND_DOWN);
             }
-            if (this->unk_31A != 0) {
+            if (this->unk_31A != 0)
+            {
                 this->unk_31C = 8000;
                 this->actor.speed = 30.0f;
                 phi_fp = Math_Vec3f_Yaw(&this->actor.world.pos, &this->unk_2FC);
@@ -366,7 +439,8 @@ void EnBa_SwingAtPlayer(EnBa* this, PlayState* play) {
                 Matrix_RotateZYX(this->actor.shape.rot.x - 0x8000, this->actor.shape.rot.y, 0, MTXMODE_APPLY);
                 Matrix_MultVec3f(&D_809B8080, this->unk_158);
 
-                for (i = 0; i < 13; i++) {
+                for (i = 0; i < 13; i++)
+                {
                     temp = -Math_CosS(this->unk_31A * 0xCCC) * (i * 1200);
                     Math_SmoothStepToS(&this->unk_2A8[i].x, temp - 0x4000, 1, this->unk_31C, 0);
                     Math_SmoothStepToS(&this->unk_2A8[i].y, phi_fp, 1, this->unk_31C, 0);
@@ -375,9 +449,13 @@ void EnBa_SwingAtPlayer(EnBa* this, PlayState* play) {
                     Matrix_MultVec3f(&D_809B8080, &this->unk_158[i + 1]);
                 }
                 this->unk_31A--;
-            } else if ((this->actor.xzDistToPlayer > 175.0f) || (player->stateFlags1 & PLAYER_STATE1_26)) {
+            }
+            else if ((this->actor.xzDistToPlayer > 175.0f) || (player->stateFlags1 & PLAYER_STATE1_26))
+            {
                 EnBa_SetupIdle(this);
-            } else {
+            }
+            else
+            {
                 EnBa_SetupSwingAtPlayer(this);
                 this->unk_318 = 27;
                 this->unk_31C = 750;
@@ -386,24 +464,31 @@ void EnBa_SwingAtPlayer(EnBa* this, PlayState* play) {
         this->unk_2A8[13].x = this->unk_2A8[12].x;
         this->unk_2A8[13].y = this->unk_2A8[12].y;
 
-        if (this->collider.base.atFlags & AT_HIT) {
+        if (this->collider.base.atFlags & AT_HIT)
+        {
             this->collider.base.atFlags &= ~AT_HIT;
-            if (this->collider.base.at == &player->actor) {
+            if (this->collider.base.at == &player->actor)
+            {
                 Actor_SetPlayerKnockbackLargeNoDamage(play, &this->actor, 8.0f, this->actor.yawTowardsPlayer, 8.0f);
             }
         }
 
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
-    } else if ((this->actor.xzDistToPlayer > 175.0f) || (player->stateFlags1 & PLAYER_STATE1_26)) {
+    }
+    else if ((this->actor.xzDistToPlayer > 175.0f) || (player->stateFlags1 & PLAYER_STATE1_26))
+    {
         EnBa_SetupIdle(this);
-    } else {
+    }
+    else
+    {
         EnBa_SetupSwingAtPlayer(this);
         this->unk_318 = 27;
         this->unk_31C = 750;
     }
 }
 
-void func_809B7174(EnBa* this) {
+void func_809B7174(EnBa* this)
+{
     this->unk_14C = 1;
     this->unk_31C = 1500;
     this->unk_318 = 20;
@@ -414,13 +499,15 @@ void func_809B7174(EnBa* this) {
     EnBa_SetupAction(this, EnBa_RecoilFromDamage);
 }
 
-void EnBa_RecoilFromDamage(EnBa* this, PlayState* play) {
+void EnBa_RecoilFromDamage(EnBa* this, PlayState* play)
+{
     s32 i;
     Vec3s sp6C;
 
     Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 330.0f, 1.0f, 30.0f, 0.0f);
     this->unk_2FC = this->actor.world.pos;
-    if (play->gameplayFrames % 16 == 0) {
+    if (play->gameplayFrames % 16 == 0)
+    {
         this->unk_308.z += Rand_CenteredFloat(180.0f);
         this->unk_314 += Rand_CenteredFloat(180.0f);
         this->unk_308.x = Math_SinF(this->unk_308.z) * 80.0f;
@@ -430,7 +517,8 @@ void EnBa_RecoilFromDamage(EnBa* this, PlayState* play) {
     this->unk_2FC.x += this->unk_308.x;
     this->unk_2FC.z += this->unk_308.y;
     tentacleApproach(&this->unk_2FC, &this->unk_158[13], 1.0f, this->actor.speed, 0.0f, 0.0f);
-    for (i = 12; i >= 0; i--) {
+    for (i = 12; i >= 0; i--)
+    {
         tentacleAngles(&this->unk_158[i + 1], &this->unk_158[i], &sp6C, 0);
         Matrix_Translate(this->unk_158[i + 1].x, this->unk_158[i + 1].y, this->unk_158[i + 1].z, MTXMODE_NEW);
         Matrix_RotateZYX(sp6C.x, sp6C.y, 0, MTXMODE_APPLY);
@@ -443,7 +531,8 @@ void EnBa_RecoilFromDamage(EnBa* this, PlayState* play) {
     Matrix_RotateZYX(this->actor.shape.rot.x - 0x8000, this->actor.shape.rot.y, 0, MTXMODE_APPLY);
     Matrix_MultVec3f(&D_809B8080, &this->unk_158[0]);
 
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < 13; i++)
+    {
         tentacleAngles(&this->unk_158[i], &this->unk_158[i + 1], &sp6C, 0);
         Matrix_Translate(this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, MTXMODE_NEW);
         Math_SmoothStepToS(&this->unk_2A8[i].y, sp6C.y, 3, this->unk_31C, 182);
@@ -455,12 +544,14 @@ void EnBa_RecoilFromDamage(EnBa* this, PlayState* play) {
     this->unk_2A8[13].x = this->unk_2A8[12].x;
     this->unk_2A8[13].y = this->unk_2A8[12].y;
     this->unk_318--;
-    if (this->unk_318 == 0) {
+    if (this->unk_318 == 0)
+    {
         EnBa_SetupIdle(this);
     }
 }
 
-void func_809B75A0(EnBa* this, PlayState* play2) {
+void func_809B75A0(EnBa* this, PlayState* play2)
+{
     s16 unk_temp;
     s32 i;
     Vec3f sp74 = { 0.0f, 0.0f, 0.0f };
@@ -470,7 +561,8 @@ void func_809B75A0(EnBa* this, PlayState* play2) {
     comboEnemySfxWorld(play, &this->actor.world.pos, 40, NA_SE_EN_BALINADE_HAND_DEAD);
     this->unk_14C = 0;
 
-    for (i = 7; i < 14; i++) {
+    for (i = 7; i < 14; i++)
+    {
         Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BA, this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, 0,
                     0, 0, EN_BA_DEAD_BLOB);
     }
@@ -481,7 +573,8 @@ void func_809B75A0(EnBa* this, PlayState* play2) {
     Matrix_RotateZYX(this->actor.shape.rot.x - 0x8000, this->actor.shape.rot.y, 0, MTXMODE_APPLY);
     Matrix_MultVec3f(&D_809B8080, &this->unk_158[0]);
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-    for (i = 5; i < 13; i++) {
+    for (i = 5; i < 13; i++)
+    {
         Math_SmoothStepToS(&this->unk_2A8[i].x, this->unk_2A8[5].x, 1, this->unk_31C, 0);
         Math_SmoothStepToS(&this->unk_2A8[i].y, this->unk_2A8[5].y, 1, this->unk_31C, 0);
         Matrix_Translate(this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, MTXMODE_NEW);
@@ -492,12 +585,14 @@ void func_809B75A0(EnBa* this, PlayState* play2) {
     EnBa_SetupAction(this, EnBa_Die);
 }
 
-void EnBa_Die(EnBa* this, PlayState* play) {
+void EnBa_Die(EnBa* this, PlayState* play)
+{
     Vec3f sp6C = { 0.0f, 0.0f, 0.0f };
     s16 temp;
     s32 i;
 
-    if (this->unk_31A != 0) {
+    if (this->unk_31A != 0)
+    {
         this->actor.speed = 30.0f;
         this->unk_31C = 8000;
         this->actor.world.pos.y += 8.0f;
@@ -507,7 +602,8 @@ void EnBa_Die(EnBa* this, PlayState* play) {
         Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
         Matrix_RotateZYX(this->actor.shape.rot.x - 0x8000, this->actor.shape.rot.y, 0, MTXMODE_APPLY);
         Matrix_MultVec3f(&D_809B8080, &this->unk_158[0]);
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < 5; i++)
+        {
             temp = -Math_CosS(this->unk_31A * 0x444) * (i * 400);
             Math_SmoothStepToS(&this->unk_2A8[i].x, temp - 0x4000, 1, this->unk_31C, 0);
             Math_SmoothStepToS(&this->unk_2A8[i].y, this->actor.yawTowardsPlayer, 1, this->unk_31C, 0);
@@ -515,7 +611,8 @@ void EnBa_Die(EnBa* this, PlayState* play) {
             Matrix_RotateZYX(this->unk_2A8[i].x - 0x8000, this->unk_2A8[i].y, 0, MTXMODE_APPLY);
             Matrix_MultVec3f(&D_809B8080, &this->unk_158[i + 1]);
         }
-        for (i = 5; i < 13; i++) {
+        for (i = 5; i < 13; i++)
+        {
             Math_SmoothStepToS(&this->unk_2A8[i].x, this->unk_2A8[5].x, 1, this->unk_31C, 0);
             Math_SmoothStepToS(&this->unk_2A8[i].y, this->unk_2A8[5].y, 1, this->unk_31C, 0);
             Matrix_Translate(this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, MTXMODE_NEW);
@@ -523,28 +620,37 @@ void EnBa_Die(EnBa* this, PlayState* play) {
             Matrix_MultVec3f(&sp6C, &this->unk_158[i + 1]);
         }
         this->unk_31A--;
-    } else {
+    }
+    else
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnBa_Update(Actor* thisx, PlayState* play) {
+void EnBa_Update(Actor* thisx, PlayState* play)
+{
     EnBa* this = (EnBa*)thisx;
 
-    if ((this->actor.params < EN_BA_DEAD_BLOB) && (this->collider.base.acFlags & AC_HIT)) {
+    if ((this->actor.params < EN_BA_DEAD_BLOB) && (this->collider.base.acFlags & AC_HIT))
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         this->actor.colChkInfo.health--;
-        if (this->actor.colChkInfo.health == 0) {
+        if (this->actor.colChkInfo.health == 0)
+        {
             func_809B75A0(this, play);
-        } else {
+        }
+        else
+        {
             func_809B7174(this);
         }
     }
     this->actionFunc(this, play);
-    if (this->actor.params < EN_BA_DEAD_BLOB) {
+    if (this->actor.params < EN_BA_DEAD_BLOB)
+    {
         this->actor.focus.pos = this->unk_158[6];
     }
-    if (this->unk_14C >= 2) {
+    if (this->unk_14C >= 2)
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     }
 }
@@ -555,28 +661,35 @@ static void* D_809B8118[] = {
     object_bxa_Tex_0029F0,
 };
 
-void EnBa_Draw(Actor* thisx, PlayState* play) {
+void EnBa_Draw(Actor* thisx, PlayState* play)
+{
     EnBa* this = (EnBa*)thisx;
     s16 i;
     Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, sizeof(Mtx) * 14);
 
     OPEN_DISPS(play->state.gfxCtx);
     Gfx_SetupDL_25Opa(play->state.gfxCtx);
-    if (this->actor.params < EN_BA_DEAD_BLOB) {
+    if (this->actor.params < EN_BA_DEAD_BLOB)
+    {
         Matrix_Push();
         gSPSegment(POLY_OPA_DISP++, 0x0C, mtx);
         gSPSegment(POLY_OPA_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(D_809B8118[this->actor.params]));
         gSPSegment(POLY_OPA_DISP++, 0x09,
                    Gfx_TwoTexScroll(play->state.gfxCtx, G_TX_RENDERTILE, 0, 0, 16, 16, 1, 0,
                                     (play->gameplayFrames * -10) % 128, 32, 32));
-        for (i = 0; i < 14; i++, mtx++) {
+        for (i = 0; i < 14; i++, mtx++)
+        {
             Matrix_Translate(this->unk_158[i].x, this->unk_158[i].y, this->unk_158[i].z, MTXMODE_NEW);
             Matrix_RotateZYX(this->unk_2A8[i].x, this->unk_2A8[i].y, this->unk_2A8[i].z, MTXMODE_APPLY);
             Matrix_Scale(this->unk_200[i].x, this->unk_200[i].y, this->unk_200[i].z, MTXMODE_APPLY);
-            if ((i == 6) || (i == 13)) {
-                if (i == 13) {
+            if ((i == 6) || (i == 13))
+            {
+                if (i == 13)
+                {
                     Collider_UpdateSpheres(i, &this->collider);
-                } else {
+                }
+                else
+                {
                     Matrix_Scale(0.5f, 0.5f, 1.0f, MTXMODE_APPLY);
                     Collider_UpdateSpheres(8, &this->collider);
                 }
@@ -586,7 +699,9 @@ void EnBa_Draw(Actor* thisx, PlayState* play) {
         Matrix_Pop();
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, object_bxa_DL_000890);
-    } else {
+    }
+    else
+    {
         gSPSegment(POLY_OPA_DISP++, 0x08,
                    Gfx_TwoTexScroll(play->state.gfxCtx, G_TX_RENDERTILE, (play->gameplayFrames * 2) % 128,
                                     (play->gameplayFrames * 2) % 128, 32, 32, 1, (play->gameplayFrames * -5) % 128,

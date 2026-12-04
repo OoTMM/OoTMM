@@ -4,20 +4,23 @@
 #include <combo/sfx.h>
 #include <combo/sfx_source.h>
 
-typedef struct EnemyAudioScript {
+typedef struct EnemyAudioScript
+{
     u8* pc;
     u8* stack[4];
     u8 remLoopIters[4];
     u8 depth;
     s8 value;
 } EnemyAudioScript;
-typedef struct EnemyAudioAdsr {
+typedef struct EnemyAudioAdsr
+{
     u8 decayIndex;
     u8 sustain;
     u16 padding;
     void* envelope;
 } EnemyAudioAdsr;
-typedef struct EnemyAudioPortamento {
+typedef struct EnemyAudioPortamento
+{
     u8 mode;
     u8 padding;
     u16 cur;
@@ -25,7 +28,8 @@ typedef struct EnemyAudioPortamento {
     u16 padding2;
     float extent;
 } EnemyAudioPortamento;
-typedef struct EnemyAudioPlayer {
+typedef struct EnemyAudioPlayer
+{
     u8 flags;
     u8 state;
     u8 noteAllocPolicy;
@@ -41,7 +45,8 @@ typedef struct EnemyAudioPlayer {
     u8* shortNoteGateTimeTable;
 } EnemyAudioPlayer;
 typedef struct EnemyAudioChannel EnemyAudioChannel;
-typedef struct EnemyAudioLayer {
+typedef struct EnemyAudioLayer
+{
     u8 flags;
     u8 stereo;
     u8 instOrWave;
@@ -73,7 +78,8 @@ typedef struct EnemyAudioLayer {
     EnemyAudioScript script;
     u8 listItem[0x10];
 } EnemyAudioLayer;
-struct EnemyAudioChannel {
+struct EnemyAudioChannel
+{
     u8 padding0[0x26];
     s16 transposition;
     u8 padding28[0x24];

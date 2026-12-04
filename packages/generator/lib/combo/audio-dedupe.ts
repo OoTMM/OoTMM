@@ -2,28 +2,9 @@ import type { Game } from '@ootmm/data';
 import type { DecompressedRoms } from './decompress';
 import type { RomBuilder, RomFile } from './rom-builder';
 import { getDecompressedGameFile } from './compact';
-import { bufReadU16BE, bufReadU32BE, bufWriteU32BE } from './util/buffer';
+import { bufEqual, bufReadU16BE, bufReadU32BE, bufWriteU32BE, hashBytes } from './util/buffer';
 
-export function hashBytes(data: Uint8Array): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < data.length; ++i) {
-    h ^= data[i];
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-export function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-  for (let i = 0; i < a.length; ++i) {
-    if (a[i] !== b[i]) {
-      return false;
-    }
-  }
-  return true;
-}
+export { bufEqual as bytesEqual, hashBytes };
 
 export function align16(n: number): number {
   return (n + 0xf) & ~0xf;
@@ -41,8 +22,9 @@ export class ExactPool {
     const candidates = this.buckets.get(key) ?? [];
 
     if (dedupe && !protectedBlob) {
-      const match = candidates.find(c => !c.protected && bytesEqual(c.data, data));
-      if (match) return { offset: match.offset };
+      const match = candidates.find(c => !c.protected && bufEqual(c.data, data));
+      if (match)
+        return { offset: match.offset };
     }
 
     const offset = this.size;
@@ -107,7 +89,8 @@ export function resolveAudioEntry(entries: AudioEntry[], index: number) {
       throw new Error(`Audio entry alias cycle at ${index}`);
     seen.add(index);
     const entry = entries[index];
-    if (entry.size) return { index, entry };
+    if (entry.size)
+      return { index, entry };
     index = entry.romAddr;
   }
 }
@@ -117,8 +100,10 @@ export const audioSpec = (game: Game) => AUDIO_SPECS[game];
 
 export function pushMap<K, V>(map: Map<K, V[]>, key: K, value: V) {
   const list = map.get(key);
-  if (list) list.push(value);
-  else map.set(key, [value]);
+  if (list)
+    list.push(value);
+  else
+    map.set(key, [value]);
 }
 
 const CUSTOM_BANK_FIRST = 0x60;
@@ -163,7 +148,8 @@ type LocalCollection = {
 export type AudioDedupeResult = { finalizePhysicalTables(): void };
 
 function sampleInfo(font: Uint8Array, off: number) {
-  if (off <= 0 || off + 0x10 > font.length) return null;
+  if (off <= 0 || off + 0x10 > font.length)
+    return null;
   return {
     codec: (font[off] >> 4) & 7,
     selector: (font[off] >> 2) & 3,
@@ -174,20 +160,26 @@ function sampleInfo(font: Uint8Array, off: number) {
 
 function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind: UsageKind) => void) {
   const data = font.data;
-  if (data.length < 8) throw new Error(`${font.key}: soundfont too small`);
+  if (data.length < 8)
+    throw new Error(`${font.key}: soundfont too small`);
 
   const drumsPtr = bufReadU32BE(data, 0);
   const sfxPtr = bufReadU32BE(data, 4);
   const instCount = Math.min(font.numInstruments, 126);
-  if (8 + instCount * 4 > data.length) throw new Error(`${font.key}: instrument pointer table out of range`);
+  if (8 + instCount * 4 > data.length)
+    throw new Error(`${font.key}: instrument pointer table out of range`);
 
   for (let i = 0; i < instCount; ++i) {
     const inst = bufReadU32BE(data, 8 + i * 4);
-    if (!inst) continue;
-    if (inst + 0x20 > data.length) throw new Error(`${font.key}: instrument ${i} out of range`);
-    if (data[inst + 1]) callback(bufReadU32BE(data, inst + 0x08), 'instrument');
+    if (!inst)
+      continue;
+    if (inst + 0x20 > data.length)
+      throw new Error(`${font.key}: instrument ${i} out of range`);
+    if (data[inst + 1])
+      callback(bufReadU32BE(data, inst + 0x08), 'instrument');
     callback(bufReadU32BE(data, inst + 0x10), 'instrument');
-    if (data[inst + 2] !== 0x7f) callback(bufReadU32BE(data, inst + 0x18), 'instrument');
+    if (data[inst + 2] !== 0x7f)
+      callback(bufReadU32BE(data, inst + 0x18), 'instrument');
   }
 
   if (font.numDrums) {
@@ -195,8 +187,10 @@ function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind:
       throw new Error(`${font.key}: drum table out of range`);
     for (let i = 0; i < font.numDrums; ++i) {
       const drum = bufReadU32BE(data, drumsPtr + i * 4);
-      if (!drum) continue;
-      if (drum + 0x10 > data.length) throw new Error(`${font.key}: drum ${i} out of range`);
+      if (!drum)
+        continue;
+      if (drum + 0x10 > data.length)
+        throw new Error(`${font.key}: drum ${i} out of range`);
       callback(bufReadU32BE(data, drum + 4), 'drum');
     }
   }
@@ -204,13 +198,15 @@ function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind:
   if (font.numSfx) {
     if (!sfxPtr || sfxPtr + font.numSfx * 8 > data.length)
       throw new Error(`${font.key}: SFX table out of range`);
-    for (let i = 0; i < font.numSfx; ++i) callback(bufReadU32BE(data, sfxPtr + i * 8), 'sfx');
+    for (let i = 0; i < font.numSfx; ++i)
+      callback(bufReadU32BE(data, sfxPtr + i * 8), 'sfx');
   }
 }
 
 function findFileAtVrom(builder: RomBuilder, vrom: number, size: number): { file: RomFile; offset: number } | null {
   for (const file of builder.allFiles()) {
-    if (file.vaddr === undefined || file.type === 'dummy') continue;
+    if (file.vaddr === undefined || file.type === 'dummy')
+      continue;
     const start = file.vaddr >>> 0;
     if (vrom >= start && vrom + size <= start + file.data.length) {
       if (file.type !== 'uncompressed' || file.alias || file.injected)
@@ -237,8 +233,8 @@ function originalNativeTables(game: Game, roms: DecompressedRoms) {
 }
 
 function makeFont(
-    game: Game, kind: FontKind, id: number, table: Uint8Array, metaOffset: number,
-    backingFile: RomFile, backingBase: number, data: Uint8Array,
+  game: Game, kind: FontKind, id: number, table: Uint8Array, metaOffset: number,
+  backingFile: RomFile, backingBase: number, data: Uint8Array,
 ): FontInstance {
   const slots: Slots = [table[metaOffset + 0x0a], table[metaOffset + 0x0b]];
   return {
@@ -258,17 +254,21 @@ function runtimeNativeFonts(game: Game, builder: RomBuilder, roms: DecompressedR
 
   for (let id = 0; id < source.fonts.length; ++id) {
     const off = id * AUDIO_ENTRY_SIZE;
-    if (off + AUDIO_ENTRY_SIZE > table.length) throw new Error(`${game}/bank_table is too small`);
+    if (off + AUDIO_ENTRY_SIZE > table.length)
+      throw new Error(`${game}/bank_table is too small`);
 
     const addr = bufReadU32BE(table, off);
     const size = bufReadU32BE(table, off + 4);
-    if (!size) continue;
+    if (!size)
+      continue;
 
     let file = audiobank, base = source.fonts[id].romAddr, data: Uint8Array;
     if (addr >= 0x08000000) {
       const found = findFileAtVrom(builder, addr, size);
-      if (!found) throw new Error(`${game} runtime soundfont ${id} VROM 0x${addr.toString(16)} not found`);
-      file = found.file; base = found.offset;
+      if (!found)
+        throw new Error(`${game} runtime soundfont ${id} VROM 0x${addr.toString(16)} not found`);
+      file = found.file;
+      base = found.offset;
       data = file.data.subarray(base, base + size);
     } else {
       const oldPhysicalBase = (game === 'oot' ? 0 : 0x4d9f40) + audiobank.vaddr!;
@@ -285,43 +285,50 @@ function runtimeNativeFonts(game: Game, builder: RomBuilder, roms: DecompressedR
 
 function runtimeCustomFonts(game: Game, builder: RomBuilder): FontInstance[] {
   const table = builder.fileByName('custom/bank_table')?.data;
-  if (!table) return [];
+  if (!table)
+    return [];
   const out: FontInstance[] = [];
 
   for (let id = CUSTOM_BANK_FIRST; id < CUSTOM_BANK_LAST; ++id) {
     const off = (id - CUSTOM_BANK_FIRST) * AUDIO_ENTRY_SIZE;
-    if (off + AUDIO_ENTRY_SIZE > table.length) break;
+    if (off + AUDIO_ENTRY_SIZE > table.length)
+      break;
     const addr = bufReadU32BE(table, off), size = bufReadU32BE(table, off + 4);
-    if (!size) continue;
+    if (!size)
+      continue;
 
     const found = findFileAtVrom(builder, addr, size);
-    if (!found) throw new Error(`Custom soundfont ${id.toString(16)} VROM 0x${addr.toString(16)} not found`);
+    if (!found)
+      throw new Error(`Custom soundfont ${id.toString(16)} VROM 0x${addr.toString(16)} not found`);
     out.push(makeFont(
-        game, 'custom', id, table, off, found.file, found.offset,
-        found.file.data.subarray(found.offset, found.offset + size),
+      game, 'custom', id, table, off, found.file, found.offset,
+      found.file.data.subarray(found.offset, found.offset + size),
     ));
   }
   return out;
 }
 
 function localBankId(game: Game, font: FontInstance, raw: number): number | null {
-  if (raw === 0xff) return null;
-  if (game === font.homeGame) return raw < 8 ? raw : null;
+  if (raw === 0xff)
+    return null;
+  if (game === font.homeGame)
+    return raw < 8 ? raw : null;
   return raw >= 8 && raw < 16 ? raw ^ 8 : null;
 }
 
 const desiredOotRawBank = (font: FontInstance, bankId: number) => font.homeGame === 'oot' ? bankId : bankId ^ 8;
 const desiredLocalRawBank = (game: Game, font: FontInstance, bankId: number) =>
-    game === font.homeGame ? bankId : bankId ^ 8;
+  game === font.homeGame ? bankId : bankId ^ 8;
 const sourceKey = (s: LocalSource) => `${s.realBankId}:${s.sampleOffset}:${s.size}:${s.codec}`;
 const sampleHashKey = (s: Pick<LocalSource, 'size' | 'codec' | 'data'>) =>
-    `${s.size}:${s.codec}:${hashBytes(s.data).toString(16)}`;
+  `${s.size}:${s.codec}:${hashBytes(s.data).toString(16)}`;
 const resolvedBank = (c: LocalCollection, id: number) => resolveAudioEntry(c.sampleEntries, id).entry;
 const realBankIds = (entries: AudioEntry[]) => [...new Set(entries.map((_, i) => resolveAudioEntry(entries, i).index))];
 
 function sampleRecord(records: Map<string, SampleRecord>, key: string, data: Uint8Array, off: number) {
   let record = records.get(key);
-  if (record) return record;
+  if (record)
+    return record;
   record = {
     data, sampleOffsetInFont: off, fonts: new Set(), localSources: new Map(),
     source: null, mixedSource: false, protected: false, foreignRedirect: null,
@@ -334,7 +341,8 @@ function sampleRecord(records: Map<string, SampleRecord>, key: string, data: Uin
 function privateSampleBank(builder: RomBuilder, game: Game, id: number) {
   const table = builder.fileByNameRequired(game + '/audio_table').data;
   const off = id * AUDIO_ENTRY_SIZE;
-  if (off + AUDIO_ENTRY_SIZE > table.length) return null;
+  if (off + AUDIO_ENTRY_SIZE > table.length)
+    return null;
   const addr = bufReadU32BE(table, off), size = bufReadU32BE(table, off + 4);
   return addr >= 0x08000000 && size && findFileAtVrom(builder, addr, size) ? size : null;
 }
@@ -344,48 +352,52 @@ function collectLocalSamples(game: Game, builder: RomBuilder, roms: Decompressed
   const fonts = allRuntimeFonts(builder, roms);
   const records = new Map<string, SampleRecord>();
 
-  for (const font of fonts) walkFontSamples(font, (sampleOff, kind) => {
-    const info = sampleInfo(font.data, sampleOff);
-    if (!info || !info.size || info.selector > 1) return;
+  for (const font of fonts)
+    walkFontSamples(font, (sampleOff, kind) => {
+      const info = sampleInfo(font.data, sampleOff);
+      if (!info || !info.size || info.selector > 1)
+        return;
 
-    const record = sampleRecord(
+      const record = sampleRecord(
         records, `${font.backingFile.name || font.key}:${font.backingBase + sampleOff}`, font.data, sampleOff,
-    );
-    record.fonts.add(font);
-    if (PROTECT_NATIVE_FONT0_SFX && font.kind === 'native' && font.id === 0 && kind === 'sfx') record.protected = true;
+      );
+      record.fonts.add(font);
+      if (PROTECT_NATIVE_FONT0_SFX && font.kind === 'native' && font.id === 0 && kind === 'sfx')
+        record.protected = true;
 
-    const logicalBank = localBankId(game, font, font.slots[info.selector]);
-    if (logicalBank === null) { record.mixedSource = true; return; }
-    if (logicalBank >= native.sampleEntries.length) {
-      if (privateSampleBank(builder, game, logicalBank)) {
-        record.mixedSource = true;
-        return;
+      const logicalBank = localBankId(game, font, font.slots[info.selector]);
+      if (logicalBank === null) { record.mixedSource = true; return; }
+      if (logicalBank >= native.sampleEntries.length) {
+        if (privateSampleBank(builder, game, logicalBank)) {
+          record.mixedSource = true;
+          return;
+        }
+        throw new Error(`${font.key}: ${game} sample bank ${logicalBank} out of range`);
       }
-      throw new Error(`${font.key}: ${game} sample bank ${logicalBank} out of range`);
-    }
 
-    const bank = resolveAudioEntry(native.sampleEntries, logicalBank);
-    const absolute = bank.entry.romAddr + info.sampleAddr;
-    if (absolute < 0 || absolute + info.size > native.audiotable.length) {
-      if (font.kind === 'custom') {
-        record.mixedSource = true;
-        return;
+      const bank = resolveAudioEntry(native.sampleEntries, logicalBank);
+      const absolute = bank.entry.romAddr + info.sampleAddr;
+      if (absolute < 0 || absolute + info.size > native.audiotable.length) {
+        if (font.kind === 'custom') {
+          record.mixedSource = true;
+          return;
+        }
+        throw new Error(`${font.key}: sample outside ${game} Audiotable`);
       }
-      throw new Error(`${font.key}: sample outside ${game} Audiotable`);
-    }
-    if (font.kind !== 'custom' && (info.sampleAddr < 0 || info.sampleAddr + info.size > bank.entry.size))
-      throw new Error(`${font.key}: sample outside ${game} sample bank ${logicalBank}`);
-    const source: LocalSource = {
-      realBankId: bank.index, sampleOffset: info.sampleAddr, size: info.size, codec: info.codec,
-      data: native.audiotable.subarray(absolute, absolute + info.size),
-    };
-    record.localSources.set(sourceKey(source), source);
-  });
+      if (font.kind !== 'custom' && (info.sampleAddr < 0 || info.sampleAddr + info.size > bank.entry.size))
+        throw new Error(`${font.key}: sample outside ${game} sample bank ${logicalBank}`);
+      const source: LocalSource = {
+        realBankId: bank.index, sampleOffset: info.sampleAddr, size: info.size, codec: info.codec,
+        data: native.audiotable.subarray(absolute, absolute + info.size),
+      };
+      record.localSources.set(sourceKey(source), source);
+    });
 
   const pinnedBanks = new Set<number>();
   for (const record of records.values()) {
     const sources = [...record.localSources.values()];
-    if (sources.length === 1 && !record.mixedSource) record.source = sources[0];
+    if (sources.length === 1 && !record.mixedSource)
+      record.source = sources[0];
     else if (sources.length) {
       record.mixedSource = true;
       for (const source of sources) {
@@ -410,7 +422,8 @@ function collectLocalSamples(game: Game, builder: RomBuilder, roms: Decompressed
 function groupByPhysical(records: SampleRecord[]) {
   const out = new Map<string, SampleRecord[]>();
   for (const record of records)
-    if (record.source && !record.mixedSource) pushMap(out, sourceKey(record.source), record);
+    if (record.source && !record.mixedSource)
+      pushMap(out, sourceKey(record.source), record);
   return out;
 }
 
@@ -421,7 +434,8 @@ function localSelector(collection: LocalCollection, record: SampleRecord, bankId
     for (const font of record.fonts) {
       const desired = desiredLocalRawBank(collection.game, font, bankId);
       const slot = font.slots[selector];
-      if (slot === 0xff) free++;
+      if (slot === 0xff)
+        free++;
       else if (slot !== desired) { blocked = true; break; }
     }
     if (!blocked && free < bestFree) { best = selector; bestFree = free; }
@@ -434,31 +448,35 @@ function assignIntraGameDedupe(collection: LocalCollection) {
   const ordered = [...groupByPhysical(collection.records).values()].sort((a, b) => {
     const sa = a[0].source!, sb = b[0].source!;
     return Number(!fitsSampleBank(collection, sa)) - Number(!fitsSampleBank(collection, sb)) ||
-        sa.realBankId - sb.realBankId || sa.sampleOffset - sb.sampleOffset;
+      sa.realBankId - sb.realBankId || sa.sampleOffset - sb.sampleOffset;
   });
 
   for (const group of ordered) {
     const source = group[0].source!;
-    if (collection.pinnedBanks.has(source.realBankId) || group.some(r => r.protected || r.foreignRedirect)) continue;
+    if (collection.pinnedBanks.has(source.realBankId) || group.some(r => r.protected || r.foreignRedirect))
+      continue;
 
     const key = sampleHashKey(source);
     const list = candidates.get(key) ?? [];
-    const exact = list.filter(c => !c.group.some(r => r.protected) && bytesEqual(c.source.data, source.data));
+    const exact = list.filter(c => !c.group.some(r => r.protected) && bufEqual(c.source.data, source.data));
     const sameBank = exact.find(c => c.source.realBankId === source.realBankId);
     if (sameBank) {
-      for (const record of group) record.localRedirectOffset = sameBank.source.sampleOffset;
+      for (const record of group)
+        record.localRedirectOffset = sameBank.source.sampleOffset;
       continue;
     }
 
     let redirected = false;
     for (const canonical of exact) {
       const selectors = group.map(record => localSelector(collection, record, canonical.source.realBankId));
-      if (selectors.some(selector => selector === null)) continue;
+      if (selectors.some(selector => selector === null))
+        continue;
       for (let i = 0; i < group.length; ++i) {
         const record = group[i], selector = selectors[i]!;
         for (const font of record.fonts) {
           const desired = desiredLocalRawBank(collection.game, font, canonical.source.realBankId);
-          if (font.slots[selector] === 0xff) font.slots[selector] = desired;
+          if (font.slots[selector] === 0xff)
+            font.slots[selector] = desired;
         }
         record.localBankRedirect = {
           bankId: canonical.source.realBankId,
@@ -479,16 +497,19 @@ function assignIntraGameDedupe(collection: LocalCollection) {
 
 function fitsSampleBank(collection: LocalCollection, source: LocalSource) {
   return source.sampleOffset >= 0 &&
-      source.sampleOffset + source.size <= resolvedBank(collection, source.realBankId).size;
+    source.sampleOffset + source.size <= resolvedBank(collection, source.realBankId).size;
 }
 
 function mergeRanges(ranges: Range[]): Range[] {
   const out: Range[] = [];
   for (const range of [...ranges].sort((a, b) => a.start - b.start || a.end - b.end)) {
-    if (range.end <= range.start) continue;
+    if (range.end <= range.start)
+      continue;
     const last = out[out.length - 1];
-    if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
-    else out.push({ ...range });
+    if (last && range.start <= last.end)
+      last.end = Math.max(last.end, range.end);
+    else
+      out.push({ ...range });
   }
   return out;
 }
@@ -497,10 +518,12 @@ function complementRanges(size: number, live: Range[]): Range[] {
   const out: Range[] = [];
   let cursor = 0;
   for (const range of live) {
-    if (range.start > cursor) out.push({ start: cursor, end: range.start });
+    if (range.start > cursor)
+      out.push({ start: cursor, end: range.start });
     cursor = Math.max(cursor, range.end);
   }
-  if (cursor < size) out.push({ start: cursor, end: size });
+  if (cursor < size)
+    out.push({ start: cursor, end: size });
   return out;
 }
 
@@ -525,19 +548,22 @@ function buildLiveRanges(collection: LocalCollection) {
         addSample(source.realBankId, source.sampleOffset, source.size);
       continue;
     }
-    if (!record.source || record.foreignRedirect) continue;
+    if (!record.source || record.foreignRedirect)
+      continue;
     const source = record.source;
     const redirect = record.localBankRedirect;
     addSample(redirect?.bankId ?? source.realBankId,
-        redirect?.sampleOffset ?? record.localRedirectOffset ?? source.sampleOffset, source.size);
+      redirect?.sampleOffset ?? record.localRedirectOffset ?? source.sampleOffset, source.size);
   }
 
   for (const real of ids) {
     const bank = collection.sampleEntries[real];
-    if (collection.pinnedBanks.has(real)) live.set(real, [{ start: 0, end: bank.size }]);
+    if (collection.pinnedBanks.has(real))
+      live.set(real, [{ start: 0, end: bank.size }]);
     else {
       const ranges = mergeRanges(live.get(real) ?? []);
-      if (!ranges.length) ranges.push({ start: 0, end: Math.min(MIN_EMPTY_BANK_SIZE, bank.size) });
+      if (!ranges.length)
+        ranges.push({ start: 0, end: Math.min(MIN_EMPTY_BANK_SIZE, bank.size) });
       live.set(real, ranges);
     }
   }
@@ -547,7 +573,8 @@ function buildLiveRanges(collection: LocalCollection) {
 function removedBefore(removals: Range[], offset: number) {
   let total = 0;
   for (const range of removals) {
-    if (range.end > offset) break;
+    if (range.end > offset)
+      break;
     total += range.end - range.start;
   }
   return total;
@@ -555,8 +582,8 @@ function removedBefore(removals: Range[], offset: number) {
 
 function compactAudiotable(collection: LocalCollection): GameCompaction {
   const ordered = realBankIds(collection.sampleEntries)
-      .map(id => ({ id, entry: collection.sampleEntries[id] }))
-      .sort((a, b) => a.entry.romAddr - b.entry.romAddr);
+    .map(id => ({ id, entry: collection.sampleEntries[id] }))
+    .sort((a, b) => a.entry.romAddr - b.entry.romAddr);
   const live = buildLiveRanges(collection);
   const chunks: Uint8Array[] = [];
   const layouts = new Map<number, BankLayout>();
@@ -594,16 +621,18 @@ function compactAudiotable(collection: LocalCollection): GameCompaction {
 
 function patchLocalSampleOffsets(collection: LocalCollection, layouts: Map<number, BankLayout>) {
   for (const record of collection.records) {
-    if (record.mixedSource || !record.source || record.foreignRedirect) continue;
+    if (record.mixedSource || !record.source || record.foreignRedirect)
+      continue;
     const source = record.source;
     const redirect = record.localBankRedirect;
     const bankId = redirect?.bankId ?? source.realBankId;
     const target = redirect?.sampleOffset ?? record.localRedirectOffset ?? source.sampleOffset;
     const layout = layouts.get(bankId);
-    if (!layout) throw new Error(`Missing ${collection.game} bank layout ${bankId}`);
+    if (!layout)
+      throw new Error(`Missing ${collection.game} bank layout ${bankId}`);
     if (redirect) {
       record.data[record.sampleOffsetInFont] =
-          (record.data[record.sampleOffsetInFont] & ~0x0c) | (redirect.selector << 2);
+        (record.data[record.sampleOffsetInFont] & ~0x0c) | (redirect.selector << 2);
     }
     const absolute = layout.oldStart + target;
     let removed = 0;
@@ -639,18 +668,22 @@ function buildOotCanonicalIndex(collection: LocalCollection, layouts: Map<number
   const out = new Map<string, OotCandidate[]>();
   const protectedKeys = new Set<string>();
   for (const [key, group] of groupByPhysical(collection.records))
-    if (group.some(r => r.protected)) protectedKeys.add(key);
+    if (group.some(r => r.protected))
+      protectedKeys.add(key);
 
   const seen = new Set<string>();
   for (const record of collection.records) {
-    if (!record.source || record.mixedSource || protectedKeys.has(sourceKey(record.source))) continue;
+    if (!record.source || record.mixedSource || protectedKeys.has(sourceKey(record.source)))
+      continue;
     const source = record.source, layout = layouts.get(source.realBankId);
-    if (!layout || !fitsSampleBank(collection, source)) continue;
+    if (!layout || !fitsSampleBank(collection, source))
+      continue;
 
     const target = record.localRedirectOffset ?? source.sampleOffset;
     const offset = target - removedBefore(layout.removals, target);
     const unique = `${source.realBankId}:${offset}:${source.size}:${source.codec}`;
-    if (seen.has(unique)) continue;
+    if (seen.has(unique))
+      continue;
     seen.add(unique);
     pushMap(out, sampleHashKey(source), {
       bankId: source.realBankId, sampleOffset: offset, codec: source.codec, data: source.data,
@@ -660,19 +693,23 @@ function buildOotCanonicalIndex(collection: LocalCollection, layouts: Map<number
 }
 
 function tryAssignForeignRedirect(record: SampleRecord, candidates: OotCandidate[]) {
-  if (!record.source || record.mixedSource || record.protected) return false;
+  if (!record.source || record.mixedSource || record.protected)
+    return false;
 
   for (const candidate of candidates) {
-    if (candidate.codec !== record.source.codec || !bytesEqual(candidate.data, record.source.data)) continue;
+    if (candidate.codec !== record.source.codec || !bufEqual(candidate.data, record.source.data))
+      continue;
     for (const selector of [0, 1] as const) {
       const blocked = [...record.fonts].some(font => {
         const slot = font.slots[selector];
         return slot !== 0xff && slot !== desiredOotRawBank(font, candidate.bankId);
       });
-      if (blocked) continue;
+      if (blocked)
+        continue;
 
       for (const font of record.fonts)
-        if (font.slots[selector] === 0xff) font.slots[selector] = desiredOotRawBank(font, candidate.bankId);
+        if (font.slots[selector] === 0xff)
+          font.slots[selector] = desiredOotRawBank(font, candidate.bankId);
       record.foreignRedirect = { bankId: candidate.bankId, sampleOffset: candidate.sampleOffset, selector };
       return true;
     }
@@ -684,10 +721,12 @@ function finalizeForeignRedirects(collection: LocalCollection) {
   const keep = new Set<string>();
   for (const [key, group] of groupByPhysical(collection.records)) {
     const source = group[0].source!;
-    if (!collection.pinnedBanks.has(source.realBankId) && group.every(r => r.foreignRedirect)) keep.add(key);
+    if (!collection.pinnedBanks.has(source.realBankId) && group.every(r => r.foreignRedirect))
+      keep.add(key);
   }
 
-  for (const font of collection.fonts) font.slots = [...font.originalSlots];
+  for (const font of collection.fonts)
+    font.slots = [...font.originalSlots];
   for (const record of collection.records) {
     if (!record.source || !record.foreignRedirect || !keep.has(sourceKey(record.source))) {
       record.foreignRedirect = null;
@@ -703,7 +742,8 @@ function finalizeForeignRedirects(collection: LocalCollection) {
   }
 }function patchForeignSampleHeaders(collection: LocalCollection) {
   for (const record of collection.records) {
-    if (!record.foreignRedirect) continue;
+    if (!record.foreignRedirect)
+      continue;
     const { selector, sampleOffset } = record.foreignRedirect;
     record.data[record.sampleOffsetInFont] = (record.data[record.sampleOffsetInFont] & ~0x0c) | (selector << 2);
     bufWriteU32BE(record.data, record.sampleOffsetInFont + 4, sampleOffset);
@@ -713,7 +753,8 @@ function finalizeForeignRedirects(collection: LocalCollection) {
 function patchSampleTable(game: Game, builder: RomBuilder, entries: AudioEntry[], layouts: Map<number, BankLayout>) {
   const runtime = builder.fileByNameRequired(`${game}/audio_table`).data;
   const file = builder.fileByNameRequired(`${game}/Audiotable`);
-  if (file.paddr === undefined) throw new Error(`${game}/Audiotable must be injected before audio-table finalization`);
+  if (file.paddr === undefined)
+    throw new Error(`${game}/Audiotable must be injected before audio-table finalization`);
 
   for (let i = 0; i < entries.length; ++i) {
     const entry = entries[i], off = i * AUDIO_ENTRY_SIZE;
@@ -723,7 +764,8 @@ function patchSampleTable(game: Game, builder: RomBuilder, entries: AudioEntry[]
       continue;
     }
     const layout = layouts.get(i);
-    if (!layout) throw new Error(`Missing compact ${game} sample bank layout ${i}`);
+    if (!layout)
+      throw new Error(`Missing compact ${game} sample bank layout ${i}`);
     bufWriteU32BE(runtime, off, (file.paddr + layout.newStart) >>> 0);
     bufWriteU32BE(runtime, off + 4, layout.newSize);
   }
@@ -739,14 +781,16 @@ export function applyAudioDedupe(roms: DecompressedRoms, builder: RomBuilder): A
   const ootIndex = buildOotCanonicalIndex(oot, identityBankLayouts(oot));
   const mm = collectLocalSamples('mm', builder, roms);
   const eligible = mm.records
-      .filter(r => r.source && !r.mixedSource && !mm.pinnedBanks.has(r.source.realBankId))
-      .sort((a, b) => (b.source?.size ?? 0) - (a.source?.size ?? 0));
+    .filter(r => r.source && !r.mixedSource && !mm.pinnedBanks.has(r.source.realBankId))
+    .sort((a, b) => (b.source?.size ?? 0) - (a.source?.size ?? 0));
 
   for (const record of eligible) {
     const source = record.source!;
-    if (record.protected) continue;
-    const exact = (ootIndex.get(sampleHashKey(source)) ?? []).filter(c => bytesEqual(c.data, source.data));
-    if (exact.length) tryAssignForeignRedirect(record, exact);
+    if (record.protected)
+      continue;
+    const exact = (ootIndex.get(sampleHashKey(source)) ?? []).filter(c => bufEqual(c.data, source.data));
+    if (exact.length)
+      tryAssignForeignRedirect(record, exact);
   }
 
   finalizeForeignRedirects(mm);
@@ -797,9 +841,9 @@ function collectBlobs(entries: AudioEntry[], file: Uint8Array, protectedId = 0):
 function sourceEntries(roms: DecompressedRoms, game: Game, kind: 'seq' | 'bank') {
   const spec = audioSpec(game);
   return parseAudioEntries(
-      getDecompressedGameFile(roms, game, 'code'),
-      kind === 'seq' ? spec.seqOffset : spec.fontOffset,
-      kind === 'seq' ? spec.seqCount : spec.fontCount,
+    getDecompressedGameFile(roms, game, 'code'),
+    kind === 'seq' ? spec.seqOffset : spec.fontOffset,
+    kind === 'seq' ? spec.seqCount : spec.fontCount,
   );
 }
 
@@ -813,10 +857,12 @@ function buildFilePlan(roms: DecompressedRoms, builder: RomBuilder, kind: 'seq' 
 
   const ootCanonical = new Map<string, { data: Uint8Array; offset: number }[]>();
   for (const blob of collectBlobs(ootEntries, ootFile)) {
-    if (blob.protected) continue;
+    if (blob.protected)
+      continue;
     const key = `${blob.size}:${hashBytes(blob.data).toString(16)}`;
     const list = ootCanonical.get(key) ?? [];
-    if (!list.some(x => x.offset === blob.oldOffset)) list.push({ data: blob.data, offset: blob.oldOffset });
+    if (!list.some(x => x.offset === blob.oldOffset))
+      list.push({ data: blob.data, offset: blob.oldOffset });
     ootCanonical.set(key, list);
   }
 
@@ -827,7 +873,7 @@ function buildFilePlan(roms: DecompressedRoms, builder: RomBuilder, kind: 'seq' 
     let target: Target | undefined;
     if (!blob.protected) {
       const key = `${blob.size}:${hashBytes(blob.data).toString(16)}`;
-      const match = (ootCanonical.get(key) ?? []).find(c => bytesEqual(c.data, blob.data));
+      const match = (ootCanonical.get(key) ?? []).find(c => bufEqual(c.data, blob.data));
       if (match) {
         target = { game: 'oot', offset: match.offset };
       }
@@ -864,10 +910,12 @@ function finalizePlan(builder: RomBuilder, plan: FilePlan) {
     const off = id * AUDIO_ENTRY_SIZE;
     const addr = bufReadU32BE(runtime, off);
     const size = bufReadU32BE(runtime, off + 4);
-    if (!size || addr >= 0x08000000) continue;
+    if (!size || addr >= 0x08000000)
+      continue;
 
     const target = plan.mmMap.get(audioBlobKey(addr - oldBase, size));
-    if (!target) throw new Error(`Unmapped MM ${plan.filename} entry ${id}: 0x${addr.toString(16)}`);
+    if (!target)
+      throw new Error(`Unmapped MM ${plan.filename} entry ${id}: 0x${addr.toString(16)}`);
     const targetFile = builder.fileByNameRequired(`${target.game}/${plan.filename}`);
     if (target.offset + size > targetFile.data.length || targetFile.type !== 'uncompressed')
       throw new Error(`Invalid relocated MM ${plan.filename} entry ${id}`);
@@ -886,10 +934,9 @@ export function applyAudioFileDedupe(roms: DecompressedRoms, builder: RomBuilder
   };
 }
 
-
 function allRuntimeFonts(builder: RomBuilder, roms: DecompressedRoms): FontInstance[] {
   return [...runtimeNativeFonts('oot', builder, roms), ...runtimeNativeFonts('mm', builder, roms),
-    ...runtimeCustomFonts('oot', builder)];
+  ...runtimeCustomFonts('oot', builder)];
 }
 
 type SampleProof = {
@@ -908,9 +955,11 @@ type SampleProofs = {
 
 function resolveSample(font: FontInstance, offset: number, entries: Record<Game, AudioEntry[]>) {
   const info = sampleInfo(font.data, offset);
-  if (!info || !info.size || info.selector > 1) return null;
+  if (!info || !info.size || info.selector > 1)
+    return null;
   const raw = font.metaData[font.metaOffset + 0x0a + info.selector];
-  if (raw >= 16) throw new Error(`Invalid audio bank selector in ${font.key}`);
+  if (raw >= 16)
+    throw new Error(`Invalid audio bank selector in ${font.key}`);
   const game: Game = raw < 8 ? font.homeGame : font.homeGame === 'oot' ? 'mm' : 'oot';
   const bank = resolveAudioEntry(entries[game], raw & 7);
   return { ...info, game, bank };
@@ -924,10 +973,12 @@ function snapshotSamples(builder: RomBuilder, roms: DecompressedRoms): SamplePro
   for (const font of allRuntimeFonts(builder, roms)) {
     const seen = new Set<number>();
     walkFontSamples(font, offset => {
-      if (!offset || seen.has(offset)) return;
+      if (!offset || seen.has(offset))
+        return;
       seen.add(offset);
       const info = sampleInfo(font.data, offset);
-      if (!info) throw new Error(`Invalid sample pointer in ${font.key}`);
+      if (!info)
+        throw new Error(`Invalid sample pointer in ${font.key}`);
       if (info.size && info.selector > 1)
         throw new Error(`Unsupported direct-address sample in ${font.key}; retry with OOTMM_DISABLE_AUDIO_DEDUPE=1`);
       if (info.size && info.selector <= 1) {
@@ -943,7 +994,8 @@ function snapshotSamples(builder: RomBuilder, roms: DecompressedRoms): SamplePro
         }
       }
       const sample = resolveSample(font, offset, entries);
-      if (!sample) return;
+      if (!sample)
+        return;
       const { entry } = sample.bank;
       const crossBank = sample.sampleAddr < 0 || sample.sampleAddr + sample.size > entry.size;
       const start = entry.romAddr + sample.sampleAddr;
@@ -970,8 +1022,8 @@ function verifySamples(verification: SampleProofs, builder: RomBuilder, layouts:
   for (const proof of verification.unresolved) {
     const info = sampleInfo(proof.font.data, proof.offset);
     if (!info || info.selector > 1 ||
-        proof.font.metaData[proof.font.metaOffset + 0x0a + info.selector] !== proof.rawBank ||
-        !bytesEqual(proof.header, proof.font.data.subarray(proof.offset, proof.offset + 0x10)))
+      proof.font.metaData[proof.font.metaOffset + 0x0a + info.selector] !== proof.rawBank ||
+      !bufEqual(proof.header, proof.font.data.subarray(proof.offset, proof.offset + 0x10)))
       throw new Error(`Audio dedupe changed unresolved custom sample: ${proof.font.key} at 0x${proof.offset.toString(16)}`);
   }
   for (const proof of verification.proofs) {
@@ -980,13 +1032,14 @@ function verifySamples(verification: SampleProofs, builder: RomBuilder, layouts:
       throw new Error(`Audio dedupe changed sample format: ${proof.font.key}`);
     const { entry, index } = sample.bank;
     const layout = sample.game === 'mm' ? layouts.get(index) : undefined;
-    if (sample.game === 'mm' && !layout) throw new Error(`Missing MM sample bank ${index}`);
+    if (sample.game === 'mm' && !layout)
+      throw new Error(`Missing MM sample bank ${index}`);
     const base = layout?.newStart ?? entry.romAddr;
     const size = layout?.newSize ?? entry.size;
     const start = base + sample.sampleAddr;
     if ((!proof.crossBank && (sample.sampleAddr < 0 || sample.sampleAddr + sample.size > size)) ||
-        start < 0 || start + sample.size > tables[sample.game].length ||
-        !bytesEqual(proof.bytes, tables[sample.game].subarray(start, start + sample.size)))
+      start < 0 || start + sample.size > tables[sample.game].length ||
+      !bufEqual(proof.bytes, tables[sample.game].subarray(start, start + sample.size)))
       throw new Error(`Audio dedupe changed sample bytes: ${proof.font.key} at 0x${proof.offset.toString(16)}`);
   }
 }

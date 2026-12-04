@@ -30,12 +30,15 @@ function EnemyWeightInput({ name, weight, disabled, onChange }: {
       className="w-20 rounded border px-2 py-1" aria-label={name + ' weight'}
       key={weight} defaultValue={weight} disabled={disabled}
       onKeyDown={event => {
-        if (event.key === 'Enter') event.currentTarget.blur();
+        if (event.key === 'Enter')
+          event.currentTarget.blur();
       }}
       onBlur={event => {
         const value = event.currentTarget.valueAsNumber;
-        if (Number.isFinite(value) && value >= minEnemyWeight && value <= maxEnemyWeight) onChange(value);
-        else event.currentTarget.value = String(weight);
+        if (Number.isFinite(value) && value >= minEnemyWeight && value <= maxEnemyWeight)
+          onChange(value);
+        else
+          event.currentTarget.value = String(weight);
       }} />
   );
 }
@@ -109,10 +112,13 @@ function EnemyTable({ game }: { game: Game }) {
                     </td>
                     <td className="p-2">
                       <EnemyWeightInput name={row.label} weight={weight} disabled={disabled} onChange={value => {
-                        if (value === weight) return;
+                        if (value === weight)
+                          return;
                         const weights = { ...settings.enemyShuffleWeights };
-                        if (value === defaultWeight) delete weights[row.key];
-                        else weights[row.key] = value;
+                        if (value === defaultWeight)
+                          delete weights[row.key];
+                        else
+                          weights[row.key] = value;
                         patchSettings({ enemyShuffleWeights: weights });
                       }} />
                     </td>

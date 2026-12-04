@@ -5,7 +5,88 @@
 #define gIceBlockIceBergDL (*((Gfx (*)[1])0x060007f0))
 #define gIceBlockIceBergSublimatingAirTexAnim (*((u8 (*)[1])0x060009d0))
 
-#include "types/obj_iceblock.h"
+#include <combo.h>
+
+struct ObjIceblock;
+
+typedef void (*ObjIceblockActionFunc)(struct ObjIceblock*, PlayState*);
+typedef void (*ObjIceblockExtendedDrawFunc)(struct ObjIceblock*, PlayState*);
+
+#define ICEBLOCK_GET_SNAP_ROT(thisx) (((thisx)->params >> 1) & 1)
+#define ICEBLOCK_GET_ICEBERG(thisx) ((thisx)->params & 1)
+
+typedef struct
+{
+    s16 unk_00;
+    s16 unk_02;
+    f32 unk_04;
+    f32 unk_08;
+    f32 unk_0C;
+} ObjIceBlockUnkStruct;
+
+typedef struct
+{
+    CollisionPoly* unk_00;
+    f32 unk_04;
+    s32 unk_08;
+    f32 unk_0C;
+} ObjIceBlockUnkStruct2;
+
+typedef struct
+{
+    f32 unk_00;
+    f32 unk_04;
+} ObjIceBlockUnkStruct3;
+
+typedef struct
+{
+    f32 unk_00;
+    f32 unk_04;
+    f32 unk_08;
+    s16 unk_0C;
+    s16 unk_0E;
+    s16 unk_10;
+    s16 unk_12;
+    s16 unk_14;
+    s16 unk_16;
+    s16 unk_18;
+    f32 unk_1C;
+    s16 unk_20;
+    s16 unk_22;
+} ObjIceBlockUnkStruct4;
+
+typedef struct ObjIceblock
+{
+    DynaPolyActor dyna;
+    ColliderCylinder collider;
+    ObjIceblockActionFunc actionFunc;
+    ObjIceblockExtendedDrawFunc extendedDrawFunc;
+    s32 unk_1B0;
+    ObjIceBlockUnkStruct unk_1B4[4];
+    ObjIceBlockUnkStruct2 unk_1F4[5];
+    f32 unk_244;
+    Vec3f unk_248;
+    Vec3s unk_254;
+    f32 unk_25C;
+    f32 unk_260;
+    f32* unk_264;
+    f32 unk_268;
+    s16 unk_26C;
+    s16 unk_26E[4];
+    s16 unk_276;
+    s16 unk_278;
+    ObjIceBlockUnkStruct4 unk_27C;
+    s16 stateTimer;
+    s16 unk_2A2;
+    f32 unk_2A4;
+    f32 unk_2A8;
+    s16 unk_2AC;
+    s16 meltTimer;
+    s8 unk_2B0;
+    s8 spawnCutsceneTimer;
+    f32 unk_2B4;
+} ObjIceblock;
+
 #undef ACTOR_OBJ_ICEBLOCK
 #define ACTOR_OBJ_ICEBLOCK 0x143
 #undef OBJECT_ICE_BLOCK
@@ -211,23 +292,33 @@ static ColliderCylinderInit sCylinderInit = {
 
 static AnimatedMaterial* sCubeSublimatingAirTexMat = NULL;
 
-s16 func_80A23090(s16 arg0, s16 arg1, s16 arg2) {
-    if (arg0 >= 0) {
-        if (arg2 < arg0) {
+s16 func_80A23090(s16 arg0, s16 arg1, s16 arg2)
+{
+    if (arg0 >= 0)
+    {
+        if (arg2 < arg0)
+        {
             return arg2;
-        } else if (arg0 < arg1) {
+        }
+        else if (arg0 < arg1)
+        {
             return arg1;
         }
-    } else if (arg0 < -arg2) {
+    }
+    else if (arg0 < -arg2)
+    {
         return -arg2;
-    } else if (-arg1 < arg0) {
+    }
+    else if (-arg1 < arg0)
+    {
         return -arg1;
     }
 
     return arg0;
 }
 
-void func_80A2311C(Vec3f* arg0, Vec3f* arg1, s16 arg2) {
+void func_80A2311C(Vec3f* arg0, Vec3f* arg1, s16 arg2)
+{
     f32 sp1C = Math_SinS(arg2);
     f32 sp18 = Math_CosS(arg2);
 
@@ -236,13 +327,15 @@ void func_80A2311C(Vec3f* arg0, Vec3f* arg1, s16 arg2) {
     arg0->z = (arg1->z * sp18) - (arg1->x * sp1C);
 }
 
-void func_80A2319C(ObjIceblock* this, f32 arg1) {
+void func_80A2319C(ObjIceblock* this, f32 arg1)
+{
     s32 i;
     s16 temp_s1 = Rand_Next() >> 0x10;
     s16 temp_s2 = Rand_Next() >> 0x10;
     ObjIceBlockUnkStruct* ptr;
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_1B4); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_1B4); i++)
+    {
         ptr = &this->unk_1B4[i];
         temp_s1 += Rand_S16Offset(2700, 10000);
         temp_s2 += Rand_S16Offset(2700, 10000);
@@ -254,33 +347,42 @@ void func_80A2319C(ObjIceblock* this, f32 arg1) {
     }
 }
 
-void func_80A232C4(ObjIceblock* this, s32 arg1) {
+void func_80A232C4(ObjIceblock* this, s32 arg1)
+{
     static s16 D_80A26E80[] = { 1, -1, 0, 0 };
     static s16 D_80A26E88[] = { 0, 0, 1, -1 };
 
     this->unk_276 += D_80A26E80[arg1];
     this->unk_278 += D_80A26E88[arg1];
 
-    if ((arg1 == 0) || (arg1 == 1)) {
+    if ((arg1 == 0) || (arg1 == 1))
+    {
         this->unk_264 = &this->dyna.actor.world.pos.x;
         this->unk_268 = this->dyna.actor.home.pos.x + (this->unk_276 * 60);
-    } else {
+    }
+    else
+    {
         this->unk_264 = &this->dyna.actor.world.pos.z;
         this->unk_268 = this->dyna.actor.home.pos.z + (this->unk_278 * 60);
     }
     this->unk_26C = arg1;
 }
 
-void func_80A23370(ObjIceblock* this, s32 arg1) {
-    if ((arg1 == 0) || (arg1 == 1)) {
+void func_80A23370(ObjIceblock* this, s32 arg1)
+{
+    if ((arg1 == 0) || (arg1 == 1))
+    {
         this->unk_264 = &this->dyna.actor.world.pos.x;
-    } else {
+    }
+    else
+    {
         this->unk_264 = &this->dyna.actor.world.pos.z;
     }
     this->unk_26C = arg1;
 }
 
-void func_80A2339C(PlayState* play, Vec3f* arg1, f32 arg2, f32 arg3, s32 arg4) {
+void func_80A2339C(PlayState* play, Vec3f* arg1, f32 arg2, f32 arg3, s32 arg4)
+{
     Vec3f spBC;
     Vec3f spB0;
     Vec3f spA4;
@@ -298,7 +400,8 @@ void func_80A2339C(PlayState* play, Vec3f* arg1, f32 arg2, f32 arg3, s32 arg4) {
     temp_f24 = ((Rand_ZeroOne() * 0.1656f) + 0.3312f) * arg3;
     sp88 = 10.0f * arg3;
 
-    for (i = 0, phi_s0 = 0; i < arg4; i++, phi_s0 += temp) {
+    for (i = 0, phi_s0 = 0; i < arg4; i++, phi_s0 += temp)
+    {
         temp = 0x10000 / arg4;
 
         temp_f20 = ((Rand_ZeroOne() * 0.4f) + 0.6f) * (arg2 * 3.5f);
@@ -323,15 +426,18 @@ void func_80A2339C(PlayState* play, Vec3f* arg1, f32 arg2, f32 arg3, s32 arg4) {
     }
 }
 
-void func_80A23690(ObjIceblock* this) {
+void func_80A23690(ObjIceblock* this)
+{
     this->dyna.actor.velocity.y += this->dyna.actor.gravity;
-    if (this->dyna.actor.velocity.y < this->dyna.actor.minVelocityY) {
+    if (this->dyna.actor.velocity.y < this->dyna.actor.minVelocityY)
+    {
         this->dyna.actor.velocity.y = this->dyna.actor.minVelocityY;
     }
     this->dyna.actor.world.pos.y += this->dyna.actor.velocity.y;
 }
 
-s32 func_80A236D4(ObjIceblock* this, Vec3f* arg1) {
+s32 func_80A236D4(ObjIceblock* this, Vec3f* arg1)
+{
     f32 sp2C;
     f32 sp28;
     s16 sp26;
@@ -350,7 +456,8 @@ s32 func_80A236D4(ObjIceblock* this, Vec3f* arg1) {
     return sp20;
 }
 
-void func_80A237A4(ObjIceblock* this) {
+void func_80A237A4(ObjIceblock* this)
+{
     ObjIceBlockUnkStruct4* ptr = &this->unk_27C;
     f32 sp20;
 
@@ -358,9 +465,12 @@ void func_80A237A4(ObjIceblock* this) {
     ptr->unk_12 += ptr->unk_0E;
     Math_StepToF(&this->unk_27C.unk_08, this->unk_27C.unk_04, 0.08f);
 
-    if (this->unk_1B0 & 0x20) {
+    if (this->unk_1B0 & 0x20)
+    {
         Math_StepToF(&ptr->unk_00, -5.0f, (Math_CosS(fabsf(ptr->unk_00) * 3276.8f) * 0.3f) + 0.02f);
-    } else {
+    }
+    else
+    {
         Math_StepToF(&ptr->unk_00, 0.0f, (Math_SinS(fabsf(ptr->unk_00) * 3276.8f) * 0.3f) + 0.02f);
     }
 
@@ -370,21 +480,28 @@ void func_80A237A4(ObjIceblock* this) {
         ((this->unk_244 - ((600.0f * this->dyna.actor.scale.y) - 90.0f)) + (sp20 * ptr->unk_08)) + ptr->unk_00;
 }
 
-void func_80A23938(ObjIceblock* this) {
+void func_80A23938(ObjIceblock* this)
+{
     Actor* thisx = &this->dyna.actor;
 
-    if (this->unk_1B0 & 0x80) {
+    if (this->unk_1B0 & 0x80)
+    {
         Math_ScaledStepToS(&thisx->shape.rot.x, 0, 0x190);
         Math_ScaledStepToS(&thisx->shape.rot.z, 0, 0x190);
-    } else {
+    }
+    else
+    {
         ObjIceBlockUnkStruct4* ptr = &this->unk_27C;
         f32 phi_f0;
         s16 temp;
 
-        if (this->unk_1B0 & 0x20) {
+        if (this->unk_1B0 & 0x20)
+        {
             phi_f0 = 0.3f;
             ptr->unk_14 = thisx->yawTowardsPlayer;
-        } else {
+        }
+        else
+        {
             phi_f0 = 0.08f;
         }
 
@@ -407,7 +524,8 @@ void func_80A23938(ObjIceblock* this) {
     }
 }
 
-void func_80A23B88(ObjIceblock* this) {
+void func_80A23B88(ObjIceblock* this)
+{
     f32 f4;
     f32 f2;
     f32 f14;
@@ -418,7 +536,8 @@ void func_80A23B88(ObjIceblock* this) {
     f2 = (f14 >= 0.0f) ? (0.5f) : (-0.5f);
     f4 = (((s32)(f2 + f14)) / 30) * 30;
     f14 -= f4;
-    if (fabsf(f14) < 3.0f) {
+    if (fabsf(f14) < 3.0f)
+    {
         this->dyna.actor.world.pos.x = this->dyna.actor.home.pos.x + f4;
     }
 
@@ -426,12 +545,14 @@ void func_80A23B88(ObjIceblock* this) {
     f2 = (f16 >= 0.0f) ? (0.5f) : (-0.5f);
     f6 = (((s32)(f2 + f16)) / 30) * 30;
     f16 -= f6;
-    if (fabsf(f16) < 3.0f) {
+    if (fabsf(f16) < 3.0f)
+    {
         this->dyna.actor.world.pos.z = this->dyna.actor.home.pos.z + f6;
     }
 }
 
-s32 func_80A23D08(ObjIceblock* this, PlayState* play) {
+s32 func_80A23D08(ObjIceblock* this, PlayState* play)
+{
     static ObjIceBlockUnkStruct3 D_80A26E90[] = {
         { -300.0f, 300.0f }, { 300.0f, 300.0f }, { -300.0f, -300.0f }, { 300.0f, -300.0f }, { 0.0f, 0.0f },
     };
@@ -454,7 +575,8 @@ s32 func_80A23D08(ObjIceblock* this, PlayState* play) {
     phi_f20 = BGCHECK_Y_MIN;
     phi_f22 = BGCHECK_Y_MIN;
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_1F4); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_1F4); i++)
+    {
         ptr = &this->unk_1F4[i];
 
         ptr->unk_00 = NULL;
@@ -470,61 +592,78 @@ s32 func_80A23D08(ObjIceblock* this, PlayState* play) {
 
         ptr->unk_04 =
             BgCheck_EntityRaycastFloor6(&play->colCtx, &ptr->unk_00, &ptr->unk_08, &this->dyna.actor, &spA4, 0.0f);
-        if (ptr->unk_04 > BGCHECK_Y_MIN + 1) {
+        if (ptr->unk_04 > BGCHECK_Y_MIN + 1)
+        {
             sp94 = 1;
-            if (phi_f22 < ptr->unk_04) {
+            if (phi_f22 < ptr->unk_04)
+            {
                 spBC = i;
                 phi_f22 = ptr->unk_04;
             }
         }
 
-        if (BgCheck_GetWaterSurfaceNoBgId(play, &play->colCtx, spA4.x, spA4.z, &ptr->unk_0C, &waterBox)) {
-            if (phi_f20 < ptr->unk_0C) {
+        if (BgCheck_GetWaterSurfaceNoBgId(play, &play->colCtx, spA4.x, spA4.z, &ptr->unk_0C, &waterBox))
+        {
+            if (phi_f20 < ptr->unk_0C)
+            {
                 spB8 = i;
                 phi_f20 = ptr->unk_0C;
             }
-        } else {
+        }
+        else
+        {
             ptr->unk_0C = BGCHECK_Y_MIN;
         }
     }
 
-    if (spBC >= 0) {
+    if (spBC >= 0)
+    {
         this->dyna.actor.floorPoly = this->unk_1F4[spBC].unk_00;
         this->dyna.actor.floorHeight = this->unk_1F4[spBC].unk_04;
         this->dyna.actor.floorBgId = this->unk_1F4[spBC].unk_08;
-    } else {
+    }
+    else
+    {
         this->dyna.actor.floorPoly = NULL;
         this->dyna.actor.floorHeight = BGCHECK_Y_MIN;
         this->dyna.actor.floorBgId = BGCHECK_SCENE;
     }
 
-    if (spB8 >= 0) {
+    if (spB8 >= 0)
+    {
         this->unk_244 = this->unk_1F4[spB8].unk_0C;
-    } else {
+    }
+    else
+    {
         this->unk_244 = BGCHECK_Y_MIN;
     }
 
     return sp94;
 }
 
-s32 func_80A23F90(ObjIceblock* this, PlayState* play) {
+s32 func_80A23F90(ObjIceblock* this, PlayState* play)
+{
     this->unk_1B0 &= ~4;
 
-    if (func_80A23D08(this, play)) {
+    if (func_80A23D08(this, play))
+    {
         f32 phi_f2 = BGCHECK_Y_MIN;
         s32 ret = false;
         s32 i;
         ObjIceBlockUnkStruct2* ptr;
 
-        for (i = 0; i < ARRAY_COUNT(this->unk_1F4); i++) {
+        for (i = 0; i < ARRAY_COUNT(this->unk_1F4); i++)
+        {
             ptr = &this->unk_1F4[i];
-            if (((this->dyna.actor.world.pos.y - 10.0f) < ptr->unk_04) && (phi_f2 < ptr->unk_04)) {
+            if (((this->dyna.actor.world.pos.y - 10.0f) < ptr->unk_04) && (phi_f2 < ptr->unk_04))
+            {
                 phi_f2 = ptr->unk_04;
                 ret = true;
             }
         }
 
-        if (ret) {
+        if (ret)
+        {
             this->dyna.actor.world.pos.y = phi_f2;
             this->unk_1B0 |= 4;
             this->dyna.actor.velocity.y = 0.0f;
@@ -534,7 +673,8 @@ s32 func_80A23F90(ObjIceblock* this, PlayState* play) {
     return false;
 }
 
-s32 func_80A24118(ObjIceblock* this, PlayState* play, f32 arg2, Vec3f* arg3) {
+s32 func_80A24118(ObjIceblock* this, PlayState* play, f32 arg2, Vec3f* arg3)
+{
     static ObjIceBlockUnkStruct3 D_80A26EE0[] = {
         { -300.0f, -300.0f }, { 300.0f, -300.0f }, { -300.0f, 600.0f }, { 300.0f, 600.0f }, { 0.0f, 0.0f },
     };
@@ -558,7 +698,8 @@ s32 func_80A24118(ObjIceblock* this, PlayState* play, f32 arg2, Vec3f* arg3) {
     f32 temp_f26;
 
     sp9E = this->dyna.unk_158;
-    if (this->dyna.unk_150 < 0.0f) {
+    if (this->dyna.unk_150 < 0.0f)
+    {
         sp9E -= 0x8000;
     }
 
@@ -571,7 +712,8 @@ s32 func_80A24118(ObjIceblock* this, PlayState* play, f32 arg2, Vec3f* arg3) {
     ret = false;
     phi_f20 = FLT_MAX;
 
-    for (i = 0; i < ARRAY_COUNT(D_80A26EE0); i++) {
+    for (i = 0; i < ARRAY_COUNT(D_80A26EE0); i++)
+    {
         spC4.x = (D_80A26EE0[i].unk_00 * this->dyna.actor.scale.x) + D_80A26F08[i].unk_00;
         spC4.y = (D_80A26EE0[i].unk_04 * this->dyna.actor.scale.y) + D_80A26F08[i].unk_04 +
                  (this->dyna.actor.shape.yOffset * this->dyna.actor.scale.y);
@@ -588,9 +730,11 @@ s32 func_80A24118(ObjIceblock* this, PlayState* play, f32 arg2, Vec3f* arg3) {
         spD0.z = temp_f26 + spDC.z;
 
         if (BgCheck_EntityLineTest3(&play->colCtx, &spDC, &spD0, &spB8, &spA8, true, false, false, true, &bgId,
-                                    &this->dyna.actor, 0.0f)) {
+                                    &this->dyna.actor, 0.0f))
+        {
             temp_f20 = Math3D_Vec3fDistSq(&spDC, &spB8);
-            if (temp_f20 < phi_f20) {
+            if (temp_f20 < phi_f20)
+            {
                 phi_f20 = temp_f20;
                 ret = true;
                 Math_Vec3f_Diff(&spB8, &spD0, arg3);
@@ -600,10 +744,12 @@ s32 func_80A24118(ObjIceblock* this, PlayState* play, f32 arg2, Vec3f* arg3) {
     return ret;
 }
 
-s32 func_80A24384(ObjIceblock* this, PlayState* play) {
+s32 func_80A24384(ObjIceblock* this, PlayState* play)
+{
     Vec3f sp1C;
 
-    if (func_80A24118(this, play, 0.0f, &sp1C)) {
+    if (func_80A24118(this, play, 0.0f, &sp1C))
+    {
         this->dyna.actor.world.pos.x += sp1C.x;
         this->dyna.actor.world.pos.z += sp1C.z;
         return true;
@@ -611,7 +757,8 @@ s32 func_80A24384(ObjIceblock* this, PlayState* play) {
     return false;
 }
 
-s32 func_80A243E0(ObjIceblock* this, PlayState* play, Vec3f* arg0) {
+s32 func_80A243E0(ObjIceblock* this, PlayState* play, Vec3f* arg0)
+{
     static f32 D_80A26F30[] = { -300.0f, 300.0f };
     static f32 D_80A26F38[] = { 1.0f, -1.0f };
     s32 i;
@@ -632,7 +779,8 @@ s32 func_80A243E0(ObjIceblock* this, PlayState* play, Vec3f* arg0) {
     f32 temp_f12;
 
     temp_s6 = this->dyna.unk_158;
-    if (this->dyna.unk_150 < 0.0f) {
+    if (this->dyna.unk_150 < 0.0f)
+    {
         temp_s6 -= 0x8000;
     }
 
@@ -648,7 +796,8 @@ s32 func_80A243E0(ObjIceblock* this, PlayState* play, Vec3f* arg0) {
     temp_f30 = temp_f12 * spFC;
     phi_f22 = FLT_MAX;
 
-    for (i = 0; i < ARRAY_COUNT(D_80A26F30); i++) {
+    for (i = 0; i < ARRAY_COUNT(D_80A26F30); i++)
+    {
         spD4.x = (D_80A26F30[i] * this->dyna.actor.scale.x) + D_80A26F38[i];
         spD4.y = -10.0f;
         spD4.z = 0.0f;
@@ -664,9 +813,11 @@ s32 func_80A243E0(ObjIceblock* this, PlayState* play, Vec3f* arg0) {
         spE0.z = temp_f30 + spEC.z;
 
         if (BgCheck_EntityLineTest3(&play->colCtx, &spEC, &spE0, &spC8, &spB8, true, false, false, true, &bgId,
-                                    &this->dyna.actor, 0.0f)) {
+                                    &this->dyna.actor, 0.0f))
+        {
             temp_f12 = Math3D_Vec3fDistSq(&spEC, &spC8);
-            if (temp_f12 < phi_f22) {
+            if (temp_f12 < phi_f22)
+            {
                 phi_f22 = temp_f12;
                 ret = true;
                 arg0->x = (spC8.x - spEC.x) + (300.0f * this->dyna.actor.scale.z * sp100);
@@ -678,10 +829,12 @@ s32 func_80A243E0(ObjIceblock* this, PlayState* play, Vec3f* arg0) {
     return ret;
 }
 
-s32 func_80A24680(ObjIceblock* this, PlayState* play) {
+s32 func_80A24680(ObjIceblock* this, PlayState* play)
+{
     Vec3f sp1C;
 
-    if (func_80A243E0(this, play, &sp1C)) {
+    if (func_80A243E0(this, play, &sp1C))
+    {
         this->dyna.actor.world.pos.x += sp1C.x;
         this->dyna.actor.world.pos.z += sp1C.z;
         return true;
@@ -689,7 +842,8 @@ s32 func_80A24680(ObjIceblock* this, PlayState* play) {
     return false;
 }
 
-s32 func_80A246D8(ObjIceblock* this, PlayState* play, Vec3f* arg2) {
+s32 func_80A246D8(ObjIceblock* this, PlayState* play, Vec3f* arg2)
+{
     static ObjIceBlockUnkStruct3 D_80A26F40[] = {
         { -300.0f, -300.0f }, { 300.0f, -300.0f }, { -300.0f, 600.0f }, { 300.0f, 600.0f }, { 0.0f, 0.0f },
     };
@@ -709,8 +863,10 @@ s32 func_80A246D8(ObjIceblock* this, PlayState* play, Vec3f* arg2) {
     s16 phi_s3;
     s32 ret = false;
 
-    for (i = 0, phi_s3 = 0; i < 4; i++, phi_s3 += 0x4000) {
-        for (j = 0; j < ARRAY_COUNT(D_80A26F40); j++) {
+    for (i = 0, phi_s3 = 0; i < 4; i++, phi_s3 += 0x4000)
+    {
+        for (j = 0; j < ARRAY_COUNT(D_80A26F40); j++)
+        {
             spA8.x = (D_80A26F40[j].unk_00 * this->dyna.actor.scale.x) + D_80A26F68[j].unk_00;
             spA8.y = ((D_80A26F40[j].unk_04 * this->dyna.actor.scale.y) + D_80A26F68[j].unk_04) +
                      (this->dyna.actor.shape.yOffset * this->dyna.actor.scale.y);
@@ -727,10 +883,12 @@ s32 func_80A246D8(ObjIceblock* this, PlayState* play, Vec3f* arg2) {
             spB4.z = (Math_CosS(phi_s3) * temp_f20) + spC0.z;
 
             if (BgCheck_EntityLineTest3(&play->colCtx, &spC0, &spB4, &sp9C, &sp94, true, false, false, true, &bgId,
-                                        &this->dyna.actor, 0.0f)) {
+                                        &this->dyna.actor, 0.0f))
+            {
                 ret = true;
                 temp_v0 = (ObjIceblock*)DynaPoly_GetActor(&play->colCtx, bgId);
-                if ((temp_v0 != NULL) && (temp_v0->dyna.actor.id == 0xd43) && (temp_v0->unk_2B0 == 3)) {
+                if ((temp_v0 != NULL) && (temp_v0->dyna.actor.id == 0xd43) && (temp_v0->unk_2B0 == 3))
+                {
                     temp_v0->unk_1B0 |= 0x80;
                 }
             }
@@ -740,25 +898,33 @@ s32 func_80A246D8(ObjIceblock* this, PlayState* play, Vec3f* arg2) {
     return ret;
 }
 
-void func_80A2491C(ObjIceblock* this) {
+void func_80A2491C(ObjIceblock* this)
+{
     Math_Vec3f_Copy(&this->dyna.actor.home.pos, &this->dyna.actor.world.pos);
     this->unk_278 = 0;
     this->unk_276 = this->unk_278;
 }
 
-s32 func_80A24954(ObjIceblock* this, PlayState* play) {
+s32 func_80A24954(ObjIceblock* this, PlayState* play)
+{
     s8 sp27 = this->unk_2B0;
     f32 temp = (this->dyna.actor.scale.y * 600.0f) - 90.0f;
 
-    if ((this->unk_244 > BGCHECK_Y_MIN + 1) && (temp < (this->unk_244 - this->dyna.actor.world.pos.y))) {
+    if ((this->unk_244 > BGCHECK_Y_MIN + 1) && (temp < (this->unk_244 - this->dyna.actor.world.pos.y)))
+    {
         func_80A262BC(this);
         this->unk_2B0 = 3;
-    } else if (this->unk_1B0 & 4) {
+    }
+    else if (this->unk_1B0 & 4)
+    {
         if (SurfaceType_GetFloorType(&play->colCtx, this->dyna.actor.floorPoly, this->dyna.actor.floorBgId) ==
-            FLOOR_TYPE_5) {
+            FLOOR_TYPE_5)
+        {
             func_80A25FA0(this);
             this->unk_2B0 = 2;
-        } else {
+        }
+        else
+        {
             func_80A25CF4(this);
             this->unk_2B0 = 1;
         }
@@ -766,25 +932,32 @@ s32 func_80A24954(ObjIceblock* this, PlayState* play) {
     return sp27 != this->unk_2B0;
 }
 
-void func_80A24A48(ObjIceblock* this, PlayState* play) {
-    if (!(this->unk_1B0 & 0x10) && !(this->collider.base.ocFlags1 & OC1_HIT)) {
+void func_80A24A48(ObjIceblock* this, PlayState* play)
+{
+    if (!(this->unk_1B0 & 0x10) && !(this->collider.base.ocFlags1 & OC1_HIT))
+    {
         DynaPoly_EnableCollision(play, &play->colCtx.dyna, this->dyna.bgId);
         this->unk_1B0 |= 0x10;
     }
 }
 
-void func_80A24AA8(ObjIceblock* this, PlayState* play) {
+void func_80A24AA8(ObjIceblock* this, PlayState* play)
+{
     s32 i;
     f32 x;
     ObjIceblock* temp_v0;
 
-    if (this->unk_1B0 & 4) {
-        for (i = 0; i < ARRAY_COUNT(this->unk_1F4); i++) {
+    if (this->unk_1B0 & 4)
+    {
+        for (i = 0; i < ARRAY_COUNT(this->unk_1F4); i++)
+        {
             temp_v0 = (ObjIceblock*)DynaPoly_GetActor(&play->colCtx, ((void)0, this->unk_1F4[i]).unk_08);
-            if ((temp_v0 != NULL) && (temp_v0->dyna.actor.id == 0xd43)) {
+            if ((temp_v0 != NULL) && (temp_v0->dyna.actor.id == 0xd43))
+            {
                 x = this->dyna.actor.world.pos.y - this->unk_1F4[i].unk_04;
 
-                if (fabsf(x) < 0.1f) {
+                if (fabsf(x) < 0.1f)
+                {
                     temp_v0->unk_1B0 |= 2;
                 }
             }
@@ -792,10 +965,12 @@ void func_80A24AA8(ObjIceblock* this, PlayState* play) {
     }
 }
 
-void func_80A24B74(ObjIceblock* this, PlayState* play) {
+void func_80A24B74(ObjIceblock* this, PlayState* play)
+{
     Vec3f sp20;
 
-    if (!(this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)) {
+    if (!(this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME))
+    {
         return;
     }
 
@@ -805,19 +980,21 @@ void func_80A24B74(ObjIceblock* this, PlayState* play) {
     EffectSsGRipple_Spawn(play, &sp20, 480, 880, 0);
 }
 
-void func_80A24BDC(ObjIceblock* this, PlayState* play, f32 arg2, f32 arg3, s32 arg4) {
+void func_80A24BDC(ObjIceblock* this, PlayState* play, f32 arg2, f32 arg3, s32 arg4)
+{
     s32 i;
     Vec3f sp88;
     f32 temp_f20;
     s16 temp_f22;
     s16 phi_s0;
-    s32 phi_s1 = 0;
 
-    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME) {
+    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)
+    {
         sp88.y = this->unk_244;
         temp_f22 = 0x10000 / arg4;
 
-        for (i = 0, phi_s0 = 0; i < arg4; i++, phi_s0 += temp_f22) {
+        for (i = 0, phi_s0 = 0; i < arg4; i++, phi_s0 += temp_f22)
+        {
             temp_f20 = ((Rand_ZeroOne() * 5.0f) + 40.0f) * arg2;
             sp88.x = this->dyna.actor.world.pos.x + (Math_SinS((s32)(Rand_ZeroOne() * temp_f22) + phi_s0) * temp_f20);
             sp88.z = this->dyna.actor.world.pos.z + (Math_CosS((s32)(Rand_ZeroOne() * temp_f22) + phi_s0) * temp_f20);
@@ -826,11 +1003,13 @@ void func_80A24BDC(ObjIceblock* this, PlayState* play, f32 arg2, f32 arg3, s32 a
     }
 }
 
-void func_80A24DC4(ObjIceblock* this) {
+void func_80A24DC4(ObjIceblock* this)
+{
     this->unk_2A2 = 0;
 }
 
-void func_80A24DD0(ObjIceblock* this, PlayState* play) {
+void func_80A24DD0(ObjIceblock* this, PlayState* play)
+{
     static Vec3f D_80A26F90 = { 0.0f, 0.3f, 0.0f };
     static Color_RGBA8 D_80A26F9C = { 250, 250, 250, 255 };
     static Color_RGBA8 D_80A26FA0 = { 180, 180, 180, 255 };
@@ -842,26 +1021,34 @@ void func_80A24DD0(ObjIceblock* this, PlayState* play) {
     s16 sp8A;
 
     sp8A = this->dyna.unk_158;
-    if (this->dyna.unk_150 < 0.0f) {
+    if (this->dyna.unk_150 < 0.0f)
+    {
         sp8A -= 0x8000;
     }
 
     this->unk_2A2++;
-    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME) {
-        if (this->unk_2A2 >= 0x2E) {
+    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)
+    {
+        if (this->unk_2A2 >= 0x2E)
+        {
             phi_f22 = 1.0f;
-        } else {
+        }
+        else
+        {
             phi_f22 = (this->unk_2A2 * 0.017777778f) + 0.2f;
         }
         sp9C.y = 12.0f;
 
-        for (i = 0; i < 2; i++) {
-            if (phi_f22 < (Rand_ZeroOne() * 1.2f)) {
+        for (i = 0; i < 2; i++)
+        {
+            if (phi_f22 < (Rand_ZeroOne() * 1.2f))
+            {
                 continue;
             }
 
             this->unk_2A4 += Rand_ZeroOne();
-            if (this->unk_2A4 > 1.0f) {
+            if (this->unk_2A4 > 1.0f)
+            {
                 this->unk_2A4 -= 1.0f;
             }
 
@@ -881,19 +1068,23 @@ void func_80A24DD0(ObjIceblock* this, PlayState* play) {
     }
 }
 
-void func_80A2508C(ObjIceblock* this, PlayState* play) {
+void func_80A2508C(ObjIceblock* this, PlayState* play)
+{
     Vec3f sp40;
     Vec3f sp34;
     f32 temp_f0;
     s32 temp_v0;
 
-    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME) {
+    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)
+    {
         temp_v0 = (s32)(this->dyna.actor.scale.y * 130.0f) - 3;
-        if (temp_v0 > 0) {
+        if (temp_v0 > 0)
+        {
             this->unk_2AC += temp_v0;
         }
 
-        if (this->unk_2AC >= 10) {
+        if (this->unk_2AC >= 10)
+        {
             this->unk_2AC = 0;
             sp34.x = (Rand_ZeroOne() * 600.0f) - 300.0f;
             sp34.y = 600.0f;
@@ -908,32 +1099,41 @@ void func_80A2508C(ObjIceblock* this, PlayState* play) {
             sp34.y = (this->dyna.actor.scale.y * sp34.y) + this->dyna.actor.world.pos.y;
             sp34.z = (this->dyna.actor.scale.z * sp34.z) + this->dyna.actor.world.pos.z;
 
-            if ((this->unk_244 - 3.0f) < sp34.y) {
+            if ((this->unk_244 - 3.0f) < sp34.y)
+            {
                 EffectSsIceSmoke_Spawn(play, &sp34, &sp40, &gZeroVec3f, (s32)(this->dyna.actor.scale.y * 1300.0f) + 60);
             }
         }
     }
 }
 
-s32 func_80A25238(ObjIceblock* this) {
+s32 func_80A25238(ObjIceblock* this)
+{
     s16 phi_v0;
 
-    if (fabsf(this->dyna.unk_150) > 0.1f) {
-        if (this->dyna.unk_150 > 0.0f) {
+    if (fabsf(this->dyna.unk_150) > 0.1f)
+    {
+        if (this->dyna.unk_150 > 0.0f)
+        {
             phi_v0 = this->dyna.unk_158 + 0x2000;
-        } else {
+        }
+        else
+        {
             phi_v0 = this->dyna.unk_158 - 0x6000;
         }
 
-        if (phi_v0 < -0x4000) {
+        if (phi_v0 < -0x4000)
+        {
             return 3;
         }
 
-        if (phi_v0 < 0) {
+        if (phi_v0 < 0)
+        {
             return 1;
         }
 
-        if (phi_v0 < 0x4000) {
+        if (phi_v0 < 0x4000)
+        {
             return 2;
         }
         return 0;
@@ -941,50 +1141,65 @@ s32 func_80A25238(ObjIceblock* this) {
     return -1;
 }
 
-void func_80A252DC(ObjIceblock* this, s32 arg1) {
+void func_80A252DC(ObjIceblock* this, s32 arg1)
+{
     s32 phi_v0;
     s32 i;
 
-    if (this->unk_2B0 == 1) {
+    if (this->unk_2B0 == 1)
+    {
         phi_v0 = true;
-    } else if (this->unk_2B0 == 2) {
+    }
+    else if (this->unk_2B0 == 2)
+    {
         phi_v0 = (this->dyna.unk_150 > 0.0f);
-    } else {
+    }
+    else
+    {
         phi_v0 = false;
     }
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_26E); i++) {
-        if ((arg1 == i) && phi_v0) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_26E); i++)
+    {
+        if ((arg1 == i) && phi_v0)
+        {
             this->unk_26E[i]++;
-        } else if (this->unk_26E[i] > 0) {
+        }
+        else if (this->unk_26E[i] > 0)
+        {
             this->unk_26E[i]--;
         }
     }
 }
 
-void func_80A25404(ObjIceblock* this) {
+void func_80A25404(ObjIceblock* this)
+{
     this->unk_26E[1] = 0;
     this->unk_26E[2] = 0;
     this->unk_26E[3] = 0;
     this->unk_26E[0] = 0;
 }
 
-void func_80A2541C(ObjIceblock* this, PlayState* play) {
+void func_80A2541C(ObjIceblock* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     player->stateFlags2 &= ~PLAYER_STATE2_10;
     this->dyna.unk_150 = 0.0f;
 }
 
-void func_80A25440(ObjIceblock* this) {
+void func_80A25440(ObjIceblock* this)
+{
     MtxF sp40;
     Vec3f sp34;
     Vec3f sp28;
     f32 sp24;
     Actor* temp_s1 = this->dyna.actor.parent;
 
-    if (temp_s1 != NULL) {
-        if (this->unk_2B0 == 3) {
+    if (temp_s1 != NULL)
+    {
+        if (this->unk_2B0 == 3)
+        {
             sp24 = this->dyna.actor.shape.yOffset * this->dyna.actor.scale.y;
 
             Matrix_RotateYS(this->dyna.actor.shape.rot.y, MTXMODE_NEW);
@@ -1007,7 +1222,9 @@ void func_80A25440(ObjIceblock* this) {
             Matrix_RotateZS(this->unk_254.z + this->dyna.actor.home.rot.z, MTXMODE_APPLY);
             Matrix_Get(&sp40);
             Matrix_MtxFToYXZRot(&sp40, &temp_s1->shape.rot, true);
-        } else {
+        }
+        else
+        {
             Math_Vec3f_Sum(&this->dyna.actor.world.pos, &this->unk_248, &temp_s1->world.pos);
         }
     }
@@ -1020,7 +1237,8 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(cullingVolumeDownward, 200, ICHAIN_STOP),
 };
 
-void ObjIceblock_Init(Actor* thisx, PlayState* play) {
+void ObjIceblock_Init(Actor* thisx, PlayState* play)
+{
     ObjIceblock* this = (ObjIceblock*)thisx;
     Actor* parent;
 
@@ -1031,7 +1249,8 @@ void ObjIceblock_Init(Actor* thisx, PlayState* play) {
     this->dyna.actor.world.rot.z = 0;
     this->dyna.actor.home.rot.x = 0;
     this->dyna.actor.home.rot.z = 0;
-    if (!ICEBLOCK_GET_SNAP_ROT(&this->dyna.actor)) {
+    if (!ICEBLOCK_GET_SNAP_ROT(&this->dyna.actor))
+    {
         this->dyna.actor.shape.rot.y = (this->dyna.actor.shape.rot.y + 0x2000) & 0xC000;
         this->dyna.actor.home.rot.y = this->dyna.actor.shape.rot.y;
         this->dyna.actor.world.rot.y = this->dyna.actor.shape.rot.y;
@@ -1043,19 +1262,23 @@ void ObjIceblock_Init(Actor* thisx, PlayState* play) {
     Collider_InitCylinder(play, &this->collider);
     Collider_SetCylinder(play, &this->collider, &this->dyna.actor, &sCylinderInit);
 
-    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+    {
         this->collider.dim.yShift = -100;
         this->collider.dim.height = 126;
         this->collider.dim.radius = 29;
     }
 
-    if (sCubeSublimatingAirTexMat == NULL) {
+    if (sCubeSublimatingAirTexMat == NULL)
+    {
         sCubeSublimatingAirTexMat = Lib_SegmentedToVirtual(gIceBlockCubeSublimatingAirTexAnim);
     }
 
-    if (!(this->unk_1B0 & 8)) {
+    if (!(this->unk_1B0 & 8))
+    {
         parent = this->dyna.actor.parent;
-        if (parent != NULL) {
+        if (parent != NULL)
+        {
             this->unk_1B0 |= 8;
             Math_Vec3f_Diff(&parent->world.pos, &this->dyna.actor.world.pos, &this->unk_248);
             this->unk_254.x = parent->shape.rot.x - this->dyna.actor.home.rot.x;
@@ -1064,7 +1287,8 @@ void ObjIceblock_Init(Actor* thisx, PlayState* play) {
         }
     }
 
-    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+    {
         this->unk_2B4 = -1.0f;
     }
 
@@ -1074,78 +1298,97 @@ void ObjIceblock_Init(Actor* thisx, PlayState* play) {
     this->meltTimer = 450;
 }
 
-void ObjIceblock_Destroy(Actor* thisx, PlayState* play) {
+void ObjIceblock_Destroy(Actor* thisx, PlayState* play)
+{
     ObjIceblock* this = (ObjIceblock*)thisx;
 
     DynaPoly_DeleteBgActor(play, &play->colCtx.dyna, this->dyna.bgId);
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void ObjIceBlock_SetupAttemptSpawnCutscene(ObjIceblock* this) {
+void ObjIceBlock_SetupAttemptSpawnCutscene(ObjIceblock* this)
+{
     this->actionFunc = ObjIceBlock_AttemptSpawnCutscene;
 }
 
-void ObjIceBlock_AttemptSpawnCutscene(ObjIceblock* this, PlayState* play) {
-    if (CutsceneManager_IsNext(CS_ID_NONE)) {
+void ObjIceBlock_AttemptSpawnCutscene(ObjIceblock* this, PlayState* play)
+{
+    if (CutsceneManager_IsNext(CS_ID_NONE))
+    {
         CutsceneManager_StartWithPlayerCs(CS_ID_NONE, &this->dyna.actor);
         this->extendedDrawFunc = func_80A26BF8;
         this->spawnCutsceneTimer = 80;
         func_80A25824(this);
-    } else {
+    }
+    else
+    {
         CutsceneManager_Queue(CS_ID_NONE);
     }
 }
 
-void func_80A25824(ObjIceblock* this) {
+void func_80A25824(ObjIceblock* this)
+{
     this->actionFunc = func_80A2586C;
     this->stateTimer = 2;
     Actor_SetScale(&this->dyna.actor, 0.01f);
     func_80A2319C(this, this->dyna.actor.scale.x);
 }
 
-void func_80A2586C(ObjIceblock* this, PlayState* play) {
+void func_80A2586C(ObjIceblock* this, PlayState* play)
+{
     func_80A236D4(this, &this->dyna.actor.home.pos);
 
-    if (this->stateTimer > 0) {
+    if (this->stateTimer > 0)
+    {
         this->stateTimer--;
         return;
     }
 
-    if (Math_StepToF(&this->dyna.actor.scale.x, 0.1f, 0.02f)) {
+    if (Math_StepToF(&this->dyna.actor.scale.x, 0.1f, 0.02f))
+    {
         Actor_SetScale(&this->dyna.actor, 0.1f);
-        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+        {
             this->unk_2B4 = 0.05f;
         }
         func_80A25978(this);
-    } else {
+    }
+    else
+    {
         Actor_SetScale(&this->dyna.actor, this->dyna.actor.scale.x);
         this->stateTimer = 2;
     }
 
     func_80A2319C(this, this->dyna.actor.scale.x);
 
-    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME) {
+    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)
+    {
         func_80A2339C(play, &this->dyna.actor.world.pos, (this->dyna.actor.scale.x + 0.05f) * 0.6666666f, 1.0f, 3);
     }
 }
 
-void func_80A25978(ObjIceblock* this) {
+void func_80A25978(ObjIceblock* this)
+{
     this->actionFunc = func_80A25994;
     this->stateTimer = 4;
 }
 
-void func_80A25994(ObjIceblock* this, PlayState* play) {
+void func_80A25994(ObjIceblock* this, PlayState* play)
+{
     Vec3f sp30;
 
     func_80A236D4(this, &this->dyna.actor.home.pos);
-    if (this->stateTimer > 0) {
+    if (this->stateTimer > 0)
+    {
         this->stateTimer--;
         return;
     }
 
-    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME) {
+    if (this->dyna.actor.flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)
+    {
         func_80A2339C(play, &this->dyna.actor.world.pos, this->dyna.actor.scale.x, 1.2f, 15);
-        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+        {
             sp30.x = this->dyna.actor.world.pos.x;
             sp30.y = this->dyna.actor.world.pos.y - 30.0f;
             sp30.z = this->dyna.actor.world.pos.z;
@@ -1153,7 +1396,8 @@ void func_80A25994(ObjIceblock* this, PlayState* play) {
         }
     }
 
-    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+    {
         this->unk_2B4 = 0.1f;
     }
 
@@ -1161,26 +1405,33 @@ void func_80A25994(ObjIceblock* this, PlayState* play) {
     this->extendedDrawFunc = func_80A26B74;
 }
 
-void func_80A25A8C(ObjIceblock* this) {
+void func_80A25A8C(ObjIceblock* this)
+{
     this->actionFunc = func_80A25AA8;
     this->stateTimer = 2;
 }
 
-void func_80A25AA8(ObjIceblock* this, PlayState* play) {
+void func_80A25AA8(ObjIceblock* this, PlayState* play)
+{
     f32 sp24;
     s32 temp = func_80A236D4(this, &this->dyna.actor.home.pos);
 
-    if (this->stateTimer > 0) {
+    if (this->stateTimer > 0)
+    {
         this->stateTimer--;
         return;
     }
 
-    if (temp) {
+    if (temp)
+    {
         sp24 = this->dyna.actor.scale.y * 300.0f;
         func_80A23D08(this, play);
-        if (sp24 < (this->dyna.actor.world.pos.y - this->dyna.actor.floorHeight)) {
+        if (sp24 < (this->dyna.actor.world.pos.y - this->dyna.actor.floorHeight))
+        {
             func_80A25BA0(this);
-        } else {
+        }
+        else
+        {
             func_80A25C5C(this);
         }
 
@@ -1188,60 +1439,75 @@ void func_80A25AA8(ObjIceblock* this, PlayState* play) {
         this->dyna.actor.shape.yOffset = 300.0f;
         this->unk_248.y += sp24;
 
-        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+        {
             this->collider.dim.yShift = -69;
-        } else {
+        }
+        else
+        {
             this->collider.dim.yShift = 0;
         }
         this->unk_1B0 |= 0x100;
     }
 }
 
-void func_80A25BA0(ObjIceblock* this) {
+void func_80A25BA0(ObjIceblock* this)
+{
     this->actionFunc = func_80A25BBC;
     this->dyna.actor.velocity.y = 0.0f;
 }
 
-void func_80A25BBC(ObjIceblock* this, PlayState* play) {
-    if (func_80A25238(this) != -1) {
+void func_80A25BBC(ObjIceblock* this, PlayState* play)
+{
+    if (func_80A25238(this) != -1)
+    {
         func_80A2541C(this, play);
     }
 
     func_80A23690(this);
 
-    if (func_80A23F90(this, play)) {
+    if (func_80A23F90(this, play))
+    {
         Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_BLOCK_BOUND);
     }
 
-    if (func_80A24954(this, play)) {
+    if (func_80A24954(this, play))
+    {
         func_80A2491C(this);
-        if (this->unk_2B0 == 3) {
+        if (this->unk_2B0 == 3)
+        {
             Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_DIVE_INTO_WATER_L);
         }
     }
 }
 
-void func_80A25C5C(ObjIceblock* this) {
+void func_80A25C5C(ObjIceblock* this)
+{
     this->actionFunc = func_80A25C70;
 }
 
-void func_80A25C70(ObjIceblock* this, PlayState* play) {
-    if (func_80A25238(this) != -1) {
+void func_80A25C70(ObjIceblock* this, PlayState* play)
+{
+    if (func_80A25238(this) != -1)
+    {
         func_80A2541C(this, play);
     }
 
-    if (Math_StepToF(&this->dyna.actor.world.pos.y, this->dyna.actor.floorHeight - 0.1f, 14.0f)) {
+    if (Math_StepToF(&this->dyna.actor.world.pos.y, this->dyna.actor.floorHeight - 0.1f, 14.0f))
+    {
         func_80A23F90(this, play);
         func_80A24954(this, play);
     }
 }
 
-void func_80A25CF4(ObjIceblock* this) {
+void func_80A25CF4(ObjIceblock* this)
+{
     func_80A25404(this);
     this->actionFunc = func_80A25D28;
 }
 
-void func_80A25D28(ObjIceblock* this, PlayState* play) {
+void func_80A25D28(ObjIceblock* this, PlayState* play)
+{
     s32 sp34;
     s32 sp30;
     Vec3f sp24;
@@ -1251,57 +1517,72 @@ void func_80A25D28(ObjIceblock* this, PlayState* play) {
     sp30 = func_80A25238(this);
     func_80A252DC(this, sp30);
     sp34 = true;
-    if (sp30 == -1) {
+    if (sp30 == -1)
+    {
         sp34 = false;
-    } else if (!(this->unk_1B0 & 2) && (this->unk_26E[sp30] >= 11)) {
+    }
+    else if (!(this->unk_1B0 & 2) && (this->unk_26E[sp30] >= 11))
+    {
         sp34 = true;
-        if (!func_80A24118(this, play, (this->dyna.unk_150 > 0.0f) ? 59.9f : 89.9f, &sp24)) {
+        if (!func_80A24118(this, play, (this->dyna.unk_150 > 0.0f) ? 59.9f : 89.9f, &sp24))
+        {
             func_80A232C4(this, sp30);
             func_80A25E3C(this);
             sp34 = false;
         }
     }
 
-    if (sp34) {
+    if (sp34)
+    {
         func_80A2541C(this, play);
     }
 
     func_80A24A48(this, play);
 }
 
-void func_80A25E3C(ObjIceblock* this) {
+void func_80A25E3C(ObjIceblock* this)
+{
     this->actionFunc = func_80A25E50;
 }
 
-void func_80A25E50(ObjIceblock* this, PlayState* play) {
+void func_80A25E50(ObjIceblock* this, PlayState* play)
+{
     f32 temp_f0 = this->unk_268 - *this->unk_264;
     f32 temp_f2 = (Math_SinS(fabsf(temp_f0) * 546.13336f) * 2.8f) + 1.2f;
     s32 sp38 = Math_StepToF(this->unk_264, this->unk_268, CLAMP_MAX(temp_f2, 3.5f));
     Vec3f sp28;
 
     func_80A23690(this);
-    if (!func_80A23F90(this, play)) {
+    if (!func_80A23F90(this, play))
+    {
         func_80A24680(this, play);
         func_80A23B88(this);
         func_80A2541C(this, play);
         func_80A25BA0(this);
-    } else if (sp38) {
-        if (func_80A24118(this, play, 59.9f, &sp28)) {
+    }
+    else if (sp38)
+    {
+        if (func_80A24118(this, play, 59.9f, &sp28))
+        {
             Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_BLOCK_BOUND);
         }
         func_80A2541C(this, play);
         func_80A25CF4(this);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx_Flagged(&this->dyna.actor, NA_SE_PL_SLIP_ICE_LEVEL - SFX_FLAG);
     }
 }
 
-void func_80A25FA0(ObjIceblock* this) {
+void func_80A25FA0(ObjIceblock* this)
+{
     func_80A25404(this);
     this->actionFunc = func_80A25FD4;
 }
 
-void func_80A25FD4(ObjIceblock* this, PlayState* play) {
+void func_80A25FD4(ObjIceblock* this, PlayState* play)
+{
     s32 sp30;
     s32 sp2C;
 
@@ -1311,13 +1592,17 @@ void func_80A25FD4(ObjIceblock* this, PlayState* play) {
     func_80A252DC(this, sp2C);
     sp30 = true;
 
-    if (sp2C == -1) {
+    if (sp2C == -1)
+    {
         sp30 = false;
-    } else {
+    }
+    else
+    {
         Vec3f sp20;
 
         if (!(this->unk_1B0 & 2) && (this->unk_26E[sp2C] >= 11) && !func_80A24118(this, play, 2.0f, &sp20) &&
-            !Player_InCsMode(play)) {
+            !Player_InCsMode(play))
+        {
             func_80A23370(this, sp2C);
             func_80A260E8(this);
             sp30 = false;
@@ -1326,13 +1611,15 @@ void func_80A25FD4(ObjIceblock* this, PlayState* play) {
         }
     }
 
-    if (sp30) {
+    if (sp30)
+    {
         func_80A2541C(this, play);
     }
     func_80A24A48(this, play);
 }
 
-void func_80A260E8(ObjIceblock* this) {
+void func_80A260E8(ObjIceblock* this)
+{
     static f32 D_80A26FC0[] = { 14.0f, -14.0f, 14.0f, -14.0f };
 
     this->unk_260 = D_80A26FC0[this->unk_26C];
@@ -1343,12 +1630,14 @@ void func_80A260E8(ObjIceblock* this) {
     this->actionFunc = func_80A26144;
 }
 
-void func_80A26144(ObjIceblock* this, PlayState* play) {
+void func_80A26144(ObjIceblock* this, PlayState* play)
+{
     s32 sp28;
     s32 isBool;
     s32 sp24;
 
-    if (this->stateTimer > 0) {
+    if (this->stateTimer > 0)
+    {
         this->stateTimer--;
     }
 
@@ -1359,77 +1648,99 @@ void func_80A26144(ObjIceblock* this, PlayState* play) {
     sp24 = func_80A23F90(this, play);
     isBool = sp24 == 0;
 
-    if (isBool || sp28 || (this->stateTimer == 1)) {
+    if (isBool || sp28 || (this->stateTimer == 1))
+    {
         func_80A2541C(this, play);
     }
 
-    if ((this->unk_1B0 & 1) && (isBool || sp28 || (this->dyna.actor.xzDistToPlayer > 400.0f))) {
+    if ((this->unk_1B0 & 1) && (isBool || sp28 || (this->dyna.actor.xzDistToPlayer > 400.0f)))
+    {
         this->unk_1B0 &= ~1;
         Player_SetCsActionWithHaltedActors(play, &this->dyna.actor, PLAYER_CSACTION_END);
     }
 
-    if (isBool) {
+    if (isBool)
+    {
         func_80A24680(this, play);
         func_80A23B88(this);
         func_80A25BA0(this);
-    } else if (sp28) {
+    }
+    else if (sp28)
+    {
         Actor_PlaySfx(&this->dyna.actor, NA_SE_EV_BLOCK_BOUND);
         func_80A23B88(this);
         func_80A25FA0(this);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx_Flagged(&this->dyna.actor, NA_SE_PL_SLIP_ICE_LEVEL - SFX_FLAG);
     }
 
     func_80A24DD0(this, play);
 }
 
-void func_80A262BC(ObjIceblock* this) {
+void func_80A262BC(ObjIceblock* this)
+{
     this->actionFunc = func_80A262EC;
     this->dyna.actor.velocity.y *= 0.7f;
     this->stateTimer = -1;
 }
 
-void func_80A262EC(ObjIceblock* this, PlayState* play) {
+void func_80A262EC(ObjIceblock* this, PlayState* play)
+{
     f32 temp_f14;
     Vec3f sp38;
     f32 temp;
 
-    if (func_80A25238(this) != -1) {
+    if (func_80A25238(this) != -1)
+    {
         func_80A2541C(this, play);
     }
 
-    if (this->stateTimer > 0) {
+    if (this->stateTimer > 0)
+    {
         this->stateTimer--;
     }
 
-    if (this->stateTimer == -1) {
+    if (this->stateTimer == -1)
+    {
         if ((this->dyna.actor.velocity.y < 0.0f) && (this->dyna.actor.world.pos.y < this->unk_244) &&
-            ((this->unk_244 - (600.0f * this->dyna.actor.scale.y)) <= this->dyna.actor.world.pos.y)) {
+            ((this->unk_244 - (600.0f * this->dyna.actor.scale.y)) <= this->dyna.actor.world.pos.y))
+        {
             func_80A24BDC(this, play, 1.0f, 0.9f, 11);
             func_80A24B74(this, play);
             this->stateTimer = 3;
-        } else {
+        }
+        else
+        {
             this->stateTimer = 0;
         }
-    } else if (this->stateTimer == 1) {
+    }
+    else if (this->stateTimer == 1)
+    {
         func_80A24BDC(this, play, 0.7f, 1.3f, 6);
         func_80A24B74(this, play);
     }
 
     this->dyna.actor.velocity.y += 5.0f;
-    if (this->dyna.actor.velocity.y > 3.0f) {
+    if (this->dyna.actor.velocity.y > 3.0f)
+    {
         this->dyna.actor.velocity.y = 3.0f;
     }
 
     temp = this->dyna.actor.velocity.y;
     this->dyna.actor.world.pos.y += temp;
     temp_f14 = this->dyna.actor.world.pos.y + (600.0f * this->dyna.actor.scale.y);
-    if (this->unk_244 < (temp_f14 - 90.0f)) {
+    if (this->unk_244 < (temp_f14 - 90.0f))
+    {
         func_80A24B74(this, play);
         func_80A26574(this);
-    } else {
+    }
+    else
+    {
         if ((this->dyna.actor.velocity.y > 0.0f) && (temp_f14 < (this->unk_244 + 3.0f)) &&
-            (this->unk_244 <= temp_f14)) {
+            (this->unk_244 <= temp_f14))
+        {
             func_80A24BDC(this, play, 0.8f, 1.0f, 11);
             func_80A24B74(this, play);
         }
@@ -1438,13 +1749,15 @@ void func_80A262EC(ObjIceblock* this, PlayState* play) {
         sp38.y = (this->unk_244 - (600.0f * this->dyna.actor.scale.y)) + 90.0f;
         sp38.z = this->dyna.actor.world.pos.z;
 
-        if (func_80A246D8(this, play, &sp38)) {
+        if (func_80A246D8(this, play, &sp38))
+        {
             this->unk_1B0 |= 0x80;
         }
     }
 }
 
-void func_80A26574(ObjIceblock* this) {
+void func_80A26574(ObjIceblock* this)
+{
     this->actionFunc = func_80A265C0;
     this->unk_27C.unk_10 = 0;
     this->unk_27C.unk_12 = 0;
@@ -1456,16 +1769,21 @@ void func_80A26574(ObjIceblock* this) {
     this->stateTimer = 40;
 }
 
-void func_80A265C0(ObjIceblock* this, PlayState* play) {
+void func_80A265C0(ObjIceblock* this, PlayState* play)
+{
     ObjIceBlockUnkStruct4* ptr;
 
-    if (func_80A25238(this) != -1) {
+    if (func_80A25238(this) != -1)
+    {
         func_80A2541C(this, play);
     }
 
-    if (this->stateTimer > 0) {
+    if (this->stateTimer > 0)
+    {
         this->stateTimer--;
-    } else {
+    }
+    else
+    {
         ptr = &this->unk_27C;
         this->stateTimer = Rand_S16Offset(30, 60);
         ptr->unk_0C = Rand_S16Offset(300, 300);
@@ -1478,19 +1796,22 @@ void func_80A265C0(ObjIceblock* this, PlayState* play) {
     func_80A237A4(this);
     func_80A23938(this);
 
-    if (this->unk_1B0 & 0x40) {
+    if (this->unk_1B0 & 0x40)
+    {
         func_80A24B74(this, play);
     }
 
     func_80A24A48(this, play);
 }
 
-void func_80A266C4(ObjIceblock* this) {
+void func_80A266C4(ObjIceblock* this)
+{
     this->actionFunc = func_80A266E0;
     this->unk_2A8 = 0.0f;
 }
 
-void func_80A266E0(ObjIceblock* this, PlayState* play) {
+void func_80A266E0(ObjIceblock* this, PlayState* play)
+{
     f32 temp;
     s32 sp20;
     Actor* actor = &this->dyna.actor;
@@ -1500,15 +1821,18 @@ void func_80A266E0(ObjIceblock* this, PlayState* play) {
     temp = actor->scale.y * 10.0f * 300.0f;
     actor->shape.yOffset = temp;
 
-    if (actor->scale.y < 0.075f) {
+    if (actor->scale.y < 0.075f)
+    {
         actor->scale.x = Math_SinS(actor->scale.y * 218453.33f) * 0.1f;
-        if (actor->scale.x < 0.0f) {
+        if (actor->scale.x < 0.0f)
+        {
             actor->scale.x = 0.0f;
         }
         actor->scale.z = actor->scale.x;
     }
 
-    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor)) {
+    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor))
+    {
         this->unk_2B4 = actor->scale.y;
         this->collider.dim.height = (s32)(actor->scale.y * 1230.0f) + 1;
         this->collider.dim.yShift = actor->scale.y * -1000.0f;
@@ -1517,64 +1841,84 @@ void func_80A266E0(ObjIceblock* this, PlayState* play) {
 
     func_80A2508C(this, play);
 
-    if (sp20) {
+    if (sp20)
+    {
         Actor_Kill(&this->dyna.actor);
     }
 }
 
-void ObjIceblock_Update(Actor* thisx, PlayState* play) {
+void ObjIceblock_Update(Actor* thisx, PlayState* play)
+{
     ObjIceblock* this = (ObjIceblock*)thisx;
     Actor* parent = this->dyna.actor.parent;
 
-    if (parent != NULL) {
-        if ((parent->update == NULL) || (&this->dyna.actor != parent->child)) {
+    if (parent != NULL)
+    {
+        if ((parent->update == NULL) || (&this->dyna.actor != parent->child))
+        {
             this->dyna.actor.parent = NULL;
             parent = NULL;
         }
     }
 
-    if (DynaPolyActor_IsPlayerOnTop(&this->dyna)) {
-        if (this->unk_1B0 & 0x20) {
+    if (DynaPolyActor_IsPlayerOnTop(&this->dyna))
+    {
+        if (this->unk_1B0 & 0x20)
+        {
             this->unk_1B0 &= ~0x40;
-        } else {
+        }
+        else
+        {
             this->unk_1B0 |= 0x40;
             this->unk_1B0 |= 0x20;
         }
-    } else if (this->unk_1B0 & 0x20) {
+    }
+    else if (this->unk_1B0 & 0x20)
+    {
         this->unk_1B0 |= 0x40;
         this->unk_1B0 &= ~0x20;
-    } else {
+    }
+    else
+    {
         this->unk_1B0 &= ~0x40;
     }
 
-    if ((this->unk_2B0 == 1) || (this->unk_2B0 == 2) || (this->unk_2B0 == 3)) {
-        if (this->meltTimer > 0) {
+    if ((this->unk_2B0 == 1) || (this->unk_2B0 == 2) || (this->unk_2B0 == 3))
+    {
+        if (this->meltTimer > 0)
+        {
             this->meltTimer--;
         }
     }
 
     if (((this->collider.base.acFlags & AC_HIT) && (this->collider.elem.acHitElem->atDmgInfo.dmgFlags & 0x800)) ||
-        (this->meltTimer == 0)) {
+        (this->meltTimer == 0))
+    {
         this->meltTimer = -1;
         this->unk_2B0 = 4;
         this->unk_1B0 &= ~0x100;
-        if (this->unk_1B0 & 1) {
+        if (this->unk_1B0 & 1)
+        {
             this->unk_1B0 &= ~1;
             Player_SetCsActionWithHaltedActors(play, &this->dyna.actor, PLAYER_CSACTION_END);
         }
         func_80A266C4(this);
     }
 
-    if (this->spawnCutsceneTimer > 0) {
+    if (this->spawnCutsceneTimer > 0)
+    {
         this->spawnCutsceneTimer--;
-        if (this->spawnCutsceneTimer == 0) {
+        if (this->spawnCutsceneTimer == 0)
+        {
             CutsceneManager_Stop(CS_ID_NONE);
         }
     }
 
     this->actionFunc(this, play);
-    if (this->dyna.actor.update == NULL) {
-        if (parent != NULL) {
+    if (this->dyna.actor.update == NULL)
+    {
+        if (parent != NULL)
+        {
             parent->child = NULL;
             parent->shape.rot.x = this->unk_254.x + this->dyna.actor.home.rot.x;
             parent->shape.rot.y = this->unk_254.y + this->dyna.actor.home.rot.y;
@@ -1588,19 +1932,24 @@ void ObjIceblock_Update(Actor* thisx, PlayState* play) {
     this->collider.base.acFlags &= ~AC_HIT;
     Collider_UpdateCylinder(&this->dyna.actor, &this->collider);
 
-    if (this->unk_1B0 & 0x10) {
-        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor) && (this->unk_2B4 > 0.0f)) {
+    if (this->unk_1B0 & 0x10)
+    {
+        if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor) && (this->unk_2B4 > 0.0f))
+        {
             this->collider.base.ocFlags1 &= ~OC1_NO_PUSH;
             this->collider.base.ocFlags1 |= (OC1_TYPE_2 | OC1_TYPE_1 | OC1_TYPE_PLAYER);
             this->collider.elem.acDmgInfo.dmgFlags |=
                 (0x800000 | 0x400000 | 0x10000 | 0x2000 | 0x1000 | 0x800 | 0x200 | 0x100 | 0x80 | 0x20 | 0x10 | 0x2);
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
         }
-    } else {
+    }
+    else
+    {
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
     }
 
-    if (this->unk_1B0 & 0x100) {
+    if (this->unk_1B0 & 0x100)
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     }
 
@@ -1608,21 +1957,27 @@ void ObjIceblock_Update(Actor* thisx, PlayState* play) {
     Actor_SetFocus(&this->dyna.actor, this->dyna.actor.shape.yOffset * this->dyna.actor.scale.y);
     this->unk_1B0 &= ~0x2;
 
-    if (parent) {
+    if (parent)
+    {
     }
 }
 
-void func_80A26B64(ObjIceblock* this, PlayState* play) {}
+void func_80A26B64(ObjIceblock* this, PlayState* play)
+{
+}
 
-void func_80A26B74(ObjIceblock* this, PlayState* play) {
+void func_80A26B74(ObjIceblock* this, PlayState* play)
+{
     Gfx_DrawDListXlu(play, gIceBlockCubeDL);
-    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor) && (this->unk_2B4 > 0.0f)) {
+    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor) && (this->unk_2B4 > 0.0f))
+    {
         AnimatedMat_Draw(play, Lib_SegmentedToVirtual(gIceBlockIceBergSublimatingAirTexAnim));
         Gfx_DrawDListXlu(play, gIceBlockIceBergDL);
     }
 }
 
-void func_80A26BF8(ObjIceblock* this, PlayState* play) {
+void func_80A26BF8(ObjIceblock* this, PlayState* play)
+{
     ObjIceBlockUnkStruct* ptr;
     s32 i;
     Vec3s sp70;
@@ -1632,7 +1987,8 @@ void func_80A26BF8(ObjIceblock* this, PlayState* play) {
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     sp70.z = 0;
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_1B4); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_1B4); i++)
+    {
         ptr = &this->unk_1B4[i];
         sp70.x = ptr->unk_00;
         sp70.y = ptr->unk_02;
@@ -1644,7 +2000,8 @@ void func_80A26BF8(ObjIceblock* this, PlayState* play) {
         gSPDisplayList(POLY_XLU_DISP++, gIceBlockCubeDL);
     }
 
-    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor) && (this->unk_2B4 > 0.0f)) {
+    if (ICEBLOCK_GET_ICEBERG(&this->dyna.actor) && (this->unk_2B4 > 0.0f))
+    {
         AnimatedMat_Draw(play, Lib_SegmentedToVirtual(gIceBlockIceBergSublimatingAirTexAnim));
         Matrix_SetTranslateRotateYXZ(this->dyna.actor.world.pos.x, this->dyna.actor.world.pos.y - 20.0f,
                                      this->dyna.actor.world.pos.z, &this->dyna.actor.shape.rot);
@@ -1657,7 +2014,8 @@ void func_80A26BF8(ObjIceblock* this, PlayState* play) {
     CLOSE_DISPS();
 }
 
-void ObjIceblock_Draw(Actor* thisx, PlayState* play) {
+void ObjIceblock_Draw(Actor* thisx, PlayState* play)
+{
     ObjIceblock* this = (ObjIceblock*)thisx;
 
     AnimatedMat_Draw(play, sCubeSublimatingAirTexMat);

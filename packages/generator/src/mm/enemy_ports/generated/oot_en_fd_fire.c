@@ -1,5 +1,23 @@
 #include "oot_compat.h"
-#include "types/en_fd_fire.h"
+
+#include <combo.h>
+
+struct EnFdFire;
+
+typedef void (*EnFdFireActionFunc)(struct EnFdFire* this, struct PlayState* play);
+
+typedef struct EnFdFire
+{
+    Actor actor;
+    EnFdFireActionFunc actionFunc;
+    ColliderCylinder collider;
+    f32 spawnRadius;
+    f32 scale;
+    char unk_1A4[0x2];
+    s16 deathTimer;
+    s16 tile2Y;
+} EnFdFire;
+
 #undef ACTOR_EN_FD_FIRE
 #define ACTOR_EN_FD_FIRE 0x00a3
 #undef OBJECT_GAMEPLAY_DANGEON_KEEP
@@ -121,45 +139,55 @@ static DamageTable sDamageTable = { {
     DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0),
 } };
 
-void EnFdFire_UpdatePos(EnFdFire* this, Vec3f* targetPos) {
+void EnFdFire_UpdatePos(EnFdFire* this, Vec3f* targetPos)
+{
     f32 dist;
     f32 xDiff = targetPos->x - this->actor.world.pos.x;
     f32 yDiff = targetPos->y - this->actor.world.pos.y;
     f32 zDiff = targetPos->z - this->actor.world.pos.z;
 
     dist = sqrtf(SQ(xDiff) + SQ(yDiff) + SQ(zDiff));
-    if (fabsf(dist) > fabsf(this->actor.speed)) {
+    if (fabsf(dist) > fabsf(this->actor.speed))
+    {
         this->actor.velocity.x = (xDiff / dist) * this->actor.speed;
         this->actor.velocity.z = (zDiff / dist) * this->actor.speed;
-    } else {
+    }
+    else
+    {
         this->actor.velocity.x = 0.0f;
         this->actor.velocity.z = 0.0f;
     }
 
     this->actor.velocity.y += this->actor.gravity;
-    if (!(this->actor.minVelocityY <= this->actor.velocity.y)) {
+    if (!(this->actor.minVelocityY <= this->actor.velocity.y))
+    {
         this->actor.velocity.y = this->actor.minVelocityY;
     }
 }
 
-s32 EnFdFire_CheckCollider(EnFdFire* this, PlayState* play) {
-    if (this->actionFunc == EnFdFire_Disappear) {
+s32 EnFdFire_CheckCollider(EnFdFire* this, PlayState* play)
+{
+    if (this->actionFunc == EnFdFire_Disappear)
+    {
         return false;
     }
 
-    if (this->collider.base.acFlags & AC_HIT) {
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         return true;
     }
 
-    if (this->collider.base.ocFlags2 & OC2_HIT_PLAYER) {
+    if (this->collider.base.ocFlags2 & OC2_HIT_PLAYER)
+    {
         this->collider.base.ocFlags2 &= ~OC2_HIT_PLAYER;
         return true;
     }
     return false;
 }
 
-void EnFdFire_Init(Actor* thisx, PlayState* play) {
+void EnFdFire_Init(Actor* thisx, PlayState* play)
+{
     EnFdFire* this = (EnFdFire*)thisx;
     Player* player = GET_PLAYER(play);
 
@@ -177,40 +205,49 @@ void EnFdFire_Init(Actor* thisx, PlayState* play) {
     this->actionFunc = func_80A0E70C;
 }
 
-void EnFdFire_Destroy(Actor* thisx, PlayState* play) {
+void EnFdFire_Destroy(Actor* thisx, PlayState* play)
+{
     EnFdFire* this = (EnFdFire*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void func_80A0E70C(EnFdFire* this, PlayState* play) {
+void func_80A0E70C(EnFdFire* this, PlayState* play)
+{
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
     Vec3f targetPos = this->actor.parent->world.pos;
 
     targetPos.x += this->spawnRadius * Math_SinS(this->actor.world.rot.y);
     targetPos.z += this->spawnRadius * Math_CosS(this->actor.world.rot.y);
     EnFdFire_UpdatePos(this, &targetPos);
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && (!(this->actor.velocity.y > 0.0f))) {
+    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && (!(this->actor.velocity.y > 0.0f)))
+    {
         this->actor.velocity = velocity;
         this->actor.speed = 0.0f;
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND;
-        if (PARAMS_GET_NOSHIFT(this->actor.params, 15, 1)) {
+        if (PARAMS_GET_NOSHIFT(this->actor.params, 15, 1))
+        {
             this->deathTimer = 200;
             this->actionFunc = EnFdFire_DanceTowardsPlayer;
-        } else {
+        }
+        else
+        {
             this->deathTimer = 300;
             this->actionFunc = EnFdFire_WaitToDie;
         }
     }
 }
 
-void EnFdFire_WaitToDie(EnFdFire* this, PlayState* play) {
-    if (DECR(this->deathTimer) == 0) {
+void EnFdFire_WaitToDie(EnFdFire* this, PlayState* play)
+{
+    if (DECR(this->deathTimer) == 0)
+    {
         this->actionFunc = EnFdFire_Disappear;
     }
 }
 
-void EnFdFire_DanceTowardsPlayer(EnFdFire* this, PlayState* play) {
+void EnFdFire_DanceTowardsPlayer(EnFdFire* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 angles[] = {
         0.0f, 210.0f, 60.0f, 270.0f, 120.0f, 330.0f, 180.0f, 30.0f, 240.0f, 90.0f, 300.0f, 150.0f,
@@ -223,34 +260,43 @@ void EnFdFire_DanceTowardsPlayer(EnFdFire* this, PlayState* play) {
     pos.x += 120.0f * sinf(angles[idx]);
     pos.z += 120.0f * cosf(angles[idx]);
 
-    if (DECR(this->deathTimer) == 0) {
+    if (DECR(this->deathTimer) == 0)
+    {
         this->actionFunc = EnFdFire_Disappear;
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->actor.world.rot.y, Math_Vec3f_Yaw(&this->actor.world.pos, &pos), 8, 0xFA0, 1);
         Math_SmoothStepToF(&this->actor.speed, 0.0f, 0.4f, 1.0f, 0.0f);
-        if (this->actor.speed < 0.1f) {
+        if (this->actor.speed < 0.1f)
+        {
             this->actor.speed = 5.0f;
         }
         Actor_UpdateVelocityXZGravity(&this->actor);
     }
 }
 
-void EnFdFire_Disappear(EnFdFire* this, PlayState* play) {
+void EnFdFire_Disappear(EnFdFire* this, PlayState* play)
+{
     Math_SmoothStepToF(&this->actor.speed, 0.0f, 0.6f, 9.0f, 0.0f);
     Actor_UpdateVelocityXZGravity(&this->actor);
     Math_SmoothStepToF(&this->scale, 0.0f, 0.3f, 0.1f, 0.0f);
     this->actor.shape.shadowScale = 20.0f;
     this->actor.shape.shadowScale *= (this->scale / 3.0f);
-    if (!(this->scale > 0.01f)) {
+    if (!(this->scale > 0.01f))
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnFdFire_Update(Actor* thisx, PlayState* play) {
+void EnFdFire_Update(Actor* thisx, PlayState* play)
+{
     EnFdFire* this = (EnFdFire*)thisx;
 
-    if (this->actionFunc != EnFdFire_Disappear) {
-        if ((this->actor.parent->update == NULL) || EnFdFire_CheckCollider(this, play)) {
+    if (this->actionFunc != EnFdFire_Disappear)
+    {
+        if ((this->actor.parent->update == NULL) || EnFdFire_CheckCollider(this, play))
+        {
             this->actionFunc = EnFdFire_Disappear;
         }
     }
@@ -259,14 +305,16 @@ void EnFdFire_Update(Actor* thisx, PlayState* play) {
     this->actionFunc(this, play);
     Actor_UpdateBgCheckInfo(play, &this->actor, 12.0f, 10.0f, 0.0f, UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2);
 
-    if (this->actionFunc != EnFdFire_Disappear) {
+    if (this->actionFunc != EnFdFire_Disappear)
+    {
         Collider_UpdateCylinder(&this->actor, &this->collider);
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     }
 }
 
-void EnFdFire_Draw(Actor* thisx, PlayState* play) {
+void EnFdFire_Draw(Actor* thisx, PlayState* play)
+{
     Color_RGBA8 primColors[] = {
         { 255, 255, 0, 255 },
         { 255, 255, 255, 255 },
@@ -294,7 +342,8 @@ void EnFdFire_Draw(Actor* thisx, PlayState* play) {
     scale.x = scale.y = scale.z = this->scale * 0.001f;
     Matrix_Scale(scale.x, scale.y, scale.z, MTXMODE_APPLY);
     sp84 = sp80 * ((0.01f * -15.0f) * sp84) + 1.0f;
-    if (sp84 < 0.1f) {
+    if (sp84 < 0.1f)
+    {
         sp84 = 0.1f;
     }
     Matrix_Scale(1.0f, sp84, 1.0f / sp84, MTXMODE_APPLY);

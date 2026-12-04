@@ -202,9 +202,11 @@ export class RomBuilder {
     }
     for (let i = 0; i < this.files.length; ++i) {
       const alias = this.files[i].alias;
-      if (!alias) continue;
+      if (!alias)
+        continue;
       const cloneAlias = fileMap.get(alias);
-      if (!cloneAlias) throw new Error('RomBuilder alias target is missing from the planning clone');
+      if (!cloneAlias)
+        throw new Error('RomBuilder alias target is missing from the planning clone');
       clone.files[i].alias = cloneAlias;
       clone.files[i].data = cloneAlias.data;
     }
@@ -268,7 +270,7 @@ export class RomBuilder {
       switch (file.type) {
       case 'uncompressed': {
         if (file.paddr === undefined) {
-            file.paddr = this.addPaddr((file.data.length + 0xf) & ~0xf, file.name);
+          file.paddr = this.addPaddr((file.data.length + 0xf) & ~0xf, file.name);
         }
         const vaddr = file.vaddr || 0;
         if (!file.alias) {
@@ -286,7 +288,7 @@ export class RomBuilder {
         const compressedSize = compressedData.length;
         const compressedSizeAligned = (compressedSize + 0xf) & ~0xf;
         if (file.paddr === undefined) {
-            file.paddr = this.addPaddr(compressedSizeAligned, file.name);
+          file.paddr = this.addPaddr(compressedSizeAligned, file.name);
         }
         const vaddr = file.vaddr || 0;
         this.out.set(compressedData, file.paddr);

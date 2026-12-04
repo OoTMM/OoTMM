@@ -17,8 +17,12 @@ void Actor_SpawnFloorDustRing(PlayState*, Actor*, Vec3f*, f32, s32, f32, s16, s1
 void Scene_SetRenderModeXlu(PlayState*, s32, u32);
 #endif
 
-enum { DUEL_GARO, DUEL_GOMESS, DUEL_WART, DUEL_SNAPPER, DUEL_SLIME, DUEL_IGOS, DUEL_KEETA };
-enum {
+enum
+{
+    DUEL_GARO, DUEL_GOMESS, DUEL_WART, DUEL_SNAPPER, DUEL_SLIME, DUEL_IGOS, DUEL_KEETA
+};
+enum
+{
     DUEL_GARO_LIMBS = 20,
     DUEL_GOMESS_LIMBS = 22,
     DUEL_WART_LIMBS = 9,
@@ -35,7 +39,8 @@ enum {
                                                    : DUEL_KEETA_LIMBS,
 };
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skel;
     Vec3s joints[DUEL_LIMBS];
@@ -58,7 +63,8 @@ typedef struct {
     Vec3f chasePoint;
 } StandaloneDuel;
 
-typedef struct {
+typedef struct
+{
     StandaloneDuel duel;
     ColliderJntSph bodySpheres;
     ColliderJntSphElement bodyElements[7];
@@ -75,7 +81,8 @@ typedef struct {
     u8 damageTimer;
 } StandaloneKeeta;
 
-enum {
+enum
+{
     GEKKO_DAMAGE_STUN = 1,
     GEKKO_DAMAGE_FIRE,
     GEKKO_DAMAGE_ICE,
@@ -86,7 +93,8 @@ enum {
     GEKKO_DAMAGE_BREAK
 };
 
-typedef struct {
+typedef struct
+{
     Vec3f points[12];
     u32 poseFrame;
     u16 pointMask;
@@ -100,7 +108,8 @@ typedef struct {
     s16 recoilYaw;
 } GekkoDamage;
 
-typedef struct {
+typedef struct
+{
     StandaloneDuel duel;
     GekkoDamage damage;
     ColliderJntSph body;
@@ -113,10 +122,17 @@ typedef struct {
     s16 wallSpinYaw;
 } StandaloneSnapper;
 
-enum { IGOS_BREATH_PUFFS = 100 };
-enum { IGOS_PUFF_NEW, IGOS_PUFF_RISING, IGOS_PUFF_SPREAD };
+enum
+{
+    IGOS_BREATH_PUFFS = 100
+};
+enum
+{
+    IGOS_PUFF_NEW, IGOS_PUFF_RISING, IGOS_PUFF_SPREAD
+};
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     Vec3f velocity;
     f32 scale;
@@ -125,20 +141,23 @@ typedef struct {
     u8 motion;
 } IgosBreathPuff;
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     s16 yaw, pitch, jaw;
     u8 alpha;
 } IgosHeadImage;
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     Vec3s rot;
     Vec3s joints[29];
     u8 alpha;
 } IgosBodyImage;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime headSkel;
     Vec3s headJoints[29], headMorph[29];
@@ -160,7 +179,8 @@ typedef struct {
     u16 randTimer;
 } IgosFlyingHead;
 
-typedef struct {
+typedef struct
+{
     StandaloneDuel duel;
     IgosBreathPuff puffs[IGOS_BREATH_PUFFS];
     IgosBodyImage recoveryTrail[7];
@@ -224,7 +244,8 @@ typedef struct {
 
 _Static_assert(sizeof(IgosFlyingHead) <= sizeof(StandaloneIgos), "Igos actor profile must fit the flying head");
 
-typedef struct {
+typedef struct
+{
     StandaloneDuel duel;
     ColliderQuad swords[2];
     s32 trails[2];
@@ -245,14 +266,16 @@ typedef struct {
     Vec3f knockback;
     s16 circleAngle, circleStep;
     u8 afterimageIndex, afterimageCount;
-    struct {
+    struct
+    {
         Vec3f pos;
         Vec3s rot;
         Vec3s joints[20];
     } afterimages[4];
 } StandaloneGaroMaster;
 
-enum {
+enum
+{
     SLIME_FRAGMENT_LOOK = 97,
     SLIME_FRAGMENT_NOTICE,
     SLIME_FRAGMENT_THROW,
@@ -265,16 +288,30 @@ enum {
     SLIME_GROUND,
     SLIME_THROW
 };
-enum { SLIME_VERTEX_COUNT = 162 };
-enum { SLIME_GRAB_STRUGGLE_PRESSES = 12 };
-enum { SLIME_HOOK_PULLS_ACTOR = 1u << 9, SLIME_HOOK_ATTACHED = 1u << 13 };
-typedef struct {
+enum
+{
+    SLIME_VERTEX_COUNT = 162
+};
+enum
+{
+    SLIME_GRAB_STRUGGLE_PRESSES = 12
+};
+enum
+{
+    SLIME_HOOK_PULLS_ACTOR = 1u << 9, SLIME_HOOK_ATTACHED = 1u << 13
+};
+typedef struct
+{
     Vec3f pos, velocity;
     Vec3s rot;
     f32 scale;
 } SlimeIceShard;
-enum { SLIME_ICE_MELT_SFX = 0x2944, SLIME_OPEN_AIR_HEIGHT = 600 };
-typedef struct {
+enum
+{
+    SLIME_ICE_MELT_SFX = 0x2944, SLIME_OPEN_AIR_HEIGHT = 600
+};
+typedef struct
+{
     StandaloneDuel duel;
     GekkoDamage damage;
     EnemyMinislime* fragments[MINISLIME_COUNT];
@@ -326,7 +363,8 @@ typedef struct {
     f32 shockwaveScale;
     u8 shockwaveAlpha;
 #if defined(GAME_OOT)
-    struct {
+    struct
+    {
         Vec3f pos;
         u8 life;
     } meltSmoke[25];
@@ -557,11 +595,15 @@ static const Vtx sGekkoSlimeVertices[162] = {
     { .n = { { 0, -1000, 0 }, 0, { 512, 1536 }, { 0, -120, 0 }, 50 } },
 };
 
-enum { GOMESS_LIGHT_ORB_FRAMES = 59, GOMESS_DEFEAT_WINDUP_FRAMES = 35, GOMESS_SCYTHE_FALL_FRAMES = 56 };
+enum
+{
+    GOMESS_LIGHT_ORB_FRAMES = 59, GOMESS_DEFEAT_WINDUP_FRAMES = 35, GOMESS_SCYTHE_FALL_FRAMES = 56
+};
 _Static_assert(GOMESS_DEFEAT_WINDUP_FRAMES + GOMESS_SCYTHE_FALL_FRAMES > GOMESS_LIGHT_ORB_FRAMES,
                "Gomess hit effects must expire before the shared flame buffer is used");
 
-typedef struct {
+typedef struct
+{
     StandaloneDuel duel;
     EnemyGomessBat* bats[GOMESS_BAT_COUNT];
     ColliderTris spin;
@@ -571,7 +613,8 @@ typedef struct {
     ColliderJntSphElement coreElement;
     Vec3f corePos;
     Vec3f looseCorePos;
-    union {
+    union
+    {
         Vec3f damageEffectPos[14];
         Vec3f defeatFlamePos[56];
     };
@@ -614,7 +657,8 @@ typedef struct {
     u8 scatterRequest;
 } StandaloneGomess;
 
-enum {
+enum
+{
     WART_BUBBLE_COUNT = 82,
     WART_BUBBLE_WANDER = 0,
     WART_BUBBLE_RETURN,
@@ -622,7 +666,8 @@ enum {
     WART_HOOK_PULLS_ACTOR = 1 << 9,
     WART_HOOK_ATTACHED = 1 << 13,
 };
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     Vec3f velocity;
     f32 floor;
@@ -642,7 +687,8 @@ typedef struct {
     u8 targetMode;
     u16 returnDelay;
 } WartBubble;
-typedef struct {
+typedef struct
+{
     StandaloneDuel duel;
     ColliderJntSph eye;
     ColliderJntSph shell;
@@ -833,7 +879,8 @@ static void Wart_InitBubbles(StandaloneWart* wart, PlayState* play)
     }
 }
 
-enum {
+enum
+{
     DUEL_APPROACH,
     DUEL_ATTACK,
     DUEL_RECOVER,
@@ -859,7 +906,10 @@ void FOREIGN_ENEMY_API_SFX_ACTOR(Actor*, u16);
 #define Duel_Pitch Math_Vec3f_Pitch
 #endif
 
-enum { GOMESS_DAMAGE_FIRE = 2, GOMESS_DAMAGE_ICE, GOMESS_DAMAGE_LIGHT, GOMESS_DAMAGE_EXPLOSIVE = 15 };
+enum
+{
+    GOMESS_DAMAGE_FIRE = 2, GOMESS_DAMAGE_ICE, GOMESS_DAMAGE_LIGHT, GOMESS_DAMAGE_EXPLOSIVE = 15
+};
 
 static DamageTable sGomessDamage = { {
     DMG_ENTRY(0, 0),
@@ -895,7 +945,10 @@ static DamageTable sGomessDamage = { {
     DMG_ENTRY(0, 0),
     DMG_ENTRY(1, GOMESS_DAMAGE_EXPLOSIVE),
 } };
-enum { GARO_DAMAGE_STUN = 1, GARO_DAMAGE_FIRE, GARO_DAMAGE_ICE, GARO_DAMAGE_LIGHT, GARO_DAMAGE_ELECTRIC };
+enum
+{
+    GARO_DAMAGE_STUN = 1, GARO_DAMAGE_FIRE, GARO_DAMAGE_ICE, GARO_DAMAGE_LIGHT, GARO_DAMAGE_ELECTRIC
+};
 
 static DamageTable sGaroMasterDamage = { {
     DMG_ENTRY(0, GARO_DAMAGE_STUN),
@@ -962,7 +1015,8 @@ static ColliderCylinderInit sDuelWeapon = {
     { 32, 56, 8, { 0, 0, 0 } },
 };
 
-typedef struct {
+typedef struct
+{
     u16 id;
     u8 limbs;
     u8 health;
@@ -987,7 +1041,8 @@ static const DuelForm sForms[] = {
     { 0x28f, DUEL_KEETA_LIMBS, 24, 0xc3e0, 0x3238, 0x0c50, 0x1390, 0x2af4, 0x3aaa, 0x3aa5, 0x3aa6, .04f },
 };
 
-enum {
+enum
+{
     KEETA_DAMAGE_STUN = 1,
     KEETA_DAMAGE_FIRE,
     KEETA_DAMAGE_ICE,
@@ -1026,7 +1081,8 @@ static DamageTable sArenaDamage = { {
     DMG_ENTRY(0, 0), DMG_ENTRY(2, 2),
 } };
 
-enum {
+enum
+{
     IGOS_DAMAGE_STUN = 1,
     IGOS_DAMAGE_FIRE,
     IGOS_DAMAGE_ICE,
@@ -1035,7 +1091,8 @@ enum {
     IGOS_DAMAGE_RAY,
     IGOS_DAMAGE_POUND
 };
-enum {
+enum
+{
     IGOS_EFFECT_FIRE = 0,
     IGOS_EFFECT_ICE_QUIET = 10,
     IGOS_EFFECT_ICE_STEAM = 11,
@@ -1233,7 +1290,8 @@ static void Duel_Init(Actor* actor, PlayState* play)
         Igos_InitHead((IgosFlyingHead*)actor, play);
         return;
     }
-    if (DUEL_FIXED_FORM == DUEL_IGOS) {
+    if (DUEL_FIXED_FORM == DUEL_IGOS)
+    {
         StandaloneIgos* igos = (StandaloneIgos*)actor;
         igos->knightEncounter = (u16)actor->params == 0x907f;
         if (igos->knightEncounter)
@@ -1525,7 +1583,10 @@ void FOREIGN_ENEMY_API_SFX_VOLUME_TRANSITION(Vec3f*, u16, u16);
 #define Gomess_CoreSound SfxSource_PlaySfxAtFixedWorldPos
 #endif
 
-enum { GOMESS_SFX_SCYTHE = 0x3aac, GOMESS_SFX_SCYTHE_ROLL, GOMESS_SFX_SCYTHE_FALL, GOMESS_SFX_SCYTHE_GROUND };
+enum
+{
+    GOMESS_SFX_SCYTHE = 0x3aac, GOMESS_SFX_SCYTHE_ROLL, GOMESS_SFX_SCYTHE_FALL, GOMESS_SFX_SCYTHE_GROUND
+};
 
 static void Gomess_ProjectScytheSound(StandaloneGomess* gomess, PlayState* play)
 {
@@ -1745,7 +1806,8 @@ static void Duel_Destroy(Actor* actor, PlayState* play)
     Collider_DestroyCylinder(play, &duel->weapon);
 }
 
-enum {
+enum
+{
     GARO_CIRCLE = DUEL_KEETA_LAND + 1,
     GARO_WINDUP,
     GARO_DASH,
@@ -1900,7 +1962,10 @@ s32 SurfaceType_GetSceneExitIndex(CollisionContext*, CollisionPoly*, s32);
 s32 BgCheck_SphVsFirstPoly(CollisionContext*, Vec3f*, f32);
 #if defined(GAME_OOT)
 s32 SurfaceType_GetMaterial(CollisionContext*, CollisionPoly*, s32);
-enum { SURFACE_MATERIAL_LAVA = 7 };
+enum
+{
+    SURFACE_MATERIAL_LAVA = 7
+};
 #endif
 
 static int Garo_Blocked(PlayState* play, Vec3f* from, Vec3f* to)
@@ -2530,7 +2595,8 @@ static void Garo_Combat(StandaloneDuel* duel, PlayState* play, int finished)
         Duel_Weapon(duel, play);
 }
 
-enum {
+enum
+{
     IGOS_ADVANCE,
     IGOS_BLOCK,
     IGOS_SWING,
@@ -2555,7 +2621,8 @@ enum {
     IGOS_MARCH,
     IGOS_MARCH_END
 };
-enum {
+enum
+{
     IGOS_HEAD_ATTACHED,
     IGOS_HEAD_FLOAT,
     IGOS_HEAD_ATTACK,
@@ -3496,7 +3563,10 @@ static void Igos_StartStrafe(StandaloneIgos* igos, s16 angle)
     Igos_Action(duel, IGOS_STRAFE, 20, 0xef44, ANIMMODE_ONCE);
 }
 
-enum { IGOS_RETREAT_RUN, IGOS_RETREAT_IDLE, IGOS_RETREAT_BLOCK, IGOS_RETREAT_STRUCK };
+enum
+{
+    IGOS_RETREAT_RUN, IGOS_RETREAT_IDLE, IGOS_RETREAT_BLOCK, IGOS_RETREAT_STRUCK
+};
 
 static int Igos_BeamActive(PlayState* play)
 {
@@ -4186,7 +4256,10 @@ static void Igos_Combat(StandaloneDuel* duel, PlayState* play, int finished, f32
     }
 }
 
-enum { GOMESS_SWING = GARO_FALL + 1, GOMESS_SWING_END, GOMESS_GUARD, GOMESS_SPIN, GOMESS_SWARM };
+enum
+{
+    GOMESS_SWING = GARO_FALL + 1, GOMESS_SWING_END, GOMESS_GUARD, GOMESS_SPIN, GOMESS_SWARM
+};
 
 static void Gomess_Approach(StandaloneDuel* duel, u8 timer)
 {
@@ -4212,7 +4285,8 @@ void FOREIGN_ENEMY_API_ICE_SHATTER(PlayState*, Actor*, Vec3f*, s32, s32, f32, f3
 #define Gekko_SpawnIceEffects Actor_SpawnIceEffects
 #endif
 
-enum {
+enum
+{
     GEKKO_DRAW_FIRE = 0,
     GEKKO_DRAW_ICE = 10,
     GEKKO_DRAW_LIGHT = 20,
@@ -4384,7 +4458,8 @@ static int Gekko_Recoil(StandaloneDuel* duel, PlayState* play)
     return 1;
 }
 
-enum {
+enum
+{
     GEKKO_DISMOUNT = 110,
     GEKKO_WALL_JUMP,
     GEKKO_WALL_CLIMB,
@@ -4772,7 +4847,10 @@ static void Snapper_RunToMount(StandaloneDuel* duel)
     duel->timer = 90;
 }
 
-enum { GEKKO_RIDER_IDLE, GEKKO_RIDER_WAVE, GEKKO_RIDER_WAVE_HOLD, GEKKO_RIDER_RISE };
+enum
+{
+    GEKKO_RIDER_IDLE, GEKKO_RIDER_WAVE, GEKKO_RIDER_WAVE_HOLD, GEKKO_RIDER_RISE
+};
 
 #if defined(GAME_OOT)
 static Actor* Duel_FindOotProjectile(PlayState* play, Actor* target, f32 radius)
@@ -6044,8 +6122,12 @@ static void Slime_ConstrainHeight(StandaloneSlime* slime, PlayState* play)
     }
 }
 
-enum { SLIME_WALL_CANDIDATES = 48 };
-typedef struct {
+enum
+{
+    SLIME_WALL_CANDIDATES = 48
+};
+typedef struct
+{
     const CollisionPoly* walls[SLIME_WALL_CANDIDATES];
     int count;
     Vec3f center, extent;
@@ -7323,7 +7405,8 @@ static void Gomess_UpdateSpinTris(StandaloneGomess* gomess)
     Collider_SetTrisVertices(&gomess->spin, 1, &a, &d, &b);
 }
 
-enum {
+enum
+{
     GOMESS_DEATH_WINDUP,
     GOMESS_DEATH_DROP_SCYTHE,
     GOMESS_DEATH_DISSOLVE,
@@ -7427,7 +7510,8 @@ static int Gomess_ReceiveHit(StandaloneGomess* gomess, PlayState* play)
     return 1;
 }
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     s16 radius;
     u16 timer;
@@ -7998,8 +8082,14 @@ static void Keeta_Quake(PlayState* play, Actor* actor, int strength, int duratio
     Rumble_Request(actor->xyzDistToPlayerSq, 100, duration, 30);
 }
 
-enum { KEETA_DEFEAT_AIRBORNE, KEETA_DEFEAT_FALLEN, KEETA_DEFEAT_FINAL_POSE, KEETA_DEFEAT_BONES };
-enum { KEETA_BONE_FRAMES = 32 };
+enum
+{
+    KEETA_DEFEAT_AIRBORNE, KEETA_DEFEAT_FALLEN, KEETA_DEFEAT_FINAL_POSE, KEETA_DEFEAT_BONES
+};
+enum
+{
+    KEETA_BONE_FRAMES = 32
+};
 
 static int Keeta_DetachLimb(PlayState* play, s32 limb, Gfx** list, Vec3f* pos, Vec3s* rot, void* arg)
 {
@@ -8482,7 +8572,7 @@ static void Keeta_Combat(StandaloneKeeta* keeta, PlayState* play, int finished)
     int firstFoot = Animation_OnFrame(&duel->skel, 4.f) || Animation_OnFrame(&duel->skel, 8.f);
     if (firstFoot || Animation_OnFrame(&duel->skel, 2.f) || Animation_OnFrame(&duel->skel, 6.f))
     {
-        Duel_Sfx(actor, 0x3aa2);  
+        Duel_Sfx(actor, 0x3aa2);
         if (actor->speed)
         {
             Keeta_Quake(play, actor, 1, 2);
@@ -8501,7 +8591,8 @@ static void Keeta_Combat(StandaloneKeeta* keeta, PlayState* play, int finished)
 
 static Vec3f Wart_ShellPosition(StandaloneWart* wart, int index)
 {
-    static const struct {
+    static const struct
+    {
         u8 count;
         s8 x;
         u8 radius;
@@ -9108,7 +9199,8 @@ static int Igos_WaitForKnights(StandaloneIgos* igos, PlayState* play)
     if (!igos->knightEncounter)
         return 0;
     Actor* actor = &igos->duel.actor;
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 2; ++i)
+    {
         if (igos->knightsSpawned & (1 << i))
             continue;
         s16 yaw = actor->shape.rot.y + (i ? 0x2000 : -0x2000);
@@ -9128,7 +9220,8 @@ static int Igos_WaitForKnights(StandaloneIgos* igos, PlayState* play)
             pos = actor->world.pos;
         Actor* knight = Actor_Spawn(&play->actorCtx, play, actor->id, pos.x, pos.y, pos.z, 0,
             actor->shape.rot.y, 0, i ? 0x827f : 0x817f);
-        if (knight) {
+        if (knight)
+        {
             knight->parent = actor;
             knight->room = actor->room;
             igos->knightsSpawned |= 1 << i;
@@ -9140,7 +9233,8 @@ static int Igos_WaitForKnights(StandaloneIgos* igos, PlayState* play)
             if (knight->parent == actor && knight->id == actor->id &&
                 ((u16)knight->params == 0x817f || (u16)knight->params == 0x827f))
                 alive = 1;
-    if (!alive) {
+    if (!alive)
+    {
         igos->knightEncounter = 0;
         actor->flags |= ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE;
         return 0;
@@ -10366,7 +10460,8 @@ static int Igos_HeadDetached(const StandaloneDuel* duel)
 static s32 Igos_OverrideLimb(PlayState* play, s32 limb, Gfx** dList, Vec3f* pos, Vec3s* rot, void* arg)
 {
     StandaloneDuel* duel = arg;
-    if ((u16)duel->actor.params == 0x827f) {
+    if ((u16)duel->actor.params == 0x827f)
+    {
         if (limb == 15)
             *dList = (Gfx*)0x06013020;
         else if (limb == 18)
@@ -11284,7 +11379,6 @@ static void Duel_Draw(Actor* actor, PlayState* play)
     if (DUEL_FIXED_FORM == DUEL_GARO)
     {
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
-        /* The Garo Master limb display lists call segment 0x0c at offset 0x10. */
         Scene_SetRenderModeXlu(play, 0, 1);
     }
     OPEN_DISPS(play->state.gfxCtx);
@@ -11305,7 +11399,6 @@ static void Duel_Draw(Actor* actor, PlayState* play)
             Duel_DrawMaterialStep(play, (AnimatedMaterial*)(gSegments[6] + K0BASE + 0xcbc0), 23);
         if (duel->phase != DUEL_DEFEAT || gomess->deathStage <= GOMESS_DEATH_DROP_CORE)
             Duel_DrawMaterialStep(play, (AnimatedMaterial*)(gSegments[6] + K0BASE + 0xcb84), play->gameplayFrames);
-        /* The dropped scythe still uses opaque segment 0x0c while the core shatters. */
         if (duel->phase != DUEL_DEFEAT || gomess->deathStage < GOMESS_DEATH_FADE)
         {
             Scene_SetRenderModeXlu(play, 0, 1);

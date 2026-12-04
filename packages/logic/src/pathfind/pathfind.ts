@@ -227,8 +227,9 @@ export class Pathfinder {
   }
 
   run(state: PathfinderState | null, opts?: PathfinderOptions) {
-
-    for (const caches of this.evalCaches) for (const cache of caches) ++cache.run;
+    for (const caches of this.evalCaches)
+      for (const cache of caches)
+        ++cache.run;
     this.opts = opts || {};
     this.state = state ?? defaultState(this.startingItems, this.worlds.length);
 
@@ -428,48 +429,60 @@ export class Pathfinder {
   }
 
   enemyCompatibilityFailures(): EnemyCompatibilityFailure[] {
-    if (this.settings.logic !== 'allLocations') return [];
+    if (this.settings.logic !== 'allLocations')
+      return [];
     const failures: EnemyCompatibilityFailure[] = [];
     const empty = new Set<string>();
     let actual: PathfinderState | undefined;
     for (let world = 0; world < this.worlds.length; ++world) {
       const ws = this.state.ws[world];
       for (const [area, data] of Object.entries(this.worlds[world].areas)) {
-        for (const section of ['locations', 'events', 'exits'] as const) for (const [key, rule] of Object.entries(data[section])) {
-          const enemies = new Map<string, string>();
-          const visit = (expr: Expr): void => {
-            if (expr.type === 'enemy') enemies.set(expr.name, expr.target);
-            else if (expr.type === 'and' || expr.type === 'or') expr.exprs.forEach(visit);
-          };
-          visit(rule);
-          if (!enemies.size) continue;
-          const ignored = new Set(enemies.keys());
-          const ages = AGES.filter(age => ws.ages[age].areas.has(area) && this.evalExpr(world, rule, age, area, ignored).result.result);
-          if (!ages.length) continue;
-          const possible = (expr: Expr, relaxed: ReadonlySet<string>) => ages.some(age => this.evalExpr(world, expr, age, area, relaxed).result.result);
-          if (possible(rule, empty)) continue;
-          if (section === 'locations' && ws.locations.has(key)) {
-            actual ??= new Pathfinder(this.worlds, this.settings, this.startingItems).run(null, {
-              assumedItems: this.opts.assumedItems, recursive: true,
-            });
-            if (actual.ws[world].locations.has(key)) continue;
-          }
-          for (const name of enemies.keys()) {
-            ignored.delete(name);
-            if (!possible(rule, ignored)) ignored.add(name);
-          }
-          for (const name of ignored) {
-            const relaxed = new Set(ignored);
-            relaxed.delete(name);
-            const replace = (expr: Expr, candidate: Expr): Expr => {
-              if (expr.type === 'enemy') return expr.name === name ? exprEnemy(name, expr.target, candidate) : expr;
-              if (expr.type === 'and') return exprAnd(expr.exprs.map(child => replace(child, candidate)));
-              if (expr.type === 'or') return exprOr(expr.exprs.map(child => replace(child, candidate)));
-              return expr;
+        for (const section of ['locations', 'events', 'exits'] as const)
+          for (const [key, rule] of Object.entries(data[section])) {
+            const enemies = new Map<string, string>();
+            const visit = (expr: Expr): void => {
+              if (expr.type === 'enemy')
+                enemies.set(expr.name, expr.target);
+              else if (expr.type === 'and' || expr.type === 'or')
+                expr.exprs.forEach(visit);
             };
-            failures.push({ world, name, target: enemies.get(name)!, allows: candidate => possible(replace(rule, candidate), relaxed) });
+            visit(rule);
+            if (!enemies.size)
+              continue;
+            const ignored = new Set(enemies.keys());
+            const ages = AGES.filter(age => ws.ages[age].areas.has(area) && this.evalExpr(world, rule, age, area, ignored).result.result);
+            if (!ages.length)
+              continue;
+            const possible = (expr: Expr, relaxed: ReadonlySet<string>) => ages.some(age => this.evalExpr(world, expr, age, area, relaxed).result.result);
+            if (possible(rule, empty))
+              continue;
+            if (section === 'locations' && ws.locations.has(key)) {
+              actual ??= new Pathfinder(this.worlds, this.settings, this.startingItems).run(null, {
+                assumedItems: this.opts.assumedItems, recursive: true,
+              });
+              if (actual.ws[world].locations.has(key))
+                continue;
+            }
+            for (const name of enemies.keys()) {
+              ignored.delete(name);
+              if (!possible(rule, ignored))
+                ignored.add(name);
+            }
+            for (const name of ignored) {
+              const relaxed = new Set(ignored);
+              relaxed.delete(name);
+              const replace = (expr: Expr, candidate: Expr): Expr => {
+                if (expr.type === 'enemy')
+                  return expr.name === name ? exprEnemy(name, expr.target, candidate) : expr;
+                if (expr.type === 'and')
+                  return exprAnd(expr.exprs.map(child => replace(child, candidate)));
+                if (expr.type === 'or')
+                  return exprOr(expr.exprs.map(child => replace(child, candidate)));
+                return expr;
+              };
+              failures.push({ world, name, target: enemies.get(name)!, allows: candidate => possible(replace(rule, candidate), relaxed) });
+            }
           }
-        }
       }
     }
     return failures;

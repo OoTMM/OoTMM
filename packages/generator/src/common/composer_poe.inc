@@ -36,24 +36,27 @@ struct EnPoh;
 
 typedef void (*EnPohActionFunc)(struct EnPoh*, struct PlayState*);
 
-typedef enum EnPohType {
+typedef enum EnPohType
+{
     EN_POH_NORMAL,
     EN_POH_RUPEE,
     EN_POH_SHARP,
     EN_POH_FLAT
 } EnPohType;
 
-typedef enum EnPohInfoType {
+typedef enum EnPohInfoType
+{
     EN_POH_INFO_NORMAL,
     EN_POH_INFO_COMPOSER
 } EnPohInfoType;
 
-typedef struct EnPohInfo {
+typedef struct EnPohInfo
+{
     Color_RGB8 primColor;
     Color_RGB8 lightColor;
-    u8 unk_6; // limb index
-    u8 unk_7; // limb index
-    s8 unk_8; // rate of some kind
+    u8 unk_6;
+    u8 unk_7;
+    s8 unk_8;
     AnimationHeader* idleAnim;
     AnimationHeader* idleAnim2;
     AnimationHeader* damageAnim;
@@ -63,7 +66,8 @@ typedef struct EnPohInfo {
     Gfx* soulDisplayList;
 } EnPohInfo;
 
-typedef struct EnPoh {
+typedef struct EnPoh
+{
     Actor actor;
     SkelAnime skelAnime;
     EnPohActionFunc actionFunc;
@@ -87,11 +91,6 @@ typedef struct EnPoh {
     MtxF unk_368;
 } EnPoh;
 
-/*
- * File: z_en_poh.c
- * Overlay: ovl_En_Poh
- * Description: Graveyard Poe
- */
 
 #define FLAGS \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_IGNORE_QUAKE)
@@ -117,15 +116,15 @@ void EnPoh_Disappear(EnPoh* this, PlayState* play);
 void EnPoh_Appear(EnPoh* this, PlayState* play);
 
 ActorProfile En_Poh_Profile = {
-    /**/ COMPOSER_POE_ACTOR,
-    /**/ ACTORCAT_ENEMY,
-    /**/ FLAGS,
-    /**/ COMPOSER_POE_OBJECT,
-    /**/ sizeof(EnPoh),
-    /**/ EnPoh_Init,
-    /**/ EnPoh_Destroy,
-    /**/ EnPoh_Update,
-    /**/ NULL,
+    COMPOSER_POE_ACTOR,
+    ACTORCAT_ENEMY,
+    FLAGS,
+    COMPOSER_POE_OBJECT,
+    sizeof(EnPoh),
+    EnPoh_Init,
+    EnPoh_Destroy,
+    EnPoh_Update,
+    NULL,
 };
 
 static ColliderCylinderInit sCylinderInit = {
@@ -178,38 +177,40 @@ static ColliderJntSphInit sJntSphInit = {
 static CollisionCheckInfoInit sColChkInfoInit = { 4, 25, 50, 40 };
 
 static DamageTable sDamageTable = {
-    /* Deku nut      */ DMG_ENTRY(0, 0x0),
-    /* Deku stick    */ DMG_ENTRY(2, 0x0),
-    /* Slingshot     */ DMG_ENTRY(1, 0x0),
-    /* Explosive     */ DMG_ENTRY(2, 0x0),
-    /* Boomerang     */ DMG_ENTRY(1, 0x1),
-    /* Normal arrow  */ DMG_ENTRY(2, 0x0),
-    /* Hammer swing  */ DMG_ENTRY(2, 0x0),
-    /* Hookshot      */ DMG_ENTRY(2, 0x1),
-    /* Kokiri sword  */ DMG_ENTRY(1, 0x0),
-    /* Master sword  */ DMG_ENTRY(2, 0x0),
-    /* Giant's Knife */ DMG_ENTRY(4, 0x0),
-    /* Fire arrow    */ DMG_ENTRY(2, 0x0),
-    /* Ice arrow     */ DMG_ENTRY(2, 0x0),
-    /* Light arrow   */ DMG_ENTRY(2, 0x0),
-    /* Unk arrow 1   */ DMG_ENTRY(2, 0x0),
-    /* Unk arrow 2   */ DMG_ENTRY(2, 0x0),
-    /* Unk arrow 3   */ DMG_ENTRY(2, 0x0),
-    /* Fire magic    */ DMG_ENTRY(0, 0x0),
-    /* Ice magic     */ DMG_ENTRY(0, 0x0),
-    /* Light magic   */ DMG_ENTRY(0, 0x0),
-    /* Shield        */ DMG_ENTRY(0, 0x0),
-    /* Mirror Ray    */ DMG_ENTRY(0, 0x0),
-    /* Kokiri spin   */ DMG_ENTRY(1, 0x0),
-    /* Giant spin    */ DMG_ENTRY(4, 0x0),
-    /* Master spin   */ DMG_ENTRY(2, 0x0),
-    /* Kokiri jump   */ DMG_ENTRY(2, 0x0),
-    /* Giant jump    */ DMG_ENTRY(8, 0x0),
-    /* Master jump   */ DMG_ENTRY(4, 0x0),
-    /* Unknown 1     */ DMG_ENTRY(0, 0x0),
-    /* Unblockable   */ DMG_ENTRY(0, 0x0),
-    /* Hammer jump   */ DMG_ENTRY(4, 0x0),
-    /* Unknown 2     */ DMG_ENTRY(0, 0x0),
+    .attack = {
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(1, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(1, 0x1),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x1),
+        DMG_ENTRY(1, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(4, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(1, 0x0),
+        DMG_ENTRY(4, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(2, 0x0),
+        DMG_ENTRY(8, 0x0),
+        DMG_ENTRY(4, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(4, 0x0),
+        DMG_ENTRY(0, 0x0),
+    },
 };
 
 static EnPohInfo sPoeInfo = {
@@ -253,11 +254,11 @@ static InitChainEntry sInitChain[] = {
 static Vec3f D_80AE1B60 = { 0.0f, 3.0f, 0.0f };
 static Vec3f D_80AE1B6C = { 0.0f, 0.0f, 0.0f };
 
-void EnPoh_Init(Actor* thisx, PlayState* play) {
+void EnPoh_Init(Actor* thisx, PlayState* play)
+{
 #if defined(GAME_MM)
     comboRegisterEnemyHint(NAVI_ENEMY_POE_COMPOSER, 0x93af34, 92);
 #endif
-    s32 pad;
     EnPoh* this = (EnPoh*)thisx;
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
@@ -281,12 +282,14 @@ void EnPoh_Init(Actor* thisx, PlayState* play) {
     this->requiredObjectSlot = this->actor.objectSlot;
     this->infoIdx = EN_POH_INFO_COMPOSER;
     this->info = &sPoeInfo;
-    if (this->requiredObjectSlot < 0) {
+    if (this->requiredObjectSlot < 0)
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnPoh_Destroy(Actor* thisx, PlayState* play) {
+void EnPoh_Destroy(Actor* thisx, PlayState* play)
+{
     EnPoh* this = (EnPoh*)thisx;
 
     LightContext_RemoveLight(play, &play->lightCtx, this->lightNode);
@@ -294,27 +297,31 @@ void EnPoh_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyCylinder(play, &this->colliderCylinder);
 }
 
-void func_80ADE114(EnPoh* this) {
+void func_80ADE114(EnPoh* this)
+{
     Animation_PlayLoop(&this->skelAnime, this->info->idleAnim);
     this->unk_198 = Rand_S16Offset(2, 3);
     this->actionFunc = func_80ADEAC4;
     this->actor.speed = 0.0f;
 }
 
-void EnPoh_SetupIdle(EnPoh* this) {
+void EnPoh_SetupIdle(EnPoh* this)
+{
     Animation_PlayLoop(&this->skelAnime, this->info->idleAnim2);
     this->unk_198 = Rand_S16Offset(15, 3);
     this->actionFunc = EnPoh_Idle;
 }
 
-void func_80ADE1BC(EnPoh* this) {
+void func_80ADE1BC(EnPoh* this)
+{
     Animation_PlayLoop(&this->skelAnime, this->info->idleAnim2);
     this->actionFunc = func_80ADEC9C;
     this->unk_198 = 0;
     this->actor.speed = 2.0f;
 }
 
-void EnPoh_SetupAttack(EnPoh* this) {
+void EnPoh_SetupAttack(EnPoh* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gPoeComposerAttackAnim);
     this->unk_198 = 12;
     this->actor.speed = 0.0f;
@@ -322,11 +329,15 @@ void EnPoh_SetupAttack(EnPoh* this) {
     this->actionFunc = EnPoh_Attack;
 }
 
-void func_80ADE28C(EnPoh* this) {
+void func_80ADE28C(EnPoh* this)
+{
     Animation_PlayOnce(&this->skelAnime, &gPoeComposerDamagedAnim);
-    if (this->colliderCylinder.elem.acHitElem->atDmgInfo.dmgFlags & ((1u << 5) | (1u << 2))) {
+    if (this->colliderCylinder.elem.acHitElem->atDmgInfo.dmgFlags & ((1u << 5) | (1u << 2)))
+    {
         this->actor.world.rot.y = this->colliderCylinder.base.ac->world.rot.y;
-    } else {
+    }
+    else
+    {
         this->actor.world.rot.y =
             Math_Vec3f_Yaw(&this->actor.world.pos, &this->colliderCylinder.base.ac->world.pos) + 0x8000;
     }
@@ -336,7 +347,8 @@ void func_80ADE28C(EnPoh* this) {
     this->actionFunc = func_80ADEECC;
 }
 
-void func_80ADE368(EnPoh* this) {
+void func_80ADE368(EnPoh* this)
+{
     Animation_MorphToLoop(&this->skelAnime, this->info->fleeAnim, -5.0f);
     this->actor.speed = 5.0f;
     this->actor.world.rot.y = this->actor.shape.rot.y + 0x8000;
@@ -345,7 +357,8 @@ void func_80ADE368(EnPoh* this) {
     this->actionFunc = func_80ADF894;
 }
 
-void EnPoh_SetupInitialAction(EnPoh* this) {
+void EnPoh_SetupInitialAction(EnPoh* this)
+{
     this->lightColor.a = 0;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     Animation_PlayOnceSetSpeed(&this->skelAnime, &gPoeComposerAppearAnim, 1.0f);
@@ -355,7 +368,8 @@ void EnPoh_SetupInitialAction(EnPoh* this) {
     this->actionFunc = EnPoh_ComposerAppear;
 }
 
-void func_80ADE48C(EnPoh* this) {
+void func_80ADE48C(EnPoh* this)
+{
     this->actor.speed = 0.0f;
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->unk_198 = 0;
@@ -365,20 +379,23 @@ void func_80ADE48C(EnPoh* this) {
     this->actionFunc = func_80ADF15C;
 }
 
-void func_80ADE4C8(EnPoh* this) {
+void func_80ADE4C8(EnPoh* this)
+{
     Animation_PlayOnce(&this->skelAnime, this->info->idleAnim2);
     this->actionFunc = func_80ADF574;
     this->actor.speed = -5.0f;
 }
 
-void func_80ADE514(EnPoh* this) {
+void func_80ADE514(EnPoh* this)
+{
     Animation_PlayLoop(&this->skelAnime, this->info->idleAnim);
     this->unk_19C = this->actor.world.rot.y + 0x8000;
     this->actionFunc = func_80ADF5E0;
     this->actor.speed = 0.0f;
 }
 
-void EnPoh_SetupDisappear(EnPoh* this) {
+void EnPoh_SetupDisappear(EnPoh* this)
+{
     this->unk_194 = 32;
     this->actor.speed = 0.0f;
     this->actor.world.rot.y = this->actor.shape.rot.y;
@@ -387,7 +404,8 @@ void EnPoh_SetupDisappear(EnPoh* this) {
     this->actionFunc = EnPoh_Disappear;
 }
 
-void EnPoh_SetupAppear(EnPoh* this) {
+void EnPoh_SetupAppear(EnPoh* this)
+{
     this->unk_194 = 0;
     this->actor.speed = 0.0f;
     Actor_PlaySfx(&this->actor, NA_SE_EN_PO_APPEAR);
@@ -395,131 +413,179 @@ void EnPoh_SetupAppear(EnPoh* this) {
     this->actionFunc = EnPoh_Appear;
 }
 
-void EnPoh_MoveTowardsPlayerHeight(EnPoh* this, PlayState* play) {
+void EnPoh_MoveTowardsPlayerHeight(EnPoh* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     Math_StepToF(&this->actor.world.pos.y, player->actor.world.pos.y, 1.0f);
     this->actor.world.pos.y += 2.5f * Math_SinS(this->unk_195 * 0x800);
-    if (this->unk_195 != 0) {
+    if (this->unk_195 != 0)
+    {
         this->unk_195 -= 1;
     }
-    if (this->unk_195 == 0) {
+    if (this->unk_195 == 0)
+    {
         this->unk_195 = 32;
     }
 }
 
-void func_80ADEA5C(EnPoh* this) {
-    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->actor.home.pos) > 400.0f) {
+void func_80ADEA5C(EnPoh* this)
+{
+    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->actor.home.pos) > 400.0f)
+    {
         this->unk_19C = Math_Vec3f_Yaw(&this->actor.world.pos, &this->actor.home.pos);
     }
     Math_ScaledStepToS(&this->actor.world.rot.y, this->unk_19C, 0x71C);
 }
 
-void func_80ADEAC4(EnPoh* this, PlayState* play) {
+void func_80ADEAC4(EnPoh* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
-    if (Animation_OnFrame(&this->skelAnime, 0.0f) && this->unk_198 != 0) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f) && this->unk_198 != 0)
+    {
         this->unk_198--;
     }
     EnPoh_MoveTowardsPlayerHeight(this, play);
-    if (this->actor.xzDistToPlayer < 200.0f) {
+    if (this->actor.xzDistToPlayer < 200.0f)
+    {
         func_80ADE1BC(this);
-    } else if (this->unk_198 == 0) {
+    }
+    else if (this->unk_198 == 0)
+    {
         EnPoh_SetupIdle(this);
     }
-    if (this->lightColor.a == 255) {
+    if (this->lightColor.a == 255)
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
     }
 }
 
-void EnPoh_Idle(EnPoh* this, PlayState* play) {
+void EnPoh_Idle(EnPoh* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
     Math_StepToF(&this->actor.speed, 1.0f, 0.2f);
-    if (Animation_OnFrame(&this->skelAnime, 0.0f) && this->unk_198 != 0) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f) && this->unk_198 != 0)
+    {
         this->unk_198--;
     }
     func_80ADEA5C(this);
     EnPoh_MoveTowardsPlayerHeight(this, play);
-    if (this->actor.xzDistToPlayer < 200.0f && this->unk_198 < 19) {
+    if (this->actor.xzDistToPlayer < 200.0f && this->unk_198 < 19)
+    {
         func_80ADE1BC(this);
-    } else if (this->unk_198 == 0) {
-        if (Rand_ZeroOne() < 0.1f) {
+    }
+    else if (this->unk_198 == 0)
+    {
+        if (Rand_ZeroOne() < 0.1f)
+        {
             func_80ADE514(this);
-        } else {
+        }
+        else
+        {
             func_80ADE114(this);
         }
     }
-    if (this->lightColor.a == 255) {
+    if (this->lightColor.a == 255)
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
     }
 }
 
-void func_80ADEC9C(EnPoh* this, PlayState* play) {
+void func_80ADEC9C(EnPoh* this, PlayState* play)
+{
     Player* player;
     s16 facingDiff;
 
     player = GET_PLAYER(play);
     SkelAnime_Update(&this->skelAnime);
-    if (this->unk_198 != 0) {
+    if (this->unk_198 != 0)
+    {
         this->unk_198--;
     }
     facingDiff = this->actor.yawTowardsPlayer - player->actor.shape.rot.y;
-    if (facingDiff >= 0x3001) {
+    if (facingDiff >= 0x3001)
+    {
         Math_ScaledStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer + 0x3000, 0x71C);
-    } else if (facingDiff < -0x3000) {
+    }
+    else if (facingDiff < -0x3000)
+    {
         Math_ScaledStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer - 0x3000, 0x71C);
-    } else {
+    }
+    else
+    {
         Math_ScaledStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 0x71C);
     }
     EnPoh_MoveTowardsPlayerHeight(this, play);
-    if (this->actor.xzDistToPlayer > 280.0f) {
+    if (this->actor.xzDistToPlayer > 280.0f)
+    {
         EnPoh_SetupIdle(this);
-    } else if (this->unk_198 == 0 && this->actor.xzDistToPlayer < 140.0f &&
-               ABS((s16)(this->actor.yawTowardsPlayer + 0x8000 - GET_PLAYER(play)->actor.shape.rot.y)) > 0x2AAA) {
+    }
+    else if (this->unk_198 == 0 && this->actor.xzDistToPlayer < 140.0f &&
+               ABS((s16)(this->actor.yawTowardsPlayer + 0x8000 - GET_PLAYER(play)->actor.shape.rot.y)) > 0x2AAA)
+    {
         EnPoh_SetupAttack(this);
     }
-    if (this->lightColor.a == 255) {
+    if (this->lightColor.a == 255)
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
     }
 }
 
-void EnPoh_Attack(EnPoh* this, PlayState* play) {
+void EnPoh_Attack(EnPoh* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
-    if (Animation_OnFrame(&this->skelAnime, 0.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_PO_KANTERA);
-        if (this->unk_198 != 0) {
+        if (this->unk_198 != 0)
+        {
             this->unk_198--;
         }
     }
     EnPoh_MoveTowardsPlayerHeight(this, play);
-    if (this->unk_198 >= 10) {
+    if (this->unk_198 >= 10)
+    {
         Math_ScaledStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 0xE38);
-    } else if (this->unk_198 == 9) {
+    }
+    else if (this->unk_198 == 9)
+    {
         this->actor.speed = 5.0f;
         this->skelAnime.playSpeed = 2.0f;
-    } else if (this->unk_198 == 0) {
+    }
+    else if (this->unk_198 == 0)
+    {
         EnPoh_SetupIdle(this);
         this->unk_198 = 23;
     }
 }
 
-void func_80ADEECC(EnPoh* this, PlayState* play) {
+void func_80ADEECC(EnPoh* this, PlayState* play)
+{
     Math_StepToF(&this->actor.speed, 0.0f, 0.5f);
-    if (SkelAnime_Update(&this->skelAnime)) {
-        if (this->actor.colChkInfo.health != 0) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
+        if (this->actor.colChkInfo.health != 0)
+        {
             func_80ADE368(this);
-        } else {
+        }
+        else
+        {
             func_80ADE48C(this);
         }
     }
 }
 
-void EnPoh_ComposerAppear(EnPoh* this, PlayState* play) {
-    if (SkelAnime_Update(&this->skelAnime)) {
+void EnPoh_ComposerAppear(EnPoh* this, PlayState* play)
+{
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         this->lightColor.a = 255;
         this->visibilityTimer = Rand_S16Offset(700, 300);
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         EnPoh_SetupIdle(this);
-    } else {
+    }
+    else
+    {
         this->lightColor.a = CLAMP_MAX((s32)(this->skelAnime.curFrame * 25.5f), 255);
     }
 }
@@ -551,18 +617,26 @@ static void EnPoh_CollectSoul(Actor* actor, PlayState* play)
 {
     if (actor->messageId != 0x5005)
         EnPoh_FadeSoul(actor);
-    if (actor->messageId == 0x5005 && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE && Message_ShouldAdvance(play)) {
-        if (play->msgCtx.choiceIndex != 0) {
+    if (actor->messageId == 0x5005 && Message_GetState(&play->msgCtx) == TEXT_STATE_CHOICE && Message_ShouldAdvance(play))
+    {
+        if (play->msgCtx.choiceIndex != 0)
+        {
             actor->messageId = 0x5007;
-        } else if (comboHasFreeBottleOot()) {
+        }
+        else if (comboHasFreeBottleOot())
+        {
             comboAddItemRaw(play, GI_OOT_POE);
             actor->messageId = 0x5008;
-        } else {
+        }
+        else
+        {
             actor->messageId = 0x5006;
         }
         Actor_PlaySfx(actor, actor->messageId == 0x5008 ? NA_SE_EN_PO_BIG_GET : NA_SE_EN_PO_LAUGH);
         Message_ContinueTextbox(play, actor->messageId);
-    } else if (Actor_TextboxIsClosing(actor, play)) {
+    }
+    else if (Actor_TextboxIsClosing(actor, play))
+    {
         actor->update = EnPoh_FinishSoulFade;
     }
 }
@@ -571,7 +645,8 @@ static void EnPoh_CollectSoul(Actor* actor, PlayState* play)
 static void EnPoh_UpdateSoul(Actor* actor, PlayState* play)
 {
     EnPoh* this = (EnPoh*)actor;
-    if (--this->unk_198 == 0) {
+    if (--this->unk_198 == 0)
+    {
         Actor_Kill(actor);
         return;
     }
@@ -588,10 +663,13 @@ static void EnPoh_UpdateSoul(Actor* actor, PlayState* play)
     else
         Actor_OfferGetItem(actor, play, GI_MM_SCOOP, 35.f, 60.f);
 #else
-    if (Actor_TalkOfferAccepted(actor, play)) {
+    if (Actor_TalkOfferAccepted(actor, play))
+    {
         actor->flags &= ~ACTOR_FLAG_TALK_OFFER_AUTO_ACCEPTED;
         actor->update = EnPoh_CollectSoul;
-    } else if (this->lightColor.a == 255) {
+    }
+    else if (this->lightColor.a == 255)
+    {
         if (actor->xzDistToPlayer < 26.f && fabsf(actor->yDistanceFromLink) < 30.f)
             actor->flags |= ACTOR_FLAG_TALK_OFFER_AUTO_ACCEPTED;
         else
@@ -605,13 +683,13 @@ static void EnPoh_DropLantern(Actor* actor, PlayState* play)
 {
     EnPoh* this = (EnPoh*)actor;
     Actor_MoveXZGravity(actor);
-    Actor_UpdateBgCheckInfo(play, actor, 10.f, 10.f, 10.f, (1 << 2)); /* floor */
+    Actor_UpdateBgCheckInfo(play, actor, 10.f, 10.f, 10.f, (1 << 2));
     composerSetLanternLight(&this->lightInfo, actor->world.pos.x, actor->world.pos.y, actor->world.pos.z,
                             this->envColor.r, this->envColor.g, this->envColor.b, 200);
-    if (actor->bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (actor->bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         Gfx* shards = this->info->lanternDisplayList;
 #if defined(GAME_OOT)
-        /* OoT's fragment renderer reads only the scene's native object slots. */
         if (_Object_GetSlot(&play->objectCtx, COMPOSER_POE_OBJECT) < 0)
             shards = NULL;
 #endif
@@ -629,28 +707,33 @@ static void EnPoh_DropLantern(Actor* actor, PlayState* play)
         this->visibilityTimer = 0;
         this->unk_198 = 200;
         this->lightColor.a = 0;
-    } else if (--this->unk_198 == 0) {
+    }
+    else if (--this->unk_198 == 0)
+    {
         Actor_Kill(actor);
     }
 }
 
-void func_80ADF15C(EnPoh* this, PlayState* play) {
+void func_80ADF15C(EnPoh* this, PlayState* play)
+{
     Vec3f vec;
     f32 multiplier;
     f32 newScale;
-    s32 pad;
-    s32 pad1;
 
     this->unk_198++;
-    if (this->unk_198 < 8) {
-        if (this->unk_198 < 5) {
+    if (this->unk_198 < 8)
+    {
+        if (this->unk_198 < 5)
+        {
             vec.y = Math_SinS((this->unk_198 * 0x1000) - 0x4000) * 23.0f + (this->actor.world.pos.y + 40.0f);
             multiplier = Math_CosS((this->unk_198 * 0x1000) - 0x4000) * 23.0f;
             vec.x =
                 Math_SinS(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)) + 0x4800) * multiplier + this->actor.world.pos.x;
             vec.z =
                 Math_CosS(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)) + 0x4800) * multiplier + this->actor.world.pos.z;
-        } else {
+        }
+        else
+        {
             vec.y = (this->actor.world.pos.y + 40.0f) + (15.0f * (this->unk_198 - 5));
             vec.x = Math_SinS(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)) + 0x4800) * 23.0f + this->actor.world.pos.x;
             vec.z = Math_CosS(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)) + 0x4800) * 23.0f + this->actor.world.pos.z;
@@ -665,10 +748,13 @@ void func_80ADF15C(EnPoh* this, PlayState* play) {
         vec.z = this->actor.world.pos.z;
         EffectSsDeadDb_Spawn(play, &vec, &D_80AE1B60, &D_80AE1B6C, this->unk_198 * 10 + 80, 0, 255, 255, 255, 255, 0, 0,
                              255, 1, 9, 1);
-        if (this->unk_198 == 1) {
+        if (this->unk_198 == 1)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_EXTINCT);
         }
-    } else if (this->unk_198 == 28) {
+    }
+    else if (this->unk_198 == 28)
+    {
         Actor* actor = &this->actor;
         actor->update = EnPoh_DropLantern;
         actor->draw = EnPoh_DrawLantern;
@@ -680,73 +766,88 @@ void func_80ADF15C(EnPoh* this, PlayState* play) {
         actor->velocity.y = 0.f;
         Actor_SetScale(actor, 0.01f);
 #if defined(GAME_OOT)
-        /* Credit the combat switch even if Link leaves the soul behind. */
         u32 key;
         if (comboEnemyActorPlacementKey(actor, play, &key))
             comboOotEnemizerDefeated(play, key);
 #endif
         Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_MISC);
         this->unk_198 = 60;
-    } else if (this->unk_198 >= 19) {
+    }
+    else if (this->unk_198 >= 19)
+    {
         newScale = (28 - this->unk_198) * 0.001f;
         this->actor.world.pos.y += 5.0f;
         this->actor.scale.z = newScale;
         this->actor.scale.y = newScale;
         this->actor.scale.x = newScale;
     }
-    if (this->unk_198 == 18) {
+    if (this->unk_198 == 18)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_PO_DEAD2);
     }
 }
 
-void func_80ADF574(EnPoh* this, PlayState* play) {
-    if (SkelAnime_Update(&this->skelAnime)) {
+void func_80ADF574(EnPoh* this, PlayState* play)
+{
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         this->actor.world.rot.y = this->actor.shape.rot.y;
         EnPoh_SetupIdle(this);
         this->unk_198 = 23;
-    } else {
+    }
+    else
+    {
         Math_StepToF(&this->actor.speed, 0.0f, 0.5f);
         this->actor.shape.rot.y += 0x1000;
     }
 }
 
-void func_80ADF5E0(EnPoh* this, PlayState* play) {
+void func_80ADF5E0(EnPoh* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
-    if (Math_ScaledStepToS(&this->actor.world.rot.y, this->unk_19C, 1820) != 0) {
+    if (Math_ScaledStepToS(&this->actor.world.rot.y, this->unk_19C, 1820) != 0)
+    {
         EnPoh_SetupIdle(this);
     }
-    if (this->actor.xzDistToPlayer < 200.0f) {
+    if (this->actor.xzDistToPlayer < 200.0f)
+    {
         func_80ADE1BC(this);
     }
     EnPoh_MoveTowardsPlayerHeight(this, play);
 }
 
-void EnPoh_Disappear(EnPoh* this, PlayState* play) {
-    if (this->unk_194 != 0) {
+void EnPoh_Disappear(EnPoh* this, PlayState* play)
+{
+    if (this->unk_194 != 0)
+    {
         this->unk_194--;
     }
     this->actor.world.rot.y += 0x1000;
     EnPoh_MoveTowardsPlayerHeight(this, play);
     this->lightColor.a = this->unk_194 * 7.96875f;
-    if (this->unk_194 == 0) {
+    if (this->unk_194 == 0)
+    {
         this->visibilityTimer = Rand_S16Offset(100, 50);
         EnPoh_SetupIdle(this);
     }
 }
 
-void EnPoh_Appear(EnPoh* this, PlayState* play) {
+void EnPoh_Appear(EnPoh* this, PlayState* play)
+{
     this->unk_194++;
     this->actor.world.rot.y -= 0x1000;
     EnPoh_MoveTowardsPlayerHeight(this, play);
     this->lightColor.a = this->unk_194 * 7.96875f;
-    if (this->unk_194 == 32) {
+    if (this->unk_194 == 32)
+    {
         this->visibilityTimer = Rand_S16Offset(700, 300);
         this->unk_194 = 0;
         EnPoh_SetupIdle(this);
     }
 }
 
-void func_80ADF894(EnPoh* this, PlayState* play) {
+void func_80ADF894(EnPoh* this, PlayState* play)
+{
     f32 multiplier;
 
     SkelAnime_Update(&this->skelAnime);
@@ -755,21 +856,28 @@ void func_80ADF894(EnPoh* this, PlayState* play) {
     this->actor.world.pos.z += multiplier * Math_SinS(this->actor.shape.rot.y);
     Math_ScaledStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer + 0x8000, 0x71C);
     EnPoh_MoveTowardsPlayerHeight(this, play);
-    if (this->unk_198 == 0 || this->actor.xzDistToPlayer > 250.0f) {
+    if (this->unk_198 == 0 || this->actor.xzDistToPlayer > 250.0f)
+    {
         this->actor.world.rot.y = this->actor.shape.rot.y;
         EnPoh_SetupIdle(this);
     }
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_AWAY - SFX_FLAG);
 }
 
-void func_80AE032C(EnPoh* this, PlayState* play) {
-    if (this->colliderCylinder.base.acFlags & AC_HIT) {
+void func_80AE032C(EnPoh* this, PlayState* play)
+{
+    if (this->colliderCylinder.base.acFlags & AC_HIT)
+    {
         this->colliderCylinder.base.acFlags &= ~AC_HIT;
-        if (this->actor.colChkInfo.damageEffect != 0 || this->actor.colChkInfo.damage != 0) {
-            if (Actor_ApplyDamage(&this->actor) == 0) {
+        if (this->actor.colChkInfo.damageEffect != 0 || this->actor.colChkInfo.damage != 0)
+        {
+            if (Actor_ApplyDamage(&this->actor) == 0)
+            {
                 Enemy_StartFinishingBlow(play, &this->actor);
                 Actor_PlaySfx(&this->actor, NA_SE_EN_PO_DEAD);
-            } else {
+            }
+            else
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_PO_DAMAGE);
             }
             func_80ADE28C(this);
@@ -777,36 +885,48 @@ void func_80AE032C(EnPoh* this, PlayState* play) {
     }
 }
 
-void EnPoh_UpdateVisibility(EnPoh* this) {
-    if (this->actionFunc != EnPoh_Appear && this->actionFunc != EnPoh_Disappear && this->actionFunc != EnPoh_ComposerAppear) {
-        if (this->visibilityTimer != 0) {
+void EnPoh_UpdateVisibility(EnPoh* this)
+{
+    if (this->actionFunc != EnPoh_Appear && this->actionFunc != EnPoh_Disappear && this->actionFunc != EnPoh_ComposerAppear)
+    {
+        if (this->visibilityTimer != 0)
+        {
             this->visibilityTimer--;
         }
-        if (this->lightColor.a == 255) {
-            if (this->actor.isTargeted) {
+        if (this->lightColor.a == 255)
+        {
+            if (this->actor.isTargeted)
+            {
                 this->unk_194++;
                 this->unk_194 = CLAMP_MAX(this->unk_194, 20);
-            } else {
+            }
+            else
+            {
                 this->unk_194 = 0;
             }
             if ((this->unk_194 == 20 || this->visibilityTimer == 0) &&
                 (this->actionFunc == func_80ADEAC4 || this->actionFunc == EnPoh_Idle ||
                  this->actionFunc == func_80ADEC9C || this->actionFunc == func_80ADF894 ||
-                 this->actionFunc == func_80ADF5E0)) {
+                 this->actionFunc == func_80ADF5E0))
+            {
                 EnPoh_SetupDisappear(this);
             }
-        } else if (this->lightColor.a == 0 && this->visibilityTimer == 0 &&
+        }
+        else if (this->lightColor.a == 0 && this->visibilityTimer == 0 &&
                    (this->actionFunc == func_80ADEAC4 || this->actionFunc == EnPoh_Idle ||
-                    this->actionFunc == func_80ADEC9C || this->actionFunc == func_80ADF5E0)) {
+                    this->actionFunc == func_80ADEC9C || this->actionFunc == func_80ADF5E0))
+        {
             EnPoh_SetupAppear(this);
         }
     }
 }
 
-void EnPoh_Update(Actor* thisx, PlayState* play) {
+void EnPoh_Update(Actor* thisx, PlayState* play)
+{
     EnPoh* this = (EnPoh*)thisx;
 
-    if (Object_IsLoaded(&play->objectCtx, this->requiredObjectSlot)) {
+    if (Object_IsLoaded(&play->objectCtx, this->requiredObjectSlot))
+    {
         this->actor.objectSlot = this->requiredObjectSlot;
         this->actor.update = EnPoh_UpdateLiving;
         Actor_SetObjectDependency(play, &this->actor);
@@ -824,50 +944,68 @@ void EnPoh_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-void func_80AE067C(EnPoh* this) {
+void func_80AE067C(EnPoh* this)
+{
     s16 temp_var;
 
-    if (this->actionFunc == EnPoh_Attack) {
+    if (this->actionFunc == EnPoh_Attack)
+    {
         this->lightColor.r = CLAMP_MAX((s16)(this->lightColor.r + 5), 255);
         this->lightColor.g = CLAMP_MIN((s16)(this->lightColor.g - 5), 50);
         temp_var = this->lightColor.b - 5;
         this->lightColor.b = CLAMP_MIN(temp_var, 0);
-    } else if (this->actionFunc == func_80ADF894) {
+    }
+    else if (this->actionFunc == func_80ADF894)
+    {
         this->lightColor.r = CLAMP_MAX((s16)(this->lightColor.r + 5), 80);
         this->lightColor.g = CLAMP_MAX((s16)(this->lightColor.g + 5), 255);
         temp_var = this->lightColor.b + 5;
         this->lightColor.b = CLAMP_MAX(temp_var, 225);
-    } else if (this->actionFunc == func_80ADEECC) {
-        if (this->actor.colorFilterTimer & 2) {
+    }
+    else if (this->actionFunc == func_80ADEECC)
+    {
+        if (this->actor.colorFilterTimer & 2)
+        {
             this->lightColor.r = 0;
             this->lightColor.g = 0;
             this->lightColor.b = 0;
-        } else {
+        }
+        else
+        {
             this->lightColor.r = 80;
             this->lightColor.g = 255;
             this->lightColor.b = 225;
         }
-    } else {
+    }
+    else
+    {
         this->lightColor.r = CLAMP_MAX((s16)(this->lightColor.r + 5), 255);
         this->lightColor.g = CLAMP_MAX((s16)(this->lightColor.g + 5), 255);
-        if (this->lightColor.b >= 211) {
+        if (this->lightColor.b >= 211)
+        {
             temp_var = this->lightColor.b - 5;
             this->lightColor.b = CLAMP_MIN(temp_var, 210);
-        } else {
+        }
+        else
+        {
             temp_var = this->lightColor.b + 5;
             this->lightColor.b = CLAMP_MAX(temp_var, 210);
         }
     }
 }
 
-void func_80AE089C(EnPoh* this) {
+void func_80AE089C(EnPoh* this)
+{
     f32 rand;
 
     if ((this->actionFunc == EnPoh_ComposerAppear) &&
-        this->skelAnime.curFrame < 12.0f) {
+        this->skelAnime.curFrame < 12.0f)
+    {
         this->envColor.r = this->envColor.g = this->envColor.b = (s16)(this->skelAnime.curFrame * 16.66f) + 55;
         this->envColor.a = this->skelAnime.curFrame * (100.0f / 6.0f);
-    } else {
+    }
+    else
+    {
         rand = Rand_ZeroOne();
         this->envColor.r = (s16)(rand * 30.0f) + 225;
         this->envColor.g = (s16)(rand * 100.0f) + 155;
@@ -876,13 +1014,14 @@ void func_80AE089C(EnPoh* this) {
     }
 }
 
-void EnPoh_UpdateLiving(Actor* thisx, PlayState* play) {
+void EnPoh_UpdateLiving(Actor* thisx, PlayState* play)
+{
     EnPoh* this = (EnPoh*)thisx;
-    s32 pad;
     Vec3f checkPos;
     s32 bgId;
 
-    if (this->colliderJntSph.base.atFlags & AT_HIT) {
+    if (this->colliderJntSph.base.atFlags & AT_HIT)
+    {
         this->colliderJntSph.base.atFlags &= ~AT_HIT;
         func_80ADE4C8(this);
     }
@@ -892,21 +1031,27 @@ void EnPoh_UpdateLiving(Actor* thisx, PlayState* play) {
     if (this->actor.update == EnPoh_DropLantern)
         return;
     Actor_MoveXZGravity(&this->actor);
-    if (this->actionFunc == EnPoh_Attack && this->unk_198 < 10) {
+    if (this->actionFunc == EnPoh_Attack && this->unk_198 < 10)
+    {
         this->actor.flags |= ACTOR_FLAG_SFX_FOR_PLAYER_BODY_HIT;
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->colliderJntSph.base);
     }
     Collider_UpdateCylinder(&this->actor, &this->colliderCylinder);
-    if ((this->colliderCylinder.base.acFlags & AC_ON) && this->lightColor.a == 255) {
+    if ((this->colliderCylinder.base.acFlags & AC_ON) && this->lightColor.a == 255)
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderCylinder.base);
     }
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->colliderCylinder.base);
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->colliderJntSph.base);
     Actor_SetFocus(&this->actor, 42.0f);
-    if (this->actionFunc != func_80ADEECC && this->actionFunc != func_80ADF574) {
-        if (this->actionFunc == func_80ADF894) {
+    if (this->actionFunc != func_80ADEECC && this->actionFunc != func_80ADF574)
+    {
+        if (this->actionFunc == func_80ADF894)
+        {
             this->actor.shape.rot.y = this->actor.world.rot.y + 0x8000;
-        } else {
+        }
+        else
+        {
             this->actor.shape.rot.y = this->actor.world.rot.y;
         }
     }
@@ -920,34 +1065,42 @@ void EnPoh_UpdateLiving(Actor* thisx, PlayState* play) {
 }
 
 s32 EnPoh_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx,
-                           Gfx** gfxP) {
+                           Gfx** gfxP)
+{
     EnPoh* this = (EnPoh*)thisx;
 
     if ((this->lightColor.a == 0 || limbIndex == this->info->unk_6) ||
-        (this->actionFunc == func_80ADF15C && this->unk_198 >= 2)) {
+        (this->actionFunc == func_80ADF15C && this->unk_198 >= 2))
+    {
         *dList = NULL;
-    } else if (this->actor.params == EN_POH_FLAT && limbIndex == 0xA) {
-        // Replace Sharp's head with Flat's
+    }
+    else if (this->actor.params == EN_POH_FLAT && limbIndex == 0xA)
+    {
         *dList = gPoeComposerFlatHeadDL;
     }
     return false;
 }
 
-void EnPoh_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx, Gfx** gfxP) {
+void EnPoh_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx, Gfx** gfxP)
+{
     EnPoh* this = (EnPoh*)thisx;
 
     Collider_UpdateSpheres(limbIndex, &this->colliderJntSph);
-    if (this->actionFunc == func_80ADF15C && this->unk_198 >= 2 && limbIndex == this->info->unk_7) {
+    if (this->actionFunc == func_80ADF15C && this->unk_198 >= 2 && limbIndex == this->info->unk_7)
+    {
         MATRIX_FINALIZE_AND_LOAD((*gfxP)++, play->state.gfxCtx);
         gSPDisplayList((*gfxP)++, this->info->burnDisplayList);
     }
-    if (limbIndex == this->info->unk_6) {
-        if (this->actionFunc == func_80ADF15C && this->unk_198 >= 19 && 0.0f != this->actor.scale.x) {
+    if (limbIndex == this->info->unk_6)
+    {
+        if (this->actionFunc == func_80ADF15C && this->unk_198 >= 19 && 0.0f != this->actor.scale.x)
+        {
             f32 mtxScale = 0.01f / this->actor.scale.x;
             Matrix_Scale(mtxScale, mtxScale, mtxScale, MTXMODE_APPLY);
         }
         Matrix_Get(&this->unk_368);
-        if (this->actionFunc == func_80ADF15C && this->unk_198 == 27) {
+        if (this->actionFunc == func_80ADF15C && this->unk_198 == 27)
+        {
             this->actor.world.pos.x = this->unk_368.xw;
             this->actor.world.pos.y = this->unk_368.yw;
             this->actor.world.pos.z = this->unk_368.zw;
@@ -959,21 +1112,26 @@ void EnPoh_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
     }
 }
 
-void EnPoh_DrawComposer(Actor* thisx, PlayState* play) {
+void EnPoh_DrawComposer(Actor* thisx, PlayState* play)
+{
     EnPoh* this = (EnPoh*)thisx;
     Color_RGBA8* sp90;
     Color_RGBA8* phi_t0;
 
     OPEN_DISPS(play->state.gfxCtx);
     func_80AE067C(this);
-    if (this->actor.params == EN_POH_SHARP) {
+    if (this->actor.params == EN_POH_SHARP)
+    {
         sp90 = &D_80AE1B4C;
         phi_t0 = &D_80AE1B54;
-    } else {
+    }
+    else
+    {
         sp90 = &D_80AE1B50;
         phi_t0 = &D_80AE1B58;
     }
-    if (this->lightColor.a == 255 || this->lightColor.a == 0) {
+    if (this->lightColor.a == 255 || this->lightColor.a == 0)
+    {
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
         gSPSegment(POLY_OPA_DISP++, 0x08,
                    Gfx_EnvColor(play->state.gfxCtx, this->lightColor.r, this->lightColor.g, this->lightColor.b,
@@ -986,7 +1144,9 @@ void EnPoh_DrawComposer(Actor* thisx, PlayState* play) {
         POLY_OPA_DISP =
             SkelAnime_DrawFlex(play, this->skelAnime.skeleton, this->skelAnime.jointTable, this->skelAnime.dListCount,
                                EnPoh_OverrideLimbDraw, EnPoh_PostLimbDraw, &this->actor, POLY_OPA_DISP);
-    } else {
+    }
+    else
+    {
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
         gSPSegment(POLY_XLU_DISP++, 0x08,

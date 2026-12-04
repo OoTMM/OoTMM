@@ -154,11 +154,13 @@ PATCH_CALL(0x8092731c, forestBowSpawn);
 PATCH_CALL(0x809275c4, forestBowSpawn);
 PATCH_CALL(0x80927624, forestBowSpawn);
 
-typedef struct {
+typedef struct
+{
     u16 id, params, operation, weight;
 } FieldChoice;
 
-typedef struct {
+typedef struct
+{
     u32 vrom;
     u16 count, weight;
 } FieldPool;
@@ -453,11 +455,13 @@ static Actor* keetaGuardSpawn(ActorContext* ctx, Actor* parent, PlayState* play,
 
 PATCH_CALL(0x809c454c, keetaGuardSpawn);
 
-typedef struct {
+typedef struct
+{
     u16 scene, params, id, targetParams, air, operation;
 } LilyChoice;
 _Static_assert(sizeof(LilyChoice) == 12, "Lily source metadata ABI");
-typedef struct LilySource {
+typedef struct LilySource
+{
     struct LilySource* next;
     Actor* platform;
     ActorFunc init, update, fini;

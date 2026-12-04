@@ -9,7 +9,8 @@
 #define ACTOR_ENEMY_SNAPPER_MOUNT 0x1aa
 #endif
 
-enum {
+enum
+{
     SNAPPER_MOUNT_EMERGE,
     SNAPPER_MOUNT_READY,
     SNAPPER_MOUNT_REAR,
@@ -24,13 +25,15 @@ enum {
     SNAPPER_MOUNT_DEFEAT,
 };
 
-typedef struct {
+typedef struct
+{
     Vec3f pos, velocity;
     Vec3s rotation;
     f32 scale;
 } SnapperMountDebris;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     void* model;
     SkelAnime normalSkel, shellSkel;

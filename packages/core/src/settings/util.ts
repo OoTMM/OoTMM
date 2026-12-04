@@ -280,7 +280,8 @@ export function makeSettings(arg: PartialDeep<Settings>): Settings {
 
   /* Apply plando */
   if (arg.plando !== undefined) {
-    if (arg.plando.enemyTargets !== undefined) result.plando.enemyTargets = { ...arg.plando.enemyTargets };
+    if (arg.plando.enemyTargets !== undefined)
+      result.plando.enemyTargets = { ...arg.plando.enemyTargets };
     if (arg.plando.locations !== undefined) {
       result.plando.locations = sortCopyObject({ ...arg.plando.locations }) as Settings['plando']['locations'];
     }
@@ -377,7 +378,8 @@ export function mergeSettings(settings: Settings, patch: SettingsPatch): Setting
 
   /* Apply plando */
   if (patch.plando !== undefined) {
-    if (patch.plando.enemyTargets !== undefined) s.plando.enemyTargets = patch.plando.enemyTargets === null ? {} : applyPartialKeyValue(s.plando.enemyTargets ?? {}, patch.plando.enemyTargets);
+    if (patch.plando.enemyTargets !== undefined)
+      s.plando.enemyTargets = patch.plando.enemyTargets === null ? {} : applyPartialKeyValue(s.plando.enemyTargets ?? {}, patch.plando.enemyTargets);
     s.plando.locations = applyKeyValue(s.plando.locations, patch.plando.locations);
     s.plando.entrances = applyKeyValue(s.plando.entrances, patch.plando.entrances);
 

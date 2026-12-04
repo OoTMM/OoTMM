@@ -181,7 +181,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
             throw Error('Refresh OoT form memory bounds for ' + ov);
           if (formBank >= 0) {
             foundFormBanks.add(formBank);
-            if (!formMemory.enabled[formBank]) continue;
+            if (!formMemory.enabled[formBank])
+              continue;
           }
         }
         let vromStart: number;
@@ -199,7 +200,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
         if (type === 0x05) {
           const profile = bufReadU32BE(header, 8) - vramStart;
           if (!ov.endsWith('_ovl_Enemy_Soul_Preview.zovlx') || profile < 0 || profile + 32 > data.length ||
-            bufReadU16BE(data, profile) !== 0x3ff) throw Error('Invalid soul preview module');
+            bufReadU16BE(data, profile) !== 0x3ff)
+            throw Error('Invalid soul preview module');
           p.meta.enemySoulPreviewModules ??= {};
           p.meta.enemySoulPreviewModules[game] = [vromStart, data.length, vramStart, vramEnd - vramStart, profile, 0, CRC32.buf(data) >>> 0];
         }
@@ -224,7 +226,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
             continue;
           }
           const previous = actorSlots.get(actorId);
-          if (previous) throw new Error('Duplicate actor overlay slot: ' + previous + ' and ' + ov);
+          if (previous)
+            throw new Error('Duplicate actor overlay slot: ' + previous + ' and ' + ov);
           actorSlots.set(actorId, ov);
           const gomessBat = ov.endsWith('_ovl_Enemy_GomessBat.zovlx');
           const composerPoe = ov.endsWith('_ovl_Enemy_Poe_Composer.zovlx');
@@ -320,7 +323,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
           bufReadU32BE(rom, gc.actorsOvlAddr + 0x7e * 32 + 20))
           throw Error('Missing form combat bank or occupied OoT combat slot');
         for (const actor of formMemory.actors) {
-          if (!actor.count || actor.id === 0x7e) continue;
+          if (!actor.count || actor.id === 0x7e)
+            continue;
           if (actor.id === 0x56) {
             const entry = gc.actorsOvlAddr + actor.id * 32;
             const lo = bufReadU32BE(rom, entry + 8);
@@ -383,7 +387,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
       const sites = [];
       for (let addr = start; addr < end; addr += 4) {
         const file = args.addresses[game].fileFromRAM(addr);
-        if ((bufReadU32BE(rom, file.addr) >>> 0) === oldJal) sites.push(file);
+        if ((bufReadU32BE(rom, file.addr) >>> 0) === oldJal)
+          sites.push(file);
       }
       if (sites.length !== 2) {
         throw new Error(`Expected 2 native Actor_Draw calls in ${game}, got ${sites.length}`);

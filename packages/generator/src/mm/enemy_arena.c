@@ -178,7 +178,8 @@ PATCH_CALL(0x80102cc8, enemyArenaRealloc);
 PATCH_CALL(0x80102d2c, enemyArenaAlloc);
 PATCH_CALL(0x80102df8, enemyArenaCleanup);
 
-typedef struct EnemyArenaNode {
+typedef struct EnemyArenaNode
+{
     u16 magic, free;
     u32 size;
     struct EnemyArenaNode* next;

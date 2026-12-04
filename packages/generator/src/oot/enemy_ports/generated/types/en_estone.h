@@ -9,12 +9,14 @@ typedef void (*EnEstoneActionFunc)(struct EnEstone*, PlayState*);
 
 #define ENESTONE_EFFECT_COUNT 9
 
-typedef enum {
+typedef enum
+{
     ENESTONE_TYPE_LARGE,
     ENESTONE_TYPE_SMALL
 } EnEstoneType;
 
-typedef struct {
+typedef struct
+{
     u8 isActive;
     Vec3f pos;
     Vec3f velocity;
@@ -24,7 +26,8 @@ typedef struct {
     s16 timer;
 } EnEstoneEffect;
 
-typedef struct EnEstone {
+typedef struct EnEstone
+{
     Actor actor;
     EnEstoneActionFunc actionFunc;
     f32 scale;

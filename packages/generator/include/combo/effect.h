@@ -17,7 +17,8 @@ typedef struct Actor Actor;
 
 #define EFFECT_BLURE_COLOR_COUNT 4
 
-typedef struct EffectBlureInit2 {
+typedef struct EffectBlureInit2
+{
     /* 0x00 */ s32 calcMode;
     /* 0x04 */ u16 flags;
     /* 0x06 */ s16 addAngleChange;

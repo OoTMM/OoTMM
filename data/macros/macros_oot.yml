@@ -10,7 +10,6 @@
 "is_dusk": "has_clock && (oot_time(dusk) || can_play_double_time)"
 "time_travel_at_will": "!setting(ageChange, none) && event(TIME_TRAVEL_AT_WILL)"
 
-# Transformation masks
 "can_form_deku": "!setting(dekuMaskOot, off) && (is_child || setting(agelessMaskDeku)) && (has(MASK_DEKU) || has(SHARED_MASK_DEKU))"
 "can_form_goron": "setting(goronMaskOot) && (is_child || setting(agelessMaskGoron)) && (has(MASK_GORON) || has(SHARED_MASK_GORON))"
 "can_form_zora": "setting(zoraMaskOot) && (is_child || setting(agelessMaskZora)) && (has(MASK_ZORA) || has(SHARED_MASK_ZORA))"
@@ -158,7 +157,6 @@
 "can_use_sword_great_fairy": "(is_child || setting(agelessGFS)) && has_sword_great_fairy"
 "can_use_b_sword": "can_form_fierce_deity_anywhere || can_use_sword_kokiri || can_use_sword_master || can_use_sword_goron"
 "can_use_sword": "can_form_fierce_deity_anywhere || (can_use_sword_kokiri || can_use_sword_master || can_use_sword_goron || can_use_sword_great_fairy)"
-# OoT maps Deku spin to stick damage and Zora punch to Kokiri slash damage.
 "can_melee_stick": "can_use_sticks || can_form_deku"
 "can_melee_sword": "can_use_sword || can_form_zora"
 "can_melee_sword_or_deku_spin": "can_melee_sword || can_form_deku"
@@ -211,7 +209,6 @@
 "has_bombflowers": "has_explosives || has_goron_bracelet"
 "has_explosives_or_hammer": "has_explosives || can_hammer || can_use_mask_blast"
 "can_hit_triggers_distance": "can_use_slingshot || can_use_bow"
-# Eye switches accept seeds and arrows, but not Deku bubbles.
 "can_hit_eye_switch": "can_use_slingshot_seeds || can_use_bow"
 "has_ranged_weapon_child": "can_use_slingshot || can_boomerang"
 "has_ranged_weapon_adult": "can_use_bow || can_hookshot"
@@ -242,7 +239,6 @@
 "can_breathe_underwater": "can_form_zora || has_tunic_zora"
 "underwater_walking": "can_form_zora || (has_iron_boots && has_tunic_zora)"
 "underwater_walking_strict": "can_form_zora || (has_iron_boots && has_tunic_zora_strict)"
-# Link needs equipped Iron Boots to fire the Hookshot underwater.
 "can_hookshot_underwater": "has_iron_boots && can_hookshot"
 
 # GS

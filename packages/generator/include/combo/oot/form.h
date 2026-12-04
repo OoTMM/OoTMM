@@ -3,7 +3,8 @@
 
 #include <combo.h>
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     s16 yaw;
     s8 room;

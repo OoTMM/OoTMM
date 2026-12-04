@@ -7,7 +7,8 @@
 #include <combo/item.h>
 #include <combo/player.h>
 
-enum {
+enum
+{
     LABEL_ATTACK, LABEL_RETURN, LABEL_JUMP, LABEL_DIVE, LABEL_DOWN,
     LABEL_ONE, LABEL_TWO, LABEL_THREE, LABEL_FOUR, LABEL_FIVE,
     LABEL_CURL, LABEL_SURFACE, LABEL_SWIM, LABEL_PUNCH, LABEL_POUND, LABEL_SHOOT
@@ -48,25 +49,31 @@ static int actionLabelA(PlayState* play, Player* p, u8 form, u8 action)
     if (p->stateFlags1 & (PLAYER_ACTOR_STATE_TALKING | PLAYER_ACTOR_STATE_GET_ITEM |
                           PLAYER_ACTOR_STATE_CUTSCENE_FROZEN | PLAYER_ACTOR_STATE_HOLD_ITEM))
         return -1;
-    if (form == ITEM_OOT_FORM_DEKU) {
+    if (form == ITEM_OOT_FORM_DEKU)
+    {
         if (action == FORM_ACTION_GLIDE || action == FORM_ACTION_GLIDE_STRUGGLE)
             return LABEL_DOWN;
         if (action == FORM_ACTION_BURROW)
             return LABEL_JUMP;
         if (gOotFormWaterHopActive && gOotFormRemainingHops < 5)
             return LABEL_ONE + gOotFormRemainingHops;
-        if (grounded) {
+        if (grounded)
+        {
             if (dekuFlowerForEntry(play, p))
                 return LABEL_DIVE;
             if (!water && !(p->stateFlags1 & PLAYER_STATE1_SHIELDING))
                 return LABEL_ATTACK;
         }
-    } else if (form == ITEM_OOT_FORM_GORON && action != FORM_ACTION_GORON_POUND) {
+    }
+    else if (form == ITEM_OOT_FORM_GORON && action != FORM_ACTION_GORON_POUND)
+    {
         if (OotForm_GoronRolling())
             return LABEL_RETURN;
         if (!(p->stateFlags1 & PLAYER_STATE1_SHIELDING))
             return LABEL_CURL;
-    } else if (form == ITEM_OOT_FORM_ZORA && water) {
+    }
+    else if (form == ITEM_OOT_FORM_ZORA && water)
+    {
         return gOotFormZoraSink ? LABEL_SURFACE : LABEL_SWIM;
     }
     return -1;
@@ -75,9 +82,11 @@ static int actionLabelA(PlayState* play, Player* p, u8 form, u8 action)
 static void Form_UpdateHud(PlayState* play, int after)
 {
     InterfaceContext* hud = &play->interfaceCtx;
-    if (after <= 0) {
+    if (after <= 0)
+    {
         int changed = 0;
-        for (unsigned i = 0; i < 5; ++i) {
+        for (unsigned i = 0; i < 5; ++i)
+        {
             sPreviousButtons[i] = gSaveContext.buttonStatus[i];
             if (sOwnedButtons & (1 << i))
             {
@@ -113,7 +122,8 @@ static void Form_UpdateHud(PlayState* play, int after)
 
     for (unsigned i = 0; i < 5; ++i)
         sNativeButtons[i] = gSaveContext.buttonStatus[i];
-    for (unsigned i = 1; i < 4; ++i) {
+    for (unsigned i = 1; i < 4; ++i)
+    {
         u8 item = gSave.info.equips.buttonItems[i];
         if (OotForm_ItemBlocked(item))
             gSaveContext.buttonStatus[i] = BTN_DISABLED;
@@ -125,23 +135,27 @@ static void Form_UpdateHud(PlayState* play, int after)
     if (form == ITEM_OOT_FORM_ZORA && inWater && !hud->restrictions.buttonA)
         gSaveContext.buttonStatus[4] = BTN_ENABLED;
     int changed = 0;
-    for (unsigned i = 0; i < 5; ++i) {
+    for (unsigned i = 0; i < 5; ++i)
+    {
         if (gSaveContext.buttonStatus[i] != sNativeButtons[i])
             sOwnedButtons |= 1 << i;
         changed |= gSaveContext.buttonStatus[i] != sPreviousButtons[i];
     }
-    if (changed) {
+    if (changed)
+    {
         gSaveContext.hudVisibilityMode = 0;
         Interface_ChangeHudVisibilityMode(50);
     }
 
     int label = actionLabelA(play, p, form, OotForm_CombatAction(play));
-    if (label >= 0) {
+    if (label >= 0)
+    {
         hud->unk_1ee = hud->unk_1f0;
         hud->unk_1ec = 0;
         hud->unk_1f4 = 0.f;
         sCustomA = 1;
-    } else
+    }
+    else
         restoreALabel(play);
 }
 
@@ -170,9 +184,12 @@ static void drawNutCount(PlayState* play)
     gDPPipeSync(OVERLAY_DISP++);
     gDPSetCombineLERP(OVERLAY_DISP++, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0,
                      PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0);
-    if (!nuts) {
+    if (!nuts)
+    {
         gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 100, 100, 100, play->interfaceCtx.bAlpha);
-    } else if (nuts == kMaxNuts[gSave.info.inventory.upgrades.dekuNut]) {
+    }
+    else if (nuts == kMaxNuts[gSave.info.inventory.upgrades.dekuNut])
+    {
         gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 120, 255, 0, play->interfaceCtx.bAlpha);
     }
     if (nuts >= 10)
@@ -197,21 +214,32 @@ static int Form_DrawHud(PlayState* play)
     if (label >= 0)
         gFormHudALabel = labelTexture(object, label);
     void (*drawItem)(PlayState*, void*, s16) = (void*)0x800748dc;
-    if (form == ITEM_OOT_FORM_FIERCE_DEITY) {
+    if (form == ITEM_OOT_FORM_FIERCE_DEITY)
+    {
         drawItem(play, object + 0x1000, 0);
-    } else if (form == ITEM_OOT_FORM_DEKU) {
-        if (action == FORM_ACTION_GLIDE || action == FORM_ACTION_GLIDE_STRUGGLE) {
-            if (gSave.info.inventory.items[ITS_OOT_NUTS] == ITEM_OOT_NUT) {
+    }
+    else if (form == ITEM_OOT_FORM_DEKU)
+    {
+        if (action == FORM_ACTION_GLIDE || action == FORM_ACTION_GLIDE_STRUGGLE)
+        {
+            if (gSave.info.inventory.items[ITS_OOT_NUTS] == ITEM_OOT_NUT)
+            {
                 drawItem(play, object, 0);
                 drawNutCount(play);
             }
-        } else if (gSave.info.playerData.isMagicAcquired) {
+        }
+        else if (gSave.info.playerData.isMagicAcquired)
+        {
             drawBLabel(play, labelTexture(object, LABEL_SHOOT));
         }
-    } else if (form == ITEM_OOT_FORM_GORON) {
+    }
+    else if (form == ITEM_OOT_FORM_GORON)
+    {
         if (action != FORM_ACTION_GORON_POUND)
             drawBLabel(play, labelTexture(object, OotForm_GoronRolling() ? LABEL_POUND : LABEL_PUNCH));
-    } else if (form == ITEM_OOT_FORM_ZORA) {
+    }
+    else if (form == ITEM_OOT_FORM_ZORA)
+    {
         int swimming = (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
             (!gOotFormZoraSink || !(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND));
         drawBLabel(play, labelTexture(object, swimming ? LABEL_DIVE : LABEL_PUNCH));

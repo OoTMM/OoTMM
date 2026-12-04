@@ -3,7 +3,8 @@
 #include <combo/sfx.h>
 #include <combo/enemy_room_models.h>
 
-typedef struct {
+typedef struct
+{
     EffectSs* table;
     s32 cursor;
     s32 count;

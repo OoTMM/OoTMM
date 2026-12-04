@@ -41,4 +41,3 @@ export class FileResolver {
     return zip.file(pattern).map(f => f.name);
   }
 };
-

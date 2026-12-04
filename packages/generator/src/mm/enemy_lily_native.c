@@ -4,7 +4,8 @@
 
 #define LilyWaterSurface ((s32 (*)(PlayState*, CollisionContext*, f32, f32, f32*, WaterBox**))0x800ca1ac)
 
-typedef struct {
+typedef struct
+{
     DynaPolyActor dyna;
     u8 skeleton[0x230 - sizeof(DynaPolyActor)];
     ActorFunc actionFunc;

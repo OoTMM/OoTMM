@@ -3,12 +3,29 @@ import type { Game } from './game';
 export type EnemySpawnHabitat = 'ground' | 'air' | 'water-surface' | 'underwater';
 export type EnemySpawnSetting = 'restoreBrokenActors' | 'enemyShuffleLaggySpawns';
 export type EnemySpawnScalar = string | number | boolean | null;
-export type EnemySpawnPredicate = boolean | string |
-  { all: EnemySpawnPredicate[] } | { any: EnemySpawnPredicate[] } | { not: EnemySpawnPredicate } |
-  { field: string; mask?: number; except?: EnemySpawnScalar[]; equals?: EnemySpawnScalar; oneOf?: EnemySpawnScalar[];
-    contains?: EnemySpawnScalar; containsAny?: EnemySpawnScalar[]; subsetOf?: EnemySpawnScalar[];
-    equalsField?: string; containsField?: string; subsetOfField?: string;
-    exists?: boolean; nonempty?: boolean; min?: number; max?: number };
+export type EnemySpawnPredicate =
+  | boolean
+  | string
+  | { all: EnemySpawnPredicate[] }
+  | { any: EnemySpawnPredicate[] }
+  | { not: EnemySpawnPredicate }
+  | {
+    field: string;
+    mask?: number;
+    except?: EnemySpawnScalar[];
+    equals?: EnemySpawnScalar;
+    oneOf?: EnemySpawnScalar[];
+    contains?: EnemySpawnScalar;
+    containsAny?: EnemySpawnScalar[];
+    subsetOf?: EnemySpawnScalar[];
+    equalsField?: string;
+    containsField?: string;
+    subsetOfField?: string;
+    exists?: boolean;
+    nonempty?: boolean;
+    min?: number;
+    max?: number;
+  };
 
 export type EnemySpawnRoom = {
   game: Game;
@@ -55,7 +72,7 @@ export type EnemySpawnEncounter = {
 
 export type EnemySpawnRules = {
   macros: Record<string, EnemySpawnPredicate>;
-  rules: Record<string, EnemySpawnRule>; 
+  rules: Record<string, EnemySpawnRule>;
   encounters?: Record<string, EnemySpawnEncounter>;
   policyOrder?: string[];
   limits?: Record<string, { when: EnemySpawnPredicate; maximum: number }[]>;
@@ -87,7 +104,8 @@ export type EnemyOotRuntimeSpawnRule = { scene: number; room: number; maxHeightD
 
 const fail = (where: string): never => { throw new Error('Invalid enemy spawn policy: ' + where); };
 const record = (value: unknown, where: string): Record<string, unknown> => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(where + ': expected mapping');
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return fail(where + ': expected mapping');
   const result = value as Record<string, unknown>;
   if (Object.keys(result).some(key => !key.trim() || ['__proto__', 'prototype', 'constructor'].includes(key)))
     fail(where + ': invalid mapping key');
@@ -95,64 +113,83 @@ const record = (value: unknown, where: string): Record<string, unknown> => {
 };
 const object = (value: unknown, keys: readonly string[], where: string): Record<string, unknown> => {
   const result = record(value, where);
-  for (const key of Object.keys(result)) if (!keys.includes(key)) fail(where + ': unknown field ' + key);
+  for (const key of Object.keys(result))
+    if (!keys.includes(key))
+      fail(where + ': unknown field ' + key);
   return result;
 };
 const integer = (value: unknown, max: number, where: string): number => {
-  if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > max) fail(where + ': invalid integer');
+  if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > max)
+    fail(where + ': invalid integer');
   return value as number;
 };
 const numberList = (value: unknown, max: number, where: string, empty = true): number[] => {
-  if (!Array.isArray(value) || (!empty && !value.length)) return fail(where + ': expected number list');
+  if (!Array.isArray(value) || (!empty && !value.length))
+    return fail(where + ': expected number list');
   value.forEach(entry => integer(entry, max, where));
-  if (new Set(value).size !== value.length) fail(where + ': duplicate number');
+  if (new Set(value).size !== value.length)
+    fail(where + ': duplicate number');
   return value as number[];
 };
 const stringList = (value: unknown, where: string): string[] => {
   if (!Array.isArray(value) || value.some(entry => typeof entry !== 'string' || !entry.trim()))
     return fail(where + ': expected name list');
-  if (new Set(value).size !== value.length) fail(where + ': duplicate name');
+  if (new Set(value).size !== value.length)
+    fail(where + ': duplicate name');
   return value as string[];
 };
 const bool = (value: unknown, where: string): boolean => {
-  if (typeof value !== 'boolean') fail(where + ': expected boolean');
+  if (typeof value !== 'boolean')
+    fail(where + ': expected boolean');
   return value as boolean;
 };
 const scalar = (value: unknown, where: string) => {
   if (value !== null && typeof value !== 'string' && typeof value !== 'boolean' &&
-      !(typeof value === 'number' && Number.isFinite(value))) fail(where + ': expected scalar');
+    !(typeof value === 'number' && Number.isFinite(value)))
+    fail(where + ': expected scalar');
 };
 const fieldPath = (value: unknown, where: string) => {
   if (typeof value !== 'string' || !/^(source|target|location|settings|facts)(\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(value) ||
-      value.split('.').some(part => ['__proto__', 'prototype', 'constructor'].includes(part))) fail(where + ': invalid context field');
+    value.split('.').some(part => ['__proto__', 'prototype', 'constructor'].includes(part)))
+    fail(where + ': invalid context field');
 };
 
 function normalizePredicate(value: unknown, where: string): EnemySpawnPredicate {
-  if (typeof value === 'boolean' || typeof value === 'string') return value;
-  if (Array.isArray(value)) return value.length ? { any: value.map(entry => normalizePredicate(entry, where)) } : false;
+  if (typeof value === 'boolean' || typeof value === 'string')
+    return value;
+  if (Array.isArray(value))
+    return value.length ? { any: value.map(entry => normalizePredicate(entry, where)) } : false;
   const entry = record(value, where);
   if ('all' in entry || 'any' in entry) {
     const key = 'all' in entry ? 'all' : 'any';
     object(entry, [key], where);
-    if (!Array.isArray(entry[key]) || !(entry[key] as unknown[]).length) fail(where + ': empty predicate list');
+    if (!Array.isArray(entry[key]) || !(entry[key] as unknown[]).length)
+      fail(where + ': empty predicate list');
     return { [key]: (entry[key] as unknown[]).map(child => normalizePredicate(child, where)) } as EnemySpawnPredicate;
   }
   if ('not' in entry) {
     object(entry, ['not'], where);
     return { not: normalizePredicate(entry.not, where) };
   }
-  if ('field' in entry) return entry as EnemySpawnPredicate;
+  if ('field' in entry)
+    return entry as EnemySpawnPredicate;
   object(entry, ['game', 'actor', 'params', 'name', 'habitat'], where);
-  if (!Object.keys(entry).length) fail(where + ': empty enemy selector');
+  if (!Object.keys(entry).length)
+    fail(where + ': empty enemy selector');
   const terms: EnemySpawnPredicate[] = [];
   for (const [key, value] of Object.entries(entry)) {
     const field = 'target.' + (key === 'actor' ? 'actorId' : key);
-    if (key === 'game' && value !== 'oot' && value !== 'mm') fail(where + ': game');
-    if (key === 'habitat' && !['ground', 'air', 'water-surface', 'underwater'].includes(value as string)) fail(where + ': habitat');
-    if (key === 'name' && (typeof value !== 'string' || !value.trim())) fail(where + ': name');
+    if (key === 'game' && value !== 'oot' && value !== 'mm')
+      fail(where + ': game');
+    if (key === 'habitat' && !['ground', 'air', 'water-surface', 'underwater'].includes(value as string))
+      fail(where + ': habitat');
+    if (key === 'name' && (typeof value !== 'string' || !value.trim()))
+      fail(where + ': name');
     if (key === 'actor' || key === 'params') {
-      if (Array.isArray(value)) numberList(value, 0xffff, where + ': ' + key, false);
-      else integer(value, 0xffff, where + ': ' + key);
+      if (Array.isArray(value))
+        numberList(value, 0xffff, where + ': ' + key, false);
+      else
+        integer(value, 0xffff, where + ': ' + key);
     }
     terms.push(Array.isArray(value) ? { field, oneOf: value as EnemySpawnScalar[] } : { field, equals: value as EnemySpawnScalar });
   }
@@ -161,7 +198,8 @@ function normalizePredicate(value: unknown, where: string): EnemySpawnPredicate 
 
 function normalizeLimits(value: unknown, where: string) {
   return Object.fromEntries(Object.entries(record(value, where)).map(([name, entries]) => {
-    if (!Array.isArray(entries) || !entries.length) fail(where + ': empty limit ' + name);
+    if (!Array.isArray(entries) || !entries.length)
+      fail(where + ': empty limit ' + name);
     return [name, (entries as unknown[]).map(input => {
       const entry = object(input, ['when', 'maximum'], where + ': ' + name);
       return { when: normalizePredicate(entry.when ?? true, where), maximum: entry.maximum };
@@ -174,13 +212,16 @@ const encounterPolicyFields = ['when', 'allow', 'deny', 'preserveUnless', ...nat
 type SpawnPoint = Omit<EnemySpawnRoom, 'slots'> & { slot?: number };
 function spawnPointFromId(id: string): SpawnPoint | undefined {
   const [game, layout, scene, room, setup, slot, ...rest] = id.split('/');
-  if (rest.length || (game !== 'oot' && game !== 'mm') || ![scene, room, setup, slot].every(value => /^\d+$/.test(value ?? '') && Number(value) <= 255)) return undefined;
+  if (rest.length || (game !== 'oot' && game !== 'mm') || ![scene, room, setup, slot].every(value => /^\d+$/.test(value ?? '') && Number(value) <= 255))
+    return undefined;
   const point: SpawnPoint = { game, scene: Number(scene), room: Number(room), setup: Number(setup), slot: Number(slot) };
   if (game === 'oot') {
-    if (layout !== 'vanilla' && layout !== 'mq') return undefined;
+    if (layout !== 'vanilla' && layout !== 'mq')
+      return undefined;
     point.mq = layout === 'mq';
   } else if (layout !== 'normal') {
-    if (!/^grotto-\d+$/.test(layout) || Number(layout.slice(7)) > 255) return undefined;
+    if (!/^grotto-\d+$/.test(layout) || Number(layout.slice(7)) > 255)
+      return undefined;
     point.grotto = Number(layout.slice(7));
   }
   return point;
@@ -191,16 +232,20 @@ function pointId(point: SpawnPoint): string {
 }
 function orderedSpawnPolicies(data: EnemySpawnRules) {
   const entries = new Map<string, { name: string; rule: EnemySpawnRule; encounterId?: string }>();
-  for (const [name, rule] of Object.entries(data.rules)) entries.set(name, { name, rule });
-  for (const [encounterId, row] of Object.entries(data.encounters ?? {})) for (const [name, rule] of Object.entries(row.policies)) {
-    if (entries.has(name)) fail('duplicate policy name ' + name);
-    entries.set(name, { name, rule, encounterId });
-  }
+  for (const [name, rule] of Object.entries(data.rules))
+    entries.set(name, { name, rule });
+  for (const [encounterId, row] of Object.entries(data.encounters ?? {}))
+    for (const [name, rule] of Object.entries(row.policies)) {
+      if (entries.has(name))
+        fail('duplicate policy name ' + name);
+      entries.set(name, { name, rule, encounterId });
+    }
   const ordered: typeof entries = new Map();
-  for (const name of data.policyOrder ?? []) if (entries.has(name)) {
-    ordered.set(name, entries.get(name)!);
-    entries.delete(name);
-  }
+  for (const name of data.policyOrder ?? [])
+    if (entries.has(name)) {
+      ordered.set(name, entries.get(name)!);
+      entries.delete(name);
+    }
   return [...ordered.values(), ...entries.values()];
 }
 
@@ -211,12 +256,15 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
   const normalizeRule = (name: string, input: unknown): EnemySpawnRule => {
     const value = record(input, 'rule ' + name);
     const result = { ...value };
-    for (const field of ['allow', 'deny']) if (value[field] !== undefined)
-      result[field] = Array.isArray(value[field])
-        ? (value[field] as unknown[]).map(entry => normalizePredicate(entry, name + ': ' + field))
-        : normalizePredicate(value[field], name + ': ' + field);
-    if (value.when !== undefined) result.when = normalizePredicate(value.when, name + ': when');
-    if (value.limits !== undefined) result.limits = normalizeLimits(value.limits, name + ': limits');
+    for (const field of ['allow', 'deny'])
+      if (value[field] !== undefined)
+        result[field] = Array.isArray(value[field])
+          ? (value[field] as unknown[]).map(entry => normalizePredicate(entry, name + ': ' + field))
+          : normalizePredicate(value[field], name + ': ' + field);
+    if (value.when !== undefined)
+      result.when = normalizePredicate(value.when, name + ': when');
+    if (value.limits !== undefined)
+      result.limits = normalizeLimits(value.limits, name + ': limits');
     return result as EnemySpawnRule;
   };
   const rules = Object.fromEntries(Object.entries(record(root.rules, 'shared policies')).map(([name, input]) => [name, normalizeRule(name, input)]));
@@ -224,13 +272,18 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
   for (const [id, input] of Object.entries(record(root.encounters ?? {}, 'encounters'))) {
     const row = object(input, ['game', 'actorId', 'sourceKey', 'locations', 'sharedController', 'minibossEncounter', 'excluded', 'virtualFloor', 'spawnOffset', 'spawnHabitat', 'policies', ...encounterPolicyFields], id);
     const game = row.game;
-    if (game !== 'oot' && game !== 'mm') return fail(id + ': invalid game');
+    if (game !== 'oot' && game !== 'mm')
+      return fail(id + ': invalid game');
     const locations = stringList(row.locations, id + ': locations');
-    if (!locations.length || locations.some(point => !point.startsWith(game + '/'))) fail(id + ': invalid locations');
-    if (row.sourceKey !== undefined && (typeof row.sourceKey !== 'string' || !row.sourceKey)) fail(id + ': invalid source key');
+    if (!locations.length || locations.some(point => !point.startsWith(game + '/')))
+      fail(id + ': invalid locations');
+    if (row.sourceKey !== undefined && (typeof row.sourceKey !== 'string' || !row.sourceKey))
+      fail(id + ': invalid source key');
     if (id.startsWith(game + '/named/')) {
-      if (typeof row.sourceKey !== 'string' || id !== `${game}/named/${row.sourceKey}`) fail(id + ': named source mismatch');
-    } else if (!spawnPointFromId(id) || !locations.includes(id) || locations.some(point => !spawnPointFromId(point))) fail(id + ': invalid physical locations');
+      if (typeof row.sourceKey !== 'string' || id !== `${game}/named/${row.sourceKey}`)
+        fail(id + ': named source mismatch');
+    } else if (!spawnPointFromId(id) || !locations.includes(id) || locations.some(point => !spawnPointFromId(point)))
+      fail(id + ': invalid physical locations');
     const policies: Record<string, EnemySpawnRule> = {};
     const placement: Pick<EnemySpawnEncounter, 'spawnOffset' | 'spawnHabitat'> = {};
     const gold = id.startsWith(game + '/named/' + game + '-gold-');
@@ -240,8 +293,10 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
         return fail(id + ': expected spawnOffset [dx, dy, dz]');
       placement.spawnOffset = [offset[0], offset[1], offset[2]];
       if (row.spawnHabitat !== undefined) {
-        if (!gold) return fail(id + ': spawnHabitat requires a Gold Skulltula source');
-        if (row.spawnHabitat !== 'ground' && row.spawnHabitat !== 'air') return fail(id + ': invalid spawnHabitat');
+        if (!gold)
+          return fail(id + ': spawnHabitat requires a Gold Skulltula source');
+        if (row.spawnHabitat !== 'ground' && row.spawnHabitat !== 'air')
+          return fail(id + ': invalid spawnHabitat');
         placement.spawnHabitat = row.spawnHabitat;
       }
     } else if (row.spawnOffset !== undefined || row.spawnHabitat !== undefined) {
@@ -249,14 +304,19 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
     }
     const local = (name: string, input: unknown) => {
       const body = object(input, [...encounterPolicyFields, 'preserve'], id + ': ' + name);
-      if (game === 'mm' && nativePlacementFields.some(field => Object.hasOwn(body, field))) fail(id + ': OoT placement attribute on MM spawn');
-      if (!['allow', 'deny', 'preserve', 'preserveUnless'].some(field => Object.hasOwn(body, field)) && !nativePlacementFields.some(field => Object.hasOwn(body, field))) fail(id + ': local policy has no action');
-      if (Object.hasOwn(policies, name)) fail(id + ': duplicate policy ' + name);
+      if (game === 'mm' && nativePlacementFields.some(field => Object.hasOwn(body, field)))
+        fail(id + ': OoT placement attribute on MM spawn');
+      if (!['allow', 'deny', 'preserve', 'preserveUnless'].some(field => Object.hasOwn(body, field)) && !nativePlacementFields.some(field => Object.hasOwn(body, field)))
+        fail(id + ': local policy has no action');
+      if (Object.hasOwn(policies, name))
+        fail(id + ': duplicate policy ' + name);
       policies[name] = normalizeRule(name, body);
     };
-    for (const [name, input] of Object.entries(record(row.policies ?? {}, id + ': policies'))) local(name, input);
+    for (const [name, input] of Object.entries(record(row.policies ?? {}, id + ': policies')))
+      local(name, input);
     const inline = Object.fromEntries(encounterPolicyFields.filter(field => Object.hasOwn(row, field)).map(field => [field, row[field]]));
-    if (Object.keys(inline).length) local('@encounter/' + id, inline);
+    if (Object.keys(inline).length)
+      local('@encounter/' + id, inline);
     encounters[id] = { game, actorId: integer(row.actorId, 0xffff, id + ': actorId'), ...(row.sourceKey === undefined ? {} : { sourceKey: row.sourceKey as string }), locations,
       sharedController: bool(row.sharedController, id + ': sharedController'), minibossEncounter: bool(row.minibossEncounter, id + ': minibossEncounter'), excluded: bool(row.excluded, id + ': excluded'),
       ...(row.virtualFloor === undefined ? {} : { virtualFloor: bool(row.virtualFloor, id + ': virtualFloor') }), ...placement, policies };
@@ -265,9 +325,11 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
   const result: EnemySpawnRules = { macros, rules, ...(root.encounters === undefined ? {} : { encounters }), ...(policyOrder === undefined ? {} : { policyOrder }) };
   const edges = new Map<string, Set<string>>();
   const predicate = (value: unknown, where: string, refs: Set<string>): void => {
-    if (typeof value === 'boolean') return;
+    if (typeof value === 'boolean')
+      return;
     if (typeof value === 'string') {
-      if (!Object.hasOwn(macros, value)) fail(where + ': unknown macro ' + value);
+      if (!Object.hasOwn(macros, value))
+        fail(where + ': unknown macro ' + value);
       refs.add(value);
       return;
     }
@@ -275,8 +337,10 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
     if (Object.hasOwn(entry, 'all') || Object.hasOwn(entry, 'any')) {
       const key = Object.hasOwn(entry, 'all') ? 'all' : 'any';
       object(entry, [key], where);
-      if (!Array.isArray(entry[key]) || !(entry[key] as unknown[]).length) fail(where + ': empty predicate list');
-      for (const child of entry[key] as unknown[]) predicate(child, where, refs);
+      if (!Array.isArray(entry[key]) || !(entry[key] as unknown[]).length)
+        fail(where + ': empty predicate list');
+      for (const child of entry[key] as unknown[])
+        predicate(child, where, refs);
       return;
     }
     if (Object.hasOwn(entry, 'not')) {
@@ -288,24 +352,34 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
     object(entry, ['field', 'mask', 'except', ...operators], where);
     fieldPath(entry.field, where);
     const active = operators.filter(key => Object.hasOwn(entry, key));
-    if (active.length !== 1) fail(where + ': a field predicate requires exactly one comparison');
+    if (active.length !== 1)
+      fail(where + ': a field predicate requires exactly one comparison');
     const key = active[0];
     if (entry.except !== undefined) {
-      if (!['subsetOf', 'subsetOfField'].includes(key) || !Array.isArray(entry.except)) fail(where + ': except requires a subset comparison');
-      for (const item of entry.except as unknown[]) scalar(item, where + ': except');
+      if (!['subsetOf', 'subsetOfField'].includes(key) || !Array.isArray(entry.except))
+        fail(where + ': except requires a subset comparison');
+      for (const item of entry.except as unknown[])
+        scalar(item, where + ': except');
     }
     if (entry.mask !== undefined) {
       integer(entry.mask, 0xffffffff, where + ': mask');
-      if (!['equals', 'oneOf', 'min', 'max', 'equalsField'].includes(key)) fail(where + ': mask needs numeric comparison');
+      if (!['equals', 'oneOf', 'min', 'max', 'equalsField'].includes(key))
+        fail(where + ': mask needs numeric comparison');
     }
-    if (['equalsField', 'containsField', 'subsetOfField'].includes(key)) fieldPath(entry[key], where);
-    else if (['exists', 'nonempty'].includes(key)) bool(entry[key], where);
+    if (['equalsField', 'containsField', 'subsetOfField'].includes(key))
+      fieldPath(entry[key], where);
+    else if (['exists', 'nonempty'].includes(key))
+      bool(entry[key], where);
     else if (['min', 'max'].includes(key)) {
-      if (typeof entry[key] !== 'number' || !Number.isFinite(entry[key])) fail(where + ': expected finite bound');
+      if (typeof entry[key] !== 'number' || !Number.isFinite(entry[key]))
+        fail(where + ': expected finite bound');
     } else if (['oneOf', 'containsAny', 'subsetOf'].includes(key)) {
-      if (!Array.isArray(entry[key])) fail(where + ': expected scalar list');
-      for (const item of entry[key] as unknown[]) scalar(item, where);
-    } else scalar(entry[key], where);
+      if (!Array.isArray(entry[key]))
+        fail(where + ': expected scalar list');
+      for (const item of entry[key] as unknown[])
+        scalar(item, where);
+    } else
+      scalar(entry[key], where);
   };
   for (const [name, macro] of Object.entries(macros)) {
     const refs = new Set<string>();
@@ -314,10 +388,13 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
   }
   const visiting = new Set<string>(), visited = new Set<string>();
   const visit = (name: string) => {
-    if (visiting.has(name)) fail('cyclic macro ' + name);
-    if (visited.has(name)) return;
+    if (visiting.has(name))
+      fail('cyclic macro ' + name);
+    if (visited.has(name))
+      return;
     visiting.add(name);
-    for (const child of edges.get(name) ?? []) visit(child);
+    for (const child of edges.get(name) ?? [])
+      visit(child);
     visiting.delete(name);
     visited.add(name);
   };
@@ -326,41 +403,63 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
     const rule = object(value, ['rooms', 'spawns', 'when', 'allow', 'deny', 'preserve', 'preserveUnless',
       'restrictions', 'meets', 'explicit', 'varOverrides', 'logicOverrides', 'skipRaycast', 'position', 'maxHeightDifference', 'limits'], 'rule ' + name);
     if (rule.rooms !== undefined) {
-      if (!Array.isArray(rule.rooms) || !rule.rooms.length) fail(name + ': rooms');
+      if (!Array.isArray(rule.rooms) || !rule.rooms.length)
+        fail(name + ': rooms');
       for (const value of rule.rooms as unknown[]) {
         const room = object(value, ['game', 'scene', 'room', 'setup', 'slots', 'mq', 'grotto'], name + ': room');
-        if (room.game !== 'oot' && room.game !== 'mm') fail(name + ': game');
-        for (const field of ['scene', 'room', 'setup']) if (room[field] !== undefined) integer(room[field], 0xff, name + ': ' + field);
-        if (room.slots !== undefined) numberList(room.slots, 0xff, name + ': slots', false);
+        if (room.game !== 'oot' && room.game !== 'mm')
+          fail(name + ': game');
+        for (const field of ['scene', 'room', 'setup'])
+          if (room[field] !== undefined)
+            integer(room[field], 0xff, name + ': ' + field);
+        if (room.slots !== undefined)
+          numberList(room.slots, 0xff, name + ': slots', false);
         if (room.grotto !== undefined) {
-          if (room.game !== 'mm') fail(name + ': grotto is MM-only');
+          if (room.game !== 'mm')
+            fail(name + ': grotto is MM-only');
           integer(room.grotto, 0xff, name + ': grotto');
         }
-        if (room.mq !== undefined && (typeof room.mq !== 'boolean' || room.game !== 'oot')) fail(name + ': mq');
+        if (room.mq !== undefined && (typeof room.mq !== 'boolean' || room.game !== 'oot'))
+          fail(name + ': mq');
       }
     }
-    if (rule.spawns !== undefined && !stringList(rule.spawns, name + ': spawns').length) fail(name + ': empty spawns');
-    if (rule.when !== undefined) predicate(rule.when, name + ': when', new Set());
-    for (const field of ['allow', 'deny']) if (rule[field] !== undefined) {
-      const entries = Array.isArray(rule[field]) ? rule[field] as unknown[] : [rule[field]];
-      entries.forEach(entry => predicate(entry, name + ': ' + field, new Set()));
-    }
-    for (const field of ['preserve', 'skipRaycast']) if (rule[field] !== undefined) bool(rule[field], name + ': ' + field);
-    for (const field of ['restrictions', 'meets', 'explicit']) if (rule[field] !== undefined) stringList(rule[field], name + ': ' + field);
-    if (rule.varOverrides !== undefined) for (const [target, value] of Object.entries(record(rule.varOverrides, name + ': varOverrides')))
-      integer(value, 0xffff, name + ': variant ' + target);
-    if (rule.logicOverrides !== undefined) for (const value of Object.values(record(rule.logicOverrides, name + ': logicOverrides')))
-      if (typeof value !== 'string' || !value.trim()) fail(name + ': logic override');
+    if (rule.spawns !== undefined && !stringList(rule.spawns, name + ': spawns').length)
+      fail(name + ': empty spawns');
+    if (rule.when !== undefined)
+      predicate(rule.when, name + ': when', new Set());
+    for (const field of ['allow', 'deny'])
+      if (rule[field] !== undefined) {
+        const entries = Array.isArray(rule[field]) ? rule[field] as unknown[] : [rule[field]];
+        entries.forEach(entry => predicate(entry, name + ': ' + field, new Set()));
+      }
+    for (const field of ['preserve', 'skipRaycast'])
+      if (rule[field] !== undefined)
+        bool(rule[field], name + ': ' + field);
+    for (const field of ['restrictions', 'meets', 'explicit'])
+      if (rule[field] !== undefined)
+        stringList(rule[field], name + ': ' + field);
+    if (rule.varOverrides !== undefined)
+      for (const [target, value] of Object.entries(record(rule.varOverrides, name + ': varOverrides')))
+        integer(value, 0xffff, name + ': variant ' + target);
+    if (rule.logicOverrides !== undefined)
+      for (const value of Object.values(record(rule.logicOverrides, name + ': logicOverrides')))
+        if (typeof value !== 'string' || !value.trim())
+          fail(name + ': logic override');
     if (rule.position !== undefined) {
-      if (!Array.isArray(rule.position)) fail(name + ': position');
-      for (const step of rule.position as unknown[]) if (!Array.isArray(step) || step.length !== 3 ||
-        !['x', 'y', 'z'].includes(step[0]) || !['set', 'add'].includes(step[1]) ||
-        typeof step[2] !== 'number' || !Number.isFinite(step[2])) fail(name + ': position operation');
+      if (!Array.isArray(rule.position))
+        fail(name + ': position');
+      for (const step of rule.position as unknown[])
+        if (!Array.isArray(step) || step.length !== 3 ||
+          !['x', 'y', 'z'].includes(step[0]) || !['set', 'add'].includes(step[1]) ||
+          typeof step[2] !== 'number' || !Number.isFinite(step[2]))
+          fail(name + ': position operation');
     }
     if (rule.maxHeightDifference !== undefined && (typeof rule.maxHeightDifference !== 'number' ||
-      !Number.isFinite(rule.maxHeightDifference) || rule.maxHeightDifference < 0 || rule.maxHeightDifference > 32767)) fail(name + ': maxHeightDifference');
+      !Number.isFinite(rule.maxHeightDifference) || rule.maxHeightDifference < 0 || rule.maxHeightDifference > 32767))
+      fail(name + ': maxHeightDifference');
     for (const [limit, entries] of Object.entries(record(rule.limits ?? {}, name + ': limits'))) {
-      if (!Array.isArray(entries) || !entries.length) fail(name + ': empty limit ' + limit);
+      if (!Array.isArray(entries) || !entries.length)
+        fail(name + ': empty limit ' + limit);
       for (const entry of entries as unknown[]) {
         const value = object(entry, ['when', 'maximum'], name + ': limit ' + limit);
         predicate(value.when, name + ': limit condition', new Set());
@@ -370,10 +469,12 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
     if (rule.preserveUnless !== undefined && !['restoreBrokenActors', 'enemyShuffleLaggySpawns'].includes(rule.preserveUnless as string))
       fail(name + ': unknown preservation setting');
     if (rule.allow === undefined && rule.deny === undefined && rule.preserve === undefined &&
-      rule.preserveUnless === undefined && rule.maxHeightDifference === undefined && rule.limits === undefined && !nativePlacementFields.some(field => Object.hasOwn(rule, field))) fail(name + ': missing action');
+      rule.preserveUnless === undefined && rule.maxHeightDifference === undefined && rule.limits === undefined && !nativePlacementFields.some(field => Object.hasOwn(rule, field)))
+      fail(name + ': missing action');
   }
   for (const [name, value] of Object.entries(record(root.limits ?? {}, 'limits'))) {
-    if (!Array.isArray(value) || !value.length) fail(name + ': expected limit list');
+    if (!Array.isArray(value) || !value.length)
+      fail(name + ': expected limit list');
     for (const entry of value as unknown[]) {
       const limit = object(entry, ['when', 'maximum'], name + ': limit');
       predicate(limit.when, name + ': limit condition', new Set());
@@ -388,10 +489,12 @@ export function parseEnemySpawnActorTypes(input: unknown): Record<string, EnemyS
   const ids = new Set<string>();
   for (const [name, value] of Object.entries(record(input, 'actor types'))) {
     const entry = object(value, ['game', 'actorId', 'type', 'stationary'], name);
-    if (entry.game !== 'oot' && entry.game !== 'mm') fail(name + ': game');
+    if (entry.game !== 'oot' && entry.game !== 'mm')
+      fail(name + ': game');
     const actorId = integer(entry.actorId, 0xffff, name + ': actorId');
     const key = [entry.game, actorId].join('/');
-    if (ids.has(key)) fail(name + ': duplicate actor type');
+    if (ids.has(key))
+      fail(name + ': duplicate actor type');
     ids.add(key);
     result[name] = { game: entry.game as Game, actorId, type: integer(entry.type, 4, name + ': type'), stationary: bool(entry.stationary, name + ': stationary') };
   }
@@ -411,32 +514,39 @@ export function parseEnemyOotSpawnTargets(input: unknown): Record<string, EnemyO
 }
 
 function parseEnemyOotSpawnTemplate(value: unknown, name: string, targets: Record<string, EnemyOotSpawnTargetPolicy>): EnemyOotSpawnTemplate {
-    const entry = object(value, ['choices', 'restrictions', 'meets', 'disallowed', 'explicit', 'varOverrides', 'logicOverrides', 'skipRaycast', 'broken', 'position'], name);
-    const names = (value: unknown, field: string) => {
-      const entries = stringList(value, name + ': ' + field);
-      for (const target of entries) if (!Object.hasOwn(targets, target)) fail(name + ': unknown target ' + target);
-      return entries;
-    };
-    const varOverrides = record(entry.varOverrides ?? {}, name + ': varOverrides');
-    for (const [target, value] of Object.entries(varOverrides)) {
-      if (!Object.hasOwn(targets, target)) fail(name + ': unknown variant override ' + target);
-      integer(value, 0xffff, name + ': variant');
-    }
-    const logicOverrides = record(entry.logicOverrides ?? {}, name + ': logicOverrides');
-    for (const value of Object.values(logicOverrides)) if (typeof value !== 'string' || !value.length) fail(name + ': logic override');
-    const position = entry.position ?? [];
-    if (!Array.isArray(position)) fail(name + ': position');
-    for (const step of position as unknown[]) {
-      if (!Array.isArray(step) || step.length !== 3 || !['x', 'y', 'z'].includes(step[0]) ||
-          !['set', 'add'].includes(step[1]) || typeof step[2] !== 'number' || !Number.isFinite(step[2])) fail(name + ': position operation');
-    }
-    return {
-      choices: names(entry.choices, 'choices'), restrictions: stringList(entry.restrictions ?? [], name + ': restrictions'),
-      meets: stringList(entry.meets ?? [], name + ': meets'), disallowed: names(entry.disallowed ?? [], 'disallowed'),
-      explicit: names(entry.explicit ?? [], 'explicit'), varOverrides: varOverrides as Record<string, number>,
-      logicOverrides: logicOverrides as Record<string, string>, skipRaycast: bool(entry.skipRaycast ?? false, name + ': skipRaycast'),
-      broken: bool(entry.broken ?? false, name + ': broken'), position: position as (string | number)[][],
-    };
+  const entry = object(value, ['choices', 'restrictions', 'meets', 'disallowed', 'explicit', 'varOverrides', 'logicOverrides', 'skipRaycast', 'broken', 'position'], name);
+  const names = (value: unknown, field: string) => {
+    const entries = stringList(value, name + ': ' + field);
+    for (const target of entries)
+      if (!Object.hasOwn(targets, target))
+        fail(name + ': unknown target ' + target);
+    return entries;
+  };
+  const varOverrides = record(entry.varOverrides ?? {}, name + ': varOverrides');
+  for (const [target, value] of Object.entries(varOverrides)) {
+    if (!Object.hasOwn(targets, target))
+      fail(name + ': unknown variant override ' + target);
+    integer(value, 0xffff, name + ': variant');
+  }
+  const logicOverrides = record(entry.logicOverrides ?? {}, name + ': logicOverrides');
+  for (const value of Object.values(logicOverrides))
+    if (typeof value !== 'string' || !value.length)
+      fail(name + ': logic override');
+  const position = entry.position ?? [];
+  if (!Array.isArray(position))
+    fail(name + ': position');
+  for (const step of position as unknown[]) {
+    if (!Array.isArray(step) || step.length !== 3 || !['x', 'y', 'z'].includes(step[0]) ||
+      !['set', 'add'].includes(step[1]) || typeof step[2] !== 'number' || !Number.isFinite(step[2]))
+      fail(name + ': position operation');
+  }
+  return {
+    choices: names(entry.choices, 'choices'), restrictions: stringList(entry.restrictions ?? [], name + ': restrictions'),
+    meets: stringList(entry.meets ?? [], name + ': meets'), disallowed: names(entry.disallowed ?? [], 'disallowed'),
+    explicit: names(entry.explicit ?? [], 'explicit'), varOverrides: varOverrides as Record<string, number>,
+    logicOverrides: logicOverrides as Record<string, string>, skipRaycast: bool(entry.skipRaycast ?? false, name + ': skipRaycast'),
+    broken: bool(entry.broken ?? false, name + ': broken'), position: position as (string | number)[][],
+  };
 }
 
 export function parseEnemyOotSpawnTemplates(input: unknown, targets: Record<string, EnemyOotSpawnTargetPolicy>): Record<string, EnemyOotSpawnTemplate> {
@@ -448,7 +558,8 @@ export function parseEnemyOotSpawnLocations(input: unknown, targets: Record<stri
   const seen = new Set<string>();
   for (const [name, value] of Object.entries(record(input, 'OoT locations'))) {
     const { rooms: roomSelectors, ...entry } = record(value, name);
-    if (!Array.isArray(roomSelectors) || !roomSelectors.length) fail(name + ': missing rooms');
+    if (!Array.isArray(roomSelectors) || !roomSelectors.length)
+      fail(name + ': missing rooms');
     const rooms = (roomSelectors as unknown[]).map(value => {
       const room = object(value, ['scene', 'room', 'setup', 'slots', 'mq'], name + ': room');
       const parsed = {
@@ -458,7 +569,8 @@ export function parseEnemyOotSpawnLocations(input: unknown, targets: Record<stri
       };
       for (const slot of parsed.slots) {
         const key = [parsed.mq, parsed.scene, parsed.room, parsed.setup, slot].join('/');
-        if (seen.has(key)) fail(name + ': duplicate OoT slot ' + key);
+        if (seen.has(key))
+          fail(name + ': duplicate OoT slot ' + key);
         seen.add(key);
       }
       return parsed;
@@ -474,7 +586,8 @@ export function parseEnemyMmSpawnActors(input: unknown): Record<string, EnemyMmS
   for (const [name, value] of Object.entries(record(input, 'MM actors'))) {
     const entry = object(value, ['actorId', 'type', 'stationary'], name);
     const actorId = integer(entry.actorId, 0xffff, name + ': actorId');
-    if (ids.has(actorId)) fail(name + ': duplicate actorId');
+    if (ids.has(actorId))
+      fail(name + ': duplicate actorId');
     ids.add(actorId);
     result[name] = { actorId, type: integer(entry.type, 4, name + ': type'), stationary: bool(entry.stationary, name + ': stationary') };
   }
@@ -491,28 +604,36 @@ export function applyEnemyOotSpawnPolicies<T extends OotTarget, L extends OotSou
   const targetPolicies = parseEnemyOotSpawnTargets(targetsValue);
   const locationPolicies = parseEnemyOotSpawnLocations(locationsValue, targetPolicies);
   const targetIndices = new Map(facts.targets.map((target, index) => [target.name, index]));
-  if (targetIndices.size !== facts.targets.length) fail('duplicate raw OoT target name');
-  for (const name of Object.keys(targetPolicies)) if (!targetIndices.has(name)) fail('unknown raw OoT target ' + name);
+  if (targetIndices.size !== facts.targets.length)
+    fail('duplicate raw OoT target name');
+  for (const name of Object.keys(targetPolicies))
+    if (!targetIndices.has(name))
+      fail('unknown raw OoT target ' + name);
   const targets = facts.targets.map(target => {
     const policy = targetPolicies[target.name];
-    if (!policy) fail('missing OoT target policy ' + target.name);
+    if (!policy)
+      fail('missing OoT target policy ' + target.name);
     return { ...target, ...policy };
   });
   const bySlot = new Map<string, OotLocationPolicy>();
   for (const { rooms, choices, ...policy } of Object.values(locationPolicies)) {
     const compiled = { ...policy, choices: choices.map(name => targetIndices.get(name)!) };
-    for (const room of rooms) for (const slot of room.slots)
-      bySlot.set([room.mq, room.scene, room.room, room.setup, slot].join('/'), compiled);
+    for (const room of rooms)
+      for (const slot of room.slots)
+        bySlot.set([room.mq, room.scene, room.room, room.setup, slot].join('/'), compiled);
   }
   const seen = new Set<string>();
   const locations = [...facts.locations, ...additions].map(location => {
     const key = [location.mq, location.scene, location.room, location.setup, location.slot].join('/');
     const policy = bySlot.get(key) ?? fail('missing OoT location policy ' + key);
-    if (seen.has(key)) fail('duplicate raw OoT source slot ' + key);
+    if (seen.has(key))
+      fail('duplicate raw OoT source slot ' + key);
     seen.add(key);
     return { ...location, ...policy };
   });
-  for (const key of bySlot.keys()) if (!seen.has(key)) fail('policy references unknown OoT source slot ' + key);
+  for (const key of bySlot.keys())
+    if (!seen.has(key))
+      fail('policy references unknown OoT source slot ' + key);
   return { targets, locations, aliases: facts.aliases };
 }
 
@@ -521,11 +642,14 @@ export function applyEnemyMmSpawnPolicies<T extends { key: string; actorId: numb
   const seen = new Set<string>();
   const result = roster.map(actor => {
     const policy = policies[actor.key];
-    if (!policy || policy.actorId !== actor.actorId) fail('missing or mismatched MM actor policy ' + actor.key);
+    if (!policy || policy.actorId !== actor.actorId)
+      fail('missing or mismatched MM actor policy ' + actor.key);
     seen.add(actor.key);
     return { ...actor, ...policy };
   });
-  for (const key of Object.keys(policies)) if (!seen.has(key)) fail('policy references unknown MM actor ' + key);
+  for (const key of Object.keys(policies))
+    if (!seen.has(key))
+      fail('policy references unknown MM actor ' + key);
   return result;
 }
 
@@ -533,71 +657,98 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
   const rawMacros = record(macrosInput, 'macros');
   const document = object(placementsInput, ['encounters', 'sharedPolicies', 'policyOrder'], 'spawn-encounters.yml');
   const rules = parseEnemySpawnRules({ macros: rawMacros, rules: document.sharedPolicies, encounters: document.encounters, policyOrder: document.policyOrder });
-  if (!rules.encounters || !Object.keys(rules.encounters).length) fail('empty encounter registry');
+  if (!rules.encounters || !Object.keys(rules.encounters).length)
+    fail('empty encounter registry');
   type Context = Record<string, unknown>;
   const read = (context: Context, path: string): unknown => path.split('.').reduce<unknown>((value, key) =>
     value && typeof value === 'object' && Object.hasOwn(value, key) ? (value as Context)[key] : undefined, context);
   type Truth = boolean | undefined;
   const all = (values: Iterable<Truth>): Truth => {
     let unknown = false;
-    for (const value of values) { if (value === false) return false; unknown ||= value === undefined; }
+    for (const value of values) { if (value === false)
+        return false; unknown ||= value === undefined; }
     return unknown ? undefined : true;
   };
   const any = (values: Iterable<Truth>): Truth => {
     let unknown = false;
-    for (const value of values) { if (value === true) return true; unknown ||= value === undefined; }
+    for (const value of values) { if (value === true)
+        return true; unknown ||= value === undefined; }
     return unknown ? undefined : false;
   };
   const targetOnly = new Map<string, boolean>();
   const usesTargetOnly = (predicate: EnemySpawnPredicate): boolean => {
-    if (typeof predicate === 'boolean') return true;
+    if (typeof predicate === 'boolean')
+      return true;
     if (typeof predicate === 'string') {
-      if (!targetOnly.has(predicate)) targetOnly.set(predicate, usesTargetOnly(rules.macros[predicate]));
+      if (!targetOnly.has(predicate))
+        targetOnly.set(predicate, usesTargetOnly(rules.macros[predicate]));
       return targetOnly.get(predicate)!;
     }
-    if ('all' in predicate) return predicate.all.every(usesTargetOnly);
-    if ('any' in predicate) return predicate.any.every(usesTargetOnly);
-    if ('not' in predicate) return usesTargetOnly(predicate.not);
+    if ('all' in predicate)
+      return predicate.all.every(usesTargetOnly);
+    if ('any' in predicate)
+      return predicate.any.every(usesTargetOnly);
+    if ('not' in predicate)
+      return usesTargetOnly(predicate.not);
     return [predicate.field, predicate.equalsField, predicate.containsField, predicate.subsetOfField]
       .every(field => field === undefined || field.startsWith('target.'));
   };
   Object.keys(rules.macros).forEach(usesTargetOnly);
   const targetCache = new Map<string, Map<string, Truth>>();
   const evaluate = (predicate: EnemySpawnPredicate, context: Context): Truth => {
-    if (typeof predicate === 'boolean') return predicate;
+    if (typeof predicate === 'boolean')
+      return predicate;
     if (typeof predicate === 'string') {
-      if (!targetOnly.get(predicate)) return evaluate(rules.macros[predicate], context);
+      if (!targetOnly.get(predicate))
+        return evaluate(rules.macros[predicate], context);
       const cache = targetCache.get(predicate) ?? new Map<string, Truth>();
       const key = JSON.stringify(context.target) ?? '';
-      if (!cache.has(key)) cache.set(key, evaluate(rules.macros[predicate], context));
+      if (!cache.has(key))
+        cache.set(key, evaluate(rules.macros[predicate], context));
       targetCache.set(predicate, cache);
       return cache.get(key);
     }
-    if ('all' in predicate) return all(predicate.all.map(child => evaluate(child, context)));
-    if ('any' in predicate) return any(predicate.any.map(child => evaluate(child, context)));
+    if ('all' in predicate)
+      return all(predicate.all.map(child => evaluate(child, context)));
+    if ('any' in predicate)
+      return any(predicate.any.map(child => evaluate(child, context)));
     if ('not' in predicate) {
       const value = evaluate(predicate.not, context);
       return value === undefined ? undefined : !value;
     }
     let value = read(context, predicate.field);
-    if (value === undefined) return undefined;
-    if (predicate.mask !== undefined) value = typeof value === 'number' ? (value & predicate.mask) >>> 0 : undefined;
-    if ('equals' in predicate) return value === predicate.equals;
-    if ('oneOf' in predicate) return predicate.oneOf!.includes(value as EnemySpawnScalar);
-    if ('contains' in predicate) return Array.isArray(value) && value.includes(predicate.contains);
-    if ('containsAny' in predicate) return Array.isArray(value) && predicate.containsAny!.some(item => value.includes(item));
-    if ('subsetOf' in predicate) return Array.isArray(value) && value.every(item => predicate.except?.includes(item) || predicate.subsetOf!.includes(item));
+    if (value === undefined)
+      return undefined;
+    if (predicate.mask !== undefined)
+      value = typeof value === 'number' ? (value & predicate.mask) >>> 0 : undefined;
+    if ('equals' in predicate)
+      return value === predicate.equals;
+    if ('oneOf' in predicate)
+      return predicate.oneOf!.includes(value as EnemySpawnScalar);
+    if ('contains' in predicate)
+      return Array.isArray(value) && value.includes(predicate.contains);
+    if ('containsAny' in predicate)
+      return Array.isArray(value) && predicate.containsAny!.some(item => value.includes(item));
+    if ('subsetOf' in predicate)
+      return Array.isArray(value) && value.every(item => predicate.except?.includes(item) || predicate.subsetOf!.includes(item));
     if ('equalsField' in predicate || 'containsField' in predicate || 'subsetOfField' in predicate) {
       const other = read(context, (predicate.equalsField ?? predicate.containsField ?? predicate.subsetOfField)!);
-      if (other === undefined) return undefined;
-      if ('equalsField' in predicate) return value === other;
-      if ('containsField' in predicate) return Array.isArray(value) && value.includes(other);
+      if (other === undefined)
+        return undefined;
+      if ('equalsField' in predicate)
+        return value === other;
+      if ('containsField' in predicate)
+        return Array.isArray(value) && value.includes(other);
       return Array.isArray(value) && Array.isArray(other) && value.every(item => predicate.except?.includes(item) || other.includes(item));
     }
-    if ('exists' in predicate) return predicate.exists;
-    if ('nonempty' in predicate) return Array.isArray(value) && (value.length > 0) === predicate.nonempty;
-    if ('min' in predicate) return typeof value === 'number' && value >= predicate.min!;
-    if ('max' in predicate) return typeof value === 'number' && value <= predicate.max!;
+    if ('exists' in predicate)
+      return predicate.exists;
+    if ('nonempty' in predicate)
+      return Array.isArray(value) && (value.length > 0) === predicate.nonempty;
+    if ('min' in predicate)
+      return typeof value === 'number' && value >= predicate.min!;
+    if ('max' in predicate)
+      return typeof value === 'number' && value <= predicate.max!;
     return fail('unknown compiled predicate');
   };
   const matches = (predicate: EnemySpawnPredicate, context: Context) => evaluate(predicate, context) === true;
@@ -605,13 +756,16 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
     value === undefined ? fallback : Array.isArray(value) ? any(value.map(entry => evaluate(entry, context))) : evaluate(value, context);
   const aliases = Object.entries(rawMacros).filter(([name]) => name.startsWith('oot-native/')).map(([macro, value]) => {
     const row = object(value, ['game', 'actor', 'params', 'name', 'habitat'], macro);
-    if (row.game !== 'oot' || typeof row.name !== 'string' || row.name !== macro.slice('oot-native/'.length)) fail(macro + ': native enemy alias');
+    if (row.game !== 'oot' || typeof row.name !== 'string' || row.name !== macro.slice('oot-native/'.length))
+      fail(macro + ': native enemy alias');
     const actorId = integer(row.actor, 0xffff, macro + ': actor');
     const params = Array.isArray(row.params) ? numberList(row.params, 0xffff, macro + ': params', false)[0] : integer(row.params, 0xffff, macro + ': params');
-    if (!['ground', 'air', 'water-surface', 'underwater'].includes(row.habitat as string)) fail(macro + ': native habitat');
+    if (!['ground', 'air', 'water-surface', 'underwater'].includes(row.habitat as string))
+      fail(macro + ': native habitat');
     return { name: row.name as string, game: 'oot' as const, actorId, params, habitat: row.habitat as EnemySpawnHabitat };
   });
-  if (!aliases.length) fail('no native OoT enemy macros');
+  if (!aliases.length)
+    fail('no native OoT enemy macros');
   const targets = Object.fromEntries(aliases.map(target => [target.name, {
     restrictions: Object.keys(rules.macros).filter(name => name.startsWith('native-supports/') && matches(name, { target })).map(name => name.slice('native-supports/'.length)),
     requires: Object.keys(rules.macros).filter(name => name.startsWith('native-requires/') && matches(name, { target })).map(name => name.slice('native-requires/'.length)),
@@ -621,32 +775,45 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
   const ids = new Set<number>();
   const collectIds = (predicate: EnemySpawnPredicate): void => {
     if (typeof predicate === 'string') { collectIds(rules.macros[predicate]); return; }
-    if (typeof predicate === 'boolean') return;
-    if ('all' in predicate) predicate.all.forEach(collectIds);
-    else if ('any' in predicate) predicate.any.forEach(collectIds);
-    else if ('not' in predicate) collectIds(predicate.not);
+    if (typeof predicate === 'boolean')
+      return;
+    if ('all' in predicate)
+      predicate.all.forEach(collectIds);
+    else if ('any' in predicate)
+      predicate.any.forEach(collectIds);
+    else if ('not' in predicate)
+      collectIds(predicate.not);
     else if (predicate.field === 'target.actorId') {
-      if (typeof predicate.equals === 'number') ids.add(integer(predicate.equals, 0xffff, 'classification actor'));
-      for (const value of predicate.oneOf ?? []) if (typeof value === 'number') ids.add(integer(value, 0xffff, 'classification actor'));
+      if (typeof predicate.equals === 'number')
+        ids.add(integer(predicate.equals, 0xffff, 'classification actor'));
+      for (const value of predicate.oneOf ?? [])
+        if (typeof value === 'number')
+          ids.add(integer(value, 0xffff, 'classification actor'));
     }
   };
   for (const type of types) {
     const name = 'placement-type/' + type;
-    if (!rules.macros[name]) fail('missing placement class ' + name);
+    if (!rules.macros[name])
+      fail('missing placement class ' + name);
     collectIds(rules.macros[name]);
   }
   const actorTypes: Record<string, EnemySpawnActorType> = {};
-  for (const game of ['oot', 'mm'] as const) for (const actorId of ids) {
-    const target = { game, actorId };
-    const matching = types.flatMap((name, index) => matches('placement-type/' + name, { target }) ? [index] : []);
-    if (matching.length > 1) fail('overlapping placement classes for ' + game + '/' + actorId);
-    if (matching.length) actorTypes[game + '/' + actorId] = { game, actorId, type: matching[0], stationary: matches('placement-stationary', { target }) };
-  }
+  for (const game of ['oot', 'mm'] as const)
+    for (const actorId of ids) {
+      const target = { game, actorId };
+      const matching = types.flatMap((name, index) => matches('placement-type/' + name, { target }) ? [index] : []);
+      if (matching.length > 1)
+        fail('overlapping placement classes for ' + game + '/' + actorId);
+      if (matching.length)
+        actorTypes[game + '/' + actorId] = { game, actorId, type: matching[0], stationary: matches('placement-stationary', { target }) };
+    }
   const mmActors: Record<string, EnemyMmSpawnActorPolicy> = {};
   for (const [macro, value] of Object.entries(rawMacros)) {
-    if (!macro.startsWith('mm-native/')) continue;
+    if (!macro.startsWith('mm-native/'))
+      continue;
     const row = object(value, ['game', 'actor'], macro);
-    if (row.game !== 'mm') fail(macro + ': native game');
+    if (row.game !== 'mm')
+      fail(macro + ': native game');
     const actorId = integer(row.actor, 0xffff, macro + ': actor');
     const type = actorTypes['mm/' + actorId] ?? fail(macro + ': missing actor class');
     mmActors[macro.slice('mm-native/'.length)] = { actorId, type: type.type, stationary: type.stationary };
@@ -670,12 +837,14 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
     : (!rule.rooms || rule.rooms.some(room => roomMatches(room, point))) && (!rule.spawns || key !== undefined && rule.spawns.includes(key)));
   const mergeAttributes = (name: string, attributes: Record<string, unknown>, rule: EnemySpawnRule) => {
     for (const field of attributeFields) {
-      if (rule[field] === undefined) continue;
+      if (rule[field] === undefined)
+        continue;
       if (field === 'varOverrides' || field === 'logicOverrides') {
         const previous = attributes[field] as Record<string, unknown> | undefined;
         const next = { ...previous };
         for (const [target, value] of Object.entries(rule[field]!)) {
-          if (previous && Object.hasOwn(previous, target) && previous[target] !== value) fail(name + ': conflicting ' + field + ' for ' + target);
+          if (previous && Object.hasOwn(previous, target) && previous[target] !== value)
+            fail(name + ': conflicting ' + field + ' for ' + target);
           next[target] = value;
         }
         attributes[field] = next;
@@ -689,18 +858,22 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
   const template = (name: string, point: Point, key?: string): EnemyOotSpawnTemplate => {
     const applicable = at(point, key);
     const attributes: Record<string, unknown> = {};
-    for (const { name, rule } of applicable) if (rule.when === undefined) mergeAttributes(name, attributes, rule);
+    for (const { name, rule } of applicable)
+      if (rule.when === undefined)
+        mergeAttributes(name, attributes, rule);
     const context = { location: point, source: { ...point, ...attributes, ...(key === undefined ? {} : { key }) },
       settings: { enemyShuffleIgnoreRestrictions: false } };
-    for (const { name, rule } of applicable) if (rule.when !== undefined) {
-      const condition = evaluate(rule.when, context);
-      if (condition === true) mergeAttributes(name, attributes, rule);
-      else if (condition === undefined && attributeFields.some(field => rule[field] !== undefined))
-        fail(name + ': conditional native attributes require build-time location facts');
-    }
+    for (const { name, rule } of applicable)
+      if (rule.when !== undefined) {
+        const condition = evaluate(rule.when, context);
+        if (condition === true)
+          mergeAttributes(name, attributes, rule);
+        else if (condition === undefined && attributeFields.some(field => rule[field] !== undefined))
+          fail(name + ': conditional native attributes require build-time location facts');
+      }
     Object.assign(context.source, attributes);
     const forTarget = (target: typeof aliases[number]) => ({ ...context, target: { ...target,
-      params: (attributes.varOverrides as Record<string, number> | undefined)?.[target.name] ?? target.params } });
+        params: (attributes.varOverrides as Record<string, number> | undefined)?.[target.name] ?? target.params } });
     const active = (rule: EnemySpawnRule, context: Context) => rule.when === undefined || evaluate(rule.when, context) === true;
     const choices = aliases.filter(target => {
       const withTarget = forTarget(target);
@@ -715,7 +888,8 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
         const withTarget = forTarget(target);
         return active(rule, withTarget) && selection(rule.deny, withTarget, false) === true;
       }).map(target => target.name);
-      for (const target of [...preferred.filter(name => matching.includes(name)), ...matching]) denied.add(target);
+      for (const target of [...preferred.filter(name => matching.includes(name)), ...matching])
+        denied.add(target);
     }
     const broken = applicable.some(({ rule }) => rule.preserve && active(rule, context));
     return parseEnemyOotSpawnTemplate({ choices, disallowed: [...denied], broken, ...attributes }, name, targets);
@@ -727,46 +901,60 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
       const point = spawnPointFromId(encounterId);
       if (point?.game === 'oot') {
         const key = [point.mq, point.scene, point.room, point.setup, point.slot].join('/');
-        if (!points.has(key)) points.set(key, { name, point });
+        if (!points.has(key))
+          points.set(key, { name, point });
       }
       continue;
     }
     if (rule.maxHeightDifference !== undefined) {
-      if (rule.when !== undefined || rule.spawns || !rule.rooms?.length) fail(name + ': runtime height requires unconditional rooms');
+      if (rule.when !== undefined || rule.spawns || !rule.rooms?.length)
+        fail(name + ': runtime height requires unconditional rooms');
       for (const room of rule.rooms!) {
         if (room.game !== 'oot' || room.scene === undefined || room.room === undefined || room.setup !== undefined || room.slots !== undefined || room.mq !== undefined)
           fail(name + ': runtime height only accepts OoT scene/room selectors');
         const existing = runtime.find(row => row.scene === room.scene && row.room === room.room);
-        if (existing) existing.maxHeightDifference = Math.min(existing.maxHeightDifference, rule.maxHeightDifference);
-        else runtime.push({ scene: room.scene!, room: room.room!, maxHeightDifference: rule.maxHeightDifference });
+        if (existing)
+          existing.maxHeightDifference = Math.min(existing.maxHeightDifference, rule.maxHeightDifference);
+        else
+          runtime.push({ scene: room.scene!, room: room.room!, maxHeightDifference: rule.maxHeightDifference });
       }
     }
     for (const [limit, entries] of Object.entries(rule.limits ?? {})) {
       const locationTerms: EnemySpawnPredicate[] = [];
-      if (rule.when !== undefined) locationTerms.push(rule.when);
-      if (rule.spawns) locationTerms.push({ field: 'source.key', oneOf: rule.spawns });
-      if (rule.rooms) locationTerms.push({ any: rule.rooms.map(room => ({ all: Object.entries(room).map(([field, value]) =>
-        field === 'slots' ? { field: 'location.slot', oneOf: value as number[] } : { field: 'location.' + field, equals: value as EnemySpawnScalar }) })) });
+      if (rule.when !== undefined)
+        locationTerms.push(rule.when);
+      if (rule.spawns)
+        locationTerms.push({ field: 'source.key', oneOf: rule.spawns });
+      if (rule.rooms)
+        locationTerms.push({ any: rule.rooms.map(room => ({ all: Object.entries(room).map(([field, value]) =>
+              field === 'slots' ? { field: 'location.slot', oneOf: value as number[] } : { field: 'location.' + field, equals: value as EnemySpawnScalar }) })) });
       (limits[limit] ??= []).push(...entries.map(entry => ({ when: locationTerms.length ? { all: [...locationTerms, entry.when] } as EnemySpawnPredicate : entry.when, maximum: entry.maximum })));
     }
-    if (!rule.rooms?.length || rule.rooms.some(room => room.game !== 'oot')) continue;
+    if (!rule.rooms?.length || rule.rooms.some(room => room.game !== 'oot'))
+      continue;
     if (rule.spawns) {
-      if (rule.allow === undefined && rule.deny === undefined && rule.preserve === undefined) continue;
+      if (rule.allow === undefined && rule.deny === undefined && rule.preserve === undefined)
+        continue;
       for (const key of rule.spawns) {
         const entry = scripted.get(key) ?? { name, points: [] };
-        for (const { slots, ...room } of rule.rooms) for (const slot of slots ?? [undefined])
-          if (!entry.points.some(point => JSON.stringify(point) === JSON.stringify({ ...room, slot }))) entry.points.push({ ...room, slot });
+        for (const { slots, ...room } of rule.rooms)
+          for (const slot of slots ?? [undefined])
+            if (!entry.points.some(point => JSON.stringify(point) === JSON.stringify({ ...room, slot })))
+              entry.points.push({ ...room, slot });
         scripted.set(key, entry);
       }
     } else {
       const seen = new Set<string>();
       for (const { slots, ...room } of rule.rooms) {
-        if (room.scene === undefined || room.room === undefined || room.setup === undefined || !slots || room.mq === undefined) continue;
+        if (room.scene === undefined || room.room === undefined || room.setup === undefined || !slots || room.mq === undefined)
+          continue;
         for (const slot of slots) {
           const key = [room.mq, room.scene, room.room, room.setup, slot].join('/');
-          if (seen.has(key)) fail(name + ': duplicate OoT slot ' + key);
+          if (seen.has(key))
+            fail(name + ': duplicate OoT slot ' + key);
           seen.add(key);
-          if (!points.has(key)) points.set(key, { name, point: { ...room, slot } });
+          if (!points.has(key))
+            points.set(key, { name, point: { ...room, slot } });
         }
       }
     }
@@ -778,32 +966,38 @@ export function compileEnemySpawnPolicies(macrosInput: unknown, placementsInput:
     const groups = grouped.get(name) ?? new Map<string, EnemyOotSpawnLocationPolicy>();
     const group = groups.get(signature) ?? { rooms: [], ...policy };
     const room = group.rooms.find(room => room.scene === point.scene && room.room === point.room && room.setup === point.setup && room.mq === point.mq);
-    if (room) room.slots.push(point.slot!);
-    else group.rooms.push({ scene: point.scene!, room: point.room!, setup: point.setup!, slots: [point.slot!], mq: point.mq! });
+    if (room)
+      room.slots.push(point.slot!);
+    else
+      group.rooms.push({ scene: point.scene!, room: point.room!, setup: point.setup!, slots: [point.slot!], mq: point.mq! });
     groups.set(signature, group);
     grouped.set(name, groups);
   }
   for (const [name, groups] of grouped) {
     let index = 0;
-    for (const group of groups.values()) locations[index++ ? name + ' - Policy ' + index : name] = group;
+    for (const group of groups.values())
+      locations[index++ ? name + ' - Policy ' + index : name] = group;
   }
   for (const [key, { name, points }] of scripted) {
     for (const point of points) {
       const next = template(name, point, key);
       const current = templates[key];
-      if (!current) templates[key] = next;
+      if (!current)
+        templates[key] = next;
       else {
-        for (const field of attributeFields) if (JSON.stringify(current[field]) !== JSON.stringify(next[field]))
-          fail(name + ': conflicting native attributes for ' + key);
+        for (const field of attributeFields)
+          if (JSON.stringify(current[field]) !== JSON.stringify(next[field]))
+            fail(name + ': conflicting native attributes for ' + key);
         current.choices = current.choices.filter(name => next.choices.includes(name));
         current.disallowed = [...new Set([...current.disallowed, ...next.disallowed])];
         current.broken ||= next.broken;
       }
     }
   }
-  for (const { name, rule, encounterId } of namedRules) if (encounterId?.startsWith('oot/named/') &&
-    nativePlacementFields.some(field => rule[field] !== undefined) && !Object.hasOwn(templates, encounterId.slice('oot/named/'.length)))
-    fail(name + ': named encounter has no native placement template');
+  for (const { name, rule, encounterId } of namedRules)
+    if (encounterId?.startsWith('oot/named/') &&
+      nativePlacementFields.some(field => rule[field] !== undefined) && !Object.hasOwn(templates, encounterId.slice('oot/named/'.length)))
+      fail(name + ': named encounter has no native placement template');
   rules.limits = limits;
   return {
     rules,

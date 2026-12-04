@@ -9,16 +9,24 @@
 #define ACTOR_ENEMY_MINISLIME 0x0f3
 #endif
 
-enum { MINISLIME_COUNT = 15 };
-enum { MINISLIME_ACTIVE, MINISLIME_TO_GEKKO, MINISLIME_REGROUP, MINISLIME_DEFEAT_IDLE };
+enum
+{
+    MINISLIME_COUNT = 15
+};
+enum
+{
+    MINISLIME_ACTIVE, MINISLIME_TO_GEKKO, MINISLIME_REGROUP, MINISLIME_DEFEAT_IDLE
+};
 
-typedef struct {
+typedef struct
+{
     Vec3f pos, velocity;
     Vec3s rotation;
     f32 scale;
 } MinislimeIceShard;
 
-typedef struct EnemyMinislime {
+typedef struct EnemyMinislime
+{
     Actor actor;
     ColliderCylinder body;
     Actor* owner;
@@ -29,7 +37,8 @@ typedef struct EnemyMinislime {
     Vec3f motionScale;
     f32 shardFloor;
 #if defined(GAME_OOT)
-    struct {
+    struct
+    {
         Vec3f pos, velocity;
         u8 life;
     } smoke[2];

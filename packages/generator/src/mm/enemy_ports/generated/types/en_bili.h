@@ -25,7 +25,8 @@
 #define COMBO_ENEMY_ASSET_ENUM_BiriLimb
 typedef s32 BiriLimb;
 #endif
-typedef enum EnBiliType {
+typedef enum EnBiliType
+{
     EN_BILI_TYPE_NORMAL = -1,
     EN_BILI_TYPE_SPAWNED_BY_BARI,
     EN_BILI_TYPE_DIE_AFTER_ELECTRIFY
@@ -35,7 +36,8 @@ struct EnBili;
 
 typedef void (*EnBiliActionFunc)(struct EnBili*, struct PlayState*);
 
-typedef struct EnBili {
+typedef struct EnBili
+{
     Actor actor;
     SkelAnime skelAnime;
     EnBiliActionFunc actionFunc;

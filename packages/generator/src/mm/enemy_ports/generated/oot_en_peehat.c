@@ -1,5 +1,47 @@
 #include "oot_variant_compat.h"
-#include "types/en_peehat.h"
+
+typedef enum PeahatType
+{
+    PEAHAT_TYPE_GROUNDED = -1,
+    PEAHAT_TYPE_FLYING = 0,
+    PEAHAT_TYPE_LARVA = 1
+} PeahatType;
+
+struct EnPeehat;
+
+typedef void (*EnPeehatActionFunc)(struct EnPeehat*, struct PlayState*);
+
+typedef struct EnPeehat
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[24];
+    Vec3s morphTable[24];
+    s32 state;
+    s32 isStateDieFirstUpdate;
+    EnPeehatActionFunc actionFunc;
+    Vec3f bladeTip[2];
+    s32 unk_2D4;
+    f32 xzDistMax;
+    f32 xzDistToRise;
+    f32 unk_2E0;
+    f32 jiggleRot;
+    f32 jiggleRotInc;
+    f32 scaleShift;
+    s16 bladeRotVel;
+    s16 bladeRot;
+    s16 unk_2F4;
+    s16 riseDelayTimer;
+    s16 seekPlayerTimer;
+    s16 unk_2FA;
+
+    s16 animTimer;
+    ColliderCylinder colliderCylinder;
+    ColliderJntSph colliderJntSph;
+    ColliderJntSphElement colliderJntSphElements[1];
+    ColliderQuad colliderQuad;
+} EnPeehat;
+
 #define IS_DAY (!gSave.isNight)
 #undef ACTOR_EN_PEEHAT
 #define ACTOR_EN_PEEHAT 0xc1d
@@ -276,7 +318,8 @@ static ColliderQuadInit sQuadInit = {
     { { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } } },
 };
 
-typedef enum EnPeehatDamageReaction {
+typedef enum EnPeehatDamageReaction
+{
     PEAHAT_DMG_REACT_ATTACK = 0,
     PEAHAT_DMG_REACT_LIGHT_ICE_ARROW = 6,
     PEAHAT_DMG_REACT_FIRE = 12,
@@ -286,41 +329,44 @@ typedef enum EnPeehatDamageReaction {
 } EnPeehatDamageReaction;
 
 static DamageTable sDamageTable = {
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_NUT),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(1, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_BOOMERANG),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_HOOKSHOT),
-    DMG_ENTRY(1, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(4, PEAHAT_DMG_REACT_FIRE),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(3, PEAHAT_DMG_REACT_FIRE),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_LIGHT_ICE_ARROW),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_LIGHT_ICE_ARROW),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(1, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(8, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
-    DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
+    .attack = {
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_NUT),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(1, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_BOOMERANG),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_HOOKSHOT),
+        DMG_ENTRY(1, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(4, PEAHAT_DMG_REACT_FIRE),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(3, PEAHAT_DMG_REACT_FIRE),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_LIGHT_ICE_ARROW),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_LIGHT_ICE_ARROW),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(1, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(2, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(8, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(4, PEAHAT_DMG_REACT_ATTACK),
+        DMG_ENTRY(0, PEAHAT_DMG_REACT_ATTACK),
+    },
 };
 
-typedef enum PeahatState {
+typedef enum PeahatState
+{
     PEAHAT_STATE_DYING,
     PEAHAT_STATE_EXPLODE,
     PEAHAT_STATE_3 = 3,
@@ -340,11 +386,13 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 700, ICHAIN_STOP),
 };
 
-void EnPeehat_SetupAction(EnPeehat* this, EnPeehatActionFunc actionFunc) {
+void EnPeehat_SetupAction(EnPeehat* this, EnPeehatActionFunc actionFunc)
+{
     this->actionFunc = actionFunc;
 }
 
-void EnPeehat_Init(Actor* thisx, PlayState* play) {
+void EnPeehat_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_PEAHAT, 0x93b0a8, 48);
     comboRegisterEnemyHint(NAVI_ENEMY_PEAHAT_LARVA, 0x93b0d8, 48);
     EnPeehat* this = (EnPeehat*)thisx;
@@ -373,7 +421,8 @@ void EnPeehat_Init(Actor* thisx, PlayState* play) {
     this->actor.cullingVolumeDistance = 4000.0f;
     this->actor.cullingVolumeScale = 800.0f;
     this->actor.cullingVolumeDownward = 1800.0f;
-    switch (this->actor.params) {
+    switch (this->actor.params)
+    {
         case PEAHAT_TYPE_GROUNDED:
             EnPeehat_Ground_SetStateGround(this);
             break;
@@ -399,29 +448,35 @@ void EnPeehat_Init(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnPeehat_Destroy(Actor* thisx, PlayState* play) {
+void EnPeehat_Destroy(Actor* thisx, PlayState* play)
+{
     EnPeehat* this = (EnPeehat*)thisx;
     EnPeehat* parent;
 
     Collider_DestroyCylinder(play, &this->colliderCylinder);
     Collider_DestroyJntSph(play, &this->colliderJntSph);
 
-    if (this->actor.params == 0) {
-        for (Actor* child = play->actorCtx.actors[ACTORCAT_ENEMY].first; child; child = child->next) {
+    if (this->actor.params == 0)
+    {
+        for (Actor* child = play->actorCtx.actors[ACTORCAT_ENEMY].first; child; child = child->next)
+        {
             if (child->id == this->actor.id && child->parent == &this->actor)
                 child->parent = NULL;
         }
     }
 
-    if (this->actor.params > 0) {
+    if (this->actor.params > 0)
+    {
         parent = (EnPeehat*)this->actor.parent;
-        if (parent != NULL && parent->actor.update != NULL) {
+        if (parent != NULL && parent->actor.update != NULL)
+        {
             parent->unk_2FA--;
         }
     }
 }
 
-void EnPeehat_SpawnDust(PlayState* play, EnPeehat* this, Vec3f* pos, f32 arg3, s32 arg4, f32 arg5, f32 arg6) {
+void EnPeehat_SpawnDust(PlayState* play, EnPeehat* this, Vec3f* pos, f32 arg3, s32 arg4, f32 arg5, f32 arg6)
+{
     Vec3f dustPos;
     Vec3f dustVel = { 0.0f, 8.0f, 0.0f };
     Vec3f dustAccel = { 0.0f, -1.5f, 0.0f };
@@ -439,9 +494,11 @@ void EnPeehat_SpawnDust(PlayState* play, EnPeehat* this, Vec3f* pos, f32 arg3, s
     EffectSsHahen_Spawn(play, &dustPos, &dustVel, &dustAccel, arg4, pScale, HAHEN_OBJECT_DEFAULT, 10, NULL);
 }
 
-void EnPeehat_HitWhenGrounded(EnPeehat* this, PlayState* play) {
+void EnPeehat_HitWhenGrounded(EnPeehat* this, PlayState* play)
+{
     this->colliderCylinder.base.acFlags &= ~AC_HIT;
-    if ((play->gameplayFrames & 0xF) == 0) {
+    if ((play->gameplayFrames & 0xF) == 0)
+    {
         Vec3f itemDropPos = this->actor.world.pos;
 
         itemDropPos.y += 70.0f;
@@ -452,17 +509,21 @@ void EnPeehat_HitWhenGrounded(EnPeehat* this, PlayState* play) {
         Item_DropCollectibleRandom(play, &this->actor, &itemDropPos,
                                    COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_4, false));
         this->unk_2D4 = 240;
-    } else {
+    }
+    else
+    {
         s32 i;
 
         this->colliderCylinder.base.acFlags &= ~AC_HIT;
-        for (i = MAX_LARVA - this->unk_2FA; i > 0; i--) {
+        for (i = MAX_LARVA - this->unk_2FA; i > 0; i--)
+        {
             Actor* larva = Actor_SpawnAsChild(
                 &play->actorCtx, &this->actor, play, 0x1d, Rand_CenteredFloat(25.0f) + this->actor.world.pos.x,
                 Rand_CenteredFloat(25.0f) + (this->actor.world.pos.y + 50.0f),
                 Rand_CenteredFloat(25.0f) + this->actor.world.pos.z, 0, 0, 0, PEAHAT_TYPE_LARVA);
 
-            if (larva != NULL) {
+            if (larva != NULL)
+            {
                 larva->velocity.y = 6.0f;
                 larva->shape.rot.y = larva->world.rot.y = Rand_CenteredFloat(0xFFFF);
                 this->unk_2FA++;
@@ -473,7 +534,8 @@ void EnPeehat_HitWhenGrounded(EnPeehat* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_DAMAGE);
 }
 
-void EnPeehat_Ground_SetStateGround(EnPeehat* this) {
+void EnPeehat_Ground_SetStateGround(EnPeehat* this)
+{
     Animation_Change(&this->skelAnime, &gPeehatRisingAnim, 0.0f, 3.0f, Animation_GetLastFrame(&gPeehatRisingAnim),
                      ANIMMODE_ONCE, 0.0f);
     this->seekPlayerTimer = 600;
@@ -484,34 +546,49 @@ void EnPeehat_Ground_SetStateGround(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_Ground_StateGround);
 }
 
-void EnPeehat_Ground_StateGround(EnPeehat* this, PlayState* play) {
-    if (IS_DAY) {
+void EnPeehat_Ground_StateGround(EnPeehat* this, PlayState* play)
+{
+    if (IS_DAY)
+    {
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
-        if (this->riseDelayTimer == 0) {
-            if (this->actor.xzDistToPlayer < this->xzDistToRise) {
+        if (this->riseDelayTimer == 0)
+        {
+            if (this->actor.xzDistToPlayer < this->xzDistToRise)
+            {
                 EnPeehat_Ground_SetStateRise(this);
             }
-        } else {
+        }
+        else
+        {
             Math_SmoothStepToF(&this->actor.shape.yOffset, -1000.0f, 1.0f, 10.0f, 0.0f);
             this->riseDelayTimer--;
         }
-    } else {
+    }
+    else
+    {
         this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
         Math_SmoothStepToF(&this->actor.shape.yOffset, -1000.0f, 1.0f, 50.0f, 0.0f);
-        if (this->unk_2D4 != 0) {
+        if (this->unk_2D4 != 0)
+        {
             this->unk_2D4--;
-            if (this->unk_2D4 & 4) {
+            if (this->unk_2D4 & 4)
+            {
                 Math_SmoothStepToF(&this->scaleShift, 0.205f, 1.0f, 0.235f, 0.0f);
-            } else {
+            }
+            else
+            {
                 Math_SmoothStepToF(&this->scaleShift, 0.0f, 1.0f, 0.005f, 0.0f);
             }
-        } else if (this->colliderCylinder.base.acFlags & AC_HIT) {
+        }
+        else if (this->colliderCylinder.base.acFlags & AC_HIT)
+        {
             EnPeehat_HitWhenGrounded(this, play);
         }
     }
 }
 
-void EnPeehat_Flying_SetStateGround(EnPeehat* this) {
+void EnPeehat_Flying_SetStateGround(EnPeehat* this)
+{
     Animation_Change(&this->skelAnime, &gPeehatRisingAnim, 0.0f, 3.0f, Animation_GetLastFrame(&gPeehatRisingAnim),
                      ANIMMODE_ONCE, 0.0f);
     this->seekPlayerTimer = 400;
@@ -521,44 +598,62 @@ void EnPeehat_Flying_SetStateGround(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_Flying_StateGrounded);
 }
 
-void EnPeehat_Flying_StateGrounded(EnPeehat* this, PlayState* play) {
-    if (IS_DAY) {
-        if (this->actor.xzDistToPlayer < this->xzDistToRise) {
+void EnPeehat_Flying_StateGrounded(EnPeehat* this, PlayState* play)
+{
+    if (IS_DAY)
+    {
+        if (this->actor.xzDistToPlayer < this->xzDistToRise)
+        {
             EnPeehat_Flying_SetStateRise(this);
         }
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToF(&this->actor.shape.yOffset, -1000.0f, 1.0f, 50.0f, 0.0f);
-        if (this->unk_2D4 != 0) {
+        if (this->unk_2D4 != 0)
+        {
             this->unk_2D4--;
-            if (this->unk_2D4 & 4) {
+            if (this->unk_2D4 & 4)
+            {
                 Math_SmoothStepToF(&this->scaleShift, 0.205f, 1.0f, 0.235f, 0.0f);
-            } else {
+            }
+            else
+            {
                 Math_SmoothStepToF(&this->scaleShift, 0.0f, 1.0f, 0.005f, 0.0f);
             }
-        } else if (this->colliderCylinder.base.acFlags & AC_HIT) {
+        }
+        else if (this->colliderCylinder.base.acFlags & AC_HIT)
+        {
             EnPeehat_HitWhenGrounded(this, play);
         }
     }
 }
 
-void EnPeehat_Flying_SetStateFly(EnPeehat* this) {
+void EnPeehat_Flying_SetStateFly(EnPeehat* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gPeehatFlyingAnim);
     this->state = PEAHAT_STATE_FLY;
     EnPeehat_SetupAction(this, EnPeehat_Flying_StateFly);
 }
 
-void EnPeehat_Flying_StateFly(EnPeehat* this, PlayState* play) {
+void EnPeehat_Flying_StateFly(EnPeehat* this, PlayState* play)
+{
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_FLY - SFX_FLAG);
     SkelAnime_Update(&this->skelAnime);
-    if (!IS_DAY || this->xzDistToRise < this->actor.xzDistToPlayer) {
+    if (!IS_DAY || this->xzDistToRise < this->actor.xzDistToPlayer)
+    {
         EnPeehat_Flying_SetStateLanding(this);
-    } else if (this->actor.xzDistToPlayer < this->xzDistMax) {
-        if (this->unk_2FA < MAX_LARVA && (play->gameplayFrames & 7) == 0) {
+    }
+    else if (this->actor.xzDistToPlayer < this->xzDistMax)
+    {
+        if (this->unk_2FA < MAX_LARVA && (play->gameplayFrames & 7) == 0)
+        {
             Actor* larva = Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, 0x1d,
                                               Rand_CenteredFloat(25.0f) + this->actor.world.pos.x,
                                               Rand_CenteredFloat(5.0f) + this->actor.world.pos.y,
                                               Rand_CenteredFloat(25.0f) + this->actor.world.pos.z, 0, 0, 0, 1);
-            if (larva != NULL) {
+            if (larva != NULL)
+            {
                 larva->shape.rot.y = larva->world.rot.y = Rand_CenteredFloat(0xFFFF);
                 this->unk_2FA++;
             }
@@ -567,10 +662,12 @@ void EnPeehat_Flying_StateFly(EnPeehat* this, PlayState* play) {
     this->bladeRot += this->bladeRotVel;
 }
 
-void EnPeehat_Ground_SetStateRise(EnPeehat* this) {
+void EnPeehat_Ground_SetStateRise(EnPeehat* this)
+{
     f32 lastFrame = Animation_GetLastFrame(&gPeehatRisingAnim);
 
-    if (this->state != PEAHAT_STATE_STUNNED) {
+    if (this->state != PEAHAT_STATE_STUNNED)
+    {
         Animation_Change(&this->skelAnime, &gPeehatRisingAnim, 0.0f, 3.0f, lastFrame, ANIMMODE_ONCE, 0.0f);
     }
     this->state = PEAHAT_STATE_8;
@@ -579,26 +676,35 @@ void EnPeehat_Ground_SetStateRise(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_Ground_StateRise);
 }
 
-void EnPeehat_Ground_StateRise(EnPeehat* this, PlayState* play) {
+void EnPeehat_Ground_StateRise(EnPeehat* this, PlayState* play)
+{
     Vec3f pos;
 
     Math_SmoothStepToF(&this->actor.shape.yOffset, 0.0f, 1.0f, 50.0f, 0.0f);
-    if (Math_SmoothStepToS(&this->bladeRotVel, 4000, 1, 800, 0) == 0) {
-        if (this->animTimer != 0) {
+    if (Math_SmoothStepToS(&this->bladeRotVel, 4000, 1, 800, 0) == 0)
+    {
+        if (this->animTimer != 0)
+        {
             this->animTimer--;
-            if (this->skelAnime.playSpeed == 0.0f) {
-                if (this->animTimer == 0) {
+            if (this->skelAnime.playSpeed == 0.0f)
+            {
+                if (this->animTimer == 0)
+                {
                     this->animTimer = 40;
                     this->skelAnime.playSpeed = 1.0f;
                 }
             }
         }
-        if (SkelAnime_Update(&this->skelAnime) || this->animTimer == 0) {
+        if (SkelAnime_Update(&this->skelAnime) || this->animTimer == 0)
+        {
             EnPeehat_Ground_SetStateHover(this);
-        } else {
+        }
+        else
+        {
             this->actor.world.pos.y += 6.5f;
         }
-        if (this->actor.world.pos.y - this->actor.floorHeight < 80.0f) {
+        if (this->actor.world.pos.y - this->actor.floorHeight < 80.0f)
+        {
             pos = this->actor.world.pos;
             pos.y = this->actor.floorHeight;
             func_80033480(play, &pos, 90.0f, 1, 0x96, 100, 1);
@@ -609,11 +715,13 @@ void EnPeehat_Ground_StateRise(EnPeehat* this, PlayState* play) {
     this->bladeRot += this->bladeRotVel;
 }
 
-void EnPeehat_Flying_SetStateRise(EnPeehat* this) {
+void EnPeehat_Flying_SetStateRise(EnPeehat* this)
+{
     f32 lastFrame;
 
     lastFrame = Animation_GetLastFrame(&gPeehatRisingAnim);
-    if (this->state != PEAHAT_STATE_STUNNED) {
+    if (this->state != PEAHAT_STATE_STUNNED)
+    {
         Animation_Change(&this->skelAnime, &gPeehatRisingAnim, 0.0f, 3.0f, lastFrame, ANIMMODE_ONCE, 0.0f);
     }
     this->state = PEAHAT_STATE_9;
@@ -622,27 +730,36 @@ void EnPeehat_Flying_SetStateRise(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_Flying_StateRise);
 }
 
-void EnPeehat_Flying_StateRise(EnPeehat* this, PlayState* play) {
+void EnPeehat_Flying_StateRise(EnPeehat* this, PlayState* play)
+{
     Vec3f pos;
 
     Math_SmoothStepToF(&this->actor.shape.yOffset, 0.0f, 1.0f, 50.0f, 0.0f);
-    if (Math_SmoothStepToS(&this->bladeRotVel, 4000, 1, 800, 0) == 0) {
-        if (this->animTimer != 0) {
+    if (Math_SmoothStepToS(&this->bladeRotVel, 4000, 1, 800, 0) == 0)
+    {
+        if (this->animTimer != 0)
+        {
             this->animTimer--;
-            if (this->skelAnime.playSpeed == 0.0f) {
-                if (this->animTimer == 0) {
+            if (this->skelAnime.playSpeed == 0.0f)
+            {
+                if (this->animTimer == 0)
+                {
                     this->animTimer = 40;
                     this->skelAnime.playSpeed = 1.0f;
                 }
             }
         }
-        if (SkelAnime_Update(&this->skelAnime) || this->animTimer == 0) {
+        if (SkelAnime_Update(&this->skelAnime) || this->animTimer == 0)
+        {
 
             EnPeehat_Flying_SetStateFly(this);
-        } else {
+        }
+        else
+        {
             this->actor.world.pos.y += 18.0f;
         }
-        if (this->actor.world.pos.y - this->actor.floorHeight < 80.0f) {
+        if (this->actor.world.pos.y - this->actor.floorHeight < 80.0f)
+        {
             pos = this->actor.world.pos;
             pos.y = this->actor.floorHeight;
             func_80033480(play, &pos, 90.0f, 1, 0x96, 100, 1);
@@ -653,32 +770,43 @@ void EnPeehat_Flying_StateRise(EnPeehat* this, PlayState* play) {
     this->bladeRot += this->bladeRotVel;
 }
 
-void EnPeehat_Ground_SetStateSeekPlayer(EnPeehat* this) {
+void EnPeehat_Ground_SetStateSeekPlayer(EnPeehat* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gPeehatFlyingAnim);
     this->state = PEAHAT_STATE_SEEK_PLAYER;
     this->unk_2E0 = 0.0f;
     EnPeehat_SetupAction(this, EnPeehat_Ground_StateSeekPlayer);
 }
 
-void EnPeehat_Ground_StateSeekPlayer(EnPeehat* this, PlayState* play) {
+void EnPeehat_Ground_StateSeekPlayer(EnPeehat* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     Math_SmoothStepToF(&this->actor.speed, 3.0f, 1.0f, 0.25f, 0.0f);
     Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight + 80.0f, 1.0f, 3.0f, 0.0f);
-    if (this->seekPlayerTimer <= 0) {
+    if (this->seekPlayerTimer <= 0)
+    {
         EnPeehat_Ground_SetStateLanding(this);
         this->riseDelayTimer = 40;
-    } else {
+    }
+    else
+    {
         this->seekPlayerTimer--;
     }
-    if (IS_DAY && (Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) < this->xzDistMax)) {
+    if (IS_DAY && (Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) < this->xzDistMax))
+    {
         Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 1, 1000, 0);
-        if (this->unk_2FA != 0) {
+        if (this->unk_2FA != 0)
+        {
             this->actor.shape.rot.y += 0x1C2;
-        } else {
+        }
+        else
+        {
             this->actor.shape.rot.y -= 0x1C2;
         }
-    } else {
+    }
+    else
+    {
         EnPeehat_Ground_SetStateReturnHome(this);
     }
     SkelAnime_Update(&this->skelAnime);
@@ -688,31 +816,41 @@ void EnPeehat_Ground_StateSeekPlayer(EnPeehat* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_FLY - SFX_FLAG);
 }
 
-void EnPeehat_Larva_SetStateSeekPlayer(EnPeehat* this) {
+void EnPeehat_Larva_SetStateSeekPlayer(EnPeehat* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gPeehatFlyingAnim);
     this->state = PEAHAT_STATE_SEEK_PLAYER;
     this->unk_2D4 = 0;
     EnPeehat_SetupAction(this, EnPeehat_Larva_StateSeekPlayer);
 }
 
-void EnPeehat_Larva_StateSeekPlayer(EnPeehat* this, PlayState* play) {
+void EnPeehat_Larva_StateSeekPlayer(EnPeehat* this, PlayState* play)
+{
     f32 speedXZ = 5.3f;
 
-    if (this->actor.xzDistToPlayer <= 5.3f) {
+    if (this->actor.xzDistToPlayer <= 5.3f)
+    {
         speedXZ = this->actor.xzDistToPlayer + 0.0005f;
     }
-    if (this->actor.parent != NULL && this->actor.parent->update == NULL) {
+    if (this->actor.parent != NULL && this->actor.parent->update == NULL)
+    {
         this->actor.parent = NULL;
     }
     this->actor.speed = speedXZ;
-    if (this->actor.world.pos.y - this->actor.floorHeight >= 70.0f) {
+    if (this->actor.world.pos.y - this->actor.floorHeight >= 70.0f)
+    {
         Math_SmoothStepToF(&this->actor.velocity.y, -1.3f, 1.0f, 0.5f, 0.0f);
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToF(&this->actor.velocity.y, -0.135f, 1.0f, 0.05f, 0.0f);
     }
-    if (this->unk_2D4 == 0) {
+    if (this->unk_2D4 == 0)
+    {
         Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 1, 830, 0);
-    } else {
+    }
+    else
+    {
         this->unk_2D4--;
     }
     this->actor.shape.rot.y += 0x15E;
@@ -721,25 +859,35 @@ void EnPeehat_Larva_StateSeekPlayer(EnPeehat* this, PlayState* play) {
     this->bladeRot += this->bladeRotVel;
     Math_SmoothStepToF(&this->scaleShift, 0.075f, 1.0f, 0.005f, 0.0f);
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_SM_FLY - SFX_FLAG);
-    if (this->colliderQuad.base.atFlags & AT_BOUNCED) {
+    if (this->colliderQuad.base.atFlags & AT_BOUNCED)
+    {
         this->actor.colChkInfo.health = 0;
         this->colliderQuad.base.acFlags &= ~AC_BOUNCED;
         EnPeehat_SetStateAttackRecoil(this);
-    } else if ((this->colliderQuad.base.atFlags & AT_HIT) || (this->colliderCylinder.base.acFlags & AC_HIT) ||
-               (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    }
+    else if ((this->colliderQuad.base.atFlags & AT_HIT) || (this->colliderCylinder.base.acFlags & AC_HIT) ||
+               (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         Player* player = GET_PLAYER(play);
         this->colliderQuad.base.atFlags &= ~AT_HIT;
-        if (!(this->colliderCylinder.base.acFlags & AC_HIT) && &player->actor == this->colliderQuad.base.at) {
-            if (Rand_ZeroOne() > 0.5f) {
+        if (!(this->colliderCylinder.base.acFlags & AC_HIT) && &player->actor == this->colliderQuad.base.at)
+        {
+            if (Rand_ZeroOne() > 0.5f)
+            {
                 this->actor.world.rot.y += 0x2000;
-            } else {
+            }
+            else
+            {
                 this->actor.world.rot.y -= 0x2000;
             }
             this->unk_2D4 = 40;
-        } else if (this->colliderCylinder.base.acFlags & AC_HIT || this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+        }
+        else if (this->colliderCylinder.base.acFlags & AC_HIT || this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+        {
             Vec3f zeroVec = { 0, 0, 0 };
             s32 i;
-            for (i = 4; i >= 0; i--) {
+            for (i = 4; i >= 0; i--)
+            {
                 Vec3f pos;
                 pos.x = Rand_CenteredFloat(20.0f) + this->actor.world.pos.x;
                 pos.y = Rand_CenteredFloat(10.0f) + this->actor.world.pos.y;
@@ -747,8 +895,10 @@ void EnPeehat_Larva_StateSeekPlayer(EnPeehat* this, PlayState* play) {
                 EffectSsDeadDb_Spawn(play, &pos, &zeroVec, &zeroVec, 40, 7, 255, 255, 255, 255, 255, 0, 0, 1, 9, 1);
             }
         }
-        if (&player->actor != this->colliderQuad.base.at || this->colliderCylinder.base.acFlags & AC_HIT) {
-            if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+        if (&player->actor != this->colliderQuad.base.at || this->colliderCylinder.base.acFlags & AC_HIT)
+        {
+            if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+            {
                 EffectSsDeadSound_SpawnStationary(play, &this->actor.projectedPos, NA_SE_EN_PIHAT_SM_DEAD, 1, 1, 40);
             }
             Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
@@ -758,23 +908,29 @@ void EnPeehat_Larva_StateSeekPlayer(EnPeehat* this, PlayState* play) {
     }
 }
 
-void EnPeehat_Ground_SetStateLanding(EnPeehat* this) {
+void EnPeehat_Ground_SetStateLanding(EnPeehat* this)
+{
     this->state = PEAHAT_STATE_LANDING;
     Animation_PlayOnce(&this->skelAnime, &gPeehatLandingAnim);
     EnPeehat_SetupAction(this, EnPeehat_Ground_StateLanding);
 }
 
-void EnPeehat_Ground_StateLanding(EnPeehat* this, PlayState* play) {
+void EnPeehat_Ground_StateLanding(EnPeehat* this, PlayState* play)
+{
     Math_SmoothStepToF(&this->actor.shape.yOffset, -1000.0f, 1.0f, 50.0f, 0.0f);
     Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 1.0f, 0.0f);
     Math_SmoothStepToS(&this->actor.shape.rot.x, 0, 1, 50, 0);
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         EnPeehat_Ground_SetStateGround(this);
         this->actor.world.pos.y = this->actor.floorHeight;
         Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_LAND);
-    } else if (this->actor.floorHeight < this->actor.world.pos.y) {
+    }
+    else if (this->actor.floorHeight < this->actor.world.pos.y)
+    {
         Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight, 0.3f, 3.5f, 0.25f);
-        if (this->actor.world.pos.y - this->actor.floorHeight < 60.0f) {
+        if (this->actor.world.pos.y - this->actor.floorHeight < 60.0f)
+        {
             Vec3f pos = this->actor.world.pos;
             pos.y = this->actor.floorHeight;
             func_80033480(play, &pos, 80.0f, 1, 150, 100, 1);
@@ -785,23 +941,29 @@ void EnPeehat_Ground_StateLanding(EnPeehat* this, PlayState* play) {
     this->bladeRot += this->bladeRotVel;
 }
 
-void EnPeehat_Flying_SetStateLanding(EnPeehat* this) {
+void EnPeehat_Flying_SetStateLanding(EnPeehat* this)
+{
     Animation_PlayOnce(&this->skelAnime, &gPeehatLandingAnim);
     this->state = PEAHAT_STATE_LANDING;
     EnPeehat_SetupAction(this, EnPeehat_Flying_StateLanding);
 }
 
-void EnPeehat_Flying_StateLanding(EnPeehat* this, PlayState* play) {
+void EnPeehat_Flying_StateLanding(EnPeehat* this, PlayState* play)
+{
     Math_SmoothStepToF(&this->actor.shape.yOffset, -1000.0f, 1.0f, 50.0f, 0.0f);
     Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 1.0f, 0.0f);
     Math_SmoothStepToS(&this->actor.shape.rot.x, 0, 1, 50, 0);
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         EnPeehat_Flying_SetStateGround(this);
         Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_LAND);
         this->actor.world.pos.y = this->actor.floorHeight;
-    } else if (this->actor.floorHeight < this->actor.world.pos.y) {
+    }
+    else if (this->actor.floorHeight < this->actor.world.pos.y)
+    {
         Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight, 0.3f, 13.5f, 0.25f);
-        if (this->actor.world.pos.y - this->actor.floorHeight < 60.0f) {
+        if (this->actor.world.pos.y - this->actor.floorHeight < 60.0f)
+        {
             Vec3f pos = this->actor.world.pos;
             pos.y = this->actor.floorHeight;
             func_80033480(play, &pos, 80.0f, 1, 150, 100, 1);
@@ -812,7 +974,8 @@ void EnPeehat_Flying_StateLanding(EnPeehat* this, PlayState* play) {
     this->bladeRot += this->bladeRotVel;
 }
 
-void EnPeehat_Ground_SetStateHover(EnPeehat* this) {
+void EnPeehat_Ground_SetStateHover(EnPeehat* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gPeehatFlyingAnim);
     this->actor.speed = Rand_ZeroOne() * 0.5f + 2.5f;
     this->unk_2D4 = Rand_ZeroOne() * 10 + 10;
@@ -820,37 +983,46 @@ void EnPeehat_Ground_SetStateHover(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_Ground_StateHover);
 }
 
-void EnPeehat_Ground_StateHover(EnPeehat* this, PlayState* play) {
+void EnPeehat_Ground_StateHover(EnPeehat* this, PlayState* play)
+{
     f32 cos;
     Player* player = GET_PLAYER(play);
 
-    if (this->actor.world.pos.y - this->actor.floorHeight > 75.0f) {
+    if (this->actor.world.pos.y - this->actor.floorHeight > 75.0f)
+    {
         this->actor.world.pos.y -= 1.0f;
     }
     this->actor.world.pos.y += Math_CosF(this->unk_2E0) * 1.4f;
     cos = Math_CosF(this->unk_2E0) * 0.18f;
     this->unk_2E0 += ((0.0f <= cos) ? cos : -cos) + 0.07f;
     this->unk_2D4--;
-    if (this->unk_2D4 <= 0) {
+    if (this->unk_2D4 <= 0)
+    {
         this->actor.speed = Rand_ZeroOne() * 0.5f + 2.5f;
         this->unk_2D4 = Rand_ZeroOne() * 10.0f + 10.0f;
         this->unk_2F4 = (Rand_ZeroOne() - 0.5f) * 1000.0f;
     }
     SkelAnime_Update(&this->skelAnime);
     this->actor.world.rot.y += this->unk_2F4;
-    if (this->seekPlayerTimer <= 0) {
+    if (this->seekPlayerTimer <= 0)
+    {
         EnPeehat_Ground_SetStateLanding(this);
         this->riseDelayTimer = 40;
-    } else {
+    }
+    else
+    {
         this->seekPlayerTimer--;
     }
     this->actor.shape.rot.y += 0x15E;
 
-    if (IS_DAY && Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) < this->xzDistMax) {
+    if (IS_DAY && Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) < this->xzDistMax)
+    {
         this->actor.world.rot.y = this->actor.yawTowardsPlayer;
         EnPeehat_Ground_SetStateSeekPlayer(this);
         this->unk_2FA = play->gameplayFrames & 1;
-    } else {
+    }
+    else
+    {
         EnPeehat_Ground_SetStateReturnHome(this);
     }
     Math_SmoothStepToS(&this->bladeRotVel, 4000, 1, 500, 0);
@@ -859,21 +1031,26 @@ void EnPeehat_Ground_StateHover(EnPeehat* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_FLY - SFX_FLAG);
 }
 
-void EnPeehat_Ground_SetStateReturnHome(EnPeehat* this) {
+void EnPeehat_Ground_SetStateReturnHome(EnPeehat* this)
+{
     this->state = PEAHAT_STATE_RETURN_HOME;
     this->actor.speed = 2.5f;
     EnPeehat_SetupAction(this, EnPeehat_Ground_StateReturnHome);
 }
 
-void EnPeehat_Ground_StateReturnHome(EnPeehat* this, PlayState* play) {
+void EnPeehat_Ground_StateReturnHome(EnPeehat* this, PlayState* play)
+{
     f32 cos;
     s16 yRot;
     Player* player;
 
     player = GET_PLAYER(play);
-    if (this->actor.world.pos.y - this->actor.floorHeight > 75.0f) {
+    if (this->actor.world.pos.y - this->actor.floorHeight > 75.0f)
+    {
         this->actor.world.pos.y -= 1.0f;
-    } else {
+    }
+    else
+    {
         this->actor.world.pos.y += 1.0f;
     }
     this->actor.world.pos.y += Math_CosF(this->unk_2E0) * 1.4f;
@@ -884,11 +1061,13 @@ void EnPeehat_Ground_StateReturnHome(EnPeehat* this, PlayState* play) {
     Math_SmoothStepToS(&this->actor.shape.rot.x, 4500, 1, 600, 0);
     this->actor.shape.rot.y += 0x15E;
     this->bladeRot += this->bladeRotVel;
-    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->actor.home.pos) < 2.0f) {
+    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->actor.home.pos) < 2.0f)
+    {
         EnPeehat_Ground_SetStateLanding(this);
         this->riseDelayTimer = 60;
     }
-    if (IS_DAY && Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) < this->xzDistMax) {
+    if (IS_DAY && Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) < this->xzDistMax)
+    {
         this->seekPlayerTimer = 400;
         EnPeehat_Ground_SetStateSeekPlayer(this);
         this->unk_2FA = (play->gameplayFrames & 1);
@@ -896,7 +1075,8 @@ void EnPeehat_Ground_StateReturnHome(EnPeehat* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_FLY - SFX_FLAG);
 }
 
-void EnPeehat_SetStateAttackRecoil(EnPeehat* this) {
+void EnPeehat_SetStateAttackRecoil(EnPeehat* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &gPeehatRecoilAnim, -4.0f);
     this->state = PEAHAT_STATE_ATTACK_RECOIL;
     this->actor.speed = -9.0f;
@@ -904,16 +1084,20 @@ void EnPeehat_SetStateAttackRecoil(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_StateAttackRecoil);
 }
 
-void EnPeehat_StateAttackRecoil(EnPeehat* this, PlayState* play) {
+void EnPeehat_StateAttackRecoil(EnPeehat* this, PlayState* play)
+{
     this->bladeRot += this->bladeRotVel;
     SkelAnime_Update(&this->skelAnime);
     this->actor.speed += 0.5f;
-    if (this->actor.speed == 0.0f) {
+    if (this->actor.speed == 0.0f)
+    {
 
-        if (this->actor.params > 0) {
+        if (this->actor.params > 0)
+        {
             Vec3f zeroVec = { 0, 0, 0 };
             s32 i;
-            for (i = 4; i >= 0; i--) {
+            for (i = 4; i >= 0; i--)
+            {
                 Vec3f pos;
                 pos.x = Rand_CenteredFloat(20.0f) + this->actor.world.pos.x;
                 pos.y = Rand_CenteredFloat(10.0f) + this->actor.world.pos.y;
@@ -921,10 +1105,13 @@ void EnPeehat_StateAttackRecoil(EnPeehat* this, PlayState* play) {
                 EffectSsDeadDb_Spawn(play, &pos, &zeroVec, &zeroVec, 40, 7, 255, 255, 255, 255, 255, 0, 0, 1, 9, 1);
             }
             Actor_Kill(&this->actor);
-        } else {
+        }
+        else
+        {
             EnPeehat_Ground_SetStateSeekPlayer(this);
 
-            if (this->actor.params < 0) {
+            if (this->actor.params < 0)
+            {
                 this->unk_2FA = (this->unk_2FA != 0) ? 0 : 1;
             }
         }
@@ -932,9 +1119,11 @@ void EnPeehat_StateAttackRecoil(EnPeehat* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_FLY - SFX_FLAG);
 }
 
-void EnPeehat_SetStateBoomerangStunned(EnPeehat* this) {
+void EnPeehat_SetStateBoomerangStunned(EnPeehat* this)
+{
     this->state = PEAHAT_STATE_STUNNED;
-    if (this->actor.floorHeight < this->actor.world.pos.y) {
+    if (this->actor.floorHeight < this->actor.world.pos.y)
+    {
         this->actor.speed = -9.0f;
     }
     this->bladeRotVel = 0;
@@ -944,15 +1133,18 @@ void EnPeehat_SetStateBoomerangStunned(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_StateBoomerangStunned);
 }
 
-void EnPeehat_StateBoomerangStunned(EnPeehat* this, PlayState* play) {
+void EnPeehat_StateBoomerangStunned(EnPeehat* this, PlayState* play)
+{
     Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 1.0f, 0.0f);
     Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight, 1.0f, 8.0f, 0.0f);
-    if (this->actor.colorFilterTimer == 0) {
+    if (this->actor.colorFilterTimer == 0)
+    {
         EnPeehat_Ground_SetStateRise(this);
     }
 }
 
-void EnPeehat_Adult_SetStateDie(EnPeehat* this) {
+void EnPeehat_Adult_SetStateDie(EnPeehat* this)
+{
     this->bladeRotVel = 0;
     this->isStateDieFirstUpdate = 1;
     this->actor.speed = 0.0f;
@@ -963,10 +1155,13 @@ void EnPeehat_Adult_SetStateDie(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_Adult_StateDie);
 }
 
-void EnPeehat_Adult_StateDie(EnPeehat* this, PlayState* play) {
-    if (this->isStateDieFirstUpdate) {
+void EnPeehat_Adult_StateDie(EnPeehat* this, PlayState* play)
+{
+    if (this->isStateDieFirstUpdate)
+    {
         this->unk_2D4--;
-        if (this->unk_2D4 <= 0 || this->actor.colChkInfo.health == 0) {
+        if (this->unk_2D4 <= 0 || this->actor.colChkInfo.health == 0)
+        {
             Animation_MorphToPlayOnce(&this->skelAnime, &gPeehatRecoilAnim, -4.0f);
             this->bladeRotVel = 4000;
             this->unk_2D4 = 14;
@@ -974,45 +1169,61 @@ void EnPeehat_Adult_StateDie(EnPeehat* this, PlayState* play) {
             this->actor.velocity.y = 6;
             this->isStateDieFirstUpdate = 0;
             this->actor.shape.rot.z = this->actor.shape.rot.x = 0;
-        } else if (this->actor.colorFilterTimer & 4) {
+        }
+        else if (this->actor.colorFilterTimer & 4)
+        {
             Math_SmoothStepToF(&this->scaleShift, 0.205f, 1.0f, 0.235f, 0);
-        } else {
+        }
+        else
+        {
             Math_SmoothStepToF(&this->scaleShift, 0, 1.0f, 0.005f, 0);
         }
-    } else {
+    }
+    else
+    {
         SkelAnime_Update(&this->skelAnime);
         this->bladeRot += this->bladeRotVel;
         Math_SmoothStepToS(&this->bladeRotVel, 4000, 1, 250, 0);
-        if (this->actor.colChkInfo.health == 0) {
+        if (this->actor.colChkInfo.health == 0)
+        {
             this->actor.scale.x -= 0.0015f;
             Actor_SetScale(&this->actor, this->actor.scale.x);
         }
         if (Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight + 88.5f, 1.0f, 3.0f, 0.0f) == 0.0f &&
-            this->actor.world.pos.y - this->actor.floorHeight < 59.0f) {
+            this->actor.world.pos.y - this->actor.floorHeight < 59.0f)
+        {
             Vec3f pos = this->actor.world.pos;
             pos.y = this->actor.floorHeight;
             func_80033480(play, &pos, 80.0f, 1, 150, 100, 1);
             EnPeehat_SpawnDust(play, this, &pos, 75.0f, 2, 1.05f, 2.0f);
         }
-        if (this->actor.speed < 0) {
+        if (this->actor.speed < 0)
+        {
             this->actor.speed += 0.25f;
         }
         this->unk_2D4--;
-        if (this->unk_2D4 <= 0) {
-            if (this->actor.colChkInfo.health == 0) {
+        if (this->unk_2D4 <= 0)
+        {
+            if (this->actor.colChkInfo.health == 0)
+            {
                 EnPeehat_SetStateExplode(this);
 
-            } else if (this->actor.params < 0) {
+            }
+            else if (this->actor.params < 0)
+            {
                 EnPeehat_Ground_SetStateHover(this);
                 this->riseDelayTimer = 60;
-            } else {
+            }
+            else
+            {
                 EnPeehat_Flying_SetStateFly(this);
             }
         }
     }
 }
 
-void EnPeehat_SetStateExplode(EnPeehat* this) {
+void EnPeehat_SetStateExplode(EnPeehat* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gPeehatFlyingAnim);
     this->state = PEAHAT_STATE_EXPLODE;
     this->animTimer = 5;
@@ -1020,18 +1231,20 @@ void EnPeehat_SetStateExplode(EnPeehat* this) {
     EnPeehat_SetupAction(this, EnPeehat_StateExplode);
 }
 
-void EnPeehat_StateExplode(EnPeehat* this, PlayState* play) {
-    s32 pad[2];
-
-    if (this->animTimer == 5) {
+void EnPeehat_StateExplode(EnPeehat* this, PlayState* play)
+{
+    if (this->animTimer == 5)
+    {
         EnBom* bomb = (EnBom*)Actor_Spawn(&play->actorCtx, play, 0x10, this->actor.world.pos.x, this->actor.world.pos.y,
                                           this->actor.world.pos.z, 0, 0, 0x602, 0);
-        if (bomb != NULL) {
+        if (bomb != NULL)
+        {
             bomb->timer = 0;
         }
     }
     this->animTimer--;
-    if (this->animTimer == 0) {
+    if (this->animTimer == 0)
+    {
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                    COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_4, false));
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
@@ -1042,35 +1255,48 @@ void EnPeehat_StateExplode(EnPeehat* this, PlayState* play) {
     }
 }
 
-void EnPeehat_Adult_CollisionCheck(EnPeehat* this, PlayState* play) {
-    if ((this->colliderCylinder.base.acFlags & AC_BOUNCED) || (this->colliderQuad.base.acFlags & AC_BOUNCED)) {
+void EnPeehat_Adult_CollisionCheck(EnPeehat* this, PlayState* play)
+{
+    if ((this->colliderCylinder.base.acFlags & AC_BOUNCED) || (this->colliderQuad.base.acFlags & AC_BOUNCED))
+    {
         this->colliderQuad.base.acFlags &= ~AC_BOUNCED;
         this->colliderCylinder.base.acFlags &= ~AC_BOUNCED;
         this->colliderJntSph.base.acFlags &= ~AC_HIT;
-    } else if (this->colliderJntSph.base.acFlags & AC_HIT) {
+    }
+    else if (this->colliderJntSph.base.acFlags & AC_HIT)
+    {
         this->colliderJntSph.base.acFlags &= ~AC_HIT;
         Actor_SetDropFlagJntSph(&this->actor, &this->colliderJntSph, true);
         if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_NUT ||
-            this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_LIGHT_ICE_ARROW) {
+            this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_LIGHT_ICE_ARROW)
+        {
             return;
         }
-        if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_HOOKSHOT) {
+        if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_HOOKSHOT)
+        {
             this->actor.colChkInfo.health = 0;
-        } else if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_BOOMERANG) {
-            if (this->state != PEAHAT_STATE_STUNNED) {
+        }
+        else if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_BOOMERANG)
+        {
+            if (this->state != PEAHAT_STATE_STUNNED)
+            {
                 EnPeehat_SetStateBoomerangStunned(this);
             }
             return;
-        } else {
+        }
+        else
+        {
             Actor_ApplyDamage(&this->actor);
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 8);
             Actor_PlaySfx(&this->actor, NA_SE_EN_PIHAT_DAMAGE);
         }
 
-        if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_FIRE) {
+        if (this->actor.colChkInfo.damageEffect == PEAHAT_DMG_REACT_FIRE)
+        {
             Vec3f pos;
             s32 i;
-            for (i = 4; i >= 0; i--) {
+            for (i = 4; i >= 0; i--)
+            {
                 pos.x = Rand_CenteredFloat(20.0f) + this->actor.world.pos.x;
                 pos.y = Rand_ZeroOne() * 25.0f + this->actor.world.pos.y;
                 pos.z = Rand_CenteredFloat(20.0f) + this->actor.world.pos.z;
@@ -1078,7 +1304,8 @@ void EnPeehat_Adult_CollisionCheck(EnPeehat* this, PlayState* play) {
             }
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 200, COLORFILTER_BUFFLAG_OPA, 100);
         }
-        if (this->actor.colChkInfo.health == 0) {
+        if (this->actor.colChkInfo.health == 0)
+        {
             EnPeehat_Adult_SetStateDie(this);
         }
     }
@@ -1131,7 +1358,8 @@ static void peahatLimitCeiling(Actor* actor, PlayState* play, Vec3f from)
     }
 }
 
-void EnPeehat_Update(Actor* thisx, PlayState* play) {
+void EnPeehat_Update(Actor* thisx, PlayState* play)
+{
     EnPeehat* this = (EnPeehat*)thisx;
     s32 i;
     Player* player = GET_PLAYER(play);
@@ -1141,11 +1369,14 @@ void EnPeehat_Update(Actor* thisx, PlayState* play) {
     Vec3f* posB;
     Vec3f from = thisx->world.pos;
 
-    if (thisx->params <= 0) {
+    if (thisx->params <= 0)
+    {
         EnPeehat_Adult_CollisionCheck(this, play);
     }
-    if (thisx->colChkInfo.damageEffect != PEAHAT_DMG_REACT_LIGHT_ICE_ARROW) {
-        if (thisx->speed != 0.0f || thisx->velocity.y != 0.0f) {
+    if (thisx->colChkInfo.damageEffect != PEAHAT_DMG_REACT_LIGHT_ICE_ARROW)
+    {
+        if (thisx->speed != 0.0f || thisx->velocity.y != 0.0f)
+        {
             Actor_MoveXZGravity(thisx);
             Actor_UpdateBgCheckInfo(play, thisx, 25.0f, 30.0f, 30.0f, UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2);
         }
@@ -1153,79 +1384,104 @@ void EnPeehat_Update(Actor* thisx, PlayState* play) {
         this->actionFunc(this, play);
         if (thisx->update && thisx->params <= 0)
             peahatLimitCeiling(thisx, play, from);
-        if ((play->gameplayFrames & 0x7F) == 0) {
+        if ((play->gameplayFrames & 0x7F) == 0)
+        {
             this->jiggleRotInc = (Rand_ZeroOne() * 0.25f) + 0.5f;
         }
         this->jiggleRot += this->jiggleRotInc;
     }
 
-    if (thisx->params < 0) {
+    if (thisx->params < 0)
+    {
 
         thisx->focus.pos.x = this->colliderJntSph.elements[0].dim.worldSphere.center.x;
         thisx->focus.pos.y = this->colliderJntSph.elements[0].dim.worldSphere.center.y;
         thisx->focus.pos.z = this->colliderJntSph.elements[0].dim.worldSphere.center.z;
-        if (this->state == PEAHAT_STATE_SEEK_PLAYER) {
+        if (this->state == PEAHAT_STATE_SEEK_PLAYER)
+        {
             Math_SmoothStepToS(&thisx->shape.rot.x, 6000, 1, 300, 0);
-        } else {
+        }
+        else
+        {
             Math_SmoothStepToS(&thisx->shape.rot.x, 0, 1, 300, 0);
         }
-    } else {
+    }
+    else
+    {
         thisx->focus.pos = thisx->world.pos;
     }
     Collider_UpdateCylinder(thisx, &this->colliderCylinder);
-    if (thisx->colChkInfo.health > 0) {
+    if (thisx->colChkInfo.health > 0)
+    {
 
-        if (thisx->params <= 0) {
+        if (thisx->params <= 0)
+        {
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->colliderCylinder.base);
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->colliderJntSph.base);
-            if (thisx->colorFilterTimer == 0 || !(thisx->colorFilterParams & 0x4000)) {
-                if (this->state != PEAHAT_STATE_EXPLODE) {
+            if (thisx->colorFilterTimer == 0 || !(thisx->colorFilterParams & 0x4000))
+            {
+                if (this->state != PEAHAT_STATE_EXPLODE)
+                {
                     CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderJntSph.base);
                 }
             }
         }
-        if (thisx->params != PEAHAT_TYPE_FLYING && this->colliderQuad.base.atFlags & AT_HIT) {
+        if (thisx->params != PEAHAT_TYPE_FLYING && this->colliderQuad.base.atFlags & AT_HIT)
+        {
             this->colliderQuad.base.atFlags &= ~AT_HIT;
-            if (&player->actor == this->colliderQuad.base.at) {
+            if (&player->actor == this->colliderQuad.base.at)
+            {
                 EnPeehat_SetStateAttackRecoil(this);
             }
         }
     }
     if (this->state == PEAHAT_STATE_15 || this->state == PEAHAT_STATE_SEEK_PLAYER || this->state == PEAHAT_STATE_FLY ||
-        this->state == PEAHAT_STATE_RETURN_HOME || this->state == PEAHAT_STATE_EXPLODE) {
-        if (thisx->params != PEAHAT_TYPE_FLYING) {
+        this->state == PEAHAT_STATE_RETURN_HOME || this->state == PEAHAT_STATE_EXPLODE)
+    {
+        if (thisx->params != PEAHAT_TYPE_FLYING)
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->colliderQuad.base);
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderQuad.base);
         }
 
-        if (thisx->params < 0 && (thisx->flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME)) {
-            for (i = 1; i >= 0; i--) {
+        if (thisx->params < 0 && (thisx->flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME))
+        {
+            for (i = 1; i >= 0; i--)
+            {
                 poly = NULL;
                 posB = &this->bladeTip[i];
 
                 if (BgCheck_EntityLineTest1(&play->colCtx, &thisx->world.pos, posB, &posResult, &poly, true, true,
-                                            false, true, &bgId) == true) {
+                                            false, true, &bgId) == true)
+                {
                     func_80033480(play, &posResult, 0.0f, 1, 300, 150, 1);
                     EnPeehat_SpawnDust(play, this, &posResult, 0.0f, 3, 1.05f, 1.5f);
                 }
             }
-        } else if (thisx->params != PEAHAT_TYPE_FLYING) {
+        }
+        else if (thisx->params != PEAHAT_TYPE_FLYING)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderCylinder.base);
         }
-    } else {
+    }
+    else
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderCylinder.base);
     }
     Math_SmoothStepToF(&this->scaleShift, 0.0f, 1.0f, 0.001f, 0.0f);
 }
 
-s32 EnPeehat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx) {
+s32 EnPeehat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx)
+{
     EnPeehat* this = (EnPeehat*)thisx;
 
-    if (limbIndex == 4) {
+    if (limbIndex == 4)
+    {
         rot->x = -this->bladeRot;
     }
     if (limbIndex == 3 || (limbIndex == 23 && (this->state == PEAHAT_STATE_DYING || this->state == PEAHAT_STATE_3 ||
-                                               this->state == PEAHAT_STATE_4))) {
+                                               this->state == PEAHAT_STATE_4)))
+    {
         OPEN_DISPS(play->state.gfxCtx);
         Matrix_Push();
         Matrix_Scale(1.0f, 1.0f, 1.0f, MTXMODE_APPLY);
@@ -1245,26 +1501,30 @@ s32 EnPeehat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
     return false;
 }
 
-void EnPeehat_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx) {
+void EnPeehat_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
+{
     static Vec3f peahatBladeTip[] = { { 0.0f, 0.0f, 5500.0f }, { 0.0f, 0.0f, -5500.0f } };
 
     EnPeehat* this = (EnPeehat*)thisx;
     f32 damageYRot;
 
-    if (limbIndex == 4) {
+    if (limbIndex == 4)
+    {
         Matrix_MultVec3f(&peahatBladeTip[0], &this->bladeTip[0]);
         Matrix_MultVec3f(&peahatBladeTip[1], &this->bladeTip[1]);
         return;
     }
 
-    if (limbIndex == 3 && this->actor.params <= 0) {
+    if (limbIndex == 3 && this->actor.params <= 0)
+    {
         damageYRot = 0.0f;
         OPEN_DISPS(play->state.gfxCtx);
         Matrix_Push();
         Matrix_Translate(-1000.0f, 0.0f, 0.0f, MTXMODE_APPLY);
         Collider_UpdateSpheres(0, &this->colliderJntSph);
         Matrix_Translate(500.0f, 0.0f, 0.0f, MTXMODE_APPLY);
-        if (this->actor.colorFilterTimer != 0 && (this->actor.colorFilterParams & 0x4000)) {
+        if (this->actor.colorFilterTimer != 0 && (this->actor.colorFilterParams & 0x4000))
+        {
             damageYRot = Math_SinS(this->actor.colorFilterTimer * 0x4E20) * 0.35f;
         }
         Matrix_RotateY(3.2f + damageYRot, MTXMODE_APPLY);
@@ -1276,7 +1536,8 @@ void EnPeehat_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* r
     }
 }
 
-void EnPeehat_Draw(Actor* thisx, PlayState* play) {
+void EnPeehat_Draw(Actor* thisx, PlayState* play)
+{
     static Vec3f D_80AD285C[] = {
         { 0.0f, 0.0f, -4500.0f }, { -4500.0f, 0.0f, 0.0f }, { 4500.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 4500.0f }
     };
@@ -1285,7 +1546,8 @@ void EnPeehat_Draw(Actor* thisx, PlayState* play) {
     Gfx_SetupDL_25Opa(play->state.gfxCtx);
     SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, EnPeehat_OverrideLimbDraw,
                       EnPeehat_PostLimbDraw, this);
-    if (this->actor.speed != 0.0f || this->actor.velocity.y != 0.0f) {
+    if (this->actor.speed != 0.0f || this->actor.velocity.y != 0.0f)
+    {
         Matrix_MultVec3f(&D_80AD285C[0], &this->colliderQuad.dim.quad[1]);
         Matrix_MultVec3f(&D_80AD285C[1], &this->colliderQuad.dim.quad[0]);
         Matrix_MultVec3f(&D_80AD285C[2], &this->colliderQuad.dim.quad[3]);

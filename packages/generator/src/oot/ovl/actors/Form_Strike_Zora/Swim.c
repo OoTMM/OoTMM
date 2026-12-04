@@ -29,7 +29,8 @@ static void swimSfx(Player* player, u16 source)
 
 static void setBoots(PlayState* play, Player* player, int boots)
 {
-    if (player->currentBoots != boots) {
+    if (player->currentBoots != boots)
+    {
         player->currentBoots = boots;
         ((void (*)(PlayState*, Player*))0x80079200)(play, player);
     }
@@ -40,9 +41,11 @@ static int surfaceSpray(PlayState* play, Player* player, f32 speed, s32 scale)
     Vec3f pos = player->bodyPartsPos[PLAYER_BODYPART_WAIST];
     WaterBox* water;
     pos.y += 20.f;
-    if (fabsf(speed) > 2.f && WaterBox_GetSurface1(play, &play->colCtx, pos.x, pos.z, &pos.y, &water)) {
+    if (fabsf(speed) > 2.f && WaterBox_GetSurface1(play, &play->colCtx, pos.x, pos.z, &pos.y, &water))
+    {
         f32 depth = pos.y - player->bodyPartsPos[PLAYER_BODYPART_L_FOOT].y;
-        if (depth > -2.f && depth < 100.f) {
+        if (depth > -2.f && depth < 100.f)
+        {
             EffectSsGSplash_Spawn(play, &pos, NULL, NULL, fabsf(speed) <= 10.f ? 0 : 1, scale);
             return 1;
         }
@@ -82,19 +85,23 @@ int Form_ZoraWaterEffects(FormCombatActor* combat, PlayState* play, Player* play
     int fast = state && (state->phase == FORM_SWIM_FAST || state->phase == FORM_SWIM_AIR ||
         (state->phase == FORM_SWIM_START && state->frame >= 13.f));
     f32 surface = actor->world.pos.y + actor->depthInWater;
-    if (actor->depthInWater < 50.f) {
+    if (actor->depthInWater < 50.f)
+    {
         Vec3f* waist = &player->bodyPartsPos[PLAYER_BODYPART_WAIST];
         player->unk_854 += MIN(fabsf(waist->x - player->unk_a88.x) + fabsf(waist->y - player->unk_a88.y) +
             fabsf(waist->z - player->unk_a88.z), 4.f);
-        if (player->unk_854 > 15.f) {
+        if (player->unk_854 > 15.f)
+        {
             player->unk_854 = 0.f;
             Vec3f pos = { actor->world.pos.x + Rand_ZeroFloat(10.f), surface, actor->world.pos.z + Rand_ZeroFloat(10.f) };
             EffectSsGRipple_Spawn(play, &pos, 100, 500, 0);
             int swimming = (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) && !gOotFormZoraSink;
             if (player->speedXZ > 4.f && !swimming && surface < waist->y)
                 surfaceSpray(play, player, 20.f, fabsf(player->speedXZ) * 50.f + actor->depthInWater * 5.f);
-            else if (fast) {
-                for (int i = 0; i < PLAYER_BODYPART_MAX; ++i) {
+            else if (fast)
+            {
+                for (int i = 0; i < PLAYER_BODYPART_MAX; ++i)
+                {
                     f32 height = player->bodyPartsPos[i].y - (surface - 5.f);
                     if (height > 0.f)
                         surfaceSpray(play, player, 20.f, fabsf(player->speedXZ) * 20.f + height * 10.f);
@@ -103,7 +110,8 @@ int Form_ZoraWaterEffects(FormCombatActor* combat, PlayState* play, Player* play
         }
     }
     const f32* age = player->ageProperties;
-    if (actor->depthInWater > age[0x2c / 4]) {
+    if (actor->depthInWater > age[0x2c / 4])
+    {
         f32 movement = player->stateFlags1 & PLAYER_STATE1_26 ? -fabsf(player->speedXZ) :
             rolling ? ABS(state->bankVelocity) * -0.004f + state->speed * -0.38f : actor->velocity.y;
         int count = (movement > -1.f || (gOotFormZoraSink && (actor->bgCheckFlags & BGCHECKFLAG_GROUND))) ?
@@ -138,7 +146,8 @@ static void finishSwim(FormCombatActor* combat, PlayState* play, Player* player,
     player->stateFlags2 &= ~PLAYER_STATE2_10;
     if (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER)
         ((void (*)(PlayState*, Player*))OverlayAddr(0x80837014))(play, player);
-    else {
+    else
+    {
         Player_SetupActionOoT(play, player, Player_GetIdleActionOoT(), 0);
         LinkAnimation_PlayOnce(play, &player->skelAnime, Player_GetIdleAnimOoT(player));
     }
@@ -166,7 +175,8 @@ static int underwaterJump(FormCombatActor* combat, Player* player)
 
 static void waitSwim(FormCombatActor* combat, PlayState* play, Player* player, FormZoraSwimState* state)
 {
-    if (state->phase != FORM_SWIM_WAIT) {
+    if (state->phase != FORM_SWIM_WAIT)
+    {
         state->timer = 0;
         resetTurn(state);
     }
@@ -218,10 +228,12 @@ static void buoyancy(Player* player)
         surface += 1.f;
     if (actor->depthInWater < surface)
         acceleration = CLAMP(depth, -0.4f, -0.1f) - MAX(actor->velocity.y, 0.f) * 0.5f;
-    else {
+    else
+    {
         if (((gOotFormZoraSink && !sStartedSink) || sReleasedBoots) && actor->velocity.y >= -5.f)
             acceleration = -0.3f;
-        else {
+        else
+        {
             cap = 2.f;
             acceleration = MAX(-actor->velocity.y * 0.3f, 0.f) + CLAMP(depth, 0.1f, 0.4f);
         }
@@ -244,12 +256,15 @@ static f32 movementInput(PlayState* play, Player* player, s16* yaw)
         player, &nativeSpeed, yaw, 0.f, play);
     if (!moving)
         return 0.f;
-    if (magnitude < 8.f) {
+    if (magnitude < 8.f)
+    {
         *yaw = player->actor.shape.rot.y;
-        if (player->focusActor) {
+        if (player->focusActor)
+        {
             if (play->actorCtx.targetCtx.unk_4B && !(player->stateFlags2 & PLAYER_STATE2_6))
                 *yaw = Math_Vec3f_Yaw(&player->actor.world.pos, &player->focusActor->focus.pos);
-        } else if (((int (*)(Player*))OverlayAddr(0x80831b84))(player))
+        }
+        else if (((int (*)(Player*))OverlayAddr(0x80831b84))(player))
             *yaw = player->parallelYaw;
         return 0.f;
     }
@@ -267,7 +282,8 @@ static void slowSpeed(Player* player, f32 target, s16 yaw)
     player->speedXZ = MIN(player->speedXZ, R_RUN_SPEED_LIMIT * 0.008f);
     if (step > 0.f && step < 16.f)
         step *= 0.5f;
-    else {
+    else
+    {
         step = 0.f;
         target = 0.f;
     }
@@ -303,7 +319,8 @@ void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* playe
     sSwimInput = *input;
     if (player->stateFlags1 & (PLAYER_STATE1_5 | PLAYER_STATE1_29))
         memset(&sSwimInput, 0, sizeof(sSwimInput));
-    else if (player->unk_88e) {
+    else if (player->unk_88e)
+    {
         sSwimInput.cur.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
         sSwimInput.press.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
     }
@@ -314,12 +331,14 @@ void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* playe
     sStartedSink = 0;
     sSwimRecoil &= player->actionFunc == OverlayAddr(0x808427bc) && player->av2.actionVar2 == 1;
     player->underwaterTimer = 0;
-    if (underwaterJump(combat, player) || sSwimRecoil) {
+    if (underwaterJump(combat, player) || sSwimRecoil)
+    {
         stopSwim(combat, player, state);
         sInputOwner = NULL;
         return;
     }
-    if (blocked(play, player)) {
+    if (blocked(play, player))
+    {
         stopSwim(combat, player, state);
         return;
     }
@@ -332,33 +351,39 @@ void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* playe
         gOotFormZoraSink = 0;
     else if (bootInput && gOotFormZoraSink && (sSwimInput.press.button & A_BUTTON) &&
              !(sSwimInput.cur.button & R_TRIG) &&
-             (!grounded || (!chestOffered && !(sSwimInput.cur.button & Z_TRIG) && !player->focusActor))) {
+             (!grounded || (!chestOffered && !(sSwimInput.cur.button & Z_TRIG) && !player->focusActor)))
+    {
         gOotFormZoraSink = 0;
         sReleasedBoots = 1;
         state->timer = water ? 20 : 0;
         input->press.button &= ~A_BUTTON;
         sSwimInput.press.button &= ~A_BUTTON;
-    } else if (bootInput && water && !gOotFormZoraSink && (sSwimInput.press.button & B_BUTTON) &&
-               !(sSwimInput.cur.button & R_TRIG) && !combat->aiming) {
+    }
+    else if (bootInput && water && !gOotFormZoraSink && (sSwimInput.press.button & B_BUTTON) &&
+               !(sSwimInput.cur.button & R_TRIG) && !combat->aiming)
+    {
         gOotFormZoraSink = 1;
         sStartedSink = 1;
         input->press.button &= ~B_BUTTON;
     }
     setBoots(play, player, gOotFormZoraSink);
-    if (gOotFormZoraSink && grounded) {
+    if (gOotFormZoraSink && grounded)
+    {
         if (state->phase)
             finishSwim(combat, play, player, state);
         return;
     }
     if ((sSwimInput.press.button & (U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)) ||
         ((sSwimInput.press.button & A_BUTTON) && (player->doorType || player->interactRangeActor ||
-          (player->stateFlags2 & PLAYER_STATE2_CAN_ACCEPT_TALK_OFFER)))) {
+          (player->stateFlags2 & PLAYER_STATE2_CAN_ACCEPT_TALK_OFFER))))
+    {
         if (state->phase)
             finishSwim(combat, play, player, state);
         sInputOwner = NULL;
         return;
     }
-    if (state->phase || water) {
+    if (state->phase || water)
+    {
         input->press.button &= ~A_BUTTON;
         input->cur.button &= ~A_BUTTON;
         input->rel.button &= ~A_BUTTON;
@@ -379,12 +404,14 @@ int Form_ZoraWaterOwnsAction(FormCombatActor* combat, PlayState* play, Player* p
     Actor* actor = &player->actor;
     const f32* age = player->ageProperties;
     if (gOotFormZoraSink && (actor->bgCheckFlags & BGCHECKFLAG_GROUND) &&
-        actor->depthInWater < age[0x2c / 4]) {
+        actor->depthInWater < age[0x2c / 4])
+    {
         gOotFormZoraSink = 0;
         setBoots(play, player, 0);
     }
     if (!state->phase && actor->depthInWater > age[0x2c / 4] &&
-        player->actionFunc == OverlayAddr(0x80842af8)) {
+        player->actionFunc == OverlayAddr(0x80842af8))
+    {
         sRunningDive = 1;
         sDiveSpeed = sqrtf(SQ(player->speedXZ) + SQ(actor->velocity.y));
     }
@@ -414,25 +441,34 @@ static int swimImpact(FormCombatActor* combat, PlayState* play, Player* player, 
         return 0;
     Actor* tree = player->cylinder.base.oc;
     s16 incidence = player->yaw - (actor->wallYaw + 0x8000);
-    if ((actor->bgCheckFlags & BGCHECKFLAG_PLAYER_WALL_INTERACT) && ABS((s32)incidence) < 0x1c00) {
-        if (actor->wallBgId != BGCHECK_SCENE) {
+    if ((actor->bgCheckFlags & BGCHECKFLAG_PLAYER_WALL_INTERACT) && ABS((s32)incidence) < 0x1c00)
+    {
+        if (actor->wallBgId != BGCHECK_SCENE)
+        {
             DynaPolyActor* dyna = DynaPoly_GetActor(&play->colCtx, actor->wallBgId);
             if (dyna && dyna->actor.id == ACTOR_OBJ_KIBAKO2)
                 dyna->actor.home.rot.z = 1;
         }
-    } else if ((player->cylinder.base.ocFlags1 & OC1_HIT) && tree && tree->id == ACTOR_EN_WOOD02 &&
-               ABS((s32)(s16)(actor->world.rot.y - tree->yawTowardsPlayer)) > 0x6000) {
+    }
+    else if ((player->cylinder.base.ocFlags1 & OC1_HIT) && tree && tree->id == ACTOR_EN_WOOD02 &&
+               ABS((s32)(s16)(actor->world.rot.y - tree->yawTowardsPlayer)) > 0x6000)
+    {
         tree->home.rot.y = 1;
-    } else {
+    }
+    else
+    {
         return 0;
     }
     FormZoraSwimState* state = combat->swimState;
-    if (fast) {
+    if (fast)
+    {
         state->phase = FORM_SWIM_BONK;
         player->speedXZ *= 0.2f;
         resetTurn(state);
         setPose(combat, play, player, &gPlayerAnim_form_zora_swim_hit, 2.f / 3.f, 0.f, 0, 0.f);
-    } else {
+    }
+    else
+    {
         stopSwim(combat, player, state);
         Player_SetupActionOoT(play, player, OverlayAddr(0x808427bc), 0);
         LinkAnimation_PlayOnce(play, &player->skelAnime, (LinkAnimationHeader*)0x04002fc0);
@@ -453,15 +489,19 @@ static void targetedStroke(FormCombatActor* combat, PlayState* play, Player* pla
 {
     const ComboImportedPlayerAnimationHeader* animation;
     s16 difference = player->yaw - *yaw;
-    if (ABS((s32)difference) > 0x6000) {
+    if (ABS((s32)difference) > 0x6000)
+    {
         animation = &gPlayerAnim_form_zora_swim_wait;
         if (Math_StepToF(&player->speedXZ, 0.f, 1.f))
             player->yaw = *yaw;
-        else {
+        else
+        {
             *speed = 0.f;
             *yaw = player->yaw;
         }
-    } else {
+    }
+    else
+    {
         int direction = ((int (*)(Player*, f32*, s16*, PlayState*))OverlayAddr(0x8083ddec))(player, speed, yaw, play);
         if (direction > 0)
             animation = &gPlayerAnim_form_zora_swim_forward;
@@ -484,20 +524,24 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
     FormZoraSwimState* state = combat->swimState;
     Actor* actor = &player->actor;
     const f32* age = player->ageProperties;
-    if (underwaterJump(combat, player) || sSwimRecoil) {
+    if (underwaterJump(combat, player) || sSwimRecoil)
+    {
         stopSwim(combat, player, state);
         return 0;
     }
-    if (blocked(play, player)) {
+    if (blocked(play, player))
+    {
         stopSwim(combat, player, state);
         return 0;
     }
-    if (gOotFormZoraSink && (actor->bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if (gOotFormZoraSink && (actor->bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         if (state->phase)
             finishSwim(combat, play, player, state);
         return 0;
     }
-    if (!state->phase || sReleasedBoots) {
+    if (!state->phase || sReleasedBoots)
+    {
         if (!(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
             return 0;
         u8 delay = state->timer;
@@ -511,13 +555,16 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
         Form_CancelZoraAction(combat, play, player);
         ((void (*)(PlayState*, Player*))OverlayAddr(0x80837014))(play, player);
         player->stateFlags2 |= PLAYER_STATE2_10;
-        if (sRunningDive && !sReleasedBoots) {
+        if (sRunningDive && !sReleasedBoots)
+        {
             gOotFormZoraSink = 0;
             setBoots(play, player, 0);
             state->phase = FORM_SWIM_FAST;
             state->speed = sDiveSpeed;
             setPose(combat, play, player, &gPlayerAnim_pz_fishswim, 2.f / 3.f, 0.f, 1, 0.f);
-        } else {
+        }
+        else
+        {
             setPose(combat, play, player, actor->bgCheckFlags & BGCHECKFLAG_GROUND ?
                 &gPlayerAnim_form_zora_swim_enter_ground : &gPlayerAnim_form_zora_swim_enter,
                 1.f, 0.f, 0, -6.f);
@@ -530,14 +577,17 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
     if (state->phase != FORM_SWIM_TARGET && state->phase != FORM_SWIM_BONK)
         player->stateFlags2 |= PLAYER_STATE2_5;
     Math_ScaledStepToS(&state->pitch, 0, 0x190);
-    if (state->phase == FORM_SWIM_AIR) {
+    if (state->phase == FORM_SWIM_AIR)
+    {
         int reenter = actor->velocity.y < -2.f && actor->depthInWater > age[0x2c / 4];
-        if (!reenter) {
+        if (!reenter)
+        {
             if (LinkAnimation_Update(play, &player->skelAnime))
                 setPose(combat, play, player, &gPlayerAnim_pz_fishswim, 2.f / 3.f, 0.f, 1, 0.f);
             Math_SmoothStepToS(&state->bank, 0, 6, 0x7d0, 0x190);
         }
-        if (reenter) {
+        if (reenter)
+        {
             gOotFormZoraSink = 0;
             setBoots(play, player, 0);
             resetTurn(state);
@@ -547,22 +597,30 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
             state->speed = sqrtf(SQ(player->speedXZ) + SQ(actor->velocity.y));
             player->stateFlags1 |= PLAYER_ACTOR_STATE_WATER;
             player->stateFlags2 |= PLAYER_STATE2_10;
-            if (surfaceSpray(play, player, actor->velocity.y, 500)) {
+            if (surfaceSpray(play, player, actor->velocity.y, 500))
+            {
                 Player_PlaySfx(player, NA_SE_EV_DIVE_INTO_WATER);
                 if (player->fallDistance > 800)
                     OotForm_PlayVoice(player, 0x6804);
             }
-        } else if (swimImpact(combat, play, player, 0)) {
+        }
+        else if (swimImpact(combat, play, player, 0))
+        {
             return 1;
-        } else if (actor->bgCheckFlags & BGCHECKFLAG_GROUND) {
+        }
+        else if (actor->bgCheckFlags & BGCHECKFLAG_GROUND)
+        {
             s16 pitch = state->pitch;
             player->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
             stopSwim(combat, player, state);
-            if (pitch > 0x36b0) {
+            if (pitch > 0x36b0)
+            {
                 actor->colChkInfo.damage = 0x10;
                 ((void (*)(PlayState*, Player*, int, f32, f32, s16, int))OverlayAddr(0x80835d08))(
                     play, player, 1, 4.f, 5.f, actor->shape.rot.y, 20);
-            } else {
+            }
+            else
+            {
                 player->yaw = actor->world.rot.y = actor->shape.rot.y;
                 ((void (*)(Player*, PlayState*))OverlayAddr(0x80839ccc))(player, play);
                 LinkAnimationHeader* animation = player->skelAnime.animation;
@@ -570,7 +628,9 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
                     Animation_GetLastFrame(animation), ANIMMODE_ONCE, 0.f);
             }
             return 1;
-        } else {
+        }
+        else
+        {
             player->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
             state->pitch = Math_Atan2S(actor->speed, -actor->velocity.y);
             actor->gravity = -1.f;
@@ -579,22 +639,27 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
     }
     int fast = state->phase == FORM_SWIM_FAST || (state->phase == FORM_SWIM_START && state->frame >= 13.f);
     int tread = state->phase == FORM_SWIM_WAIT || state->phase == FORM_SWIM_ENTER;
-    if (tread && LinkAnimation_Update(play, &player->skelAnime)) {
+    if (tread && LinkAnimation_Update(play, &player->skelAnime))
+    {
         state->phase = FORM_SWIM_WAIT;
         setPose(combat, play, player, &gPlayerAnim_form_zora_swim_wait, 1.f, 0.f, 1, 0.f);
-    } else if (state->phase == FORM_SWIM_TARGET) {
+    }
+    else if (state->phase == FORM_SWIM_TARGET)
+    {
         updateStroke(play, player);
     }
     if (state->phase != FORM_SWIM_SURFACE)
         buoyancy(player);
-    if (tread) {
+    if (tread)
+    {
         if (state->timer && !sReleasedBoots)
             --state->timer;
         if (sSwimInput.press.button & A_BUTTON)
             state->timer = 0;
     }
     if (state->phase != FORM_SWIM_BONK && state->phase != FORM_SWIM_SURFACE &&
-        waterHandlers(play, player, state->phase >= FORM_SWIM_ENTER)) {
+        waterHandlers(play, player, state->phase >= FORM_SWIM_ENTER))
+    {
         stopSwim(combat, player, state);
         return 1;
     }
@@ -602,9 +667,11 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
         (player->stateFlags2 & PLAYER_STATE2_10) &&
         ((state->phase != FORM_SWIM_START && state->phase != FORM_SWIM_FAST && state->phase != FORM_SWIM_EXIT) ||
          state->pitch < -0x1555) &&
-        actor->depthInWater - actor->velocity.y < age[0x30 / 4]) {
+        actor->depthInWater - actor->velocity.y < age[0x30 / 4])
+    {
         player->stateFlags2 &= ~PLAYER_STATE2_10;
-        if (fast) {
+        if (fast)
+        {
             state->bankVelocity = state->bankDraw = state->bounce = 0;
             state->finScale = 0.5f;
             state->phase = FORM_SWIM_AIR;
@@ -622,23 +689,31 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
         goto pose;
     }
     if ((state->phase == FORM_SWIM_START || state->phase == FORM_SWIM_FAST || state->phase == FORM_SWIM_EXIT) &&
-        swimImpact(combat, play, player, fast)) {
+        swimImpact(combat, play, player, fast))
+    {
         if (!state->phase)
             return 1;
         goto pose;
     }
-    if (state->phase == FORM_SWIM_BONK) {
+    if (state->phase == FORM_SWIM_BONK)
+    {
         Math_StepToF(&player->speedXZ, 0.f, 0.4f);
         if (LinkAnimation_Update(play, &player->skelAnime) && player->speedXZ < 10.f)
             waitSwim(combat, play, player, state);
         goto pose;
     }
-    if (state->phase == FORM_SWIM_SURFACE) {
-        if (player->skelAnime.curFrame > 1.f && canDash()) {
+    if (state->phase == FORM_SWIM_SURFACE)
+    {
+        if (player->skelAnime.curFrame > 1.f && canDash())
+        {
             startSwim(combat, play, player, state);
-        } else if (LinkAnimation_Update(play, &player->skelAnime)) {
+        }
+        else if (LinkAnimation_Update(play, &player->skelAnime))
+        {
             waitSwim(combat, play, player, state);
-        } else if (LinkAnimation_OnFrame(&player->skelAnime, 5.f)) {
+        }
+        else if (LinkAnimation_OnFrame(&player->skelAnime, 5.f))
+        {
             OotForm_PlayVoice(player, 0x680a);
         }
         buoyancy(player);
@@ -647,17 +722,22 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
             state->speed = player->speedXZ;
         goto pose;
     }
-    if (tread || state->phase == FORM_SWIM_SLOW || state->phase == FORM_SWIM_TARGET) {
+    if (tread || state->phase == FORM_SWIM_SLOW || state->phase == FORM_SWIM_TARGET)
+    {
         s16 yaw = actor->shape.rot.y;
         f32 target = 0.f;
-        if (tread) {
-            if (!state->timer && canDash()) {
+        if (tread)
+        {
+            if (!state->timer && canDash())
+            {
                 startSwim(combat, play, player, state);
                 goto pose;
             }
-            if (!gOotFormZoraSink) {
+            if (!gOotFormZoraSink)
+            {
                 target = movementInput(play, player, &yaw);
-                if (target != 0.f) {
+                if (target != 0.f)
+                {
                     s16 difference = actor->shape.rot.y - yaw;
                     if (ABS((s32)difference) > 0x6000 && !Math_StepToF(&player->speedXZ, 0.f, 1.f))
                         goto pose;
@@ -666,16 +746,22 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
                 }
             }
             slowSpeed(player, target, yaw);
-        } else if (state->phase == FORM_SWIM_SLOW) {
+        }
+        else if (state->phase == FORM_SWIM_SLOW)
+        {
             updateStroke(play, player);
             target = movementInput(play, player, &yaw);
-            if (canDash()) {
+            if (canDash())
+            {
                 startSwim(combat, play, player, state);
                 goto pose;
             }
-            if (((int (*)(Player*))OverlayAddr(0x80831c60))(player)) {
+            if (((int (*)(Player*))OverlayAddr(0x80831c60))(player))
+            {
                 beginStroke(combat, play, player, state, 1, yaw);
-            } else {
+            }
+            else
+            {
                 s16 difference = actor->shape.rot.y - yaw;
                 if (target == 0.f || ABS((s32)difference) > 0x6000 || gOotFormZoraSink)
                     waitSwim(combat, play, player, state);
@@ -683,13 +769,20 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
             slowSpeed(player, target, yaw);
             if (LinkAnimation_OnFrame(&player->skelAnime, 0.f))
                 Actor_PlaySfx(actor, NA_SE_PL_SWIM);
-        } else {
+        }
+        else
+        {
             target = movementInput(play, player, &yaw);
-            if (target == 0.f) {
+            if (target == 0.f)
+            {
                 waitSwim(combat, play, player, state);
-            } else if (!((int (*)(Player*))OverlayAddr(0x80831c60))(player)) {
+            }
+            else if (!((int (*)(Player*))OverlayAddr(0x80831c60))(player))
+            {
                 beginStroke(combat, play, player, state, 0, yaw);
-            } else {
+            }
+            else
+            {
                 targetedStroke(combat, play, player, &target, &yaw);
             }
             slowSpeed(player, target, yaw);
@@ -703,36 +796,47 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
     f32 target = 0.f;
     int x = sSwimInput.rel.stick_x;
     int dash = (sSwimInput.cur.button & A_BUTTON) != 0;
-    if (state->phase == FORM_SWIM_START) {
+    if (state->phase == FORM_SWIM_START)
+    {
         state->released |= !dash || gOotFormZoraSink;
-        if (LinkAnimation_Update(play, &player->skelAnime) && --state->timer == 0) {
+        if (LinkAnimation_Update(play, &player->skelAnime) && --state->timer == 0)
+        {
             state->phase = state->released ? FORM_SWIM_EXIT : FORM_SWIM_FAST;
             setPose(combat, play, player, state->released ? &gPlayerAnim_pz_swimtowait : &gPlayerAnim_pz_fishswim,
                 2.f / 3.f, 0.f, !state->released, 0.f);
-        } else {
+        }
+        else
+        {
             s16 yaw;
             movementInput(play, player, &yaw);
             Math_ScaledStepToS(&player->yaw, yaw, 0x640);
-            if (player->skelAnime.curFrame >= 13.f) {
+            if (player->skelAnime.curFrame >= 13.f)
+            {
                 if (LinkAnimation_OnFrame(&player->skelAnime, 13.f))
                     state->speed = 16.f;
                 target = 12.f;
             }
         }
         Math_SmoothStepToS(&state->bank, x * 200, 10, 1000, 100);
-    } else if (state->phase == FORM_SWIM_FAST) {
+    }
+    else if (state->phase == FORM_SWIM_FAST)
+    {
         LinkAnimation_Update(play, &player->skelAnime);
-        if (!dash || gOotFormZoraSink) {
+        if (!dash || gOotFormZoraSink)
+        {
             state->phase = FORM_SWIM_EXIT;
             setPose(combat, play, player, &gPlayerAnim_pz_swimtowait, 2.f / 3.f, 0.f, 0, 0.f);
-        } else {
+        }
+        else
+        {
             target = 9.f;
             u16 sound;
             if (comboEnemySfxId(0x8ed - SFX_FLAG, &sound))
                 Actor_PlaySfx_Flagged2(actor, sound);
         }
         s16 pitch = sSwimInput.rel.stick_y * 200;
-        if (state->bounce) {
+        if (state->bounce)
+        {
             --state->bounce;
             pitch = MIN(pitch, (s16)(player->floorPitch - 4000));
         }
@@ -741,7 +845,8 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
         Math_SmoothStepToS(&state->pitch, pitch, 4, 4000, 400);
         if (Math_ScaledStepToS(&state->bankVelocity, x * 100, 900) && !x)
             Math_SmoothStepToS(&state->bank, 0, 4, 1500, 100);
-        else {
+        else
+        {
             int threshold = state->bankVelocity < 0 ? -15000 : 15000;
             s16 previous = state->bank;
             state->bank += state->bankVelocity;
@@ -753,15 +858,21 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
             state->finScale = ABS(state->bankVelocity) * 0.00003f + 0.5f;
         if (actor->world.pos.y - actor->floorHeight < 20.f)
             floorWake(play, player);
-    } else if (state->phase == FORM_SWIM_EXIT) {
+    }
+    else if (state->phase == FORM_SWIM_EXIT)
+    {
         Math_SmoothStepToS(&state->bank, 0, 4, 4000, 400);
-        if (player->skelAnime.curFrame > 5.f && canDash()) {
+        if (player->skelAnime.curFrame > 5.f && canDash())
+        {
             startSwim(combat, play, player, state);
-        } else if (LinkAnimation_Update(play, &player->skelAnime)) {
+        }
+        else if (LinkAnimation_Update(play, &player->skelAnime))
+        {
             waitSwim(combat, play, player, state);
         }
     }
-    if (state->bounce < 8 && (actor->bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if (state->bounce < 8 && (actor->bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         state->pitch += (s16)((-player->floorPitch - state->pitch) * 2);
         state->bounce = 15;
         floorWake(play, player);

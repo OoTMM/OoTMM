@@ -483,7 +483,7 @@ typedef struct ALIGNED(16)
     u8  hasSongZora:1;
     u8  hasSongOrder:1;
     u8  waterBeaten:1;
-    u8  playerForm:3; /* zero is human */
+    u8  playerForm:3;
     u8  transformationsSeen:4;
 }
 OotCustomSave;

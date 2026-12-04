@@ -10,7 +10,8 @@ static int guardBlocked(FormStrike* this, PlayState* play)
     if (this->finsInFlight || findItemAction(play, ACTOR_OOT_ZORA_FIN, -1))
         return 1;
 #endif
-    switch (this->base.action) {
+    switch (this->base.action)
+    {
     case FORM_ACTION_IDLE:
     case FORM_ACTION_BUBBLE:
     case FORM_ACTION_FIN_AIM:
@@ -36,7 +37,8 @@ static void combatInput(Actor* actor, PlayState* play, Player* p, Input* input)
         p->activeItemAction == -1 && !(p->stateFlags1 & PLAYER_STATE1_SHIELDING))
         Player_ResetItemAction(p);
     if (this->base.action == FORM_ACTION_WATER_FAIL &&
-        !p->csAction && !(p->stateFlags1 & PLAYER_STATE1_DEAD) && (input || play->transitionTrigger)) {
+        !p->csAction && !(p->stateFlags1 & PLAYER_STATE1_DEAD) && (input || play->transitionTrigger))
+    {
         if (input)
             memset(input, 0, sizeof(*input));
         this->base.aiming = this->base.barrierAlpha = 0;
@@ -48,7 +50,8 @@ static void combatInput(Actor* actor, PlayState* play, Player* p, Input* input)
         (p->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_TALKING |
          PLAYER_ACTOR_STATE_TRANSITION | PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2 |
          PLAYER_ACTOR_STATE_GET_ITEM | PLAYER_ACTOR_STATE_FROZEN)) || (p->stateFlags2 & PLAYER_STATE2_CRAWLING);
-    if (blocked || (p->stateFlags1 & PLAYER_STATE1_ACTOR_CARRY)) {
+    if (blocked || (p->stateFlags1 & PLAYER_STATE1_ACTOR_CARRY))
+    {
 #if FORM_MASK == ITEM_OOT_FORM_GORON
         setShellBody(p, 0);
 #endif
@@ -57,7 +60,6 @@ static void combatInput(Actor* actor, PlayState* play, Player* p, Input* input)
             Form_ResetGoronMagic(&this->base, play);
         finish(this, play, p);
         Form_GuardReset(&this->base);
-        /* OoT's guard entry detaches an actor once it is in the player's hands. */
         this->base.guardBlocked = blocked || !p->heldActor || p->heldActor->parent != &p->actor ||
             guardBlocked(this, play);
         this->holdB = this->finsInFlight = 0;
@@ -77,12 +79,16 @@ static void combatInput(Actor* actor, PlayState* play, Player* p, Input* input)
         ((input->cur.button & B_BUTTON) || this->base.barrierAlpha || OotForm_ZoraSwimming() ||
          ((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
           !(gOotFormZoraSink && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND))));
-    if (input->cur.button & R_TRIG) {
-        if (this->base.guardBlocked) {
+    if (input->cur.button & R_TRIG)
+    {
+        if (this->base.guardBlocked)
+        {
             input->cur.button &= ~(R_TRIG | B_BUTTON);
             input->press.button &= ~(R_TRIG | B_BUTTON);
             input->rel.button &= ~(R_TRIG | B_BUTTON);
-        } else if (!zoraBarrierInput) {
+        }
+        else if (!zoraBarrierInput)
+        {
             finish(this, play, p);
             this->base.aiming = this->base.barrierAlpha = this->holdB = 0;
             input->cur.button &= ~B_BUTTON;
@@ -131,7 +137,8 @@ static void afterPlayerUpdate(FormCombatActor* combat, PlayState* play, Player* 
     if (combat->action == FORM_ACTION_BUBBLE && combat->bubbleAimMode == FORM_BUBBLE_AIM_ACTOR &&
         !p->focusActor)
         finish(this, play, p);
-    if (combatInterrupted(this, play, p)) {
+    if (combatInterrupted(this, play, p))
+    {
         combat->interrupted = 1;
         if (FORM_MASK == ITEM_OOT_FORM_GORON)
             Form_ResetGoronMagic(combat, play);
@@ -153,7 +160,8 @@ static void afterPlayerUpdate(FormCombatActor* combat, PlayState* play, Player* 
         combat->afterDeityUpdate(combat, play, p);
     if (combat->action == FORM_ACTION_BUBBLE || combat->action == FORM_ACTION_FIN_AIM ||
         combat->action == FORM_ACTION_FIN_THROW || combat->action == FORM_ACTION_FIN_CATCH ||
-        combat->action == FORM_ACTION_FIN_CHANGE) {
+        combat->action == FORM_ACTION_FIN_CHANGE)
+    {
         combat->poseUpperBody = p->speedXZ != 0.f ||
             (p->skelAnime.animation != Player_GetIdleAnimOoT(p) &&
              !(p->stateFlags2 & PLAYER_STATE2_IDLE_FIDGET)) || (p->skelAnime.moveFlags & 8);
@@ -166,7 +174,8 @@ static void drawAttack(Actor* actor, PlayState* play, Player* p, int limb)
     if (FORM_MASK != OotPlayerForm())
         return;
 #if FORM_MASK == ITEM_OOT_FORM_GORON
-    if (limb == PLAYER_LIMB_TORSO && sGoronTorsoScaled) {
+    if (limb == PLAYER_LIMB_TORSO && sGoronTorsoScaled)
+    {
         Matrix_Pop();
         sGoronTorsoScaled = 0;
     }
@@ -195,7 +204,8 @@ static void Strike_Init(FormStrike* this, PlayState* play)
     this->base.selectPose = Form_SelectPose;
     this->base.drawGuard = Form_GuardDraw;
     initForm(this);
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 2; ++i)
+    {
         Collider_InitQuad(play, &this->blade[i]);
         Collider_SetQuad(play, &this->blade[i], &this->base.actor, &sBlade);
     }
@@ -213,7 +223,8 @@ static void Strike_Update(FormStrike* this, PlayState* play)
 #if defined(DEBUG)
     FlowerPlacer_Track(play);
 #endif
-    if (OotPlayerForm() != FORM_MASK) {
+    if (OotPlayerForm() != FORM_MASK)
+    {
         Actor_Kill(&this->base.actor);
         return;
     }
@@ -264,7 +275,8 @@ static void Strike_Destroy(FormStrike* this, PlayState* play)
     gFormGetItemCamera = NULL;
     gFormUpdateBodyBurn = NULL;
     gFormUpdateHud = NULL;
-    for (int i = 0; i < 2; ++i) Collider_DestroyQuad(play, &this->blade[i]);
+    for (int i = 0; i < 2; ++i)
+        Collider_DestroyQuad(play, &this->blade[i]);
     Collider_DestroyCylinder(play, &this->attack);
 #if FORM_MASK == ITEM_OOT_FORM_ZORA
     Collider_DestroyCylinder(play, &this->barrier);

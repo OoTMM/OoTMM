@@ -183,7 +183,8 @@ void EnTanron3_Die(EnTanron3* this, PlayState* play);
 
 static const Vec3f sZeroVec = { 0.0f, 0.0f, 0.0f };
 
-static Actor* enemyGarahnaBoss(EnTanron3* this) {
+static Actor* enemyGarahnaBoss(EnTanron3* this)
+{
 #if defined(GAME_MM)
     Actor* parent = this->actor.parent;
     return parent && parent->id == 0x12b ? parent : NULL;
@@ -192,12 +193,14 @@ static Actor* enemyGarahnaBoss(EnTanron3* this) {
 #endif
 }
 
-static s16 enemyGarahnaAlert(EnTanron3* this) {
+static s16 enemyGarahnaAlert(EnTanron3* this)
+{
     Actor* boss = enemyGarahnaBoss(this);
     return boss ? *(s16*)((u8*)boss + 0x324) : 0;
 }
 
-static s32 enemyGarahnaWater(PlayState* play, f32 x, f32 z, f32* surface, WaterBox** water) {
+static s32 enemyGarahnaWater(PlayState* play, f32 x, f32 z, f32* surface, WaterBox** water)
+{
 #if defined(GAME_MM)
     return ((s32(*)(PlayState*, CollisionContext*, f32, f32, f32*, WaterBox**))0x800ca1ac)(play, &play->colCtx, x, z,
                                                                                            surface, water);
@@ -207,7 +210,8 @@ static s32 enemyGarahnaWater(PlayState* play, f32 x, f32 z, f32* surface, WaterB
 #endif
 }
 
-static void enemyGarahnaMove(Actor* actor) {
+static void enemyGarahnaMove(Actor* actor)
+{
 #if defined(GAME_MM)
     ((void (*)(Actor*))0x800b6bd8)(actor);
 #else
@@ -218,7 +222,8 @@ static void enemyGarahnaMove(Actor* actor) {
 #endif
 }
 
-typedef struct {
+typedef struct
+{
     u8 type;
     s16 unk_02;
     Vec3f pos, velocity, accel;
@@ -274,14 +279,18 @@ static ColliderCylinderInit sCylinderInit = {
     { 7, 10, -5, { 0, 0, 0 } },
 };
 
-void EnTanron3_CreateEffect(EnTanron3* this, PlayState* play, Vec3f* effectPos) {
-    if (enemyGarahnaBoss(this) && play->specialEffects) {
+void EnTanron3_CreateEffect(EnTanron3* this, PlayState* play, Vec3f* effectPos)
+{
+    if (enemyGarahnaBoss(this) && play->specialEffects)
+    {
 
         EnemyGarahnaBossEffect* effectPtr = play->specialEffects;
         s16 i;
 
-        for (i = 0; i < 150; i++, effectPtr++) {
-            if ((effectPtr->type == 0) || (effectPtr->type == 1)) {
+        for (i = 0; i < 150; i++, effectPtr++)
+        {
+            if ((effectPtr->type == 0) || (effectPtr->type == 1))
+            {
                 effectPtr->type = 2;
                 effectPtr->pos = *effectPos;
                 effectPtr->velocity = sZeroVec;
@@ -302,7 +311,8 @@ void EnTanron3_CreateEffect(EnTanron3* this, PlayState* play, Vec3f* effectPos) 
     EffectSsGSplash_Spawn(play, effectPos, NULL, NULL, 1, 150);
 }
 
-void EnTanron3_Init(Actor* thisx, PlayState* play) {
+void EnTanron3_Init(Actor* thisx, PlayState* play)
+{
     EnTanron3* this = (EnTanron3*)thisx;
 
     this->actor.gravity = -1.0f;
@@ -318,19 +328,24 @@ void EnTanron3_Init(Actor* thisx, PlayState* play) {
     this->standaloneRadius = 700.0f;
     this->bossOwned = enemyGarahnaBoss(this) != NULL;
 
-    if (enemyGarahnaBoss(this) == NULL) {
+    if (enemyGarahnaBoss(this) == NULL)
+    {
         WaterBox* water;
         f32 radius, edge;
         EnTanron3* owner = thisx->parent && thisx->parent->id == thisx->id ? (EnTanron3*)thisx->parent : NULL;
         if (thisx->params != 0 ||
-            (!owner && !enemyGarahnaWater(play, this->actor.home.pos.x, this->actor.home.pos.z, &this->waterSurfaceYPos, &water))) {
+            (!owner && !enemyGarahnaWater(play, this->actor.home.pos.x, this->actor.home.pos.z, &this->waterSurfaceYPos, &water)))
+        {
             Actor_Kill(thisx);
             return;
         }
-        if (owner) {
+        if (owner)
+        {
             this->waterSurfaceYPos = owner->waterSurfaceYPos;
             radius = owner->standaloneRadius;
-        } else {
+        }
+        else
+        {
             radius = this->actor.home.pos.x - water->xMin;
             edge = water->xMin + water->xLength - this->actor.home.pos.x;
             if (edge < radius)
@@ -352,7 +367,8 @@ void EnTanron3_Init(Actor* thisx, PlayState* play) {
         if (this->actor.world.pos.y >= this->waterSurfaceYPos)
             this->actor.world.pos.y = this->waterSurfaceYPos - 30.0f;
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
-        if (!owner) {
+        if (!owner)
+        {
             this->swarmOwner = 1;
             this->swarm.flags = ENEMY_FAMILY_NO_CLEAR;
             this->actor.colChkInfo.health = 1;
@@ -366,8 +382,10 @@ void EnTanron3_Init(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnTanron3_Destroy(Actor* thisx, PlayState* play) {
-    if (((EnTanron3*)thisx)->swarmOwner) {
+void EnTanron3_Destroy(Actor* thisx, PlayState* play)
+{
+    if (((EnTanron3*)thisx)->swarmOwner)
+    {
         for (s32 category = 0; category < ACTORCAT_MAX; ++category)
             for (Actor* child = play->actorCtx.actors[category].first; child; child = child->next)
                 if (child->parent == thisx && child->id == thisx->id)
@@ -382,14 +400,16 @@ void EnTanron3_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyCylinder(play, &((EnTanron3*)thisx)->acCollider);
 }
 
-void EnTanron3_SpawnBubbles(EnTanron3* this, PlayState* play) {
+void EnTanron3_SpawnBubbles(EnTanron3* this, PlayState* play)
+{
     static Color_RGBA8 sPrimColor = { 100, 55, 55, 255 };
     static Color_RGBA8 sEnvColor = { 50, 10, 10, 255 };
     s32 i;
     Vec3f velocity;
     Vec3f accel;
 
-    for (i = 0; i < 20; i++) {
+    for (i = 0; i < 20; i++)
+    {
         Matrix_RotateYF(Rand_ZeroFloat(2 * M_PIf), MTXMODE_NEW);
         Matrix_RotateXFApply(Rand_ZeroFloat(2 * M_PIf));
         Matrix_MultVecZ(Rand_ZeroFloat(3.0f) + 2.0f, &velocity);
@@ -401,7 +421,8 @@ void EnTanron3_SpawnBubbles(EnTanron3* this, PlayState* play) {
     }
 }
 
-void EnTanron3_SetupLive(EnTanron3* this, PlayState* play) {
+void EnTanron3_SetupLive(EnTanron3* this, PlayState* play)
+{
     this->actionFunc = EnTanron3_Live;
     Animation_MorphToLoop(&this->skelAnime, &gGyorgSmallFishSwimAnim, -10.0f);
     this->rotationStep = 0;
@@ -416,7 +437,8 @@ void EnTanron3_SetupLive(EnTanron3* this, PlayState* play) {
     this->timer = Rand_ZeroFloat(100.0f);
 }
 
-void EnTanron3_Live(EnTanron3* this, PlayState* play) {
+void EnTanron3_Live(EnTanron3* this, PlayState* play)
+{
     s32 atanTemp;
     f32 xDistance;
     f32 yDistance;
@@ -427,43 +449,55 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
 
     this->skelAnime.curFrame = 4.0f;
     if ((player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
-        (player->actor.shape.feetPos[0].y >= (enemyGarahnaBoss(this) ? 438.0f : this->waterSurfaceYPos + 8.0f))) {
+        (player->actor.shape.feetPos[0].y >= (enemyGarahnaBoss(this) ? 438.0f : this->waterSurfaceYPos + 8.0f)))
+    {
         this->isNonHostile = true;
-    } else if (this->isNonHostile && (this->workTimer[WORK_TIMER_WAIT] == 0) && !(this->timer & 0x1F)) {
+    }
+    else if (this->isNonHostile && (this->workTimer[WORK_TIMER_WAIT] == 0) && !(this->timer & 0x1F))
+    {
         xDistance = this->targetPos.x - player->actor.world.pos.x;
         zDistance = this->targetPos.z - player->actor.world.pos.z;
-        if (sqrtf(SQ(xDistance) + SQ(zDistance)) < 500.0f) {
+        if (sqrtf(SQ(xDistance) + SQ(zDistance)) < 500.0f)
+        {
             this->isNonHostile = false;
             this->workTimer[WORK_TIMER_ATTACK] = 150;
         }
     }
 
-    if (this->actor.world.pos.y < this->waterSurfaceYPos) {
+    if (this->actor.world.pos.y < this->waterSurfaceYPos)
+    {
         this->isBeached = false;
-        switch (this->isNonHostile) {
+        switch (this->isNonHostile)
+        {
             case false:
                 this->targetSpeedXZ = 5.0f;
                 this->targetRotationStep = 0x1000;
                 this->nextRotationAngle = 0x3A98;
 
                 Math_Vec3f_Copy(&this->targetPos, &player->actor.world.pos);
-                if (!(this->timer & 0xF)) {
-                    if ((Rand_ZeroOne() < 0.5f) && (this->actor.xzDistToPlayer <= 200.0f)) {
+                if (!(this->timer & 0xF))
+                {
+                    if ((Rand_ZeroOne() < 0.5f) && (this->actor.xzDistToPlayer <= 200.0f))
+                    {
                         Actor_PlaySfx(&this->actor, NA_SE_EN_PIRANHA_ATTACK);
                     }
                 }
 
-                if ((this->workTimer[WORK_TIMER_ATTACK] == 0) || (player->stateFlags2 & PLAYER_STATE2_80)) {
+                if ((this->workTimer[WORK_TIMER_ATTACK] == 0) || (player->stateFlags2 & PLAYER_STATE2_80))
+                {
                     this->workTimer[WORK_TIMER_WAIT] = 150;
                     this->isNonHostile = true;
                 }
                 break;
 
             case true:
-                if ((enemyGarahnaAlert(this) != 0) && !(this->timer & 0x7)) {
+                if ((enemyGarahnaAlert(this) != 0) && !(this->timer & 0x7))
+                {
                     this->nextRotationAngle = 0x4E20;
                     this->actor.speed = 6.0f;
-                } else {
+                }
+                else
+                {
                     this->nextRotationAngle = 0x1F40;
                 }
                 this->targetRotationStep = 0x200;
@@ -475,7 +509,8 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
                 Matrix_MultVecZ(this->standaloneRadius, &this->targetPos);
                 if (enemyGarahnaBoss(this))
                     this->targetPos.y = 250.0f;
-                else {
+                else
+                {
                     this->targetPos.x += this->actor.home.pos.x;
                     this->targetPos.z += this->actor.home.pos.z;
                     this->targetPos.y = this->actor.home.pos.y - 50.0f;
@@ -488,8 +523,10 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
                 break;
         }
 
-        if (this->workTimer[WORK_TIMER_OUT_OF_WATER] == 0) {
-            if ((this->workTimer[WORK_TIMER_PICK_NEW_DEVIATION] == 0) && (this->actor.speed > 1.0f)) {
+        if (this->workTimer[WORK_TIMER_OUT_OF_WATER] == 0)
+        {
+            if ((this->workTimer[WORK_TIMER_PICK_NEW_DEVIATION] == 0) && (this->actor.speed > 1.0f))
+            {
                 this->workTimer[WORK_TIMER_PICK_NEW_DEVIATION] = Rand_ZeroFloat(20.0f);
                 this->deviation.x = Rand_CenteredFloat(100.0f);
                 this->deviation.y = Rand_CenteredFloat(50.0f + extraScaleY);
@@ -513,20 +550,26 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
 
         Math_ApproachF(&this->actor.speed, this->targetSpeedXZ, 1.0f, this->speedMaxStep);
         enemyGarahnaMove(&this->actor);
-    } else {
-        switch (this->isBeached) {
+    }
+    else
+    {
+        switch (this->isBeached)
+        {
             case false:
                 this->actor.gravity = -1.0f;
                 this->targetPosWithDeviation.y = this->waterSurfaceYPos - 50.0f;
                 this->workTimer[WORK_TIMER_OUT_OF_WATER] = 25;
                 Math_ApproachS(&this->actor.world.rot.x, 0x3000, 5, 0xBD0);
-                if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+                if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+                {
                     this->actor.speed = 0.0f;
-                    if (this->actor.velocity.y > 0.0f) {
+                    if (this->actor.velocity.y > 0.0f)
+                    {
                         this->actor.velocity.y = -1.0f;
                     }
                 }
-                if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+                if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+                {
                     this->isBeached = true;
                 }
                 break;
@@ -534,18 +577,22 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
             case true:
                 this->nextRotationAngle = 0x3A98;
                 this->actor.gravity = -1.5f;
-                if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+                if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+                {
                     this->actor.velocity.y = Rand_ZeroFloat(5.0f) + 5.0f;
                     this->actor.speed = Rand_ZeroFloat(2.0f) + 2.0f;
-                    if (Rand_ZeroOne() < 0.5f) {
+                    if (Rand_ZeroOne() < 0.5f)
+                    {
                         this->targetShapeRotation.x =
                             TRUNCF_BINANG(Rand_CenteredFloat(0x1F4)) + this->targetShapeRotation.x + 0x8000;
                     }
-                    if (Rand_ZeroOne() < 0.5f) {
+                    if (Rand_ZeroOne() < 0.5f)
+                    {
                         this->targetShapeRotation.z =
                             TRUNCF_BINANG(Rand_CenteredFloat(0x1F4)) + this->targetShapeRotation.z + 0x8000;
                     }
-                    if (Rand_ZeroOne() < 0.5f) {
+                    if (Rand_ZeroOne() < 0.5f)
+                    {
                         this->targetShapeRotation.y = TRUNCF_BINANG(Rand_ZeroFloat(0x10000));
                     }
                     this->actor.world.rot.y = Math_Atan2S_XY(this->actor.world.pos.z, this->actor.world.pos.x) +
@@ -555,7 +602,8 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
                 Math_ApproachS(&this->actor.shape.rot.y, this->targetShapeRotation.y, 3, 0x500);
                 Math_ApproachS(&this->actor.shape.rot.x, this->targetShapeRotation.x, 3, 0xC00);
                 Math_ApproachS(&this->actor.shape.rot.z, this->targetShapeRotation.z, 3, 0xC00);
-                if ((Rand_ZeroOne() < 0.5f) & !(this->timer & 0x3)) {
+                if ((Rand_ZeroOne() < 0.5f) & !(this->timer & 0x3))
+                {
                     Vec3f effectPos;
 
                     effectPos.x = Rand_CenteredFloat(30.0f) + this->actor.world.pos.x;
@@ -575,12 +623,14 @@ void EnTanron3_Live(EnTanron3* this, PlayState* play) {
     this->tailRotation = Math_SinS(this->currentRotationAngle) * 5000.0f;
     this->bodyRotation = Math_SinS(this->currentRotationAngle + 0x6978) * 5000.0f;
     this->trunkRotation = Math_SinS(this->currentRotationAngle) * 5000.0f;
-    if (!this->isBeached) {
+    if (!this->isBeached)
+    {
         this->actor.shape.rot = this->actor.world.rot;
     }
 }
 
-void EnTanron3_SetupDie(EnTanron3* this, PlayState* play) {
+void EnTanron3_SetupDie(EnTanron3* this, PlayState* play)
+{
     f32 xDistance;
     f32 yDistance;
     f32 zDistance;
@@ -597,22 +647,28 @@ void EnTanron3_SetupDie(EnTanron3* this, PlayState* play) {
     Actor_PlaySfx(&this->actor, NA_SE_EN_KONB_MINI_DEAD);
 }
 
-void EnTanron3_Die(EnTanron3* this, PlayState* play) {
+void EnTanron3_Die(EnTanron3* this, PlayState* play)
+{
     enemyGarahnaMove(&this->actor);
-    if (this->workTimer[WORK_TIMER_DIE] == 0) {
+    if (this->workTimer[WORK_TIMER_DIE] == 0)
+    {
         EnTanron3_SpawnBubbles(this, play);
         Actor_Kill(&this->actor);
-        if (Rand_ZeroOne() < 0.3f) {
+        if (Rand_ZeroOne() < 0.3f)
+        {
             Item_DropCollectibleRandom(play, NULL, &this->actor.world.pos, 0x60);
         }
     }
 }
 
-void EnTanron3_CheckCollisions(EnTanron3* this, PlayState* play) {
+void EnTanron3_CheckCollisions(EnTanron3* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
-    if (player->actor.world.pos.y > (enemyGarahnaBoss(this) ? 350.0f : this->waterSurfaceYPos - 80.0f)) {
-        if (this->atCollider.base.atFlags & AT_HIT) {
+    if (player->actor.world.pos.y > (enemyGarahnaBoss(this) ? 350.0f : this->waterSurfaceYPos - 80.0f))
+    {
+        if (this->atCollider.base.atFlags & AT_HIT)
+        {
             this->atCollider.base.atFlags &= ~AT_HIT;
             func_800B8D50(
                 play, NULL, 3.0f,
@@ -621,9 +677,11 @@ void EnTanron3_CheckCollisions(EnTanron3* this, PlayState* play) {
                 5.0f, 0);
         }
     }
-    if (this->acCollider.base.acFlags & AC_HIT) {
+    if (this->acCollider.base.acFlags & AC_HIT)
+    {
         this->acCollider.base.acFlags &= ~AC_HIT;
-        if (this->deathTimer == 0) {
+        if (this->deathTimer == 0)
+        {
             this->deathTimer = 15;
             this->fogTimer = 15;
             EnTanron3_SetupDie(this, play);
@@ -634,17 +692,21 @@ void EnTanron3_CheckCollisions(EnTanron3* this, PlayState* play) {
     }
 }
 
-void EnTanron3_Update(Actor* thisx, PlayState* play) {
+void EnTanron3_Update(Actor* thisx, PlayState* play)
+{
     EnTanron3* this = (EnTanron3*)thisx;
     s16 i;
     Vec3f splashPos;
 
-    if (this->swarmOwner) {
-        if (this->swarmRetry) {
+    if (this->swarmOwner)
+    {
+        if (this->swarmRetry)
+        {
             --this->swarmRetry;
             return;
         }
-        while (this->swarmSpawned < 10) {
+        while (this->swarmSpawned < 10)
+        {
             s16 yaw = this->swarmSpawned * (0x10000 / 10);
             f32 radius = MIN(this->standaloneRadius * .25f, 30.f);
             Vec3f pos = this->actor.home.pos;
@@ -652,32 +714,39 @@ void EnTanron3_Update(Actor* thisx, PlayState* play) {
             pos.z += radius * Math_CosS(yaw);
             pos.y = MIN(pos.y, this->waterSurfaceYPos - 30.f);
             if (!comboEnemyFamilySpawnVanillaChild(&this->swarm, &play->actorCtx, thisx, play,
-                    thisx->id, pos.x, pos.y, pos.z, 0, yaw, 0, 0)) {
+                    thisx->id, pos.x, pos.y, pos.z, 0, yaw, 0, 0))
+            {
                 this->swarm.blocked = 0;
                 this->swarmRetry = 15;
                 return;
             }
             ++this->swarmSpawned;
         }
-        if (comboEnemyFamilyDone(&this->swarm)) {
+        if (comboEnemyFamilyDone(&this->swarm))
+        {
             this->actor.colChkInfo.health = 0;
             Actor_Kill(thisx);
         }
         return;
     }
 
-    if (KREG(63) == 0) {
+    if (KREG(63) == 0)
+    {
         this->timer++;
 
-        for (i = 0; i < TANRON3_WORK_TIMER_MAX; i++) {
-            if (this->workTimer[i] != 0) {
+        for (i = 0; i < TANRON3_WORK_TIMER_MAX; i++)
+        {
+            if (this->workTimer[i] != 0)
+            {
                 this->workTimer[i]--;
             }
         }
-        if (this->deathTimer != 0) {
+        if (this->deathTimer != 0)
+        {
             this->deathTimer--;
         }
-        if (this->fogTimer != 0) {
+        if (this->fogTimer != 0)
+        {
             this->fogTimer--;
         }
 
@@ -685,7 +754,8 @@ void EnTanron3_Update(Actor* thisx, PlayState* play) {
         Actor_UpdateBgCheckInfo(play, &this->actor, 10.0f, 10.0f, 20.0f, UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4);
 
         if (((this->actor.prevPos.y < this->waterSurfaceYPos) && (this->waterSurfaceYPos <= this->actor.world.pos.y)) ||
-            ((this->actor.prevPos.y > this->waterSurfaceYPos) && (this->waterSurfaceYPos >= this->actor.world.pos.y))) {
+            ((this->actor.prevPos.y > this->waterSurfaceYPos) && (this->waterSurfaceYPos >= this->actor.world.pos.y)))
+        {
             splashPos.x = this->actor.world.pos.x;
             splashPos.y = this->waterSurfaceYPos + 10.0f;
             splashPos.z = this->actor.world.pos.z;
@@ -702,37 +772,44 @@ void EnTanron3_Update(Actor* thisx, PlayState* play) {
     CollisionCheck_SetAC(play, &play->colChkCtx, &this->acCollider.base);
 
     if (this->bossOwned && (!enemyGarahnaBoss(this) || ((s8)enemyGarahnaBoss(this)->colChkInfo.health <= 0)) &&
-        (this->actionFunc != EnTanron3_Die)) {
+        (this->actionFunc != EnTanron3_Die))
+    {
         EnTanron3_SetupDie(this, play);
         this->workTimer[WORK_TIMER_DIE] = 0;
     }
 }
 
-s32 EnTanron3_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx) {
+s32 EnTanron3_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx)
+{
     EnTanron3* this = (EnTanron3*)thisx;
 
-    if (limbIndex == GYORG_SMALL_FISH_LIMB_ROOT) {
+    if (limbIndex == GYORG_SMALL_FISH_LIMB_ROOT)
+    {
         rot->y += this->bodyRotation;
     }
 
-    if (limbIndex == GYORG_SMALL_FISH_LIMB_TRUNK_ROOT) {
+    if (limbIndex == GYORG_SMALL_FISH_LIMB_TRUNK_ROOT)
+    {
         rot->y += this->trunkRotation;
     }
 
-    if (limbIndex == GYORG_SMALL_FISH_LIMB_TAIL_FIN) {
+    if (limbIndex == GYORG_SMALL_FISH_LIMB_TAIL_FIN)
+    {
         rot->y += this->tailRotation;
     }
 
     return false;
 }
 
-void EnTanron3_Draw(Actor* thisx, PlayState* play) {
+void EnTanron3_Draw(Actor* thisx, PlayState* play)
+{
     EnTanron3* this = (EnTanron3*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    if ((this->fogTimer % 2) != 0) {
+    if ((this->fogTimer % 2) != 0)
+    {
         POLY_OPA_DISP = Gfx_SetFog(POLY_OPA_DISP, 255, 0, 0, 255, 900, 1099);
     }
     SkelAnime_DrawFlexOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, this->skelAnime.dListCount,

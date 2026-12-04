@@ -68,7 +68,8 @@ typedef void (*EnPrzActionFunc)(struct EnPrz*, PlayState*);
 
 #define ENPRZ_GET(thisx) ((thisx)->params & 0xFF)
 
-typedef struct EnPrz {
+typedef struct EnPrz
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[PR_2_LIMB_MAX];

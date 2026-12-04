@@ -1,27 +1,81 @@
 import { ootFormMemory } from './oot-form-memory';
 import { ENEMY_WATER_SURFACE_SLOTS } from './enemy-water-surface-data';
-import { ENEMY_GOLD_ACCESS } from './enemy-gold-access';
-import { OOT_VANILLA_SLOT_LOGIC } from './enemy-vanilla-slot-data';
-import { ENEMY_SOURCE_ADDITIONS } from './enemy-source-additions';
-export { ENEMY_SOURCE_ADDITIONS } from './enemy-source-additions';
-import { ENEMY_GOLD_SOURCES } from './enemy-gold-data';
-export { ENEMY_GOLD_SOURCES } from './enemy-gold-data';
+import { ENEMY_GOLD_ACCESS, ENEMY_GOLD_SOURCES } from './enemy-gold-data';
+import {
+  OOT_VANILLA_SLOT_LOGIC,
+  ENEMY_SOURCE_ADDITIONS,
+  enemy_mm_placement_data as mmPlacementData,
+  enemy_placement_data as placementData,
+  enemy_mm_facts as mmFacts,
+  enemy_oot_source_corrections as ootActorCorrections,
+  oot_enemizer as ootEnemizerFacts,
+  enemy_oot_resources as resourceFacts,
+} from './enemy-data';
 import type { Game, EnemyOotSpawnTemplate } from '@ootmm/data';
 import type { Settings } from './settings';
-import { ENEMY_ACTOR_CATALOG, MACROS, RAW_GI, FOREIGN_ENEMY_SOULS, ENEMY_LOGIC_MM_ROOMS as mmRoomBindings, ENEMY_LOGIC_OOT_ROOMS as ootRoomBindings, ENEMY_SPAWN_OOT_LOCATIONS, ENEMY_SPAWN_OOT_TARGETS, ENEMY_SPAWN_MM_ACTORS, ENEMY_SPAWN_ACTOR_TYPES, ENEMY_SPAWN_OOT_TEMPLATES, applyEnemyOotSpawnPolicies, applyEnemyMmSpawnPolicies } from '@ootmm/data';
-import { enemy_mm_placement_data as mmPlacementData, enemy_placement_data as placementData, enemy_mm_facts as mmFacts, enemy_oot_source_corrections as ootActorCorrections, oot_enemizer as ootEnemizerFacts, enemy_oot_resources as resourceFacts, } from './enemy-data';
+import {
+  ENEMY_ACTOR_CATALOG,
+  MACROS,
+  RAW_GI,
+  FOREIGN_ENEMY_SOULS,
+  ENEMY_LOGIC_MM_ROOMS as mmRoomBindings,
+  ENEMY_LOGIC_OOT_ROOMS as ootRoomBindings,
+  ENEMY_SPAWN_OOT_LOCATIONS,
+  ENEMY_SPAWN_OOT_TARGETS,
+  ENEMY_SPAWN_MM_ACTORS,
+  ENEMY_SPAWN_ACTOR_TYPES,
+  ENEMY_SPAWN_OOT_TEMPLATES,
+  applyEnemyOotSpawnPolicies,
+  applyEnemyMmSpawnPolicies,
+} from '@ootmm/data';
 import { Random, shuffle } from './random';
 import { mmRoomOverlapStates } from './enemy-room-overlap';
-import { groupEnemyRoomDuplicates } from './enemy-room-duplicates';
 import { ENEMY_OOT_POSITIONS } from './enemy-position-data';
-import { spawnEncounter, spawnEncounterAllows, validateSpawnRegistry, type SpawnInventoryRow, enemySpawnSourceAllowed, enemySpawnTargetAllowed, enemySpawnMacroMatches, enemySpawnMacroGroup, enemySpawnLimit, type EnemySpawnLocation, type EnemySpawnTarget } from './enemy-spawn-rules';
-import { ENEMY_MEMORY_POLICY, OOT_GAMEPLAY_POLICY, enemyMemoryCost, enemyMemoryTotal, makeEnemyMemoryEvaluator, enemyNativeActorFact, enemyObjectBytes, EnemyMemoryAllocationError, enemySceneObjectBounds, enemyScriptedRootOffsets, enemyPinnedMmActors, enemyNativeActorDependencies, enemyNativeDynamicCollisionCount, enemyOriginalRoomDynamicCollisions, enemyScriptedControllerCost, solveWeightedMemory, solveAdaptiveMemory, type AdaptiveMemoryAssessment, type AdaptiveMemoryChoice, type EnemyMemoryCost, type EnemyMemoryOptions } from './enemy-memory';
+import {
+  spawnEncounter,
+  spawnEncounterAllows,
+  validateSpawnRegistry,
+  type SpawnInventoryRow,
+  enemySpawnSourceAllowed,
+  enemySpawnTargetAllowed,
+  enemySpawnMacroMatches,
+  enemySpawnMacroGroup,
+  enemySpawnLimit,
+  type EnemySpawnLocation,
+  type EnemySpawnTarget,
+} from './enemy-spawn-rules';
+import {
+  ENEMY_MEMORY_POLICY,
+  OOT_GAMEPLAY_POLICY,
+  enemyMemoryCost,
+  enemyMemoryTotal,
+  makeEnemyMemoryEvaluator,
+  enemyNativeActorFact,
+  enemyObjectBytes,
+  EnemyMemoryAllocationError,
+  enemySceneObjectBounds,
+  enemyScriptedRootOffsets,
+  enemyPinnedMmActors,
+  enemyNativeActorDependencies,
+  enemyNativeDynamicCollisionCount,
+  enemyOriginalRoomDynamicCollisions,
+  enemyScriptedControllerCost,
+  solveWeightedMemory,
+  solveAdaptiveMemory,
+  type AdaptiveMemoryAssessment,
+  type AdaptiveMemoryChoice,
+  type EnemyMemoryCost,
+  type EnemyMemoryOptions,
+} from './enemy-memory';
+
+export { ENEMY_GOLD_SOURCES, ENEMY_SOURCE_ADDITIONS };
 
 const spawnActorTypes = new Map(Object.values(ENEMY_SPAWN_ACTOR_TYPES).map(row => [row.game + '/' + row.actorId, row]));
 
 function enemySpawnActorType(game: Game, actorId: number): Pick<MmEnemy, 'type' | 'stationary'> {
   const row = spawnActorTypes.get(game + '/' + actorId);
-  if (!row) throw new Error(`Missing enemy spawn type: ${game}/${actorId}`);
+  if (!row)
+    throw new Error(`Missing enemy spawn type: ${game}/${actorId}`);
   return { type: row.type, stationary: row.stationary };
 }
 
@@ -150,7 +204,8 @@ function additionalForeignEnemyParams(game: Game, actorId: number): readonly num
     return [0];
   if (game === 'mm' && actorId === 0x21d)
     return [0x1fc0];
-  if (game === 'mm' && actorId === 0xb) return [1];
+  if (game === 'mm' && actorId === 0xb)
+    return [1];
   if (game === 'oot' && [0x69, 0x1d, 0x37, 0x8a, 0x1b0].includes(actorId))
     return ({ 0x69: [0xfd, 0x2fc, 0x2fb], 0x1d: [0], 0x37: [1], 0x8a: [0x601], 0x1b0: [5, 10] } as Record<number, number[]>)[actorId];
   if (game === 'oot' && (actorId === 0xa4 || actorId === 0x33))
@@ -502,7 +557,8 @@ export function nativeEnemyCounterparts(sourceGame: Game, sourceActorId: number,
   if (targetGame !== sourceGame && params !== undefined &&
     ((enemySpawnMacroMatches('oot-foreign-extra-forms', { target: { game: sourceGame, actorId: sourceActorId, params } }) &&
       additionalForeignEnemyTarget(sourceGame, sourceActorId, params)) ||
-      enemySpawnMacroMatches('mm-foreign-extra-form', { target: { game: sourceGame, actorId: sourceActorId, params } }))) return [];
+      enemySpawnMacroMatches('mm-foreign-extra-form', { target: { game: sourceGame, actorId: sourceActorId, params } })))
+    return [];
   const species = enemyActorSpecies(sourceGame, sourceActorId, params);
   return ENEMY_ACTOR_CATALOG.filter(actor => actor.game === targetGame && isEnemyEncounter(actor) &&
     enemyActorSpecies(targetGame, actor.actorId).some(s => species.includes(s)));
@@ -899,7 +955,8 @@ export function nativeFightRestorationCombat(sourceKey: string, target: {
   const source = nativeFightRestorationSource(sourceKey);
   if (!source || !/^[a-z_][a-z_0-9]*$/.test(target.killMacro))
     return;
-  if (source.game === 'oot' && source.actorId === 0x197) return `(${target.killMacro})`;
+  if (source.game === 'oot' && source.actorId === 0x197)
+    return `(${target.killMacro})`;
   const soul = 'soulMacro' in source ? ` && ${source.soulMacro}` : '';
   return `(${target.killMacro}) && (${source.killMacro}${soul})`;
 }
@@ -994,20 +1051,27 @@ function dynamicEnemyPool(settings: Settings, host: Game, sourceId: number, scen
       enemyShuffleExcluded(settings, enemy, host))
       continue;
     if (enemy.game === host) {
-      if (enemy.foreignOnly || !nativeEnemyOnDemandObjects(host, enemy.actorId, enemy.spawnParams)) continue;
+      if (enemy.foreignOnly || !nativeEnemyOnDemandObjects(host, enemy.actorId, enemy.spawnParams))
+        continue;
       if (host === 'oot' && !OOT_ENEMIZER.targets.some(row => row.actorId === enemy.actorId && row.params === enemy.spawnParams) &&
         !OOT_NATIVE_EXTRA_VARIANTS.includes(enemy) && !NATIVE_EXTENSIONS.some(row => row.key === enemy.key) &&
-        enemy.key !== ARWING_ENEMIES.oot.key) continue;
+        enemy.key !== ARWING_ENEMIES.oot.key)
+        continue;
       if (host === 'mm' && !MM_NATIVE_ROSTER.some(row => row.actorId === enemy.actorId && row.variables.includes(enemy.spawnParams)) &&
         !MM_NATIVE_EXTRA_VARIANTS.includes(enemy) && !mmNativeCounterpartRoster(ENEMIES).some(row =>
-          row.actorId === enemy.actorId && row.variables.includes(enemy.spawnParams)) && enemy.key !== ARWING_ENEMIES.mm.key) continue;
+          row.actorId === enemy.actorId && row.variables.includes(enemy.spawnParams)) && enemy.key !== ARWING_ENEMIES.mm.key)
+        continue;
       if (!scenes.every(scene => enemySpawnMacroMatches('native-scene-keep', { target: enemy,
-        facts: { sceneKeep: (nativeSceneKeeps.scenes[host] as Record<number, number>)[scene] } }))) continue;
+        facts: { sceneKeep: (nativeSceneKeeps.scenes[host] as Record<number, number>)[scene] } })))
+        continue;
     } else if (!settings.crossGameEnemies || enemy.nativeOnly || !foreignEnemyRuntimeReady(enemy.game, enemy.actorId, enemy.spawnParams) ||
-      nativeEnemyCounterparts(enemy.game, enemy.actorId, host, enemy.spawnParams).length) continue;
-    if (!enemySpawnMacroMatches('dynamic-habitat-allowed', { target: { ...enemy, params: enemy.spawnParams }, settings })) continue;
+      nativeEnemyCounterparts(enemy.game, enemy.actorId, host, enemy.spawnParams).length)
+      continue;
+    if (!enemySpawnMacroMatches('dynamic-habitat-allowed', { target: { ...enemy, params: enemy.spawnParams }, settings }))
+      continue;
     if (isMinibossEnemy(enemy.game, enemy.actorId, enemy.spawnParams) && !settings.enemyShuffleMinibosses && !minibossOnly(settings, host) ||
-      !minibossPlacementAllowed(settings, host, sourceId, enemy, sourceIsMiniboss)) continue;
+      !minibossPlacementAllowed(settings, host, sourceId, enemy, sourceIsMiniboss))
+      continue;
     const identity = `${enemy.game}/${enemy.actorId}/${enemy.spawnParams}`;
     if (!forms.has(identity))
       forms.set(identity, enemy);
@@ -1079,13 +1143,61 @@ function ootSpawnLocations(location: OotEnemizerLocation): EnemySpawnLocation[] 
     .map(([scene, room, setup, slot]) => ({ game: 'oot' as const, scene, room, setup, slot, mq: false }))];
 }
 
+type RoomPlacement = { room: number; setup: number };
+
+function groupEnemyRoomDuplicates<T>(
+  entries: readonly T[],
+  key: (entry: T) => string | undefined,
+  locations: (entry: T) => readonly RoomPlacement[],
+  overlaps: (first: RoomPlacement, second: RoomPlacement) => boolean = () => true,
+): T[][] {
+  const buckets = new Map<string | symbol, T[]>();
+  for (const entry of entries) {
+    const identity = key(entry) ?? Symbol();
+    const bucket = buckets.get(identity) ?? [];
+    bucket.push(entry);
+    buckets.set(identity, bucket);
+  }
+  return [...buckets.values()].flatMap(bucket => {
+    const maps = bucket.map(locations);
+    const owners = new Map<string, number>();
+    for (const [i, rows] of maps.entries())
+      for (const row of rows) {
+        const where = `${row.room}/${row.setup}`;
+        const previous = owners.get(where);
+        if (previous !== undefined && previous !== i)
+          return bucket.map(entry => [entry]);
+        owners.set(where, i);
+      }
+    const groups: T[][] = [];
+    const used = new Set<number>();
+    for (let i = 0; i < bucket.length; ++i) {
+      if (used.has(i))
+        continue;
+      const members = [i];
+      used.add(i);
+      for (const a of members)
+        for (let b = 0; b < bucket.length; ++b) {
+          if (used.has(b) || !maps[a].some(first => maps[b].some(second =>
+            first.room !== second.room && overlaps(first, second))))
+            continue;
+          used.add(b);
+          members.push(b);
+        }
+      groups.push(members.sort((a, b) => a - b).map(index => bucket[index]));
+    }
+    return groups;
+  });
+}
+
 function ootDuplicateSpawns(locations: readonly OotEnemizerLocation[]): OotEnemizerLocation[][] {
   return groupEnemyRoomDuplicates(locations, location => {
-    if (location.fieldSlot !== undefined) return undefined;
+    if (location.fieldSlot !== undefined)
+      return undefined;
     const key = [+location.mq, location.scene, location.room, location.setup, location.slot].join('/');
     const position = ENEMY_OOT_POSITIONS[key] ?? (ENEMY_SOURCE_ADDITIONS.positions as Record<string, readonly number[]>)[key];
     return position && [+location.mq, location.scene, location.actorId, ...position,
-      ootSpawnIsMinibossEncounter(location)].join('/');
+    ootSpawnIsMinibossEncounter(location)].join('/');
   }, location => ootSpawnLocations(location).map(where => ({ room: where.room!, setup: where.setup! })));
 }
 
@@ -1356,7 +1468,8 @@ function groupedEnemyPool<T>(pool: readonly T[], copies: number, identity: (valu
   };
   const grouped = pool.filter(value => copies <= enemyGroupLimit(identity(value)));
   const ordinary = grouped.filter(value => !miniboss(value));
-  if (copies <= 1 || !ordinary.length || !pool.some(miniboss)) return { pool: grouped };
+  if (copies <= 1 || !ordinary.length || !pool.some(miniboss))
+    return { pool: grouped };
   const eligible = pool.filter(value => miniboss(value) || copies <= enemyGroupLimit(identity(value)));
   const rolled = pickEnemyWeighted(eligible, enemyFormWeights(eligible, identity, weight), next);
   return { pool: ordinary, miniboss: miniboss(rolled) ? rolled : undefined };
@@ -1370,7 +1483,8 @@ function minibossAllocation<T>(pools: readonly (readonly T[])[], identify: (valu
     const minibosses = new Map<T, string>();
     for (const value of pool) {
       const key = family(identify(value));
-      if (key !== undefined) minibosses.set(value, key);
+      if (key !== undefined)
+        minibosses.set(value, key);
     }
     return minibosses;
   });
@@ -1378,10 +1492,12 @@ function minibossAllocation<T>(pools: readonly (readonly T[])[], identify: (valu
   const fixedFamilies = new Set(fixed.flatMap(target => family(target) ?? []));
   const ordinary: (boolean | undefined)[] = [];
   const hasOrdinary = (i: number) => {
-    if (ordinary[i] !== undefined) return ordinary[i];
+    if (ordinary[i] !== undefined)
+      return ordinary[i];
     const partial: (T | undefined)[] = Array(pools.length);
     return ordinary[i] = pools[i].some(value => {
-      if (families[i].get(value)) return false;
+      if (families[i].get(value))
+        return false;
       partial[i] = value;
       return fits(partial);
     });
@@ -1391,28 +1507,34 @@ function minibossAllocation<T>(pools: readonly (readonly T[])[], identify: (valu
     for (const i of minibossSlots) {
       const value = selected[i];
       const key = value === undefined ? undefined : families[i].get(value);
-      if (!key) continue;
+      if (!key)
+        continue;
       const slots = used.get(key) ?? [];
       slots.push(i);
       used.set(key, slots);
     }
     const result: AdaptiveMemoryAssessment[] = [];
     for (const [key, slots] of used) {
-      if (!fixedFamilies.has(key) && slots.reduce((n, i) => n + copies[i], 0) <= 1) continue;
+      if (!fixedFamilies.has(key) && slots.reduce((n, i) => n + copies[i], 0) <= 1)
+        continue;
       const avoidable = slots.some(i => {
-        if (hasOrdinary(i)) return true;
-        if (copies[i] > 1) return false;
+        if (hasOrdinary(i))
+          return true;
+        if (copies[i] > 1)
+          return false;
         const proposal = selected.slice();
         return pools[i].some(value => {
           const alternative = families[i].get(value);
-          if (!alternative || used.has(alternative) || fixedFamilies.has(alternative)) return false;
+          if (!alternative || used.has(alternative) || fixedFamilies.has(alternative))
+            return false;
           proposal[i] = value;
           return fits(proposal);
         });
       });
       if (avoidable) {
         result.push({ excess: 1, slots, individual: true });
-        if (stopEarly) return result;
+        if (stopEarly)
+          return result;
       }
     }
     return result;
@@ -1457,7 +1579,8 @@ function ootBurialEnemyLocations(mq: ReadonlySet<string>): OotEnemizerLocation[]
   const first = OOT_FIELD_STALCHILD_SLOTS.length + OOT_FOREST_BOW_SLOTS.length;
   return OOT_BURIAL_ENEMY_SLOTS.flatMap<OotEnemizerLocation>(({ key, scene, room, actorId }, index) => {
     const dungeon = scene === 8 ? 'BotW' : null;
-    if (dungeon && mq.has(DUNGEONS[dungeon])) return [];
+    if (dungeon && mq.has(DUNGEONS[dungeon]))
+      return [];
     return [{ mq: false, dungeon, scene, room, setup: 0, slot: -1 - index,
       fieldSlot: first + index, actorId, ...ootSpawnTemplate(key), switchFlag: -1 }];
   });
@@ -1465,12 +1588,14 @@ function ootBurialEnemyLocations(mq: ReadonlySet<string>): OotEnemizerLocation[]
 
 function ootSpawnTemplate(name: string) {
   const template = (ENEMY_SPAWN_OOT_TEMPLATES as Readonly<Record<string, EnemyOotSpawnTemplate>>)[name];
-  if (!template) throw new Error('Missing enemy spawn point: ' + name);
+  if (!template)
+    throw new Error('Missing enemy spawn point: ' + name);
   return { ...template, choices: template.choices.map(name => {
-    const index = OOT_ENEMIZER.targets.findIndex(target => target.name === name);
-    if (index < 0) throw new Error('Unknown enemy spawn template target: ' + name);
-    return index;
-  }) };
+      const index = OOT_ENEMIZER.targets.findIndex(target => target.name === name);
+      if (index < 0)
+        throw new Error('Unknown enemy spawn template target: ' + name);
+      return index;
+    }) };
 }
 
 function ootFieldStalchildLocations(): OotEnemizerLocation[] {
@@ -1502,13 +1627,15 @@ export const OOT_ENCOUNTER_MEMORY_ROOMS: Readonly<Record<string, readonly (reado
 
 function ootSupplementalMemoryRows(plan: EnemyPlan, options: EnemyMemoryOptions, isMq: (scene: number) => boolean) {
   return plan.flatMap(row => {
-    if (row.ootr || row.placement) return [];
+    if (row.ootr || row.placement)
+      return [];
     const gold = ENEMY_GOLD_SOURCES.find(s => s.key === row.source && s.game === 'oot');
     const desert = [...OOT_DESERT_LEEVER_SLOTS, ...OOT_DYNAMIC_PLANNER_SLOTS].find(s => s.key === row.source);
     const rooms = desert ? [[desert.scene, desert.room] as const] : gold ? [...new Set(gold.slots.map(s => s.room))].map(room => [gold.scene, room] as const) :
       (OOT_ENCOUNTER_MEMORY_ROOMS[row.source] ?? []).filter(([scene, room]) =>
         !isMq(scene) && nativeFightRestorationRoomAllowed(row.source, room, options));
-    if (!rooms.length) return [];
+    if (!rooms.length)
+      return [];
     const target = enemyDefinition(row.target);
     return rooms.map(([scene, room]) => ({
       scene, room, source: row.source, target,
@@ -1518,7 +1645,8 @@ function ootSupplementalMemoryRows(plan: EnemyPlan, options: EnemyMemoryOptions,
 }
 
 function ootPreservedSpawnMemoryRows(plannedSources: ReadonlySet<string>, options: EnemyMemoryOptions, scene: number, mq: boolean) {
-  if (mq && scene <= 9) return [];
+  if (mq && scene <= 9)
+    return [];
   return [...OOT_DYNAMIC_PLANNER_SLOTS, ...OOT_DESERT_LEEVER_SLOTS]
     .filter(slot => slot.scene === scene && !plannedSources.has(slot.key))
     .map(slot => {
@@ -1580,7 +1708,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       const byForm = new Map<string, OotEnemizerCandidate>();
       for (const row of candidates.get(location)!) {
         const key = ootGroupedTargetForm(row.def, location);
-        if (!byForm.has(key)) byForm.set(key, row);
+        if (!byForm.has(key))
+          byForm.set(key, row);
       }
       return byForm;
     });
@@ -1606,7 +1735,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   const actualCost = (location: OotEnemizerLocation, row: OotEnemizerCandidate) => enemyMemoryCost('oot', row.def.game, row.def.actorId, (location.varOverrides as Readonly<Record<string, number>>)[row.def.name] ?? row.def.spawnParams, settings);
   const plannedSources = new Set([...supplemental.map(row => row.source), ...encounters.flatMap(group => group.sources)]);
   for (const location of candidates.keys())
-    if (location.fieldSlot !== undefined) plannedSources.add(OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key);
+    if (location.fieldSlot !== undefined)
+      plannedSources.add(OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key);
   const fixedRows = [
     ...ootSupplementalMemoryRows(supplemental, settings, () => mq),
     ...ootPreservedSpawnMemoryRows(plannedSources, settings, scene, mq),
@@ -1618,7 +1748,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     fixedRoomCosts.set(room, costs);
   }
   const rooms = [...new Set([...ootMemoryRooms(scene, mq), ...[...candidates.keys()].map(l => l.room),
-    ...fixedRoomCosts.keys(), ...encounters.flatMap(group => group.rooms)])];
+  ...fixedRoomCosts.keys(), ...encounters.flatMap(group => group.rooms)])];
   const roomBase = new Map(rooms.map(room => {
     const members = [...candidates.keys()].filter(l => l.room === room && l.fieldSlot === undefined);
     return [room, Math.max(0, (roomActorCounts[`${scene}/${room}/${mq}`] ?? 32) - members.length)];
@@ -1633,9 +1763,9 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     ...units.map(unit => ({ rooms: unit.members.map(l => l.room), copies: unit.copies,
       choices: unit.choices.map(placements => placementChoice(unit.members, placements)) })),
     ...encounters.map(group => ({ rooms: group.rooms, copies: group.sources.length, choices: group.pool.map((target): OotSceneChoice => {
-      const cost = enemyMemoryCost('oot', target.game, target.actorId, target.spawnParams, settings);
-      return { target, costs: group.rooms.map(() => cost) };
-    }) })),
+        const cost = enemyMemoryCost('oot', target.game, target.actorId, target.spawnParams, settings);
+        return { target, costs: group.rooms.map(() => cost) };
+      }) })),
   ];
   const members = sceneUnits.flatMap((unit, index) => unit.rooms.map((room, offset) => {
     const costs = unit.choices.map(choice => choice.costs[offset]);
@@ -1700,7 +1830,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   const assess: typeof assessMemory = (selected, stopEarly = false, affected, failures) => {
     const repeated = minibosses.failures(selected, stopEarly);
     failures?.push(...repeated);
-    if (stopEarly && repeated.length) return repeated[0];
+    if (stopEarly && repeated.length)
+      return repeated[0];
     const memory = assessMemory(selected, stopEarly, affected, failures);
     return memory.excess > 0 ? memory : repeated[0] ?? memory;
   };
@@ -1728,7 +1859,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
         jointSlots: encounters.map((_, i) => units.length + i),
         canGroup: (first, second) => first < units.length && second < units.length,
         positions: units.map(unit => unit.members.flatMap(location => {
-          if (location.fieldSlot !== undefined) return [];
+          if (location.fieldSlot !== undefined)
+            return [];
           const keys = [[+location.mq, location.scene, location.room, location.setup, location.slot],
           ...(ootPlacementAliases.get(ootEnemizerLocationKey(location)) ?? []).map(parts => [0, ...parts])];
           return keys.map(parts => {
@@ -1756,7 +1888,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     }
   }
   catch (error) {
-    if (!(error instanceof EnemyMemoryAllocationError)) throw error;
+    if (!(error instanceof EnemyMemoryAllocationError))
+      throw error;
     if (settings.enemyShuffleOotMode === 'grouped' || !fits(sceneUnits.map(() => undefined)))
       throw new OotEnemyResourceLimit(error.message, { cause: error });
     onProgress?.('trying weighted fallback for the same scene');
@@ -1764,30 +1897,37 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       selectedUnits = solveWeighted();
     }
     catch (fallback) {
-      if (!(fallback instanceof EnemyMemoryAllocationError)) throw fallback;
+      if (!(fallback instanceof EnemyMemoryAllocationError))
+        throw fallback;
       throw new OotEnemyResourceLimit(`adaptive search: ${error.message}; weighted fallback: ${fallback.message}`, { cause: fallback });
     }
     adaptiveGroups.clear();
     protectedPicks.clear();
     for (const unit of units)
       if (unit.choices.length === 1)
-        for (const location of unit.members) protectedPicks.add(location);
+        for (const location of unit.members)
+          protectedPicks.add(location);
   }
   const usedMinibosses = new Set([...fixed, ...selectedUnits.map(unit => unit.target)]
     .filter(target => isMinibossEnemy(target.game, target.actorId, target.spawnParams)).map(enemyVarietyFamily));
   for (const [i, unit] of units.entries()) {
-    if (!unit.miniboss) continue;
+    if (!unit.miniboss)
+      continue;
     const { locations: aliases, candidates } = unit.miniboss;
     const candidate = candidates.get(aliases[0])!;
     const family = enemyVarietyFamily(candidate.def);
-    if (usedMinibosses.has(family)) continue;
+    if (usedMinibosses.has(family))
+      continue;
     const previous = selectedUnits[i], proposal = new Map(previous.placements!);
-    for (const location of aliases) proposal.set(location, candidates.get(location)!);
+    for (const location of aliases)
+      proposal.set(location, candidates.get(location)!);
     selectedUnits[i] = placementChoice(unit.members, proposal);
-    if (assessMemory(selectedUnits, true).excess > 0) selectedUnits[i] = previous;
+    if (assessMemory(selectedUnits, true).excess > 0)
+      selectedUnits[i] = previous;
     else {
       usedMinibosses.add(family);
-      for (const location of aliases) protectedPicks.add(location);
+      for (const location of aliases)
+        protectedPicks.add(location);
     }
   }
   for (const [i, group] of encounters.entries())
@@ -1874,7 +2014,8 @@ function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Setting
   const sources = [...ootEnemizerLocations(mq, settings), ...ootFieldStalchildLocations(), ...(!mq.has(DUNGEONS.Forest) ? ootForestBowLocations() : []), ...ootBurialEnemyLocations(mq)];
   const allowed = ootDuplicateSpawns(sources).filter(group => group.every(location => {
     if (!spawnEncounterAllows(ootSpawnRegistryId(location), settings, 'oot') ||
-      !enemySourceAllowedBySettings('oot', location.actorId, settings, undefined, ootSpawnIsMinibossEncounter(location))) return false;
+      !enemySourceAllowedBySettings('oot', location.actorId, settings, undefined, ootSpawnIsMinibossEncounter(location)))
+      return false;
     const source = ootSpawnSource(defs, location);
     return ootSpawnLocations(location).every(where => enemySpawnSourceAllowed(settings, where, source));
   })).flat();
@@ -1885,9 +2026,9 @@ function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Setting
     else
       scenes.set(location.scene, [location]);
   }
-  // A scene can contain shuffled token rewards even when every regular spawn is excluded.
   for (const scene of encounters.keys())
-    if (!scenes.has(scene)) scenes.set(scene, []);
+    if (!scenes.has(scene))
+      scenes.set(scene, []);
   const result: EnemyPlan = [];
   let completed = 0;
   for (const [scene, locations] of scenes) {
@@ -1899,7 +2040,8 @@ function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Setting
         message => onProgress?.(`Placing OoT enemies: ${message}`, completed, scenes.size)));
     }
     catch (error) {
-      if (!(error instanceof OotEnemyResourceLimit)) throw error;
+      if (!(error instanceof OotEnemyResourceLimit))
+        throw error;
       const forced = settings.plando.enemyTargets?.oot;
       if (forced)
         throw new OotEnemyResourceLimit(`Forced OoT target cannot fit selected-enemy resource envelope in scene ${scene}: ${forced}; ${error.message}`, { cause: error });
@@ -1958,7 +2100,8 @@ function mmDuplicateSpawns<T extends { actor: MmActor; maps: readonly number[] }
     entry => `${entry.actor.raw.join(',')}/${mmSpawnIsMinibossEncounter(scene, entry.actor)}`, locations);
   const transitions = new Set<string>();
   for (const state of mmRoomOverlapStates(scene.scene, scene.maps)) {
-    if (state.maps.length !== 2) continue;
+    if (state.maps.length !== 2)
+      continue;
     const [a, b] = state.maps.map(index => scene.maps[index]);
     transitions.add(`${a.room}/${a.setup}:${b.room}/${b.setup}`);
     transitions.add(`${b.room}/${b.setup}:${a.room}/${a.setup}`);
@@ -1967,7 +2110,7 @@ function mmDuplicateSpawns<T extends { actor: MmActor; maps: readonly number[] }
     const { actor } = group[0];
     return `${actor.actorId}/${actor.params}/${actor.raw.slice(2, 8).join(',')}/${mmSpawnIsMinibossEncounter(scene, actor)}`;
   }, group => group.flatMap(locations),
-  (a, b) => transitions.has(`${a.room}/${a.setup}:${b.room}/${b.setup}`))
+    (a, b) => transitions.has(`${a.room}/${a.setup}:${b.room}/${b.setup}`))
     .map(groups => groups.flat());
 }
 
@@ -1977,13 +2120,15 @@ function mmSourceSlots(scene: MmScene, roster: readonly MmEnemy[], settings: Set
   scene.maps.forEach((map, mi) => map.actors.forEach(actor => {
     const source = roster.find(enemy => enemy.actorId === actor.actorId && mmSourceFormAllowed(actor) &&
       (enemy.objectId <= 3 || (sharedObjects ? objects.has(enemy.objectId) : map.objects.some(object => object.objectId === enemy.objectId))));
-    if (!source) return;
+    if (!source)
+      return;
     const old = slots.get(actor.offset);
     if (old) {
       if (old.actor.actorId !== actor.actorId || old.actor.params !== actor.params)
         throw new Error('Conflicting MM physical actor aliases');
       old.maps.push(mi);
-    } else slots.set(actor.offset, { actor, maps: [mi], source });
+    } else
+      slots.set(actor.offset, { actor, maps: [mi], source });
   }));
   return mmDuplicateSpawns(scene, [...slots.values()]).filter(group => group.every(entry =>
     mmSpawnSourceAllowed(settings, scene, entry.actor, entry.source.key))).flat();
@@ -2001,7 +2146,8 @@ function mmSpawnSource(scene: MmScene, actor: MmActor, key?: string) {
 
 function mmSpawnRegistryId(scene: MmScene, actor: MmActor): string {
   const points = mmSpawnLocations(scene, actor).map(where => spawnPointId(where, scene.grotto)).sort();
-  if (!points.length) throw new Error('Missing MM physical spawn: ' + actor.offset);
+  if (!points.length)
+    throw new Error('Missing MM physical spawn: ' + actor.offset);
   return points[0];
 }
 
@@ -2132,7 +2278,8 @@ function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRo
         targetActorId: target.actorId, targetParams: target.variables[0]
       };
     }));
-    if (!active.some(row => row.miniboss)) return changes;
+    if (!active.some(row => row.miniboss))
+      return changes;
     const slots = active.flatMap(row => row.entries.map(entry => ({ entries: [entry] })));
     const targets = active.flatMap((row, i) => row.entries.map(() => selected[i]));
     const splitMemory = mmSceneMemory(scene, slots, undefined, supplemental, undefined, memoryOptions);
@@ -2145,20 +2292,24 @@ function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRo
       const indices = row.minibossSlot < 0 ? [] : row.aliases[row.minibossSlot].map(entry => start + row.entries.indexOf(entry));
       start += row.entries.length;
       const target = row.miniboss;
-      if (!target) continue;
+      if (!target)
+        continue;
       const family = enemyVarietyFamily({ ...target, spawnParams: target.variables[0] });
-      if (used.has(family)) continue;
+      if (used.has(family))
+        continue;
       const previous = indices.map(index => targets[index]);
-      for (const index of indices) targets[index] = target;
+      for (const index of indices)
+        targets[index] = target;
       if (!splitMemory.fits(targets)) {
         indices.forEach((index, i) => targets[index] = previous[i]);
         continue;
       }
       used.add(family);
-      for (const index of indices) Object.assign(changes[index], {
-        targetKey: target.key, targetGame: target.game, targetActorId: target.actorId,
-        targetParams: target.variables[0], protectedPick: true,
-      });
+      for (const index of indices)
+        Object.assign(changes[index], {
+          targetKey: target.key, targetGame: target.game, targetActorId: target.actorId,
+          targetParams: target.variables[0], protectedPick: true,
+        });
     }
     return changes;
   };
@@ -2284,7 +2435,8 @@ function mmSupplementalCosts(scene: MmScene, plan: EnemyPlan, memoryOptions: Ene
     if (!row.kind || row.kind === 'variant')
       return [];
     const target = enemyDefinition(row.target), guards = row.kind === 'keeta-guards';
-    if (row.kind === 'scripted' && enemyKeepsNativeEncounter('mm', enemyDefinition(row.source).actorId, enemyDefinition(row.source).spawnParams, target)) return [];
+    if (row.kind === 'scripted' && enemyKeepsNativeEncounter('mm', enemyDefinition(row.source).actorId, enemyDefinition(row.source).spawnParams, target))
+      return [];
     const roots = mmEncounterRoots(scene, map, row);
     return roots.flatMap(() => {
       const child = enemyMemoryCost('mm', target.game, target.actorId, target.spawnParams, memoryOptions);
@@ -2338,7 +2490,7 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
     maps: number[];
   };
   const scripted = [...supplemental.filter(row => !(row.kind === 'scripted' && enemyKeepsNativeEncounter('mm', enemyDefinition(row.source).actorId, enemyDefinition(row.source).spawnParams, enemyDefinition(row.target)))),
-    ...slots.flatMap(slot => slot.encounter ? [slot.encounter] : [])].filter(row => row.kind === 'scripted');
+  ...slots.flatMap(slot => slot.encounter ? [slot.encounter] : [])].filter(row => row.kind === 'scripted');
   const removedRoots = new Set(scene.maps.flatMap(map => scripted.flatMap(row => mmEncounterRoots(scene, map, row)).map(actor => actor.offset)));
   const releasedObjects = scene.maps.map(map => new Set(mmScriptedReleasedObjects(scene.scene, map, scripted)));
   const states: State[] = [], unique = new Set<string>();
@@ -2353,16 +2505,21 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
             continue;
           const index = rowByMap[mi].get(actor.offset);
           if (index === undefined) {
-            if (removedRoots.has(actor.offset)) original.push(actor);
-            else retained.push(actor);
+            if (removedRoots.has(actor.offset))
+              original.push(actor);
+            else
+              retained.push(actor);
           }
           else {
             indices.push(index);
 
-            if (actor.actorId === 0x3b && [0, 2].includes(actor.params & 0xff)) flowers.push(actor);
+            if (actor.actorId === 0x3b && [0, 2].includes(actor.params & 0xff))
+              flowers.push(actor);
 
-            if (actor.actorId === 0x13a || actor.actorId === 0x12d && actor.params === 0) retained.push(actor);
-            else original.push(actor);
+            if (actor.actorId === 0x13a || actor.actorId === 0x12d && actor.params === 0)
+              retained.push(actor);
+            else
+              original.push(actor);
           }
         }
       const extraCosts = maps.flatMap(mi => supplementalCosts[mi]);
@@ -2378,7 +2535,6 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
             indices.push(index);
             if (slot.encounter.kind === 'keeta-guards')
               indices.push(index);
-
           }
       });
       if (!indices.length && !extraCosts.length)
@@ -2457,14 +2613,14 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
   const targetCache = new WeakMap<MmEnemy, { game: string; id: number; params: number; key: string; cost: EnemyMemoryCost }>();
   const targetMemory = (target: MmEnemy) => {
     const params = target.variables[0], old = targetCache.get(target);
-    if (old && old.game === target.game && old.id === target.actorId && old.params === params) return old;
+    if (old && old.game === target.game && old.id === target.actorId && old.params === params)
+      return old;
     const cost = enemyMemoryCost('mm', target.game, target.actorId, params, memoryOptions);
 
     const identity = target.game === 'mm' && scriptedActorIds.has(target.actorId)
       ? `${target.actorId}/${params}:${costSignature(cost)}` : costSignature(cost);
     let key = targetIds.get(identity);
     if (key === undefined) {
-
       const id = targetIds.size + 1;
 
       key = id < 0xffff ? String.fromCharCode(id) : '\uffff' + id + ';';
@@ -2482,15 +2638,18 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
   const scopeCache = new Map<string, Scope>();
   let lastScopeSlots: number[] = [], lastScopeValue: Scope | undefined;
   const scopeFor = (affected?: ReadonlySet<number>): Scope => {
-    if (!affected) return fullScope;
-    if (lastScopeValue && affected.size === lastScopeSlots.length && lastScopeSlots.every(i => affected.has(i))) return lastScopeValue;
+    if (!affected)
+      return fullScope;
+    if (lastScopeValue && affected.size === lastScopeSlots.length && lastScopeSlots.every(i => affected.has(i)))
+      return lastScopeValue;
     lastScopeSlots = [...affected].sort((a, b) => a - b);
     const key = lastScopeSlots.join(',');
     let scope = scopeCache.get(key);
     if (!scope) {
       const subset = states.filter(state => state.indices.some(i => affected.has(i)));
       scope = { key, states: subset, indices: [...new Set(subset.flatMap(state => state.indices))] };
-      if (scopeCache.size >= 256) scopeCache.delete(scopeCache.keys().next().value!);
+      if (scopeCache.size >= 256)
+        scopeCache.delete(scopeCache.keys().next().value!);
       scopeCache.set(key, scope);
     }
     return lastScopeValue = scope;
@@ -2499,7 +2658,8 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
 
   const prepared: (ReturnType<typeof targetMemory> | undefined)[] = [];
   const prepare = (selected: readonly (MmEnemy | undefined)[], scope: Scope) => {
-    for (const i of scope.indices) prepared[i] = selected[i] ? targetMemory(selected[i]!) : undefined;
+    for (const i of scope.indices)
+      prepared[i] = selected[i] ? targetMemory(selected[i]!) : undefined;
   };
   const stateEvaluators = new Map(states.map(state => [state, {
     evaluate: makeEnemyMemoryEvaluator(state.prepaid),
@@ -2514,12 +2674,15 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
     };
     const dynamicCosts = dynamicSupplemental ? mmSupplementalCosts(scene, dynamicSupplemental(), memoryOptions) : undefined;
     const scope = preparedScope ?? scopeFor(affected);
-    if (!preparedScope) prepare(selected, scope);
+    if (!preparedScope)
+      prepare(selected, scope);
     let measured = false;
     for (const state of scope.states) {
       const evaluator = stateEvaluators.get(state)!;
       let key = '';
-      if (!dynamicCosts) for (const i of state.indices) key += prepared[i]?.key ?? '\0';
+      if (!dynamicCosts)
+        for (const i of state.indices)
+          key += prepared[i]?.key ?? '\0';
       let total = dynamicCosts ? undefined : key === evaluator.lastKey ? evaluator.last : evaluator.cache.get(key);
       if (!total) {
         const costs: EnemyMemoryCost[] = [];
@@ -2537,17 +2700,23 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
             costs.push({ shared, instances, actors });
             continue;
           }
-          if (target) costs.push(prepared[i]!.cost);
-          else if (minimum) costs.push(minimum[i]);
-          if (source && target) costs.push(enemyScriptedControllerCost());
+          if (target)
+            costs.push(prepared[i]!.cost);
+          else if (minimum)
+            costs.push(minimum[i]);
+          if (source && target)
+            costs.push(enemyScriptedControllerCost());
         }
         costs.push(...state.sourceCosts);
-        if (dynamicCosts) for (const mi of state.maps) costs.push(...dynamicCosts[mi]);
-        else costs.push(...state.supplemental);
+        if (dynamicCosts)
+          for (const mi of state.maps)
+            costs.push(...dynamicCosts[mi]);
+        else
+          costs.push(...state.supplemental);
         total = evaluator.evaluate(costs);
         if (!dynamicCosts) {
-
-          if (evaluator.keys.length === 256) evaluator.cache.delete(evaluator.keys[evaluator.next]);
+          if (evaluator.keys.length === 256)
+            evaluator.cache.delete(evaluator.keys[evaluator.next]);
           evaluator.keys[evaluator.next] = key;
           evaluator.next = (evaluator.next + 1) % 256;
           evaluator.cache.set(key, total);
@@ -2573,7 +2742,8 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
       if (excess > 0) {
         const scope = { excess, slots: [...new Set(state.indices)], roomCount: new Set(state.maps.map(mi => scene.maps[mi].room)).size };
         failures?.push(scope);
-        if (excess > pressure.excess) pressure = scope;
+        if (excess > pressure.excess)
+          pressure = scope;
       }
     }
     worst.resourceExcess = pressure.excess;
@@ -2584,8 +2754,10 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
   const fitKeys: string[] = [];
   let nextFitKey = 0, lastResult: boolean | undefined, lastFitKey: string | undefined;
   const fits = (selected: readonly (MmEnemy | undefined)[], affected?: ReadonlySet<number>, fixedScope?: Scope) => {
-    if (dynamicSupplemental) return evaluate(selected, true, affected).pressure.excess === 0;
-    if (affected && !affected.size) return true;
+    if (dynamicSupplemental)
+      return evaluate(selected, true, affected).pressure.excess === 0;
+    if (affected && !affected.size)
+      return true;
     const scope = fixedScope ?? scopeFor(affected);
     let cacheKey = scope.key + ':';
     for (const i of scope.indices) {
@@ -2593,13 +2765,16 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
       const row = prepared[i] = target ? targetMemory(target) : undefined;
       cacheKey += row?.key ?? '\0';
     }
-    if (cacheKey === lastFitKey) return lastResult!;
+    if (cacheKey === lastFitKey)
+      return lastResult!;
     lastFitKey = cacheKey;
     const cached = fitCache.get(cacheKey);
-    if (cached !== undefined) return lastResult = cached;
+    if (cached !== undefined)
+      return lastResult = cached;
     const value = evaluate(selected, true, affected, undefined, scope).pressure.excess === 0;
 
-    if (fitKeys.length === 4096) fitCache.delete(fitKeys[nextFitKey]);
+    if (fitKeys.length === 4096)
+      fitCache.delete(fitKeys[nextFitKey]);
     fitKeys[nextFitKey] = cacheKey;
     nextFitKey = (nextFitKey + 1) % 4096;
     fitCache.set(cacheKey, value);
@@ -2724,7 +2899,8 @@ function splitMemoryCosts(host: Game, row: EnemyReplacement, options: EnemyMemor
     return enemyMemoryCost(host, target.game, target.actorId, target.spawnParams,
       { ...options, enemyShuffleBari: false, enemyShuffleEeno: false });
   });
-  if (!row.splitPool?.length) return costs;
+  if (!row.splitPool?.length)
+    return costs;
   const total = enemyMemoryTotal(costs);
   return [{
     shared: Object.fromEntries(total.shared),
@@ -2741,7 +2917,8 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
   const layouts = new Map(plan.flatMap(row => row.ootr ? [[row.ootr.location.scene, row.ootr.location.mq] as const] : []));
   for (const row of plan) {
     const gold = ENEMY_GOLD_SOURCES.find(s => s.game === 'oot' && s.key === row.source);
-    if (gold && !layouts.has(gold.scene)) layouts.set(gold.scene, gold.slots[0].mq);
+    if (gold && !layouts.has(gold.scene))
+      layouts.set(gold.scene, gold.slots[0].mq);
   }
   const formBudgets = [ootFormMemory(options, 1), ootFormMemory(options, 2)];
   const extra = ootSupplementalMemoryRows(plan, options, scene => layouts.get(scene) ?? false);
@@ -2764,10 +2941,15 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
       splitMemoryCosts('oot', row, options).forEach(cost => add(room, cost));
       count.set(room, (count.get(room) ?? 0) + 1);
     }
-    for (const row of extra) if (row.scene === scene) add(row.room, row.cost);
+    for (const row of extra)
+      if (row.scene === scene)
+        add(row.room, row.cost);
     if (!mq || scene > 9)
-      for (const slot of pendingSpawns) if (slot.scene === scene) add(slot.room, { shared: {}, instances: 0, actors: 1 });
-    for (const row of ootPreservedSpawnMemoryRows(plannedSources, options, scene, mq)) add(row.room, row.cost);
+      for (const slot of pendingSpawns)
+        if (slot.scene === scene)
+          add(slot.room, { shared: {}, instances: 0, actors: 1 });
+    for (const row of ootPreservedSpawnMemoryRows(plannedSources, options, scene, mq))
+      add(row.room, row.cost);
     const rooms = [...new Set([...ootMemoryRooms(scene, mq), ...byRoom.keys()])];
     const baseline = (room: number) => Math.max(0, (roomCounts as Readonly<Record<string, number>>)[`${scene}/${room}/${mq}`] ?? 32) - (count.get(room) ?? 0);
     return rooms.flatMap((a, i) => rooms.slice(i).map(b => {
@@ -3050,7 +3232,8 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
           (!(settings.enemyShuffleMinibosses || minibossOnly(settings, 'mm')) || minibossPlacementAllowed(settings, 'mm', actor.actorId, selected, mmSpawnIsMinibossEncounter(scene, actor))) &&
           (!enemySpawnMacroMatches('mm-native-dinolfos-target', { target: selected }) || enemyMmCounterpartSlotAllowed(actor.actorId, actor.params, actor.raw, selected.actorId)) &&
           mmAquaticSpawnAllowed(actor, selected) &&
-          (!enemyIsCarnivorousLily(selected.game, selected.actorId) || !!mmWaterSurfaceSlot(actor.offset)))) continue;
+          (!enemyIsCarnivorousLily(selected.game, selected.actorId) || !!mmWaterSurfaceSlot(actor.offset))))
+          continue;
         for (const { actor, maps } of group) {
           const mapIndex = maps[0], map = scene.maps[mapIndex];
           changes.push({
@@ -3243,8 +3426,10 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
       return { global, memory, identity, selected: Array<MmEnemy | undefined>(global.length), affected: new Set<number>() };
     });
     const project = (selected: readonly (MmEnemy | undefined)[], context: typeof memories[number]) => {
-      if (context.identity) return selected;
-      for (let i = 0; i < context.global.length; ++i) context.selected[i] = selected[context.global[i]];
+      if (context.identity)
+        return selected;
+      for (let i = 0; i < context.global.length; ++i)
+        context.selected[i] = selected[context.global[i]];
       return context.selected;
     };
     const fits = (selected: readonly (MmEnemy | undefined)[]) => memories.every(context => context.memory.fits(project(selected, context)));
@@ -3256,7 +3441,8 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
         for (const context of memories) {
           context.affected.clear();
           context.global.forEach((g, i) => {
-            if (affected.has(g)) context.affected.add(i);
+            if (affected.has(g))
+              context.affected.add(i);
           });
         }
       }
@@ -3293,8 +3479,10 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
       let resolved: typeof result | undefined;
       const complete = () => {
         for (const context of memories)
-          if (!context.memory.fits(project(values, context))) return false;
-        if (bindings.some(g => !values[g])) return true;
+          if (!context.memory.fits(project(values, context)))
+            return false;
+        if (bindings.some(g => !values[g]))
+          return true;
         const selected = values.slice() as MmEnemy[];
         const groups: number[][] = bindings.map(g => [g]), protectedSlots: number[] = [];
         for (let c = 0; c < contexts.length; ++c) {
@@ -3315,46 +3503,57 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
                 varietyScopes: memory.varietyScopes.map(scope => scope.filter(i => i < count)),
               });
             } catch (error) {
-              if (!(error instanceof EnemyMemoryAllocationError)) throw error;
+              if (!(error instanceof EnemyMemoryAllocationError))
+                throw error;
               local = null;
             }
             cache[c].set(key, local);
           }
-          if (!local) return false;
+          if (!local)
+            return false;
           global.forEach((g, i) => {
             selected[g] = local!.selected[i];
           });
           groups.push(...local.groups.map(group => group.filter(i => i < count).map(i => global[i])).filter(group => group.length));
           protectedSlots.push(...local.protectedSlots.filter(i => i < count).map(i => global[i]));
         }
-        if (!fits(selected)) throw Error('Factored MM encounter plan lost its memory invariant');
+        if (!fits(selected))
+          throw Error('Factored MM encounter plan lost its memory invariant');
         resolved = { selected, groups, protectedSlots };
         return true;
       };
       for (let attempt = 0; attempt < 8; ++attempt) {
         values.fill(undefined);
 
-        for (const records of cache) for (const [key, value] of records) if (value === null) records.delete(key);
+        for (const records of cache)
+          for (const [key, value] of records)
+            if (value === null)
+              records.delete(key);
         const order = bindings.map(g => ({ g, priority: next(0x1000000) })).sort((a, b) => a.priority - b.priority).map(x => x.g);
         const preferences = new Map(bindings.map(g => {
           const counts = new Map<string, number>();
-          for (const c of pools[g]) counts.set(c.family, (counts.get(c.family) ?? 0) + 1);
+          for (const c of pools[g])
+            counts.set(c.family, (counts.get(c.family) ?? 0) + 1);
           return [g, pools[g].map(c => ({ c, priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / (c.weight / counts.get(c.family)!) }))
             .sort((a, b) => a.priority - b.priority).map(x => x.c.value)] as const;
         }));
         let nodes = 0;
         const search = (depth: number): boolean => {
-          if (depth === order.length) return !!resolved;
+          if (depth === order.length)
+            return !!resolved;
           const g = order[depth];
           for (const value of preferences.get(g)!) {
-            if (++nodes > 4096) break;
+            if (++nodes > 4096)
+              break;
             values[g] = value;
-            if (complete() && search(depth + 1)) return true;
+            if (complete() && search(depth + 1))
+              return true;
           }
           values[g] = undefined;
           return false;
         };
-        if (search(0)) return resolved!;
+        if (search(0))
+          return resolved!;
       }
       throw new EnemyMemoryAllocationError('No feasible factored MM encounter allocation');
     };
@@ -3373,10 +3572,12 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
           result = solveFactored();
         }
         catch (error) {
-          if (!(error instanceof EnemyMemoryAllocationError)) throw error;
+          if (!(error instanceof EnemyMemoryAllocationError))
+            throw error;
           result = solveJoint();
         }
-      } else result = solveJoint();
+      } else
+        result = solveJoint();
     }
     else {
       const weighted = pools.map(raw => {
@@ -3432,9 +3633,11 @@ function mmAllocationError(message: string, scene: MmScene, rows: readonly MmMem
 
 export function enemyGoldTargetPool(settings: Settings, source: typeof ENEMY_GOLD_SOURCES[number]): EnemyDefinition[] {
   const locations = source.slots.map(slot => ({ ...slot, game: source.game, scene: source.scene }));
-  if (!locations.every(where => enemySpawnSourceAllowed(settings, where, { ...where, key: source.key, encounterId: namedSpawnId(source.game, source.key) }))) return [];
+  if (!locations.every(where => enemySpawnSourceAllowed(settings, where, { ...where, key: source.key, encounterId: namedSpawnId(source.game, source.key) })))
+    return [];
   const id = namedSpawnId(source.game, source.key);
-  if (!spawnEncounterAllows(id, settings, source.game)) return [];
+  if (!spawnEncounterAllows(id, settings, source.game))
+    return [];
   const encounter = spawnEncounter(id);
   const targets = dynamicEnemyPool(settings, source.game, source.game === 'oot' ? 0x95 : 0x39, source.scene, encounter.minibossEncounter)
     .filter(target => encounter.spawnHabitat === undefined || target.habitat === encounter.spawnHabitat)
@@ -3448,7 +3651,8 @@ export function enemyGoldTargetPool(settings: Settings, source: typeof ENEMY_GOL
 function supplementalEnemyTargets(settings: Settings, binding: Pick<EnemyReplacement, 'source' | 'kind'>,
   targets: readonly EnemyDefinition[], mq: ReadonlySet<string>): EnemyDefinition[] {
   const source = enemyDefinition(binding.source);
-  if (!spawnEncounterAllows(namedSpawnId(source.game, source.key), settings, source.game)) return [];
+  if (!spawnEncounterAllows(namedSpawnId(source.game, source.key), settings, source.game))
+    return [];
   const points: { location: EnemySpawnLocation; source: { key: string; actorId: number; params: number; habitat: EnemyDefinition['habitat'] } }[] = source.game === 'mm'
     ? MM_NATIVE_SCENES.flatMap(scene => scene.maps.flatMap(map => (binding.kind === 'keeta-guards' && scene.scene === 0x43
       ? map.actors.filter(actor => actor.actorId === 0x11b || actor.actorId === 0x28f)
@@ -3466,7 +3670,8 @@ function supplementalEnemyTargets(settings: Settings, binding: Pick<EnemyReplace
     }));
   if (!points.length)
     points.push({ location: { game: source.game }, source: { key: source.key, actorId: source.actorId, habitat: source.habitat, params: source.spawnParams } });
-  if (!points.every(point => enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) }))) return [];
+  if (!points.every(point => enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) })))
+    return [];
   const name = enemyPlacementLogicName({ ...binding, target: source.key });
   const eligible = targets.filter(target => enemyTargetCompatible(settings, name, target) && points.every(point => enemySpawnTargetAllowed(point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) }, target, settings)));
   if (!eligible.length && enemyCompatibilityRule(settings, name))
@@ -3478,9 +3683,11 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
   const output: EnemyPlan = [];
   const ootGroups = new Map<number, OotEncounterGroup[]>();
   const addOotGroup = (scene: number, group: Omit<OotEncounterGroup, 'pool'>, targets: readonly EnemyDefinition[]) => {
-    if (!targets.length) return;
+    if (!targets.length)
+      return;
     const pool = targets.filter(target => group.sources.length <= enemyGroupLimit(target));
-    if (!pool.length) throw new OotEnemyResourceLimit('No compatible grouped desert spawn target');
+    if (!pool.length)
+      throw new OotEnemyResourceLimit('No compatible grouped desert spawn target');
     const groups = ootGroups.get(scene) ?? [];
     groups.push({ ...group, pool });
     ootGroups.set(scene, groups);
@@ -3525,7 +3732,8 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
       .filter(([, room]) => nativeFightRestorationRoomAllowed(source.key, room, settings)).length > 1) {
       const ordinary = targets.filter(target => !isMinibossEnemy(target.game, target.actorId, target.spawnParams) &&
         enemyWeight(settings, 'oot', target) > 0);
-      if (ordinary.length) targets = ordinary;
+      if (ordinary.length)
+        targets = ordinary;
     }
     const target = choose(targets, source.game, source.game === 'mm' ? { source: source.key, kind: 'restore' } : undefined);
     if (target)
@@ -3551,10 +3759,12 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
   }
   if (settings.enemyShuffleGoldSkulltulas) {
     for (const source of ENEMY_GOLD_SOURCES) {
-      if (!enabled(source.game)) continue;
+      if (!enabled(source.game))
+        continue;
       if (source.game === 'oot' && source.scene <= 9) {
         const dungeon = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC'][source.scene];
-        if (source.slots[0].mq !== mq.has(DUNGEONS[dungeon])) continue;
+        if (source.slots[0].mq !== mq.has(DUNGEONS[dungeon]))
+          continue;
       }
       const candidates = enemyGoldTargetPool(settings, source);
       if (source.game === 'oot') {
@@ -3566,31 +3776,33 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     }
   }
   if (enabled('oot')) {
-    for (const scene of [0x5c, 0x5e]) for (const sourceIsMiniboss of [false, true]) {
-      const points = OOT_DESERT_LEEVER_SLOTS.filter(slot => slot.scene === scene).map(slot => ({
-        slot,
-        location: { game: 'oot' as const, scene, room: slot.room, mq: false },
-        source: { key: slot.key, actorId: 0x1c, params: 0 },
-      })).filter(point => {
-        const id = namedSpawnId('oot', point.slot.key);
-        return spawnEncounterAllows(id, settings, 'oot') && spawnEncounter(id).minibossEncounter === sourceIsMiniboss &&
-          enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) });
-      });
-      if (!points.length) continue;
-      const targets = dynamicEnemyPool(settings, 'oot', 0x1c, scene, sourceIsMiniboss);
-      if (settings.enemyShuffleOotMode === 'grouped') {
-        const groupedTargets = targets.filter(target => points.every(point =>
-          enemySpawnTargetAllowed(point.location, { ...point.source, encounterId: namedSpawnId('oot', point.source.key) }, target, settings)));
-        addOotGroup(scene, { sources: points.map(p => p.slot.key), rooms: points.map(p => p.slot.room),
-          kind: 'desert-spawner', mq: false }, groupedTargets);
-      } else {
-        for (const point of points) {
-          const source = { ...point.source, encounterId: namedSpawnId('oot', point.slot.key) };
-          addOotGroup(scene, { sources: [point.slot.key], rooms: [point.slot.room], kind: 'desert-spawner', mq: false },
-            targets.filter(target => enemySpawnTargetAllowed(point.location, source, target, settings)));
+    for (const scene of [0x5c, 0x5e])
+      for (const sourceIsMiniboss of [false, true]) {
+        const points = OOT_DESERT_LEEVER_SLOTS.filter(slot => slot.scene === scene).map(slot => ({
+          slot,
+          location: { game: 'oot' as const, scene, room: slot.room, mq: false },
+          source: { key: slot.key, actorId: 0x1c, params: 0 },
+        })).filter(point => {
+          const id = namedSpawnId('oot', point.slot.key);
+          return spawnEncounterAllows(id, settings, 'oot') && spawnEncounter(id).minibossEncounter === sourceIsMiniboss &&
+            enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) });
+        });
+        if (!points.length)
+          continue;
+        const targets = dynamicEnemyPool(settings, 'oot', 0x1c, scene, sourceIsMiniboss);
+        if (settings.enemyShuffleOotMode === 'grouped') {
+          const groupedTargets = targets.filter(target => points.every(point =>
+            enemySpawnTargetAllowed(point.location, { ...point.source, encounterId: namedSpawnId('oot', point.source.key) }, target, settings)));
+          addOotGroup(scene, { sources: points.map(p => p.slot.key), rooms: points.map(p => p.slot.room),
+            kind: 'desert-spawner', mq: false }, groupedTargets);
+        } else {
+          for (const point of points) {
+            const source = { ...point.source, encounterId: namedSpawnId('oot', point.slot.key) };
+            addOotGroup(scene, { sources: [point.slot.key], rooms: [point.slot.room], kind: 'desert-spawner', mq: false },
+              targets.filter(target => enemySpawnTargetAllowed(point.location, source, target, settings)));
+          }
         }
       }
-    }
   }
   if (jointRequests) {
     jointRequests.push(...requests);
@@ -3785,22 +3997,27 @@ export type EnemyPlan = EnemyReplacement[];
 
 function markEnemyRoomDuplicates(plan: EnemyPlan): void {
   const oot = new Map(plan.flatMap(row => row.ootr ? [[row.ootr.location, row] as const] : []));
-  for (const group of ootDuplicateSpawns([...oot.keys()])) if (group.length > 1) {
-    const key = `oot/${+group[0].mq}/${ootEnemizerLocationKey(group[0])}`;
-    for (const location of group) oot.get(location)!.duplicateGroup = key;
-  }
+  for (const group of ootDuplicateSpawns([...oot.keys()]))
+    if (group.length > 1) {
+      const key = `oot/${+group[0].mq}/${ootEnemizerLocationKey(group[0])}`;
+      for (const location of group)
+        oot.get(location)!.duplicateGroup = key;
+    }
   for (const scene of MM_ENEMY_SCENES) {
     const entries = plan.flatMap(row => {
       const p = row.placement;
-      if (!p || p.scene !== scene.scene || p.grotto !== scene.grotto) return [];
+      if (!p || p.scene !== scene.scene || p.grotto !== scene.grotto)
+        return [];
       const maps = scene.maps.flatMap((map, index) => map.actors.some(actor => actor.offset === p.actorOffset) ? [index] : []);
       const actor = scene.maps[p.mapIndex].actors.find(actor => actor.offset === p.actorOffset)!;
       return [{ row, actor, maps }];
     });
-    for (const group of mmDuplicateSpawns(scene, entries)) if (group.length > 1) {
-      const key = `mm/${scene.scene}/${scene.grotto ?? ''}/${group[0].actor.offset}`;
-      for (const entry of group) entry.row.duplicateGroup = key;
-    }
+    for (const group of mmDuplicateSpawns(scene, entries))
+      if (group.length > 1) {
+        const key = `mm/${scene.scene}/${scene.grotto ?? ''}/${group[0].actor.offset}`;
+        for (const entry of group)
+          entry.row.duplicateGroup = key;
+      }
   }
 }
 
@@ -3820,10 +4037,12 @@ export function enemyPlanEncounterId(row: EnemyPlan[number]): string {
     const p = row.placement;
     const scene = MM_ENEMY_SCENES.find(scene => scene.scene === p.scene && scene.grotto === p.grotto);
     const actor = scene?.maps[p.mapIndex]?.actors.find(actor => actor.offset === p.actorOffset);
-    if (!scene || !actor) throw new Error('Missing MM encounter for planned actor ' + p.actorOffset);
+    if (!scene || !actor)
+      throw new Error('Missing MM encounter for planned actor ' + p.actorOffset);
     return mmSpawnRegistryId(scene, actor);
   }
-  if (row.ootr) return ootSpawnRegistryId(row.ootr.location);
+  if (row.ootr)
+    return ootSpawnRegistryId(row.ootr.location);
   return namedSpawnId(enemyDefinition(row.source).game, row.source);
 }
 
@@ -4021,16 +4240,18 @@ export function enemyShuffleTargets(game: Game, crossGame: boolean): EnemyDefini
           nativeEnemyCounterparts(enemy.game, enemy.actorId, game, enemy.spawnParams).length))
         continue;
       const identity = enemyExclusionIdentity(enemy);
-      if (!forms.has(identity)) forms.set(identity, {
-        ...enemy, name: enemy.key.includes('-red-ice-') ? enemy.name : enemyExclusionName(enemyExclusionForms.get(identity) ?? enemy),
-      });
+      if (!forms.has(identity))
+        forms.set(identity, {
+          ...enemy, name: enemy.key.includes('-red-ice-') ? enemy.name : enemyExclusionName(enemyExclusionForms.get(identity) ?? enemy),
+        });
     }
   }
   return [...forms.values()];
 }
 
 export function defaultEnemyShuffleWeight(miniboss: boolean, name = ''): number {
-  if (name === 'Arwing' || name.startsWith('Invisible ')) return 0.5;
+  if (name === 'Arwing' || name.startsWith('Invisible '))
+    return 0.5;
   return miniboss ? 0.35 : 1;
 }
 
@@ -4048,17 +4269,21 @@ function enemyVarietyFamily(target: EnemyShuffleIdentity): string {
     const firstActorByFamily = new Map<string, string>();
     const root = (actor: string): string => {
       const parent = parents.get(actor);
-      if (!parent || parent === actor) return actor;
+      if (!parent || parent === actor)
+        return actor;
       const representative = root(parent);
       parents.set(actor, representative);
       return representative;
     };
     for (const enemy of enemyExclusionVariants) {
       const actor = `${enemy.game}/${enemy.actorId}`, family = enemyWeightFamily(enemy);
-      if (!parents.has(actor)) parents.set(actor, actor);
+      if (!parents.has(actor))
+        parents.set(actor, actor);
       const first = firstActorByFamily.get(family);
-      if (first) parents.set(root(actor), root(first));
-      else firstActorByFamily.set(family, actor);
+      if (first)
+        parents.set(root(actor), root(first));
+      else
+        firstActorByFamily.set(family, actor);
     }
     enemyVarietyGroups = new Map([...parents.keys()].map(actor => [actor, root(actor)]));
   }
@@ -4166,7 +4391,8 @@ function mmWeightedOrder(pool: readonly MmEnemy[], next: (max: number) => number
 }
 
 export function enemyShuffleExcluded(settings: Settings, target: EnemyShuffleIdentity, host: Game): boolean {
-  if (enemyNeverShuffled(target.game, target.actorId)) return true;
+  if (enemyNeverShuffled(target.game, target.actorId))
+    return true;
   const exclusions = settings.enemyShuffleExcluded;
   if (!exclusions?.length)
     return false;
@@ -4230,12 +4456,14 @@ function enemyCompatibilityRule(settings: Settings, name: string | undefined) {
 
 function enemyTargetCompatible(settings: Settings, name: string | undefined, target: EnemySpawnTarget): boolean {
   const rule = enemyCompatibilityRule(settings, name);
-  if (!rule) return true;
+  if (!rule)
+    return true;
   const key = (target as Partial<EnemyDefinition>).key;
   const definition = key && enemyDefinition(key).spawnParams === target.spawnParams ? enemyDefinition(key) :
     ENEMIES.find(enemy => enemy.game === target.game && enemy.actorId === target.actorId && enemy.spawnParams === target.spawnParams) ??
     ENEMIES.find(enemy => enemy.game === target.game && enemy.actorId === target.actorId);
-  if (!definition) throw new Error('Missing enemy compatibility target');
+  if (!definition)
+    throw new Error('Missing enemy compatibility target');
   return rule({ ...definition, spawnParams: target.spawnParams });
 }
 
@@ -4243,12 +4471,14 @@ export type EnemyPlanProgress = (message: string, completed?: number, total?: nu
 
 function planEnemySplits(plan: EnemyPlan, settings: Settings, random: Random): void {
   const roots = plan.filter(row => {
-    if (!row.ootr && !row.placement) return false;
+    if (!row.ootr && !row.placement)
+      return false;
     const target = enemyDefinition(row.target);
     return enemySpawnMacroMatches('split-death-source', { settings,
       target: { ...target, params: row.ootr?.targetParams ?? row.placement?.targetParams ?? target.spawnParams } });
   });
-  if (!roots.length) return;
+  if (!roots.length)
+    return;
   roots.forEach(row => { row.splitChildren = []; });
   const groups = new Map<string, EnemyReplacement[]>();
   for (const row of roots) {
@@ -4293,7 +4523,8 @@ function planEnemySplits(plan: EnemyPlan, settings: Settings, random: Random): v
     });
     const apply = (selected: readonly (EnemyDefinition | undefined)[]) => units.forEach((unit, i) => {
       const children = selected.slice(i * 3, i * 3 + 3).flatMap(enemy => enemy ? [enemy.key] : []);
-      for (const row of unit) row.splitChildren = children;
+      for (const row of unit)
+        row.splitChildren = children;
     });
     const assess = (selected: readonly (EnemyDefinition | undefined)[]): AdaptiveMemoryAssessment => {
       apply(selected);
@@ -4305,8 +4536,8 @@ function planEnemySplits(plan: EnemyPlan, settings: Settings, random: Random): v
     };
     const fixed = host === 'oot'
       ? [...scenePlan.flatMap(row => row.ootr ? [enemyDefinition(row.target)] : []),
-        ...new Map(ootSupplementalMemoryRows(scenePlan, settings, () => !!rows[0].ootr?.location.mq)
-          .filter(row => row.scene === scene).map(row => [row.source, row.target])).values()]
+      ...new Map(ootSupplementalMemoryRows(scenePlan, settings, () => !!rows[0].ootr?.location.mq)
+        .filter(row => row.scene === scene).map(row => [row.source, row.target])).values()]
       : scenePlan.filter(row => row.placement?.scene === scene && row.placement.grotto === grotto ||
         mmScene?.maps.some(map => mmEncounterRoots(mmScene, map, row).length))
         .map(row => enemyDefinition(row.target));
@@ -4338,33 +4569,42 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
     add(ootSpawnRegistryId(location), 'oot', location.actorId, source.key, points);
   }
   const mmRoster = new Map<number, string>();
-  for (const source of MM_NATIVE_ROSTER) if (!mmRoster.has(source.actorId))
-    mmRoster.set(source.actorId, mmNativeRosterKey(source.key));
-  for (const source of mmNativeCounterpartRoster(ENEMIES)) if (!mmRoster.has(source.actorId))
-    mmRoster.set(source.actorId, source.actorId === 0x50 ? 'mm-skullwalltula-native-target' : source.key);
-  if (!mmRoster.has(0x216)) mmRoster.set(0x216, 'mm-leever-native-target');
+  for (const source of MM_NATIVE_ROSTER)
+    if (!mmRoster.has(source.actorId))
+      mmRoster.set(source.actorId, mmNativeRosterKey(source.key));
+  for (const source of mmNativeCounterpartRoster(ENEMIES))
+    if (!mmRoster.has(source.actorId))
+      mmRoster.set(source.actorId, source.actorId === 0x50 ? 'mm-skullwalltula-native-target' : source.key);
+  if (!mmRoster.has(0x216))
+    mmRoster.set(0x216, 'mm-leever-native-target');
   for (const scene of MM_ENEMY_SCENES) {
     const seen = new Set<number>();
-    for (const map of scene.maps) for (const actor of map.actors) {
-      const key = mmRoster.get(actor.actorId);
-      if (key === undefined || seen.has(actor.offset)) continue;
-      seen.add(actor.offset);
-      const points = mmSpawnLocations(scene, actor), source = mmSpawnSource(scene, actor, key);
-      add(mmSpawnRegistryId(scene, actor), 'mm', actor.actorId, source.key, points, false, scene.grotto);
-    }
+    for (const map of scene.maps)
+      for (const actor of map.actors) {
+        const key = mmRoster.get(actor.actorId);
+        if (key === undefined || seen.has(actor.offset))
+          continue;
+        seen.add(actor.offset);
+        const points = mmSpawnLocations(scene, actor), source = mmSpawnSource(scene, actor, key);
+        add(mmSpawnRegistryId(scene, actor), 'mm', actor.actorId, source.key, points, false, scene.grotto);
+      }
   }
   const named = (source: EnemyDefinition, kind: EnemyReplacement['kind']) => {
     const points: EnemySpawnLocation[] = source.game === 'oot' ? (OOT_ENCOUNTER_MEMORY_ROOMS[source.key] ?? []).map(([scene, room]) =>
       ({ game: 'oot', scene, room, setup: 0, mq: false })) : MM_NATIVE_SCENES.flatMap(scene => scene.maps.flatMap(map =>
-      mmEncounterRoots(scene, map, { source: source.key, target: source.key, kind }).map(actor =>
-        ({ game: 'mm' as const, scene: scene.scene, room: map.room, setup: map.setup, slot: actor.slot }))));
-    if (!points.length) points.push({ game: source.game });
+        mmEncounterRoots(scene, map, { source: source.key, target: source.key, kind }).map(actor =>
+          ({ game: 'mm' as const, scene: scene.scene, room: map.room, setup: map.setup, slot: actor.slot }))));
+    if (!points.length)
+      points.push({ game: source.game });
     add(namedSpawnId(source.game, source.key), source.game, source.actorId, source.key, points,
       kind === 'arena' || kind === 'restore' || kind === 'scripted' || kind === 'keeta-guards');
   };
-  for (const key of ['oot-dead-hand-encounter', 'oot-dark-link-encounter']) named(enemyDefinition(key), 'arena');
-  for (const source of NATIVE_FIGHT_RESTORATION_SOURCES) named(enemyDefinition(source.key), 'restore');
-  for (const source of SCRIPTED_MM_ENEMIES) named(source, 'scripted');
+  for (const key of ['oot-dead-hand-encounter', 'oot-dark-link-encounter'])
+    named(enemyDefinition(key), 'arena');
+  for (const source of NATIVE_FIGHT_RESTORATION_SOURCES)
+    named(enemyDefinition(source.key), 'restore');
+  for (const source of SCRIPTED_MM_ENEMIES)
+    named(source, 'scripted');
   named(KEETA_GUARDS, 'keeta-guards');
   for (const source of ENEMY_GOLD_SOURCES) {
     const actorId = source.game === 'oot' ? 0x95 : 0x39;
@@ -4412,7 +4652,8 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
     group.map(row => ({ row, split: false, finish: () => {} })),
     ...Array.from({ length: Math.max(0, ...group.map(row => row.splitChildren?.length ?? 0)) }, (_, index) => group.flatMap(row => {
       const target = row.splitChildren?.[index];
-      if (!target) return [];
+      if (!target)
+        return [];
       const child = { ...row, target, ootr: row.ootr && { ...row.ootr }, field: row.field && { ...row.field }, placement: row.placement && { ...row.placement } };
       return [{ row: child, split: true, finish: () => { row.splitChildren = row.splitChildren!.map((value, i) => i === index ? child.target : value); } }];
     })),
@@ -4440,11 +4681,13 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
           add('oot', location.scene, location.room);
       } else {
         for (const scene of MM_ENEMY_SCENES) {
-          if (row.placement && (row.placement.scene !== scene.scene || row.placement.grotto !== scene.grotto)) continue;
+          if (row.placement && (row.placement.scene !== scene.scene || row.placement.grotto !== scene.grotto))
+            continue;
           for (const map of scene.maps) {
             const count = row.placement ? +map.actors.some(actor => actor.offset === row.placement!.actorOffset) :
               mmEncounterRoots(scene, map, row).length;
-            if (count) add('mm', scene.scene, map.room, count, scene.grotto);
+            if (count)
+              add('mm', scene.scene, map.room, count, scene.grotto);
           }
         }
       }
@@ -4460,7 +4703,8 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
       }
     }
     if ([...rooms].every(([key, count]) => count === 1 && !used.has(key))) {
-      for (const key of rooms.keys()) used.add(key);
+      for (const key of rooms.keys())
+        used.add(key);
       continue;
     }
     const target = enemyDefinition(group[0].row.target);
@@ -4488,20 +4732,22 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
     const apply = (replacement: EnemyDefinition) => {
       for (const { row, finish, nativeCandidates } of members) {
         row.target = replacement.key;
-        for (const choice of [row.ootr, row.field]) if (choice) {
-          const candidate = nativeCandidates!.find(value => value.def.key === replacement.key)!;
-          choice.targetIndex = candidate.index;
-          choice.target = candidate.index >= 0 ? OOT_ENEMIZER.targets[candidate.index] : {
-            ...choice.target, name: replacement.name, params: replacement.spawnParams, killLogic: replacement.killMacro, dropLogic: null,
-          };
-          choice.targetParams = replacement.spawnParams;
-          choice.killLogic = choice.target.killLogic;
-          choice.dropLogic = choice.target.dropLogic;
-        }
-        if (row.placement) Object.assign(row.placement, {
-          targetKey: replacement.key, targetGame: replacement.game,
-          targetActorId: replacement.actorId, targetParams: replacement.spawnParams,
-        });
+        for (const choice of [row.ootr, row.field])
+          if (choice) {
+            const candidate = nativeCandidates!.find(value => value.def.key === replacement.key)!;
+            choice.targetIndex = candidate.index;
+            choice.target = candidate.index >= 0 ? OOT_ENEMIZER.targets[candidate.index] : {
+              ...choice.target, name: replacement.name, params: replacement.spawnParams, killLogic: replacement.killMacro, dropLogic: null,
+            };
+            choice.targetParams = replacement.spawnParams;
+            choice.killLogic = choice.target.killLogic;
+            choice.dropLogic = choice.target.dropLogic;
+          }
+        if (row.placement)
+          Object.assign(row.placement, {
+            targetKey: replacement.key, targetGame: replacement.game,
+            targetActorId: replacement.actorId, targetParams: replacement.spawnParams,
+          });
         finish();
       }
     };
@@ -4524,7 +4770,8 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
         return fits;
       });
     }
-    if (!candidates.length) throw new EnemyMemoryAllocationError(`No shared safe non-red-ice variant for ${group[0].row.source}`);
+    if (!candidates.length)
+      throw new EnemyMemoryAllocationError(`No shared safe non-red-ice variant for ${group[0].row.source}`);
     const weights = enemyFormWeights(candidates, value => value, value => enemyWeight(settings, host, value));
     apply(pickEnemyWeighted(candidates, weights, max => random.next() % max));
   }
@@ -4555,8 +4802,6 @@ function makeEnemyPlanInternal(settings: Settings, random: Random, layouts: {
       progress?.(attempt ? `Retrying enemy placement (attempt ${attempt + 1} of 8)` : 'Choosing miniboss and reward enemies');
       const encounterRequests: MmEncounterChoice[][] = [];
       const { supplemental, ootGroups } = makeSupplementalEnemyPlan(ENEMIES, settings, random, constraints, forced.mm ? undefined : encounterRequests, resolvedMq(settings, layouts.mqDungeons));
-      // An MM search can exhaust its budget after OoT has already found a fit.
-      // Keep the OoT encounters and their matching room assignments together until both succeed.
       ootPlan ??= [
         ...makeOotEnemizerPlan(ENEMIES, settings, random, layouts, supplemental, ootGroups, progress),
         ...supplemental.filter(row => enemyDefinition(row.source).game === 'oot'),
@@ -4578,7 +4823,8 @@ function makeEnemyPlanInternal(settings: Settings, random: Random, layouts: {
     }
   }
   plan = plan.filter(row => {
-    if (row.kind !== 'scripted' && row.kind !== 'arena') return true;
+    if (row.kind !== 'scripted' && row.kind !== 'arena')
+      return true;
     const source = enemyDefinition(row.source);
     return !enemyKeepsNativeEncounter(source.game, source.actorId, source.spawnParams, enemyDefinition(row.target));
   });
@@ -4670,8 +4916,10 @@ function scopedEnemyEncounter(pair: EnemyReplacement): boolean {
 }
 
 export function enemyPlacementLogicName(pair: EnemyReplacement): string | undefined {
-  if (pair.kind === 'gold') return pair.source.replaceAll('-', '_');
-  if (scopedEnemyEncounter(pair)) return 'fight_' + pair.source.replace(/-(?:scripted|arena|restored)$/, '').replaceAll('-', '_');
+  if (pair.kind === 'gold')
+    return pair.source.replaceAll('-', '_');
+  if (scopedEnemyEncounter(pair))
+    return 'fight_' + pair.source.replace(/-(?:scripted|arena|restored)$/, '').replaceAll('-', '_');
   if (pair.ootr) {
     const l = pair.ootr.location;
     return `enemy_oot_${l.scene}_${l.room}_${l.setup}_${l.slot}`;
@@ -4776,7 +5024,8 @@ function enemyCombatMacroName(target: EnemyDefinition, host: Game): string {
 
 function enemyPlacementCombat(output: Record<string, string>, native: Readonly<Record<string, string>>, target: EnemyDefinition, host: Game): string {
   const { game, name } = enemyCombatRule(target, host);
-  if (name === 'true') return name;
+  if (name === 'true')
+    return name;
   if (game !== host)
     return importForeignEnemyCombat(output, native, game, host, name);
   if (!native[name])
@@ -4825,7 +5074,6 @@ function addEnemyPlacementLogic(output: Record<string, string>, native: Readonly
     }
     let body = combat;
     if (pair.kind === 'scripted') {
-
       const source = definition(pair.source);
       const souls: Readonly<Record<number, string>> = {
         0x7: 'GEKKO', 0x65: 'GEKKO', 0x12c: 'WART', 0x182: 'GARO',
@@ -4834,7 +5082,8 @@ function addEnemyPlacementLogic(output: Record<string, string>, native: Readonly
       const soul = souls[source.actorId];
       const gate = source.actorId === 0x115 ? 'base_soul_boss(SOUL_BOSS_IGOS)' :
         soul ? `base_shared_soul_enemy(SOUL_ENEMY_${soul}, SHARED_SOUL_ENEMY_${soul})` : undefined;
-      if (!gate) throw Error('Missing scripted enemy intro requirement: ' + pair.source);
+      if (!gate)
+        throw Error('Missing scripted enemy intro requirement: ' + pair.source);
       body = `${gate} && (${body})`;
     }
     if (ootPlacement && !ootPlacement.foreign && ootPlacement.killLogic !== ootPlacement.target.killLogic) {
@@ -4907,19 +5156,22 @@ const conjunction = (rows: readonly EnemyReplacement[]) => [...new Set(rows.map(
 function mmNativeActor(room: EnemyRoomSlots, slot: number): MmActor {
   const actor = MM_NATIVE_SCENES.find(scene => scene.scene === room.scene)?.maps
     .find(map => map.room === room.room && map.setup === room.setup)?.actors.find(actor => actor.slot === slot);
-  if (!actor) throw Error('Missing native MM logic slot: ' + roomKey(room) + '/' + slot);
+  if (!actor)
+    throw Error('Missing native MM logic slot: ' + roomKey(room) + '/' + slot);
   return actor;
 }
 
 function mmNativeDefinition(actor: MmActor): EnemyDefinition {
   const row = MM_NATIVE_ROSTER.find(row => row.actorId === actor.actorId && row.variables.includes(actor.params)) ??
     MM_NATIVE_ROSTER.find(row => row.actorId === actor.actorId);
-  if (!row) throw Error('Missing native MM logic actor: ' + actor.actorId);
+  if (!row)
+    throw Error('Missing native MM logic actor: ' + actor.actorId);
   return enemyDefinition(mmNativeRosterKey(row.key));
 }
 
 function mmNativeCombat(actor: MmActor): string {
-  if (actor.actorId === 0x12d && (actor.params & 0xff) === 2) return 'true';
+  if (actor.actorId === 0x12d && (actor.params & 0xff) === 2)
+    return 'true';
   const native = mmNativeDefinition(actor);
   let combat = 'base_' + native.killMacro;
   if (actor.actorId === 0x24 && (actor.params & 0x1c0) === 0x40 ||
@@ -4970,10 +5222,12 @@ export function mmEnemyAreaLogic(areaName: string, area: any, plan: EnemyPlan, a
   const transform = (expr: string) => {
     return expr.replace(/\bsoul_enemy\(\s*(SOUL_ENEMY_[A-Z0-9_]+)\s*\)|\b(?:can_kill_|soul_)[A-Za-z0-9_]+\b/g, (token, item) => {
       const affected = local.filter(row => item ? enemyDefinition(row.source).soulItem === item : matches(row, token));
-      if (!affected.length) return token;
+      if (!affected.length)
+        return token;
       const remains = areaBinding?.rooms.some(room => room.slots.some(slot => {
         const actor = mmNativeActor(room, slot);
-        if (mmSlotReplacement(room, slot, plan)) return false;
+        if (mmSlotReplacement(room, slot, plan))
+          return false;
         const source = mmNativeDefinition(actor);
         return item ? source.soulItem === item : source.killMacro === token || source.soulMacro === token || source.logicMacros.includes(token);
       }));
@@ -4988,20 +5242,25 @@ export function mmEnemyAreaLogic(areaName: string, area: any, plan: EnemyPlan, a
       for (const encounter of areaBinding?.encounters ?? []) {
         const row = plan.find(row => row.kind === 'scripted' && row.source === encounter.source);
         const rule = encounter.rules.find(rule => rule.section === section && rule.key === name);
-        if (!row || !rule) continue;
+        if (!row || !rule)
+          continue;
         const source = enemyDefinition(row.source), target = enemyDefinition(row.target);
         if (!encounter.room.slots.every(slot => {
           const actor = mmNativeActor(encounter.room, slot);
           return actor.actorId === source.actorId && enemyScriptedRootOffsets[encounter.room.scene]?.includes(actor.offset);
-        })) throw Error('Unverified scripted enemy logic binding: ' + areaKey);
-        if (raw !== rule.expectedRule) throw Error('Scripted enemy world rule drift: ' + areaKey + '/' + name);
+        }))
+          throw Error('Unverified scripted enemy logic binding: ' + areaKey);
+        if (raw !== rule.expectedRule)
+          throw Error('Scripted enemy world rule drift: ' + areaKey + '/' + name);
 
-        if (source.actorId === 0x15d && target.game === 'mm' && target.actorId === 0x15d) return [name, raw];
+        if (source.actorId === 0x15d && target.game === 'mm' && target.actorId === 0x15d)
+          return [name, raw];
         return [name, rule.template.split('$ENEMY').join('(' + enemyPlacementLogicName(row) + ')')];
       }
       const exact = areaBinding?.rules?.find(rule => rule.section === section && rule.key === name);
       if (exact) {
-        if (raw !== exact.expectedRule) throw Error('MM enemy world rule drift: ' + areaKey + '/' + section + '/' + name);
+        if (raw !== exact.expectedRule)
+          throw Error('MM enemy world rule drift: ' + areaKey + '/' + section + '/' + name);
         let changed = false;
         let expr = exact.template;
         for (const [key, selector] of Object.entries(exact.selectors)) {
@@ -5009,8 +5268,10 @@ export function mmEnemyAreaLogic(areaName: string, area: any, plan: EnemyPlan, a
           changed ||= compiled.changed;
           expr = expr.split('$' + key).join('(' + compiled.expression + ')');
         }
-        if (/\$[A-Z_]+/.test(expr)) throw Error('Unresolved MM enemy world dependency: ' + areaKey);
-        if (changed) return [name, expr];
+        if (/\$[A-Z_]+/.test(expr))
+          throw Error('Unresolved MM enemy world dependency: ' + areaKey);
+        if (changed)
+          return [name, expr];
       }
       const binding = section === 'events' ? eventBindings?.[name] : undefined;
       if (binding) {
@@ -5044,18 +5305,23 @@ export function enemySoulDependencies(key: string): ReadonlySet<string> {
   const souls = new Set<string>(enemy.soulItem ? [enemy.soulItem] : []);
   const visited = new Set<string>();
   const visit = (name: string) => {
-    if (visited.has(name)) return;
+    if (visited.has(name))
+      return;
     visited.add(name);
     const body = macros.get(name);
-    if (!body) return;
+    if (!body)
+      return;
     for (const token of body.match(/\b[A-Za-z_][A-Za-z_0-9]*\b/g) ?? []) {
       const soul = token.match(/^(?:(?:OOT_|MM_|SHARED_))?(SOUL_ENEMY_[A-Z0-9_]+)$/);
-      if (soul) souls.add(soul[1]);
-      else if (macros.has(token)) visit(token);
+      if (soul)
+        souls.add(soul[1]);
+      else if (macros.has(token))
+        visit(token);
     }
   };
   visit(enemy.killMacro);
-  if (enemy.soulMacro) visit(enemy.soulMacro);
+  if (enemy.soulMacro)
+    visit(enemy.soulMacro);
   return souls;
 }
 
@@ -5296,7 +5562,8 @@ function ootEnemizerEnemyDependency(rule: string, plan: EnemyPlan, mq: boolean, 
 
     const key = [+mq, ...selector].join('/');
     const native = OOT_VANILLA_SLOT_LOGIC[key];
-    if (!native) throw Error('Missing native room-clear slot logic: ' + key);
+    if (!native)
+      throw Error('Missing native room-clear slot logic: ' + key);
     return `(${native})`;
   };
   const expression = rule.replace(/can_(?:clear_room|kill_named)\(\s*(['"]?)([^()'"]+)\1\s*\)/g, (_, _quote, name: string) => {
@@ -5352,17 +5619,21 @@ export function ootEnemizerWorldLogic<T extends Record<string, any>>(game: Game,
       result = { ...rawArea };
     (result as Record<string, any>)[binding.section] = { ...result[binding.section], [binding.key]: replacement };
   }
-  if (!mq) for (const encounter of OOT_ROOM_BINDINGS['oot/' + name]?.encounters ?? []) {
-    const row = plan.find(row => scopedEnemyEncounter(row) && row.source === encounter.source);
-    if (!row) continue;
-    for (const rule of encounter.rules) {
-      const old = rawArea[rule.section]?.[rule.key];
-      if (old !== rule.expectedRule) throw Error('OoT encounter rule drift: ' + name + '/' + rule.key);
-      const replacement = rule.template.split('$ENEMY').join('(' + enemyPlacementLogicName(row) + ')');
-      if (result === rawArea) result = { ...rawArea };
-      (result as Record<string, any>)[rule.section] = { ...result[rule.section], [rule.key]: replacement };
+  if (!mq)
+    for (const encounter of OOT_ROOM_BINDINGS['oot/' + name]?.encounters ?? []) {
+      const row = plan.find(row => scopedEnemyEncounter(row) && row.source === encounter.source);
+      if (!row)
+        continue;
+      for (const rule of encounter.rules) {
+        const old = rawArea[rule.section]?.[rule.key];
+        if (old !== rule.expectedRule)
+          throw Error('OoT encounter rule drift: ' + name + '/' + rule.key);
+        const replacement = rule.template.split('$ENEMY').join('(' + enemyPlacementLogicName(row) + ')');
+        if (result === rawArea)
+          result = { ...rawArea };
+        (result as Record<string, any>)[rule.section] = { ...result[rule.section], [rule.key]: replacement };
+      }
     }
-  }
   return result;
 }
 
@@ -5370,12 +5641,15 @@ export function enemyGoldLocationLogic(game: Game, locations: Readonly<Record<st
   originalLocations: Readonly<Record<string, string>> = locations): Record<string, string> {
   const result = { ...locations };
   for (const row of plan) {
-    if (row.kind !== 'gold') continue;
+    if (row.kind !== 'gold')
+      continue;
     const source = ENEMY_GOLD_SOURCES.find(s => s.key === row.source)!;
-    if (source.game !== game || result[source.location] === undefined) continue;
+    if (source.game !== game || result[source.location] === undefined)
+      continue;
     const original = originalLocations[source.location];
     const binding = ENEMY_GOLD_ACCESS[game + '/' + source.location]?.find(rule => rule.expectedRule === original);
-    if (!binding) throw Error('Gold Skulltula access rule drift: ' + game + '/' + source.location);
+    if (!binding)
+      throw Error('Gold Skulltula access rule drift: ' + game + '/' + source.location);
     if (binding.access !== '$RULE' && result[source.location] !== original)
       throw Error('Unreviewed combined enemy/Gold rule: ' + game + '/' + source.location);
     const access = binding.access === '$RULE' ? result[source.location] : binding.access;

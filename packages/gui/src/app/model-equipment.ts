@@ -10,15 +10,20 @@ export function isModelSlot(key: keyof Cosmetics): key is ModelSlot {
 export function setModelEquipment(files: Cosmetics['equipmentOot'], slot: ModelSlot, selected: File | null) {
   let changed = false;
   const next = files.filter(file => {
-    if (!(file instanceof File)) return true;
+    if (!(file instanceof File))
+      return true;
     const slots = equipmentModelSlots.get(file);
-    if (!slots) return true;
+    if (!slots)
+      return true;
     const wanted = file === selected;
-    if (slots.includes(slot) === wanted) return true;
+    if (slots.includes(slot) === wanted)
+      return true;
     changed = true;
     const owners = wanted ? [...slots, slot] : slots.filter(key => key !== slot);
-    if (owners.length) equipmentModelSlots.set(file, owners);
-    else equipmentModelSlots.delete(file);
+    if (owners.length)
+      equipmentModelSlots.set(file, owners);
+    else
+      equipmentModelSlots.delete(file);
     return owners.length > 0;
   });
   if (selected && !next.includes(selected)) {

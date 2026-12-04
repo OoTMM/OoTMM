@@ -17,7 +17,8 @@
 void comboEnemySfxPosition(Vec3f*, u16);
 void Scene_SetRenderModeXlu(PlayState* play, s32 index, u32 flags);
 
-typedef struct {
+typedef struct
+{
     FormCombatActor base;
     ColliderCylinder attack;
     ColliderCylinder barrier;
@@ -30,7 +31,8 @@ typedef struct {
     u8 punchSound;
     u8 swordMove;
     u8 slashCount;
-    struct {
+    struct
+    {
         MtxF matrix;
         u32 frame;
         u8 active;
@@ -62,7 +64,8 @@ typedef struct {
     u8 flowerSparkleTimer;
     u8 flowerFragmentAge;
     Vec3f flowerTips[2];
-    struct {
+    struct
+    {
         Vec3f pos, velocity;
         s16 pitch, yaw;
     } flowerFragments[8];

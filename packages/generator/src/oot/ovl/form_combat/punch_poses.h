@@ -1,7 +1,8 @@
 #ifndef FORM_PUNCH_POSES_H
 #define FORM_PUNCH_POSES_H
 
-typedef struct {
+typedef struct
+{
     const ComboImportedPlayerAnimationHeader* swing;
     const ComboImportedPlayerAnimationHeader* end;
     const ComboImportedPlayerAnimationHeader* endTargeted;

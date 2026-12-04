@@ -34,7 +34,9 @@ void comboCollisionCapacityInit(void)
     if (!sCollisionCapacityStorage)
     {
         Fault_AddHungupAndCrashImpl("Collision capacity", "Out of memory");
-        for (;;) {}
+        for (;;)
+        {
+        }
     }
     bzero(sCollisionCapacityStorage, sizeof(*sCollisionCapacityStorage));
 }
@@ -58,7 +60,8 @@ static int enemyCombatActive(PlayState* play)
             if (actor->update && actor->room == play->roomCtx.curRoom.num &&
                 (actor->flags & ACTOR_FLAG_HOSTILE) && actor->isTargeted)
                 return 1;
-    for (int i = 0; i < play->colChkCtx.colATCount && i < COLLIDER_CAPACITY; ++i) {
+    for (int i = 0; i < play->colChkCtx.colATCount && i < COLLIDER_CAPACITY; ++i)
+    {
         Collider* col = sCollidersAT[i];
         Actor* actor = col ? col->actor : NULL;
         if (actor && actor->update && actor->room == play->roomCtx.curRoom.num &&

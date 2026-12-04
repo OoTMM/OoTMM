@@ -27,12 +27,12 @@ function SpecialCondsPanel({ cond }: SpecialCondsPanelProps) {
   }
   if (c.masksOot && c.masksRegular) {
     max -= [settings.sharedMaskKeaton, settings.sharedMaskBunny, settings.sharedMaskTruth,
-      settings.sharedMaskBlast, settings.sharedMaskStone, settings.sharedMaskKamaro,
-      settings.sharedMaskGerudo, settings.sharedMaskSkull, settings.sharedMaskSpooky].filter(Boolean).length;
+    settings.sharedMaskBlast, settings.sharedMaskStone, settings.sharedMaskKamaro,
+    settings.sharedMaskGerudo, settings.sharedMaskSkull, settings.sharedMaskSpooky].filter(Boolean).length;
   }
   if (c.masksOot && c.masksTransform) {
     max -= [settings.sharedMaskDeku, settings.sharedMaskGoron,
-      settings.sharedMaskZora, settings.sharedMaskFierceDeity].filter(Boolean).length;
+    settings.sharedMaskZora, settings.sharedMaskFierceDeity].filter(Boolean).length;
   }
 
   const label = `Amount (max: ${max > 0 ? max : 0})`

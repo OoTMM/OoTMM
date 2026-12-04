@@ -1,5 +1,52 @@
 #include "oot_compat.h"
-#include "types/en_fw.h"
+
+#include <combo.h>
+
+struct EnFw;
+
+typedef void (*EnFwActionFunc)(struct EnFw* this, struct PlayState* play);
+
+#define EN_FW_EFFECT_COUNT 20
+
+typedef struct EnFwEffect
+{
+    u8 type;
+    u8 timer;
+    u8 initialTimer;
+    f32 scale;
+    f32 scaleStep;
+    Color_RGBA8 color;
+    char unk_10[4];
+    Vec3f pos;
+    Vec3f velocity;
+    Vec3f accel;
+} EnFwEffect;
+
+typedef struct EnFw
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    EnFwActionFunc actionFunc;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[1];
+    Vec3f bompPos;
+    u8 lastDmgHook;
+    s16 runDirection;
+    s16 bounceCnt;
+    char unk_206[0x2];
+    s16 damageTimer;
+    s16 explosionTimer;
+    char unk_20C[0x2];
+    s16 slideTimer;
+    s16 slideSfxTimer;
+    s16 returnToParentTimer;
+    s16 turnAround;
+    f32 runRadius;
+    Vec3s jointTable[11];
+    Vec3s morphTable[11];
+    EnFwEffect effects[EN_FW_EFFECT_COUNT];
+} EnFw;
+
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x0010
 #undef ACTOR_EN_FW
@@ -174,7 +221,10 @@ static ColliderJntSphInit sJntSphInit = {
 
 static CollisionCheckInfoInit2 D_80A1FB94 = { 8, 2, 25, 25, MASS_IMMOVABLE };
 
-typedef enum EnFwAnimation { ENFW_ANIM_0, ENFW_ANIM_1, ENFW_ANIM_2 } EnFwAnimation;
+typedef enum EnFwAnimation
+{
+    ENFW_ANIM_0, ENFW_ANIM_1, ENFW_ANIM_2
+} EnFwAnimation;
 
 static AnimationInfo sAnimationInfo[] = {
     { &gFlareDancerCoreInitRunCycleAnim, 0.0f, 0.0f, -1.0f, ANIMMODE_ONCE_INTERP, 0.0f },
@@ -182,15 +232,19 @@ static AnimationInfo sAnimationInfo[] = {
     { &gFlareDancerCoreEndRunCycleAnim, 1.0f, 0.0f, -1.0f, ANIMMODE_LOOP_INTERP, -8.0f },
 };
 
-s32 EnFw_DoBounce(EnFw* this, s32 totalBounces, f32 yVelocity) {
-    if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.velocity.y > 0.0f)) {
+s32 EnFw_DoBounce(EnFw* this, s32 totalBounces, f32 yVelocity)
+{
+    if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.velocity.y > 0.0f))
+    {
         return false;
     }
 
     Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
     this->bounceCnt--;
-    if (this->bounceCnt <= 0) {
-        if (this->bounceCnt == 0) {
+    if (this->bounceCnt <= 0)
+    {
+        if (this->bounceCnt == 0)
+        {
             this->bounceCnt = 0;
             this->actor.velocity.y = 0.0f;
             return true;
@@ -202,29 +256,34 @@ s32 EnFw_DoBounce(EnFw* this, s32 totalBounces, f32 yVelocity) {
     return true;
 }
 
-s32 EnFw_PlayerInRange(EnFw* this, PlayState* play) {
+s32 EnFw_PlayerInRange(EnFw* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     CollisionPoly* poly;
     s32 bgId;
     Vec3f collisionPos;
 
-    if (this->actor.xzDistToPlayer > 300.0f) {
+    if (this->actor.xzDistToPlayer > 300.0f)
+    {
         return false;
     }
 
-    if (ABS((s16)((f32)this->actor.yawTowardsPlayer - (f32)this->actor.shape.rot.y)) > 0x1C70) {
+    if (ABS((s16)((f32)this->actor.yawTowardsPlayer - (f32)this->actor.shape.rot.y)) > 0x1C70)
+    {
         return false;
     }
 
     if (BgCheck_EntityLineTest1(&play->colCtx, &this->actor.world.pos, &player->actor.world.pos, &collisionPos, &poly,
-                                true, false, false, true, &bgId)) {
+                                true, false, false, true, &bgId))
+    {
         return false;
     }
 
     return true;
 }
 
-Vec3f* EnFw_GetPosAdjAroundCircle(Vec3f* dst, EnFw* this, f32 radius, s16 dir) {
+Vec3f* EnFw_GetPosAdjAroundCircle(Vec3f* dst, EnFw* this, f32 radius, s16 dir)
+{
     s16 angle;
     Vec3f posAdj;
 
@@ -237,29 +296,38 @@ Vec3f* EnFw_GetPosAdjAroundCircle(Vec3f* dst, EnFw* this, f32 radius, s16 dir) {
     return dst;
 }
 
-s32 EnFw_CheckCollider(EnFw* this, PlayState* play) {
+s32 EnFw_CheckCollider(EnFw* this, PlayState* play)
+{
     ColliderElement* elem;
 
-    if (this->collider.base.acFlags & AC_HIT) {
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         elem = &this->collider.elements[0].base;
         this->lastDmgHook = elem->acHitElem && (elem->acHitElem->atDmgInfo.dmgFlags & DMG_HOOKSHOT);
         this->collider.base.acFlags &= ~AC_HIT;
-        if (Actor_ApplyDamage(&this->actor) <= 0) {
-            if (this->actor.parent->colChkInfo.health <= 8) {
+        if (Actor_ApplyDamage(&this->actor) <= 0)
+        {
+            if (this->actor.parent->colChkInfo.health <= 8)
+            {
                 Enemy_StartFinishingBlow(play, &this->actor);
                 this->actor.parent->colChkInfo.health = 0;
-            } else {
+            }
+            else
+            {
                 this->actor.parent->colChkInfo.health -= 8;
             }
             this->returnToParentTimer = 0;
         }
         return true;
-    } else {
+    }
+    else
+    {
         return false;
     }
 }
 
-s32 EnFw_SpawnDust(EnFw* this, u8 timer, f32 scale, f32 scaleStep, s32 dustCnt, f32 radius, f32 xzAccel, f32 yAccel) {
+s32 EnFw_SpawnDust(EnFw* this, u8 timer, f32 scale, f32 scaleStep, s32 dustCnt, f32 radius, f32 xzAccel, f32 yAccel)
+{
     Vec3f pos = { 0.0f, 0.0f, 0.0f };
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
     Vec3f accel = { 0.0f, 0.0f, 0.0f };
@@ -270,7 +338,8 @@ s32 EnFw_SpawnDust(EnFw* this, u8 timer, f32 scale, f32 scaleStep, s32 dustCnt, 
     pos.y = this->actor.floorHeight + 2.0f;
     angle = ((Rand_ZeroOne() - 0.5f) * 0x10000);
     i = dustCnt;
-    while (i >= 0) {
+    while (i >= 0)
+    {
         accel.x = (Rand_ZeroOne() - 0.5f) * xzAccel;
         accel.y = yAccel;
         accel.z = (Rand_ZeroOne() - 0.5f) * xzAccel;
@@ -283,7 +352,8 @@ s32 EnFw_SpawnDust(EnFw* this, u8 timer, f32 scale, f32 scaleStep, s32 dustCnt, 
     return 0;
 }
 
-void EnFw_Init(Actor* thisx, PlayState* play) {
+void EnFw_Init(Actor* thisx, PlayState* play)
+{
     EnFw* this = (EnFw*)thisx;
 
     SkelAnime_InitFlex(play, &this->skelAnime, &gFlareDancerCoreSkel, NULL, this->jointTable, this->morphTable, 11);
@@ -298,20 +368,24 @@ void EnFw_Init(Actor* thisx, PlayState* play) {
     this->actor.gravity = -1.0f;
 }
 
-void EnFw_Destroy(Actor* thisx, PlayState* play) {
+void EnFw_Destroy(Actor* thisx, PlayState* play)
+{
     EnFw* this = (EnFw*)thisx;
 
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void EnFw_Bounce(EnFw* this, PlayState* play) {
-    if (EnFw_DoBounce(this, 3, 8.0f) && this->bounceCnt == 0) {
+void EnFw_Bounce(EnFw* this, PlayState* play)
+{
+    if (EnFw_DoBounce(this, 3, 8.0f) && this->bounceCnt == 0)
+    {
         this->returnToParentTimer = Rand_S16Offset(300, 150);
         this->actionFunc = EnFw_Run;
     }
 }
 
-void EnFw_Run(EnFw* this, PlayState* play) {
+void EnFw_Run(EnFw* this, PlayState* play)
+{
     f32 tmpAngle;
     s16 curFrame;
     f32 facingDir;
@@ -319,42 +393,53 @@ void EnFw_Run(EnFw* this, PlayState* play) {
     Actor* flareDancer;
 
     Math_SmoothStepToF(&this->skelAnime.playSpeed, 1.0f, 0.1f, 1.0f, 0.0f);
-    if (this->skelAnime.animation == &gFlareDancerCoreInitRunCycleAnim) {
-        if (Animation_OnFrame(&this->skelAnime, this->skelAnime.endFrame) == 0) {
+    if (this->skelAnime.animation == &gFlareDancerCoreInitRunCycleAnim)
+    {
+        if (Animation_OnFrame(&this->skelAnime, this->skelAnime.endFrame) == 0)
+        {
             this->runRadius = Math_Vec3f_DistXYZ(&this->actor.world.pos, &this->actor.parent->world.pos);
             Animation_ChangeByInfo(&this->skelAnime, sAnimationInfo, ENFW_ANIM_2);
         }
         return;
     }
 
-    if (this->damageTimer == 0 && this->explosionTimer == 0 && EnFw_CheckCollider(this, play)) {
-        if (this->actor.parent->colChkInfo.health > 0) {
-            if (!this->lastDmgHook) {
+    if (this->damageTimer == 0 && this->explosionTimer == 0 && EnFw_CheckCollider(this, play))
+    {
+        if (this->actor.parent->colChkInfo.health > 0)
+        {
+            if (!this->lastDmgHook)
+            {
                 this->actor.velocity.y = 6.0f;
             }
             Actor_PlaySfx(&this->actor, NA_SE_EN_FLAME_MAN_DAMAGE);
             this->damageTimer = 20;
-        } else {
+        }
+        else
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_FLAME_MAN_DAMAGE);
             this->explosionTimer = 6;
         }
         this->actor.speed = 0.0f;
     }
 
-    if (this->explosionTimer != 0) {
+    if (this->explosionTimer != 0)
+    {
         this->skelAnime.playSpeed = 0.0f;
         Math_SmoothStepToF(&this->actor.scale.x, 0.024999999f, 0.08f, 0.6f, 0.0f);
         Actor_SetScale(&this->actor, this->actor.scale.x);
-        if (this->actor.colorFilterTimer == 0) {
+        if (this->actor.colorFilterTimer == 0)
+        {
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 200, COLORFILTER_BUFFLAG_OPA,
                                  this->explosionTimer);
             this->explosionTimer--;
         }
 
-        if (this->explosionTimer == 0) {
+        if (this->explosionTimer == 0)
+        {
             bomb = (EnBom*)Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BOM, this->bompPos.x, this->bompPos.y,
                                        this->bompPos.z, 0, 0, 0x600, 0);
-            if (bomb != NULL) {
+            if (bomb != NULL)
+            {
                 bomb->timer = 0;
             }
             flareDancer = this->actor.parent;
@@ -364,15 +449,20 @@ void EnFw_Run(EnFw* this, PlayState* play) {
             Actor_Kill(&this->actor);
             return;
         }
-    } else {
-        if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || this->actor.velocity.y > 0.0f) {
+    }
+    else
+    {
+        if (!(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || this->actor.velocity.y > 0.0f)
+        {
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 200, COLORFILTER_BUFFLAG_OPA,
                                  this->damageTimer);
             return;
         }
         DECR(this->damageTimer);
-        if ((200.0f - this->runRadius) < 0.9f) {
-            if (DECR(this->returnToParentTimer) == 0) {
+        if ((200.0f - this->runRadius) < 0.9f)
+        {
+            if (DECR(this->returnToParentTimer) == 0)
+            {
                 this->actor.speed = 0.0f;
                 this->actionFunc = EnFw_TurnToParentInitPos;
                 return;
@@ -381,17 +471,21 @@ void EnFw_Run(EnFw* this, PlayState* play) {
 
         Math_SmoothStepToF(&this->runRadius, 200.0f, 0.3f, 100.0f, 0.0f);
 
-        if (this->turnAround) {
+        if (this->turnAround)
+        {
             Math_SmoothStepToF(&this->actor.speed, 0.0f, 0.1f, 1.0f, 0.0f);
             tmpAngle = (s16)(this->actor.world.rot.y ^ 0x8000);
             facingDir = this->actor.shape.rot.y;
             tmpAngle = Math_SmoothStepToF(&facingDir, tmpAngle, 0.1f, 10000.0f, 0.0f);
             this->actor.shape.rot.y = facingDir;
-            if (tmpAngle > 0x1554) {
+            if (tmpAngle > 0x1554)
+            {
                 return;
             }
             this->turnAround = false;
-        } else {
+        }
+        else
+        {
             Vec3f sp48;
 
             EnFw_GetPosAdjAroundCircle(&sp48, this, this->runRadius, this->runDirection);
@@ -400,14 +494,17 @@ void EnFw_Run(EnFw* this, PlayState* play) {
 
         this->actor.world.rot = this->actor.shape.rot;
 
-        if (this->slideTimer == 0 && EnFw_PlayerInRange(this, play)) {
+        if (this->slideTimer == 0 && EnFw_PlayerInRange(this, play))
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_FLAME_MAN_SURP);
             this->slideSfxTimer = 8;
             this->slideTimer = 8;
         }
 
-        if (this->slideTimer != 0) {
-            if (DECR(this->slideSfxTimer) == 0) {
+        if (this->slideTimer != 0)
+        {
+            if (DECR(this->slideSfxTimer) == 0)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_FLAME_MAN_SLIDE);
                 this->slideSfxTimer = 4;
             }
@@ -415,14 +512,18 @@ void EnFw_Run(EnFw* this, PlayState* play) {
             this->skelAnime.playSpeed = 0.0f;
             EnFw_SpawnDust(this, 8, 0.16f, 0.2f, 3, 8.0f, 20.0f, ((Rand_ZeroOne() - 0.5f) * 0.2f) + 0.3f);
             this->slideTimer--;
-            if (this->slideTimer == 0) {
+            if (this->slideTimer == 0)
+            {
                 this->turnAround = true;
                 this->runDirection = -this->runDirection;
             }
-        } else {
+        }
+        else
+        {
             Math_SmoothStepToF(&this->actor.speed, 6.0f, 0.1f, 1.0f, 0.0f);
             curFrame = this->skelAnime.curFrame;
-            if (curFrame == 1 || curFrame == 4) {
+            if (curFrame == 1 || curFrame == 4)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_FLAME_MAN_RUN);
                 EnFw_SpawnDust(this, 8, 0.16f, 0.1f, 1, 0.0f, 20.0f, 0.0f);
             }
@@ -430,12 +531,14 @@ void EnFw_Run(EnFw* this, PlayState* play) {
     }
 }
 
-void EnFw_TurnToParentInitPos(EnFw* this, PlayState* play) {
+void EnFw_TurnToParentInitPos(EnFw* this, PlayState* play)
+{
     s16 angleToParentInit;
 
     angleToParentInit = Math_Vec3f_Yaw(&this->actor.world.pos, &this->actor.parent->home.pos);
     Math_SmoothStepToS(&this->actor.shape.rot.y, angleToParentInit, 4, 0xFA0, 1);
-    if (ABS(angleToParentInit - this->actor.shape.rot.y) < 0x65) {
+    if (ABS(angleToParentInit - this->actor.shape.rot.y) < 0x65)
+    {
         this->actor.world.rot = this->actor.shape.rot;
         this->actor.velocity.y = 14.0f;
         this->actor.home.pos = this->actor.world.pos;
@@ -445,7 +548,8 @@ void EnFw_TurnToParentInitPos(EnFw* this, PlayState* play) {
     }
 }
 
-static int EnFw_PathBlocked(PlayState* play, const Vec3f* start, const Vec3f* end) {
+static int EnFw_PathBlocked(PlayState* play, const Vec3f* start, const Vec3f* end)
+{
     Vec3f from = *start;
     Vec3f to = *end;
     Vec3f hit;
@@ -456,11 +560,15 @@ static int EnFw_PathBlocked(PlayState* play, const Vec3f* start, const Vec3f* en
     return BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &poly, true, false, false, false, &bgId);
 }
 
-void EnFw_JumpToParentInitPos(EnFw* this, PlayState* play) {
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && this->actor.velocity.y <= 0.0f) {
+void EnFw_JumpToParentInitPos(EnFw* this, PlayState* play)
+{
+    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && this->actor.velocity.y <= 0.0f)
+    {
         this->actor.parent->params |= 0x8000;
         Actor_Kill(&this->actor);
-    } else {
+    }
+    else
+    {
         Vec3f next = this->actor.world.pos;
         Math_SmoothStepToF(&next.x, this->actor.parent->home.pos.x, 0.6f, 8.0f, 0.0f);
         Math_SmoothStepToF(&next.z, this->actor.parent->home.pos.z, 0.6f, 8.0f, 0.0f);
@@ -469,13 +577,16 @@ void EnFw_JumpToParentInitPos(EnFw* this, PlayState* play) {
     }
 }
 
-void EnFw_Update(Actor* thisx, PlayState* play) {
+void EnFw_Update(Actor* thisx, PlayState* play)
+{
     EnFw* this = (EnFw*)thisx;
     Actor* parent = play->actorCtx.actors[ACTORCAT_ENEMY].first;
-    while (parent && parent != this->actor.parent) {
+    while (parent && parent != this->actor.parent)
+    {
         parent = parent->next;
     }
-    if (!parent || !parent->update) {
+    if (!parent || !parent->update)
+    {
         this->actor.parent = NULL;
         this->actor.flags &= ~ACTOR_FLAG_HOOKSHOT_ATTACHED;
         Actor_Kill(&this->actor);
@@ -483,12 +594,14 @@ void EnFw_Update(Actor* thisx, PlayState* play) {
     }
 
     SkelAnime_Update(&this->skelAnime);
-    if (!ACTOR_FLAGS_CHECK_ALL(&this->actor, ACTOR_FLAG_HOOKSHOT_ATTACHED)) {
+    if (!ACTOR_FLAGS_CHECK_ALL(&this->actor, ACTOR_FLAG_HOOKSHOT_ATTACHED))
+    {
         Actor_MoveXZGravity(&this->actor);
         Actor_UpdateBgCheckInfo(play, &this->actor, 10.0f, 20.0f, 0.0f, UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2);
         this->actionFunc(this, play);
         if (this->actionFunc == EnFw_Run && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
-            this->actor.speed > 0.f && !this->turnAround) {
+            this->actor.speed > 0.f && !this->turnAround)
+        {
             Vec3f probe = this->actor.world.pos;
             probe.x += (this->actor.speed + 10.f) * Math_SinS(this->actor.world.rot.y);
             probe.z += (this->actor.speed + 10.f) * Math_CosS(this->actor.world.rot.y);
@@ -498,39 +611,46 @@ void EnFw_Update(Actor* thisx, PlayState* play) {
             s32 bgId;
             f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, &this->actor, &probe);
             if (blocked || !floor || height < this->actor.floorHeight - 20.f ||
-                (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)) {
+                (this->actor.bgCheckFlags & BGCHECKFLAG_WALL))
+            {
                 this->actor.speed = 0.f;
                 this->turnAround = true;
                 this->runDirection = -this->runDirection;
             }
         }
-        if (this->damageTimer == 0 && this->explosionTimer == 0 && this->actionFunc == EnFw_Run) {
+        if (this->damageTimer == 0 && this->explosionTimer == 0 && this->actionFunc == EnFw_Run)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         }
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
     }
 }
 
-s32 EnFw_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx) {
+s32 EnFw_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx)
+{
     return false;
 }
 
-void EnFw_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx) {
+void EnFw_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
+{
     EnFw* this = (EnFw*)thisx;
     Vec3f zeroVec = { 0.0f, 0.0f, 0.0f };
 
-    if (limbIndex == 2) {
+    if (limbIndex == 2)
+    {
         Matrix_MultVec3f(&zeroVec, &this->bompPos);
     }
 
-    if (limbIndex == 3) {
+    if (limbIndex == 3)
+    {
         Matrix_MultVec3f(&zeroVec, &this->actor.focus.pos);
     }
 
     Collider_UpdateSpheres(limbIndex, &this->collider);
 }
 
-void EnFw_Draw(Actor* thisx, PlayState* play) {
+void EnFw_Draw(Actor* thisx, PlayState* play)
+{
     EnFw* this = (EnFw*)thisx;
 
     EnFw_UpdateEffects(this);
@@ -543,12 +663,15 @@ void EnFw_Draw(Actor* thisx, PlayState* play) {
 }
 
 void EnFw_SpawnEffectDust(EnFw* this, Vec3f* initialPos, Vec3f* initialSpeed, Vec3f* accel, u8 initialTimer, f32 scale,
-                          f32 scaleStep) {
+                          f32 scaleStep)
+{
     EnFwEffect* eff = this->effects;
     s16 i;
 
-    for (i = 0; i < EN_FW_EFFECT_COUNT; i++, eff++) {
-        if (eff->type != 1) {
+    for (i = 0; i < EN_FW_EFFECT_COUNT; i++, eff++)
+    {
+        if (eff->type != 1)
+        {
             eff->scale = scale;
             eff->scaleStep = scaleStep;
             eff->initialTimer = eff->timer = initialTimer;
@@ -561,13 +684,17 @@ void EnFw_SpawnEffectDust(EnFw* this, Vec3f* initialPos, Vec3f* initialSpeed, Ve
     }
 }
 
-void EnFw_UpdateEffects(EnFw* this) {
+void EnFw_UpdateEffects(EnFw* this)
+{
     EnFwEffect* eff = this->effects;
     s16 i;
 
-    for (i = 0; i < EN_FW_EFFECT_COUNT; i++, eff++) {
-        if (eff->type != 0) {
-            if ((--eff->timer) == 0) {
+    for (i = 0; i < EN_FW_EFFECT_COUNT; i++, eff++)
+    {
+        if (eff->type != 0)
+        {
+            if ((--eff->timer) == 0)
+            {
                 eff->type = 0;
             }
             eff->accel.x = (Rand_ZeroOne() * 0.4f) - 0.2f;
@@ -583,7 +710,8 @@ void EnFw_UpdateEffects(EnFw* this) {
     }
 }
 
-void EnFw_DrawEffects(EnFw* this, PlayState* play) {
+void EnFw_DrawEffects(EnFw* this, PlayState* play)
+{
     static void* dustTextures[] = {
         gDust8Tex, gDust7Tex, gDust6Tex, gDust5Tex, gDust4Tex, gDust3Tex, gDust2Tex, gDust1Tex,
     };
@@ -598,12 +726,15 @@ void EnFw_DrawEffects(EnFw* this, PlayState* play) {
     materialFlag = false;
     Gfx_SetupDL_25Xlu(play->state.gfxCtx);
 
-    for (i = 0; i < EN_FW_EFFECT_COUNT; i++, eff++) {
-        if (eff->type == 0) {
+    for (i = 0; i < EN_FW_EFFECT_COUNT; i++, eff++)
+    {
+        if (eff->type == 0)
+        {
             continue;
         }
 
-        if (!materialFlag) {
+        if (!materialFlag)
+        {
             POLY_XLU_DISP = Gfx_SetupDL(POLY_XLU_DISP, SETUPDL_0);
             gSPDisplayList(POLY_XLU_DISP++, gFlareDancerDL_7928);
             gDPSetEnvColor(POLY_XLU_DISP++, 100, 60, 20, 0);

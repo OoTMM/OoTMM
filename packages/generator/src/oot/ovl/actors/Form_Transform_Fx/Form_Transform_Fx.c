@@ -5,14 +5,16 @@
 #include <combo/common/animation.h>
 #include <combo/oot/player_action.h>
 
-typedef struct {
+typedef struct
+{
     s16 ambient[3];
     s16 directional[3];
     s16 fog[3];
     s16 fogNear;
 } EnvAdjustments;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     LightInfo light;
     LightNode* node;
@@ -44,7 +46,8 @@ typedef struct {
     ALIGNED(16) Vec3s beforePose[23];
 } FormTransformFx;
 
-typedef struct {
+typedef struct
+{
     s16 fogNear;
     u8 fog[3];
     u8 ambient[3];
@@ -302,7 +305,7 @@ static const ComboImportedPlayerAnimationHeader* cutscenePose(PlayState* play, V
         else if (this->target == ITEM_OOT_FORM_ZORA)
             anim = &gPlayerAnim_pz_wait;
         else if (this->target == ITEM_OOT_FORM_FIERCE_DEITY)
-            anim = (const ComboImportedPlayerAnimationHeader*)0x04002be0;  
+            anim = (const ComboImportedPlayerAnimationHeader*)0x04002be0;
         else
             anim = (const ComboImportedPlayerAnimationHeader*)0x04003240;
         priorWeight = MAX(0.f, 1.f - (-time - 4) * (1.5f / 20.f));
@@ -589,7 +592,8 @@ static void Fx_Destroy(FormTransformFx* this, PlayState* play)
                 player->modelAnimType = 3;
             SkelAnime* skel = &player->skelAnime;
             LinkAnimationHeader* idle = Player_GetIdleAnimOoT(player);
-            if (this->displayedPose) {
+            if (this->displayedPose)
+            {
                 memcpy(skel->jointTable, this->displayedPose, 22 * sizeof(Vec3s));
                 skel->animation = NULL;
             }
@@ -604,7 +608,8 @@ static void Fx_Destroy(FormTransformFx* this, PlayState* play)
     if (this->cameraId != CAM_ID_NONE && play->cameraPtrs[this->cameraId] &&
         play->cameraPtrs[this->cameraId]->uid == this->cameraUid)
     {
-        if (play->activeCamId == this->cameraId) {
+        if (play->activeCamId == this->cameraId)
+        {
             Play_CopyCamera(play, CAM_ID_MAIN, this->cameraId);
             Play_ChangeCameraStatus(play, CAM_ID_MAIN, CAM_STATUS_ACTIVE);
         }

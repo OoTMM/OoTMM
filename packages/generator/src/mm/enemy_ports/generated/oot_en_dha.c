@@ -1,5 +1,31 @@
 #include "oot_compat.h"
-#include "types/en_dha.h"
+
+#include <combo.h>
+
+struct EnDha;
+
+typedef void (*EnDhaActionFunc)(struct EnDha*, struct PlayState*);
+
+typedef struct EnDha
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[4];
+    Vec3s morphTable[4];
+    u8 unk_1C0;
+    EnDhaActionFunc actionFunc;
+    s16 actionTimer;
+    s16 timer;
+    u8 unk_1CC;
+    s16 limbAngleX[2];
+    s16 limbAngleY;
+    Vec3s handAngle;
+    Vec3f handPos[2];
+    Vec3f armPos;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[5];
+} EnDha;
+
 #undef ACTOR_EN_DH
 #define ACTOR_EN_DH 0x00a4
 #undef ACTOR_EN_DHA
@@ -83,7 +109,8 @@
 #define HIT_BACKLASH_NONE 0
 #define PLAYER_STATE2_7 (1u << 7)
 
-static void armAngles(Vec3f* from, Vec3f* to, Vec3s* rotation) {
+static void armAngles(Vec3f* from, Vec3f* to, Vec3s* rotation)
+{
     rotation->x = Math_Vec3f_Pitch(from, to);
     rotation->y = Math_Vec3f_Yaw(from, to);
     rotation->z = 0;
@@ -194,11 +221,13 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_VEC3F_DIV1000(scale, 10, ICHAIN_STOP),
 };
 
-void EnDha_SetupAction(EnDha* this, EnDhaActionFunc actionFunc) {
+void EnDha_SetupAction(EnDha* this, EnDhaActionFunc actionFunc)
+{
     this->actionFunc = actionFunc;
 }
 
-void EnDha_Init(Actor* thisx, PlayState* play) {
+void EnDha_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_DEAD_HANDS_HAND, 0x93a854, 72);
     EnDha* this = (EnDha*)thisx;
 
@@ -219,9 +248,11 @@ void EnDha_Init(Actor* thisx, PlayState* play) {
     EnDha_SetupWait(this);
 }
 
-static void EnDha_ReleasePlayer(EnDha* hand, Player* player) {
+static void EnDha_ReleasePlayer(EnDha* hand, Player* player)
+{
     int ownedGrab = player->actor.parent == &hand->actor;
-    if (ownedGrab) {
+    if (ownedGrab)
+    {
         player->actor.parent = NULL;
         if (player->stateFlags2 & PLAYER_STATE2_7)
             player->av2.actionVar2 = 100;
@@ -231,7 +262,8 @@ static void EnDha_ReleasePlayer(EnDha* hand, Player* player) {
     hand->unk_1CC = 0;
 }
 
-void EnDha_Destroy(Actor* thisx, PlayState* play) {
+void EnDha_Destroy(Actor* thisx, PlayState* play)
+{
     EnDha* this = (EnDha*)thisx;
 
     Player* player = GET_PLAYER(play);
@@ -240,7 +272,8 @@ void EnDha_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void EnDha_SetupWait(EnDha* this) {
+void EnDha_SetupWait(EnDha* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_dh_Anim_0015B0);
     this->unk_1C0 = 0;
     this->actionTimer = ((Rand_ZeroOne() * 10.0f) + 5.0f);
@@ -250,7 +283,8 @@ void EnDha_SetupWait(EnDha* this) {
     EnDha_SetupAction(this, EnDha_Wait);
 }
 
-static s32 EnDha_CanReachPlayer(EnDha* this, PlayState* play, Vec3f* target) {
+static s32 EnDha_CanReachPlayer(EnDha* this, PlayState* play, Vec3f* target)
+{
     Vec3f start = this->actor.world.pos;
     Vec3f hit;
     CollisionPoly* poly;
@@ -259,7 +293,8 @@ static s32 EnDha_CanReachPlayer(EnDha* this, PlayState* play, Vec3f* target) {
     return !BgCheck_EntityLineTest1(&play->colCtx, &start, target, &hit, &poly, true, true, true, false, &bgId);
 }
 
-void EnDha_Wait(EnDha* this, PlayState* play) {
+void EnDha_Wait(EnDha* this, PlayState* play)
+{
     Vec3f armPosMultiplier1 = { 0.0f, 0.0f, 55.0f };
     Vec3f armPosMultiplier2 = { 0.0f, 0.0f, -54.0f };
     Player* player = GET_PLAYER(play);
@@ -272,36 +307,45 @@ void EnDha_Wait(EnDha* this, PlayState* play) {
 
     playerPos.y += player->transformation == MM_PLAYER_FORM_HUMAN ? 38.f : 56.f;
 
-    if (player->actor.parent == &this->actor || this->actor.xzDistToPlayer <= 100.0f) {
+    if (player->actor.parent == &this->actor || this->actor.xzDistToPlayer <= 100.0f)
+    {
         this->handAngle.y = this->handAngle.x = this->limbAngleY = 0;
 
-        if (player->actor.parent == &this->actor || Math_Vec3f_DistXYZ(&playerPos, &this->handPos[0]) <= 12.0f) {
-            if (this->unk_1CC == 0) {
+        if (player->actor.parent == &this->actor || Math_Vec3f_DistXYZ(&playerPos, &this->handPos[0]) <= 12.0f)
+        {
+            if (this->unk_1CC == 0)
+            {
                 if (!player->actor.parent && !player->invincibilityTimer &&
                     (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND_STRICT) &&
-                    EnDha_CanReachPlayer(this, play, &playerPos) && play->grabPlayer(play, player)) {
+                    EnDha_CanReachPlayer(this, play, &playerPos) && play->grabPlayer(play, player))
+                {
                     player->av2.actionVar2 = 0;
                     player->actor.parent = &this->actor;
                     this->timer = 0;
                     this->unk_1CC++;
 
-                    if (this->actor.parent != NULL) {
+                    if (this->actor.parent != NULL)
+                    {
                         this->actor.parent->params = ENDH_START_ATTACK_GRAB;
                     }
 
                     Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_GRIP);
                 }
-            } else {
+            }
+            else
+            {
                 this->timer += 0x1194;
                 this->limbAngleY = Math_SinS(this->timer) * 1820.0f;
 
-                if (!(player->stateFlags2 & PLAYER_STATE2_7) || player->actor.parent != &this->actor) {
+                if (!(player->stateFlags2 & PLAYER_STATE2_7) || player->actor.parent != &this->actor)
+                {
                     EnDha_ReleasePlayer(this, player);
                     EnDha_SetupTakeDamage(this);
                     return;
                 }
 
-                if (this->timer < -0x6E6B) {
+                if (this->timer < -0x6E6B)
+                {
                     Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_GRIP);
                 }
             }
@@ -309,10 +353,13 @@ void EnDha_Wait(EnDha* this, PlayState* play) {
             armAngles(&this->handPos[1], &playerPos, &this->handAngle);
             this->handAngle.y -= this->actor.shape.rot.y + this->limbAngleY;
             this->handAngle.x -= this->actor.shape.rot.x + this->limbAngleX[0] + this->limbAngleX[1];
-        } else {
+        }
+        else
+        {
             EnDha_ReleasePlayer(this, player);
 
-            if (this->actor.home.rot.z != 0) {
+            if (this->actor.home.rot.z != 0)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_HAND_AT);
                 this->actor.home.rot.z = 0;
             }
@@ -335,17 +382,21 @@ void EnDha_Wait(EnDha* this, PlayState* play) {
         this->limbAngleX[0] = Math_Vec3f_Pitch(&this->actor.world.pos, &this->armPos);
         yaw = Math_Vec3f_Yaw(&this->actor.world.pos, &this->armPos) - this->actor.shape.rot.y;
 
-        if (ABS(yaw) >= 0x4000) {
+        if (ABS(yaw) >= 0x4000)
+        {
             this->limbAngleX[0] = -0x8000 - this->limbAngleX[0];
         }
 
         this->limbAngleX[1] = (Math_Vec3f_Pitch(&this->armPos, &this->handPos[0]) - this->limbAngleX[0]);
 
-        if (this->limbAngleX[1] < 0) {
+        if (this->limbAngleX[1] < 0)
+        {
             this->limbAngleX[0] += this->limbAngleX[1] * 2;
             this->limbAngleX[1] *= -2;
         }
-    } else {
+    }
+    else
+    {
         EnDha_ReleasePlayer(this, player);
 
         this->actor.home.rot.z = 1;
@@ -355,12 +406,14 @@ void EnDha_Wait(EnDha* this, PlayState* play) {
     }
 }
 
-void EnDha_SetupTakeDamage(EnDha* this) {
+void EnDha_SetupTakeDamage(EnDha* this)
+{
     this->actionTimer = 15;
     EnDha_SetupAction(this, EnDha_TakeDamage);
 }
 
-void EnDha_TakeDamage(EnDha* this, PlayState* play) {
+void EnDha_TakeDamage(EnDha* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     EnDha_ReleasePlayer(this, player);
@@ -371,20 +424,25 @@ void EnDha_TakeDamage(EnDha* this, PlayState* play) {
     SkelAnime_Update(&this->skelAnime);
     this->actionTimer--;
 
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnDha_SetupWait(this);
     }
 }
 
-void EnDha_SetupDeath(EnDha* this) {
+void EnDha_SetupDeath(EnDha* this)
+{
     this->unk_1C0 = 8;
     this->actionTimer = 300;
 
-    if (this->actor.parent != NULL) {
-        if (this->actor.parent->params != ENDH_DEATH) {
+    if (this->actor.parent != NULL)
+    {
+        if (this->actor.parent->params != ENDH_DEATH)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_HAND_DEAD);
         }
-        if (this->actor.parent->params <= ENDH_WAIT_UNDERGROUND) {
+        if (this->actor.parent->params <= ENDH_WAIT_UNDERGROUND)
+        {
             this->actor.parent->params--;
         }
     }
@@ -392,7 +450,8 @@ void EnDha_SetupDeath(EnDha* this) {
     EnDha_SetupAction(this, EnDha_Die);
 }
 
-void EnDha_Die(EnDha* this, PlayState* play) {
+void EnDha_Die(EnDha* this, PlayState* play)
+{
     s16 angle;
     Player* player = GET_PLAYER(play);
 
@@ -402,43 +461,60 @@ void EnDha_Die(EnDha* this, PlayState* play) {
     angle = Math_SmoothStepToS(&this->limbAngleX[0], -0x4000, 1, 0x7D0, 0);
     SkelAnime_Update(&this->skelAnime);
 
-    if (angle == 0) {
+    if (angle == 0)
+    {
 
-        if (this->actionTimer != 0) {
-            if (-12000.0f < this->actor.shape.yOffset) {
+        if (this->actionTimer != 0)
+        {
+            if (-12000.0f < this->actor.shape.yOffset)
+            {
                 this->actor.shape.yOffset -= 1000.0f;
 
-            } else {
+            }
+            else
+            {
                 this->actionTimer--;
 
-                if ((this->actor.parent != NULL) && (this->actor.parent->params == ENDH_DEATH)) {
+                if ((this->actor.parent != NULL) && (this->actor.parent->params == ENDH_DEATH))
+                {
                     Actor_Kill(&this->actor);
                 }
             }
-        } else {
+        }
+        else
+        {
             this->actor.shape.yOffset += 500.0f;
 
-            if (this->actor.shape.yOffset == 0.0f) {
+            if (this->actor.shape.yOffset == 0.0f)
+            {
                 EnDha_SetupWait(this);
             }
         }
     }
 }
 
-void EnDha_UpdateHealth(EnDha* this, PlayState* play) {
-    if (!((this->unk_1C0 >= 8) || !(this->collider.base.acFlags & AC_HIT))) {
+void EnDha_UpdateHealth(EnDha* this, PlayState* play)
+{
+    if (!((this->unk_1C0 >= 8) || !(this->collider.base.acFlags & AC_HIT)))
+    {
         this->collider.base.acFlags &= ~AC_HIT;
 
-        if (this->actor.colChkInfo.damageEffect == 0 || this->actor.colChkInfo.damageEffect == 6) {
+        if (this->actor.colChkInfo.damageEffect == 0 || this->actor.colChkInfo.damageEffect == 6)
+        {
             return;
-        } else {
+        }
+        else
+        {
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 8);
-            if (Actor_ApplyDamage(&this->actor) == 0) {
+            if (Actor_ApplyDamage(&this->actor) == 0)
+            {
                 EnDha_SetupDeath(this);
                 this->actor.colChkInfo.health = 8;
                 Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                            COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_14, false));
-            } else {
+            }
+            else
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_DEADHAND_DAMAGE);
                 this->unk_1C0 = 9;
                 EnDha_SetupTakeDamage(this);
@@ -446,18 +522,21 @@ void EnDha_UpdateHealth(EnDha* this, PlayState* play) {
         }
     }
 
-    if (this->actionFunc != EnDha_Die && this->actor.parent->params == ENDH_DEATH) {
+    if (this->actionFunc != EnDha_Die && this->actor.parent->params == ENDH_DEATH)
+    {
         EnDha_SetupDeath(this);
     }
 }
 
-void EnDha_Update(Actor* thisx, PlayState* play) {
+void EnDha_Update(Actor* thisx, PlayState* play)
+{
     EnDha* this = (EnDha*)thisx;
 
     Actor* parent = play->actorCtx.actors[ACTORCAT_ENEMY].first;
     while (parent && parent != this->actor.parent)
         parent = parent->next;
-    if (!parent || parent->id != 0xca4 || !parent->update) {
+    if (!parent || parent->id != 0xca4 || !parent->update)
+    {
         this->actor.parent = NULL;
         Actor_Kill(thisx);
         return;
@@ -469,16 +548,22 @@ void EnDha_Update(Actor* thisx, PlayState* play) {
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
 }
 
-s32 EnDha_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx) {
+s32 EnDha_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx)
+{
     EnDha* this = (EnDha*)thisx;
 
-    if (limbIndex == 1) {
+    if (limbIndex == 1)
+    {
         rot->y = -(s16)(this->limbAngleX[0] + 0x4000);
         rot->z += this->limbAngleY;
-    } else if (limbIndex == 2) {
+    }
+    else if (limbIndex == 2)
+    {
         rot->z = this->limbAngleX[1];
         rot->y -= this->limbAngleY;
-    } else if (limbIndex == 3) {
+    }
+    else if (limbIndex == 3)
+    {
         rot->y = -this->handAngle.y;
         rot->z = -this->handAngle.x;
     }
@@ -486,12 +571,14 @@ s32 EnDha_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* p
     return false;
 }
 
-void EnDha_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx) {
+void EnDha_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
+{
     Vec3f handVec = { 1100.0f, 0.0f, 0.0f };
     Vec3f zeroVec = { 0.0f, 0.0f, 0.0f };
     EnDha* this = (EnDha*)thisx;
 
-    switch (limbIndex) {
+    switch (limbIndex)
+    {
         case 1:
             Collider_UpdateSpheres(2, &this->collider);
             Collider_UpdateSpheres(3, &this->collider);
@@ -509,7 +596,8 @@ void EnDha_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
     }
 }
 
-void EnDha_Draw(Actor* thisx, PlayState* play) {
+void EnDha_Draw(Actor* thisx, PlayState* play)
+{
     EnDha* this = (EnDha*)thisx;
 
     Gfx_SetupDL_25Opa(play->state.gfxCtx);

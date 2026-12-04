@@ -1,5 +1,25 @@
 #include "oot_compat.h"
-#include "types/en_anubice_fire.h"
+
+#include <combo.h>
+
+struct EnAnubiceFire;
+
+typedef void (*EnAnubiceFireActionFunc)(struct EnAnubiceFire*, struct PlayState*);
+
+typedef struct EnAnubiceFire
+{
+    Actor actor;
+    EnAnubiceFireActionFunc actionFunc;
+    f32 scale;
+    f32 unk_154;
+    s16 unused;
+    s16 unk_15A;
+    s16 unk_15C;
+    s16 unk_15E;
+    Vec3f unk_160[6];
+    ColliderCylinder colliderCylinder;
+} EnAnubiceFire;
+
 #undef ACTOR_EN_ANUBICE_FIRE
 #define ACTOR_EN_ANUBICE_FIRE 0x00e1
 #undef OBJECT_ANUBICE
@@ -125,7 +145,8 @@ static ColliderCylinderInit sCylinderInit = {
     { 0, 0, 0, { 0, 0, 0 } },
 };
 
-void EnAnubiceFire_Init(Actor* thisx, PlayState* play) {
+void EnAnubiceFire_Init(Actor* thisx, PlayState* play)
+{
     EnAnubiceFire* this = (EnAnubiceFire*)thisx;
     s32 i;
 
@@ -136,7 +157,8 @@ void EnAnubiceFire_Init(Actor* thisx, PlayState* play) {
     this->unk_154 = 2.0f;
     this->scale = 0.0f;
 
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < 6; i++)
+    {
         this->unk_160[i] = this->actor.world.pos;
     }
 
@@ -144,13 +166,15 @@ void EnAnubiceFire_Init(Actor* thisx, PlayState* play) {
     this->actionFunc = func_809B26EC;
 }
 
-void EnAnubiceFire_Destroy(Actor* thisx, PlayState* play) {
+void EnAnubiceFire_Destroy(Actor* thisx, PlayState* play)
+{
     EnAnubiceFire* this = (EnAnubiceFire*)thisx;
 
     Collider_DestroyCylinder(play, &this->colliderCylinder);
 }
 
-void func_809B26EC(EnAnubiceFire* this, PlayState* play) {
+void func_809B26EC(EnAnubiceFire* this, PlayState* play)
+{
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
 
     Matrix_Push();
@@ -164,7 +188,8 @@ void func_809B26EC(EnAnubiceFire* this, PlayState* play) {
     this->actor.world.rot.x = this->actor.world.rot.y = this->actor.world.rot.z = 0;
 }
 
-void func_809B27D8(EnAnubiceFire* this, PlayState* play) {
+void func_809B27D8(EnAnubiceFire* this, PlayState* play)
+{
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
     Vec3f accel = { 0.0f, 0.0f, 0.0f };
     Vec3f pos;
@@ -174,15 +199,20 @@ void func_809B27D8(EnAnubiceFire* this, PlayState* play) {
     Vec3f sp78 = { 0.0f, 0.0f, 0.0f };
 
     this->actor.world.rot.z += 5000;
-    if (this->unk_15A == 0) {
+    if (this->unk_15A == 0)
+    {
         this->unk_154 = 0.0f;
     }
 
     Math_ApproachF(&this->scale, this->unk_154, 0.2f, 0.4f);
-    if ((this->unk_15A == 0) && (this->scale < 0.1f)) {
+    if ((this->unk_15A == 0) && (this->scale < 0.1f))
+    {
         Actor_Kill(&this->actor);
-    } else if ((this->actor.params == 0) && (this->colliderCylinder.base.atFlags & AT_BOUNCED)) {
-        if (Player_HasMirrorShieldEquipped(play)) {
+    }
+    else if ((this->actor.params == 0) && (this->colliderCylinder.base.atFlags & AT_BOUNCED))
+    {
+        if (Player_HasMirrorShieldEquipped(play))
+        {
             Actor_PlaySfx(&this->actor, NA_SE_IT_SHIELD_REFLECT_SW);
             this->colliderCylinder.base.atFlags &= ~(AT_HIT | AT_BOUNCED | AT_TYPE_ENEMY);
             this->colliderCylinder.base.atFlags |= AT_TYPE_PLAYER;
@@ -192,19 +222,24 @@ void func_809B27D8(EnAnubiceFire* this, PlayState* play) {
             this->actor.velocity.x *= -1.0f;
             this->actor.velocity.y *= -0.5f;
             this->actor.velocity.z *= -1.0f;
-        } else {
+        }
+        else
+        {
             this->unk_15A = 0;
             EffectSsBomb2_SpawnLayered(play, &this->actor.world.pos, &sp78, &sp84, 10, 5);
             this->actor.velocity.x = this->actor.velocity.y = this->actor.velocity.z = 0.0f;
             Actor_PlaySfx(&this->actor, NA_SE_EN_ANUBIS_FIREBOMB);
             this->actionFunc = func_809B2B48;
         }
-    } else if (!(this->scale < .4f)) {
+    }
+    else if (!(this->scale < .4f))
+    {
         f32 scale = 1000.0f;
         f32 life = 10.0f;
         s32 i;
 
-        for (i = 0; i < 10; i++) {
+        for (i = 0; i < 10; i++)
+        {
             pos.x = this->actor.world.pos.x + (Rand_ZeroOne() - 0.5f) * (this->scale * 20.0f);
             pos.y = this->actor.world.pos.y + (Rand_ZeroOne() - 0.5f) * (this->scale * 20.0f);
             pos.z = this->actor.world.pos.z;
@@ -214,7 +249,8 @@ void func_809B27D8(EnAnubiceFire* this, PlayState* play) {
     }
 }
 
-void func_809B2B48(EnAnubiceFire* this, PlayState* play) {
+void func_809B2B48(EnAnubiceFire* this, PlayState* play)
+{
     Vec3f velocity = { 0.0f, 0.0f, 0.0f };
     Vec3f accel = { 0.0f, 0.0f, 0.0f };
     Vec3f pos;
@@ -222,8 +258,10 @@ void func_809B2B48(EnAnubiceFire* this, PlayState* play) {
     Color_RGBA8 envColor = { 255, 0, 0, 255 };
     s32 i;
 
-    if (this->unk_15C == 0) {
-        for (i = 0; i < 20; i++) {
+    if (this->unk_15C == 0)
+    {
+        for (i = 0; i < 20; i++)
+        {
             pos.x = this->actor.world.pos.x;
             pos.y = this->actor.world.pos.y;
             pos.z = this->actor.world.pos.z;
@@ -235,13 +273,15 @@ void func_809B2B48(EnAnubiceFire* this, PlayState* play) {
 
         this->unk_15C = 2;
         this->unk_15E++;
-        if (this->unk_15E >= 6) {
+        if (this->unk_15E >= 6)
+        {
             Actor_Kill(&this->actor);
         }
     }
 }
 
-void EnAnubiceFire_Update(Actor* thisx, PlayState* play) {
+void EnAnubiceFire_Update(Actor* thisx, PlayState* play)
+{
     EnAnubiceFire* this = (EnAnubiceFire*)thisx;
     s32 i;
 
@@ -250,33 +290,39 @@ void EnAnubiceFire_Update(Actor* thisx, PlayState* play) {
     Actor_UpdatePos(&this->actor);
     this->unk_160[0] = this->actor.world.pos;
 
-    for (i = 4; i >= 0; i--) {
+    for (i = 4; i >= 0; i--)
+    {
         this->unk_160[i + 1] = this->unk_160[i];
     }
 
-    if (this->unk_15A != 0) {
+    if (this->unk_15A != 0)
+    {
         this->unk_15A--;
     }
 
-    if (this->unk_15C != 0) {
+    if (this->unk_15C != 0)
+    {
         this->unk_15C--;
     }
 
     Actor_UpdateBgCheckInfo(play, &this->actor, 5.0f, 5.0f, 10.0f,
                             UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_3 |
                                 UPDBGCHECKINFO_FLAG_4);
-    if (!(this->scale < 0.6f || this->actionFunc == func_809B2B48)) {
+    if (!(this->scale < 0.6f || this->actionFunc == func_809B2B48))
+    {
         this->colliderCylinder.dim.radius = this->scale * 15.0f + 5.0f;
         this->colliderCylinder.dim.height = this->scale * 15.0f + 5.0f;
         this->colliderCylinder.dim.yShift = this->scale * -0.75f + -15.0f;
 
-        if (this->unk_15A != 0) {
+        if (this->unk_15A != 0)
+        {
             Collider_UpdateCylinder(&this->actor, &this->colliderCylinder);
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->colliderCylinder.base);
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->colliderCylinder.base);
         }
 
-        if (BgCheck_SphVsFirstPoly(&play->colCtx, &this->actor.world.pos, 30.0f)) {
+        if (BgCheck_SphVsFirstPoly(&play->colCtx, &this->actor.world.pos, 30.0f))
+        {
             this->actor.velocity.x = this->actor.velocity.y = this->actor.velocity.z = 0.0f;
             Actor_PlaySfx(&this->actor, NA_SE_EN_ANUBIS_FIREBOMB);
             this->actionFunc = func_809B2B48;
@@ -284,7 +330,8 @@ void EnAnubiceFire_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnAnubiceFire_Draw(Actor* thisx, PlayState* play) {
+void EnAnubiceFire_Draw(Actor* thisx, PlayState* play)
+{
     static void* D_809B3270[] = {
         gDust4Tex, gDust5Tex, gDust6Tex, gDust7Tex, gDust8Tex, gDust7Tex, gDust6Tex, gDust5Tex,
     };
@@ -300,14 +347,17 @@ void EnAnubiceFire_Draw(Actor* thisx, PlayState* play) {
     gSPSegment(POLY_XLU_DISP++, 0x08, SEGMENTED_TO_VIRTUAL(D_809B3270[0]));
 
     Matrix_Push();
-    for (i = this->unk_15E; i < 6; ++i) {
+    for (i = this->unk_15E; i < 6; ++i)
+    {
         f32 scale = this->actor.scale.x - (i * 0.2f);
 
-        if (scale < 0.0f) {
+        if (scale < 0.0f)
+        {
             scale = 0.0f;
         }
 
-        if (scale >= 0.1f) {
+        if (scale >= 0.1f)
+        {
             Matrix_Translate(this->unk_160[i].x, this->unk_160[i].y, this->unk_160[i].z, MTXMODE_NEW);
             Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
             Matrix_ReplaceRotation(&play->billboardMtxF);
@@ -318,7 +368,8 @@ void EnAnubiceFire_Draw(Actor* thisx, PlayState* play) {
             gSPDisplayList(POLY_XLU_DISP++, gAnubiceFireAttackDL);
         }
 
-        if (this->scale < 0.1f) {
+        if (this->scale < 0.1f)
+        {
             break;
         }
     }

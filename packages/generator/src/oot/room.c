@@ -5,7 +5,8 @@
 
 u8 gCurrentSpawnActorNum = 0xff;
 
-typedef struct {
+typedef struct
+{
     s16 scene;
     s16 room;
     ActorEntry actor;

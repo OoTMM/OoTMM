@@ -1,6 +1,9 @@
 static int DeadHand_PlaceHands(Actor* body, PlayState* play)
 {
-    enum { HAND_COUNT = 4, ATTEMPTS = 96 };
+    enum
+    {
+        HAND_COUNT = 4, ATTEMPTS = 96
+    };
     Vec3f placed[HAND_COUNT];
     int count = 0;
 

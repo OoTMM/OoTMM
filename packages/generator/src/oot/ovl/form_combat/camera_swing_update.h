@@ -22,25 +22,32 @@ static s32 probe(Camera* camera, Vec3f* from, FormCameraCollision* hit, s32 flag
     Vec3f contact;
     if (!reverse)
         Math_Vec3f_Sum(&end, &unit, &end);
-    if (!BgCheck_CameraLineTest1(ctx, from, &end, &contact, &hit->poly, !(flags & 1), 1, !(flags & 2), -1, &hit->bgId)) {
+    if (!BgCheck_CameraLineTest1(ctx, from, &end, &contact, &hit->poly, !(flags & 1), 1, !(flags & 2), -1, &hit->bgId))
+    {
         contact = hit->pos;
         contact.y += 5.f;
         f32 floor = hit->pos.y - 20.f;
-        if (!reverse) {
-            if (flags && camera->focalActor->floorPoly) {
+        if (!reverse)
+        {
+            if (flags && camera->focalActor->floorPoly)
+            {
                 hit->poly = camera->focalActor->floorPoly;
                 hit->bgId = camera->focalActor->floorBgId;
                 readNormal(hit);
                 if (Math3D_LineSegVsPlane(hit->normal.x, hit->normal.y, hit->normal.z,
-                                          hit->poly->dist, from, &end, &contact, 1)) {
+                                          hit->poly->dist, from, &end, &contact, 1))
+                {
                     contact.y += 5.f;
                     floor = hit->pos.y;
                 }
-            } else {
+            }
+            else
+            {
                 floor = BgCheck_CameraRaycastDown2(ctx, &hit->poly, &hit->bgId, &contact);
             }
         }
-        if (hit->pos.y - floor > 5.f || !hit->poly) {
+        if (hit->pos.y - floor > 5.f || !hit->poly)
+        {
             hit->normal = (Vec3f){ -unit.x, -unit.y, -unit.z };
             return 0;
         }
@@ -111,15 +118,19 @@ static void Form_CameraSwingUpdate(Camera* camera, VecSphGeo* next, VecSphGeo* p
                             f32 yawRate, FormCameraSwing* swing, s16* flags)
 {
     s32 kind;
-    if (swing->state == 1 && keepCorner(camera, swing, minDistance)) {
+    if (swing->state == 1 && keepCorner(camera, swing, minDistance))
+    {
         kind = 2;
-    } else {
+    }
+    else
+    {
         swing->state = 0;
         kind = classify(camera, next, swing, *flags);
     }
     VecSphGeo direction;
     FormCameraCollision hit;
-    if (kind == 1 || kind == 2) {
+    if (kind == 1 || kind == 2)
+    {
         if (kind == 1)
             swing->closePoint = Camera_BGCheckCorner(&camera->at, &camera->eyeNext, &swing->forward, &swing->reverse);
         Vec3f point;
@@ -130,27 +141,35 @@ static void Form_CameraSwingUpdate(Camera* camera, VecSphGeo* next, VecSphGeo* p
         swing->state = 1;
         swing->rate = 1.5f;
         hit.pos = Camera_AddVecGeoToVec3f(&camera->at, &direction);
-        if (!probe(camera, &swing->reverse.pos, &hit, 0, 0)) {
+        if (!probe(camera, &swing->reverse.pos, &hit, 0, 0))
+        {
             f32 scale = camera->speedRatio * .5f + .5f;
             swing->yaw = swing->forward.direction.pitch < 0x2aa8 ? interpolateAngle(next->yaw, previous->yaw, scale) : next->yaw;
             swing->pitch = swing->forward.direction.pitch < 0x2aa8 ? interpolateAngle(next->pitch, previous->pitch, scale) : next->pitch;
         }
         camera->eye = camera->eyeNext = hit.pos;
-    } else if (kind == 3 || kind == 6) {
+    }
+    else if (kind == 3 || kind == 6)
+    {
         f32 distance = Math_Vec3f_DistXYZ(&camera->at, &swing->forward.pos);
         direction.yaw = interpolateAngle(next->yaw, previous->yaw, camera->speedRatio);
-        if (distance < 60.f) {
+        if (distance < 60.f)
+        {
             direction.pitch = (*flags & 0x1000) ? previous->pitch : Math_CosS(swing->forward.direction.pitch) * 0x3ffc;
             direction.r = 60.f - distance;
             hit.pos = Camera_AddVecGeoToVec3f(&swing->forward.pos, &direction);
-        } else {
+        }
+        else
+        {
             direction.pitch = interpolateAngle(next->pitch, previous->pitch, camera->speedRatio);
             direction.r = next->r;
             hit.pos = Camera_AddVecGeoToVec3f(&camera->at, &direction);
         }
         probe(camera, &camera->at, &hit, 0, 0);
         camera->eye = hit.pos;
-    } else {
+    }
+    else
+    {
         *flags &= ~0x1000;
         swing->rate = yawRate;
         camera->eye = swing->forward.pos;
@@ -170,21 +189,25 @@ static s32 Form_RunTravelCamera(Camera* camera, s16 view, s32 (*update)(Camera*,
     s16 engineBgId = camera->bgId;
     f32 engineGround = camera->playerGroundY;
     Vec3f engineNormal = camera->floorNorm;
-    if (camera != sTrackedCamera || camera->play->gameplayFrames != sLastFrame + 1) {
+    if (camera != sTrackedCamera || camera->play->gameplayFrames != sLastFrame + 1)
+    {
         sFloorNormal = (Vec3f){ 0.f, 1.f, 0.f };
         sPlatform = NULL;
     }
     sTrackedCamera = camera;
     sLastFrame = camera->play->gameplayFrames;
-    if (floor) {
+    if (floor)
+    {
         camera->bgId = player->floorBgId;
         camera->playerGroundY = player->floorHeight;
     }
     f32 previousY = camera->focalActorPosRot.pos.y - camera->playerPosDelta.y;
     if (floor && camera->bgId >= 0 && camera->bgId < BG_ACTOR_MAX &&
-        fabsf(previousY - camera->playerGroundY) < 11.f) {
+        fabsf(previousY - camera->playerGroundY) < 11.f)
+    {
         DynaPolyActor* platform = DynaPoly_GetActor(&camera->play->colCtx, camera->bgId);
-        if (platform) {
+        if (platform)
+        {
             Vec3f translation;
             Vec3f* current = &platform->actor.world.pos;
             Vec3f* prior = sPlatform == &platform->actor ? &sPlatformPos : &platform->actor.prevPos;
@@ -199,7 +222,9 @@ static s32 Form_RunTravelCamera(Camera* camera, s16 view, s32 (*update)(Camera*,
             camera->xzSpeed = MIN(speed, limit);
             camera->speedRatio = limit > 0.f ? MIN(speed / limit, 1.8f) : 0.f;
         }
-    } else {
+    }
+    else
+    {
         sPlatform = NULL;
     }
     camera->floorNorm = sFloorNormal;

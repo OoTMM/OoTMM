@@ -7,8 +7,6 @@ int Form_GoronRollHitActive(PlayState* play);
 void Form_AfterGoronRoll(FormCombatActor* combat, PlayState* play, Player* player);
 
 #include "form_combat/combat_actions.h"
-#include "form_combat/guard.h"
-#include "form_combat/aim.h"
 #include "form_combat/hud.h"
 #include "form_combat/flower_placer.h"
 #include "form_combat/ground_effects.h"
@@ -26,14 +24,45 @@ static const s16 sGoronJumpCamera[] = {
 };
 
 #include "form_combat/travel_camera.h"
-#include "Drums.h"
+
+extern void AnimTaskQueue_AddCopyUsingMap(PlayState*, s32, Vec3s*, Vec3s*, const u8*);
+
+static void updateDrumPose(PlayState* play, FormInstrumentState* state, Vec3s* pose)
+{
+    static ALIGNED(16) Vec3s sDrumPose[2][23];
+    static const ComboImportedPlayerAnimationHeader* const drumNotes[] = {
+        &gPlayerAnim_pg_gakkiplayA, &gPlayerAnim_pg_gakkiplayL, &gPlayerAnim_pg_gakkiplayD,
+        &gPlayerAnim_pg_gakkiplayU, &gPlayerAnim_pg_gakkiplayR,
+    };
+    static const u8 armMap[2][22] = {
+        { [PLAYER_LIMB_L_SHOULDER] = 1, [PLAYER_LIMB_L_FOREARM] = 1, [PLAYER_LIMB_L_HAND] = 1 },
+        { [PLAYER_LIMB_R_SHOULDER] = 1, [PLAYER_LIMB_R_FOREARM] = 1, [PLAYER_LIMB_R_HAND] = 1 },
+    };
+
+    for (unsigned arm = 0; arm < 2; ++arm)
+    {
+        int n = state->armNotes[arm];
+        if (n < 0)
+            continue;
+        if (!state->noteTimers[n])
+        {
+            state->armNotes[arm] = -1;
+            continue;
+        }
+        AnimTaskQueue_AddLoadPlayerFrame(play, (PlayerAnimationHeader*)drumNotes[n],
+            9 - state->noteTimers[n], 22, sDrumPose[arm]);
+        AnimTaskQueue_AddCopyUsingMap(play, 22, pose, sDrumPose[arm], armMap[arm]);
+    }
+}
+
 #include "form_combat/instruments.h"
 
 static s8 sGoronDistortionTimer = -1;
 
 static void clearGoronDistortion(Camera* camera)
 {
-    if (sGoronDistortionTimer >= 0 && !camera->distortionFlags) {
+    if (sGoronDistortionTimer >= 0 && !camera->distortionFlags)
+    {
         View* view = &camera->play->view;
         view->distortionOrientation = (Vec3f){ 0.f, 0.f, 0.f };
         view->distortionScale = (Vec3f){ 1.f, 1.f, 1.f };
@@ -51,7 +80,8 @@ static void goronFinisherDistortion(Camera* camera)
     if (swinging && this->punchHitFrame >= 5 && this->punchHitFrame <= kPunches[0][2].lastHit &&
         play->mainCamera.focalActor == &GET_PLAYER(play)->actor && sGoronDistortionTimer <= 0)
         sGoronDistortionTimer = 15;
-    if (sGoronDistortionTimer <= 0) {
+    if (sGoronDistortionTimer <= 0)
+    {
         clearGoronDistortion(camera);
         if (!swinging)
             gFormAttackDistortion = NULL;
@@ -85,13 +115,15 @@ static int goronPunchRecoil(FormStrike* this, PlayState* play, Player* p)
     if (this->punchHitFrame < sequence->firstHit || this->punchHitFrame > sequence->lastHit)
         return 0;
     int bounced = 0;
-    for (int i = 0; i < 2; ++i) {
+    for (int i = 0; i < 2; ++i)
+    {
         Collider* blade = &this->blade[i].base;
         if ((blade->atFlags & AT_BOUNCED) &&
             !((blade->atFlags & AT_HIT) && goronPunchBreakableWall(blade->at)))
             bounced = 1;
     }
-    if (!bounced) {
+    if (!bounced)
+    {
         Vec3f from, diff, pos;
         Vec3f* tip = &this->sweep[0].tip;
         CollisionPoly* poly;
@@ -110,7 +142,8 @@ static int goronPunchRecoil(FormStrike* this, PlayState* play, Player* p)
             return 0;
         DynaPolyActor* wallActor = bgId != BG_ACTOR_MAX ? DynaPoly_GetActor(&play->colCtx, bgId) : NULL;
         int wallHit = 0;
-        for (int i = 0; wallActor && i < 2; ++i) {
+        for (int i = 0; wallActor && i < 2; ++i)
+        {
             if ((this->blade[i].base.atFlags & AT_HIT) && this->blade[i].base.at == &wallActor->actor)
                 wallHit = 1;
         }
@@ -136,9 +169,12 @@ static int goronPunchRecoil(FormStrike* this, PlayState* play, Player* p)
     this->base.meleeRootMotion = 0;
     this->queuedPunch = 0;
     this->recovering = 1;
-    for (int i = 0; i < 3; ++i) this->sweep[i].active = 0;
-    for (int i = 0; i < 2; ++i) this->blade[i].base.atFlags &= ~(AT_HIT | AT_BOUNCED);
-    if (!play->actorCtx.unk_02) play->actorCtx.unk_02 = 1;
+    for (int i = 0; i < 3; ++i)
+        this->sweep[i].active = 0;
+    for (int i = 0; i < 2; ++i)
+        this->blade[i].base.atFlags &= ~(AT_HIT | AT_BOUNCED);
+    if (!play->actorCtx.unk_02)
+        play->actorCtx.unk_02 = 1;
     Rumble_Request(0.f, 180, 20, 100);
     return 1;
 }
@@ -157,7 +193,8 @@ int Form_RunGoronPunch(FormCombatActor* combat, PlayState* play, Player* p)
         finish(this, play, p);
         return 0;
     }
-    if (swinging) {
+    if (swinging)
+    {
         p->speedXZ = p->actor.speed = 0.f;
         p->actor.shape.rot.y = p->actor.world.rot.y = p->yaw = this->punchYaw;
         if (combat->meleeFrame < combat->meleePose->frameCount - 7)
@@ -223,7 +260,6 @@ static int skipBodyCollision(FormCombatActor* combat, PlayState* play, Player* p
     setShellBody(p, curled);
     if (curled && combat->action == FORM_ACTION_GORON_POUND)
     {
-        /* During flight MM keeps overlap only. The landing shockwave is attack-only. */
         return !overlap || (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND);
     }
     return !overlap && combat->action == FORM_ACTION_WATER_FAIL;
@@ -231,7 +267,6 @@ static int skipBodyCollision(FormCombatActor* combat, PlayState* play, Player* p
 
 static int canAttackWithShell(Player* player)
 {
-    /* MM registers the rolling body's AT and AC together. */
     return player->invincibilityTimer <= 0 && !(player->stateFlags2 & PLAYER_STATE2_14);
 }
 
@@ -240,17 +275,23 @@ static void afterPoundMove(Actor* actor, PlayState* play, Player* p)
     FormStrike* this = (FormStrike*)actor;
     Actor* a = &p->actor;
     if (!OotForm_GoronRolling() || p->csAction || (p->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_ACTOR_STATE_WATER)) ||
-        play->transitionTrigger) {
+        play->transitionTrigger)
+    {
         finish(this, play, p);
         return;
     }
-    if (a->bgCheckFlags & BGCHECKFLAG_GROUND) {
-        if (!this->timer) goronPoundImpact(this, play, p);
+    if (a->bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
+        if (!this->timer)
+            goronPoundImpact(this, play, p);
         p->meleeWeaponAnimation = PLAYER_MWA_HAMMER_FORWARD;
         if (canAttackWithShell(p))
             hit(this, play, p, DMG_HAMMER, FORM_MM_ATTACK_GORON_POUND, 60, 60, 0.f, 4);
-        if (!--this->timer) finish(this, play, p);
-    } else if (this->timer) {
+        if (!--this->timer)
+            finish(this, play, p);
+    }
+    else if (this->timer)
+    {
         finish(this, play, p);
     }
     p->fallStartHeight = a->world.pos.y;
@@ -259,12 +300,16 @@ static void afterPoundMove(Actor* actor, PlayState* play, Player* p)
 static int goronRoll(FormStrike* this, PlayState* play, Player* p, Input* input)
 {
     Actor* a = &p->actor;
-    if (!OotForm_GoronRolling()) {
-        if (this->base.action == FORM_ACTION_GORON_POUND) finish(this, play, p);
+    if (!OotForm_GoronRolling())
+    {
+        if (this->base.action == FORM_ACTION_GORON_POUND)
+            finish(this, play, p);
         return 0;
     }
-    if (this->base.action != FORM_ACTION_GORON_POUND) {
-        if (!(input->press.button & B_BUTTON) || !(a->bgCheckFlags & BGCHECKFLAG_GROUND) || OotForm_GoronSpikes()) {
+    if (this->base.action != FORM_ACTION_GORON_POUND)
+    {
+        if (!(input->press.button & B_BUTTON) || !(a->bgCheckFlags & BGCHECKFLAG_GROUND) || OotForm_GoronSpikes())
+        {
             finish(this, play, p);
             return 1;
         }
@@ -417,13 +462,15 @@ static void drawPoundEchoes(FormStrike* this, PlayState* play)
 
 static void updateFormInput(FormStrike* this, PlayState* play, Player* p, Input* input)
 {
-    if (Form_GoronTransition(play)) {
+    if (Form_GoronTransition(play))
+    {
         const ComboImportedPlayerAnimationHeader* pose = this->base.meleePose;
         u8 frame = this->base.meleeFrame;
         finish(this, play, p);
         this->base.meleePose = pose;
         this->base.meleeFrame = frame;
-    } else if (!goronRoll(this, play, p, input))
+    }
+    else if (!goronRoll(this, play, p, input))
         punch(this, play, p, input);
 }
 
@@ -454,7 +501,8 @@ static void combatLimb(FormCombatActor* combat, Player* p, int limb, Gfx** dl, V
 {
     Form_AimLimb(combat, p, limb, dl, pos, rot);
     if (combat->action >= FORM_ACTION_PUNCH_LEFT && combat->action <= FORM_ACTION_FINISHER &&
-        combat->drawPose && (limb == PLAYER_LIMB_L_HAND || limb == PLAYER_LIMB_R_HAND)) {
+        combat->drawPose && (limb == PLAYER_LIMB_L_HAND || limb == PLAYER_LIMB_R_HAND))
+    {
         u16 appearance = combat->drawPose[22].x;
         int left = limb == PLAYER_LIMB_L_HAND;
         int hand = (appearance >> (left ? 12 : 8)) & 0xf;
@@ -467,7 +515,8 @@ static void combatLimb(FormCombatActor* combat, Player* p, int limb, Gfx** dl, V
             scale = 2.f;
         if (!left && combat->meleePose == &gPlayerAnim_pg_punchB && frame >= 15 && frame <= 17)
             scale = frame == 17 ? 1.5f : 2.f;
-        if (scale != 1.f) {
+        if (scale != 1.f)
+        {
             Matrix_TranslateRotateZYX(pos, rot);
             pos->x = pos->y = pos->z = 0.f;
             rot->x = rot->y = rot->z = 0;
@@ -475,7 +524,8 @@ static void combatLimb(FormCombatActor* combat, Player* p, int limb, Gfx** dl, V
         }
     }
     if (limb == PLAYER_LIMB_TORSO &&
-        combat->meleePose == &gPlayerAnim_pg_punchC) {
+        combat->meleePose == &gPlayerAnim_pg_punchC)
+    {
         f32 frame = combat->meleeFrame;
         f32 scale = frame <= 10.f || frame >= 14.f ? 1.f :
             frame < 11.f ? 1.f + (frame - 10.f) * 0.2f :
@@ -494,7 +544,6 @@ static void drawFormAttack(FormStrike* this, PlayState* play, Player* p, int lim
     drawPunch(this, play, p, limb);
 }
 
-/* MM's body-hit dispatch for a fully curled Goron (Player_Action_96). */
 static s32 goronBodyHit(Player* player, s32* invincibilityTimer)
 {
     if (!player->actor.colChkInfo.damage)
@@ -510,7 +559,7 @@ static s32 goronBodyHit(Player* player, s32* invincibilityTimer)
         player->bodyShockTimer = 40;
         break;
     case HIT_SPECIAL_EFFECT_9:
-        ((void (*)(Player*))OverlayAddr(0x8083631c))(player); /* Start body flames. */
+        ((void (*)(Player*))OverlayAddr(0x8083631c))(player);
         break;
     }
     return PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE;

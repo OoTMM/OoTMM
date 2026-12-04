@@ -40,7 +40,8 @@
 #define EFFECT_SS_DEAD_SOUND             0x23
 #define EFFECT_SS_ICE_SMOKE              0x24
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     CollisionPoly* poly;
     f32 charge;

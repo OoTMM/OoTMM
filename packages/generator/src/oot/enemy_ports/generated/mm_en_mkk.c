@@ -11,7 +11,36 @@ static Gfx sEmptyDisplayList[] = { gsSPEndDisplayList() };
 #define gWhiteBoeEndDL (*((Gfx (*)[1])0x06000290))
 #define gWhiteBoeEyesDL (*((Gfx (*)[1])0x06000310))
 
-#include "types/en_mkk.h"
+#include <combo.h>
+#include "types/native_sphere.h"
+
+#define ENMKK_GET_2(thisx) ((thisx)->params & 2)
+#define ENMKK_GET_4(thisx) ((thisx)->params & 4)
+#define ENMKK_GET_FF00(thisx) (((thisx)->params >> 8) & 0xFF)
+
+struct EnMkk;
+
+typedef void (*EnMkkActionFunc)(struct EnMkk*, PlayState*);
+
+typedef struct EnMkk
+{
+    Actor actor;
+    EnMkkActionFunc actionFunc;
+    u8 primColorSelect;
+    u8 unk_149;
+    u8 alpha;
+    u8 unk_14B;
+    u8 unk_14C;
+    s16 unk_14E;
+    s16 unk_150;
+    s16 unk_152;
+    Vec3f unk_154;
+    Vec3f unk_160;
+    Vec3f unk_16C;
+    f32 unk_178;
+    ColliderSphere collider;
+} EnMkk;
+
 #undef ACTOR_EN_MKK
 #define ACTOR_EN_MKK 0x164
 #undef OBJECT_MKK
@@ -179,7 +208,8 @@ static Color_RGBA8 sEffPrimColors[] = { { 50, 50, 50, 255 }, { 255, 255, 255, 25
 
 static Color_RGBA8 sEffEnvColors[] = { { 200, 200, 200, 255 }, { 255, 255, 255, 255 } };
 
-typedef struct EnMkkModelInfo {
+typedef struct EnMkkModelInfo
+{
     Gfx* materialDL;
     Gfx* modelDL;
     Gfx* endDL;
@@ -196,7 +226,8 @@ static Color_RGBA8 D_80A4F7C4[] = {
     { 0, 0, 0, 255 },       { 128, 128, 128, 255 }, { 255, 255, 255, 255 },
 };
 
-void EnMkk_Init(Actor* thisx, PlayState* play) {
+void EnMkk_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_BLACK_BOE, 0xb156ac, 112);
     comboRegisterEnemyHint(TATL_HINT_ID_WHITE_BOE, 0xb15c8c, 120);
     EnMkk* this = (EnMkk*)thisx;
@@ -228,47 +259,61 @@ void EnMkk_Init(Actor* thisx, PlayState* play) {
     params2 = ENMKK_GET_2(&this->actor);
     this->actor.params &= 1;
 
-    if (this->actor.params == 1) {
+    if (this->actor.params == 1)
+    {
         this->actor.hintId = TATL_HINT_ID_WHITE_BOE;
-    } else {
+    }
+    else
+    {
         this->actor.hintId = TATL_HINT_ID_BLACK_BOE;
     }
 
-    if ((paramsFF00 == 0) || (paramsFF00 == 255)) {
+    if ((paramsFF00 == 0) || (paramsFF00 == 255))
+    {
         func_80A4E0CC(this);
         this->unk_178 = 30000.0f;
-        if (params2 > 0) {
+        if (params2 > 0)
+        {
             this->unk_14B |= 4;
         }
-    } else {
+    }
+    else
+    {
         this->unk_178 = paramsFF00 * 40.0f * 0.1f;
         func_80A4EDF0(this);
         this->unk_14E = 0;
     }
 }
 
-void EnMkk_Destroy(Actor* thisx, PlayState* play) {
+void EnMkk_Destroy(Actor* thisx, PlayState* play)
+{
     EnMkk* this = (EnMkk*)thisx;
 
     Collider_DestroySphere(play, &this->collider);
 }
 
-void func_80A4E0CC(EnMkk* this) {
+void func_80A4E0CC(EnMkk* this)
+{
     this->alpha = 0;
     this->unk_14B |= 3;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actionFunc = func_80A4E100;
 }
 
-void func_80A4E100(EnMkk* this, PlayState* play) {
+void func_80A4E100(EnMkk* this, PlayState* play)
+{
     s32 newAlpha;
 
-    if (this->unk_14B & 4) {
+    if (this->unk_14B & 4)
+    {
         newAlpha = this->alpha + 15;
-    } else {
+    }
+    else
+    {
         newAlpha = this->alpha + 5;
     }
-    if (newAlpha >= 255) {
+    if (newAlpha >= 255)
+    {
         this->primColorSelect = 3;
         this->collider.base.acFlags |= AC_ON;
         this->alpha = 255;
@@ -276,27 +321,34 @@ void func_80A4E100(EnMkk* this, PlayState* play) {
         this->actor.shape.rot.y = this->actor.yawTowardsPlayer;
         this->unk_14B &= ~4;
         func_80A4E190(this);
-    } else {
+    }
+    else
+    {
         this->alpha = newAlpha;
     }
 }
 
-void func_80A4E190(EnMkk* this) {
+void func_80A4E190(EnMkk* this)
+{
     this->unk_14E = (s32)(Rand_ZeroOne() * 20.0f) + 10;
-    if (this->unk_149 != 0) {
+    if (this->unk_149 != 0)
+    {
         this->unk_149--;
     }
     this->actionFunc = func_80A4E1F0;
 }
 
-void func_80A4E1F0(EnMkk* this, PlayState* play) {
+void func_80A4E1F0(EnMkk* this, PlayState* play)
+{
     this->unk_14E--;
-    if (this->unk_14E == 0) {
+    if (this->unk_14E == 0)
+    {
         func_80A4E2B8(this);
     }
 }
 
-void func_80A4E22C(EnMkk* this, PlayState* play) {
+void func_80A4E22C(EnMkk* this, PlayState* play)
+{
     Vec3f pos;
 
     pos.x = this->actor.world.pos.x;
@@ -305,49 +357,64 @@ void func_80A4E22C(EnMkk* this, PlayState* play) {
     func_800B0DE0(play, &pos, &gZeroVec3f, &D_80A4F788, &D_80A4F780, &D_80A4F784, 350, 20);
 }
 
-void func_80A4E2B8(EnMkk* this) {
+void func_80A4E2B8(EnMkk* this)
+{
     this->unk_14E = 30;
     this->unk_150 = this->actor.shape.rot.y;
     this->unk_14B &= ~1;
     this->actionFunc = func_80A4E2E8;
 }
 
-void func_80A4E2E8(EnMkk* this, PlayState* play) {
+void func_80A4E2E8(EnMkk* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 sp20;
 
     this->unk_14E--;
     if ((this->actor.params == 1) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && (this->actor.speed > 2.5f) &&
-        ((play->gameplayFrames % 3) == 0)) {
+        ((play->gameplayFrames % 3) == 0))
+    {
         func_80A4E22C(this, play);
     }
-    if (this->unk_14E > 0) {
+    if (this->unk_14E > 0)
+    {
         Math_StepToF(&this->actor.speed, 5.0f, 0.7f);
         sp20 = false;
-    } else {
+    }
+    else
+    {
         sp20 = Math_StepToF(&this->actor.speed, 0.0f, 0.7f);
     }
-    if ((0) || (Player_GetMask(play) == PLAYER_MASK_STONE)) {
+    if ((0) || (Player_GetMask(play) == PLAYER_MASK_STONE))
+    {
         Math_ScaledStepToS(&this->unk_150, Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos), 0x400);
-    } else if ((player->stateFlags2 & PLAYER_STATE2_80) || (player->actor.freezeTimer > 0)) {
+    }
+    else if ((player->stateFlags2 & PLAYER_STATE2_80) || (player->actor.freezeTimer > 0))
+    {
         Math_ScaledStepToS(&this->unk_150, this->actor.yawTowardsPlayer + 0x8000, 0x400);
-    } else {
+    }
+    else
+    {
         Math_ScaledStepToS(&this->unk_150, this->actor.yawTowardsPlayer, 0x400);
     }
     this->actor.shape.rot.y =
         (s32)(Math_SinF(this->unk_14E * ((2 * M_PIf) / 15)) * (614.4f * this->actor.speed)) + this->unk_150;
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_KUROSUKE_MOVE - SFX_FLAG);
-    if (sp20) {
+    if (sp20)
+    {
         this->unk_14B &= ~2;
         func_80A4E190(this);
-    } else if ((this->unk_149 == 0) && !(0) && (Player_GetMask(play) != PLAYER_MASK_STONE) &&
+    }
+    else if ((this->unk_149 == 0) && !(0) && (Player_GetMask(play) != PLAYER_MASK_STONE) &&
                (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && Actor_IsFacingPlayer(&this->actor, 0x1800) &&
-               (this->actor.xzDistToPlayer < 120.0f) && (fabsf(this->actor.yDistanceFromLink) < 100.0f)) {
+               (this->actor.xzDistToPlayer < 120.0f) && (fabsf(this->actor.yDistanceFromLink) < 100.0f))
+    {
         func_80A4E58C(this);
     }
 }
 
-void func_80A4E58C(EnMkk* this) {
+void func_80A4E58C(EnMkk* this)
+{
     this->unk_14B |= 1;
     this->actor.speed = 3.0f;
     this->actor.velocity.y = 5.0f;
@@ -357,18 +424,22 @@ void func_80A4E58C(EnMkk* this) {
     this->actionFunc = func_80A4E60C;
 }
 
-void func_80A4E60C(EnMkk* this, PlayState* play) {
-    if (this->collider.base.atFlags & AT_HIT) {
+void func_80A4E60C(EnMkk* this, PlayState* play)
+{
+    if (this->collider.base.atFlags & AT_HIT)
+    {
         this->collider.base.atFlags &= ~(AT_ON | AT_HIT);
     }
-    if ((this->actor.velocity.y < 0.0f) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if ((this->actor.velocity.y < 0.0f) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         this->unk_149 = 2;
         this->collider.base.atFlags &= ~AT_ON;
         func_80A4E2B8(this);
     }
 }
 
-void func_80A4E67C(EnMkk* this) {
+void func_80A4E67C(EnMkk* this)
+{
     this->unk_14B |= 1;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->collider.base.acFlags &= ~AC_ON;
@@ -384,37 +455,48 @@ void func_80A4E67C(EnMkk* this) {
     this->actionFunc = func_80A4E72C;
 }
 
-void func_80A4E72C(EnMkk* this, PlayState* play) {
+void func_80A4E72C(EnMkk* this, PlayState* play)
+{
     Vec3f temp;
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
-        if (this->actor.velocity.y > -1.0f) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
+        if (this->actor.velocity.y > -1.0f)
+        {
             temp.x = this->actor.world.pos.x;
             temp.y = this->actor.world.pos.y + 15.0f;
             temp.z = this->actor.world.pos.z;
             EffectSsDeadDb_Spawn(play, &temp, &gZeroVec3f, &gZeroVec3f, &sEffPrimColors[this->actor.params],
                                  &sEffEnvColors[this->actor.params], 0x46, 4, 0xC);
             Actor_PlaySfx(&this->actor, NA_SE_EN_EXTINCT);
-            if (this->unk_14C != 0) {
+            if (this->unk_14C != 0)
+            {
                 Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos, this->unk_14C * 0x10);
             }
             func_80A4EEF4(this);
-        } else {
+        }
+        else
+        {
             this->actor.velocity.y *= -0.8f;
             this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND;
         }
     }
 }
 
-void func_80A4E84C(EnMkk* this) {
-    if (this->unk_14B & 3) {
+void func_80A4E84C(EnMkk* this)
+{
+    if (this->unk_14B & 3)
+    {
         Vec3f sp34;
         f32 temp_fv0 = Math_Vec3f_DistXYZ(&this->actor.world.pos, &this->actor.prevPos);
 
         Math_Vec3f_Copy(&sp34, &this->unk_154);
-        if (temp_fv0 < 0.001f) {
+        if (temp_fv0 < 0.001f)
+        {
             Math_Vec3f_Copy(&this->unk_154, &this->actor.prevPos);
-        } else {
+        }
+        else
+        {
             temp_fv0 = 1.0f / temp_fv0;
 
             this->unk_154.x =
@@ -425,16 +507,21 @@ void func_80A4E84C(EnMkk* this) {
                 ((this->actor.prevPos.z - this->actor.world.pos.z) * temp_fv0 * 10.0f) + this->actor.world.pos.z;
         }
         temp_fv0 = Math_Vec3f_DistXYZ(&this->unk_154, &sp34);
-        if (temp_fv0 < 0.001f) {
+        if (temp_fv0 < 0.001f)
+        {
             Math_Vec3f_Copy(&this->unk_160, &sp34);
-        } else {
+        }
+        else
+        {
             temp_fv0 = 1.0f / temp_fv0;
 
             this->unk_160.x = ((sp34.x - this->unk_154.x) * temp_fv0 * 12.0f) + this->unk_154.x;
             this->unk_160.y = ((sp34.y - this->unk_154.y) * temp_fv0 * 12.0f) + this->unk_154.y;
             this->unk_160.z = ((sp34.z - this->unk_154.z) * temp_fv0 * 12.0f) + this->unk_154.z;
         }
-    } else {
+    }
+    else
+    {
         this->unk_160.y = this->unk_154.y;
         this->unk_154.y = this->actor.world.pos.y;
         this->unk_154.x = this->actor.world.pos.x -
@@ -452,8 +539,10 @@ void func_80A4E84C(EnMkk* this) {
     }
 }
 
-void func_80A4EBBC(EnMkk* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+void func_80A4EBBC(EnMkk* this, PlayState* play)
+{
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         Actor_SetDropFlag(&this->actor, &this->collider.elem);
         Enemy_StartFinishingBlow(play, &this->actor);
@@ -461,13 +550,17 @@ void func_80A4EBBC(EnMkk* this, PlayState* play) {
     }
 }
 
-void EnMkk_Update(Actor* thisx, PlayState* play) {
+void EnMkk_Update(Actor* thisx, PlayState* play)
+{
     Player* player;
     EnMkk* this = (EnMkk*)thisx;
 
-    if (this->primColorSelect > 0) {
+    if (this->primColorSelect > 0)
+    {
         this->primColorSelect--;
-    } else if ((Rand_ZeroOne() < 0.075f) && (this->actor.params != 1)) {
+    }
+    else if ((Rand_ZeroOne() < 0.075f) && (this->actor.params != 1))
+    {
         this->primColorSelect = 6;
     }
     func_80A4EBBC(this, play);
@@ -477,10 +570,12 @@ void EnMkk_Update(Actor* thisx, PlayState* play) {
     Actor_UpdateBgCheckInfo(play, &this->actor, 20.0f, 20.0f, 20.0f,
                             UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 |
                                 UPDBGCHECKINFO_FLAG_10);
-    if (this->actor.params == 0) {
+    if (this->actor.params == 0)
+    {
         func_80A4E84C(this);
     }
-    if (Actor_IsFacingPlayer(&this->actor, 0x3000)) {
+    if (Actor_IsFacingPlayer(&this->actor, 0x3000))
+    {
         player = GET_PLAYER(play);
         this->actor.shape.rot.x = Actor_WorldPitchTowardPoint(&this->actor, &player->actor.focus.pos);
         this->actor.shape.rot.x = CLAMP(this->actor.shape.rot.x, -0x1800, 0x1800);
@@ -489,16 +584,19 @@ void EnMkk_Update(Actor* thisx, PlayState* play) {
     this->collider.dim.worldSphere.center.x = this->actor.focus.pos.x;
     this->collider.dim.worldSphere.center.y = this->actor.focus.pos.y;
     this->collider.dim.worldSphere.center.z = this->actor.focus.pos.z;
-    if (this->collider.base.atFlags & AT_ON) {
+    if (this->collider.base.atFlags & AT_ON)
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
-    if (this->collider.base.acFlags & AC_ON) {
+    if (this->collider.base.acFlags & AC_ON)
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     }
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
 }
 
-void func_80A4EDF0(EnMkk* this) {
+void func_80A4EDF0(EnMkk* this)
+{
     this->alpha = 0;
     this->unk_14B |= 3;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
@@ -509,13 +607,18 @@ void func_80A4EDF0(EnMkk* this) {
     this->actionFunc = func_80A4EE48;
 }
 
-void func_80A4EE48(EnMkk* this, PlayState* play) {
-    if (this->unk_14E > 0) {
+void func_80A4EE48(EnMkk* this, PlayState* play)
+{
+    if (this->unk_14E > 0)
+    {
         this->unk_14E--;
-        if (this->unk_14E == 0) {
+        if (this->unk_14E == 0)
+        {
             this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         }
-    } else if ((this->actor.xzDistToPlayer < this->unk_178) && (Player_GetMask(play) != PLAYER_MASK_STONE)) {
+    }
+    else if ((this->actor.xzDistToPlayer < this->unk_178) && (Player_GetMask(play) != PLAYER_MASK_STONE))
+    {
         this->actor.update = EnMkk_Update;
         this->actor.draw = EnMkk_Draw;
         this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
@@ -523,7 +626,8 @@ void func_80A4EE48(EnMkk* this, PlayState* play) {
     }
 }
 
-void func_80A4EEF4(EnMkk* this) {
+void func_80A4EEF4(EnMkk* this)
+{
     Math_Vec3f_Copy(&this->unk_16C, &this->actor.world.pos);
     Math_Vec3f_Copy(&this->unk_154, &this->actor.world.pos);
     Math_Vec3f_Copy(&this->unk_160, &this->actor.world.pos);
@@ -533,11 +637,14 @@ void func_80A4EEF4(EnMkk* this) {
     this->actionFunc = func_80A4EF74;
 }
 
-void func_80A4EF74(EnMkk* this, PlayState* play) {
+void func_80A4EF74(EnMkk* this, PlayState* play)
+{
     s32 newAlpha = this->alpha - 20;
 
-    if (newAlpha <= 0) {
-        if (this->unk_14B & 8) {
+    if (newAlpha <= 0)
+    {
+        if (this->unk_14B & 8)
+        {
             Actor_SetScale(&this->actor, 0.01f);
             this->primColorSelect = 0;
             this->unk_149 = 0;
@@ -547,10 +654,14 @@ void func_80A4EF74(EnMkk* this, PlayState* play) {
             this->actor.speed = 0.0f;
             this->actor.velocity.y = 0.0f;
             func_80A4EDF0(this);
-        } else {
+        }
+        else
+        {
             Actor_Kill(&this->actor);
         }
-    } else {
+    }
+    else
+    {
         this->alpha = newAlpha;
         this->actor.world.pos.x += 0.3f + (3.0f * Rand_ZeroOne());
         this->actor.world.pos.y += 0.5f + (3.5f * Rand_ZeroOne());
@@ -563,24 +674,28 @@ void func_80A4EF74(EnMkk* this, PlayState* play) {
     }
 }
 
-void func_80A4F16C(Actor* thisx, PlayState* play) {
+void func_80A4F16C(Actor* thisx, PlayState* play)
+{
     EnMkk* this = (EnMkk*)thisx;
 
     this->actionFunc(this, play);
 }
 
-void EnMkk_Draw(Actor* thisx, PlayState* play) {
+void EnMkk_Draw(Actor* thisx, PlayState* play)
+{
     EnMkkModelInfo* modelInfo = &sBoeModelInfo[thisx->params];
     Gfx* gfx;
     Color_RGBA8* primColors;
     EnMkk* this = (EnMkk*)thisx;
 
-    if (this->actor.projectedPos.z > 0.0f) {
+    if (this->actor.projectedPos.z > 0.0f)
+    {
         MtxF* matrix;
 
         OPEN_DISPS(play->state.gfxCtx);
 
-        if (this->alpha == 255) {
+        if (this->alpha == 255)
+        {
             primColors = &D_80A4F7C4[this->primColorSelect];
             gfx = POLY_OPA_DISP;
             Gfx_SetupDL(&gfx[0], 25);
@@ -598,7 +713,8 @@ void EnMkk_Draw(Actor* thisx, PlayState* play) {
         Matrix_ReplaceRotation(&play->billboardMtxF);
         MATRIX_FINALIZE_AND_LOAD(&gfx[3], play->state.gfxCtx);
         gSPDisplayList(&gfx[4], modelInfo->modelDL);
-        if (thisx->params == 0) {
+        if (thisx->params == 0)
+        {
             matrix = Matrix_GetCurrent();
             matrix->mf[3][0] = this->unk_154.x;
             matrix->mf[3][1] = this->unk_154.y + 8.5f;
@@ -618,7 +734,9 @@ void EnMkk_Draw(Actor* thisx, PlayState* play) {
             gSPDisplayList(&gfx[9], modelInfo->endDL);
 
             POLY_XLU_DISP = &gfx[10];
-        } else {
+        }
+        else
+        {
             gSPDisplayList(&gfx[5], modelInfo->endDL);
             POLY_XLU_DISP = &gfx[6];
         }
@@ -626,7 +744,8 @@ void EnMkk_Draw(Actor* thisx, PlayState* play) {
     CLOSE_DISPS();
 }
 
-void func_80A4F4C8(Actor* thisx, PlayState* play) {
+void func_80A4F4C8(Actor* thisx, PlayState* play)
+{
     Gfx* gfx;
     MtxF* matrix;
     EnMkkModelInfo* modelInfo = &sBoeModelInfo[thisx->params];

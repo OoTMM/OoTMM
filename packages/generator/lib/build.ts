@@ -6,9 +6,8 @@ import childProcess from 'child_process';
 import { Monitor } from '@ootmm/core';
 
 import { codegen as comboCodegen } from './combo/codegen';
-import { customAssetsKeep, customFiles } from './combo/custom';
+import { customAssetsKeep, customFiles, custom } from './combo/custom';
 import { cosmeticsAssets } from './combo/cosmetics';
-import { custom } from './combo/custom';
 import { decompressGames } from './combo/decompress';
 import { Patchfile } from './combo/patch-build/patchfile';
 import { CodeGen } from './combo/util/codegen';
@@ -58,7 +57,8 @@ export async function buildNative() {
 
   for (const game of ['oot', 'mm']) {
     const { size } = await fs.stat(path.join(binDir, `${game}_payload.bin`));
-    if (size > 0x80000) throw new Error(`${game} payload exceeds its reserved 512 KiB by ${size - 0x80000} bytes`);
+    if (size > 0x80000)
+      throw new Error(`${game} payload exceeds its reserved 512 KiB by ${size - 0x80000} bytes`);
   }
   return binDir;
 }

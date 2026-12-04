@@ -3,7 +3,8 @@
 #include <combo/enemy_placement.h>
 #define NativeBubbleSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800255c4)
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[16], morphTable[16];
@@ -23,7 +24,8 @@ typedef struct {
 } NativeBubblePrefix;
 ASSERT_OFFSET(NativeBubblePrefix, action, 0x240);
 ASSERT_OFFSET(NativeBubblePrefix, collider, 0x29c);
-typedef struct {
+typedef struct
+{
     Path* paths;
     u32 segment;
     Path local;

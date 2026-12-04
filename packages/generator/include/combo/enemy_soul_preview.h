@@ -5,7 +5,8 @@
 #include <combo/math/vec.h>
 
 typedef struct PlayState PlayState;
-typedef struct {
+typedef struct
+{
     PlayState* play;
     u32 table;
     f32 x, y, z;

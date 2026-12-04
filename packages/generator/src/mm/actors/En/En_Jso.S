@@ -12,6 +12,6 @@ PATCH_START 0x809aea58
   lwc1  $f16,0x44(sp)
   beqz  v0,.+0x2c
    move a0,s0
-  b     .+0x14       
+  b     .+0x14
    nop
 PATCH_END

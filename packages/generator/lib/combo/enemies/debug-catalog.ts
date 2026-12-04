@@ -6,7 +6,8 @@ type Game = 'oot' | 'mm';
 export function debugEnemyForms(game: Game) {
   const club = ENEMIES.find(enemy => enemy.key === 'oot-club-moblin')!;
   const targets = enemyShuffleTargets(game, true);
-  if (game === 'oot') targets.push({ ...club, spawnParams: 0 });
+  if (game === 'oot')
+    targets.push({ ...club, spawnParams: 0 });
   return targets.map(enemy => ({ enemy, foreign: enemy.game !== game, params: enemy.spawnParams }));
 }
 
@@ -14,13 +15,15 @@ export function installDebugEnemyCatalog(patch: Patchfile) {
   const habitats = { ground: 0, air: 1, 'water-surface': 2, underwater: 3 };
   for (const game of ['oot', 'mm'] as const) {
     const symbol = `DEBUG_ENEMY_TABLE_${game.toUpperCase()}`;
-    if (!patch.symbols[game].has(symbol)) continue;
+    if (!patch.symbols[game].has(symbol))
+      continue;
     const entries = new Map<number, string>();
     for (const { enemy, foreign, params } of debugEnemyForms(game)) {
       const id = enemy.actorId + (foreign ? 0xc00 : 0);
       const key = ((habitats[enemy.habitat] << 28) | (id << 16) | (params & 0xffff)) >>> 0;
       const name = enemy.name.replace(/[^ -~]/g, '').slice(0, 31);
-      if (!entries.has(key)) entries.set(key, foreign ? `${enemy.game === 'oot' ? 'OoT' : 'MM'} ${name}` : name);
+      if (!entries.has(key))
+        entries.set(key, foreign ? `${enemy.game === 'oot' ? 'OoT' : 'MM'} ${name}` : name);
     }
     if (game === 'oot') {
       for (const [params, name] of [
@@ -32,7 +35,8 @@ export function installDebugEnemyCatalog(patch: Patchfile) {
       }
     }
     const counts = new Map<string, number>();
-    for (const label of entries.values()) counts.set(label, (counts.get(label) ?? 0) + 1);
+    for (const label of entries.values())
+      counts.set(label, (counts.get(label) ?? 0) + 1);
     const rows = [...entries].sort((a, b) => a[1].localeCompare(b[1])).map(([key, label]) => ({
       key,
       name: counts.get(label) === 1 ? label : `${label} [${(key & 0xffff).toString(16)}]`,
@@ -48,7 +52,8 @@ export function installDebugEnemyCatalog(patch: Patchfile) {
       offset += row.name.length + 1;
     });
     const vrom = game === 'oot' ? 0xd9000000 : 0xd9004000;
-    if (data.length > 0x4000) throw new Error('Debug enemy catalog exceeds its ROM allocation');
+    if (data.length > 0x4000)
+      throw new Error('Debug enemy catalog exceeds its ROM allocation');
     patch.addNewFile({ name: `debug/${game}/enemies`, vrom, data, compressed: false });
     const pointer = new Uint8Array(4);
     new DataView(pointer.buffer).setUint32(0, vrom);

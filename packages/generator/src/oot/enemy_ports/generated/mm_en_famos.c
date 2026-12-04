@@ -6,7 +6,81 @@
 #define gFamosNormalGlowingEmblemTexAnim (*((u8 (*)[1])0x06003e30))
 #define gFamosFlippedGlowingEmblemTexAnim (*((u8 (*)[1])0x06003e38))
 
-#include "types/en_famos.h"
+#include <combo.h>
+
+#ifndef FAMOS_LIMB_BODY
+#define FAMOS_LIMB_BODY 1
+#endif
+#ifndef FAMOS_LIMB_EMBLEM
+#define FAMOS_LIMB_EMBLEM 2
+#endif
+#ifndef FAMOS_LIMB_HEAD
+#define FAMOS_LIMB_HEAD 5
+#endif
+#ifndef FAMOS_LIMB_MAX
+#define FAMOS_LIMB_MAX 6
+#endif
+#ifndef FAMOS_LIMB_NONE
+#define FAMOS_LIMB_NONE 0
+#endif
+#ifndef FAMOS_LIMB_SHIELD
+#define FAMOS_LIMB_SHIELD 4
+#endif
+#ifndef FAMOS_LIMB_SWORD
+#define FAMOS_LIMB_SWORD 3
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_FamosLimb
+#define COMBO_ENEMY_ASSET_ENUM_FamosLimb
+typedef s32 FamosLimb;
+#endif
+struct EnFamos;
+
+typedef void (*EnFamosActionFunc)(struct EnFamos*, PlayState*);
+
+typedef struct EnFamosRock
+{
+    Vec3f pos;
+    Vec3f velocity;
+    Vec3s rot;
+    f32 scale;
+} EnFamosRock;
+
+#define FAMOS_GET_PATH_INDEX(thisx) ((thisx)->params)
+#define FAMOS_GET_AGGRO_DISTANCE(thisx) ((thisx)->shape.rot.x)
+
+#define FAMOS_PATH_INDEX_NONE 0xFF
+
+typedef struct EnFamos
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[FAMOS_LIMB_MAX];
+    Vec3s morphTable[FAMOS_LIMB_MAX];
+    EnFamosActionFunc actionFunc;
+    u8 animatedMaterialIndex;
+    u8 hasFinishedRotating;
+    u8 pathCount;
+    u8 waypointIndex;
+    u8 isCalm;
+    s16 hoverTimer;
+    s16 stateTimer;
+    s16 debrisTimer;
+    s16 flippedTimer;
+    s16 cratorDespawnTimer;
+    s16 targetYaw;
+    s16 flipRot;
+    Vec3s* pathPoints;
+    f32 baseHeight;
+    f32 aggroDistance;
+    Vec3f targetDest;
+    Vec3f calmPos;
+    ColliderCylinder collider1;
+    ColliderCylinder collider2;
+    ColliderJntSph   emblemCollider;
+    ColliderJntSphElement emblemColliderElements[2];
+    EnFamosRock rocks[20];
+} EnFamos;
+
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x9
 #undef ACTOR_EN_FAMOS
@@ -262,7 +336,10 @@ static ColliderJntSphInit sJntSphInit = {
     sJntSphElementsInit,
 };
 
-typedef enum { FAMOS_ANIMATED_MAT_NORMAL, FAMOS_ANIMATED_MAT_FLIPPED } FamosAnimatedMatArrayIndexes;
+typedef enum
+{
+    FAMOS_ANIMATED_MAT_NORMAL, FAMOS_ANIMATED_MAT_FLIPPED
+} FamosAnimatedMatArrayIndexes;
 
 static AnimatedMaterial* sEmblemAnimatedMats[] = {
     (AnimatedMaterial*)gFamosNormalGlowingEmblemTexAnim,
@@ -276,9 +353,11 @@ static InitChainEntry sInitChain[] = {
 
 static s32 sAnimatedMaterialsDesgmented = false;
 
-void EnFamos_Init(Actor* thisx, PlayState* play) {
+void EnFamos_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_DEATH_ARMOS, 0xb14a20, 128);
-    if (thisx->params != 0xff) {
+    if (thisx->params != 0xff)
+    {
         Actor_Kill(thisx);
         return;
     }
@@ -287,11 +366,13 @@ void EnFamos_Init(Actor* thisx, PlayState* play) {
     s32 i;
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
-    if (FAMOS_GET_PATH_INDEX(&this->actor) != FAMOS_PATH_INDEX_NONE) {
+    if (FAMOS_GET_PATH_INDEX(&this->actor) != FAMOS_PATH_INDEX_NONE)
+    {
         path = &play->pathList[FAMOS_GET_PATH_INDEX(&this->actor)];
         this->pathPoints = Lib_SegmentedToVirtual(path->points);
         this->pathCount = path->count;
-        if (this->pathCount == 1) {
+        if (this->pathCount == 1)
+        {
             this->pathPoints = NULL;
             this->pathCount = 0;
         }
@@ -304,8 +385,10 @@ void EnFamos_Init(Actor* thisx, PlayState* play) {
     Collider_InitAndSetCylinder(play, &this->collider2, &this->actor, &sCylinderInit2);
     Collider_InitAndSetJntSph(play, &this->emblemCollider, &this->actor, &sJntSphInit, this->emblemColliderElements);
 
-    if (!sAnimatedMaterialsDesgmented) {
-        for (i = 0; i < ARRAY_COUNT(sEmblemAnimatedMats); i++) {
+    if (!sAnimatedMaterialsDesgmented)
+    {
+        for (i = 0; i < ARRAY_COUNT(sEmblemAnimatedMats); i++)
+        {
             sEmblemAnimatedMats[i] = Lib_SegmentedToVirtual(sEmblemAnimatedMats[i]);
         }
         sAnimatedMaterialsDesgmented = true;
@@ -318,14 +401,18 @@ void EnFamos_Init(Actor* thisx, PlayState* play) {
     this->actor.world.rot.x = 0;
     this->hasFinishedRotating = true;
     this->isCalm = true;
-    if (this->pathPoints != NULL) {
+    if (this->pathPoints != NULL)
+    {
         EnFamos_SetupPathingIdle(this);
-    } else {
+    }
+    else
+    {
         EnFamos_SetupStillIdle(this);
     }
 }
 
-void EnFamos_Destroy(Actor* thisx, PlayState* play) {
+void EnFamos_Destroy(Actor* thisx, PlayState* play)
+{
     EnFamos* this = (EnFamos*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider1);
@@ -333,7 +420,8 @@ void EnFamos_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyJntSph(play, &this->emblemCollider);
 }
 
-void EnFamos_SetupAttackDebris(EnFamos* this) {
+void EnFamos_SetupAttackDebris(EnFamos* this)
+{
     EnFamosRock* rock;
     f32 randFloat;
     s16 randOffset;
@@ -342,7 +430,8 @@ void EnFamos_SetupAttackDebris(EnFamos* this) {
 
     this->debrisTimer = 40;
     rock = &this->rocks[0];
-    for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++) {
+    for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++)
+    {
         randVelDirection = (s32)Rand_Next() >> 0x10;
         randOffset = Rand_S16Offset(0x1800, 0x2800);
         randFloat = Rand_ZeroFloat(5.0f) + 5.0f;
@@ -359,7 +448,8 @@ void EnFamos_SetupAttackDebris(EnFamos* this) {
     }
 }
 
-void EnFamos_SetupDeathDebris(EnFamos* this) {
+void EnFamos_SetupDeathDebris(EnFamos* this)
+{
     f32 randFloat;
     s16 randSmaller;
     s16 randVelDirection;
@@ -368,7 +458,8 @@ void EnFamos_SetupDeathDebris(EnFamos* this) {
 
     this->debrisTimer = 40;
     rock = &this->rocks[0];
-    for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++) {
+    for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++)
+    {
         randVelDirection = (s32)Rand_Next() >> 0x10;
         randSmaller = Rand_Next() >> 0x12;
         randFloat = Rand_ZeroFloat(6.0f) + 7.0f;
@@ -385,41 +476,56 @@ void EnFamos_SetupDeathDebris(EnFamos* this) {
     }
 }
 
-s32 EnFamos_IsPlayerSeen(EnFamos* this, PlayState* play) {
+s32 EnFamos_IsPlayerSeen(EnFamos* this, PlayState* play)
+{
     if ((Player_GetMask(play) != PLAYER_MASK_STONE) &&
         (Actor_WorldDistXZToPoint(&GET_PLAYER(play)->actor, &this->calmPos) < this->aggroDistance) &&
-        Actor_IsFacingPlayer(&this->actor, 0x5000)) {
+        Actor_IsFacingPlayer(&this->actor, 0x5000))
+    {
         return true;
-    } else {
+    }
+    else
+    {
         return false;
     }
 }
 
-void EnFamos_UpdateBobbingHeight(EnFamos* this) {
-    if (this->hoverTimer == 0) {
+void EnFamos_UpdateBobbingHeight(EnFamos* this)
+{
+    if (this->hoverTimer == 0)
+    {
         this->hoverTimer = 30;
     }
 
     this->hoverTimer--;
     this->actor.world.pos.y = (Math_SinS(this->hoverTimer * 0x888) * 10.0f) + this->baseHeight;
 
-    if (ABS_ALT(this->flipRot) > 0x4000) {
+    if (ABS_ALT(this->flipRot) > 0x4000)
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_FAMOS_FLOAT_REVERSE - SFX_FLAG);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_FAMOS_FLOAT - SFX_FLAG);
     }
 }
 
-void EnFamos_UpdateFlipStatus(EnFamos* this) {
+void EnFamos_UpdateFlipStatus(EnFamos* this)
+{
     u8 hasFinishedRotating;
 
-    if (this->emblemCollider.base.acFlags & AC_HIT) {
+    if (this->emblemCollider.base.acFlags & AC_HIT)
+    {
         this->emblemCollider.base.acFlags &= ~AC_HIT;
-        if (this->hasFinishedRotating == true) {
-            if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL) {
+        if (this->hasFinishedRotating == true)
+        {
+            if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL)
+            {
                 this->animatedMaterialIndex = FAMOS_ANIMATED_MAT_NORMAL;
                 Actor_PlaySfx(&this->actor, NA_SE_EN_FAMOS_REVERSE2);
-            } else {
+            }
+            else
+            {
                 this->animatedMaterialIndex = FAMOS_ANIMATED_MAT_FLIPPED;
                 this->flippedTimer = 100;
                 Actor_PlaySfx(&this->actor, NA_SE_EN_FAMOS_REVERSE1);
@@ -428,10 +534,14 @@ void EnFamos_UpdateFlipStatus(EnFamos* this) {
             this->hasFinishedRotating = false;
         }
 
-    } else if (this->flippedTimer > 0) {
+    }
+    else if (this->flippedTimer > 0)
+    {
         this->flippedTimer--;
-        if (this->flippedTimer == 0) {
-            if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL) {
+        if (this->flippedTimer == 0)
+        {
+            if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_FAMOS_REVERSE2);
             }
 
@@ -440,10 +550,14 @@ void EnFamos_UpdateFlipStatus(EnFamos* this) {
         }
     }
 
-    if (this->hasFinishedRotating == false) {
-        if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL) {
+    if (this->hasFinishedRotating == false)
+    {
+        if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL)
+        {
             hasFinishedRotating = Math_ScaledStepToS(&this->flipRot, -0x8000, 0x1000);
-        } else {
+        }
+        else
+        {
             hasFinishedRotating = Math_ScaledStepToS(&this->flipRot, 0, 0x1000);
         }
 
@@ -451,28 +565,37 @@ void EnFamos_UpdateFlipStatus(EnFamos* this) {
     }
 }
 
-void EnFamos_SetupStillIdle(EnFamos* this) {
+void EnFamos_SetupStillIdle(EnFamos* this)
+{
     this->actionFunc = EnFamos_StillIdle;
     this->actor.speed = 0.0f;
 }
 
-void EnFamos_StillIdle(EnFamos* this, PlayState* play) {
+void EnFamos_StillIdle(EnFamos* this, PlayState* play)
+{
     EnFamos_UpdateBobbingHeight(this);
-    if (this->isCalm) {
+    if (this->isCalm)
+    {
         Math_Vec3f_Copy(&this->calmPos, &this->actor.world.pos);
     }
-    if (EnFamos_IsPlayerSeen(this, play)) {
+    if (EnFamos_IsPlayerSeen(this, play))
+    {
         EnFamos_SetupAlert(this);
     }
 }
 
-void EnFamos_SetupPathingIdle(EnFamos* this) {
-    if (this->isCalm) {
+void EnFamos_SetupPathingIdle(EnFamos* this)
+{
+    if (this->isCalm)
+    {
         this->waypointIndex++;
-        if (this->waypointIndex == this->pathCount) {
+        if (this->waypointIndex == this->pathCount)
+        {
             this->waypointIndex = 0;
         }
-    } else {
+    }
+    else
+    {
         this->isCalm = true;
     }
 
@@ -482,72 +605,97 @@ void EnFamos_SetupPathingIdle(EnFamos* this) {
     this->actor.speed = 0.0f;
 }
 
-void EnFamos_PathingIdle(EnFamos* this, PlayState* play) {
+void EnFamos_PathingIdle(EnFamos* this, PlayState* play)
+{
     EnFamos_UpdateBobbingHeight(this);
-    if (this->isCalm) {
+    if (this->isCalm)
+    {
         Math_Vec3f_Copy(&this->calmPos, &this->actor.world.pos);
     }
 
-    if (EnFamos_IsPlayerSeen(this, play)) {
+    if (EnFamos_IsPlayerSeen(this, play))
+    {
         EnFamos_SetupAlert(this);
-    } else if (Math_ScaledStepToS(&this->actor.shape.rot.y, this->targetYaw, 0x200)) {
+    }
+    else if (Math_ScaledStepToS(&this->actor.shape.rot.y, this->targetYaw, 0x200))
+    {
         EnFamos_SetupReturnHome(this);
     }
 }
 
-void EnFamos_SetupTurnHome(EnFamos* this) {
+void EnFamos_SetupTurnHome(EnFamos* this)
+{
     this->targetYaw = Actor_WorldYawTowardPoint(&this->actor, &this->calmPos);
     Math_Vec3f_Copy(&this->targetDest, &this->calmPos);
     this->actionFunc = EnFamos_TurnHome;
     this->actor.speed = 0.0f;
 }
 
-void EnFamos_TurnHome(EnFamos* this, PlayState* play) {
+void EnFamos_TurnHome(EnFamos* this, PlayState* play)
+{
     EnFamos_UpdateBobbingHeight(this);
-    if (EnFamos_IsPlayerSeen(this, play)) {
+    if (EnFamos_IsPlayerSeen(this, play))
+    {
         EnFamos_SetupAlert(this);
-    } else if (Math_ScaledStepToS(&this->actor.shape.rot.y, this->targetYaw, 0x200)) {
+    }
+    else if (Math_ScaledStepToS(&this->actor.shape.rot.y, this->targetYaw, 0x200))
+    {
         EnFamos_SetupReturnHome(this);
     }
 }
 
-void EnFamos_SetupReturnHome(EnFamos* this) {
+void EnFamos_SetupReturnHome(EnFamos* this)
+{
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->actor.world.rot.x = -Actor_WorldPitchTowardPoint(&this->actor, &this->targetDest);
     this->actionFunc = EnFamos_ReturnHome;
 }
 
-void EnFamos_ReturnHome(EnFamos* this, PlayState* play) {
+void EnFamos_ReturnHome(EnFamos* this, PlayState* play)
+{
     f32 distanceToHome = Actor_WorldDistXZToPoint(&this->actor, &this->targetDest);
 
     this->actor.shape.rot.y = Actor_WorldYawTowardPoint(&this->actor, &this->targetDest);
     this->actor.world.rot.y = this->actor.shape.rot.y;
     EnFamos_UpdateBobbingHeight(this);
-    if (this->isCalm) {
+    if (this->isCalm)
+    {
         Math_Vec3f_Copy(&this->calmPos, &this->actor.world.pos);
     }
 
-    if (EnFamos_IsPlayerSeen(this, play)) {
+    if (EnFamos_IsPlayerSeen(this, play))
+    {
         EnFamos_SetupAlert(this);
-    } else if (distanceToHome < 20.0f) {
-        if (this->pathPoints != NULL) {
+    }
+    else if (distanceToHome < 20.0f)
+    {
+        if (this->pathPoints != NULL)
+        {
             EnFamos_SetupPathingIdle(this);
-        } else {
+        }
+        else
+        {
             EnFamos_SetupStillIdle(this);
         }
-    } else if (distanceToHome < 40.0f) {
+    }
+    else if (distanceToHome < 40.0f)
+    {
         Math_StepToF(&this->actor.speed, 0.5f, 0.3f);
-    } else {
+    }
+    else
+    {
         Math_StepToF(&this->actor.speed, 3.0f, 0.3f);
     }
 }
 
-void EnFamos_SetupAlert(EnFamos* this) {
+void EnFamos_SetupAlert(EnFamos* this)
+{
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->stateTimer = 8;
     this->actor.speed = 0.0f;
 
-    if (this->isCalm == true) {
+    if (this->isCalm == true)
+    {
         this->isCalm = false;
         Math_Vec3f_Copy(&this->calmPos, &this->actor.world.pos);
     }
@@ -555,29 +703,38 @@ void EnFamos_SetupAlert(EnFamos* this) {
     this->actionFunc = EnFamos_Alert;
 }
 
-void EnFamos_Alert(EnFamos* this, PlayState* play) {
-    if (ABS_ALT(this->flipRot) > 0x4000) {
+void EnFamos_Alert(EnFamos* this, PlayState* play)
+{
+    if (ABS_ALT(this->flipRot) > 0x4000)
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_FAMOS_FLOAT_REVERSE - SFX_FLAG);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_FAMOS_FLOAT - SFX_FLAG);
     }
 
     this->stateTimer--;
-    if (this->stateTimer == 0) {
+    if (this->stateTimer == 0)
+    {
         this->actor.world.pos.y = this->baseHeight;
         EnFamos_SetupChase(this);
-    } else {
+    }
+    else
+    {
         this->actor.world.pos.y = Math_SinS(this->stateTimer * 0x1000) * 30.0f + this->baseHeight;
     }
 }
 
-void EnFamos_SetupChase(EnFamos* this) {
+void EnFamos_SetupChase(EnFamos* this)
+{
     this->hoverTimer = 0;
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->actionFunc = EnFamos_Chase;
 }
 
-void EnFamos_Chase(EnFamos* this, PlayState* play) {
+void EnFamos_Chase(EnFamos* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Vec3f abovePlayerPos;
     FloorProperty surfaceType;
@@ -593,75 +750,94 @@ void EnFamos_Chase(EnFamos* this, PlayState* play) {
 
     surfaceType = SurfaceType_GetFloorProperty2(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId);
     if ((this->actor.xzDistToPlayer < 30.0f) && (this->actor.floorHeight > BGCHECK_Y_MIN) &&
-        ((surfaceType != FLOOR_PROPERTY_12) && (surfaceType != FLOOR_PROPERTY_13))) {
+        ((surfaceType != FLOOR_PROPERTY_12) && (surfaceType != FLOOR_PROPERTY_13)))
+    {
         EnFamos_SetupAttackAim(this);
 
-    } else if ((Player_GetMask(play) == PLAYER_MASK_STONE) ||
+    }
+    else if ((Player_GetMask(play) == PLAYER_MASK_STONE) ||
                (this->aggroDistance < Actor_WorldDistXZToPoint(&GET_PLAYER(play)->actor, &this->calmPos)) ||
-               !Actor_IsFacingPlayer(&this->actor, 0x6000)) {
+               !Actor_IsFacingPlayer(&this->actor, 0x6000))
+    {
         EnFamos_SetupScanForPlayer(this);
     }
 }
 
-void EnFamos_SetupAttackAim(EnFamos* this) {
+void EnFamos_SetupAttackAim(EnFamos* this)
+{
     Animation_PlayOnce(&this->skelAnime, &gFamosShakeAnim);
     this->actor.speed = 0.0f;
     Actor_PlaySfx(&this->actor, NA_SE_EN_AMOS_VOICE);
     this->actionFunc = EnFamos_AttackAim;
 }
 
-void EnFamos_AttackAim(EnFamos* this, PlayState* play) {
+void EnFamos_AttackAim(EnFamos* this, PlayState* play)
+{
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_LAST1_FALL_OLD - SFX_FLAG);
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         EnFamos_SetupAttack(this);
     }
 }
 
-void EnFamos_SetupAttack(EnFamos* this) {
+void EnFamos_SetupAttack(EnFamos* this)
+{
     this->actor.world.rot.x = -0x4000;
     this->collider1.base.atFlags |= AT_ON;
     this->stateTimer = 4;
     this->actionFunc = EnFamos_Attack;
 }
 
-void EnFamos_Attack(EnFamos* this, PlayState* play) {
+void EnFamos_Attack(EnFamos* this, PlayState* play)
+{
     s32 hitFloor;
     u32 surfaceType;
 
     Math_StepToF(&this->actor.speed, 20.0f, 2.0f);
     this->stateTimer--;
-    if (this->stateTimer == 0) {
+    if (this->stateTimer == 0)
+    {
         this->emblemCollider.base.acFlags &= ~AC_ON;
     }
 
     surfaceType = SurfaceType_GetFloorProperty2(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId);
     hitFloor = this->actor.bgCheckFlags & BGCHECKFLAG_GROUND;
     if (hitFloor || (this->actor.floorHeight == BGCHECK_Y_MIN) || (surfaceType == FLOOR_PROPERTY_12) ||
-        (surfaceType == FLOOR_PROPERTY_13)) {
+        (surfaceType == FLOOR_PROPERTY_13))
+    {
         this->collider1.base.atFlags &= ~AT_ON;
         this->collider2.base.atFlags |= AT_ON;
-        if (hitFloor) {
+        if (hitFloor)
+        {
             Camera_AddQuake(GET_ACTIVE_CAM(play), 2, 15, 10);
             Rumble_Request(this->actor.xyzDistToPlayerSq, 180, 20, 100);
             EnFamos_SetupAttackDebris(this);
 
-            if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL) {
+            if (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL)
+            {
                 this->cratorDespawnTimer = 70;
                 EnFamos_SetupDeathSlam(this);
-            } else {
+            }
+            else
+            {
                 this->cratorDespawnTimer = 20;
                 EnFamos_SetupFinishAttack(this);
             }
-        } else {
+        }
+        else
+        {
             this->emblemCollider.base.acFlags |= AC_ON;
             EnFamos_SetupAttackRebound(this);
         }
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_LAST1_FALL_OLD - SFX_FLAG);
     }
 }
 
-void EnFamos_SetupFinishAttack(EnFamos* this) {
+void EnFamos_SetupFinishAttack(EnFamos* this)
+{
     Animation_PlayOnce(&this->skelAnime, &gFamosIdleAnim);
     SkelAnime_Update(&this->skelAnime);
     this->emblemCollider.base.acFlags |= AC_ON;
@@ -671,59 +847,77 @@ void EnFamos_SetupFinishAttack(EnFamos* this) {
     this->actionFunc = EnFamos_FinishAttack;
 }
 
-void EnFamos_FinishAttack(EnFamos* this, PlayState* play) {
-    if (this->stateTimer == 0) {
+void EnFamos_FinishAttack(EnFamos* this, PlayState* play)
+{
+    if (this->stateTimer == 0)
+    {
         this->collider2.base.atFlags &= ~AT_ON;
     }
 
     this->stateTimer--;
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         EnFamos_SetupAttackRebound(this);
     }
 }
 
-void EnFamos_SetupAttackRebound(EnFamos* this) {
+void EnFamos_SetupAttackRebound(EnFamos* this)
+{
     this->actor.world.rot.x = 0x4000;
     this->actionFunc = EnFamos_AttackRebound;
     this->actor.speed = 0.0f;
 }
 
-void EnFamos_AttackRebound(EnFamos* this, PlayState* play) {
+void EnFamos_AttackRebound(EnFamos* this, PlayState* play)
+{
     Math_StepToF(&this->actor.speed, 5.0f, 0.3f);
-    if (this->actor.speed > 1.0f) {
-        if (ABS_ALT(this->flipRot) > 0x4000) {
+    if (this->actor.speed > 1.0f)
+    {
+        if (ABS_ALT(this->flipRot) > 0x4000)
+        {
             Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_FAMOS_FLOAT_REVERSE - SFX_FLAG);
-        } else {
+        }
+        else
+        {
             Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_FAMOS_FLOAT - SFX_FLAG);
         }
     }
 
-    if ((this->baseHeight < this->actor.world.pos.y) || (this->actor.bgCheckFlags & BGCHECKFLAG_CEILING)) {
+    if ((this->baseHeight < this->actor.world.pos.y) || (this->actor.bgCheckFlags & BGCHECKFLAG_CEILING))
+    {
         this->actor.speed = 0.0f;
         EnFamos_SetupChase(this);
     }
 }
 
-void EnFamos_SetupScanForPlayer(EnFamos* this) {
+void EnFamos_SetupScanForPlayer(EnFamos* this)
+{
     this->stateTimer = 60;
     this->actionFunc = EnFamos_ScanForPlayer;
     this->actor.speed = 0.0f;
 }
 
-void EnFamos_ScanForPlayer(EnFamos* this, PlayState* play) {
+void EnFamos_ScanForPlayer(EnFamos* this, PlayState* play)
+{
     EnFamos_UpdateBobbingHeight(this);
     this->stateTimer--;
 
-    if (EnFamos_IsPlayerSeen(this, play)) {
+    if (EnFamos_IsPlayerSeen(this, play))
+    {
         EnFamos_SetupAlert(this);
-    } else if (this->stateTimer == 0) {
+    }
+    else if (this->stateTimer == 0)
+    {
         EnFamos_SetupTurnHome(this);
-    } else {
+    }
+    else
+    {
         this->actor.shape.rot.y = (s32)(Math_SinS(this->stateTimer * 0x888) * 8192.0f) + this->actor.world.rot.y;
     }
 }
 
-void EnFamos_SetupDeathSlam(EnFamos* this) {
+void EnFamos_SetupDeathSlam(EnFamos* this)
+{
     this->emblemCollider.base.acFlags &= ~AC_ON;
     this->stateTimer = 20;
     this->actor.speed = 0.0f;
@@ -734,19 +928,25 @@ void EnFamos_SetupDeathSlam(EnFamos* this) {
     this->actionFunc = EnFamos_DeathSlam;
 }
 
-void EnFamos_DeathSlam(EnFamos* this, PlayState* play) {
-    if (this->stateTimer == 17) {
+void EnFamos_DeathSlam(EnFamos* this, PlayState* play)
+{
+    if (this->stateTimer == 17)
+    {
         this->collider2.base.atFlags &= ~AT_ON;
     }
 
-    if (this->stateTimer == 0) {
+    if (this->stateTimer == 0)
+    {
         EnFamos_SetupDeathExplosion(this);
-    } else {
+    }
+    else
+    {
         this->stateTimer--;
     }
 }
 
-void EnFamos_SetupDeathExplosion(EnFamos* this) {
+void EnFamos_SetupDeathExplosion(EnFamos* this)
+{
     this->actor.world.rot.x = 0x4000;
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 4);
     this->stateTimer = 25;
@@ -755,33 +955,42 @@ void EnFamos_SetupDeathExplosion(EnFamos* this) {
     this->actionFunc = EnFamos_DeathExplosion;
 }
 
-void EnFamos_DeathExplosion(EnFamos* this, PlayState* play) {
+void EnFamos_DeathExplosion(EnFamos* this, PlayState* play)
+{
     Math_StepToF(&this->actor.speed, 3.0f, 0.3f);
-    if (this->actor.colorFilterTimer == 0) {
+    if (this->actor.colorFilterTimer == 0)
+    {
         Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 4);
     }
 
     this->actor.world.pos.x = Rand_CenteredFloat(5.0f) + this->targetDest.x;
     this->actor.world.pos.z = Rand_CenteredFloat(5.0f) + this->targetDest.z;
-    if (this->stateTimer == 1) {
+    if (this->stateTimer == 1)
+    {
         EnBom* explosion = (EnBom*)Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BOM, this->actor.world.pos.x,
                                                this->actor.world.pos.y + 40.0f, this->actor.world.pos.z,
                                                BOMB_EXPLOSIVE_TYPE_BOMB, 0, 0, BOMB_TYPE_BODY);
-        if (explosion != NULL) {
+        if (explosion != NULL)
+        {
             explosion->timer = 0;
         }
         this->stateTimer--;
 
-    } else if (this->stateTimer == 0) {
+    }
+    else if (this->stateTimer == 0)
+    {
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos, (0xD << 4));
         EnFamos_SetupDeathFade(this);
 
-    } else {
+    }
+    else
+    {
         this->stateTimer--;
     }
 }
 
-void EnFamos_SetupDeathFade(EnFamos* this) {
+void EnFamos_SetupDeathFade(EnFamos* this)
+{
     EnFamos_SetupDeathDebris(this);
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actor.shape.shadowDraw = NULL;
@@ -789,24 +998,29 @@ void EnFamos_SetupDeathFade(EnFamos* this) {
     this->actor.speed = 0.0f;
 }
 
-void EnFamos_DeathFade(EnFamos* this, PlayState* play) {
+void EnFamos_DeathFade(EnFamos* this, PlayState* play)
+{
     Actor* enBom;
 
-    if (this->debrisTimer == 0) {
+    if (this->debrisTimer == 0)
+    {
         enBom = this->actor.child;
-        if (enBom != NULL) {
+        if (enBom != NULL)
+        {
             enBom->parent = NULL;
         }
         Actor_Kill(&this->actor);
     }
 }
 
-void EnFamos_UpdateDebrisPosRot(EnFamos* this) {
+void EnFamos_UpdateDebrisPosRot(EnFamos* this)
+{
     EnFamosRock* rock;
     s32 i;
 
     rock = &this->rocks[0];
-    for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++) {
+    for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++)
+    {
         rock->velocity.y -= 1.0f;
         Math_Vec3f_Sum(&rock->pos, &rock->velocity, &rock->pos);
         rock->rot.x += (s16)((Rand_Next() >> 0x17) + 0x700);
@@ -815,18 +1029,22 @@ void EnFamos_UpdateDebrisPosRot(EnFamos* this) {
     }
 }
 
-void EnFamos_Update(Actor* thisx, PlayState* play) {
+void EnFamos_Update(Actor* thisx, PlayState* play)
+{
     EnFamos* this = (EnFamos*)thisx;
     f32 oldHeight;
     s32 oldHoverTimer;
 
     if ((this->debrisTimer <= 0) ||
-        (this->debrisTimer--, EnFamos_UpdateDebrisPosRot(this), (this->actionFunc != EnFamos_DeathFade))) {
+        (this->debrisTimer--, EnFamos_UpdateDebrisPosRot(this), (this->actionFunc != EnFamos_DeathFade)))
+    {
         oldHoverTimer = this->hoverTimer;
         EnFamos_UpdateFlipStatus(this);
-        if (this->cratorDespawnTimer > 0) {
+        if (this->cratorDespawnTimer > 0)
+        {
             this->cratorDespawnTimer--;
-            if (this->cratorDespawnTimer == 0) {
+            if (this->cratorDespawnTimer == 0)
+            {
                 if (this->actor.child != NULL)
                     this->actor.child->parent = NULL;
             }
@@ -836,22 +1054,26 @@ void EnFamos_Update(Actor* thisx, PlayState* play) {
         Vec3f beforeMove = this->actor.world.pos;
         oldHeight = beforeMove.y;
         Actor_MoveWithoutGravity(&this->actor);
-        if (oldHoverTimer != this->hoverTimer) {
+        if (oldHoverTimer != this->hoverTimer)
+        {
             this->baseHeight += this->actor.world.pos.y - oldHeight;
         }
 
-        if (this->flippedTimer >= 0) {
+        if (this->flippedTimer >= 0)
+        {
             u32 bgFlags =
                 UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 | UPDBGCHECKINFO_FLAG_10;
             if (this->actionFunc != EnFamos_Attack)
                 bgFlags |= UPDBGCHECKINFO_FLAG_2;
             Actor_UpdateBgCheckInfo(play, &this->actor, 35.0f, 30.0f, 80.0f, bgFlags);
-            if (this->actionFunc == EnFamos_Attack && !(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+            if (this->actionFunc == EnFamos_Attack && !(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+            {
                 Vec3f hit;
                 CollisionPoly* floor = NULL;
                 s32 bgId;
                 if (BgCheck_EntityLineTest1(&play->colCtx, &beforeMove, &this->actor.world.pos, &hit, &floor, 0, 1, 0,
-                                            0, &bgId)) {
+                                            0, &bgId))
+                {
                     this->actor.world.pos = hit;
                     this->actor.floorPoly = floor;
                     this->actor.floorHeight = hit.y;
@@ -860,24 +1082,28 @@ void EnFamos_Update(Actor* thisx, PlayState* play) {
                 }
             }
             if ((this->actionFunc == EnFamos_Attack) && (this->animatedMaterialIndex != FAMOS_ANIMATED_MAT_NORMAL) &&
-                (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+                (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+            {
                 this->actor.world.pos.y -= 60.0f;
             }
         }
 
         this->actor.focus.rot.y = this->actor.shape.rot.y;
         Collider_UpdateCylinder(&this->actor, &this->collider1);
-        if (this->collider1.base.atFlags & AT_ON) {
+        if (this->collider1.base.atFlags & AT_ON)
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider1.base);
         }
 
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider1.base);
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider1.base);
-        if (this->emblemCollider.base.acFlags & AC_ON) {
+        if (this->emblemCollider.base.acFlags & AC_ON)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->emblemCollider.base);
         }
 
-        if (this->collider2.base.atFlags & AT_ON) {
+        if (this->collider2.base.atFlags & AT_ON)
+        {
             Collider_UpdateCylinder(&this->actor, &this->collider2);
             this->collider2.dim.pos.y = this->actor.floorHeight;
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider2.base);
@@ -885,16 +1111,21 @@ void EnFamos_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-s32 EnFamos_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx) {
+s32 EnFamos_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx)
+{
     EnFamos* this = (EnFamos*)thisx;
 
-    if (limbIndex == FAMOS_LIMB_BODY) {
+    if (limbIndex == FAMOS_LIMB_BODY)
+    {
         Matrix_Translate(0.0f, 4000.0f, 0.0f, MTXMODE_APPLY);
         Matrix_RotateZS(this->flipRot, MTXMODE_APPLY);
         Matrix_Translate(0.0f, -4000.0f, 0.0f, MTXMODE_APPLY);
 
-    } else if (this->flippedTimer < 0) {
-        if ((limbIndex == FAMOS_LIMB_SWORD) || (limbIndex == FAMOS_LIMB_SHIELD) || (limbIndex == FAMOS_LIMB_HEAD)) {
+    }
+    else if (this->flippedTimer < 0)
+    {
+        if ((limbIndex == FAMOS_LIMB_SWORD) || (limbIndex == FAMOS_LIMB_SHIELD) || (limbIndex == FAMOS_LIMB_HEAD))
+        {
             *dList = NULL;
         }
     }
@@ -902,19 +1133,23 @@ s32 EnFamos_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
     return false;
 }
 
-void EnFamos_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnFamos_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     EnFamos* this = (EnFamos*)thisx;
 
-    if (limbIndex == FAMOS_LIMB_EMBLEM) {
+    if (limbIndex == FAMOS_LIMB_EMBLEM)
+    {
         Matrix_MultZero(&this->actor.focus.pos);
         Collider_UpdateSpheres(limbIndex, &this->emblemCollider);
     }
 }
 
-void EnFamos_DrawDebris(EnFamos* this, PlayState* play) {
+void EnFamos_DrawDebris(EnFamos* this, PlayState* play)
+{
     s32 i;
 
-    if (this->debrisTimer > 0) {
+    if (this->debrisTimer > 0)
+    {
         Gfx* gfx;
         EnFamosRock* rock;
 
@@ -929,7 +1164,8 @@ void EnFamos_DrawDebris(EnFamos* this, PlayState* play) {
         gDPSetEnvColor(&gfx[2], 255, 255, 255, 255);
 
         rock = &this->rocks[0];
-        for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++) {
+        for (i = 0; i < ARRAY_COUNT(this->rocks); i++, rock++)
+        {
 
             Matrix_SetTranslateRotateYXZ(rock->pos.x, rock->pos.y, rock->pos.z, &rock->rot);
             Matrix_Scale(rock->scale, rock->scale, rock->scale, MTXMODE_APPLY);
@@ -945,15 +1181,18 @@ void EnFamos_DrawDebris(EnFamos* this, PlayState* play) {
     }
 }
 
-void EnFamos_Draw(Actor* thisx, PlayState* play) {
+void EnFamos_Draw(Actor* thisx, PlayState* play)
+{
     EnFamos* this = (EnFamos*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    if (this->actionFunc != EnFamos_DeathFade) {
+    if (this->actionFunc != EnFamos_DeathFade)
+    {
         AnimatedMat_Draw(play, sEmblemAnimatedMats[this->animatedMaterialIndex]);
         SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, EnFamos_OverrideLimbDraw,
                           EnFamos_PostLimbDraw, &this->actor);
-        if (this->actor.colorFilterTimer != 0) {
+        if (this->actor.colorFilterTimer != 0)
+        {
             func_800AE5A0(play);
         }
     }

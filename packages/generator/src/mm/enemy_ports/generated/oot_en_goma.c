@@ -1,5 +1,83 @@
 #include "oot_compat.h"
-#include "types/en_goma.h"
+
+#include <combo.h>
+
+typedef enum GomaType
+{
+    ENGOMA_NORMAL,
+    ENGOMA_EGG,
+    ENGOMA_HATCH_DEBRIS,
+    ENGOMA_BOSSLIMB
+} GomaType;
+
+struct EnGoma;
+
+typedef void (*EnGomaActionFunc)(struct EnGoma*, struct PlayState*);
+
+typedef enum EnGomaLimb
+{
+    GOMA_LIMB_NONE,
+    GOMA_LIMB_ROOT1,
+    GOMA_LIMB_ROOT2,
+    GOMA_LIMB_BODY,
+    GOMA_LIMB_ANTENNA_ROOT1,
+    GOMA_LIMB_ANTENNA_ROOT2,
+    GOMA_LIMB_ANTENNA,
+    GOMA_LIMB_EYE_IRIS_ROOT1,
+    GOMA_LIMB_EYE_IRIS_ROOT2,
+    GOMA_LIMB_EYE_IRIS,
+    GOMA_LIMB_L_LEG_ROOT1,
+    GOMA_LIMB_L_LEG_ROOT2,
+    GOMA_LIMB_L_SHIN_ROOT,
+    GOMA_LIMB_L_FOOT_ROOT,
+    GOMA_LIMB_L_FOOT,
+    GOMA_LIMB_L_SHIN,
+    GOMA_LIMB_L_THIGH,
+    GOMA_LIMB_R_LEG_ROOT1,
+    GOMA_LIMB_R_LEG_ROOT2,
+    GOMA_LIMB_R_SHIN_ROOT,
+    GOMA_LIMB_R_FOOT_ROOT,
+    GOMA_LIMB_R_FOOT,
+    GOMA_LIMB_R_SHIN,
+    GOMA_LIMB_R_THIGH,
+    GOMA_LIMB_MAX
+} EnGomaLimb;
+
+typedef struct EnGoma
+{
+    Actor actor;
+    SkelAnime skelanime;
+    Vec3s jointTable[24];
+    Vec3s morphTable[24];
+    EnGomaActionFunc actionFunc;
+    s16 slopePitch;
+    s16 slopeRoll;
+    s16 gomaType;
+    s16 eyePitch;
+    s16 eyeYaw;
+    s16 hatchState;
+    s16 eggTimer;
+    s16 hurtTimer;
+    s16 visualState;
+    s16 playerDetectionTimer;
+    s16 spawnNum;
+    s16 invincibilityTimer;
+    s16 actionTimer;
+    f32 eggScale;
+    f32 eggPitch;
+    f32 eggSquishAngle;
+    f32 eggSquishAccel;
+    f32 eyeEnvColor[3];
+    f32 eggSquishAmount;
+    f32 eggYOffset;
+    s32 unk_2F4;
+    s16 stunTimer;
+    Vec3f shieldKnockbackVel;
+    Gfx* bossLimbDL;
+    ColliderCylinder colliderCylinder1;
+    ColliderCylinder colliderCylinder2;
+} EnGoma;
+
 #undef ACTOR_BOSS_GOMA
 #define ACTOR_BOSS_GOMA 0x0028
 #undef ACTOR_EN_GOMA
@@ -278,7 +356,8 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 20, ICHAIN_STOP),
 };
 
-void EnGoma_Init(Actor* thisx, PlayState* play) {
+void EnGoma_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_GOHMA_EGG, 0x939a68, 68);
     comboRegisterEnemyHint(NAVI_ENEMY_GOHMA_LARVA, 0x939aac, 60);
     EnGoma* this = (EnGoma*)thisx;
@@ -292,14 +371,17 @@ void EnGoma_Init(Actor* thisx, PlayState* play) {
     Actor_SetScale(&this->actor, 0.01f);
     params = this->actor.params;
 
-    if (params >= 100) {
+    if (params >= 100)
+    {
         Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_BOSS);
         this->actionFunc = EnGoma_BossLimb;
         this->gomaType = ENGOMA_BOSSLIMB;
         ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 0.0f);
         this->actionTimer = this->actor.params + 150;
         this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-    } else if (params >= 10) {
+    }
+    else if (params >= 10)
+    {
         this->actor.gravity = -1.3f;
         this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
         this->actionTimer = 50;
@@ -313,27 +395,37 @@ void EnGoma_Init(Actor* thisx, PlayState* play) {
         this->actor.scale.y = Rand_ZeroOne() * 0.005f + 0.01f;
         this->actor.scale.z = Rand_ZeroOne() * 0.005f + 0.01f;
         ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 0.0f);
-    } else {
+    }
+    else
+    {
         ActorShape_Init(&this->actor.shape, 0.0f, ActorShadow_DrawCircle, 40.0f);
         SkelAnime_Init(play, &this->skelanime, &gObjectGolSkel, &gObjectGolStandAnim, this->jointTable,
                        this->morphTable, GOMA_LIMB_MAX);
         Animation_PlayLoop(&this->skelanime, &gObjectGolStandAnim);
         this->actor.colChkInfo.health = 2;
 
-        if (this->actor.params < 3) {
+        if (this->actor.params < 3)
+        {
             this->actionFunc = EnGoma_EggFallToGround;
             this->invincibilityTimer = 10;
             this->actor.speed = 1.5f;
-        } else if (this->actor.params == 8 || this->actor.params == 6) {
+        }
+        else if (this->actor.params == 8 || this->actor.params == 6)
+        {
             this->actionFunc = EnGoma_Egg;
             this->spawnNum = sSpawnNum++;
-        } else if (this->actor.params == 9 || this->actor.params == 7) {
+        }
+        else if (this->actor.params == 9 || this->actor.params == 7)
+        {
             this->actionFunc = EnGoma_Egg;
         }
 
-        if (this->actor.params >= 8) {
+        if (this->actor.params >= 8)
+        {
             this->eggYOffset = -1500.0f;
-        } else {
+        }
+        else
+        {
             this->eggYOffset = 1500.0f;
         }
 
@@ -345,7 +437,8 @@ void EnGoma_Init(Actor* thisx, PlayState* play) {
         Collider_SetCylinder(play, &this->colliderCylinder1, &this->actor, &D_80A4B7A0);
         Collider_InitCylinder(play, &this->colliderCylinder2);
         Collider_SetCylinder(play, &this->colliderCylinder2, &this->actor, &D_80A4B7CC);
-        if (hatched) {
+        if (hatched)
+        {
             this->gomaType = ENGOMA_NORMAL;
             this->actor.gravity = -1.3f;
             this->invincibilityTimer = 10;
@@ -354,59 +447,76 @@ void EnGoma_Init(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnGoma_Destroy(Actor* thisx, PlayState* play) {
+void EnGoma_Destroy(Actor* thisx, PlayState* play)
+{
     EnGoma* this = (EnGoma*)thisx;
 
-    if (this->actor.params < 10) {
+    if (this->actor.params < 10)
+    {
         Collider_DestroyCylinder(play, &this->colliderCylinder1);
         Collider_DestroyCylinder(play, &this->colliderCylinder2);
     }
 }
 
-void EnGoma_SetupFlee(EnGoma* this) {
+void EnGoma_SetupFlee(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolRunningAnim, 2.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolRunningAnim), ANIMMODE_LOOP, -2.0f);
     this->actionFunc = EnGoma_Flee;
     this->actionTimer = 20;
 
-    if (this->actor.params < 6) {
+    if (this->actor.params < 6)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_DAM2);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_DAM2);
     }
 }
 
-void EnGoma_Flee(EnGoma* this, PlayState* play) {
+void EnGoma_Flee(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
     Math_ApproachF(&this->actor.speed, 20.0f / 3.0f, 0.5f, 2.0f);
     Math_ApproachS(&this->actor.world.rot.y, Actor_WorldYawTowardActor(&this->actor, &GET_PLAYER(play)->actor) + 0x8000,
                    3, 2000);
     Math_ApproachS(&this->actor.shape.rot.y, this->actor.world.rot.y, 2, 3000);
 
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnGoma_SetupStand(this);
     }
 }
 
-void EnGoma_EggFallToGround(EnGoma* this, PlayState* play) {
+void EnGoma_EggFallToGround(EnGoma* this, PlayState* play)
+{
     this->actor.gravity = -1.3f;
     this->eggSquishAccel += 0.03f;
     this->eggSquishAngle += 1.0f + this->eggSquishAccel;
     Math_ApproachZeroF(&this->eggSquishAmount, 1.0f, 0.005f);
     Math_ApproachF(&this->eggYOffset, 1500.0f, 1.0f, 150.0f);
 
-    switch (this->hatchState) {
+    switch (this->hatchState)
+    {
         case 0:
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
-                if (this->actor.params < 6) {
+            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+            {
+                if (this->actor.params < 6)
+                {
                     Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_EGG1);
-                } else {
+                }
+                else
+                {
                     Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_EGG1);
                 }
 
-                if (this->actor.params > 5) {
+                if (this->actor.params > 5)
+                {
                     EnGoma_SetupHatch(this, play);
-                } else {
+                }
+                else
+                {
                     this->hatchState = 1;
                     this->actionTimer = 3;
                     Math_ApproachF(&this->eggScale, 1.5f, 0.5f, 1.0f);
@@ -415,58 +525,73 @@ void EnGoma_EggFallToGround(EnGoma* this, PlayState* play) {
             break;
 
         case 1:
-            if (this->actionTimer == 0) {
+            if (this->actionTimer == 0)
+            {
                 this->hatchState = 2;
                 this->actionTimer = 3;
                 Math_ApproachF(&this->eggScale, 0.75f, 0.5f, 1.0f);
                 this->actor.velocity.y = 5.0f;
                 this->actor.speed = 2.0f;
-            } else {
+            }
+            else
+            {
                 Math_ApproachF(&this->eggScale, 1.5f, 0.5f, 1.0f);
             }
             break;
 
         case 2:
-            if (this->actionTimer == 0) {
+            if (this->actionTimer == 0)
+            {
                 this->hatchState = 3;
                 this->actionTimer = 80;
-            } else {
+            }
+            else
+            {
                 Math_ApproachF(&this->eggScale, 0.75f, 0.5f, 1.0f);
             }
             break;
 
         case 3:
             Math_ApproachF(&this->eggScale, 1.0f, 0.1f, 0.1f);
-            if (this->actionTimer == 0) {
+            if (this->actionTimer == 0)
+            {
                 EnGoma_SetupHatch(this, play);
             }
             break;
     }
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         Math_ApproachZeroF(&this->actor.speed, 0.2f, 0.05f);
     }
     this->eggPitch += (this->actor.speed * 0.1f);
     this->actor.shape.rot.y = this->actor.world.rot.y;
 }
 
-void EnGoma_Egg(EnGoma* this, PlayState* play) {
+void EnGoma_Egg(EnGoma* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 i;
 
     this->eggSquishAngle += 1.0f;
     Math_ApproachF(&this->eggSquishAmount, 0.1f, 1.0f, 0.005f);
     if (fabsf(this->actor.world.pos.x - player->actor.world.pos.x) < 100.0f &&
-        fabsf(this->actor.world.pos.z - player->actor.world.pos.z) < 100.0f) {
-        if (++this->playerDetectionTimer > 9) {
+        fabsf(this->actor.world.pos.z - player->actor.world.pos.z) < 100.0f)
+    {
+        if (++this->playerDetectionTimer > 9)
+        {
             this->actionFunc = EnGoma_EggFallToGround;
         }
-    } else {
+    }
+    else
+    {
         this->playerDetectionTimer = 0;
     }
 
-    if (!(this->eggTimer & 0xF) && Rand_ZeroOne() < 0.5f) {
-        for (i = 0; i < 2; i++) {
+    if (!(this->eggTimer & 0xF) && Rand_ZeroOne() < 0.5f)
+    {
+        for (i = 0; i < 2; i++)
+        {
             Vec3f vel = { 0.0f, 0.0f, 0.0f };
             Vec3f acc = { 0.0f, -0.5f, 0.0f };
             Vec3f pos;
@@ -480,7 +605,8 @@ void EnGoma_Egg(EnGoma* this, PlayState* play) {
     }
 }
 
-void EnGoma_SetupHatch(EnGoma* this, PlayState* play) {
+void EnGoma_SetupHatch(EnGoma* this, PlayState* play)
+{
     Animation_Change(&this->skelanime, &gObjectGolJumpHeadbuttAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolJumpHeadbuttAnim), ANIMMODE_ONCE, 0.0f);
     this->actionFunc = EnGoma_Hatch;
@@ -494,59 +620,78 @@ void EnGoma_SetupHatch(EnGoma* this, PlayState* play) {
     this->actor.speed = 0.0f;
 }
 
-void EnGoma_Hatch(EnGoma* this, PlayState* play) {
+void EnGoma_Hatch(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnGoma_SetupStand(this);
     }
 }
 
-void EnGoma_SetupHurt(EnGoma* this, PlayState* play) {
+void EnGoma_SetupHurt(EnGoma* this, PlayState* play)
+{
     Animation_Change(&this->skelanime, &gObjectGolDamagedAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolDamagedAnim), ANIMMODE_ONCE, -2.0f);
     this->actionFunc = EnGoma_Hurt;
 
-    if ((s8)this->actor.colChkInfo.health <= 0) {
+    if ((s8)this->actor.colChkInfo.health <= 0)
+    {
         this->actionTimer = 5;
         Enemy_StartFinishingBlow(play, &this->actor);
-    } else {
+    }
+    else
+    {
         this->actionTimer = 10;
     }
 
     this->actor.speed = 20.0f;
     this->actor.world.rot.y = this->actor.yawTowardsPlayer + 0x8000;
-    if (this->actor.params < 6) {
+    if (this->actor.params < 6)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_DAM1);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_DAM1);
     }
 }
 
-void EnGoma_Hurt(EnGoma* this, PlayState* play) {
+void EnGoma_Hurt(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         Math_ApproachZeroF(&this->actor.speed, 1.0f, 2.0f);
     }
 
-    if (this->actionTimer == 0) {
-        if ((s8)this->actor.colChkInfo.health <= 0) {
+    if (this->actionTimer == 0)
+    {
+        if ((s8)this->actor.colChkInfo.health <= 0)
+        {
             EnGoma_SetupDie(this);
-        } else {
+        }
+        else
+        {
             EnGoma_SetupFlee(this);
         }
     }
 }
 
-void EnGoma_SetupDie(EnGoma* this) {
+void EnGoma_SetupDie(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolDeathAnim, 1.0f, 0.0f, Animation_GetLastFrame(&gObjectGolDeathAnim),
                      ANIMMODE_ONCE, -2.0f);
     this->actionFunc = EnGoma_Die;
     this->actionTimer = 30;
 
-    if (this->actor.params < 6) {
+    if (this->actor.params < 6)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_DEAD);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_DEAD);
     }
 
@@ -554,38 +699,48 @@ void EnGoma_SetupDie(EnGoma* this) {
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
 }
 
-void EnGoma_Die(EnGoma* this, PlayState* play) {
+void EnGoma_Die(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         Math_ApproachZeroF(&this->actor.speed, 1.0f, 2.0f);
     }
 
-    if (this->actionTimer == 17) {
-        if (this->actor.params < 6) {
+    if (this->actionTimer == 17)
+    {
+        if (this->actor.params < 6)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_LAND);
-        } else {
+        }
+        else
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_LAND);
         }
     }
 
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnGoma_SetupDead(this);
     }
 }
 
-void EnGoma_SetupDead(EnGoma* this) {
+void EnGoma_SetupDead(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolDeadTwitchingAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolDeadTwitchingAnim), ANIMMODE_LOOP, -2.0f);
     this->actionFunc = EnGoma_Dead;
     this->actionTimer = 3;
 }
 
-void EnGoma_Dead(EnGoma* this, PlayState* play) {
+void EnGoma_Dead(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
     Math_ApproachZeroF(&this->actor.speed, 1.0f, 2.0f);
 
-    if (this->actionTimer == 2) {
+    if (this->actionTimer == 2)
+    {
         Vec3f accel;
         Vec3f pos;
 
@@ -597,7 +752,8 @@ void EnGoma_Dead(EnGoma* this, PlayState* play) {
         EffectSsKFire_Spawn(play, &pos, &sDeadEffectVel, &accel, 40, 0);
     }
 
-    if (this->actionTimer == 0 && Math_SmoothStepToF(&this->actor.scale.y, 0.0f, 0.5f, 0.00225f, 0.00001f) <= 0.001f) {
+    if (this->actionTimer == 0 && Math_SmoothStepToF(&this->actor.scale.y, 0.0f, 0.5f, 0.00225f, 0.00001f) <= 0.001f)
+    {
         SFX_PLAY_AT_POS(&this->actor.projectedPos, NA_SE_EN_EXTINCT);
         Actor_Kill(&this->actor);
         Item_DropCollectibleRandom(play, NULL, &this->actor.world.pos,
@@ -606,7 +762,8 @@ void EnGoma_Dead(EnGoma* this, PlayState* play) {
     this->visualState = 2;
 }
 
-void EnGoma_SetupStand(EnGoma* this) {
+void EnGoma_SetupStand(EnGoma* this)
+{
     f32 lastFrame;
 
     lastFrame = Animation_GetLastFrame(&gObjectGolStandAnim);
@@ -616,21 +773,24 @@ void EnGoma_SetupStand(EnGoma* this) {
     this->gomaType = ENGOMA_NORMAL;
 }
 
-void EnGoma_SetupChasePlayer(EnGoma* this) {
+void EnGoma_SetupChasePlayer(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolRunningAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolRunningAnim), ANIMMODE_LOOP, -5.0f);
     this->actionFunc = EnGoma_ChasePlayer;
     this->actionTimer = Rand_S16Offset(70, 110);
 }
 
-void EnGoma_SetupPrepareJump(EnGoma* this) {
+void EnGoma_SetupPrepareJump(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolPrepareJumpAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolPrepareJumpAnim), ANIMMODE_ONCE, -5.0f);
     this->actionFunc = EnGoma_PrepareJump;
     this->actionTimer = 30;
 }
 
-void EnGoma_PrepareJump(EnGoma* this, PlayState* play) {
+void EnGoma_PrepareJump(EnGoma* this, PlayState* play)
+{
     s16 targetAngle;
 
     SkelAnime_Update(&this->skelanime);
@@ -640,77 +800,98 @@ void EnGoma_PrepareJump(EnGoma* this, PlayState* play) {
     Math_ApproachS(&this->actor.world.rot.y, targetAngle, 2, 4000);
     Math_ApproachS(&this->actor.shape.rot.y, targetAngle, 2, 3000);
 
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnGoma_SetupJump(this);
     }
     this->visualState = 0;
 }
 
-void EnGoma_SetupLand(EnGoma* this) {
+void EnGoma_SetupLand(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolLandFromJumpAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolLandFromJumpAnim), ANIMMODE_ONCE, 0.0f);
     this->actionFunc = EnGoma_Land;
     this->actionTimer = 10;
 }
 
-void EnGoma_Land(EnGoma* this, PlayState* play) {
+void EnGoma_Land(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         Math_ApproachZeroF(&this->actor.speed, 1.0f, 2.0f);
     }
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnGoma_SetupStand(this);
     }
 }
 
-void EnGoma_SetupJump(EnGoma* this) {
+void EnGoma_SetupJump(EnGoma* this)
+{
     Animation_Change(&this->skelanime, &gObjectGolJumpHeadbuttAnim, 1.0f, 0.0f,
                      Animation_GetLastFrame(&gObjectGolJumpHeadbuttAnim), ANIMMODE_ONCE, 0.0f);
     this->actionFunc = EnGoma_Jump;
     this->actor.velocity.y = 8.0f;
 
-    if (this->actor.params < 6) {
+    if (this->actor.params < 6)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_CRY);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_CRY);
     }
 }
 
-void EnGoma_Jump(EnGoma* this, PlayState* play) {
+void EnGoma_Jump(EnGoma* this, PlayState* play)
+{
     this->actor.flags |= ACTOR_FLAG_SFX_FOR_PLAYER_BODY_HIT;
     SkelAnime_Update(&this->skelanime);
     Math_ApproachF(&this->actor.speed, 10.0f, 0.5f, 5.0f);
 
-    if (this->actor.velocity.y <= 0.0f && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if (this->actor.velocity.y <= 0.0f && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         EnGoma_SetupLand(this);
-        if (this->actor.params < 6) {
+        if (this->actor.params < 6)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_LAND2);
-        } else {
+        }
+        else
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_LAND2);
         }
     }
     this->visualState = 0;
 }
 
-void EnGoma_Stand(EnGoma* this, PlayState* play) {
+void EnGoma_Stand(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
     Math_ApproachZeroF(&this->actor.speed, 0.5f, 2.0f);
     Math_ApproachS(&this->actor.shape.rot.y, Actor_WorldYawTowardActor(&this->actor, &GET_PLAYER(play)->actor), 2,
                    3000);
 
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         EnGoma_SetupChasePlayer(this);
     }
 }
 
-void EnGoma_ChasePlayer(EnGoma* this, PlayState* play) {
+void EnGoma_ChasePlayer(EnGoma* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelanime);
 
-    if (Animation_OnFrame(&this->skelanime, 1.0f) || Animation_OnFrame(&this->skelanime, 5.0f)) {
-        if (this->actor.params < 6) {
+    if (Animation_OnFrame(&this->skelanime, 1.0f) || Animation_OnFrame(&this->skelanime, 5.0f))
+    {
+        if (this->actor.params < 6)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_WALK);
-        } else {
+        }
+        else
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_WALK);
         }
     }
@@ -719,115 +900,152 @@ void EnGoma_ChasePlayer(EnGoma* this, PlayState* play) {
     Math_ApproachS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 3, 2000);
     Math_ApproachS(&this->actor.shape.rot.y, this->actor.world.rot.y, 2, 3000);
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         this->actor.velocity.y = 0.0f;
     }
-    if (this->actor.xzDistToPlayer <= 150.0f) {
+    if (this->actor.xzDistToPlayer <= 150.0f)
+    {
         EnGoma_SetupPrepareJump(this);
     }
 }
 
-void EnGoma_SetupStunned(EnGoma* this, PlayState* play) {
+void EnGoma_SetupStunned(EnGoma* this, PlayState* play)
+{
     this->actionFunc = EnGoma_Stunned;
     this->stunTimer = 100;
     Animation_MorphToLoop(&this->skelanime, &gObjectGolStandAnim, -5.0f);
     this->actionTimer = (s16)Rand_ZeroFloat(15.0f) + 3;
 
-    if (this->actor.params < 6) {
+    if (this->actor.params < 6)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_BJR_FREEZE);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_GOMA_JR_FREEZE);
     }
 }
 
-void EnGoma_Stunned(EnGoma* this, PlayState* play) {
+void EnGoma_Stunned(EnGoma* this, PlayState* play)
+{
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 180, COLORFILTER_BUFFLAG_OPA, 2);
     this->visualState = 2;
 
-    if (this->actionTimer != 0) {
+    if (this->actionTimer != 0)
+    {
         SkelAnime_Update(&this->skelanime);
     }
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         this->actor.velocity.y = 0.0f;
         Math_ApproachZeroF(&this->actor.speed, 0.5f, 2.0f);
     }
 
-    if (this->stunTimer == 0) {
+    if (this->stunTimer == 0)
+    {
         EnGoma_SetupStand(this);
-    } else if (--this->stunTimer < 30) {
-        if (this->stunTimer & 1) {
+    }
+    else if (--this->stunTimer < 30)
+    {
+        if (this->stunTimer & 1)
+        {
             this->actor.world.pos.x += 1.5f;
             this->actor.world.pos.z += 1.5f;
-        } else {
+        }
+        else
+        {
             this->actor.world.pos.x -= 1.5f;
             this->actor.world.pos.z -= 1.5f;
         }
     }
 }
 
-void EnGoma_LookAtPlayer(EnGoma* this, PlayState* play) {
+void EnGoma_LookAtPlayer(EnGoma* this, PlayState* play)
+{
     s16 eyePitch;
     s16 eyeYaw;
 
     eyeYaw = Actor_WorldYawTowardActor(&this->actor, &GET_PLAYER(play)->actor) - this->actor.shape.rot.y;
     eyePitch = Actor_WorldPitchTowardActor(&this->actor, &GET_PLAYER(play)->actor) - this->actor.shape.rot.x;
 
-    if (eyeYaw > 6000) {
+    if (eyeYaw > 6000)
+    {
         eyeYaw = 6000;
     }
-    if (eyeYaw < -6000) {
+    if (eyeYaw < -6000)
+    {
         eyeYaw = -6000;
     }
     Math_ApproachS(&this->eyeYaw, eyeYaw, 3, 2000);
     Math_ApproachS(&this->eyePitch, eyePitch, 3, 2000);
 }
 
-void EnGoma_UpdateHit(EnGoma* this, PlayState* play) {
+void EnGoma_UpdateHit(EnGoma* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
-    if (this->hurtTimer != 0) {
+    if (this->hurtTimer != 0)
+    {
         this->hurtTimer--;
-    } else {
+    }
+    else
+    {
         ColliderElement* acHitElem;
         u8 swordDamage;
 
-        if ((this->colliderCylinder1.base.atFlags & AT_HIT) && this->actionFunc == EnGoma_Jump) {
+        if ((this->colliderCylinder1.base.atFlags & AT_HIT) && this->actionFunc == EnGoma_Jump)
+        {
             EnGoma_SetupLand(this);
             this->actor.speed = 0.0f;
             this->actor.velocity.y = 0.0f;
         }
 
-        if ((this->colliderCylinder2.base.acFlags & AC_HIT) && (s8)this->actor.colChkInfo.health > 0) {
+        if ((this->colliderCylinder2.base.acFlags & AC_HIT) && (s8)this->actor.colChkInfo.health > 0)
+        {
             acHitElem = this->colliderCylinder2.elem.acHitElem;
             this->colliderCylinder2.base.acFlags &= ~AC_HIT;
 
-            if (this->gomaType == ENGOMA_NORMAL) {
+            if (this->gomaType == ENGOMA_NORMAL)
+            {
                 u32 dmgFlags = acHitElem->atDmgInfo.dmgFlags;
 
-                if (dmgFlags & DMG_SHIELD) {
-                    if (this->actionFunc == EnGoma_Jump) {
+                if (dmgFlags & DMG_SHIELD)
+                {
+                    if (this->actionFunc == EnGoma_Jump)
+                    {
                         EnGoma_SetupLand(this);
                         this->actor.velocity.y = 0.0f;
                         this->actor.speed = -5.0f;
-                    } else {
+                    }
+                    else
+                    {
                         static Vec3f sShieldKnockbackVel = { 0.0f, 0.0f, 20.0f };
 
                         Matrix_RotateY(BINANG_TO_RAD_ALT(player->actor.shape.rot.y), MTXMODE_NEW);
                         Matrix_MultVec3f(&sShieldKnockbackVel, &this->shieldKnockbackVel);
                         this->invincibilityTimer = 5;
                     }
-                } else if (dmgFlags & DMG_DEKU_NUT) {
-                    if (this->actionFunc != EnGoma_Stunned) {
+                }
+                else if (dmgFlags & DMG_DEKU_NUT)
+                {
+                    if (this->actionFunc != EnGoma_Stunned)
+                    {
                         EnGoma_SetupStunned(this, play);
                         this->hurtTimer = 8;
                     }
-                } else {
+                }
+                else
+                {
                     swordDamage = CollisionCheck_GetSwordDamage(dmgFlags);
 
-                    if (swordDamage != 0) {
+                    if (swordDamage != 0)
+                    {
                         EffectSsSibuki_SpawnBurst(play, &this->actor.focus.pos);
-                    } else {
+                    }
+                    else
+                    {
                         swordDamage = 1;
                     }
 
@@ -836,7 +1054,9 @@ void EnGoma_UpdateHit(EnGoma* this, PlayState* play) {
                     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 5);
                     this->hurtTimer = 13;
                 }
-            } else {
+            }
+            else
+            {
 
                 EnGoma_SpawnHatchDebris(this, play);
                 Actor_Kill(&this->actor);
@@ -845,7 +1065,8 @@ void EnGoma_UpdateHit(EnGoma* this, PlayState* play) {
     }
 }
 
-void EnGoma_UpdateEyeEnvColor(EnGoma* this) {
+void EnGoma_UpdateEyeEnvColor(EnGoma* this)
+{
     static f32 sTargetEyeEnvColors[][3] = {
         { 255.0f, 0.0f, 50.0f },
         { 17.0f, 255.0f, 50.0f },
@@ -857,12 +1078,14 @@ void EnGoma_UpdateEyeEnvColor(EnGoma* this) {
     Math_ApproachF(&this->eyeEnvColor[2], sTargetEyeEnvColors[2][this->visualState], 0.5f, 20.0f);
 }
 
-void EnGoma_SetFloorRot(EnGoma* this) {
+void EnGoma_SetFloorRot(EnGoma* this)
+{
     f32 nx;
     f32 ny;
     f32 nz;
 
-    if (this->actor.floorPoly != NULL) {
+    if (this->actor.floorPoly != NULL)
+    {
         nx = COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.x);
         ny = COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.y);
         nz = COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.z);
@@ -871,14 +1094,17 @@ void EnGoma_SetFloorRot(EnGoma* this) {
     }
 }
 
-void EnGoma_Update(Actor* thisx, PlayState* play) {
+void EnGoma_Update(Actor* thisx, PlayState* play)
+{
     EnGoma* this = (EnGoma*)thisx;
     Player* player = GET_PLAYER(play);
 
-    if (this->actionTimer != 0) {
+    if (this->actionTimer != 0)
+    {
         this->actionTimer--;
     }
-    if (this->invincibilityTimer != 0) {
+    if (this->invincibilityTimer != 0)
+    {
         this->invincibilityTimer--;
     }
 
@@ -889,7 +1115,8 @@ void EnGoma_Update(Actor* thisx, PlayState* play) {
     Math_ApproachZeroF(&this->shieldKnockbackVel.x, 1.0f, 3.0f);
     Math_ApproachZeroF(&this->shieldKnockbackVel.z, 1.0f, 3.0f);
 
-    if (this->actor.params < 10) {
+    if (this->actor.params < 10)
+    {
         this->eggTimer++;
         Math_SmoothStepToF(&this->actor.scale.x, 0.01f, 0.5f, 0.00075f, 0.000001f);
         Math_SmoothStepToF(&this->actor.scale.y, 0.01f, 0.5f, 0.00075f, 0.000001f);
@@ -902,16 +1129,20 @@ void EnGoma_Update(Actor* thisx, PlayState* play) {
         EnGoma_LookAtPlayer(this, play);
         EnGoma_UpdateEyeEnvColor(this);
         this->visualState = 1;
-        if (player->meleeWeaponState != 0) {
+        if (player->meleeWeaponState != 0)
+        {
             this->colliderCylinder2.dim.radius = 35;
             this->colliderCylinder2.dim.height = 35;
             this->colliderCylinder2.dim.yShift = 0;
-        } else {
+        }
+        else
+        {
             this->colliderCylinder2.dim.radius = 15;
             this->colliderCylinder2.dim.height = 30;
             this->colliderCylinder2.dim.yShift = 10;
         }
-        if (this->invincibilityTimer == 0) {
+        if (this->invincibilityTimer == 0)
+        {
             Collider_UpdateCylinder(&this->actor, &this->colliderCylinder1);
             Collider_UpdateCylinder(&this->actor, &this->colliderCylinder2);
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->colliderCylinder1.base);
@@ -921,19 +1152,24 @@ void EnGoma_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-s32 EnGoma_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx) {
+s32 EnGoma_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx)
+{
     EnGoma* this = (EnGoma*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);
     gDPSetEnvColor(POLY_OPA_DISP++, (s16)this->eyeEnvColor[0], (s16)this->eyeEnvColor[1], (s16)this->eyeEnvColor[2],
                    255);
 
-    if (limbIndex == GOMA_LIMB_EYE_IRIS_ROOT1) {
-        if (1) {
+    if (limbIndex == GOMA_LIMB_EYE_IRIS_ROOT1)
+    {
+        if (1)
+        {
         }
         rot->x += this->eyePitch;
         rot->y += this->eyeYaw;
-    } else if (limbIndex == GOMA_LIMB_BODY && this->hurtTimer != 0) {
+    }
+    else if (limbIndex == GOMA_LIMB_BODY && this->hurtTimer != 0)
+    {
         gDPSetEnvColor(POLY_OPA_DISP++, (s16)(Rand_ZeroOne() * 255.0f), (s16)(Rand_ZeroOne() * 255.0f),
                        (s16)(Rand_ZeroOne() * 255.0f), 255);
     }
@@ -942,7 +1178,8 @@ s32 EnGoma_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* 
     return 0;
 }
 
-Gfx* EnGoma_NoBackfaceCullingDlist(GraphicsContext* gfxCtx) {
+Gfx* EnGoma_NoBackfaceCullingDlist(GraphicsContext* gfxCtx)
+{
     Gfx* dListHead;
     Gfx* dList;
 
@@ -954,14 +1191,16 @@ Gfx* EnGoma_NoBackfaceCullingDlist(GraphicsContext* gfxCtx) {
     return dList;
 }
 
-void EnGoma_Draw(Actor* thisx, PlayState* play) {
+void EnGoma_Draw(Actor* thisx, PlayState* play)
+{
     EnGoma* this = (EnGoma*)thisx;
     s32 y;
 
     OPEN_DISPS(play->state.gfxCtx);
     Gfx_SetupDL_25Opa(play->state.gfxCtx);
 
-    switch (this->gomaType) {
+    switch (this->gomaType)
+    {
         case ENGOMA_NORMAL:
             this->actor.hintId = NAVI_ENEMY_GOHMA_LARVA;
             Matrix_Translate(this->actor.world.pos.x,
@@ -1004,7 +1243,8 @@ void EnGoma_Draw(Actor* thisx, PlayState* play) {
             break;
 
         case ENGOMA_BOSSLIMB:
-            if (this->bossLimbDL != NULL) {
+            if (this->bossLimbDL != NULL)
+            {
                 gSPSegment(POLY_OPA_DISP++, 0x08, EnGoma_NoBackfaceCullingDlist(play->state.gfxCtx));
                 MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
                 gSPDisplayList(POLY_OPA_DISP++, this->bossLimbDL);
@@ -1014,25 +1254,32 @@ void EnGoma_Draw(Actor* thisx, PlayState* play) {
     CLOSE_DISPS();
 }
 
-void EnGoma_Debris(EnGoma* this, PlayState* play) {
+void EnGoma_Debris(EnGoma* this, PlayState* play)
+{
     this->actor.shape.rot.y += 2500;
     this->actor.shape.rot.x += 3500;
-    if (this->actionTimer == 0) {
+    if (this->actionTimer == 0)
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnGoma_SpawnHatchDebris(EnGoma* this, PlayState* play2) {
+void EnGoma_SpawnHatchDebris(EnGoma* this, PlayState* play2)
+{
     PlayState* play = play2;
     s16 i;
 
-    if (this->actor.params < 6) {
+    if (this->actor.params < 6)
+    {
         SfxSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 40, NA_SE_EN_GOMA_BJR_EGG2);
-    } else {
+    }
+    else
+    {
         SfxSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 40, NA_SE_EN_GOMA_EGG2);
     }
 
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < 15; i++)
+    {
         Actor_SpawnAsChild(
             &play->actorCtx, &this->actor, play, ACTOR_EN_GOMA, Rand_CenteredFloat(10.0f) + this->actor.world.pos.x,
             Rand_CenteredFloat(10.0f) + this->actor.world.pos.y + 15.0f,
@@ -1040,7 +1287,8 @@ void EnGoma_SpawnHatchDebris(EnGoma* this, PlayState* play2) {
     }
 }
 
-void EnGoma_BossLimb(EnGoma* this, PlayState* play) {
+void EnGoma_BossLimb(EnGoma* this, PlayState* play)
+{
     Vec3f vel = { 0.0f, 0.0f, 0.0f };
     Vec3f accel = { 0.0f, 1.0f, 0.0f };
     Color_RGBA8 primColor = { 255, 255, 255, 255 };
@@ -1051,24 +1299,31 @@ void EnGoma_BossLimb(EnGoma* this, PlayState* play) {
     Actor_UpdateBgCheckInfo(play, &this->actor, 50.0f, 50.0f, 100.0f, UPDBGCHECKINFO_FLAG_2);
     this->actor.world.pos.y += 5.0f;
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+    {
         this->actor.velocity.y = 0.0f;
-    } else if (this->actionTimer < 250) {
+    }
+    else if (this->actionTimer < 250)
+    {
         this->actor.shape.rot.y += 2000;
     }
 
-    if (this->actionTimer == 250) {
+    if (this->actionTimer == 250)
+    {
         this->actor.gravity = -1.0f;
     }
 
-    if (this->actionTimer < 121) {
-        if (Math_SmoothStepToF(&this->actor.scale.y, 0.0f, 1.0f, 0.00075f, 0) <= 0.001f) {
+    if (this->actionTimer < 121)
+    {
+        if (Math_SmoothStepToF(&this->actor.scale.y, 0.0f, 1.0f, 0.00075f, 0) <= 0.001f)
+        {
             Actor_Kill(&this->actor);
         }
         this->actor.scale.x = this->actor.scale.z = this->actor.scale.y;
     }
 
-    if (this->actionTimer % 8 == 0 && this->actionTimer != 0) {
+    if (this->actionTimer % 8 == 0 && this->actionTimer != 0)
+    {
         pos.x = Rand_CenteredFloat(20.0f) + this->actor.world.pos.x;
         pos.y = Rand_CenteredFloat(10.0f) + this->actor.world.pos.y;
         pos.z = Rand_CenteredFloat(20.0f) + this->actor.world.pos.z;

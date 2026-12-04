@@ -4,6 +4,7 @@
 #include <combo/global.h>
 #include <combo/sfx.h>
 #include "types/en_estone.h"
+#undef KREG
 #define KREG(index) 0
 #define PLAYER_STATE2_80 PLAYER_STATE2_MM_80
 #define UPDBGCHECKINFO_FLAG_1 UPDBGCHECKINFO_FLAG_MM_1
@@ -192,7 +193,8 @@ static ColliderCylinderInit sCylinderInit = {
     { 30, 30, -10, { 0, 0, 0 } },
 };
 
-void EnEstone_Init(Actor* thisx, PlayState* play) {
+void EnEstone_Init(Actor* thisx, PlayState* play)
+{
     EnEstone* this = (EnEstone*)thisx;
     Vec3f accel;
     Vec3f velocity;
@@ -206,12 +208,15 @@ void EnEstone_Init(Actor* thisx, PlayState* play) {
     this->actor.world.rot.y += TRUNCF_BINANG(Rand_CenteredFloat(0x2710));
     this->actor.shape.rot.y = this->actor.world.rot.y;
 
-    if (this->actor.params == ENESTONE_TYPE_LARGE) {
+    if (this->actor.params == ENESTONE_TYPE_LARGE)
+    {
         this->actor.speed = Rand_ZeroFloat(5.0f) + 2.0f;
         this->scale = (Rand_ZeroFloat(1.0f) * 0.005f) + 0.005f;
         this->actor.velocity.y = Rand_ZeroFloat(10.0f) + 15.0f;
         this->actor.gravity = -2.0f;
-    } else {
+    }
+    else
+    {
         this->actor.speed = Rand_ZeroFloat(3.0f) + 1.0f;
         this->scale = (Rand_ZeroFloat(1.0f) * 0.003f) + 0.003f;
         this->actor.velocity.y = Rand_ZeroFloat(5.0f) + 7.0f;
@@ -222,7 +227,8 @@ void EnEstone_Init(Actor* thisx, PlayState* play) {
     this->collider.dim.height = this->scale * 3000.0f;
     this->collider.dim.yShift = this->scale * -1300.0f;
 
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 7; i++)
+    {
         accel.x = 0.5f * (Rand_ZeroOne() - 0.5f);
         accel.y = -1.0f;
         accel.z = 0.5f * (Rand_ZeroOne() - 0.5f);
@@ -244,27 +250,33 @@ void EnEstone_Init(Actor* thisx, PlayState* play) {
     this->actionFunc = EnEstone_Active;
 }
 
-void EnEstone_Destroy(Actor* thisx, PlayState* play) {
+void EnEstone_Destroy(Actor* thisx, PlayState* play)
+{
     EnEstone* this = (EnEstone*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void EnEstone_Active(EnEstone* this, PlayState* play) {
+void EnEstone_Active(EnEstone* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Vec3f accel;
     Vec3f velocity;
     s32 i;
 
-    if ((this->actor.floorHeight == -10000.0f) || ((player->actor.world.pos.y - 200.0f) > this->actor.world.pos.y)) {
+    if ((this->actor.floorHeight == -10000.0f) || ((player->actor.world.pos.y - 200.0f) > this->actor.world.pos.y))
+    {
         Actor_Kill(&this->actor);
         return;
     }
     if (((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && (this->actor.velocity.y < 0.0f)) ||
-        (this->collider.base.atFlags & AT_BOUNCED)) {
+        (this->collider.base.atFlags & AT_BOUNCED))
+    {
         this->collider.base.atFlags &= ~AT_BOUNCED;
-        if (this->actor.params == ENESTONE_TYPE_LARGE) {
-            for (i = 0; i < 2; i++) {
+        if (this->actor.params == ENESTONE_TYPE_LARGE)
+        {
+            for (i = 0; i < 2; i++)
+            {
                 accel.x = 2.0f * (Rand_ZeroOne() - 0.5f);
                 accel.y = -1.0f;
                 accel.z = 2.0f * (Rand_ZeroOne() - 0.5f);
@@ -285,24 +297,30 @@ void EnEstone_Active(EnEstone* this, PlayState* play) {
         this->timer = 50;
         Actor_PlaySfx(&this->actor, NA_SE_EV_WALL_BROKEN);
         this->actionFunc = EnEstone_Inactive;
-    } else {
+    }
+    else
+    {
         this->actor.shape.shadowScale = 4500.0f * this->scale;
         Actor_SetScale(&this->actor, this->scale);
     }
 }
 
-void EnEstone_Inactive(EnEstone* this, PlayState* play) {
-    if (this->timer == 0) {
+void EnEstone_Inactive(EnEstone* this, PlayState* play)
+{
+    if (this->timer == 0)
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnEstone_Update(Actor* thisx, PlayState* play2) {
+void EnEstone_Update(Actor* thisx, PlayState* play2)
+{
     PlayState* play = play2;
     EnEstone* this = (EnEstone*)thisx;
 
 #if defined(GAME_OOT)
-    if (this->standaloneLifetime && --this->standaloneLifetime == 0) {
+    if (this->standaloneLifetime && --this->standaloneLifetime == 0)
+    {
         Actor_Kill(thisx);
         return;
     }
@@ -316,11 +334,13 @@ void EnEstone_Update(Actor* thisx, PlayState* play2) {
     this->rot.z -= this->rotVel.z;
 
     Actor_MoveWithGravity(&this->actor);
-    if ((this->timer == 0) && !this->inactive) {
+    if ((this->timer == 0) && !this->inactive)
+    {
         Actor_UpdateBgCheckInfo(play, &this->actor, 50.0f, 50.0f, 100.0f,
                                 UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 | UPDBGCHECKINFO_FLAG_10);
     }
-    if (!this->inactive) {
+    if (!this->inactive)
+    {
         Collider_UpdateCylinder(&this->actor, &this->collider);
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
@@ -328,11 +348,13 @@ void EnEstone_Update(Actor* thisx, PlayState* play2) {
     EnEstone_UpdateEffects(this, play);
 }
 
-void EnEstone_Draw(Actor* thisx, PlayState* play2) {
+void EnEstone_Draw(Actor* thisx, PlayState* play2)
+{
     PlayState* play = play2;
     EnEstone* this = (EnEstone*)thisx;
 
-    if (this->inactive != true) {
+    if (this->inactive != true)
+    {
         Matrix_Push();
 
         OPEN_DISPS(play->state.gfxCtx);
@@ -355,12 +377,15 @@ void EnEstone_Draw(Actor* thisx, PlayState* play2) {
     EnEstone_DrawEffects(this, play);
 }
 
-void EnEstone_SpawnEffect(EnEstone* this, Vec3f* pos, Vec3f* velocity, Vec3f* accel, f32 scale, s16 lifetime) {
+void EnEstone_SpawnEffect(EnEstone* this, Vec3f* pos, Vec3f* velocity, Vec3f* accel, f32 scale, s16 lifetime)
+{
     EnEstoneEffect* effect = this->effects;
     s16 i;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (!effect->isActive) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (!effect->isActive)
+        {
             effect->isActive = true;
             effect->pos = *pos;
             effect->velocity = *velocity;
@@ -375,12 +400,15 @@ void EnEstone_SpawnEffect(EnEstone* this, Vec3f* pos, Vec3f* velocity, Vec3f* ac
     }
 }
 
-void EnEstone_UpdateEffects(EnEstone* this, PlayState* play) {
+void EnEstone_UpdateEffects(EnEstone* this, PlayState* play)
+{
     EnEstoneEffect* effect = this->effects;
     s32 i;
 
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isActive) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isActive)
+        {
             effect->rot.x += 0x100;
             effect->rot.z += 0x130;
 
@@ -389,20 +417,25 @@ void EnEstone_UpdateEffects(EnEstone* this, PlayState* play) {
             effect->pos.z += effect->velocity.z;
 
             effect->velocity.y += effect->accel.y;
-            if ((effect->pos.y < this->actor.floorHeight) && (effect->velocity.y < 0.0f)) {
+            if ((effect->pos.y < this->actor.floorHeight) && (effect->velocity.y < 0.0f))
+            {
                 effect->timer = 0;
                 Actor_SpawnFloorDustRing(play, &this->actor, &effect->pos, 0.0f, 5, 3.0f, 30, 15, true);
             }
-            if (effect->timer != 0) {
+            if (effect->timer != 0)
+            {
                 effect->timer--;
-            } else {
+            }
+            else
+            {
                 effect->isActive = false;
             }
         }
     }
 }
 
-void EnEstone_DrawEffects(EnEstone* this, PlayState* play) {
+void EnEstone_DrawEffects(EnEstone* this, PlayState* play)
+{
     EnEstoneEffect* effect = this->effects;
     GraphicsContext* gfxCtx = play->state.gfxCtx;
     s16 i;
@@ -410,8 +443,10 @@ void EnEstone_DrawEffects(EnEstone* this, PlayState* play) {
     OPEN_DISPS(gfxCtx);
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++) {
-        if (effect->isActive) {
+    for (i = 0; i < ARRAY_COUNT(this->effects); i++, effect++)
+    {
+        if (effect->isActive)
+        {
             Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
             Matrix_RotateXS(effect->rot.x, MTXMODE_APPLY);
             Matrix_RotateYS(effect->rot.y, MTXMODE_APPLY);

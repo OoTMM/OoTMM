@@ -1,5 +1,40 @@
 #include "oot_variant_compat.h"
-#include "types/en_vm.h"
+
+struct EnVm;
+
+typedef void (*EnVmActionFunc)(struct EnVm*, struct PlayState*);
+
+typedef struct EnVm
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[11];
+    Vec3s morphTable[11];
+    EnVmActionFunc actionFunc;
+    f32 beamSightRange;
+    s32 unk_21C;
+    s32 timer;
+    Vec3f beamPos1;
+    Vec3f beamPos2;
+    Vec3f beamPos3;
+    Vec3f beamScale;
+    Vec3s beamRot;
+    s16 beamTexScroll;
+    s16 headRotY;
+    s16 unk_25E;
+    s16 unk_260;
+    f32 beamSpeed;
+    ColliderCylinder colliderCylinder;
+    ColliderQuad colliderQuad1;
+    ColliderQuad colliderQuad2;
+} EnVm;
+
+typedef enum BeamosType
+{
+    BEAMOS_LARGE,
+    BEAMOS_SMALL
+} BeamosType;
+
 #define gEffEnemyDeathFlame2Tex ((u8*)0x0402dc80)
 #define gEffEnemyDeathFlame3Tex ((u8*)0x0402e480)
 #define gEffEnemyDeathFlame4Tex ((u8*)0x0402ec80)
@@ -119,7 +154,8 @@ extern void FOREIGN_ENEMY_API_MATRIX_TRANSLATE(f32 x, f32 y, f32 z, u8 mode);
 #define gBeamosLaserDL ((Gfx*)0x06002728)
 #define gEffEnemyDeathFlame1Tex ((u8*)0x0402d480)
 
-static void func_80033C30(Vec3f* pos, Vec3f* scale, u8 alpha, PlayState* play) {
+static void func_80033C30(Vec3f* pos, Vec3f* scale, u8 alpha, PlayState* play)
+{
     MtxF floorMatrix;
     Vec3f check = { pos->x, pos->y + 1.0f, pos->z };
     CollisionPoly* poly = NULL;
@@ -128,10 +164,12 @@ static void func_80033C30(Vec3f* pos, Vec3f* scale, u8 alpha, PlayState* play) {
     OPEN_DISPS(play->state.gfxCtx);
     POLY_OPA_DISP = ((Gfx * (*)(Gfx*, s32))0x8012bf78)(POLY_OPA_DISP, 44);
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, alpha);
-    if (poly) {
+    if (poly)
+    {
         ((void (*)(CollisionPoly*, f32, f32, f32, MtxF*))0x800c0094)(poly, pos->x, floor, pos->z, &floorMatrix);
         Matrix_Put(&floorMatrix);
-    } else
+    }
+    else
         Matrix_Translate(pos->x, pos->y, pos->z, MTXMODE_NEW);
     Matrix_Scale(scale->x, 1.0f, scale->z, MTXMODE_APPLY);
     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
@@ -249,11 +287,13 @@ static void* D_80B2EB88[] = {
     gEffEnemyDeathFlame9Tex, gEffEnemyDeathFlame10Tex,
 };
 
-void EnVm_SetupAction(EnVm* this, EnVmActionFunc actionFunc) {
+void EnVm_SetupAction(EnVm* this, EnVmActionFunc actionFunc)
+{
     this->actionFunc = actionFunc;
 }
 
-void EnVm_Init(Actor* thisx, PlayState* play) {
+void EnVm_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_BEAMOS, 0x93ac28, 100);
     EnVm* this = (EnVm*)thisx;
 
@@ -269,10 +309,13 @@ void EnVm_Init(Actor* thisx, PlayState* play) {
     thisx->params &= 0xFF;
     thisx->naviEnemyId = NAVI_ENEMY_BEAMOS;
 
-    if (thisx->params == BEAMOS_LARGE) {
+    if (thisx->params == BEAMOS_LARGE)
+    {
         thisx->colChkInfo.health = 2;
         Actor_SetScale(thisx, 0.014f);
-    } else {
+    }
+    else
+    {
         thisx->colChkInfo.health = 1;
         Actor_SetScale(thisx, 0.01f);
     }
@@ -280,13 +323,15 @@ void EnVm_Init(Actor* thisx, PlayState* play) {
     EnVm_SetupWait(this);
 }
 
-void EnVm_Destroy(Actor* thisx, PlayState* play) {
+void EnVm_Destroy(Actor* thisx, PlayState* play)
+{
     EnVm* this = (EnVm*)thisx;
 
     Collider_DestroyCylinder(play, &this->colliderCylinder);
 }
 
-void EnVm_SetupWait(EnVm* this) {
+void EnVm_SetupWait(EnVm* this)
+{
     f32 frameCount = Animation_GetLastFrame(&gBeamosAnim);
 
     Animation_Change(&this->skelAnime, &gBeamosAnim, 1.0f, frameCount, frameCount, ANIMMODE_ONCE, 0.0f);
@@ -296,32 +341,37 @@ void EnVm_SetupWait(EnVm* this) {
     EnVm_SetupAction(this, EnVm_Wait);
 }
 
-void EnVm_Wait(EnVm* this, PlayState* play) {
+void EnVm_Wait(EnVm* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 dist;
     s16 headRot;
-    s16 pad;
     s16 pitch;
 
-    switch (this->unk_25E) {
+    switch (this->unk_25E)
+    {
         case 0:
             Math_SmoothStepToS(&this->beamRot.x, 0, 10, 1500, 0);
             headRot = this->actor.yawTowardsPlayer - this->headRotY - this->actor.shape.rot.y;
             pitch = Math_Vec3f_Pitch(&this->beamPos1, &player->actor.world.pos);
 
-            if (pitch > 0x1B91) {
+            if (pitch > 0x1B91)
+            {
                 pitch = 0x1B91;
             }
 
             dist = this->beamSightRange - this->actor.xzDistToPlayer;
 
             if (this->actor.xzDistToPlayer <= this->beamSightRange && ABS(headRot) <= 0x2710 && pitch >= 0xE38 &&
-                this->actor.yDistanceFromLink <= 80.0f && this->actor.yDistanceFromLink >= -160.0f) {
+                this->actor.yDistanceFromLink <= 80.0f && this->actor.yDistanceFromLink >= -160.0f)
+            {
                 Math_SmoothStepToS(&this->beamRot.x, pitch, 10, 0xFA0, 0);
                 if (Math_SmoothStepToS(&this->headRotY, this->actor.yawTowardsPlayer - this->actor.shape.rot.y, 1,
-                                       (ABS((s16)(dist * 180.0f)) / 3) + 0xFA0, 0) <= 5460) {
+                                       (ABS((s16)(dist * 180.0f)) / 3) + 0xFA0, 0) <= 5460)
+                {
                     this->timer--;
-                    if (this->timer == 0) {
+                    if (this->timer == 0)
+                    {
                         this->unk_25E++;
                         this->skelAnime.curFrame = 0.0f;
                         this->skelAnime.startFrame = 0.0f;
@@ -329,7 +379,9 @@ void EnVm_Wait(EnVm* this, PlayState* play) {
                         Actor_PlaySfx(&this->actor, NA_SE_EN_BIMOS_AIM);
                     }
                 }
-            } else {
+            }
+            else
+            {
                 this->headRotY -= 0x1F4;
             }
 
@@ -343,25 +395,31 @@ void EnVm_Wait(EnVm* this, PlayState* play) {
 
     Math_SmoothStepToS(&this->headRotY, this->actor.yawTowardsPlayer - this->actor.shape.rot.y, 1, 0x1F40, 0);
 
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         this->unk_260++;
         this->skelAnime.curFrame = 0.0f;
     }
 
-    if (this->unk_260 == 2) {
+    if (this->unk_260 == 2)
+    {
         this->beamRot.y = this->actor.yawTowardsPlayer;
         this->beamRot.x = Math_Vec3f_Pitch(&this->beamPos1, &player->actor.world.pos);
 
-        if (this->beamRot.x > 0x1B91) {
+        if (this->beamRot.x > 0x1B91)
+        {
             this->beamRot.x = 0x1B91;
         }
 
-        if (this->beamRot.x < 0xAAA) {
+        if (this->beamRot.x < 0xAAA)
+        {
             this->skelAnime.startFrame = this->skelAnime.curFrame = this->skelAnime.endFrame;
             this->unk_25E = this->unk_260 = 0;
             this->timer = 10;
             this->skelAnime.playSpeed = 1.0f;
-        } else {
+        }
+        else
+        {
             this->skelAnime.curFrame = 6.0f;
             EffectSsDeadDd_Spawn(play, &this->beamPos2, &D_80B2EAEC, &D_80B2EAEC, 150, -25, 0, 0, 255, 0, 255, 255, 255,
                                  16, 20);
@@ -370,7 +428,8 @@ void EnVm_Wait(EnVm* this, PlayState* play) {
     }
 }
 
-void EnVm_SetupAttack(EnVm* this) {
+void EnVm_SetupAttack(EnVm* this)
+{
     Animation_Change(&this->skelAnime, &gBeamosAnim, 3.0f, 3.0f, 7.0f, ANIMMODE_ONCE, 0.0f);
     this->timer = 305;
     this->beamScale.x = 0.6f;
@@ -380,35 +439,44 @@ void EnVm_SetupAttack(EnVm* this) {
     EnVm_SetupAction(this, EnVm_Attack);
 }
 
-void EnVm_Attack(EnVm* this, PlayState* play) {
+void EnVm_Attack(EnVm* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s16 pitch = Math_Vec3f_Pitch(&this->beamPos1, &player->actor.world.pos);
     f32 dist;
     Vec3f playerPos;
 
-    if (pitch > 0x1B91) {
+    if (pitch > 0x1B91)
+    {
         pitch = 0x1B91;
     }
 
-    if (this->colliderQuad1.base.atFlags & AT_HIT) {
+    if (this->colliderQuad1.base.atFlags & AT_HIT)
+    {
         this->colliderQuad1.base.atFlags &= ~AT_HIT;
         this->timer = 0;
 
-        if (this->beamScale.x > 0.1f) {
+        if (this->beamScale.x > 0.1f)
+        {
             this->beamScale.x = 0.1f;
         }
     }
 
-    if (this->beamRot.x < 0xAAA || this->timer == 0) {
+    if (this->beamRot.x < 0xAAA || this->timer == 0)
+    {
         Math_SmoothStepToF(&this->beamScale.x, 0.0f, 1.0f, 0.03f, 0.0f);
         this->unk_260 = 0;
 
-        if (this->beamScale.x == 0.0f) {
+        if (this->beamScale.x == 0.0f)
+        {
             this->beamScale.y = this->beamScale.z = 0.0f;
             EnVm_SetupWait(this);
         }
-    } else {
-        if (--this->timer > 300) {
+    }
+    else
+    {
+        if (--this->timer > 300)
+        {
             return;
         }
 
@@ -417,7 +485,8 @@ void EnVm_Attack(EnVm* this, PlayState* play) {
         Math_SmoothStepToS(&this->beamRot.x, pitch, 10, 0xDAC, 0);
         playerPos = player->actor.world.pos;
 
-        if (player->actor.floorHeight > BGCHECK_Y_MIN) {
+        if (player->actor.floorHeight > BGCHECK_Y_MIN)
+        {
             playerPos.y = player->actor.floorHeight;
         }
 
@@ -426,19 +495,22 @@ void EnVm_Attack(EnVm* this, PlayState* play) {
         Math_SmoothStepToF(&this->beamScale.x, 0.1f, 1.0f, 0.12f, 0.0f);
         Actor_PlaySfx(&this->actor, NA_SE_EN_BIMOS_LAZER - SFX_FLAG);
 
-        if (this->unk_260 > 2) {
+        if (this->unk_260 > 2)
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->colliderQuad1.base);
         }
 
         this->unk_260 = 3;
     }
 
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         this->skelAnime.curFrame = this->skelAnime.startFrame;
     }
 }
 
-void EnVm_SetupStun(EnVm* this) {
+void EnVm_SetupStun(EnVm* this)
+{
     Animation_Change(&this->skelAnime, &gBeamosAnim, -1.0f, Animation_GetLastFrame(&gBeamosAnim), 0.0f, ANIMMODE_ONCE,
                      0.0f);
     this->unk_260 = 0;
@@ -451,29 +523,40 @@ void EnVm_SetupStun(EnVm* this) {
     EnVm_SetupAction(this, EnVm_Stun);
 }
 
-void EnVm_Stun(EnVm* this, PlayState* play) {
-    if (this->timer == 0) {
-        if (SkelAnime_Update(&this->skelAnime)) {
+void EnVm_Stun(EnVm* this, PlayState* play)
+{
+    if (this->timer == 0)
+    {
+        if (SkelAnime_Update(&this->skelAnime))
+        {
             this->unk_25E++;
-            if (this->unk_25E == 3) {
+            if (this->unk_25E == 3)
+            {
                 EnVm_SetupWait(this);
-            } else if (this->unk_25E == 1) {
+            }
+            else if (this->unk_25E == 1)
+            {
                 Animation_Change(&this->skelAnime, &gBeamosAnim, 1.0f, 0.0f, Animation_GetLastFrame(&gBeamosAnim),
                                  ANIMMODE_ONCE, 0.0f);
-            } else {
+            }
+            else
+            {
                 this->timer = 10;
                 this->skelAnime.curFrame = 0.0f;
                 this->skelAnime.playSpeed = 2.0f;
             }
         }
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->beamRot.x, 0, 10, 0x5DC, 0);
         this->timer--;
         SkelAnime_Update(&this->skelAnime);
     }
 }
 
-void EnVm_SetupDie(EnVm* this) {
+void EnVm_SetupDie(EnVm* this)
+{
     Animation_Change(&this->skelAnime, &gBeamosAnim, -1.0f, Animation_GetLastFrame(&gBeamosAnim), 0.0f, ANIMMODE_ONCE,
                      0.0f);
     this->timer = 33;
@@ -490,16 +573,19 @@ void EnVm_SetupDie(EnVm* this) {
     EnVm_SetupAction(this, EnVm_Die);
 }
 
-void EnVm_Die(EnVm* this, PlayState* play) {
+void EnVm_Die(EnVm* this, PlayState* play)
+{
     this->beamRot.x += 0x5DC;
     this->headRotY += 0x9C4;
     Actor_MoveXZGravity(&this->actor);
 
-    if (--this->timer == 0) {
+    if (--this->timer == 0)
+    {
         EnBom* bomb = (EnBom*)Actor_Spawn(&play->actorCtx, play, 0x10, this->actor.world.pos.x, this->actor.world.pos.y,
                                           this->actor.world.pos.z, 0, 0, 0x6FF, BOMB_BODY);
 
-        if (bomb != NULL) {
+        if (bomb != NULL)
+        {
             bomb->timer = 0;
         }
 
@@ -509,26 +595,35 @@ void EnVm_Die(EnVm* this, PlayState* play) {
     }
 }
 
-void EnVm_CheckHealth(EnVm* this, PlayState* play) {
+void EnVm_CheckHealth(EnVm* this, PlayState* play)
+{
     EnBom* bomb;
 
-    if (Actor_GetCollidedExplosive(play, &this->colliderCylinder.base) != NULL) {
+    if (Actor_GetCollidedExplosive(play, &this->colliderCylinder.base) != NULL)
+    {
         this->actor.colChkInfo.health--;
-    } else {
-        if (!(this->colliderQuad2.base.acFlags & AC_HIT) || this->unk_21C == 2) {
+    }
+    else
+    {
+        if (!(this->colliderQuad2.base.acFlags & AC_HIT) || this->unk_21C == 2)
+        {
             return;
         }
         this->colliderQuad2.base.acFlags &= ~AC_HIT;
     }
 
-    if (this->actor.colChkInfo.health != 0) {
+    if (this->actor.colChkInfo.health != 0)
+    {
         Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 8);
         EnVm_SetupStun(this);
-    } else {
+    }
+    else
+    {
         bomb = (EnBom*)Actor_Spawn(&play->actorCtx, play, 0x10, this->actor.world.pos.x,
                                    this->actor.world.pos.y + 20.0f, this->actor.world.pos.z, 0, 0, 0x601, BOMB_BODY);
 
-        if (bomb != NULL) {
+        if (bomb != NULL)
+        {
             bomb->timer = 0;
         }
 
@@ -536,15 +631,18 @@ void EnVm_CheckHealth(EnVm* this, PlayState* play) {
     }
 }
 
-void EnVm_Update(Actor* thisx, PlayState* play) {
+void EnVm_Update(Actor* thisx, PlayState* play)
+{
     EnVm* this = (EnVm*)thisx;
     CollisionCheckContext* colChkCtx = &play->colChkCtx;
 
-    if (this->actor.colChkInfo.health != 0) {
+    if (this->actor.colChkInfo.health != 0)
+    {
         EnVm_CheckHealth(this, play);
     }
 
-    if (this->unk_260 == 4) {
+    if (this->unk_260 == 4)
+    {
         EffectSsDeadDs_SpawnStationary(play, &this->beamPos3, 20, -1, 255, 20);
         func_80033480(play, &this->beamPos3, 6.0f, 1, 120, 20, 1);
         Actor_PlaySfx(&this->actor, NA_SE_EN_BIMOS_LAZER_GND - SFX_FLAG);
@@ -553,14 +651,16 @@ void EnVm_Update(Actor* thisx, PlayState* play) {
     this->actionFunc(this, play);
     this->beamTexScroll += 3 << 2;
 
-    if (this->actor.colChkInfo.health != 0 && this->unk_21C != 2) {
+    if (this->actor.colChkInfo.health != 0 && this->unk_21C != 2)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BIMOS_ROLL_HEAD - SFX_FLAG);
     }
 
     Collider_UpdateCylinder(&this->actor, &this->colliderCylinder);
     CollisionCheck_SetOC(play, colChkCtx, &this->colliderCylinder.base);
 
-    if (this->actor.colorFilterTimer == 0 && this->actor.colChkInfo.health != 0) {
+    if (this->actor.colorFilterTimer == 0 && this->actor.colChkInfo.health != 0)
+    {
         CollisionCheck_SetAC(play, colChkCtx, &this->colliderCylinder.base);
     }
 
@@ -569,14 +669,19 @@ void EnVm_Update(Actor* thisx, PlayState* play) {
     this->actor.focus.pos.y += (6500.0f + this->actor.shape.yOffset) * this->actor.scale.y;
 }
 
-s32 EnVm_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx) {
+s32 EnVm_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx)
+{
     EnVm* this = (EnVm*)thisx;
 
-    if (limbIndex == 2) {
+    if (limbIndex == 2)
+    {
         rot->x += this->beamRot.x;
         rot->y += this->headRotY;
-    } else if (limbIndex == 10) {
-        if (this->unk_21C == 3) {
+    }
+    else if (limbIndex == 10)
+    {
+        if (this->unk_21C == 3)
+        {
             *dList = NULL;
         }
     }
@@ -584,35 +689,40 @@ s32 EnVm_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* po
     return false;
 }
 
-void EnVm_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx) {
+void EnVm_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
+{
     EnVm* this = (EnVm*)thisx;
     Vec3f sp80 = D_80B2EAF8;
     Vec3f sp74 = D_80B2EB04;
     Vec3f sp68 = D_80B2EB10;
-    s32 pad;
     Vec3f posResult;
     CollisionPoly* poly;
     s32 bgId;
     f32 dist;
 
-    if (limbIndex == 2) {
+    if (limbIndex == 2)
+    {
         Matrix_MultVec3f(&D_80B2EB1C, &this->beamPos1);
         Matrix_MultVec3f(&D_80B2EB28, &this->beamPos2);
 
-        if (this->unk_260 >= 3) {
+        if (this->unk_260 >= 3)
+        {
             poly = NULL;
             sp80.z = (this->beamScale.z + 500.0f) * (this->actor.scale.y * 10000.0f);
             Matrix_MultVec3f(&sp80, &this->beamPos3);
 
             if (BgCheck_EntityLineTest1(&play->colCtx, &this->beamPos1, &this->beamPos3, &posResult, &poly, true, true,
-                                        false, true, &bgId) == true) {
+                                        false, true, &bgId) == true)
+            {
                 this->beamScale.z = Math_Vec3f_DistXYZ(&this->beamPos1, &posResult) - 5.0f;
                 this->unk_260 = 4;
                 this->beamPos3 = posResult;
             }
-            if (this->beamScale.z != 0.0f) {
+            if (this->beamScale.z != 0.0f)
+            {
                 dist = 100.0f;
-                if (this->actor.scale.y > 0.01f) {
+                if (this->actor.scale.y > 0.01f)
+                {
                     dist = 70.0f;
                 }
                 sp74.z = sp68.z = Math_Vec3f_DistXYZ(&this->beamPos1, &this->beamPos3) * dist;
@@ -635,7 +745,8 @@ void EnVm_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, 
     }
 }
 
-void EnVm_Draw(Actor* thisx, PlayState* play2) {
+void EnVm_Draw(Actor* thisx, PlayState* play2)
+{
     EnVm* this = (EnVm*)thisx;
     PlayState* play = play2;
     Vec3f actorPos;
@@ -649,7 +760,8 @@ void EnVm_Draw(Actor* thisx, PlayState* play2) {
     actorPos = this->actor.world.pos;
     func_80033C30(&actorPos, &D_80B2EB7C, 255, play);
 
-    if (this->unk_260 >= 3) {
+    if (this->unk_260 >= 3)
+    {
         Matrix_Translate(this->beamPos3.x, this->beamPos3.y + 10.0f, this->beamPos3.z, MTXMODE_NEW);
         Matrix_Scale(0.8f, 0.8f, 0.8f, MTXMODE_APPLY);
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);

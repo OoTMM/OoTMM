@@ -54,62 +54,62 @@
 "large-enemies":
   - game: mm
     actor:
-      - 300 # Wart
-      - 655 # Captain Keeta
-      - 101 # Great Bay Gekko
-      - 67 # Gomess
-      - 388 # Eyegore
+      - 300
+      - 655
+      - 101
+      - 67
+      - 388
   - game: oot
-    actor: 29 # Ground and Flying Peahat
+    actor: 29
     params: [0, 65535]
   - game: mm
-    actor: 20 # Peahat
+    actor: 20
     params: 0
   - club-moblin
   - all:
       - game: oot
-        actor: 105 # Big Green Bubble
+        actor: 105
       - field: target.params
         mask: 255
         equals: 251
   - game: oot
-    actor: 373 # Big Poe
+    actor: 373
     params: 1
   - game: mm
-    actor: 520 # Big Poe
+    actor: 520
   - game: mm
-    actor: 11 # Large Dodongo
+    actor: 11
     params: 1
   - game: oot
-    actor: 448 # Mega Guay
+    actor: 448
     params: 1
   - game: mm
-    actor: 241 # Mega Guay
+    actor: 241
     params: 1
   - game: oot
-    actor: 28 # Large Leever
+    actor: 28
     params: 1
   - game: oot
-    actor: 432 # Large Stalchild
+    actor: 432
     params: [5, 10]
   - game: mm
-    actor: 534 # Large Leever
+    actor: 534
     params: 32768
   - game: oot
-    actor: 85 # Large Deku Baba
+    actor: 85
     params: 1
   - game: mm
-    actor: 51 # Large Deku Baba
+    actor: 51
     params: 1
   - game: oot
-    actor: 55 # Big Skulltula
+    actor: 55
     params: 1
   - game: mm
-    actor: 108 # Large Like Like
+    actor: 108
     params: 3
   - all:
       - game: mm
-        actor: 486 # Large Eeno
+        actor: 486
       - field: target.params
         mask: 1
         equals: 1
@@ -156,8 +156,6 @@
     - game: oot
       actor: 222
 
-# ChuChus already fall under gravity while their initial state waits to land.
-# Keep their spawn position instead of searching for a floor before spawning.
 "spawn-with-gravity":
   game: mm
   actor: 330

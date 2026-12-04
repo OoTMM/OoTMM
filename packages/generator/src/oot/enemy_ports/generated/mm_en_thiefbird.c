@@ -8,7 +8,127 @@
 #define gTakkuriSkel (*(FlexSkeletonHeader*)0x060061a0)
 #define gTakkuriAttackAnim (*(AnimationHeader*)0x060063c4)
 
-#include "types/en_thiefbird.h"
+#include <combo.h>
+
+#ifndef TAKKURI_LIMB_BODY
+#define TAKKURI_LIMB_BODY 1
+#endif
+#ifndef TAKKURI_LIMB_EYES
+#define TAKKURI_LIMB_EYES 13
+#endif
+#ifndef TAKKURI_LIMB_FEET
+#define TAKKURI_LIMB_FEET 15
+#endif
+#ifndef TAKKURI_LIMB_HEAD
+#define TAKKURI_LIMB_HEAD 9
+#endif
+#ifndef TAKKURI_LIMB_LEFT_EAR
+#define TAKKURI_LIMB_LEFT_EAR 11
+#endif
+#ifndef TAKKURI_LIMB_LEFT_WING_BASE
+#define TAKKURI_LIMB_LEFT_WING_BASE 2
+#endif
+#ifndef TAKKURI_LIMB_LEFT_WING_MIDDLE
+#define TAKKURI_LIMB_LEFT_WING_MIDDLE 3
+#endif
+#ifndef TAKKURI_LIMB_LEFT_WING_TIP
+#define TAKKURI_LIMB_LEFT_WING_TIP 4
+#endif
+#ifndef TAKKURI_LIMB_LEGS
+#define TAKKURI_LIMB_LEGS 14
+#endif
+#ifndef TAKKURI_LIMB_LOWER_BEAK
+#define TAKKURI_LIMB_LOWER_BEAK 12
+#endif
+#ifndef TAKKURI_LIMB_MAX
+#define TAKKURI_LIMB_MAX 17
+#endif
+#ifndef TAKKURI_LIMB_NECK
+#define TAKKURI_LIMB_NECK 8
+#endif
+#ifndef TAKKURI_LIMB_NONE
+#define TAKKURI_LIMB_NONE 0
+#endif
+#ifndef TAKKURI_LIMB_RIGHT_EAR
+#define TAKKURI_LIMB_RIGHT_EAR 10
+#endif
+#ifndef TAKKURI_LIMB_RIGHT_WING_BASE
+#define TAKKURI_LIMB_RIGHT_WING_BASE 5
+#endif
+#ifndef TAKKURI_LIMB_RIGHT_WING_MIDDLE
+#define TAKKURI_LIMB_RIGHT_WING_MIDDLE 6
+#endif
+#ifndef TAKKURI_LIMB_RIGHT_WING_TIP
+#define TAKKURI_LIMB_RIGHT_WING_TIP 7
+#endif
+#ifndef TAKKURI_LIMB_STOLEN_ITEM
+#define TAKKURI_LIMB_STOLEN_ITEM 16
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_TakkuriLimb
+#define COMBO_ENEMY_ASSET_ENUM_TakkuriLimb
+typedef s32 TakkuriLimb;
+#endif
+#include <combo/common/actors/En_Item00.h>
+
+typedef Actor_EnItem00 EnItem00;
+
+struct EnThiefbird;
+
+typedef void (*EnThiefbirdActionFunc)(struct EnThiefbird*, PlayState*);
+
+typedef struct
+{
+    Vec3f unk_00;
+    Vec3f unk_0C;
+    f32 unk_18;
+    s16 unk_1C;
+    s16 unk_1E;
+    s16 unk_20;
+    s16 unk_22;
+} EnThiefbirdUnkStruct;
+
+typedef enum EnThiefbirdBodyPart
+{
+    EN_THIEFBIRD_BODYPART_0,
+    EN_THIEFBIRD_BODYPART_1,
+    EN_THIEFBIRD_BODYPART_2,
+    EN_THIEFBIRD_BODYPART_3,
+    EN_THIEFBIRD_BODYPART_4,
+    EN_THIEFBIRD_BODYPART_5,
+    EN_THIEFBIRD_BODYPART_6,
+    EN_THIEFBIRD_BODYPART_7,
+    EN_THIEFBIRD_BODYPART_8,
+    EN_THIEFBIRD_BODYPART_9,
+    EN_THIEFBIRD_BODYPART_10,
+    EN_THIEFBIRD_BODYPART_MAX
+} EnThiefbirdBodyPart;
+
+typedef struct EnThiefbird
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    EnThiefbirdActionFunc actionFunc;
+    u8 drawDmgEffType;
+    s16 unk_18E;
+    s16 unk_190;
+    s16 unk_192;
+    s16 unk_194;
+    s16 unk_196[6];
+    Vec3s jointTable[TAKKURI_LIMB_MAX];
+    Vec3s morphTable[TAKKURI_LIMB_MAX];
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[3];
+    Vec3f bodyPartsPos[EN_THIEFBIRD_BODYPART_MAX];
+    f32 drawDmgEffAlpha;
+    f32 drawDmgEffScale;
+    f32 drawDmgEffFrozenSteamScale;
+    f32 unk_3E0;
+    Gfx* unk_3E4;
+    Gfx* unk_3E8;
+    EnItem00* unk_3EC;
+    EnThiefbirdUnkStruct unk_3F0[40];
+} EnThiefbird;
+
 #undef ACTOR_EN_ITEM00
 #define ACTOR_EN_ITEM00 0x15
 #undef ACTOR_EN_CLEAR_TAG
@@ -172,7 +292,8 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define ITEM00_RUPEE_HUGE ITEM00_RUPEE_ORANGE
 #define ITEM00_BOMBS_B ITEM00_BOMBS_5
 #define ITEM00_NO_DROP (-1)
-static Actor* enemyTakkuriDropNative(PlayState* play, Vec3f* pos, s16 params) {
+static Actor* enemyTakkuriDropNative(PlayState* play, Vec3f* pos, s16 params)
+{
     return ((Actor * (*)(PlayState*, Vec3f*, s16))0x80013678)(play, pos, params);
 }
 
@@ -288,9 +409,11 @@ static InitChainEntry sInitChain[] = {
 Vec3f D_80C13920;
 s32 D_80C1392C;
 
-void EnThiefbird_Init(Actor* thisx, PlayState* play) {
+void EnThiefbird_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_TAKKURI, 0xb152d4, 116);
-    if (thisx->params != 0) {
+    if (thisx->params != 0)
+    {
         Actor_Kill(thisx);
         return;
     }
@@ -303,7 +426,8 @@ void EnThiefbird_Init(Actor* thisx, PlayState* play) {
                        TAKKURI_LIMB_MAX);
     Collider_InitAndSetJntSph(play, &this->collider, &this->actor, &sJntSphInit, this->colliderElements);
 
-    for (i = 0; i < ARRAY_COUNT(this->colliderElements); i++) {
+    for (i = 0; i < ARRAY_COUNT(this->colliderElements); i++)
+    {
         dim = &this->collider.elements[i].dim;
         dim->worldSphere.radius = dim->modelSphere.radius;
         dim->worldSphere.center.x = this->actor.world.pos.x;
@@ -313,7 +437,8 @@ void EnThiefbird_Init(Actor* thisx, PlayState* play) {
 
     CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
     ActorShape_Init(&this->actor.shape, 1500.0f, ActorShadow_DrawCircle, 35.0f);
-    if (this->actor.params == 1) {
+    if (this->actor.params == 1)
+    {
         D_80C1392C = true;
         Math_Vec3f_Copy(&D_80C13920, &this->actor.world.pos);
         Actor_Kill(&this->actor);
@@ -323,18 +448,22 @@ void EnThiefbird_Init(Actor* thisx, PlayState* play) {
     func_80C11538(this);
 }
 
-void EnThiefbird_Destroy(Actor* thisx, PlayState* play) {
+void EnThiefbird_Destroy(Actor* thisx, PlayState* play)
+{
     EnThiefbird* this = (EnThiefbird*)thisx;
 
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void func_80C10984(EnThiefbird* this, s32 arg1) {
+void func_80C10984(EnThiefbird* this, s32 arg1)
+{
     s32 i;
     EnThiefbirdUnkStruct* ptr = &this->unk_3F0[0];
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_3F0); i++, ptr++) {
-        if (ptr->unk_22 == 0) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_3F0); i++, ptr++)
+    {
+        if (ptr->unk_22 == 0)
+        {
             ptr->unk_22 = (s32)Rand_ZeroFloat(20.0f) + 40;
             ptr->unk_00.x = Rand_CenteredFloat(30.0f) + this->actor.focus.pos.x;
             ptr->unk_00.y = Rand_CenteredFloat(30.0f) + this->actor.focus.pos.y;
@@ -346,23 +475,28 @@ void func_80C10984(EnThiefbird* this, s32 arg1) {
             ptr->unk_18 = (Rand_ZeroFloat(20.0f) + 40.0f) * 0.0001f;
             ptr->unk_1E = (s32)Rand_Next() >> 0x10;
             arg1--;
-            if (arg1 == 0) {
+            if (arg1 == 0)
+            {
                 break;
             }
         }
     }
 }
 
-void func_80C10DE8(s32 items[], s32 count, s32 item) {
+void func_80C10DE8(s32 items[], s32 count, s32 item)
+{
     s32 i;
     s32 idx = 0;
 
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < count; i++)
+    {
         s32 j = 0;
 
-        while (items[idx] != -1) {
+        while (items[idx] != -1)
+        {
             idx = (idx + 5) % 8;
-            if (j == 8) {
+            if (j == 8)
+            {
                 break;
             }
             j++;
@@ -373,7 +507,8 @@ void func_80C10DE8(s32 items[], s32 count, s32 item) {
     }
 }
 
-s32 func_80C10E98(PlayState* play) {
+s32 func_80C10E98(PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 phi_s0_2;
     s32 phi_s2;
@@ -387,23 +522,31 @@ s32 func_80C10E98(PlayState* play) {
     s32 dropItem00Ids[8];
     s32 sp5C;
 
-    for (i = 0; i < ARRAY_COUNT(dropItem00Ids); i++) {
+    for (i = 0; i < ARRAY_COUNT(dropItem00Ids); i++)
+    {
         dropItem00Ids[i] = ITEM00_NO_DROP;
     }
 
-    if (gSave.info.inventory.ammo[ITS_OOT_BOMBS] >= 5) {
+    if (gSave.info.inventory.ammo[ITS_OOT_BOMBS] >= 5)
+    {
         spB0 = 1;
         dropItem00Ids[1] = ITEM00_BOMBS_B;
-        if (1) {
+        if (1)
+        {
         }
-    } else {
+    }
+    else
+    {
         spB0 = 0;
     }
 
-    if (gSave.info.inventory.ammo[ITS_OOT_BOW] >= 10) {
+    if (gSave.info.inventory.ammo[ITS_OOT_BOW] >= 10)
+    {
         spAC = 1;
         dropItem00Ids[5] = ITEM00_ARROWS_10;
-    } else {
+    }
+    else
+    {
         spAC = 0;
     }
 
@@ -411,13 +554,16 @@ s32 func_80C10E98(PlayState* play) {
     phi_s0_2 = sp98 / 50;
     sp5C = (-spB0 - spAC);
     sp5C += 8;
-    if (sp5C < phi_s0_2) {
+    if (sp5C < phi_s0_2)
+    {
         phi_s0_2 = sp5C;
     }
     phi_s2 = phi_s0_2;
 
-    for (i = 0; i < phi_s2; i++) {
-        if (Rand_ZeroOne() < 0.5f) {
+    for (i = 0; i < phi_s2; i++)
+    {
+        if (Rand_ZeroOne() < 0.5f)
+        {
             phi_s0_2--;
         }
     }
@@ -429,7 +575,8 @@ s32 func_80C10E98(PlayState* play) {
 
     func_80C10DE8(dropItem00Ids, phi_s0_2, ITEM00_RUPEE_PURPLE);
     spA0 = sp98 / 20;
-    if (i < spA0) {
+    if (i < spA0)
+    {
         spA0 = i;
     }
     i -= spA0;
@@ -437,33 +584,43 @@ s32 func_80C10E98(PlayState* play) {
 
     func_80C10DE8(dropItem00Ids, spA0, ITEM00_RUPEE_RED);
     phi_s2 = sp98 / 5;
-    if (i < phi_s2) {
+    if (i < phi_s2)
+    {
         phi_s2 = i;
     }
     i -= phi_s2;
     sp98 -= phi_s2 * 5;
 
     func_80C10DE8(dropItem00Ids, phi_s2, ITEM00_RUPEE_BLUE);
-    if (i < sp98) {
+    if (i < sp98)
+    {
         spA8 = i;
-    } else {
+    }
+    else
+    {
         spA8 = sp98;
     }
 
     func_80C10DE8(dropItem00Ids, spA8, ITEM00_RUPEE_GREEN);
-    if ((spB0 + spAC + phi_s0_2 + spA0 + phi_s2 + spA8) == 0) {
+    if ((spB0 + spAC + phi_s0_2 + spA0 + phi_s2 + spA8) == 0)
+    {
         return false;
-    } else {
+    }
+    else
+    {
         Vec3f sp64;
 
-        for (i = 0; i < ARRAY_COUNT(dropItem00Ids); i++) {
+        for (i = 0; i < ARRAY_COUNT(dropItem00Ids); i++)
+        {
             sp64.x = (Math_SinS(phi_s3) * 40.0f) + player->actor.world.pos.x;
             sp64.y = player->actor.world.pos.y + 20.0f;
             sp64.z = (Math_CosS(phi_s3) * 40.0f) + player->actor.world.pos.z;
-            if (dropItem00Ids[i] != ITEM00_NO_DROP) {
+            if (dropItem00Ids[i] != ITEM00_NO_DROP)
+            {
                 Actor* temp_s1_5 = enemyTakkuriDropNative(play, &sp64, dropItem00Ids[i]);
 
-                if (temp_s1_5 != NULL) {
+                if (temp_s1_5 != NULL)
+                {
                     temp_s1_5->velocity.y = Rand_ZeroFloat(3.0f) + 6.0f;
                     temp_s1_5->speed = Rand_ZeroFloat(3.0f) + 3.0f;
                     temp_s1_5->world.rot.y = phi_s3;
@@ -479,22 +636,26 @@ s32 func_80C10E98(PlayState* play) {
     return true;
 }
 
-void func_80C11338(EnThiefbird* this, PlayState* play) {
+void func_80C11338(EnThiefbird* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     f32 nearest = 5000.f;
     this->unk_3EC = NULL;
 
-    for (Actor* actor = play->actorCtx.actors[ACTORCAT_MISC].first; actor; actor = actor->next) {
+    for (Actor* actor = play->actorCtx.actors[ACTORCAT_MISC].first; actor; actor = actor->next)
+    {
         if (actor->id != ACTOR_EN_ITEM00 || !actor->update)
             continue;
         EnItem00* item = (EnItem00*)actor;
         if (item->isExtended || item->timer <= 0 || Actor_WorldDistXZToActor(&player->actor, actor) <= 10.f)
             continue;
-        for (int i = 0; i < ARRAY_COUNT(D_80C13664); ++i) {
+        for (int i = 0; i < ARRAY_COUNT(D_80C13664); ++i)
+        {
             if (actor->params != D_80C13664[i])
                 continue;
             f32 distance = Actor_WorldDistXYZToActor(&this->actor, actor);
-            if (distance < nearest) {
+            if (distance < nearest)
+            {
                 nearest = distance;
                 this->unk_3EC = item;
             }
@@ -503,7 +664,8 @@ void func_80C11338(EnThiefbird* this, PlayState* play) {
     }
 }
 
-void func_80C11454(EnThiefbird* this) {
+void func_80C11454(EnThiefbird* this)
+{
     this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX;
     this->drawDmgEffScale = 0.5f;
     this->drawDmgEffFrozenSteamScale = 0.75f;
@@ -512,8 +674,10 @@ void func_80C11454(EnThiefbird* this) {
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 80);
 }
 
-void func_80C114C0(EnThiefbird* this, PlayState* play) {
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+void func_80C114C0(EnThiefbird* this, PlayState* play)
+{
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
         this->drawDmgEffAlpha = 0.0f;
         Actor_SpawnIceEffects(play, &this->actor, this->bodyPartsPos, EN_THIEFBIRD_BODYPART_MAX, 2, 0.2f, 0.2f);
@@ -521,14 +685,16 @@ void func_80C114C0(EnThiefbird* this, PlayState* play) {
     }
 }
 
-void func_80C11538(EnThiefbird* this) {
+void func_80C11538(EnThiefbird* this)
+{
     Animation_MorphToLoop(&this->skelAnime, &gTakkuriFlyAnim, -4.0f);
     this->unk_18E = 60;
     this->collider.base.acFlags |= AC_ON;
     this->actionFunc = func_80C11590;
 }
 
-void func_80C11590(EnThiefbird* this, PlayState* play) {
+void func_80C11590(EnThiefbird* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 onAnimFirstFrame;
 
@@ -536,55 +702,74 @@ void func_80C11590(EnThiefbird* this, PlayState* play) {
     onAnimFirstFrame = Animation_OnFrame(&this->skelAnime, 0.0f);
     this->actor.speed = (Rand_ZeroOne() * 1.5f) + 3.0f;
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->unk_192 = this->actor.wallYaw;
-    } else if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 300.0f) {
+    }
+    else if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 300.0f)
+    {
         this->unk_192 = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos);
     }
 
     if (!Math_SmoothStepToS(&this->actor.shape.rot.y, this->unk_192, 5, 0x300, 0x10) && onAnimFirstFrame &&
-        (Rand_ZeroOne() < 0.1f)) {
+        (Rand_ZeroOne() < 0.1f))
+    {
         s16 yaw = Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos) - this->actor.shape.rot.y;
 
-        if (yaw > 0) {
+        if (yaw > 0)
+        {
             this->unk_192 += Rand_S16Offset(4096, 4096);
-        } else {
+        }
+        else
+        {
             this->unk_192 -= Rand_S16Offset(4096, 4096);
         }
         Actor_PlaySfx(&this->actor, NA_SE_EN_THIEFBIRD_VOICE);
     }
 
-    if ((this->actor.depthInWater > -40.0f) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if ((this->actor.depthInWater > -40.0f) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         this->unk_190 = -4096;
-    } else if (this->actor.world.pos.y < (this->actor.home.pos.y - 75.0f)) {
+    }
+    else if (this->actor.world.pos.y < (this->actor.home.pos.y - 75.0f))
+    {
         this->unk_190 = -Rand_S16Offset(2048, 2048);
-    } else if ((this->actor.home.pos.y + 75.0f) < this->actor.world.pos.y) {
+    }
+    else if ((this->actor.home.pos.y + 75.0f) < this->actor.world.pos.y)
+    {
         this->unk_190 = Rand_S16Offset(2048, 2048);
     }
 
     if (!Math_SmoothStepToS(&this->actor.shape.rot.x, this->unk_190, 10, 0x100, 8) && onAnimFirstFrame &&
-        (Rand_ZeroOne() < 0.1f)) {
-        if (this->actor.home.pos.y < this->actor.world.pos.y) {
+        (Rand_ZeroOne() < 0.1f))
+    {
+        if (this->actor.home.pos.y < this->actor.world.pos.y)
+        {
             this->unk_190 -= Rand_S16Offset(0x400, 0x400);
-        } else {
+        }
+        else
+        {
             this->unk_190 += Rand_S16Offset(0x400, 0x400);
         }
 
         this->unk_190 = CLAMP(this->unk_190, -4096, 4096);
     }
 
-    if (this->unk_18E != 0) {
+    if (this->unk_18E != 0)
+    {
         this->unk_18E--;
     }
 
     if ((this->unk_18E == 0) && (this->actor.xzDistToPlayer < 300.0f) &&
         !(this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && !(player->stateFlags1 & PLAYER_STATE1_800000) &&
-        (Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.depthInWater < -40.0f)) {
+        (Player_GetMask(play) != PLAYER_MASK_STONE) && (this->actor.depthInWater < -40.0f))
+    {
         func_80C118E4(this);
     }
 }
 
-void func_80C118E4(EnThiefbird* this) {
+void func_80C118E4(EnThiefbird* this)
+{
     Animation_MorphToLoop(&this->skelAnime, &gTakkuriAttackAnim, -10.0f);
     this->unk_18E = 300;
     this->collider.base.atFlags &= ~(AT_HIT | AT_BOUNCED);
@@ -592,32 +777,43 @@ void func_80C118E4(EnThiefbird* this) {
     this->actor.speed = 5.0f;
 }
 
-void func_80C1193C(EnThiefbird* this, PlayState* play) {
+void func_80C1193C(EnThiefbird* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s16 pitch;
 
     SkelAnime_Update(&this->skelAnime);
-    if (Animation_OnFrame(&this->skelAnime, 1.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 1.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_KAICHO_FLUTTER);
     }
 
-    if (this->unk_18E != 0) {
+    if (this->unk_18E != 0)
+    {
         this->unk_18E--;
     }
 
     pitch = Actor_WorldPitchTowardPoint(&this->actor, &player->actor.focus.pos);
     pitch = CLAMP(pitch, -0x2800, 0x2800);
     Math_SmoothStepToS(&this->actor.shape.rot.x, pitch, 4, 0x800, 0x80);
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.wallYaw, 6, 0x1000, 0x100);
-    } else if (Actor_IsFacingPlayer(&this->actor, 0x3C00) || (this->actor.xzDistToPlayer > 120.0f)) {
+    }
+    else if (Actor_IsFacingPlayer(&this->actor, 0x3C00) || (this->actor.xzDistToPlayer > 120.0f))
+    {
         s16 rot = BINANG_ROT180(this->actor.yawTowardsPlayer - player->actor.shape.rot.y);
 
-        if (rot > 0x4000) {
+        if (rot > 0x4000)
+        {
             rot = this->actor.yawTowardsPlayer + 0x3000;
-        } else if (rot < -0x4000) {
+        }
+        else if (rot < -0x4000)
+        {
             rot = this->actor.yawTowardsPlayer - 0x3000;
-        } else {
+        }
+        else
+        {
             rot = this->actor.yawTowardsPlayer;
         }
         Math_SmoothStepToS(&this->actor.shape.rot.y, rot, 4, 0x1000, 0x100);
@@ -625,29 +821,42 @@ void func_80C1193C(EnThiefbird* this, PlayState* play) {
 
     if ((this->unk_18E == 0) || (player->stateFlags1 & PLAYER_STATE1_800000) ||
         (Player_GetMask(play) == PLAYER_MASK_STONE) || (this->collider.base.atFlags & AT_HIT) ||
-        (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.depthInWater > -40.0f)) {
-        if (this->collider.base.atFlags & AT_HIT) {
+        (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.depthInWater > -40.0f))
+    {
+        if (this->collider.base.atFlags & AT_HIT)
+        {
             this->collider.base.atFlags &= ~AT_HIT;
             Actor_PlaySfx(&this->actor, NA_SE_EN_THIEFBIRD_VOICE);
-            if (!(this->collider.base.atFlags & AT_BOUNCED)) {
-                if (false) {
+            if (!(this->collider.base.atFlags & AT_BOUNCED))
+            {
+                if (false)
+                {
                     func_80C1242C(this);
-                } else if (func_80C10E98(play)) {
+                }
+                else if (func_80C10E98(play))
+                {
                     func_80C11338(this, play);
                     func_80C12744(this);
-                } else {
+                }
+                else
+                {
                     func_80C11538(this);
                 }
-            } else {
+            }
+            else
+            {
                 func_80C12308(this);
             }
-        } else {
+        }
+        else
+        {
             func_80C11538(this);
         }
     }
 }
 
-void func_80C11C60(EnThiefbird* this) {
+void func_80C11C60(EnThiefbird* this)
+{
     this->actor.speed = 0.0f;
     this->actor.velocity.y = 0.0f;
     Animation_PlayOnce(&this->skelAnime, &gTakkuriDeathAnim);
@@ -663,55 +872,68 @@ void func_80C11C60(EnThiefbird* this) {
     this->actionFunc = func_80C11D14;
 }
 
-void func_80C11D14(EnThiefbird* this, PlayState* play) {
+void func_80C11D14(EnThiefbird* this, PlayState* play)
+{
     this->actor.colorFilterTimer = 40;
-    if (this->unk_18E != 0) {
+    if (this->unk_18E != 0)
+    {
         this->unk_18E--;
     }
 
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
-        if (this->unk_18E >= 38) {
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
+        if (this->unk_18E >= 38)
+        {
             return;
         }
         func_80C114C0(this, play);
         this->actor.speed = 4.0f;
     }
 
-    if (this->unk_18E < 20) {
+    if (this->unk_18E < 20)
+    {
         Math_ScaledStepToS(&this->unk_192, 0, 0x200);
     }
 
     this->actor.shape.rot.y += this->unk_192;
-    if (this->unk_18E == 0) {
+    if (this->unk_18E == 0)
+    {
         func_80C11DC0(this);
     }
 }
 
-void func_80C11DC0(EnThiefbird* this) {
+void func_80C11DC0(EnThiefbird* this)
+{
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actionFunc = func_80C11DF0;
     this->actor.gravity = -0.5f;
 }
 
-void func_80C11DF0(EnThiefbird* this, PlayState* play) {
+void func_80C11DF0(EnThiefbird* this, PlayState* play)
+{
     s32 i;
     s32 j;
 
-    if (Math_ScaledStepToS(&this->actor.shape.rot.x, -0x8000, 0x800)) {
+    if (Math_ScaledStepToS(&this->actor.shape.rot.x, -0x8000, 0x800))
+    {
         Math_ScaledStepToS(&this->unk_192, 0x1C00, 0x200);
         this->actor.shape.rot.y += this->unk_192;
     }
 
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.floorHeight == BGCHECK_Y_MIN)) {
-        for (i = 0; i < EN_THIEFBIRD_BODYPART_MAX; i++) {
+    if ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (this->actor.floorHeight == BGCHECK_Y_MIN))
+    {
+        for (i = 0; i < EN_THIEFBIRD_BODYPART_MAX; i++)
+        {
             func_800B3030(play, &this->bodyPartsPos[i], &gZeroVec3f, &gZeroVec3f, 0x8C, 0, 0);
         }
 
         SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 11, NA_SE_EN_EXTINCT);
         enemyTakkuriDropNative(play, &this->actor.world.pos, ITEM00_RUPEE_HUGE);
 
-        for (i = 0; i < ARRAY_COUNT(D_80C13664); i++) {
-            for (j = 0; j < this->unk_196[i]; j++) {
+        for (i = 0; i < ARRAY_COUNT(D_80C13664); i++)
+        {
+            for (j = 0; j < this->unk_196[i]; j++)
+            {
                 enemyTakkuriDropNative(play, &this->actor.world.pos, D_80C13664[i]);
             }
         }
@@ -720,59 +942,78 @@ void func_80C11DF0(EnThiefbird* this, PlayState* play) {
     }
 }
 
-void func_80C11F6C(EnThiefbird* this, PlayState* play) {
+void func_80C11F6C(EnThiefbird* this, PlayState* play)
+{
     Animation_MorphToLoop(&this->skelAnime, &gTakkuriFlyWithItemAnim, -4.0f);
     func_80C10984(this, 15);
-    if (this->actor.colChkInfo.damageEffect != 3) {
+    if (this->actor.colChkInfo.damageEffect != 3)
+    {
         this->actor.speed = 4.0f;
-    } else {
+    }
+    else
+    {
         this->actor.speed = 0.0f;
     }
 
-    if (this->actor.colChkInfo.damageEffect == 5) {
+    if (this->actor.colChkInfo.damageEffect == 5)
+    {
         Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 255, COLORFILTER_BUFFLAG_OPA, 40);
         Actor_PlaySfx(&this->actor, NA_SE_EN_COMMON_FREEZE);
-    } else if (this->actor.colChkInfo.damageEffect == 1) {
+    }
+    else if (this->actor.colChkInfo.damageEffect == 1)
+    {
         Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 255, COLORFILTER_BUFFLAG_OPA, 40);
         Actor_PlaySfx(&this->actor, NA_SE_EN_COMMON_FREEZE);
-    } else {
+    }
+    else
+    {
         Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 40);
         Actor_PlaySfx(&this->actor, NA_SE_EN_THIEFBIRD_DAMAGE);
     }
 
     this->collider.base.acFlags &= ~AC_ON;
-    if (this->unk_3E8 == 0) {
+    if (this->unk_3E8 == 0)
+    {
         this->unk_190 = -0x1000;
         this->unk_192 = BINANG_ROT180(this->actor.yawTowardsPlayer);
-    } else {
+    }
+    else
+    {
         this->unk_190 = Actor_WorldPitchTowardPoint(&this->actor, &D_80C13920);
     }
 
     this->unk_18E = 40;
 
-    if (Rand_ZeroOne() < 0.9f) {
+    if (Rand_ZeroOne() < 0.9f)
+    {
         enemyTakkuriDropNative(play, &this->actor.focus.pos, ITEM00_RUPEE_GREEN);
     }
 
-    if (Rand_ZeroOne() < 0.6f) {
+    if (Rand_ZeroOne() < 0.6f)
+    {
         enemyTakkuriDropNative(play, &this->actor.focus.pos, ITEM00_RUPEE_GREEN);
     }
 
-    if (Rand_ZeroOne() < 0.3f) {
+    if (Rand_ZeroOne() < 0.3f)
+    {
         enemyTakkuriDropNative(play, &this->actor.focus.pos, ITEM00_RUPEE_GREEN);
     }
     this->actionFunc = func_80C1215C;
 }
 
-void func_80C1215C(EnThiefbird* this, PlayState* play) {
+void func_80C1215C(EnThiefbird* this, PlayState* play)
+{
     f32 sp2C;
 
-    if (this->unk_18E != 0) {
+    if (this->unk_18E != 0)
+    {
         this->unk_18E--;
     }
 
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
-        if (this->unk_18E >= 38) {
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
+        if (this->unk_18E >= 38)
+        {
             return;
         }
         func_80C114C0(this, play);
@@ -780,11 +1021,16 @@ void func_80C1215C(EnThiefbird* this, PlayState* play) {
     }
 
     SkelAnime_Update(&this->skelAnime);
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->unk_192 = this->actor.wallYaw;
-    } else if (this->unk_3E8 == 0) {
+    }
+    else if (this->unk_3E8 == 0)
+    {
         this->unk_192 = BINANG_ROT180(this->actor.yawTowardsPlayer);
-    } else {
+    }
+    else
+    {
         this->unk_192 = Actor_WorldYawTowardPoint(&this->actor, &D_80C13920);
         this->unk_190 = Actor_WorldPitchTowardPoint(&this->actor, &D_80C13920);
     }
@@ -793,18 +1039,25 @@ void func_80C1215C(EnThiefbird* this, PlayState* play) {
     Math_SmoothStepToS(&this->actor.shape.rot.x, this->unk_190, 5, 0x100, 0x10);
     sp2C = (this->unk_18E * 153.6f) + 0x800;
     this->actor.shape.rot.z = Math_SinS(this->unk_18E * 0x1999) * sp2C;
-    if (this->unk_18E == 0) {
-        if (this->unk_3E8 != 0) {
+    if (this->unk_18E == 0)
+    {
+        if (this->unk_3E8 != 0)
+        {
             func_80C1242C(this);
-        } else if (this->unk_3EC != 0) {
+        }
+        else if (this->unk_3EC != 0)
+        {
             func_80C12744(this);
-        } else {
+        }
+        else
+        {
             func_80C11538(this);
         }
     }
 }
 
-void func_80C12308(EnThiefbird* this) {
+void func_80C12308(EnThiefbird* this)
+{
     Animation_MorphToLoop(&this->skelAnime, &gTakkuriFlyWithItemAnim, -4.0f);
     func_80C10984(this, 15);
     this->unk_190 = -0x1000;
@@ -813,49 +1066,61 @@ void func_80C12308(EnThiefbird* this) {
     this->actionFunc = func_80C12378;
 }
 
-void func_80C12378(EnThiefbird* this, PlayState* play) {
-    if (this->unk_18E != 0) {
+void func_80C12378(EnThiefbird* this, PlayState* play)
+{
+    if (this->unk_18E != 0)
+    {
         this->unk_18E--;
     }
 
     SkelAnime_Update(&this->skelAnime);
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->unk_192 = this->actor.wallYaw;
-    } else {
+    }
+    else
+    {
         this->unk_192 = BINANG_ROT180(this->actor.yawTowardsPlayer);
     }
 
     Math_SmoothStepToS(&this->actor.shape.rot.y, this->unk_192, 6, 0x1000, 0x100);
     Math_SmoothStepToS(&this->actor.shape.rot.x, this->unk_190, 5, 0x100, 0x10);
 
-    if (this->unk_18E == 0) {
+    if (this->unk_18E == 0)
+    {
         func_80C11538(this);
     }
 }
 
-void func_80C1242C(EnThiefbird* this) {
+void func_80C1242C(EnThiefbird* this)
+{
     func_80C11538(this);
 }
 
-void func_80C124B0(EnThiefbird* this, PlayState* play) {
+void func_80C124B0(EnThiefbird* this, PlayState* play)
+{
     func_80C11590(this, play);
 }
 
-void func_80C126A8(EnThiefbird* this) {
+void func_80C126A8(EnThiefbird* this)
+{
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->collider.base.acFlags &= ~AC_ON;
     this->actionFunc = func_80C126D8;
 }
 
-void func_80C126D8(EnThiefbird* this, PlayState* play) {
+void func_80C126D8(EnThiefbird* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
     Math_ApproachS(&this->actor.shape.rot.x, 0x3000, 6, 0x1000);
-    if (this->actor.yDistanceFromLink > 100.0f) {
+    if (this->actor.yDistanceFromLink > 100.0f)
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void func_80C12744(EnThiefbird* this) {
+void func_80C12744(EnThiefbird* this)
+{
     Animation_MorphToLoop(&this->skelAnime, &gTakkuriFlyAnim, -4.0f);
     Animation_Change(&this->skelAnime, &gTakkuriFlyAnim, 1.0f, 0.0f, 0.0f, ANIMMODE_LOOP_INTERP, -4.0f);
     this->unk_190 = 0;
@@ -866,38 +1131,50 @@ void func_80C12744(EnThiefbird* this) {
     this->skelAnime.playSpeed = 3.0f;
 }
 
-void func_80C127F4(EnThiefbird* this, PlayState* play) {
+void func_80C127F4(EnThiefbird* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s16 temp_v0;
     f32 temp_f0;
 
     SkelAnime_Update(&this->skelAnime);
-    if (this->unk_3EC != NULL) {
+    if (this->unk_3EC != NULL)
+    {
         Actor* item = play->actorCtx.actors[ACTORCAT_MISC].first;
         while (item != NULL && item != (Actor*)this->unk_3EC)
             item = item->next;
         if (!item || item->id != ACTOR_EN_ITEM00 || !item->update || this->unk_3EC->isExtended ||
-            this->unk_3EC->timer <= 0 || Actor_WorldDistXZToActor(&player->actor, item) <= 10.f) {
+            this->unk_3EC->timer <= 0 || Actor_WorldDistXZToActor(&player->actor, item) <= 10.f)
+        {
             this->unk_3EC = NULL;
         }
     }
 
-    if (this->unk_190 == -0x3800) {
-        if (Math_ScaledStepToS(&this->unk_194, this->unk_190, 0xE00)) {
+    if (this->unk_190 == -0x3800)
+    {
+        if (Math_ScaledStepToS(&this->unk_194, this->unk_190, 0xE00))
+        {
             this->unk_190 = 0;
         }
-    } else {
+    }
+    else
+    {
         Math_ScaledStepToS(&this->unk_194, 0, 0x200);
     }
 
-    if (this->unk_3EC == NULL) {
+    if (this->unk_3EC == NULL)
+    {
         func_80C11338(this, play);
     }
 
-    if (this->unk_3EC != NULL) {
-        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    if (this->unk_3EC != NULL)
+    {
+        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+        {
             Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.wallYaw, 3, 0x2000, 0x100);
-        } else {
+        }
+        else
+        {
             Math_SmoothStepToS(&this->actor.shape.rot.y, Actor_WorldYawTowardActor(&this->actor, &this->unk_3EC->actor),
                                3, 0x2000, 0x100);
         }
@@ -907,12 +1184,15 @@ void func_80C127F4(EnThiefbird* this, PlayState* play) {
         temp_f0 = Actor_WorldDistXYZToPoint(&this->unk_3EC->actor, &this->bodyPartsPos[EN_THIEFBIRD_BODYPART_9]);
         this->actor.speed = (0.02f * temp_f0) + 2.0f;
         this->actor.speed = CLAMP_MAX(this->actor.speed, 4.0f);
-        if ((this->unk_3EC->actor.speed <= 0.0f) && (temp_f0 < 40.0f)) {
+        if ((this->unk_3EC->actor.speed <= 0.0f) && (temp_f0 < 40.0f))
+        {
             s32 i;
 
             this->unk_3EC->timer = 0;
-            for (i = 0; i < ARRAY_COUNT(D_80C13664); i++) {
-                if (this->unk_3EC->actor.params == D_80C13664[i]) {
+            for (i = 0; i < ARRAY_COUNT(D_80C13664); i++)
+            {
+                if (this->unk_3EC->actor.params == D_80C13664[i])
+                {
                     this->unk_196[i]++;
                     break;
                 }
@@ -921,97 +1201,126 @@ void func_80C127F4(EnThiefbird* this, PlayState* play) {
             this->unk_194 = 0x100;
             this->unk_190 = -0x3800;
         }
-    } else {
+    }
+    else
+    {
         this->actor.speed = 4.0f;
-        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+        {
             Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.wallYaw, 6, 0x1000, 0x100);
-        } else {
+        }
+        else
+        {
             Math_SmoothStepToS(&this->actor.shape.rot.y, BINANG_ROT180(this->actor.yawTowardsPlayer), 6, 0x1000, 0x100);
         }
 
         Math_SmoothStepToS(&this->actor.shape.rot.x, -0x800, 4, 0x800, 0x80);
-        if (this->unk_194 == 0) {
+        if (this->unk_194 == 0)
+        {
             this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
             func_80C11538(this);
         }
     }
 }
 
-void func_80C12B1C(EnThiefbird* this, PlayState* play) {
+void func_80C12B1C(EnThiefbird* this, PlayState* play)
+{
     ColliderJntSphElement* jntSphElem;
     s32 i;
 
-    if (this->collider.base.acFlags & AC_HIT) {
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         this->collider.base.atFlags &= ~AT_HIT;
         Actor_SetDropFlag(&this->actor, &this->collider.elements[0].base);
         func_80C114C0(this, play);
         this->unk_194 = 0;
 
-        for (i = 0; i < ARRAY_COUNT(this->colliderElements); i++) {
-            if (this->collider.elements[i].base.acElemFlags & ACELEM_HIT) {
+        for (i = 0; i < ARRAY_COUNT(this->colliderElements); i++)
+        {
+            if (this->collider.elements[i].base.acElemFlags & ACELEM_HIT)
+            {
                 break;
             }
         }
 
-        if (this->actor.colChkInfo.damageEffect == 3) {
+        if (this->actor.colChkInfo.damageEffect == 3)
+        {
             func_80C11454(this);
-        } else if (this->actor.colChkInfo.damageEffect == 4) {
+        }
+        else if (this->actor.colChkInfo.damageEffect == 4)
+        {
             this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
             this->drawDmgEffScale = 0.5f;
             this->drawDmgEffAlpha = 4.0f;
-            if (i != ARRAY_COUNT(this->colliderElements)) {
+            if (i != ARRAY_COUNT(this->colliderElements))
+            {
                 jntSphElem = &this->collider.elements[i];
                 Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, jntSphElem->base.acDmgInfo.hitPos.x,
                             jntSphElem->base.acDmgInfo.hitPos.y, jntSphElem->base.acDmgInfo.hitPos.z, 0, 0, 0,
                             CLEAR_TAG_PARAMS(CLEAR_TAG_LARGE_LIGHT_RAYS));
             }
-        } else if (this->actor.colChkInfo.damageEffect == 2) {
+        }
+        else if (this->actor.colChkInfo.damageEffect == 2)
+        {
             this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
             this->drawDmgEffScale = 0.5f;
             this->drawDmgEffAlpha = 4.0f;
-        } else if (this->actor.colChkInfo.damageEffect == 5) {
+        }
+        else if (this->actor.colChkInfo.damageEffect == 5)
+        {
             this->drawDmgEffType = ACTOR_DRAW_DMGEFF_ELECTRIC_SPARKS_SMALL;
             this->drawDmgEffScale = 0.5f;
             this->drawDmgEffAlpha = 2.0f;
         }
 
-        if (this->unk_3E8 != 0) {
+        if (this->unk_3E8 != 0)
+        {
             this->actor.colChkInfo.damage = 0;
         }
 
-        if (!Actor_ApplyDamage(&this->actor)) {
+        if (!Actor_ApplyDamage(&this->actor))
+        {
             this->actor.colChkInfo.health = 0;
             Enemy_StartFinishingBlow(play, &this->actor);
             func_80C10984(this, 40);
             func_80C11C60(this);
-        } else {
+        }
+        else
+        {
             func_80C11F6C(this, play);
         }
     }
 }
 
-void func_80C12D00(EnThiefbird* this) {
+void func_80C12D00(EnThiefbird* this)
+{
     static Vec3f D_80C1368C = { 0.0f, -0.15f, 0.0f };
     s32 i;
     f32 phi_f20;
     EnThiefbirdUnkStruct* ptr = &this->unk_3F0[0];
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_3F0); i++, ptr++) {
-        if (ptr->unk_22 != 0) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_3F0); i++, ptr++)
+    {
+        if (ptr->unk_22 != 0)
+        {
             ptr->unk_22--;
             Math_Vec3f_Sum(&ptr->unk_00, &ptr->unk_0C, &ptr->unk_00);
             Math_Vec3f_Sum(&ptr->unk_0C, &D_80C1368C, &ptr->unk_0C);
             ptr->unk_1C++;
             Math_StepToF(&ptr->unk_0C.x, 0.0f, 0.05f);
             Math_StepToF(&ptr->unk_0C.z, 0.0f, 0.05f);
-            if (ptr->unk_0C.y < -0.5f) {
+            if (ptr->unk_0C.y < -0.5f)
+            {
                 ptr->unk_0C.y = -0.5f;
             }
 
-            if ((i % 2) != 0) {
+            if ((i % 2) != 0)
+            {
                 phi_f20 = -1.0f;
-            } else {
+            }
+            else
+            {
                 phi_f20 = 1.0f;
             }
 
@@ -1021,7 +1330,8 @@ void func_80C12D00(EnThiefbird* this) {
     }
 }
 
-void EnThiefbird_Update(Actor* thisx, PlayState* play2) {
+void EnThiefbird_Update(Actor* thisx, PlayState* play2)
+{
     PlayState* play = play2;
     EnThiefbird* this = (EnThiefbird*)thisx;
 
@@ -1029,29 +1339,38 @@ void EnThiefbird_Update(Actor* thisx, PlayState* play2) {
     this->actionFunc(this, play);
     this->actor.world.rot.y = this->actor.shape.rot.y;
     this->actor.world.rot.x = -this->actor.shape.rot.x;
-    if (this->actor.colChkInfo.health != 0) {
+    if (this->actor.colChkInfo.health != 0)
+    {
         Actor_MoveWithoutGravity(&this->actor);
-    } else {
+    }
+    else
+    {
         Actor_MoveWithGravity(&this->actor);
     }
 
     Actor_UpdateBgCheckInfo(play, &this->actor, 25.0f, 25.0f, 50.0f,
                             UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_4);
-    if (this->actionFunc == func_80C1193C) {
+    if (this->actionFunc == func_80C1193C)
+    {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
     }
 
-    if (this->collider.base.acFlags & AC_ON) {
+    if (this->collider.base.acFlags & AC_ON)
+    {
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
     }
 
     CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
-    if (this->drawDmgEffAlpha > 0.0f) {
-        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (this->drawDmgEffAlpha > 0.0f)
+    {
+        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+        {
             Math_StepToF(&this->drawDmgEffAlpha, 0.0f, 0.05f);
             this->drawDmgEffScale = (this->drawDmgEffAlpha + 1.0f) * 0.25f;
             this->drawDmgEffScale = CLAMP_MAX(this->drawDmgEffScale, 0.5f);
-        } else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.5f, 0.0125f)) {
+        }
+        else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.5f, 0.0125f))
+        {
             Actor_PlaySfx_Flagged(&this->actor, NA_SE_EV_ICE_FREEZE - SFX_FLAG);
         }
     }
@@ -1059,20 +1378,27 @@ void EnThiefbird_Update(Actor* thisx, PlayState* play2) {
     func_80C12D00(this);
 
     if (((this->skelAnime.animation == &gTakkuriFlyAnim) && Animation_OnFrame(&this->skelAnime, 13.0f)) ||
-        ((this->skelAnime.animation == &gTakkuriFlyWithItemAnim) && Animation_OnFrame(&this->skelAnime, 1.0f))) {
+        ((this->skelAnime.animation == &gTakkuriFlyWithItemAnim) && Animation_OnFrame(&this->skelAnime, 1.0f)))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_KAICHO_FLUTTER);
     }
 }
 
-s32 EnThiefbird_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx) {
+s32 EnThiefbird_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx)
+{
     EnThiefbird* this = (EnThiefbird*)thisx;
 
-    if ((limbIndex == TAKKURI_LIMB_RIGHT_EAR) || (limbIndex == TAKKURI_LIMB_LEFT_EAR)) {
+    if ((limbIndex == TAKKURI_LIMB_RIGHT_EAR) || (limbIndex == TAKKURI_LIMB_LEFT_EAR))
+    {
         this->unk_3E4 = *dList;
         *dList = NULL;
-    } else if (limbIndex == TAKKURI_LIMB_STOLEN_ITEM) {
+    }
+    else if (limbIndex == TAKKURI_LIMB_STOLEN_ITEM)
+    {
         *dList = NULL;
-    } else if (limbIndex == TAKKURI_LIMB_NECK) {
+    }
+    else if (limbIndex == TAKKURI_LIMB_NECK)
+    {
         rot->z += this->unk_194;
     }
 
@@ -1087,13 +1413,15 @@ static s8 sLimbToBodyParts[TAKKURI_LIMB_MAX] = {
     BODYPART_NONE,
 };
 
-void EnThiefbird_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnThiefbird_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     EnThiefbird* this = (EnThiefbird*)thisx;
     Gfx* gfx;
     s8 bodyPartIndex;
 
     Collider_UpdateSpheres(limbIndex, &this->collider);
-    if ((limbIndex == TAKKURI_LIMB_RIGHT_EAR) || (limbIndex == TAKKURI_LIMB_LEFT_EAR)) {
+    if ((limbIndex == TAKKURI_LIMB_RIGHT_EAR) || (limbIndex == TAKKURI_LIMB_LEFT_EAR))
+    {
         OPEN_DISPS(play->state.gfxCtx);
 
         gfx = POLY_OPA_DISP;
@@ -1103,22 +1431,31 @@ void EnThiefbird_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s
         POLY_OPA_DISP = &gfx[2];
 
         CLOSE_DISPS();
-    } else if (limbIndex == TAKKURI_LIMB_STOLEN_ITEM) {
-        if (this->unk_3E8 != NULL) {
+    }
+    else if (limbIndex == TAKKURI_LIMB_STOLEN_ITEM)
+    {
+        if (this->unk_3E8 != NULL)
+        {
             OPEN_DISPS(play->state.gfxCtx);
 
-            if (this->unk_3E8 == gTakkuriStolenBottleDL) {
+            if (this->unk_3E8 == gTakkuriStolenBottleDL)
+            {
                 gfx = POLY_XLU_DISP;
-            } else {
+            }
+            else
+            {
                 gfx = POLY_OPA_DISP;
             }
 
             MATRIX_FINALIZE_AND_LOAD(&gfx[0], play->state.gfxCtx);
             gSPDisplayList(&gfx[1], this->unk_3E8);
 
-            if (this->unk_3E8 == gTakkuriStolenBottleDL) {
+            if (this->unk_3E8 == gTakkuriStolenBottleDL)
+            {
                 POLY_XLU_DISP = &gfx[2];
-            } else {
+            }
+            else
+            {
                 POLY_OPA_DISP = &gfx[2];
             }
 
@@ -1127,19 +1464,25 @@ void EnThiefbird_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s
     }
 
     bodyPartIndex = sLimbToBodyParts[limbIndex];
-    if (bodyPartIndex != BODYPART_NONE) {
-        if (bodyPartIndex == EN_THIEFBIRD_BODYPART_9) {
+    if (bodyPartIndex != BODYPART_NONE)
+    {
+        if (bodyPartIndex == EN_THIEFBIRD_BODYPART_9)
+        {
             Matrix_MultVecX(1000.0f, &this->bodyPartsPos[bodyPartIndex]);
-        } else {
+        }
+        else
+        {
             Matrix_MultZero(&this->bodyPartsPos[bodyPartIndex]);
-            if ((bodyPartIndex == EN_THIEFBIRD_BODYPART_3) || (bodyPartIndex == EN_THIEFBIRD_BODYPART_5)) {
+            if ((bodyPartIndex == EN_THIEFBIRD_BODYPART_3) || (bodyPartIndex == EN_THIEFBIRD_BODYPART_5))
+            {
                 Matrix_MultVecX(2000.0f, &this->bodyPartsPos[bodyPartIndex + 1]);
             }
         }
     }
 }
 
-void func_80C13354(EnThiefbird* this, PlayState* play2) {
+void func_80C13354(EnThiefbird* this, PlayState* play2)
+{
     PlayState* play = play2;
     s32 i;
     Gfx* gfx;
@@ -1152,8 +1495,10 @@ void func_80C13354(EnThiefbird* this, PlayState* play2) {
     gSPDisplayList(&gfx[1], gTakkuriFeatherMaterialDL);
     gfx = &gfx[2];
 
-    for (i = 0; i < ARRAY_COUNT(this->unk_3F0); i++, ptr++) {
-        if (ptr->unk_22 != 0) {
+    for (i = 0; i < ARRAY_COUNT(this->unk_3F0); i++, ptr++)
+    {
+        if (ptr->unk_22 != 0)
+        {
             Matrix_Translate(ptr->unk_00.x, ptr->unk_00.y, ptr->unk_00.z, MTXMODE_NEW);
             Matrix_ReplaceRotation(&play->billboardMtxF);
             Matrix_RotateYS(ptr->unk_1E, MTXMODE_APPLY);
@@ -1171,13 +1516,15 @@ void func_80C13354(EnThiefbird* this, PlayState* play2) {
     CLOSE_DISPS();
 }
 
-void EnThiefbird_Draw(Actor* thisx, PlayState* play) {
+void EnThiefbird_Draw(Actor* thisx, PlayState* play)
+{
     EnThiefbird* this = (EnThiefbird*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
     SkelAnime_DrawFlexOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, this->skelAnime.dListCount,
                           EnThiefbird_OverrideLimbDraw, EnThiefbird_PostLimbDraw, &this->actor);
-    if (this->actor.colorFilterTimer > 0) {
+    if (this->actor.colorFilterTimer > 0)
+    {
         func_800AE5A0(play);
     }
     func_80C13354(this, play);

@@ -18,8 +18,12 @@ static inline s16 gomessBatAtan2S(f32 y, f32 x)
 #endif
 }
 
-enum { GOMESS_BAT_COUNT = 10 };
-enum {
+enum
+{
+    GOMESS_BAT_COUNT = 10
+};
+enum
+{
     GOMESS_BAT_ALIVE,
     GOMESS_BAT_DEATH_FLY,
     GOMESS_BAT_DEATH_DIVE,
@@ -27,7 +31,8 @@ enum {
     GOMESS_BAT_DEATH_SETTLED
 };
 
-typedef struct EnemyGomessBat {
+typedef struct EnemyGomessBat
+{
     Actor actor;
     ColliderJntSph body;
     ColliderJntSphElement elements[3];
@@ -77,7 +82,8 @@ typedef struct EnemyGomessBat {
 #define GomessBat_ToMtx ((Mtx* (*)(Mtx*))0x800ab8d8)
 #endif
 
-typedef struct {
+typedef struct
+{
     Mtx matrix;
     s16 yaw, pitch;
     f32 scale;
@@ -87,7 +93,8 @@ typedef struct {
 static inline void* Gomess_AllocDrawData(GraphicsContext* gfx, size_t size, size_t opaCommands)
 {
     size_t required = ALIGN(size, 16) + (opaCommands + 2) * sizeof(Gfx);
-    if ((uintptr_t)gfx->polyOpa.end < (uintptr_t)gfx->polyOpa.append + required) return NULL;
+    if ((uintptr_t)gfx->polyOpa.end < (uintptr_t)gfx->polyOpa.append + required)
+        return NULL;
     return GRAPH_ALLOC(gfx, size);
 }
 
@@ -111,17 +118,20 @@ static inline u32 GomessBat_VisibleEffects(const EnemyGomessBat* bat)
 
 static inline void GomessBat_DrawEffects(EnemyGomessBat* bat, PlayState* play, int* materialReady, GomessBatDrawPose* pose, u32 effectsMask)
 {
-    if (!bat->deathAlpha) return;
+    if (!bat->deathAlpha)
+        return;
     f32 scale = MIN(.007f, bat->deathAlpha * .000035f);
     u32 flying = effectsMask & 0xff;
     u32 fallingEffects = effectsMask >> 8;
     u32 active = flying | fallingEffects;
     int visible = (active & 1) + ((active >> 1) & 1) + ((active >> 2) & 1);
-    if (!visible) return;
+    if (!visible)
+        return;
 
     Mtx* matrices = Gomess_AllocDrawData(play->state.gfxCtx, visible * sizeof(*matrices),
                                         2 * visible + (*materialReady ? 0 : 2));
-    if (!matrices) return;
+    if (!matrices)
+        return;
 
     OPEN_DISPS(play->state.gfxCtx);
     if (!*materialReady)
@@ -145,10 +155,12 @@ static inline void GomessBat_DrawEffects(EnemyGomessBat* bat, PlayState* play, i
     for (int falling = !flying; falling <= 1; ++falling)
     {
         u32 effects = falling ? fallingEffects : flying;
-        if (!effects) continue;
+        if (!effects)
+            continue;
         for (int i = 0; i < ARRAY_COUNT(bat->effects); ++i)
         {
-            if (!(effects & (1u << i))) continue;
+            if (!(effects & (1u << i)))
+                continue;
             Vec3f* pos = &bat->effects[i];
             Mtx* matrix = matrices++;
             if (falling)

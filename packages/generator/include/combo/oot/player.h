@@ -162,13 +162,15 @@ typedef struct Player
     s8              currentShield; /* current shield from `PlayerShield` */
     s8              currentBoots; /* current boots from `PlayerBoots` */
     u8              heldItemButton;
-    union {
+    union
+    {
         u8          itemAction;
         s8          equippedItemAction;
     };
     u8              heldItemId;
     u8              boots;
-    union {
+    union
+    {
         u8          heldItemAction;
         s8          activeItemAction;
     };
@@ -293,7 +295,7 @@ typedef struct Player
     float           unk_85C;
     s16             unk_860;
     u8              drawGiId;
-    s8              goronShellHit; /* Previous collision pass: 0 uncurled, 1 curled, -1 shell attack connected */
+    s8              goronShellHit;
     float           unk_864;
     float           unk_868;
     float           unk_86C;
@@ -348,7 +350,8 @@ typedef struct Player
 }
 Player;
 
-typedef enum {
+typedef enum
+{
     PLAYER_HIT_RESPONSE_NONE,
     PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE,
     PLAYER_HIT_RESPONSE_KNOCKBACK_SMALL,

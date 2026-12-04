@@ -82,17 +82,20 @@ export function defaultEquipmentTarget(item: EquipmentItem, game: EquipmentGame)
 }
 
 export function equipmentTargetOwners(items: readonly (EquipmentItem & { sourceId: string })[], game: EquipmentGame,
-    rules: readonly EquipmentRule[] = []) {
+  rules: readonly EquipmentRule[] = []) {
   const selections = new Map<string, (string | null)[]>();
   for (const { sourceId, targetId } of rules) {
     const list = selections.get(sourceId);
-    if (list) list.push(targetId);
-    else selections.set(sourceId, [targetId]);
+    if (list)
+      list.push(targetId);
+    else
+      selections.set(sourceId, [targetId]);
   }
   const owners = new Map<string, string>();
   for (const item of items) {
     for (const target of selections.get(item.sourceId) ?? [defaultEquipmentTarget(item, game)]) {
-      if (target !== null) owners.set(target, item.sourceId);
+      if (target !== null)
+        owners.set(target, item.sourceId);
     }
   }
   return owners;
@@ -106,7 +109,8 @@ export function equipmentFileRules(items: readonly { sourceId: string }[], owner
     assigned.add(sourceId);
   }
   for (const { sourceId } of items) {
-    if (!assigned.has(sourceId)) rules.push({ sourceId, targetId: null });
+    if (!assigned.has(sourceId))
+      rules.push({ sourceId, targetId: null });
   }
   return rules;
 }

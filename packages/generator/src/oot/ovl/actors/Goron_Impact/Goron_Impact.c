@@ -5,13 +5,15 @@
 void AnimatedMat_DrawStepXlu(PlayState* play, AnimatedMaterial* matAnim, u32 step);
 u32 SurfaceType_GetMaterial(CollisionContext* colCtx, CollisionPoly* poly, s32 bgId);
 
-typedef struct {
+typedef struct
+{
     Vec3f pos, velocity;
     Vec3s rotation, spin;
     f32 scale;
 } Fragment;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     Fragment debris[20];
     s16 age;
@@ -23,10 +25,14 @@ static void Impact_Init(GoronImpact* this, PlayState* play)
     Actor* a = &this->actor;
     Actor* p = &GET_PLAYER(play)->actor;
     MtxF floor;
-    if (a->params > 0) {
+    if (a->params > 0)
+    {
         Actor_SetScale(a, a->params / 100000.f);
-    } else {
-        if (!p->floorPoly) {
+    }
+    else
+    {
+        if (!p->floorPoly)
+        {
             Actor_Kill(a);
             return;
         }
@@ -36,7 +42,8 @@ static void Impact_Init(GoronImpact* this, PlayState* play)
         Actor_SetScale(a, 0.01f);
     }
     this->age = -1;
-    for (int i = 0; i < ARRAY_COUNT(this->debris); ++i) {
+    for (int i = 0; i < ARRAY_COUNT(this->debris); ++i)
+    {
         Fragment* f = &this->debris[i];
         s16 angle = Rand_ZeroFloat(65535.f);
         f32 x = Math_CosS(angle), z = Math_SinS(angle);
@@ -57,12 +64,15 @@ static void Impact_Init(GoronImpact* this, PlayState* play)
 
 static void Impact_Update(GoronImpact* this, PlayState* play)
 {
-    if (++this->age >= 41) {
+    if (++this->age >= 41)
+    {
         Actor_Kill(&this->actor);
         return;
     }
-    if (this->age >= 10) return;
-    for (int i = 0; i < ARRAY_COUNT(this->debris); ++i) {
+    if (this->age >= 10)
+        return;
+    for (int i = 0; i < ARRAY_COUNT(this->debris); ++i)
+    {
         Fragment* f = &this->debris[i];
         f->pos.x += f->velocity.x;
         f->pos.y += f->velocity.y;
@@ -77,9 +87,11 @@ static void Impact_Update(GoronImpact* this, PlayState* play)
 static void Impact_Draw(GoronImpact* this, PlayState* play)
 {
     static const u32 limbs[] = { CUSTOM_OBJECT_GORON_IMPACT_1, CUSTOM_OBJECT_GORON_IMPACT_2, CUSTOM_OBJECT_GORON_IMPACT_3 };
-    if (this->age < 0) return;
+    if (this->age < 0)
+        return;
     u8* obj = comboGetObject(CUSTOM_OBJECT_ID_GORON_IMPACT);
-    if (!obj) return;
+    if (!obj)
+        return;
     u32 saved = gSegments[6];
     gSegments[6] = (u32)obj & 0x1fffffff;
     AnimatedMaterial* mat = SEGMENTED_TO_VIRTUAL(this->snow ? CUSTOM_OBJECT_GORON_IMPACT_5 : CUSTOM_OBJECT_GORON_IMPACT_4);
@@ -90,8 +102,10 @@ static void Impact_Draw(GoronImpact* this, PlayState* play)
     OPEN_DISPS(play->state.gfxCtx);
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     gSPSegment(POLY_XLU_DISP++, 6, obj);
-    for (int i = 0; i < ARRAY_COUNT(limbs); ++i) {
-        if (i == 2) {
+    for (int i = 0; i < ARRAY_COUNT(limbs); ++i)
+    {
+        if (i == 2)
+        {
             s32 alpha = MIN(20, 40 - this->age) * 255 / 20;
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, 0, 0, 0, alpha);
             gDPSetEnvColor(POLY_XLU_DISP++, 0, 0, 0, alpha);
@@ -104,12 +118,14 @@ static void Impact_Draw(GoronImpact* this, PlayState* play)
         Matrix_Pop();
     }
     gSPSegment(POLY_XLU_DISP++, 6, saved);
-    if (this->age < 10) {
+    if (this->age < 10)
+    {
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
         gSPSegment(POLY_OPA_DISP++, 6, obj);
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0x80, 255, 255, 255, 255);
         gDPSetEnvColor(POLY_OPA_DISP++, 255, 255, 255, 255);
-        for (int i = 0; i < ARRAY_COUNT(this->debris); ++i) {
+        for (int i = 0; i < ARRAY_COUNT(this->debris); ++i)
+        {
             Fragment* f = &this->debris[i];
             Matrix_Translate(f->pos.x, f->pos.y, f->pos.z, MTXMODE_NEW);
             Matrix_RotateZYX(f->rotation.x, f->rotation.y, f->rotation.z, MTXMODE_APPLY);

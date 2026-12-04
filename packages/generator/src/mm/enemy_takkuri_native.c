@@ -2,7 +2,8 @@
 #include <combo/enemy_native.h>
 #include <combo/common/actors/En_Item00.h>
 #define NativeTakkuriSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800bb2d0)
-typedef struct {
+typedef struct
+{
     Actor actor;
     u8 padding[0x3ec - sizeof(Actor)];
     Actor_EnItem00* target;

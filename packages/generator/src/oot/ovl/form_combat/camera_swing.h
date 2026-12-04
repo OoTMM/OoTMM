@@ -3,7 +3,8 @@
 
 #include <combo/oot/form_combat.h>
 
-typedef struct {
+typedef struct
+{
     Vec3f pos;
     Vec3f normal;
     CollisionPoly* poly;
@@ -11,7 +12,8 @@ typedef struct {
     s32 bgId;
 } FormCameraCollision;
 
-typedef struct {
+typedef struct
+{
     Vec3f closePoint;
     FormCameraCollision forward;
     FormCameraCollision reverse;

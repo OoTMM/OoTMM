@@ -3,7 +3,8 @@
 
 #include <combo.h>
 
-typedef struct {
+typedef struct
+{
     Vec3f waypoint;
     Vec3f previousWaypoint;
     u8 hasWaypoint;

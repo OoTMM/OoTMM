@@ -1,5 +1,47 @@
 #include "mm_native_compat.h"
-#include "types/en_karebaba.h"
+
+#include <combo.h>
+
+#define DEKUBABA_LIMB_MAX 8
+
+struct EnKarebaba;
+
+typedef void (*EnKarebabaActionFunc)(struct EnKarebaba*, PlayState*);
+
+typedef enum
+{
+    ENKAREBABA_0,
+    ENKAREBABA_1,
+    KAREBABA_MINI
+} KarebabaType;
+
+typedef enum KarebabaBodyPart
+{
+    KAREBABA_BODYPART_0,
+    KAREBABA_BODYPART_1,
+    KAREBABA_BODYPART_2,
+    KAREBABA_BODYPART_3,
+    KAREBABA_BODYPART_MAX
+} KarebabaBodyPart;
+
+typedef struct EnKarebaba
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    EnKarebabaActionFunc actionFunc;
+    Vec3s jointTable[DEKUBABA_LIMB_MAX];
+    Vec3s morphTable[DEKUBABA_LIMB_MAX];
+    u8 drawDmgEffType;
+    s16 timer;
+    f32 drawDmgEffAlpha;
+    f32 drawDmgEffScale;
+    f32 drawDmgEffFrozenSteamScale;
+    Vec3f bodyPartsPos[KAREBABA_BODYPART_MAX];
+    CollisionPoly* boundFloor;
+    ColliderCylinder attackCollider;
+    ColliderCylinder hurtCollider;
+} EnKarebaba;
+
 #undef Actor_ChangeCategory
 #define Actor_ChangeCategory ((void (*)(struct PlayState* play, ActorContext* actorCtx, Actor* actor, u8 actorCategory))(void*)FOREIGN_ENEMY_API_CATEGORY)
 #undef Actor_PlaySfx
@@ -120,13 +162,17 @@ extern u8 FOREIGN_ENEMY_API_DEFAULT_FRAGMENT_BURST[];
 #undef Actor_Kill
 extern void FOREIGN_ENEMY_API_KILL(Actor*);
 #define Actor_Kill FOREIGN_ENEMY_API_KILL
-static void func_800AE2A0(PlayState* play, Color_RGBA8* color, s16 arg2, s16 arg3) {
+static void func_800AE2A0(PlayState* play, Color_RGBA8* color, s16 arg2, s16 arg3)
+{
     f32 shade = fabsf(Math_CosS((0x8000 / arg3) * arg2));
     OPEN_DISPS(play->state.gfxCtx);
     gDPPipeSync(POLY_OPA_DISP++);
-    if (color) {
+    if (color)
+    {
         gDPSetFogColor(POLY_OPA_DISP++, color->r, color->g, color->b, color->a);
-    } else {
+    }
+    else
+    {
         gDPSetFogColor(POLY_OPA_DISP++, 255, 0, 0, 0);
     }
     gSPFogPosition(POLY_OPA_DISP++, 0, (s16)(shade * 3000.f) + 1500);
@@ -208,7 +254,8 @@ static ColliderCylinderInit sAttackCylinderInit = {
 
 static CollisionCheckInfoInit sColChkInfoInit = { 1, 15, 80, MASS_HEAVY };
 
-typedef enum {
+typedef enum
+{
     KAREBABA_DMGEFF_NONE,
     KAREBABA_DMGEFF_FIRE = 2,
     KAREBABA_DMGEFF_ICE,
@@ -217,17 +264,19 @@ typedef enum {
 } DekuBabaDamageEffect;
 
 static DamageTable sDamageTable = {
-    DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(3, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(2, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_FIRE),
-    DMG_ENTRY(2, KAREBABA_DMGEFF_ICE),  DMG_ENTRY(2, KAREBABA_DMGEFF_LIGHT),    DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(2, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_ELECTRIC), DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),
-    DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
+    .attack = {
+        DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(3, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(2, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_FIRE),
+        DMG_ENTRY(2, KAREBABA_DMGEFF_ICE),  DMG_ENTRY(2, KAREBABA_DMGEFF_LIGHT),    DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(2, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_ELECTRIC), DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(1, KAREBABA_DMGEFF_NONE), DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),     DMG_ENTRY(0, KAREBABA_DMGEFF_NONE),
+        DMG_ENTRY(0, KAREBABA_DMGEFF_NONE), DMG_ENTRY(1, KAREBABA_DMGEFF_NONE),
+    },
 };
 
 static InitChainEntry sInitChain[] = {
@@ -235,7 +284,8 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_U8(attentionRangeType, ATTENTION_RANGE_1, ICHAIN_STOP),
 };
 
-void EnKarebaba_Init(Actor* thisx, PlayState* play) {
+void EnKarebaba_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_MINI_BABA, 0xb1441c, 104);
     comboRegisterEnemyHint(TATL_HINT_ID_WILTED_DEKU_BABA, 0xb14784, 136);
     EnKarebaba* this = (EnKarebaba*)thisx;
@@ -252,48 +302,64 @@ void EnKarebaba_Init(Actor* thisx, PlayState* play) {
     CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
 
     this->boundFloor = NULL;
-    if (this->actor.params == KAREBABA_MINI) {
+    if (this->actor.params == KAREBABA_MINI)
+    {
         this->actor.hintId = TATL_HINT_ID_MINI_BABA;
-    } else {
+    }
+    else
+    {
         this->actor.hintId = TATL_HINT_ID_WILTED_DEKU_BABA;
     }
 
-    if (this->actor.params == ENKAREBABA_0) {
+    if (this->actor.params == ENKAREBABA_0)
+    {
         EnKarebaba_SetupGrow(this);
-    } else {
+    }
+    else
+    {
         EnKarebaba_SetupIdle(this);
     }
 }
 
-void EnKarebaba_Destroy(Actor* thisx, PlayState* play) {
+void EnKarebaba_Destroy(Actor* thisx, PlayState* play)
+{
     EnKarebaba* this = (EnKarebaba*)thisx;
 
     Collider_DestroyCylinder(play, &this->hurtCollider);
     Collider_DestroyCylinder(play, &this->attackCollider);
 }
 
-void EnKarebaba_SpawnIceEffects(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_SpawnIceEffects(EnKarebaba* this, PlayState* play)
+{
     s32 bodyPartsCount;
 
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
         this->drawDmgEffAlpha = 0.0f;
 
-        if (this->actor.params == KAREBABA_MINI) {
+        if (this->actor.params == KAREBABA_MINI)
+        {
             bodyPartsCount = 1;
-        } else {
+        }
+        else
+        {
             bodyPartsCount = KAREBABA_BODYPART_MAX;
         }
         Actor_SpawnIceEffects(play, &this->actor, this->bodyPartsPos, bodyPartsCount, 4, 0.3f, 0.2f);
     }
 }
 
-void EnKarebaba_SetDamageEffects(EnKarebaba* this, PlayState* play) {
-    if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_FIRE) {
+void EnKarebaba_SetDamageEffects(EnKarebaba* this, PlayState* play)
+{
+    if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_FIRE)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
         this->drawDmgEffScale = 0.75f;
         this->drawDmgEffAlpha = 3.0f;
-    } else if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_LIGHT) {
+    }
+    else if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_LIGHT)
+    {
         this->drawDmgEffScale = 0.75f;
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
         this->drawDmgEffAlpha = 3.0f;
@@ -301,19 +367,24 @@ void EnKarebaba_SetDamageEffects(EnKarebaba* this, PlayState* play) {
         Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, this->hurtCollider.elem.acDmgInfo.hitPos.x,
                     this->hurtCollider.elem.acDmgInfo.hitPos.y, this->hurtCollider.elem.acDmgInfo.hitPos.z, 0, 0, 0,
                     CLEAR_TAG_PARAMS(CLEAR_TAG_SMALL_LIGHT_RAYS));
-    } else if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_ICE) {
+    }
+    else if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_ICE)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX;
         this->drawDmgEffScale = 0.75f;
         this->drawDmgEffAlpha = 1.0f;
         this->drawDmgEffFrozenSteamScale = 1.125f;
-    } else if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_ELECTRIC) {
+    }
+    else if (this->actor.colChkInfo.damageEffect == KAREBABA_DMGEFF_ELECTRIC)
+    {
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_ELECTRIC_SPARKS_MEDIUM;
         this->drawDmgEffScale = 0.75f;
         this->drawDmgEffAlpha = 3.0f;
     }
 }
 
-void EnKarebaba_ResetColliders(EnKarebaba* this) {
+void EnKarebaba_ResetColliders(EnKarebaba* this)
+{
     this->hurtCollider.dim.radius = 7;
     this->hurtCollider.dim.height = 25;
     this->hurtCollider.base.colMaterial = COL_MATERIAL_HARD;
@@ -321,7 +392,8 @@ void EnKarebaba_ResetColliders(EnKarebaba* this) {
     this->attackCollider.dim.height = 25;
 }
 
-void EnKarebaba_SetupGrow(EnKarebaba* this) {
+void EnKarebaba_SetupGrow(EnKarebaba* this)
+{
     Actor_SetScale(&this->actor, 0.0f);
     this->actor.shape.rot.x = -0x4000;
     this->timer = 0;
@@ -329,49 +401,58 @@ void EnKarebaba_SetupGrow(EnKarebaba* this) {
     this->actionFunc = EnKarebaba_Grow;
 }
 
-void EnKarebaba_Grow(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Grow(EnKarebaba* this, PlayState* play)
+{
     f32 scale;
 
     this->timer++;
     scale = this->timer * 0.05f;
     Actor_SetScale(&this->actor, 0.005f * scale);
     this->actor.world.pos.y = this->actor.home.pos.y + (14.0f * scale);
-    if (this->timer == 20) {
+    if (this->timer == 20)
+    {
         EnKarebaba_SetupIdle(this);
     }
 }
 
-void EnKarebaba_SetupIdle(EnKarebaba* this) {
+void EnKarebaba_SetupIdle(EnKarebaba* this)
+{
     Actor_SetScale(&this->actor, 0.005f);
     this->actor.shape.rot.x = -0x4000;
     this->actor.world.pos.y = this->actor.home.pos.y + 14.0f;
     this->actionFunc = EnKarebaba_Idle;
 }
 
-void EnKarebaba_Idle(EnKarebaba* this, PlayState* play) {
-    if ((this->actor.xzDistToPlayer < 200.0f) && (fabsf(this->actor.yDistanceFromLink) < 30.0f)) {
+void EnKarebaba_Idle(EnKarebaba* this, PlayState* play)
+{
+    if ((this->actor.xzDistToPlayer < 200.0f) && (fabsf(this->actor.yDistanceFromLink) < 30.0f))
+    {
         EnKarebaba_SetupAwaken(this);
     }
 }
 
-void EnKarebaba_SetupAwaken(EnKarebaba* this) {
+void EnKarebaba_SetupAwaken(EnKarebaba* this)
+{
     Animation_Change(&this->skelAnime, &gDekuBabaFastChompAnim, 4.0f, 0.0f,
                      Animation_GetLastFrame(&gDekuBabaFastChompAnim), ANIMMODE_LOOP, -3.0f);
     Actor_PlaySfx(&this->actor, NA_SE_EN_DEKU_WAKEUP);
     this->actionFunc = EnKarebaba_Awaken;
 }
 
-void EnKarebaba_Awaken(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Awaken(EnKarebaba* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
 
-    if (Math_StepToF(&this->actor.scale.x, 0.01f, 0.0005f) && (this->actor.params == KAREBABA_MINI)) {
+    if (Math_StepToF(&this->actor.scale.x, 0.01f, 0.0005f) && (this->actor.params == KAREBABA_MINI))
+    {
         EnKarebaba_SetupUpright(this);
     }
 
     this->actor.scale.y = this->actor.scale.z = this->actor.scale.x;
 
     if ((this->actor.params == ENKAREBABA_1) &&
-        Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 60.0f, 5.0f)) {
+        Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 60.0f, 5.0f))
+    {
         EnKarebaba_SetupUpright(this);
     }
 
@@ -379,18 +460,23 @@ void EnKarebaba_Awaken(EnKarebaba* this, PlayState* play) {
     EffectSsHahen_SpawnBurst(play, &this->actor.home.pos, 3.0f, 0, 12, 5, 1, HAHEN_OBJECT_DEFAULT, 10, NULL);
 }
 
-void EnKarebaba_SetupUpright(EnKarebaba* this) {
-    if (this->actionFunc != EnKarebaba_Spin) {
+void EnKarebaba_SetupUpright(EnKarebaba* this)
+{
+    if (this->actionFunc != EnKarebaba_Spin)
+    {
         Actor_SetScale(&this->actor, 0.01f);
 
         this->hurtCollider.base.colMaterial = COL_MATERIAL_HIT6;
         this->hurtCollider.base.acFlags &= ~AC_HARD;
         this->hurtCollider.dim.radius = 15;
 
-        if (this->actor.params == ENKAREBABA_1) {
+        if (this->actor.params == ENKAREBABA_1)
+        {
             this->hurtCollider.dim.height = 80;
             this->attackCollider.dim.height = 80;
-        } else {
+        }
+        else
+        {
             this->hurtCollider.dim.height = 35;
             this->attackCollider.dim.height = 35;
         }
@@ -400,56 +486,72 @@ void EnKarebaba_SetupUpright(EnKarebaba* this) {
     this->actionFunc = EnKarebaba_Upright;
 }
 
-void EnKarebaba_Upright(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Upright(EnKarebaba* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     SkelAnime_Update(&this->skelAnime);
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
-    if (Animation_OnFrame(&this->skelAnime, 0.0f) || Animation_OnFrame(&this->skelAnime, 12.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f) || Animation_OnFrame(&this->skelAnime, 12.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_MIZUBABA1_MOUTH);
     }
 
-    if (this->hurtCollider.base.acFlags & AC_HIT) {
+    if (this->hurtCollider.base.acFlags & AC_HIT)
+    {
         EnKarebaba_SetDamageEffects(this, play);
-        if (this->actor.params == ENKAREBABA_1) {
+        if (this->actor.params == ENKAREBABA_1)
+        {
             EnKarebaba_SetupDying(this);
-        } else {
+        }
+        else
+        {
             EnKarebaba_SetupShrinkDie(this);
         }
         Enemy_StartFinishingBlow(play, &this->actor);
-    } else if (Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) > 240.0f) {
+    }
+    else if (Math_Vec3f_DistXZ(&this->actor.home.pos, &player->actor.world.pos) > 240.0f)
+    {
         EnKarebaba_SetupRetract(this);
-    } else if ((this->timer == 0) && (this->actor.params == ENKAREBABA_1)) {
+    }
+    else if ((this->timer == 0) && (this->actor.params == ENKAREBABA_1))
+    {
         EnKarebaba_SetupSpin(this);
     }
 }
 
-void EnKarebaba_SetupSpin(EnKarebaba* this) {
+void EnKarebaba_SetupSpin(EnKarebaba* this)
+{
     this->timer = 40;
     this->actionFunc = EnKarebaba_Spin;
 }
 
-void EnKarebaba_Spin(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Spin(EnKarebaba* this, PlayState* play)
+{
     s32 temp;
     f32 headDistHorizontal;
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
     SkelAnime_Update(&this->skelAnime);
 
-    if (Animation_OnFrame(&this->skelAnime, 0.0f) || Animation_OnFrame(&this->skelAnime, 12.0f)) {
+    if (Animation_OnFrame(&this->skelAnime, 0.0f) || Animation_OnFrame(&this->skelAnime, 12.0f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_MIZUBABA1_MOUTH);
     }
 
     temp = 20 - this->timer;
     temp = 20 - ABS_ALT(temp);
-    if (temp > 10) {
+    if (temp > 10)
+    {
         temp = 10;
     }
 
@@ -462,23 +564,30 @@ void EnKarebaba_Spin(EnKarebaba* this, PlayState* play) {
     this->actor.world.pos.x = (Math_SinS(this->actor.shape.rot.y) * headDistHorizontal) + this->actor.home.pos.x;
     this->actor.world.pos.z = (Math_CosS(this->actor.shape.rot.y) * headDistHorizontal) + this->actor.home.pos.z;
 
-    if (this->hurtCollider.base.acFlags & AC_HIT) {
+    if (this->hurtCollider.base.acFlags & AC_HIT)
+    {
         EnKarebaba_SetDamageEffects(this, play);
         EnKarebaba_SetupDying(this);
         Enemy_StartFinishingBlow(play, &this->actor);
-    } else if (this->timer == 0) {
+    }
+    else if (this->timer == 0)
+    {
         EnKarebaba_SetupUpright(this);
     }
 }
 
-void EnKarebaba_SetupDying(EnKarebaba* this) {
-    if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+void EnKarebaba_SetupDying(EnKarebaba* this)
+{
+    if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->timer = 0;
         this->actor.gravity = -0.8f;
         this->actor.velocity.y = 4.0f;
         this->actor.world.rot.y = BINANG_ROT180(this->actor.shape.rot.y);
         this->actor.speed = 3.0f;
-    } else {
+    }
+    else
+    {
         this->timer = 3;
     }
 
@@ -487,31 +596,38 @@ void EnKarebaba_SetupDying(EnKarebaba* this) {
     this->actionFunc = EnKarebaba_Dying;
 }
 
-void EnKarebaba_Dying(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Dying(EnKarebaba* this, PlayState* play)
+{
     s32 i;
     Vec3f dustPos;
     f32 xIncr;
     f32 zIncr;
     f32 yIncr;
 
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->timer--;
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             this->actor.gravity = -0.8f;
             this->actor.speed = 3.0f;
             this->actor.velocity.y = 4.0f;
             this->actor.world.rot.y = BINANG_ROT180(this->actor.shape.rot.y);
             EnKarebaba_SpawnIceEffects(this, play);
         }
-    } else {
+    }
+    else
+    {
         Math_StepToF(&this->actor.speed, 0.0f, 0.1f);
 
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             Math_ScaledStepToS(&this->actor.shape.rot.x, 0x4800, 0x71C);
             EffectSsHahen_SpawnBurst(play, &this->actor.world.pos, 3.0f, 0, 12, 5, 1, HAHEN_OBJECT_DEFAULT, 10, NULL);
 
             if ((this->actor.scale.x > 0.005f) && ((this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) ||
-                                                   (this->actor.bgCheckFlags & BGCHECKFLAG_WALL))) {
+                                                   (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)))
+            {
                 this->actor.scale.z = 0.0f;
                 this->actor.scale.y = 0.0f;
                 this->actor.scale.x = 0.0f;
@@ -521,18 +637,22 @@ void EnKarebaba_Dying(EnKarebaba* this, PlayState* play) {
                                          NULL);
             }
 
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) {
+            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_EYEGOLE_ATTACK);
                 this->timer = 1;
             }
-        } else if (this->timer == 1) {
+        }
+        else if (this->timer == 1)
+        {
             Math_Vec3f_Copy(&dustPos, &this->actor.world.pos);
 
             yIncr = Math_SinS(this->actor.shape.rot.x) * 20.0f;
             xIncr = -20.0f * Math_CosS(this->actor.shape.rot.x) * Math_SinS(this->actor.shape.rot.y);
             zIncr = -20.0f * Math_CosS(this->actor.shape.rot.x) * Math_CosS(this->actor.shape.rot.y);
 
-            for (i = 0; i < 4; i++) {
+            for (i = 0; i < 4; i++)
+            {
                 func_800B1210(play, &dustPos, &gZeroVec3f, &gZeroVec3f, 500, 50);
                 dustPos.x += xIncr;
                 dustPos.y += yIncr;
@@ -545,27 +665,37 @@ void EnKarebaba_Dying(EnKarebaba* this, PlayState* play) {
     }
 }
 
-void EnKarebaba_SetupShrinkDie(EnKarebaba* this) {
+void EnKarebaba_SetupShrinkDie(EnKarebaba* this)
+{
     Actor_PlaySfx(&this->actor, NA_SE_EN_DEKU_JR_DEAD);
     this->actor.flags |= (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED);
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->timer = 3;
     }
     this->actionFunc = EnKarebaba_ShrinkDie;
 }
 
-void EnKarebaba_ShrinkDie(EnKarebaba* this, PlayState* play) {
-    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+void EnKarebaba_ShrinkDie(EnKarebaba* this, PlayState* play)
+{
+    if (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+    {
         this->timer--;
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             EnKarebaba_SpawnIceEffects(this, play);
         }
-    } else {
-        if (Math_StepToF(&this->actor.scale.x, 0.0f, 0.0005f)) {
+    }
+    else
+    {
+        if (Math_StepToF(&this->actor.scale.x, 0.0f, 0.0005f))
+        {
             Item_DropCollectible(play, &this->actor.world.pos, ITEM00_DEKU_NUTS_1);
             EnKarebaba_SetupDead(this);
-        } else {
+        }
+        else
+        {
             EffectSsHahen_SpawnBurst(play, &this->actor.world.pos, 3.0f, 0, 12, 5, 1, HAHEN_OBJECT_DEFAULT, 10, NULL);
             Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y, 1.0f);
         }
@@ -574,7 +704,8 @@ void EnKarebaba_ShrinkDie(EnKarebaba* this, PlayState* play) {
     }
 }
 
-void EnKarebaba_SetupDeadItemDrop(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_SetupDeadItemDrop(EnKarebaba* this, PlayState* play)
+{
     Actor_SetScale(&this->actor, 0.03f);
     this->actor.shape.rot.x -= 0x4000;
     this->actor.shape.yOffset = 1000.0f;
@@ -588,36 +719,45 @@ void EnKarebaba_SetupDeadItemDrop(EnKarebaba* this, PlayState* play) {
     this->actionFunc = EnKarebaba_DeadItemDrop;
 }
 
-void EnKarebaba_DeadItemDrop(EnKarebaba* this, PlayState* play) {
-    if (this->timer != 0) {
+void EnKarebaba_DeadItemDrop(EnKarebaba* this, PlayState* play)
+{
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
-    if (Actor_HasParent(&this->actor, play) || (this->timer == 0)) {
+    if (Actor_HasParent(&this->actor, play) || (this->timer == 0))
+    {
         EnKarebaba_SetupDead(this);
-    } else {
+    }
+    else
+    {
         Actor_OfferGetItemNearby(&this->actor, play, GI_DEKU_STICKS_1);
     }
 }
 
-void EnKarebaba_SetupRetract(EnKarebaba* this) {
+void EnKarebaba_SetupRetract(EnKarebaba* this)
+{
     Animation_Change(&this->skelAnime, &gDekuBabaFastChompAnim, -3.0f, Animation_GetLastFrame(&gDekuBabaFastChompAnim),
                      0.0f, ANIMMODE_ONCE, -3.0f);
     EnKarebaba_ResetColliders(this);
     this->actionFunc = EnKarebaba_Retract;
 }
 
-void EnKarebaba_Retract(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Retract(EnKarebaba* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
 
-    if (Math_StepToF(&this->actor.scale.x, 0.005f, 0.0005f) && (this->actor.params == KAREBABA_MINI)) {
+    if (Math_StepToF(&this->actor.scale.x, 0.005f, 0.0005f) && (this->actor.params == KAREBABA_MINI))
+    {
         EnKarebaba_SetupIdle(this);
     }
 
     this->actor.scale.y = this->actor.scale.z = this->actor.scale.x;
 
     if ((this->actor.params == ENKAREBABA_1) &&
-        Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 14.0f, 5.0f)) {
+        Math_StepToF(&this->actor.world.pos.y, this->actor.home.pos.y + 14.0f, 5.0f))
+    {
         EnKarebaba_SetupIdle(this);
     }
 
@@ -625,12 +765,13 @@ void EnKarebaba_Retract(EnKarebaba* this, PlayState* play) {
     EffectSsHahen_SpawnBurst(play, &this->actor.home.pos, 3.0f, 0, 12, 5, 1, HAHEN_OBJECT_DEFAULT, 10, NULL);
 }
 
-void EnKarebaba_SetupDead(EnKarebaba* this) {
-
+void EnKarebaba_SetupDead(EnKarebaba* this)
+{
     Actor_Kill(&this->actor);
 }
 
-void EnKarebaba_Regrow(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Regrow(EnKarebaba* this, PlayState* play)
+{
     f32 scale;
 
     this->timer++;
@@ -638,17 +779,20 @@ void EnKarebaba_Regrow(EnKarebaba* this, PlayState* play) {
     Actor_SetScale(&this->actor, 0.005f * scale);
     this->actor.world.pos.y = this->actor.home.pos.y + (14.0f * scale);
 
-    if (this->timer == 20) {
+    if (this->timer == 20)
+    {
         this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         this->actor.flags |= (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE);
-        if (this->actor.params == ENKAREBABA_1) {
+        if (this->actor.params == ENKAREBABA_1)
+        {
             Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_ENEMY);
         }
         EnKarebaba_SetupIdle(this);
     }
 }
 
-void EnKarebaba_SetupRegrow(EnKarebaba* this) {
+void EnKarebaba_SetupRegrow(EnKarebaba* this)
+{
     this->actor.shape.yOffset = 0.0f;
     this->actor.shape.shadowScale = 22.0f;
     this->attackCollider.dim.radius = sAttackCylinderInit.dim.radius;
@@ -656,50 +800,65 @@ void EnKarebaba_SetupRegrow(EnKarebaba* this) {
     this->actionFunc = EnKarebaba_Regrow;
 }
 
-void EnKarebaba_Dead(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_Dead(EnKarebaba* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         EnKarebaba_SetupRegrow(this);
     }
 }
 
-void EnKarebaba_Update(Actor* thisx, PlayState* play2) {
+void EnKarebaba_Update(Actor* thisx, PlayState* play2)
+{
     PlayState* play = play2;
     EnKarebaba* this = (EnKarebaba*)thisx;
     f32 max;
 
     this->actionFunc(this, play);
 
-    if (this->drawDmgEffAlpha > 0.0f) {
-        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+    if (this->drawDmgEffAlpha > 0.0f)
+    {
+        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)
+        {
             Math_StepToF(&this->drawDmgEffAlpha, 0.0f, 0.05f);
             this->drawDmgEffScale = (this->drawDmgEffAlpha + 1.0f) * 0.375f;
             this->drawDmgEffScale = CLAMP_MAX(this->drawDmgEffScale, 0.75f);
-        } else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.75f, 0.75f / 40)) {
+        }
+        else if (!Math_StepToF(&this->drawDmgEffFrozenSteamScale, 0.75f, 0.75f / 40))
+        {
             Actor_PlaySfx_Flagged(&this->actor, NA_SE_EV_ICE_FREEZE - SFX_FLAG);
         }
     }
 
-    if (this->actionFunc != EnKarebaba_Dead) {
-        if (this->actionFunc == EnKarebaba_Dying) {
+    if (this->actionFunc != EnKarebaba_Dead)
+    {
+        if (this->actionFunc == EnKarebaba_Dying)
+        {
             Actor_MoveWithGravity(&this->actor);
             Actor_UpdateBgCheckInfo(play, &this->actor, 10.0f, 15.0f, 10.0f,
                                     UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4);
-        } else {
+        }
+        else
+        {
             Actor_UpdateBgCheckInfo(play, &this->actor, 0.0f, 0.0f, 0.0f, UPDBGCHECKINFO_FLAG_4);
-            if (this->boundFloor == 0) {
+            if (this->boundFloor == 0)
+            {
                 this->boundFloor = this->actor.floorPoly;
             }
         }
 
         if ((this->actionFunc != EnKarebaba_Dying) && (this->actionFunc != EnKarebaba_ShrinkDie) &&
-            (this->actionFunc != EnKarebaba_DeadItemDrop)) {
-            if ((this->actionFunc != EnKarebaba_Regrow) && (this->actionFunc != EnKarebaba_Grow)) {
+            (this->actionFunc != EnKarebaba_DeadItemDrop))
+        {
+            if ((this->actionFunc != EnKarebaba_Regrow) && (this->actionFunc != EnKarebaba_Grow))
+            {
                 CollisionCheck_SetAT(play, &play->colChkCtx, &this->attackCollider.base);
                 CollisionCheck_SetAC(play, &play->colChkCtx, &this->hurtCollider.base);
             }
@@ -715,7 +874,8 @@ void EnKarebaba_Update(Actor* thisx, PlayState* play2) {
     }
 }
 
-void EnKarebaba_DrawShadow(EnKarebaba* this, PlayState* play) {
+void EnKarebaba_DrawShadow(EnKarebaba* this, PlayState* play)
+{
     MtxF mf;
 
     OPEN_DISPS(play->state.gfxCtx);
@@ -733,7 +893,8 @@ void EnKarebaba_DrawShadow(EnKarebaba* this, PlayState* play) {
     CLOSE_DISPS();
 }
 
-void EnKarebaba_Draw(Actor* thisx, PlayState* play) {
+void EnKarebaba_Draw(Actor* thisx, PlayState* play)
+{
     static Color_RGBA8 sFogColor = { 0, 0, 0, 0 };
     static Gfx* sStemDLists[] = { gDekuBabaStemTopDL, gDekuBabaStemMiddleDL, gDekuBabaStemBaseDL };
     EnKarebaba* this = (EnKarebaba*)thisx;
@@ -747,40 +908,52 @@ void EnKarebaba_Draw(Actor* thisx, PlayState* play) {
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
     Math_Vec3f_Copy(this->bodyPartsPos, &this->actor.world.pos);
 
-    if (this->actionFunc == EnKarebaba_DeadItemDrop) {
-        if ((this->timer > 40) || (this->timer & 1)) {
+    if (this->actionFunc == EnKarebaba_DeadItemDrop)
+    {
+        if ((this->timer > 40) || (this->timer & 1))
+        {
             Matrix_Translate(0.0f, 0.0f, 200.0f, MTXMODE_APPLY);
             MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
             gSPDisplayList(POLY_OPA_DISP++, gDekuBabaStickDropDL);
         }
-    } else if (this->actionFunc != EnKarebaba_Dead) {
+    }
+    else if (this->actionFunc != EnKarebaba_Dead)
+    {
         func_800AE2A0(play, &sFogColor, 1, 2);
         SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, NULL, NULL, NULL);
         Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
 
         if ((this->actionFunc == EnKarebaba_Regrow) || (this->actionFunc == EnKarebaba_ShrinkDie) ||
-            (this->actionFunc == EnKarebaba_Grow)) {
+            (this->actionFunc == EnKarebaba_Grow))
+        {
             scale = this->timer * 0.0005f;
         }
 
         Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
         Matrix_RotateZYX(this->actor.shape.rot.x, this->actor.shape.rot.y, 0, MTXMODE_APPLY);
 
-        if (this->actor.params == KAREBABA_MINI) {
+        if (this->actor.params == KAREBABA_MINI)
+        {
             stemSections = 1;
-        } else if (this->actionFunc == EnKarebaba_Dying) {
+        }
+        else if (this->actionFunc == EnKarebaba_Dying)
+        {
             stemSections = 2;
-        } else {
+        }
+        else
+        {
             stemSections = 3;
         }
 
-        for (i = 0; i < stemSections; i++) {
+        for (i = 0; i < stemSections; i++)
+        {
             Matrix_Translate(0.0f, 0.0f, -2000.0f, MTXMODE_APPLY);
             MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
             gSPDisplayList(POLY_OPA_DISP++, sStemDLists[i]);
 
             Matrix_MultZero(&this->bodyPartsPos[KAREBABA_BODYPART_1 + i]);
-            if ((i == 0) && (this->actionFunc == EnKarebaba_Dying)) {
+            if ((i == 0) && (this->actionFunc == EnKarebaba_Dying))
+            {
                 Matrix_MultZero(&this->actor.focus.pos);
             }
         }
@@ -791,7 +964,8 @@ void EnKarebaba_Draw(Actor* thisx, PlayState* play) {
     func_800AE2A0(play, &sFogColor, 1, 2);
     Matrix_Translate(this->actor.home.pos.x, this->actor.home.pos.y, this->actor.home.pos.z, MTXMODE_NEW);
 
-    if (this->actionFunc != EnKarebaba_Grow) {
+    if (this->actionFunc != EnKarebaba_Grow)
+    {
         scale = 0.01f;
     }
 
@@ -800,7 +974,8 @@ void EnKarebaba_Draw(Actor* thisx, PlayState* play) {
     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
     gSPDisplayList(POLY_OPA_DISP++, gDekuBabaBaseLeavesDL);
 
-    if (this->actionFunc == EnKarebaba_Dying) {
+    if (this->actionFunc == EnKarebaba_Dying)
+    {
         Matrix_RotateZYX(-0x4000, this->actor.shape.rot.y - this->actor.home.rot.y, 0, MTXMODE_APPLY);
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, gDekuBabaStemBaseDL);
@@ -810,16 +985,20 @@ void EnKarebaba_Draw(Actor* thisx, PlayState* play) {
 
     func_800AE5A0(play);
 
-    if (this->actor.params == KAREBABA_MINI) {
+    if (this->actor.params == KAREBABA_MINI)
+    {
         bodyPartsCount = 1;
-    } else {
+    }
+    else
+    {
         bodyPartsCount = KAREBABA_BODYPART_MAX;
     }
 
     Actor_DrawDamageEffects(play, &this->actor, this->bodyPartsPos, bodyPartsCount, this->drawDmgEffScale,
                             this->drawDmgEffFrozenSteamScale, this->drawDmgEffAlpha, this->drawDmgEffType);
 
-    if (this->boundFloor != 0) {
+    if (this->boundFloor != 0)
+    {
         EnKarebaba_DrawShadow(this, play);
     }
 

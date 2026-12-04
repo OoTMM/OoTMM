@@ -140,9 +140,12 @@ static int rollWallHit(FormCombatActor* combat, PlayState* play, Player* player,
                               ABS((s32)incidence) < 0x1c00);
     if (!frontal && (!(actor->bgCheckFlags & BGCHECKFLAG_WALL) || !actor->wallPoly))
         return 0;
-    if (frontal) {
-        if (hitTree) tree->home.rot.y = 1;
-        else if (actor->wallBgId != BGCHECK_SCENE) {
+    if (frontal)
+    {
+        if (hitTree)
+            tree->home.rot.y = 1;
+        else if (actor->wallBgId != BGCHECK_SCENE)
+        {
             DynaPolyActor* dyna = DynaPoly_GetActor(&play->colCtx, actor->wallBgId);
             if (dyna && dyna->actor.id == ACTOR_OBJ_KIBAKO2)
                 dyna->actor.home.rot.z = 1;
@@ -159,7 +162,9 @@ static int rollWallHit(FormCombatActor* combat, PlayState* play, Player* player,
         Rumble_Request(0.f, 255, 20, 150);
         playFormSfx(player, 0x083e);
         OotForm_PlayVoice(player, 0x6804);
-    } else {
+    }
+    else
+    {
         s32 magnitude = (ABS((s32)incidence) + 0x100) & ~0x1ff;
         s16 quantized = incidence < 0 ? -magnitude : magnitude;
         state->yaw += 0x8000 - 2 * quantized;
@@ -190,8 +195,6 @@ static void releaseBall(PlayState* play, Player* player, Input* input, FormGoron
 void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* player, Input* input, FormGoronRollState* state)
 {
     Actor* actor = &player->actor;
-    /* Damage is processed after form input in OoT. Use the shell that actually collided,
-     * even if A is released or the curl animation finishes during this update. */
     Collider* attack = &((FormStrike*)combat)->attack.base;
     if (state->rolling)
         player->goronShellHit = (attack->atFlags & AT_HIT) ? -1 : 1;
@@ -218,7 +221,8 @@ void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* play
         actor->shape.rot.z = 0;
         return;
     }
-    if (state->curlFrame || state->rolling) {
+    if (state->curlFrame || state->rolling)
+    {
         input->cur.stick_x = input->cur.stick_y = input->rel.stick_x = input->rel.stick_y = 0;
         input->cur.button &= ~Z_TRIG;
         input->press.button &= ~Z_TRIG;
@@ -406,7 +410,8 @@ static void rollGround(PlayState* play, Player* p, FormGoronRollState* state,
         f32 left = wheelFloor(play, p, -30.f);
         f32 rise = wheelFloor(play, p, 30.f) - left;
         s16 slope = fabsf(rise) > 100.f ? 0 : Math_Atan2S(60.f, rise);
-        if (ABS((s32)slope) > 0x2aaa) slope = 0;
+        if (ABS((s32)slope) > 0x2aaa)
+            slope = 0;
         Math_ScaledStepToS(&state->bank, bank + slope, rate);
     }
 
@@ -623,7 +628,8 @@ static void advanceBall(FormCombatActor* combat, PlayState* play, Player* player
         state->velocity = MAX(spin, state->velocity - 1200);
     s16 previous = state->angle;
     state->angle += state->velocity;
-    if (state->velocity) Math_ScaledStepToS(&state->driftAngle, 0, ABS((s32)state->velocity));
+    if (state->velocity)
+        Math_ScaledStepToS(&state->driftAngle, 0, ABS((s32)state->velocity));
     if (grounded && state->velocity && ((previous + state->velocity) * previous <= 0))
         playFormSfx(player, (state->spikes ? 0x980 : 0x990) + (player->floorSfxOffset & 15));
     player->yaw = actor->world.rot.y = state->yaw;

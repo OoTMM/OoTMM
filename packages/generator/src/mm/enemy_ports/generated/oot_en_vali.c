@@ -1,5 +1,122 @@
 #include "oot_compat.h"
-#include "types/en_vali.h"
+
+#include <combo.h>
+
+#ifndef BARI_LIMB_CORE
+#define BARI_LIMB_CORE 27
+#endif
+#ifndef BARI_LIMB_HOOD
+#define BARI_LIMB_HOOD 28
+#endif
+#ifndef BARI_LIMB_LEFT_FANG
+#define BARI_LIMB_LEFT_FANG 8
+#endif
+#ifndef BARI_LIMB_LEFT_FANG_ROOT
+#define BARI_LIMB_LEFT_FANG_ROOT 7
+#endif
+#ifndef BARI_LIMB_LEFT_FANG_ROOT_ROOT
+#define BARI_LIMB_LEFT_FANG_ROOT_ROOT 6
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_BODY
+#define BARI_LIMB_LEFT_TENTACLE_BODY 16
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_BODY_ROOT
+#define BARI_LIMB_LEFT_TENTACLE_BODY_ROOT 11
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_JOINT
+#define BARI_LIMB_LEFT_TENTACLE_JOINT 17
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_JOINT_ROOT
+#define BARI_LIMB_LEFT_TENTACLE_JOINT_ROOT 10
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_ROOT
+#define BARI_LIMB_LEFT_TENTACLE_ROOT 9
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_SPIKE
+#define BARI_LIMB_LEFT_TENTACLE_SPIKE 14
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_SPIKE_JOINT
+#define BARI_LIMB_LEFT_TENTACLE_SPIKE_JOINT 15
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_SPIKE_JOINT_ROOT
+#define BARI_LIMB_LEFT_TENTACLE_SPIKE_JOINT_ROOT 12
+#endif
+#ifndef BARI_LIMB_LEFT_TENTACLE_SPIKE_ROOT
+#define BARI_LIMB_LEFT_TENTACLE_SPIKE_ROOT 13
+#endif
+#ifndef BARI_LIMB_MAX
+#define BARI_LIMB_MAX 29
+#endif
+#ifndef BARI_LIMB_NONE
+#define BARI_LIMB_NONE 0
+#endif
+#ifndef BARI_LIMB_NUCLEUS
+#define BARI_LIMB_NUCLEUS 2
+#endif
+#ifndef BARI_LIMB_RIGHT_FANG
+#define BARI_LIMB_RIGHT_FANG 5
+#endif
+#ifndef BARI_LIMB_RIGHT_FANG_ROOT
+#define BARI_LIMB_RIGHT_FANG_ROOT 4
+#endif
+#ifndef BARI_LIMB_RIGHT_FANG_ROOT_ROOT
+#define BARI_LIMB_RIGHT_FANG_ROOT_ROOT 3
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_BODY
+#define BARI_LIMB_RIGHT_TENTACLE_BODY 25
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_BODY_ROOT
+#define BARI_LIMB_RIGHT_TENTACLE_BODY_ROOT 20
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_JOINT
+#define BARI_LIMB_RIGHT_TENTACLE_JOINT 26
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_JOINT_ROOT
+#define BARI_LIMB_RIGHT_TENTACLE_JOINT_ROOT 19
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_ROOT
+#define BARI_LIMB_RIGHT_TENTACLE_ROOT 18
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_SPIKE
+#define BARI_LIMB_RIGHT_TENTACLE_SPIKE 23
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_SPIKE_JOINT
+#define BARI_LIMB_RIGHT_TENTACLE_SPIKE_JOINT 24
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_SPIKE_JOINT_ROOT
+#define BARI_LIMB_RIGHT_TENTACLE_SPIKE_JOINT_ROOT 21
+#endif
+#ifndef BARI_LIMB_RIGHT_TENTACLE_SPIKE_ROOT
+#define BARI_LIMB_RIGHT_TENTACLE_SPIKE_ROOT 22
+#endif
+#ifndef BARI_LIMB_ROOT
+#define BARI_LIMB_ROOT 1
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_BariLimb
+#define COMBO_ENEMY_ASSET_ENUM_BariLimb
+typedef s32 BariLimb;
+#endif
+struct EnVali;
+
+typedef void (*EnValiActionFunc)(struct EnVali*, struct PlayState*);
+
+typedef struct EnVali
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    EnValiActionFunc actionFunc;
+    u8 electrifyTimer;
+    u8 spinTimer;
+    s16 timer;
+    Vec3s jointTable[BARI_LIMB_MAX];
+    Vec3s morphTable[BARI_LIMB_MAX];
+    f32 tentaclesLengthFactor;
+    f32 spinHeight;
+    ColliderQuad leftTentacleCollider;
+    ColliderQuad rightTentacleCollider;
+    ColliderCylinder collider;
+} EnVali;
+
 #undef ACTOR_EN_BILI
 #define ACTOR_EN_BILI 0x0034
 #undef ACTOR_EN_VALI
@@ -212,7 +329,8 @@ static ColliderCylinderInit sCylinderInit = {
 
 static CollisionCheckInfoInit sColChkInfoInit = { 2, 18, 32, MASS_HEAVY };
 
-typedef enum EnValiDamageReaction {
+typedef enum EnValiDamageReaction
+{
     EN_VALI_DMG_REACT_NONE,
     EN_VALI_DMG_REACT_STUN,
     EN_VALI_DMG_REACT_FIRE,
@@ -246,7 +364,8 @@ static InitChainEntry sInitChain[3] = {
     ICHAIN_F32(lockOnArrowOffset, 5000, ICHAIN_STOP),
 };
 
-void EnVali_Init(Actor* thisx, PlayState* play) {
+void EnVali_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_BARI, 0x93a184, 56);
     EnVali* this = (EnVali*)thisx;
     s32 bgId;
@@ -268,12 +387,14 @@ void EnVali_Init(Actor* thisx, PlayState* play) {
     this->actor.floorHeight =
         BgCheck_EntityRaycastDown4(&play->colCtx, &this->actor.floorPoly, &bgId, &this->actor, &this->actor.world.pos);
     this->actor.params = 0;
-    if (this->actor.floorHeight == BGCHECK_Y_MIN) {
+    if (this->actor.floorHeight == BGCHECK_Y_MIN)
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnVali_Destroy(Actor* thisx, PlayState* play) {
+void EnVali_Destroy(Actor* thisx, PlayState* play)
+{
     EnVali* this = (EnVali*)thisx;
 
     Collider_DestroyQuad(play, &this->leftTentacleCollider);
@@ -281,21 +402,24 @@ void EnVali_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void EnVali_SetupWaitPlayerNear(EnVali* this) {
+void EnVali_SetupWaitPlayerNear(EnVali* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gBariIdleAnim);
     this->actor.draw = NULL;
     this->collider.base.acFlags &= ~AC_ON;
     this->actionFunc = EnVali_WaitPlayerNear;
 }
 
-void EnVali_SetupAppear(EnVali* this) {
+void EnVali_SetupAppear(EnVali* this)
+{
     this->actor.draw = EnVali_Draw;
     this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
     this->actionFunc = EnVali_Appear;
     this->actor.velocity.y = 1.0f;
 }
 
-void EnVali_SetupSpin(EnVali* this) {
+void EnVali_SetupSpin(EnVali* this)
+{
     Animation_MorphToLoop(&this->skelAnime, &gBariAttackAnim, -3.0f);
     this->leftTentacleCollider.dim.quad[2] = this->leftTentacleCollider.dim.quad[3] =
         this->rightTentacleCollider.dim.quad[2] = this->rightTentacleCollider.dim.quad[3] =
@@ -314,14 +438,16 @@ void EnVali_SetupSpin(EnVali* this) {
     this->spinHeight = this->actor.world.pos.y;
 }
 
-void EnVali_SetupElectrify(EnVali* this) {
+void EnVali_SetupElectrify(EnVali* this)
+{
     this->electrifyTimer = 20;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->collider.base.acFlags &= ~AC_ON;
     this->actionFunc = EnVali_Electrify;
 }
 
-void EnVali_SetupDamaged(EnVali* this) {
+void EnVali_SetupDamaged(EnVali* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &gBariDamagedAnim, -5.0f);
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 150, COLORFILTER_BUFFLAG_XLU, 30);
     this->actor.params = 0;
@@ -329,22 +455,26 @@ void EnVali_SetupDamaged(EnVali* this) {
     this->actionFunc = EnVali_Damaged;
 }
 
-void EnVali_SetupRecover(EnVali* this) {
+void EnVali_SetupRecover(EnVali* this)
+{
     Animation_PlayOnce(&this->skelAnime, &gBariRecoverAnim);
     this->actionFunc = EnVali_Recover;
 }
 
-void EnVali_SetupBurnt(EnVali* this) {
+void EnVali_SetupBurnt(EnVali* this)
+{
     this->timer = 2;
     this->collider.base.acFlags &= ~AC_ON;
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 150, COLORFILTER_BUFFLAG_XLU, 30);
     this->actionFunc = EnVali_Burnt;
 }
 
-void EnVali_SetupDie(EnVali* this, PlayState* play) {
+void EnVali_SetupDie(EnVali* this, PlayState* play)
+{
     s32 i;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++)
+    {
         Actor_Spawn(&play->actorCtx, play, ACTOR_EN_BILI, this->actor.world.pos.x, this->actor.world.pos.y,
                     this->actor.world.pos.z, 0, this->actor.world.rot.y, 0, EN_BILI_TYPE_SPAWNED_BY_BARI);
         this->actor.world.rot.y += 0x5555;
@@ -359,7 +489,8 @@ void EnVali_SetupDie(EnVali* this, PlayState* play) {
     this->actionFunc = EnVali_Die;
 }
 
-void EnVali_SetupStunned(EnVali* this) {
+void EnVali_SetupStunned(EnVali* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &gBariAttackAnim, 10.0f);
     this->timer = 80;
     this->actor.velocity.y = 0.0f;
@@ -370,7 +501,8 @@ void EnVali_SetupStunned(EnVali* this) {
     this->actor.velocity.y = 1.0f;
 }
 
-void EnVali_SetupFrozen(EnVali* this) {
+void EnVali_SetupFrozen(EnVali* this)
+{
     this->actor.velocity.y = 0.0f;
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 255, COLORFILTER_BUFFLAG_XLU, 36);
     this->collider.base.acFlags &= ~AC_ON;
@@ -378,14 +510,16 @@ void EnVali_SetupFrozen(EnVali* this) {
     this->actionFunc = EnVali_Frozen;
 }
 
-void EnVali_SetupBury(EnVali* this) {
+void EnVali_SetupBury(EnVali* this)
+{
     Animation_MorphToPlayOnce(&this->skelAnime, &gBariIdleAnim, 10.0f);
     this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
     this->actionFunc = EnVali_Bury;
 }
 
-void EnVali_DoElectricEffectsAndSfx(EnVali* this, PlayState* play) {
+void EnVali_DoElectricEffectsAndSfx(EnVali* this, PlayState* play)
+{
     static Color_RGBA8 sEffPrimColor = { 255, 255, 255, 255 };
     static Color_RGBA8 sEffEnvColor = { 200, 255, 255, 255 };
     Vec3f effPos;
@@ -394,10 +528,12 @@ void EnVali_DoElectricEffectsAndSfx(EnVali* this, PlayState* play) {
     s32 i;
     s16 angle;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++)
+    {
         cosCamYaw = -Math_CosS(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)));
         sinCamYaw = Math_SinS(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)));
-        if (!((this->electrifyTimer + (i << 1)) % 4)) {
+        if (!((this->electrifyTimer + (i << 1)) % 4))
+        {
             angle = (s16)Rand_CenteredFloat(12288.0f) + (i * 0x4000) + 0x2000;
             effPos.x = this->actor.world.pos.x + (Math_SinS(angle) * 12.0f * cosCamYaw);
             effPos.y = this->actor.world.pos.y - (Math_CosS(angle) * 12.0f) + 10.0f;
@@ -408,214 +544,294 @@ void EnVali_DoElectricEffectsAndSfx(EnVali* this, PlayState* play) {
     Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_BIRI_SPARK - SFX_FLAG);
 }
 
-void EnVali_WaitPlayerNear(EnVali* this, PlayState* play) {
-    if (this->actor.xzDistToPlayer < 150.0f) {
+void EnVali_WaitPlayerNear(EnVali* this, PlayState* play)
+{
+    if (this->actor.xzDistToPlayer < 150.0f)
+    {
         EnVali_SetupAppear(this);
     }
 }
 
-void EnVali_Appear(EnVali* this, PlayState* play) {
+void EnVali_Appear(EnVali* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
     this->actor.velocity.y *= 1.5f;
     this->actor.velocity.y = CLAMP_MAX(this->actor.velocity.y, 40.0f);
-    if (Math_StepToF(&this->actor.world.pos.y, this->actor.floorHeight, this->actor.velocity.y)) {
+    if (Math_StepToF(&this->actor.world.pos.y, this->actor.floorHeight, this->actor.velocity.y))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
         EnVali_SetupSpin(this);
     }
 }
 
-void EnVali_Spin(EnVali* this, PlayState* play) {
+void EnVali_Spin(EnVali* this, PlayState* play)
+{
     s32 animCurFrame;
 
     SkelAnime_Update(&this->skelAnime);
-    if (this->spinTimer != 0) {
+    if (this->spinTimer != 0)
+    {
         this->spinTimer -= 1;
     }
     animCurFrame = (s32)this->skelAnime.curFrame;
     Math_StepToF(&this->spinHeight, this->actor.floorHeight + 40.0f, 1.2f);
     this->actor.world.pos.y = this->spinHeight - (sinf(animCurFrame * M_PI * 0.0125f) * 8.0f);
-    if (this->spinTimer != 0) {
+    if (this->spinTimer != 0)
+    {
         this->actor.shape.rot.y += 0x800;
-        if (((this->spinTimer % 6) == 0) && (animCurFrame >= 16) && (animCurFrame < 56)) {
+        if (((this->spinTimer % 6) == 0) && (animCurFrame >= 16) && (animCurFrame < 56))
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BARI_ROLL);
         }
-    } else if ((animCurFrame == 16) || (animCurFrame == 30) || (animCurFrame == 42) || (animCurFrame == 55)) {
+    }
+    else if ((animCurFrame == 16) || (animCurFrame == 30) || (animCurFrame == 42) || (animCurFrame == 55))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BARI_ROLL);
     }
-    if (animCurFrame > 40) {
+    if (animCurFrame > 40)
+    {
         animCurFrame = 80 - animCurFrame;
     }
     this->actor.shape.rot.y += DEG_TO_BINANG((animCurFrame + 4) * 0.4f);
-    if (this->actor.xzDistToPlayer > 250.0f) {
+    if (this->actor.xzDistToPlayer > 250.0f)
+    {
         EnVali_SetupBury(this);
     }
 }
 
-void EnVali_Electrify(EnVali* this, PlayState* play) {
-    if (this->electrifyTimer != 0) {
+void EnVali_Electrify(EnVali* this, PlayState* play)
+{
+    if (this->electrifyTimer != 0)
+    {
         this->electrifyTimer--;
     }
     EnVali_DoElectricEffectsAndSfx(this, play);
-    if (this->electrifyTimer == 0) {
+    if (this->electrifyTimer == 0)
+    {
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         this->collider.base.acFlags |= AC_ON;
-        if (this->actor.params == 1) {
+        if (this->actor.params == 1)
+        {
             EnVali_SetupDamaged(this);
-        } else {
+        }
+        else
+        {
             this->actionFunc = EnVali_Spin;
         }
-    } else {
-        if (this->electrifyTimer & 1) {
+    }
+    else
+    {
+        if (this->electrifyTimer & 1)
+        {
             this->actor.world.pos.y += 1.0f;
-        } else {
+        }
+        else
+        {
             this->actor.world.pos.y -= 1.0f;
         }
     }
 }
 
-void EnVali_Damaged(EnVali* this, PlayState* play) {
-    if (SkelAnime_Update(&this->skelAnime)) {
-        if (this->actor.colChkInfo.health != 0) {
+void EnVali_Damaged(EnVali* this, PlayState* play)
+{
+    if (SkelAnime_Update(&this->skelAnime))
+    {
+        if (this->actor.colChkInfo.health != 0)
+        {
             EnVali_SetupRecover(this);
-        } else {
+        }
+        else
+        {
             EnVali_SetupDie(this, play);
         }
     }
 }
 
-void EnVali_Recover(EnVali* this, PlayState* play) {
-    if (SkelAnime_Update(&this->skelAnime)) {
+void EnVali_Recover(EnVali* this, PlayState* play)
+{
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         EnVali_SetupSpin(this);
     }
 }
 
-void EnVali_Burnt(EnVali* this, PlayState* play) {
-    if (this->timer != 0) {
+void EnVali_Burnt(EnVali* this, PlayState* play)
+{
+    if (this->timer != 0)
+    {
         this->timer--;
     }
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         EnVali_SetupDie(this, play);
     }
 }
 
-void EnVali_Die(EnVali* this, PlayState* play) {
+void EnVali_Die(EnVali* this, PlayState* play)
+{
     static Vec3f sEffVel = { 0.0f, 0.0f, 0.0f };
     static Vec3f sEffAccel = { 0.0f, 0.0f, 0.0f };
     s16 effScale;
     Vec3f effPos;
     s32 i;
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+    {
         effPos.x = Rand_CenteredFloat(20.0f) + this->actor.world.pos.x;
         effPos.y = Rand_CenteredFloat(8.0f) + this->actor.world.pos.y;
         effPos.z = Rand_CenteredFloat(20.0f) + this->actor.world.pos.z;
         sEffVel.y = Rand_ZeroOne() + 1.0f;
         effScale = Rand_S16Offset(40, 40);
-        if (Rand_ZeroOne() < 0.7f) {
+        if (Rand_ZeroOne() < 0.7f)
+        {
             EffectSsDtBubble_SpawnColorProfile(play, &effPos, &sEffVel, &sEffAccel, effScale, 25, 2, 1);
-        } else {
+        }
+        else
+        {
             EffectSsDtBubble_SpawnColorProfile(play, &effPos, &sEffVel, &sEffAccel, effScale, 25, 0, 1);
         }
     }
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnVali_Stunned(EnVali* this, PlayState* play) {
+void EnVali_Stunned(EnVali* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
-    if (this->actor.velocity.y != 0.0f) {
-        if (Math_StepToF(&this->actor.world.pos.y, this->actor.floorHeight, this->actor.velocity.y)) {
+    if (this->actor.velocity.y != 0.0f)
+    {
+        if (Math_StepToF(&this->actor.world.pos.y, this->actor.floorHeight, this->actor.velocity.y))
+        {
             this->actor.velocity.y = 0.0f;
             Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
-        } else {
+        }
+        else
+        {
             this->actor.velocity.y += 1.0f;
         }
     }
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         this->collider.elem.acDmgInfo.effect = HIT_BACKLASH_ELECTRIC;
         EnVali_SetupSpin(this);
     }
 }
 
-void EnVali_Frozen(EnVali* this, PlayState* play) {
+void EnVali_Frozen(EnVali* this, PlayState* play)
+{
     Vec3f effPos;
     s32 temp_v0_2;
     s32 temp_v1;
 
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
     temp_v1 = this->timer - 20;
     this->actor.colorFilterTimer = 36;
-    if (temp_v1 > 0) {
+    if (temp_v1 > 0)
+    {
         temp_v0_2 = temp_v1 >> 1;
-        if (this->timer & 1) {
+        if (this->timer & 1)
+        {
             effPos.y = (this->actor.world.pos.y - 20.0f) + ((-temp_v0_2 * 5) + 40);
             effPos.x = this->actor.world.pos.x + ((temp_v0_2 & 2) ? 12.0f : -12.0f);
             effPos.z = this->actor.world.pos.z + ((temp_v0_2 & 1) ? 12.0f : -12.0f);
             EffectSsEnIce_SpawnFlyingVec3f(play, &this->actor, &effPos, 150, 150, 150, 250, 235, 245, 255,
                                            (Rand_ZeroOne() * 0.2f) + 1.3f);
         }
-    } else if (this->timer == 0) {
+    }
+    else if (this->timer == 0)
+    {
         this->actor.velocity.y += 1.0f;
-        if (Math_StepToF(&this->actor.world.pos.y, this->actor.floorHeight, this->actor.velocity.y)) {
+        if (Math_StepToF(&this->actor.world.pos.y, this->actor.floorHeight, this->actor.velocity.y))
+        {
             EnVali_SetupDie(this, play);
             this->actor.colorFilterTimer = 0;
         }
     }
 }
 
-void EnVali_Bury(EnVali* this, PlayState* play) {
+void EnVali_Bury(EnVali* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
-    if (Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.home.pos.y, 0.5f, 15.0f, 0.1f) < 0.01f) {
+    if (Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.home.pos.y, 0.5f, 15.0f, 0.1f) < 0.01f)
+    {
         EnVali_SetupWaitPlayerNear(this);
     }
 }
 
-void EnVali_CheckCollide(EnVali* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+void EnVali_CheckCollide(EnVali* this, PlayState* play)
+{
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         Actor_SetDropFlag(&this->actor, &this->collider.elem, true);
-        if ((this->actor.colChkInfo.damageEffect != EN_VALI_DMG_REACT_NONE) || (this->actor.colChkInfo.damage != 0)) {
-            if (Actor_ApplyDamage(&this->actor) == 0) {
+        if ((this->actor.colChkInfo.damageEffect != EN_VALI_DMG_REACT_NONE) || (this->actor.colChkInfo.damage != 0))
+        {
+            if (Actor_ApplyDamage(&this->actor) == 0)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_BARI_DEAD);
                 Enemy_StartFinishingBlow(play, &this->actor);
                 this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-            } else {
+            }
+            else
+            {
                 if ((this->actor.colChkInfo.damageEffect != EN_VALI_DMG_REACT_STUN) &&
-                    (this->actor.colChkInfo.damageEffect != EN_VALI_DMG_REACT_SLINGSHOT)) {
+                    (this->actor.colChkInfo.damageEffect != EN_VALI_DMG_REACT_SLINGSHOT))
+                {
                     Actor_PlaySfx(&this->actor, NA_SE_EN_BARI_DAMAGE);
                 }
             }
-            if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_STUN) {
-                if (this->actionFunc != EnVali_Stunned) {
+            if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_STUN)
+            {
+                if (this->actionFunc != EnVali_Stunned)
+                {
                     EnVali_SetupStunned(this);
                 }
-            } else {
-                if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_SWORD_SLASH) {
-                    if (this->actionFunc != EnVali_Stunned) {
+            }
+            else
+            {
+                if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_SWORD_SLASH)
+                {
+                    if (this->actionFunc != EnVali_Stunned)
+                    {
                         Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 150, COLORFILTER_BUFFLAG_XLU, 30);
                         this->actor.params = 1;
                         EnVali_SetupElectrify(this);
-                    } else {
+                    }
+                    else
+                    {
                         EnVali_SetupDamaged(this);
                     }
-                } else if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_FIRE) {
+                }
+                else if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_FIRE)
+                {
                     EnVali_SetupBurnt(this);
-                } else if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_ICE) {
+                }
+                else if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_ICE)
+                {
                     EnVali_SetupFrozen(this);
-                } else if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_SLINGSHOT) {
-                    if (this->spinTimer == 0) {
+                }
+                else if (this->actor.colChkInfo.damageEffect == EN_VALI_DMG_REACT_SLINGSHOT)
+                {
+                    if (this->spinTimer == 0)
+                    {
                         this->spinTimer = 20;
                     }
-                } else {
+                }
+                else
+                {
                     EnVali_SetupDamaged(this);
                 }
             }
@@ -623,11 +839,13 @@ void EnVali_CheckCollide(EnVali* this, PlayState* play) {
     }
 }
 
-void EnVali_Update(Actor* thisx, PlayState* play) {
+void EnVali_Update(Actor* thisx, PlayState* play)
+{
     EnVali* this = (EnVali*)thisx;
 
     if ((this->collider.base.atFlags & AT_HIT) || (this->leftTentacleCollider.base.atFlags & AT_HIT) ||
-        (this->rightTentacleCollider.base.atFlags & AT_HIT)) {
+        (this->rightTentacleCollider.base.atFlags & AT_HIT))
+    {
         this->leftTentacleCollider.base.atFlags &= ~AT_HIT;
         this->rightTentacleCollider.base.atFlags &= ~AT_HIT;
         this->collider.base.atFlags &= ~AT_HIT;
@@ -635,14 +853,17 @@ void EnVali_Update(Actor* thisx, PlayState* play) {
     }
     EnVali_CheckCollide(this, play);
     this->actionFunc(this, play);
-    if ((this->actionFunc != EnVali_Die) && (this->actionFunc != EnVali_WaitPlayerNear)) {
+    if ((this->actionFunc != EnVali_Die) && (this->actionFunc != EnVali_WaitPlayerNear))
+    {
         Collider_UpdateCylinder(&this->actor, &this->collider);
-        if (this->actionFunc == EnVali_Spin) {
+        if (this->actionFunc == EnVali_Spin)
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->leftTentacleCollider.base);
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->rightTentacleCollider.base);
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         }
-        if (this->collider.base.acFlags & AC_ON) {
+        if (this->collider.base.acFlags & AC_ON)
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         }
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
@@ -650,136 +871,189 @@ void EnVali_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnVali_GetHoodScale(EnVali* this, f32 frame, Vec3f* scale) {
+void EnVali_GetHoodScale(EnVali* this, f32 frame, Vec3f* scale)
+{
     f32 f;
     s32 n;
 
-    if (this->actionFunc == EnVali_Electrify) {
+    if (this->actionFunc == EnVali_Electrify)
+    {
         n = 20 - (this->electrifyTimer % 20);
-        if (n >= 10) {
+        if (n >= 10)
+        {
             n -= 10;
         }
         scale->y -= 0.2f * sinf(n * (M_PI / 10));
-    } else if (this->actionFunc == EnVali_Damaged) {
+    }
+    else if (this->actionFunc == EnVali_Damaged)
+    {
         f = sinf((M_PI / 10) * frame);
         scale->y -= 0.24f * f;
         scale->x -= 0.13f * f;
         scale->z = scale->x;
-    } else if (this->actionFunc == EnVali_Recover) {
+    }
+    else if (this->actionFunc == EnVali_Recover)
+    {
         f = cosf((M_PI / 50) * frame);
         scale->y -= 0.24f * f;
         scale->x -= 0.13f * f;
         scale->z = scale->x;
-    } else if (this->actionFunc == EnVali_Stunned) {
+    }
+    else if (this->actionFunc == EnVali_Stunned)
+    {
         f = sinf(this->timer * (M_PI / 10)) * 0.08f;
         scale->x += f;
         scale->y -= f;
         scale->z += f;
-    } else {
-        if (frame >= 40.0f) {
+    }
+    else
+    {
+        if (frame >= 40.0f)
+        {
             frame -= 40.0f;
         }
         scale->y -= 0.2f * sinf((M_PI / 40) * frame);
     }
 }
 
-void EnVali_GetCoreScale(EnVali* this, f32 frame, Vec3f* scale) {
+void EnVali_GetCoreScale(EnVali* this, f32 frame, Vec3f* scale)
+{
     f32 f;
     s32 n;
 
-    if (this->actionFunc == EnVali_Electrify) {
+    if (this->actionFunc == EnVali_Electrify)
+    {
         n = 0x14 - (this->electrifyTimer % 20);
-        if (n >= 0xA) {
+        if (n >= 0xA)
+        {
             n -= 0xA;
         }
         scale->y -= 0.13f * sinf(n * (M_PI / 10));
-    } else if (this->actionFunc == EnVali_Damaged) {
+    }
+    else if (this->actionFunc == EnVali_Damaged)
+    {
         f = sinf((M_PI / 10) * frame);
         scale->y -= 0.18f * f;
         scale->x -= 0.1f * f;
         scale->z = scale->x;
-    } else if (this->actionFunc == EnVali_Recover) {
+    }
+    else if (this->actionFunc == EnVali_Recover)
+    {
         f = cosf((M_PI / 50) * frame);
         scale->y -= 0.18f * f;
         scale->x -= 0.1f * f;
         scale->z = scale->x;
-    } else if (this->actionFunc == EnVali_Stunned) {
+    }
+    else if (this->actionFunc == EnVali_Stunned)
+    {
         f = sinf(this->timer * (M_PI / 10)) * 0.08f;
         scale->x -= f;
         scale->y += f;
         scale->z -= f;
-    } else {
-        if (frame >= 40.0f) {
+    }
+    else
+    {
+        if (frame >= 40.0f)
+        {
             frame -= 40.0f;
         }
         scale->y -= 0.13f * sinf((M_PI / 40) * frame);
     }
 }
 
-s32 EnVali_UpdateTentaclesLengthFactor(EnVali* this, f32 frame) {
+s32 EnVali_UpdateTentaclesLengthFactor(EnVali* this, f32 frame)
+{
     f32 target;
 
-    if (this->actionFunc == EnVali_Spin) {
-        if (frame <= 10.0f) {
+    if (this->actionFunc == EnVali_Spin)
+    {
+        if (frame <= 10.0f)
+        {
             target = (frame * 0.05f) + 1.0f;
-        } else if (frame > 70.0f) {
+        }
+        else if (frame > 70.0f)
+        {
             target = ((80.0f - frame) * 0.05f) + 1.0f;
-        } else {
+        }
+        else
+        {
             target = 1.5f;
         }
-    } else if (this->actionFunc == EnVali_Damaged) {
+    }
+    else if (this->actionFunc == EnVali_Damaged)
+    {
         target = 1.0f - (sinf((M_PI / 10) * frame) * 0.35f);
-    } else if (this->actionFunc == EnVali_Recover) {
+    }
+    else if (this->actionFunc == EnVali_Recover)
+    {
         target = 1.0f - (cosf((M_PI / 50) * frame) * 0.35f);
-    } else if ((this->actionFunc == EnVali_Electrify) || (this->actionFunc == EnVali_Frozen)) {
+    }
+    else if ((this->actionFunc == EnVali_Electrify) || (this->actionFunc == EnVali_Frozen))
+    {
         target = this->tentaclesLengthFactor;
-    } else {
+    }
+    else
+    {
         target = 1.0f;
     }
     Math_StepToF(&this->tentaclesLengthFactor, target, 0.1f);
-    if (this->tentaclesLengthFactor == 1.0f) {
+    if (this->tentaclesLengthFactor == 1.0f)
+    {
         return false;
-    } else {
+    }
+    else
+    {
         return true;
     }
 }
 
 s32 EnVali_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx,
-                            Gfx** gfx) {
+                            Gfx** gfx)
+{
     EnVali* this = (EnVali*)thisx;
     f32 animCurFrame;
 
-    if ((limbIndex == BARI_LIMB_NUCLEUS) || (limbIndex == BARI_LIMB_HOOD) || (limbIndex == BARI_LIMB_CORE)) {
+    if ((limbIndex == BARI_LIMB_NUCLEUS) || (limbIndex == BARI_LIMB_HOOD) || (limbIndex == BARI_LIMB_CORE))
+    {
         *dList = NULL;
         return false;
-    } else {
+    }
+    else
+    {
         animCurFrame = this->skelAnime.curFrame;
         if (((limbIndex == BARI_LIMB_LEFT_TENTACLE_ROOT) || (limbIndex == BARI_LIMB_RIGHT_TENTACLE_ROOT)) &&
-            EnVali_UpdateTentaclesLengthFactor(this, animCurFrame)) {
+            EnVali_UpdateTentaclesLengthFactor(this, animCurFrame))
+        {
             Matrix_Scale(this->tentaclesLengthFactor, 1.0f, 1.0f, MTXMODE_APPLY);
         }
         return false;
     }
 }
 
-void EnVali_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx, Gfx** gfx) {
+void EnVali_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx, Gfx** gfx)
+{
     static Vec3f D_80B28970 = { 3000.0f, 0.0f, 0.0f };
     static Vec3f D_80B2897C = { -1000.0f, 0.0f, 0.0f };
     Vec3f tentacleTipPos;
     Vec3f tentacleBasePos;
     EnVali* this = (EnVali*)thisx;
 
-    if (this->actionFunc == EnVali_Spin) {
-        switch (limbIndex) {
+    if (this->actionFunc == EnVali_Spin)
+    {
+        switch (limbIndex)
+        {
             case BARI_LIMB_LEFT_TENTACLE_BODY_ROOT:
             case BARI_LIMB_RIGHT_TENTACLE_BODY_ROOT:
                 Matrix_MultVec3f(&D_80B28970, &tentacleTipPos);
                 Matrix_MultVec3f(&D_80B2897C, &tentacleBasePos);
-                if (limbIndex == BARI_LIMB_LEFT_TENTACLE_BODY_ROOT) {
+                if (limbIndex == BARI_LIMB_LEFT_TENTACLE_BODY_ROOT)
+                {
                     Collider_SetQuadVertices(&this->leftTentacleCollider, &tentacleBasePos, &tentacleTipPos,
                                              &this->leftTentacleCollider.dim.quad[0],
                                              &this->leftTentacleCollider.dim.quad[1]);
-                } else {
+                }
+                else
+                {
                     Collider_SetQuadVertices(&this->rightTentacleCollider, &tentacleBasePos, &tentacleTipPos,
                                              &this->rightTentacleCollider.dim.quad[0],
                                              &this->rightTentacleCollider.dim.quad[1]);
@@ -789,7 +1063,8 @@ void EnVali_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot
     }
 }
 
-void EnVali_DrawBody(EnVali* this, PlayState* play) {
+void EnVali_DrawBody(EnVali* this, PlayState* play)
+{
     MtxF mf;
     f32 cosYaw;
     f32 sinYaw;
@@ -846,16 +1121,20 @@ static Gfx sBariCoreNormalCombinerDL[] = {
     gsSPEndDisplayList(),
 };
 
-void EnVali_Draw(Actor* thisx, PlayState* play) {
+void EnVali_Draw(Actor* thisx, PlayState* play)
+{
     EnVali* this = (EnVali*)thisx;
 
     OPEN_DISPS(play->state.gfxCtx);
     Gfx_SetupDL_25Xlu(play->state.gfxCtx);
     gSPSegment(POLY_XLU_DISP++, 8,
                Gfx_TexScroll(play->state.gfxCtx, 0, (0x7F - (play->gameplayFrames * 12)) & 0x7F, 32, 32));
-    if (this->electrifyTimer & 1) {
+    if (this->electrifyTimer & 1)
+    {
         gSPSegment(POLY_XLU_DISP++, 9, sBariCoreInvertTexCombinerDL);
-    } else {
+    }
+    else
+    {
         gSPSegment(POLY_XLU_DISP++, 9, sBariCoreNormalCombinerDL);
     }
     EnVali_DrawBody(this, play);

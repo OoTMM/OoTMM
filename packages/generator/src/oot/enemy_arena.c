@@ -4,7 +4,8 @@
 #include <combo/oot_gameplay_memory.h>
 
 typedef struct EnemyArenaNode EnemyArenaNode;
-struct EnemyArenaNode {
+struct EnemyArenaNode
+{
     u16 magic;
     u16 isFree;
     u32 size;
@@ -17,7 +18,8 @@ struct EnemyArenaNode {
     u64 time;
     u8 padding[8];
 };
-typedef struct {
+typedef struct
+{
     EnemyArenaNode* head;
     void* start;
     u32 size;
@@ -60,7 +62,8 @@ EXPORT_SYMBOL(ENEMY_NATIVE_ARENA_OOT_ENABLE, sEnemyArenaEnabled);
 static u32 sEnemyArenaBytes;
 EXPORT_SYMBOL(ENEMY_NATIVE_ARENA_OOT_BYTES, sEnemyArenaBytes);
 
-typedef struct {
+typedef struct
+{
     u16 id;
     u16 count;
     u16 overlayCharge;
@@ -88,16 +91,20 @@ int OotForm_CanSpawn(PlayState* play, s16 id, u16 params)
 {
     if (id == ACTOR_OOT_FORM_STRIKE)
         return gActorOvl[id].data && !gActorOvl[id].count && params == OotPlayerForm();
-    for (unsigned i = 0; i < ARRAY_COUNT(sFormActors); ++i) {
+    for (unsigned i = 0; i < ARRAY_COUNT(sFormActors); ++i)
+    {
         const FormActorReserve* row = &sFormActors[i];
         if (!row->count || row->id != id)
             continue;
         if (id == ACTOR_EN_M_FIRE1 && params != FORM_DROPPED_NUT_IMPACT)
             return 1;
-        if (id == ACTOR_OOT_DEKU_FLOWER) {
+        if (id == ACTOR_OOT_DEKU_FLOWER)
+        {
             int count = 0;
-            for (Actor* flower = play->actorCtx.actors[ACTORCAT_BG].first; flower; flower = flower->next) {
-                if (flower->id == id && ((s8)flower->room < 0 || flower->room == play->roomCtx.curRoom.num)) {
+            for (Actor* flower = play->actorCtx.actors[ACTORCAT_BG].first; flower; flower = flower->next)
+            {
+                if (flower->id == id && ((s8)flower->room < 0 || flower->room == play->roomCtx.curRoom.num))
+                {
                     ++count;
                     if ((params & 0x600) == 0x600 && (flower->params & 0x200))
                         Actor_Kill(flower);
@@ -114,7 +121,8 @@ int OotForm_CanSpawn(PlayState* play, s16 id, u16 params)
 static u32 formHeadroom(int slots)
 {
     u32 reserve = 0;
-    for (unsigned i = 0; i < ARRAY_COUNT(sFormActors); ++i) {
+    for (unsigned i = 0; i < ARRAY_COUNT(sFormActors); ++i)
+    {
         const FormActorReserve* row = &sFormActors[i];
         ActorOvl* ovl = &gActorOvl[row->id];
         u32 limit = row->count;
@@ -207,7 +215,41 @@ int comboEnemyOotHeadroomEnabled(void)
 u32 comboEnemyOotGameplayReserve(void)
 {
     static const u16 sizes[][2] = {
-#include "gameplay_actor_sizes.inc"
+
+    { 0x5, 316 },
+    { 0x10, 504 },
+    { 0x16, 592 },
+    { 0x17, 396 },
+    { 0x18, 712 },
+    { 0x1f, 404 },
+    { 0x20, 796 },
+    { 0x21, 580 },
+    { 0x22, 508 },
+    { 0x31, 320 },
+    { 0x32, 492 },
+    { 0x36, 320 },
+    { 0x53, 320 },
+    { 0x57, 444 },
+    { 0x66, 520 },
+    { 0x8b, 400 },
+    { 0x8c, 1524 },
+    { 0x9e, 356 },
+    { 0x9f, 412 },
+    { 0xda, 468 },
+    { 0xee, 508 },
+    { 0xf0, 428 },
+    { 0xf4, 340 },
+    { 0x10a, 348 },
+    { 0x10b, 348 },
+    { 0x10c, 348 },
+    { 0x13b, 11900 },
+    { 0x17e, 368 },
+    { 0x18a, 320 },
+    { 0x18b, 328 },
+    { 0x198, 320 },
+    { 0x199, 320 },
+    { 0x1cb, 320 },
+
     };
     const u32 (*effects)[7] = EnemyGameplayEffects;
     u32 used = 0;

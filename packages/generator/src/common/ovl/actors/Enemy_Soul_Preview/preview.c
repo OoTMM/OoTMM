@@ -14,13 +14,15 @@
 #define PreviewFree ((void (*)(void*))0x80102ce0)
 #define PreviewToMtx ((Mtx* (*)(Mtx*))0x80181a18)
 #endif
-typedef struct PreviewMesh {
+typedef struct PreviewMesh
+{
     struct PreviewMesh* next;
     u32 vrom, refs, pinnedUntil;
     u8 data[];
 } PreviewMesh;
 _Static_assert(__builtin_offsetof(PreviewMesh, data) == 16, "preview mesh data must stay DMA and RSP aligned");
-typedef struct Preview {
+typedef struct Preview
+{
     struct Preview* next;
     PreviewMesh* mesh;
     Vec3f position;
@@ -29,7 +31,8 @@ typedef struct Preview {
     s8 room;
     u8 sourceGame, soulGame;
 } Preview;
-typedef struct {
+typedef struct
+{
     u16 game, id;
     u32 vrom, size;
 } PreviewEntry;

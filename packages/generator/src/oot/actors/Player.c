@@ -102,7 +102,8 @@ void Player_UseItem(PlayState* play, Player* link, s16 itemId)
         int waterOcarina = link == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA &&
             (link->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
             (itemId == ITEM_OOT_OCARINA_FAIRY || itemId == ITEM_OOT_OCARINA_TIME);
-        if (waterOcarina) {
+        if (waterOcarina)
+        {
             if (!gOotFormZoraSink || !(link->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
                 play->interfaceCtx.restrictions.ocarina)
                 return;
@@ -139,7 +140,6 @@ PATCH_FUNC(0x80079C2C, Player_CustomActionToMeleeWeapon)
 
 static s32 Player_FormMeleeWeaponHeld(Player* player)
 {
-    /* Damage recovery can check for a sword attack before Goron input resumes. */
     if (player->actor.id == ACTOR_PLAYER && OotPlayerForm() == ITEM_OOT_FORM_GORON)
         return 0;
     return Player_CustomActionToMeleeWeapon(player->equippedItemAction);
@@ -632,7 +632,8 @@ typedef s32 (*RegisterCollider)(PlayState*, CollisionCheckContext*, Collider*);
 static s32 Player_FormSetBody(PlayState* play, CollisionCheckContext* ctx, Collider* collider, RegisterCollider reg)
 {
     Player* player = GET_PLAYER(play);
-    if (collider == &player->cylinder.base && OotPlayerForm() != ITEM_NONE) {
+    if (collider == &player->cylinder.base && OotPlayerForm() != ITEM_NONE)
+    {
         FormCombatActor* combat = OotForm_CombatActor(play);
         if (combat && combat->skipBodyCollision &&
             combat->skipBodyCollision(combat, play, player, reg == CollisionCheck_SetOC))
@@ -1080,7 +1081,8 @@ static void Player_OverrideCustomSheath(PlayState* play, Player* this, Gfx** dli
     sword = NULL;
     swordInUse = !!isPause;
 
-    if (!isPause) switch (this->leftHandType)
+    if (!isPause)
+        switch (this->leftHandType)
     {
     case PLAYER_MODELTYPE_LH_SWORD:
     case PLAYER_MODELTYPE_LH_SWORD_2:

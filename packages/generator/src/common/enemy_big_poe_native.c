@@ -3,7 +3,8 @@
 
 #if defined(GAME_OOT)
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skeleton;
     ActorFunc action;
@@ -28,7 +29,8 @@ typedef struct {
 _Static_assert(__builtin_offsetof(NativeBigPoe, action) == 0x180, "Big Poe action");
 _Static_assert(__builtin_offsetof(NativeBigPoe, body) == 0x234, "Big Poe body");
 
-typedef struct {
+typedef struct
+{
     s32 count;
     Vec3s position;
     u8 flag;
@@ -355,7 +357,8 @@ Actor* comboEnemyNativeBigPoeSpawn(ActorContext* ctx, ActorEntry* entry, PlaySta
 
 EXPORT_SYMBOL(ENEMY_NATIVE_BIG_POE_SWITCH_V1, comboEnemyNativeBigPoeSwitch);
 #elif defined(GAME_MM)
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skeleton;
     Vec3s joints[10], morph[10];

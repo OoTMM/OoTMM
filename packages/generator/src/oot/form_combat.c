@@ -130,7 +130,8 @@ PATCH_CALL(0x80846ab4, formCameraMode);
 static void formSetDoAction(PlayState* play, u16 action)
 {
     if ((action == DO_ACTION_NONE || action == DO_ACTION_ATTACK) &&
-        OotPlayerForm() == ITEM_OOT_FORM_ZORA) {
+        OotPlayerForm() == ITEM_OOT_FORM_ZORA)
+    {
         Player* p = GET_PLAYER(play);
         FormCombatActor* combat = OotForm_CombatActor(play);
         if (combat && combat->zoraFinArmed && combat->action == FORM_ACTION_IDLE &&

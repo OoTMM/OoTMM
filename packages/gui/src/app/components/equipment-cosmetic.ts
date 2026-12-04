@@ -13,7 +13,6 @@ export type EquipmentDetectedItem = {
 };
 export type EquipmentInspection = { items: EquipmentDetectedItem[]; config: EquipmentFileConfig | null };
 
-
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const PAK_MAGIC = encoder.encode('ModLoader64\0');
@@ -26,54 +25,76 @@ function readU32(data: Uint8Array, off: number) {
   return (((data[off] << 24) >>> 0) | (data[off + 1] << 16) | (data[off + 2] << 8) | data[off + 3]) >>> 0;
 }
 function writeU32(data: Uint8Array, off: number, value: number) {
-  data[off] = value >>> 24; data[off + 1] = value >>> 16; data[off + 2] = value >>> 8; data[off + 3] = value;
+  data[off] = value >>> 24;
+  data[off + 1] = value >>> 16;
+  data[off + 2] = value >>> 8;
+  data[off + 3] = value;
 }
 function bytesEqual(data: Uint8Array, off: number, value: Uint8Array) {
-  if (off < 0 || off + value.length > data.length) return false;
-  for (let i = 0; i < value.length; ++i) if (data[off + i] !== value[i]) return false;
+  if (off < 0 || off + value.length > data.length)
+    return false;
+  for (let i = 0; i < value.length; ++i)
+    if (data[off + i] !== value[i])
+      return false;
   return true;
 }
 function findBytes(data: Uint8Array, value: Uint8Array, start = 0) {
-  for (let i = Math.max(0, start); i + value.length <= data.length; ++i) if (bytesEqual(data, i, value)) return i;
+  for (let i = Math.max(0, start); i + value.length <= data.length; ++i)
+    if (bytesEqual(data, i, value))
+      return i;
   return -1;
 }
 function cstring(data: Uint8Array, off: number, max = data.length) {
-  let end = off; while (end < max && data[end] !== 0 && data[end] !== 0xff) ++end;
+  let end = off;
+  while (end < max && data[end] !== 0 && data[end] !== 0xff)
+    ++end;
   return decoder.decode(data.subarray(off, end)).trim();
 }
 function norm(value: string) { return value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' '); }
 
 function stripConfig(data: Uint8Array) {
-  if (data.length < CONFIG_MAGIC.length + 4) return { raw: data, config: null as EquipmentFileConfig | null };
+  if (data.length < CONFIG_MAGIC.length + 4)
+    return { raw: data, config: null as EquipmentFileConfig | null };
   const magic = data.length - CONFIG_MAGIC.length;
-  if (!bytesEqual(data, magic, CONFIG_MAGIC)) return { raw: data, config: null as EquipmentFileConfig | null };
+  if (!bytesEqual(data, magic, CONFIG_MAGIC))
+    return { raw: data, config: null as EquipmentFileConfig | null };
   const lenOff = magic - 4;
   const len = readU32(data, lenOff);
   const jsonOff = lenOff - len;
-  if (jsonOff < 0) throw new Error('Invalid equipment configuration trailer');
+  if (jsonOff < 0)
+    throw new Error('Invalid equipment configuration trailer');
   const config = JSON.parse(decoder.decode(data.subarray(jsonOff, lenOff))) as EquipmentFileConfig;
-  if (config.version !== 1 || !['oot', 'mm'].includes(config.game) || !Array.isArray(config.rules)) throw new Error('Unsupported equipment configuration');
+  if (config.version !== 1 || !['oot', 'mm'].includes(config.game) || !Array.isArray(config.rules))
+    throw new Error('Unsupported equipment configuration');
   return { raw: data.subarray(0, jsonOff), config };
 }
 
 function classifyPlayAs(names: Set<string>): EquipmentGame | null {
-  if (names.has('Sword.4') || names.has('Sheath.3') || names.has('Shield.2.Face')) return 'mm';
-  if (names.has('Hammer') || names.has('Boomerang') || names.has('Foot.2.L') || names.has('Broken.Blade.3')) return 'oot';
-  if (names.has('Slingshot') || names.has('DekuStick') || names.has('Mask.Bunny')) return 'oot';
+  if (names.has('Sword.4') || names.has('Sheath.3') || names.has('Shield.2.Face'))
+    return 'mm';
+  if (names.has('Hammer') || names.has('Boomerang') || names.has('Foot.2.L') || names.has('Broken.Blade.3'))
+    return 'oot';
+  if (names.has('Slingshot') || names.has('DekuStick') || names.has('Mask.Bunny'))
+    return 'oot';
   return null;
 }
 
 function parsePlayAsNames(data: Uint8Array) {
   const start = findBytes(data, PLAYAS_MAGIC);
-  if (start === -1) return null;
+  if (start === -1)
+    return null;
   const header = start + PLAYAS_MAGIC.length;
-  if (header + 2 > data.length || data[header] !== 0) throw new Error('Invalid PlayAs manifest');
+  if (header + 2 > data.length || data[header] !== 0)
+    throw new Error('Invalid PlayAs manifest');
   const count = data[header + 1];
   const names = new Set<string>();
   let off = header + 2;
   for (let i = 0; i < count; ++i) {
-    let end = off; while (end < data.length && data[end] !== 0) ++end;
-    if (end >= data.length || end + 5 > data.length) throw new Error('Invalid PlayAs manifest entry');
+    let end = off;
+    while (end < data.length && data[end] !== 0)
+      ++end;
+    if (end >= data.length || end + 5 > data.length)
+      throw new Error('Invalid PlayAs manifest entry');
     names.add(decoder.decode(data.subarray(off, end)));
     off = end + 5;
   }
@@ -81,14 +102,16 @@ function parsePlayAsNames(data: Uint8Array) {
 }
 
 function item(out: EquipmentDetectedItem[], part: string, names: Set<string>, game: EquipmentGame | null,
-              local: string, label: string, family: EquipmentFamily, semantic: string, required: string) {
-  if (!names.has(required)) return;
+  local: string, label: string, family: EquipmentFamily, semantic: string, required: string) {
+  if (!names.has(required))
+    return;
   out.push({ sourceId: `${part}::${local}`, label, family, semantic, nativeGame: game });
 }
 
 function inspectPlayAs(data: Uint8Array, part: string) {
   const names = parsePlayAsNames(data);
-  if (!names) return [];
+  if (!names)
+    return [];
   const game = classifyPlayAs(names);
   const out: EquipmentDetectedItem[] = [];
   if (game !== 'mm') {
@@ -114,7 +137,8 @@ function inspectPlayAs(data: Uint8Array, part: string) {
       ['Bunny', 'Bunny Hood', 'mask-bunny'], ['Skull', 'Skull Mask', 'mask-skull'], ['Spooky', 'Spooky Mask', 'mask-spooky'],
       ['Gerudo', 'Gerudo Mask', 'mask-gerudo'], ['Goron', 'Goron Mask', 'mask-goron'], ['Keaton', 'Keaton Mask', 'mask-keaton'],
       ['Truth', 'Mask of Truth', 'mask-truth'], ['Zora', 'Zora Mask', 'mask-zora'],
-    ]) item(out, part, names, 'oot', `oot-${semantic}`, label, 'equipment', semantic, `Mask.${n}`);
+    ])
+      item(out, part, names, 'oot', `oot-${semantic}`, label, 'equipment', semantic, `Mask.${n}`);
   }
   if (game === 'mm') {
     item(out, part, names, 'mm', 'mm-kokiri-sword', 'Kokiri Sword', 'sword', 'kokiri-sword', 'Blade.1');
@@ -132,11 +156,14 @@ function inspectPlayAs(data: Uint8Array, part: string) {
 
 function inspectDedicated(data: Uint8Array, part: string) {
   const off = findBytes(data, EQUIP_MAGIC);
-  if (off === -1) return [];
+  if (off === -1)
+    return [];
   const jsonStart = findBytes(data, encoder.encode('{'), off + EQUIP_MAGIC.length);
   let json: any = null;
   if (jsonStart !== -1) {
-    let end = jsonStart; while (end < data.length && data[end] !== 0 && data[end] !== 0xff) ++end;
+    let end = jsonStart;
+    while (end < data.length && data[end] !== 0 && data[end] !== 0xff)
+      ++end;
     try { json = JSON.parse(decoder.decode(data.subarray(jsonStart, end))); } catch {   }
   }
   const catOff = findBytes(data, EQUIP_CATEGORY_MAGIC, Math.max(off, jsonStart));
@@ -155,10 +182,13 @@ function inspectDedicated(data: Uint8Array, part: string) {
     [/iron.*boot/, 'equipment', 'boots-iron', 'Iron Boots'], [/hover.*boot/, 'equipment', 'boots-hover', 'Hover Boots'], [/gauntlet/, 'equipment', 'gauntlets', 'Gauntlets'],
   ];
   const hit = tests.find(([re]) => re.test(text));
-  if (!hit) return [];
+  if (!hit)
+    return [];
   const hasLeaf = (value: unknown): boolean => {
-    if (!value || typeof value !== 'object') return false;
-    if (Array.isArray(value)) return value.some(hasLeaf);
+    if (!value || typeof value !== 'object')
+      return false;
+    if (Array.isArray(value))
+      return value.some(hasLeaf);
     return Object.entries(value as Record<string, unknown>).some(([key, child]) => (/^\d+$/.test(key) && typeof child === 'string') || hasLeaf(child));
   };
   const root = (json && typeof json === 'object') ? json as Record<string, unknown> : {};
@@ -171,13 +201,21 @@ function inspectDedicated(data: Uint8Array, part: string) {
 }
 
 async function pakZobjs(data: Uint8Array) {
-  if (!bytesEqual(data, 0, PAK_MAGIC)) return null;
-  const packed = readU32(data, 0x0c); const version = packed & 0xff; const count = packed >>> 8;
-  if (version !== 3 || count > 0x10000 || 0x10 + count * 0x10 > data.length) throw new Error('Unsupported/invalid ModLoader64 pak');
+  if (!bytesEqual(data, 0, PAK_MAGIC))
+    return null;
+  const packed = readU32(data, 0x0c);
+  const version = packed & 0xff;
+  const count = packed >>> 8;
+  if (version !== 3 || count > 0x10000 || 0x10 + count * 0x10 > data.length)
+    throw new Error('Unsupported/invalid ModLoader64 pak');
   const entries: { name: string; compression: string; start: number; end: number }[] = [];
   for (let i = 0; i < count; ++i) {
-    const off = 0x10 + i * 0x10; const nameOff = readU32(data, off + 4); const start = readU32(data, off + 8); const end = readU32(data, off + 12);
-    if (nameOff >= data.length || start > end || end > data.length) throw new Error('Invalid pak table');
+    const off = 0x10 + i * 0x10;
+    const nameOff = readU32(data, off + 4);
+    const start = readU32(data, off + 8);
+    const end = readU32(data, off + 12);
+    if (nameOff >= data.length || start > end || end > data.length)
+      throw new Error('Invalid pak table');
     entries.push({ name: cstring(data, nameOff), compression: decoder.decode(data.subarray(off, off + 4)), start, end });
   }
   const out: { name: string; data: Uint8Array }[] = [];
@@ -186,18 +224,22 @@ async function pakZobjs(data: Uint8Array) {
     if (entry.compression === 'DEFL') {
       const stream = new Blob([new Uint8Array(input)]).stream().pipeThrough(new DecompressionStream('deflate'));
       out.push({ name: entry.name, data: new Uint8Array(await new Response(stream).arrayBuffer()) });
-    } else if (['UNCO', 'NONE', 'RAW ', '\0\0\0\0'].includes(entry.compression)) out.push({ name: entry.name, data: new Uint8Array(input) });
-    else throw new Error(`Unsupported pak compression ${entry.compression}`);
+    } else if (['UNCO', 'NONE', 'RAW ', '\0\0\0\0'].includes(entry.compression))
+      out.push({ name: entry.name, data: new Uint8Array(input) });
+    else
+      throw new Error(`Unsupported pak compression ${entry.compression}`);
   }
   return out;
 }
 
 function preparedLutPresent(data: Uint8Array, offset: number) {
-  if (offset < 0 || offset + 8 > data.length) return false;
+  if (offset < 0 || offset + 8 > data.length)
+    return false;
   const command = readU32(data, offset);
   const pointer = readU32(data, offset + 4);
   const root = pointer & 0x00ffffff;
-  if ((command >>> 24) !== 0xde || (pointer >>> 24) !== 0x06 || root >= data.length) return false;
+  if ((command >>> 24) !== 0xde || (pointer >>> 24) !== 0x06 || root >= data.length)
+    return false;
   return !(root + 8 <= data.length && data[root] === 0xdf);
 }
 
@@ -244,15 +286,19 @@ const PREPARED_EQUIPMENT: Record<string, {
 
 function inspectPrepared(data: Uint8Array, part: string) {
   const kind = classifyProcessedPlayerModel(data);
-  if (!kind) return [];
+  if (!kind)
+    return [];
 
   const out: EquipmentDetectedItem[] = [];
   for (const target of EQUIPMENT_TARGETS) {
-    if (target.game !== kind.game) continue;
+    if (target.game !== kind.game)
+      continue;
     const def = PREPARED_EQUIPMENT[target.id];
-    if (!def) continue;
+    if (!def)
+      continue;
     const luts = kind.age ? (def[kind.age] ?? def.any ?? []) : (def.any ?? []);
-    if (!luts.some((offset) => preparedLutPresent(data, offset))) continue;
+    if (!luts.some((offset) => preparedLutPresent(data, offset)))
+      continue;
 
     out.push({
       sourceId: `${part}::prepared-${target.id.replace(/:/g, '-')}`,
@@ -267,9 +313,11 @@ function inspectPrepared(data: Uint8Array, part: string) {
 
 function inspectZobj(data: Uint8Array, part: string) {
   const dedicated = inspectDedicated(data, part);
-  if (dedicated.length) return dedicated;
+  if (dedicated.length)
+    return dedicated;
   const playAs = inspectPlayAs(data, part);
-  if (playAs.length) return playAs;
+  if (playAs.length)
+    return playAs;
   return inspectPrepared(data, part);
 }
 
@@ -278,7 +326,8 @@ async function inspectRaw(data: Uint8Array) {
   if (entries) {
     const out: EquipmentDetectedItem[] = [];
     for (const zobj of entries) {
-      for (const item of inspectZobj(zobj.data, zobj.name)) out.push({ ...item, sourcePath: zobj.name });
+      for (const item of inspectZobj(zobj.data, zobj.name))
+        out.push({ ...item, sourcePath: zobj.name });
     }
     return out;
   }
@@ -294,11 +343,13 @@ export async function inspectEquipmentFile(file: File): Promise<EquipmentInspect
 export async function equipmentFromPlayerModel(file: File, game: EquipmentGame) {
   const { raw } = stripConfig(new Uint8Array(await file.arrayBuffer()));
   const items = await inspectRaw(raw);
-  if (!items.length) return null;
+  if (!items.length)
+    return null;
   return {
     file: writeEquipmentConfig(file, raw, game, equipmentFileRules(items, new Map())),
     async matches(other: File) {
-      if (other.name !== file.name || other.size < raw.length) return false;
+      if (other.name !== file.name || other.size < raw.length)
+        return false;
       const existing = stripConfig(new Uint8Array(await other.arrayBuffer())).raw;
       return existing.length === raw.length && bytesEqual(existing, 0, raw);
     },
@@ -309,7 +360,8 @@ export async function configureEquipmentFile(file: File, game: EquipmentGame, ru
   const bytes = new Uint8Array(await file.arrayBuffer());
   const stripped = stripConfig(bytes);
   const items = await inspectRaw(stripped.raw);
-  if (!items.length) throw new Error(`${file.name} contains no supported equipment`);
+  if (!items.length)
+    throw new Error(`${file.name} contains no supported equipment`);
   const owners = equipmentTargetOwners(items, game, rules ?? (stripped.config?.game === game ? stripped.config.rules : []));
   return writeEquipmentConfig(file, stripped.raw, game, equipmentFileRules(items, owners));
 }
@@ -318,7 +370,9 @@ function writeEquipmentConfig(file: File, raw: Uint8Array, game: EquipmentGame, 
   const config: EquipmentFileConfig = { version: 1, game, rules };
   const json = encoder.encode(JSON.stringify(config));
   const out = new Uint8Array(raw.length + json.length + 4 + CONFIG_MAGIC.length);
-  out.set(raw, 0); out.set(json, raw.length); writeU32(out, raw.length + json.length, json.length);
+  out.set(raw, 0);
+  out.set(json, raw.length);
+  writeU32(out, raw.length + json.length, json.length);
   out.set(CONFIG_MAGIC, raw.length + json.length + 4);
   return new File([out], file.name, { type: file.type, lastModified: file.lastModified });
 }

@@ -29,13 +29,13 @@ const nativeSlots = nativeActors.filter(actor => actor.allocationType !== 1).red
 
 export function ootFormMemory(options: OotFormOptions, rooms: 1 | 2) {
   const enabled = [!!options.dekuMaskOot && options.dekuMaskOot !== 'off', !!options.goronMaskOot,
-    !!options.zoraMaskOot, !!options.fierceDeityMaskOot].map(on => on && options.games !== 'mm');
+  !!options.zoraMaskOot, !!options.fierceDeityMaskOot].map(on => on && options.games !== 'mm');
   const [deku, goron, zora, deity] = enabled;
   const bankBytes = Math.max(...OOT_FORM_BANKS.map((bank, i) => enabled[i] ? bank.bytes : 0));
   const sharedBytes = bankBytes ? 0x260 : 0;
   const flowers = deku && options.dekuMaskOot === 'flowers' ? Math.max(4, OOT_DEKU_FLOWERS.maxPerRoom) * rooms : 0;
   const counts = [bankBytes ? 1 : 0, bankBytes && !options.fastMasks ? 1 : 0, deku ? 6 : 0,
-    flowers ? 2 : 0, goron ? 4 : 0, zora ? 2 : 0, deity ? 4 : 0, flowers];
+  flowers ? 2 : 0, goron ? 4 : 0, zora ? 2 : 0, deity ? 4 : 0, flowers];
   const charge = (size: number) => size ? Math.ceil(size / 16) * 16 + 48 : 0;
   const actors = OOT_FORM_ACTORS.map((actor, i) => ({ ...actor, count: counts[i],
     overlayCharge: charge(actor.overlay), instanceCharge: charge(actor.instance) }));

@@ -22,7 +22,8 @@ _Static_assert(sizeof(ColliderJntSphElement) == 0x40, "Shared sphere element ABI
 
 s32 Collider_InitJntSphElement(PlayState*, ColliderJntSphElement*);
 
-typedef struct EnemySphereView {
+typedef struct EnemySphereView
+{
     struct EnemySphereView* next;
     EnemySourceSphere* source;
     Actor* owner;
@@ -291,19 +292,30 @@ EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_SPHERE_RESET_AT, comboEnemyResetSphereA
 EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_SPHERE_RESET_AC, comboEnemyResetSphereAC);
 EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_SPHERE_RESET_OC, comboEnemyResetSphereOC);
 #else
-static void enemySphereEnter(Actor* actor) {}
-static void enemySphereLeave(Actor* actor) {}
-static void enemySphereRelease(Actor* actor) {}
-static void enemySphereReset(void) {}
+static void enemySphereEnter(Actor* actor)
+{
+}
+static void enemySphereLeave(Actor* actor)
+{
+}
+static void enemySphereRelease(Actor* actor)
+{
+}
+static void enemySphereReset(void)
+{
+}
 static Collider* enemyNativeCollider(Collider* source)
 {
     return source;
 }
 
-static void enemyRegisteredCollider(Collider* source) {}
+static void enemyRegisteredCollider(Collider* source)
+{
+}
 #endif
 
-typedef struct EnemyMaskView {
+typedef struct EnemyMaskView
+{
     struct EnemyMaskView* next;
     Actor* owner;
     ColliderElement* element;
@@ -354,7 +366,8 @@ u8 comboEnemyAttackDamage(ColliderElement* attack)
 static u32 enemySourceAttackFlags(Actor* attacker, ColliderElement* attack)
 {
 #if defined(GAME_OOT)
-    if (attacker && attacker->id == ACTOR_OOT_FORM_STRIKE) {
+    if (attacker && attacker->id == ACTOR_OOT_FORM_STRIKE)
+    {
         if (attack->atDmgInfo.dmgFlags == DMG_MAGIC_LIGHT)
             return 1u << 19;
         return 1u << ((FormCombatActor*)attacker)->mmAttack;

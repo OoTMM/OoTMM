@@ -1,7 +1,8 @@
 #include <combo.h>
 #include <combo/actor_ovl.h>
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     SkelAnime skeleton;
     Vec3s joints[24], morph[24];

@@ -1207,7 +1207,8 @@ void Ocarina_PlayFanfare(u16 seqId)
 
 PATCH_CALL(0x800deee8, Ocarina_PlayFanfare)
 
-typedef struct {
+typedef struct
+{
     u8 padding0[4];
     u8 seqId;
     u8 defaultFont;
@@ -1217,7 +1218,8 @@ typedef struct {
     s8 io[8];
 } FormSongPlayer;
 
-typedef struct {
+typedef struct
+{
     u8 padding0[7];
     u8 fontId;
     u8 padding8[0x44];
@@ -1252,7 +1254,8 @@ u8 Ocarina_GetFormInstrument(FormSongChannel* channel, u8 instrument, void** out
              (sequence >= NA_BGM_MM_OCARINA_SONATA && sequence <= NA_BGM_MM_OCARINA_OATH) ||
              sequence == NA_BGM_MM_OCARINA_LULLABY_INTRO_PTR))
             formInstrument = instrument;
-        if (formInstrument) {
+        if (formInstrument)
+        {
             instrument = formInstrument;
             channel->fontId = 0x30;
         }

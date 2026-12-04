@@ -3,7 +3,8 @@
 
 #include <combo.h>
 
-typedef struct {
+typedef struct
+{
     MtxF* matrices;
     Gfx** dLists;
     s16* objectSlots;
@@ -12,7 +13,8 @@ typedef struct {
     s32 val, prevLimbIndex;
 } BodyBreak;
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     u8 action;
     s16 timer;

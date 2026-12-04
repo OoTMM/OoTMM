@@ -18,10 +18,14 @@ static f32 swimAxis(s8 raw, s8* limits, int calibrate)
 
 static s16 Form_AdjustMovementStick(const Input* native, Input* adjusted)
 {
-    enum { PAD_RESET = 0x0080 };
+    enum
+    {
+        PAD_RESET = 0x0080
+    };
     int x = native->cur.stick_x;
     int y = native->cur.stick_y;
-    if (native->press.button & PAD_RESET) {
+    if (native->press.button & PAD_RESET)
+    {
         sStickLimits[0] = sStickLimits[1] = 61;
         sStickLimits[2] = sStickLimits[3] = 63;
     }

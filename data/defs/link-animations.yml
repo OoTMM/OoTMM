@@ -4,8 +4,6 @@ animations:
     header_offset: 0xD698
     frame_data_offset: 0x151120
 
-  # MM auto-hop and sinking poses. Distinct names prevent the OoT linker from
-  # resolving a donor pose to its similarly named native gameplay_keep asset.
   - name: gPlayerAnim_form_deku_jump
     home_game: mm
     header_offset: 0xDCD8

@@ -155,7 +155,10 @@ static int enemyLookupRegistration(s16 id, ForeignEnemyRegistration* out)
         return 0;
     low = 0;
     high = header[3];
-    enum { REGISTRATION_WINDOW = 16 };
+    enum
+    {
+        REGISTRATION_WINDOW = 16
+    };
     ALIGNED(16) u8 window[REGISTRATION_WINDOW * sizeof(*out)];
     u32 windowFirst = 0, windowCount = 0;
     while (low < high)
@@ -1148,11 +1151,13 @@ Actor* comboSpawnForeignEnemy(ActorContext* actorCtx, PlayState* play, s16 actor
     return enemySpawnRegistered(actorCtx, play, actorId, x, y, z, rx, ry, rz, params, csId, halfDays, parent, NULL, 0, 0);
 }
 
-typedef struct {
+typedef struct
+{
     u16 id, params;
 } EnemySplitChild;
 
-typedef struct {
+typedef struct
+{
     u32 key;
     EnemySplitChild children[3];
     u16 poolStart;
@@ -1283,7 +1288,8 @@ static void enemySplitChildPosition(PlayState* play, u16* id, Vec3f* pos)
 int comboEnemyLoadSplitChildObject(PlayState*, u16);
 #endif
 
-typedef struct {
+typedef struct
+{
     Actor* owner;
     EnemyFamily family;
     ActorFunc fini;

@@ -15,7 +15,135 @@
 #define gEenoSnowballFragment2DL (*((Gfx (*)[1])0x06006190))
 #define gEenoSnowballFragment3DL (*((Gfx (*)[1])0x06006620))
 
-#include "types/en_snowman.h"
+#include <combo.h>
+
+#ifndef EENO_LIMB_BODY_BOTTOM
+#define EENO_LIMB_BODY_BOTTOM 11
+#endif
+#ifndef EENO_LIMB_BODY_TOP
+#define EENO_LIMB_BODY_TOP 2
+#endif
+#ifndef EENO_LIMB_LEFT_EYE
+#define EENO_LIMB_LEFT_EYE 3
+#endif
+#ifndef EENO_LIMB_LEFT_FOREARM
+#define EENO_LIMB_LEFT_FOREARM 6
+#endif
+#ifndef EENO_LIMB_LEFT_HAND
+#define EENO_LIMB_LEFT_HAND 7
+#endif
+#ifndef EENO_LIMB_LEFT_UPPER_ARM
+#define EENO_LIMB_LEFT_UPPER_ARM 5
+#endif
+#ifndef EENO_LIMB_MAX
+#define EENO_LIMB_MAX 12
+#endif
+#ifndef EENO_LIMB_NONE
+#define EENO_LIMB_NONE 0
+#endif
+#ifndef EENO_LIMB_RIGHT_EYE
+#define EENO_LIMB_RIGHT_EYE 4
+#endif
+#ifndef EENO_LIMB_RIGHT_FOREARM
+#define EENO_LIMB_RIGHT_FOREARM 9
+#endif
+#ifndef EENO_LIMB_RIGHT_HAND
+#define EENO_LIMB_RIGHT_HAND 10
+#endif
+#ifndef EENO_LIMB_RIGHT_UPPER_ARM
+#define EENO_LIMB_RIGHT_UPPER_ARM 8
+#endif
+#ifndef EENO_LIMB_ROOT
+#define EENO_LIMB_ROOT 1
+#endif
+#ifndef EENO_SNOW_PILE_LIMB_BOTTOM
+#define EENO_SNOW_PILE_LIMB_BOTTOM 1
+#endif
+#ifndef EENO_SNOW_PILE_LIMB_MAX
+#define EENO_SNOW_PILE_LIMB_MAX 3
+#endif
+#ifndef EENO_SNOW_PILE_LIMB_NONE
+#define EENO_SNOW_PILE_LIMB_NONE 0
+#endif
+#ifndef EENO_SNOW_PILE_LIMB_TOP
+#define EENO_SNOW_PILE_LIMB_TOP 2
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_EenoLimb
+#define COMBO_ENEMY_ASSET_ENUM_EenoLimb
+typedef s32 EenoLimb;
+#endif
+#ifndef COMBO_ENEMY_ASSET_ENUM_EenoSnowPileLimb
+#define COMBO_ENEMY_ASSET_ENUM_EenoSnowPileLimb
+typedef s32 EenoSnowPileLimb;
+#endif
+#define EN_SNOWMAN_GET_TYPE(thisx) ((thisx)->params)
+#define EN_SNOWMAN_GET_ATTACK_RANGE(thisx) (((thisx)->params >> 8) & 0xFF)
+
+typedef enum
+{
+    EN_SNOWMAN_TYPE_SMALL,
+    EN_SNOWMAN_TYPE_LARGE,
+    EN_SNOWMAN_TYPE_SPLIT,
+    EN_SNOWMAN_TYPE_SMALL_SNOWBALL,
+    EN_SNOWMAN_TYPE_LARGE_SNOWBALL
+} EnSnowmanType;
+
+struct EnSnowman;
+
+typedef void (*EnSnowmanActionFunc)(struct EnSnowman*, PlayState*);
+
+typedef enum EnSnowmanBodyPart
+{
+    EN_SNOWMAN_BODYPART_0,
+    EN_SNOWMAN_BODYPART_1,
+    EN_SNOWMAN_BODYPART_2,
+    EN_SNOWMAN_BODYPART_3,
+    EN_SNOWMAN_BODYPART_4,
+    EN_SNOWMAN_BODYPART_5,
+    EN_SNOWMAN_BODYPART_6,
+    EN_SNOWMAN_BODYPART_7,
+    EN_SNOWMAN_BODYPART_8,
+    EN_SNOWMAN_BODYPART_MAX
+} EnSnowmanBodyPart;
+
+typedef struct EnSnowman
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    SkelAnime snowPileSkelAnime;
+    Vec3s jointTable[EENO_LIMB_MAX];
+    Vec3s morphTable[EENO_LIMB_MAX];
+    Vec3s snowPileJointTable[EENO_SNOW_PILE_LIMB_MAX];
+    Vec3s snowPileMorphTable[EENO_SNOW_PILE_LIMB_MAX];
+    EnSnowmanActionFunc actionFunc;
+    EnSnowmanActionFunc prevActionFunc;
+    u8 isHoldingSnowball;
+    u8 combineState;
+    u8 turningOnSteepSlope;
+    u8 drawDmgEffType;
+    union
+    {
+                    s16 timer;
+                    s16 snowballsToThrowBeforeIdling;
+                } work;
+    s16 snowPileTargetRotY;
+    s16 combineTimer;
+    f32 eenoScale;
+    union
+    {
+                    f32 frameToStartHoldingSnowball;
+                    f32 frameToThrowSnowball;
+                    f32 targetScaleDuringCombine;
+                } fwork;
+    f32 attackRange;
+    f32 drawDmgEffAlpha;
+    f32 drawDmgEffScale;
+    Vec3f combinePos;
+    Vec3f snowballPos;
+    Vec3f bodyPartsPos[EN_SNOWMAN_BODYPART_MAX];
+    ColliderCylinder collider;
+} EnSnowman;
+
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #undef ACTOR_EN_SNOWMAN
@@ -225,7 +353,8 @@ void EnSnowman_UpdateSnowball(Actor* thisx, PlayState* play);
 void EnSnowman_DrawSnowPile(Actor* thisx, PlayState* play);
 void EnSnowman_DrawSnowball(Actor* thisx, PlayState* play);
 
-typedef enum {
+typedef enum
+{
     EN_SNOWMAN_COMBINE_STATE_NONE,
 
     EN_SNOWMAN_COMBINE_STATE_ACTIVE,
@@ -287,7 +416,8 @@ static ColliderCylinderInit sSnowballCylinderInit = {
     { 60, 80, 0, { 0, 0, 0 } },
 };
 
-typedef enum {
+typedef enum
+{
     EN_SNOWMAN_DMGEFF_NONE,
     EN_SNOWMAN_DMGEFF_STUN,
     EN_SNOWMAN_DMGEFF_MELT,
@@ -341,38 +471,45 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32_DIV1000(gravity, -1000, ICHAIN_STOP),
 };
 
-void EnSnowman_Init(Actor* thisx, PlayState* play) {
+void EnSnowman_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(TATL_HINT_ID_EENO, 0xb14c9c, 80);
     EnSnowman* this = (EnSnowman*)thisx;
     s32 attackRange;
 
     Actor_ProcessInitChain(thisx, sInitChain);
     attackRange = EN_SNOWMAN_GET_ATTACK_RANGE(thisx);
-    if (attackRange == 0xFF) {
+    if (attackRange == 0xFF)
+    {
         attackRange = 0;
     }
 
     thisx->params &= 7;
-    if (EN_SNOWMAN_GET_TYPE(thisx) < EN_SNOWMAN_TYPE_SMALL_SNOWBALL) {
+    if (EN_SNOWMAN_GET_TYPE(thisx) < EN_SNOWMAN_TYPE_SMALL_SNOWBALL)
+    {
         SkelAnime_InitFlex(play, &this->skelAnime, &gEenoSkel, &gEenoEmergeAnim, this->jointTable, this->morphTable,
                            EENO_LIMB_MAX);
         SkelAnime_InitFlex(play, &this->snowPileSkelAnime, &gEenoSnowPileSkel, &gEenoSnowPileMoveAnim,
                            this->snowPileJointTable, this->snowPileMorphTable, EENO_SNOW_PILE_LIMB_MAX);
         CollisionCheck_SetInfo(&thisx->colChkInfo, &sDamageTable, &sColChkInfoInit);
         Collider_InitAndSetCylinder(play, &this->collider, thisx, &sEenoCylinderInit);
-        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_LARGE) {
+        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_LARGE)
+        {
             thisx->flags |= ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER;
             Actor_SpawnAsChild(&play->actorCtx, thisx, play, ACTOR_EN_SNOWMAN, thisx->world.pos.x, thisx->world.pos.y,
                                thisx->world.pos.z, 0, 0, 0, EN_SNOWMAN_TYPE_SPLIT);
             thisx->parent = Actor_SpawnAsChildAndCutscene(
                 &play->actorCtx, play, ACTOR_EN_SNOWMAN, thisx->world.pos.x, thisx->world.pos.y, thisx->world.pos.z, 0,
                 0, 0, EN_SNOWMAN_TYPE_SPLIT, CS_ID_NONE, comboEnemySourceHalfDays(thisx), NULL);
-            if ((thisx->child == NULL) || (thisx->parent == NULL)) {
-                if (thisx->child != NULL) {
+            if ((thisx->child == NULL) || (thisx->parent == NULL))
+            {
+                if (thisx->child != NULL)
+                {
                     Actor_Kill(thisx->child);
                 }
 
-                if (thisx->parent != NULL) {
+                if (thisx->parent != NULL)
+                {
                     Actor_Kill(thisx->parent);
                 }
 
@@ -384,7 +521,8 @@ void EnSnowman_Init(Actor* thisx, PlayState* play) {
             thisx->child->child = thisx->parent;
             thisx->parent->parent = thisx->child;
 
-            if (1) {
+            if (1)
+            {
             }
 
             Actor_SetScale(thisx, 0.02f);
@@ -392,12 +530,17 @@ void EnSnowman_Init(Actor* thisx, PlayState* play) {
 
         this->eenoScale = thisx->scale.x * 100.0f;
         this->attackRange = (240.0f * this->eenoScale) + (attackRange * 0.1f * 40.0f);
-        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_SPLIT) {
+        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_SPLIT)
+        {
             EnSnowman_SetupSplitDoNothing(this);
-        } else {
+        }
+        else
+        {
             EnSnowman_SetupMoveSnowPile(this);
         }
-    } else {
+    }
+    else
+    {
         Player* player = GET_PLAYER(play);
 
         thisx->flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
@@ -405,9 +548,12 @@ void EnSnowman_Init(Actor* thisx, PlayState* play) {
         thisx->world.rot.y = Actor_WorldYawTowardActor(thisx, &player->actor);
         thisx->velocity.y = (Actor_WorldDistXZToActor(thisx, &player->actor) * 0.035f) + -5.0f;
         thisx->velocity.y = CLAMP_MAX(thisx->velocity.y, 3.5f);
-        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_SMALL_SNOWBALL) {
+        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_SMALL_SNOWBALL)
+        {
             thisx->speed = 15.0f;
-        } else {
+        }
+        else
+        {
             thisx->speed = 22.5f;
             thisx->velocity.y *= 1.5f;
         }
@@ -416,12 +562,15 @@ void EnSnowman_Init(Actor* thisx, PlayState* play) {
         thisx->world.pos.y += thisx->velocity.y;
         thisx->world.pos.z += thisx->speed * Math_CosS(thisx->world.rot.y);
 
-        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_SMALL_SNOWBALL) {
+        if (EN_SNOWMAN_GET_TYPE(thisx) == EN_SNOWMAN_TYPE_SMALL_SNOWBALL)
+        {
             this->collider.dim.radius = 8;
             this->collider.dim.height = 12;
             this->collider.dim.yShift = -6;
             ActorShape_Init(&thisx->shape, 0.0f, ActorShadow_DrawCircle, 10.0f);
-        } else {
+        }
+        else
+        {
             this->collider.dim.radius = 50;
             this->collider.dim.height = 122;
             this->collider.dim.yShift = -8;
@@ -439,20 +588,23 @@ void EnSnowman_Init(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnSnowman_Destroy(Actor* thisx, PlayState* play) {
+void EnSnowman_Destroy(Actor* thisx, PlayState* play)
+{
     EnSnowman* this = (EnSnowman*)thisx;
 
     Collider_DestroyCylinder(play, &this->collider);
 }
 
-void EnSnowman_SpawnCircularDustEffect(EnSnowman* this, PlayState* play) {
+void EnSnowman_SpawnCircularDustEffect(EnSnowman* this, PlayState* play)
+{
     s16 angle = 0;
     Vec3f pos;
     f32 offset;
     s32 i;
 
     pos.y = (Rand_ZeroFloat(10.0f) * this->eenoScale) + this->actor.world.pos.y;
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < 16; i++)
+    {
         offset = (Rand_ZeroFloat(10.0f) + 20.0f) * this->eenoScale;
         pos.x = (Math_SinS(angle) * offset) + this->actor.world.pos.x;
         pos.z = (Math_CosS(angle) * offset) + this->actor.world.pos.z;
@@ -462,7 +614,8 @@ void EnSnowman_SpawnCircularDustEffect(EnSnowman* this, PlayState* play) {
     }
 }
 
-void EnSnowman_SpawnBigSnowballFragmentEffects(EnSnowman* this, PlayState* play) {
+void EnSnowman_SpawnBigSnowballFragmentEffects(EnSnowman* this, PlayState* play)
+{
     static Vec3f sAccel = { 0.0f, -1.0f, 0.0f };
     s16 altitude;
     s16 azimuth;
@@ -471,7 +624,8 @@ void EnSnowman_SpawnBigSnowballFragmentEffects(EnSnowman* this, PlayState* play)
     f32 speed;
     s32 i;
 
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < 15; i++)
+    {
         altitude = Rand_S16Offset(0x1800, 0x2800);
         azimuth = Rand_Next() >> 0x10;
         speed = Rand_ZeroFloat(3.0f) + 8.0f;
@@ -489,7 +643,8 @@ void EnSnowman_SpawnBigSnowballFragmentEffects(EnSnowman* this, PlayState* play)
     func_800B0DE0(play, &this->snowballPos, &gZeroVec3f, &gZeroVec3f, &sDustPrimColor, &sDustEnvColor, 1000, 150);
 }
 
-void EnSnowman_SetupMoveSnowPile(EnSnowman* this) {
+void EnSnowman_SetupMoveSnowPile(EnSnowman* this)
+{
     Animation_PlayLoop(&this->snowPileSkelAnime, &gEenoSnowPileMoveAnim);
     this->actor.scale.y = this->actor.scale.x;
     this->actor.speed = 2.0f;
@@ -501,40 +656,54 @@ void EnSnowman_SetupMoveSnowPile(EnSnowman* this) {
     this->actionFunc = EnSnowman_MoveSnowPile;
 }
 
-void EnSnowman_MoveSnowPile(EnSnowman* this, PlayState* play) {
+void EnSnowman_MoveSnowPile(EnSnowman* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Vec3f combinePos;
 
     SkelAnime_Update(&this->snowPileSkelAnime);
-    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_YMAJIN_MOVE - SFX_FLAG);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_YMAJIN_MINI_MOVE - SFX_FLAG);
     }
 
-    if (this->work.timer > 0) {
+    if (this->work.timer > 0)
+    {
         this->work.timer--;
     }
 
-    if (this->work.timer == 0) {
+    if (this->work.timer == 0)
+    {
         this->collider.base.acFlags |= AC_ON;
     }
 
-    if ((this->combineTimer == 0) && (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SPLIT)) {
-        if ((this->actor.parent->colChkInfo.health != 0) && (this->actor.child->colChkInfo.health != 0)) {
+    if ((this->combineTimer == 0) && (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SPLIT))
+    {
+        if ((this->actor.parent->colChkInfo.health != 0) && (this->actor.child->colChkInfo.health != 0))
+        {
             combinePos.x =
                 (this->actor.parent->world.pos.x + this->actor.child->world.pos.x + this->actor.world.pos.x) *
                 (1.0f / 3.0f);
             combinePos.z =
                 (this->actor.parent->world.pos.z + this->actor.child->world.pos.z + this->actor.world.pos.z) *
                 (1.0f / 3.0f);
-        } else if (this->actor.parent->colChkInfo.health != 0) {
+        }
+        else if (this->actor.parent->colChkInfo.health != 0)
+        {
             combinePos.x = (this->actor.parent->world.pos.x + this->actor.world.pos.x) / 2.0f;
             combinePos.z = (this->actor.parent->world.pos.z + this->actor.world.pos.z) / 2.0f;
-        } else if (this->actor.child->colChkInfo.health != 0) {
+        }
+        else if (this->actor.child->colChkInfo.health != 0)
+        {
             combinePos.x = (this->actor.child->world.pos.x + this->actor.world.pos.x) / 2.0f;
             combinePos.z = (this->actor.child->world.pos.z + this->actor.world.pos.z) / 2.0f;
-        } else {
+        }
+        else
+        {
             combinePos.x = this->actor.world.pos.x;
             combinePos.z = this->actor.world.pos.z;
         }
@@ -543,27 +712,39 @@ void EnSnowman_MoveSnowPile(EnSnowman* this, PlayState* play) {
         EnSnowman_SetupCombine((EnSnowman*)this->actor.parent, play, &combinePos);
         EnSnowman_SetupCombine((EnSnowman*)this->actor.child, play, &combinePos);
         EnSnowman_SetupCombine(this, play, &combinePos);
-    } else if ((this->work.timer == 0) && (fabsf(this->actor.yDistanceFromLink) < 60.0f) &&
+    }
+    else if ((this->work.timer == 0) && (fabsf(this->actor.yDistanceFromLink) < 60.0f) &&
                (this->actor.xzDistToPlayer < this->attackRange) && (Player_GetMask(play) != PLAYER_MASK_STONE) &&
-               !(player->stateFlags1 & PLAYER_STATE1_800000)) {
+               !(player->stateFlags1 & PLAYER_STATE1_800000))
+    {
         EnSnowman_SetupEmerge(this, play);
-    } else if (this->snowPileTargetRotY != this->actor.shape.rot.y) {
-        if (Math_ScaledStepToS(&this->actor.shape.rot.y, this->snowPileTargetRotY, 0x100)) {
+    }
+    else if (this->snowPileTargetRotY != this->actor.shape.rot.y)
+    {
+        if (Math_ScaledStepToS(&this->actor.shape.rot.y, this->snowPileTargetRotY, 0x100))
+        {
             this->turningOnSteepSlope = false;
         }
 
         this->actor.world.rot.y = this->actor.shape.rot.y;
-    } else if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+    }
+    else if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
         this->snowPileTargetRotY = this->actor.wallYaw;
-    } else if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 200.0f) {
+    }
+    else if (Actor_WorldDistXZToPoint(&this->actor, &this->actor.home.pos) > 200.0f)
+    {
         this->snowPileTargetRotY =
             Actor_WorldYawTowardPoint(&this->actor, &this->actor.home.pos) + ((s32)Rand_Next() >> 0x14);
-    } else if (Rand_ZeroOne() < 0.02f) {
+    }
+    else if (Rand_ZeroOne() < 0.02f)
+    {
         this->snowPileTargetRotY += (s16)(((Rand_Next() >> 0x13) + 0x1000) * ((Rand_ZeroOne() < 0.5f) ? -1 : 1));
     }
 }
 
-void EnSnowman_SetupEmerge(EnSnowman* this, PlayState* play) {
+void EnSnowman_SetupEmerge(EnSnowman* this, PlayState* play)
+{
     Animation_PlayOnce(&this->skelAnime, &gEenoEmergeAnim);
     Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_SURFACE);
     this->collider.dim.radius = this->eenoScale * 40.0f;
@@ -577,21 +758,28 @@ void EnSnowman_SetupEmerge(EnSnowman* this, PlayState* play) {
     this->actionFunc = EnSnowman_Emerge;
 }
 
-void EnSnowman_Emerge(EnSnowman* this, PlayState* play) {
+void EnSnowman_Emerge(EnSnowman* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     Math_StepToF(&this->actor.scale.y, this->actor.scale.x,
                  (this->actor.scale.x * 0.6f) / Animation_GetLastFrame(&gEenoEmergeAnim));
     Math_ApproachS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 0xA, 0x1000);
 
-    if (SkelAnime_Update(&this->skelAnime)) {
-        if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
+        if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE)
+        {
             EnSnowman_SetupSubmerge(this, play);
-        } else if (!(player->stateFlags1 & PLAYER_STATE1_800000) && (Player_GetMask(play) != PLAYER_MASK_STONE)) {
+        }
+        else if (!(player->stateFlags1 & PLAYER_STATE1_800000) && (Player_GetMask(play) != PLAYER_MASK_STONE))
+        {
             this->collider.base.acFlags |= AC_ON;
             this->work.snowballsToThrowBeforeIdling = 3;
             EnSnowman_SetupReadySnowball(this);
-        } else {
+        }
+        else
+        {
             this->collider.base.acFlags |= AC_ON;
             this->actor.scale.y = this->actor.scale.x;
             EnSnowman_SetupIdle(this);
@@ -599,12 +787,16 @@ void EnSnowman_Emerge(EnSnowman* this, PlayState* play) {
     }
 }
 
-void EnSnowman_SetupReadySnowball(EnSnowman* this) {
+void EnSnowman_SetupReadySnowball(EnSnowman* this)
+{
     this->actor.scale.y = this->actor.scale.x;
-    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         this->fwork.frameToStartHoldingSnowball = 15.0f;
         Animation_PlayOnce(&this->skelAnime, &gEenoLargeSnowballCreateAnim);
-    } else {
+    }
+    else
+    {
         this->fwork.frameToStartHoldingSnowball = 6.0f;
         Animation_PlayOnce(&this->skelAnime, &gEenoSmallSnowballCreateAnim);
     }
@@ -612,19 +804,24 @@ void EnSnowman_SetupReadySnowball(EnSnowman* this) {
     this->actionFunc = EnSnowman_ReadySnowball;
 }
 
-void EnSnowman_ReadySnowball(EnSnowman* this, PlayState* play) {
+void EnSnowman_ReadySnowball(EnSnowman* this, PlayState* play)
+{
     Vec3f pos;
 
     Math_ApproachS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 0xA, 0x1000);
     if ((EN_SNOWMAN_GET_TYPE(&this->actor) != EN_SNOWMAN_TYPE_LARGE) && this->isHoldingSnowball &&
-        ((play->gameplayFrames % 2) != 0)) {
+        ((play->gameplayFrames % 2) != 0))
+    {
         pos.x = Rand_CenteredFloat(10.0f) + this->snowballPos.x;
         pos.y = Rand_CenteredFloat(10.0f) + this->snowballPos.y;
         pos.z = Rand_CenteredFloat(10.0f) + this->snowballPos.z;
         func_800B0DE0(play, &pos, &sDustVelocity, &gZeroVec3f, &sDustPrimColor, &sDustEnvColor, 500, 30);
-    } else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    }
+    else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         if ((this->skelAnime.curFrame > 3.0f) && (this->skelAnime.curFrame < 14.0f) &&
-            ((play->gameplayFrames % 2) != 0)) {
+            ((play->gameplayFrames % 2) != 0))
+        {
             pos.x =
                 (this->actor.world.pos.x + (70.0f * Math_SinS(this->actor.shape.rot.y))) + Rand_CenteredFloat(40.0f);
             pos.y = this->actor.world.pos.y + Rand_CenteredFloat(20.0f);
@@ -634,12 +831,18 @@ void EnSnowman_ReadySnowball(EnSnowman* this, PlayState* play) {
         }
     }
 
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         EnSnowman_SetupThrowSnowball(this);
-    } else if (Animation_OnFrame(&this->skelAnime, this->fwork.frameToStartHoldingSnowball)) {
-        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    }
+    else if (Animation_OnFrame(&this->skelAnime, this->fwork.frameToStartHoldingSnowball))
+    {
+        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_HOLD_SNOW);
-        } else {
+        }
+        else
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_MINI_HOLD);
         }
 
@@ -647,11 +850,15 @@ void EnSnowman_ReadySnowball(EnSnowman* this, PlayState* play) {
     }
 }
 
-void EnSnowman_SetupThrowSnowball(EnSnowman* this) {
-    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+void EnSnowman_SetupThrowSnowball(EnSnowman* this)
+{
+    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         Animation_PlayOnce(&this->skelAnime, &gEenoLargeSnowballThrowAnim);
         this->fwork.frameToThrowSnowball = 17.0f;
-    } else {
+    }
+    else
+    {
         Animation_PlayOnce(&this->skelAnime, &gEenoSmallSnowballThrowAnim);
         this->fwork.frameToThrowSnowball = 15.0f;
     }
@@ -660,25 +867,35 @@ void EnSnowman_SetupThrowSnowball(EnSnowman* this) {
     this->actionFunc = EnSnowman_ThrowSnowball;
 }
 
-void EnSnowman_ThrowSnowball(EnSnowman* this, PlayState* play) {
+void EnSnowman_ThrowSnowball(EnSnowman* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 params;
 
     Math_ApproachS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 0xA, 0x1000);
-    if (SkelAnime_Update(&this->skelAnime)) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
         if ((this->work.snowballsToThrowBeforeIdling != 0) && (Player_GetMask(play) != PLAYER_MASK_STONE) &&
-            !(player->stateFlags1 & PLAYER_STATE1_800000)) {
+            !(player->stateFlags1 & PLAYER_STATE1_800000))
+        {
             EnSnowman_SetupReadySnowball(this);
-        } else {
+        }
+        else
+        {
             this->work.snowballsToThrowBeforeIdling = 0;
             EnSnowman_SetupIdle(this);
         }
-    } else if (Animation_OnFrame(&this->skelAnime, this->fwork.frameToThrowSnowball)) {
+    }
+    else if (Animation_OnFrame(&this->skelAnime, this->fwork.frameToThrowSnowball))
+    {
         this->isHoldingSnowball = false;
-        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+        {
             params = EN_SNOWMAN_TYPE_LARGE_SNOWBALL;
             Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_THROW);
-        } else {
+        }
+        else
+        {
             params = EN_SNOWMAN_TYPE_SMALL_SNOWBALL;
             Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_MINI_THROW);
         }
@@ -688,22 +905,28 @@ void EnSnowman_ThrowSnowball(EnSnowman* this, PlayState* play) {
     }
 }
 
-void EnSnowman_SetupIdle(EnSnowman* this) {
+void EnSnowman_SetupIdle(EnSnowman* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gEenoIdleAnim);
     this->work.timer = 60;
     this->actionFunc = EnSnowman_Idle;
 }
 
-void EnSnowman_Idle(EnSnowman* this, PlayState* play) {
+void EnSnowman_Idle(EnSnowman* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
-    if (this->work.timer > 0) {
+    if (this->work.timer > 0)
+    {
         this->work.timer--;
-    } else {
+    }
+    else
+    {
         EnSnowman_SetupSubmerge(this, play);
     }
 }
 
-void EnSnowman_SetupSubmerge(EnSnowman* this, PlayState* play) {
+void EnSnowman_SetupSubmerge(EnSnowman* this, PlayState* play)
+{
     Animation_Change(&this->skelAnime, &gEenoEmergeAnim, -1.0f, Animation_GetLastFrame(&gEenoEmergeAnim), 0.0f,
                      ANIMMODE_ONCE, -3.0f);
     EnSnowman_SpawnCircularDustEffect(this, play);
@@ -711,23 +934,29 @@ void EnSnowman_SetupSubmerge(EnSnowman* this, PlayState* play) {
     this->actionFunc = EnSnowman_Submerge;
 }
 
-void EnSnowman_Submerge(EnSnowman* this, PlayState* play) {
+void EnSnowman_Submerge(EnSnowman* this, PlayState* play)
+{
     Math_StepToF(&this->actor.scale.y, this->actor.scale.x * 0.4f,
                  (this->actor.scale.x * 0.6f) / Animation_GetLastFrame(&gEenoEmergeAnim));
 
-    if (SkelAnime_Update(&this->skelAnime)) {
-        if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE) {
+    if (SkelAnime_Update(&this->skelAnime))
+    {
+        if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE)
+        {
             this->actor.draw = EnSnowman_DrawSnowPile;
             this->collider.base.acFlags |= AC_ON;
 
             EnSnowman_SetupCombine(this, play, &this->combinePos);
-        } else {
+        }
+        else
+        {
             EnSnowman_SetupMoveSnowPile(this);
         }
     }
 }
 
-void EnSnowman_SetupMelt(EnSnowman* this) {
+void EnSnowman_SetupMelt(EnSnowman* this)
+{
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 50);
     this->collider.base.acFlags &= ~AC_ON;
     this->work.timer = 50;
@@ -738,12 +967,14 @@ void EnSnowman_SetupMelt(EnSnowman* this) {
     this->actionFunc = EnSnowman_Melt;
 }
 
-void EnSnowman_Melt(EnSnowman* this, PlayState* play) {
+void EnSnowman_Melt(EnSnowman* this, PlayState* play)
+{
     Vec3f smokeVelocity;
     Vec3f smokePos;
 
     this->work.timer--;
-    if ((this->work.timer >= 38) && !(this->work.timer & 1)) {
+    if ((this->work.timer >= 38) && !(this->work.timer & 1))
+    {
         smokeVelocity.y = (this->work.timer - 38) * (1.0f / 12.0f);
         smokeVelocity.x = Rand_CenteredFloat(1.5f) * smokeVelocity.y;
         smokeVelocity.z = Rand_CenteredFloat(1.5f) * smokeVelocity.y;
@@ -756,15 +987,21 @@ void EnSnowman_Melt(EnSnowman* this, PlayState* play) {
         EffectSsIceSmoke_Spawn(play, &smokePos, &smokeVelocity, &gZeroVec3f, this->eenoScale * 300.0f);
     }
 
-    if (this->work.timer == 0) {
+    if (this->work.timer == 0)
+    {
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos, 0x60);
-        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SPLIT) {
+        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SPLIT)
+        {
             EnSnowman_SetupSplitDoNothing(this);
-        } else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+        }
+        else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+        {
             Actor_Kill(this->actor.parent);
             Actor_Kill(this->actor.child);
             Actor_Kill(&this->actor);
-        } else {
+        }
+        else
+        {
             Actor_Kill(&this->actor);
         }
     }
@@ -774,21 +1011,26 @@ void EnSnowman_Melt(EnSnowman* this, PlayState* play) {
     this->actor.scale.z = (this->eenoScale * (1.4f * 0.01f)) - (0.4f * this->actor.scale.y);
 }
 
-void EnSnowman_SetupStun(EnSnowman* this) {
-    if (this->actionFunc != EnSnowman_Stun) {
+void EnSnowman_SetupStun(EnSnowman* this)
+{
+    if (this->actionFunc != EnSnowman_Stun)
+    {
         this->prevActionFunc = this->actionFunc;
     }
 
     this->actionFunc = EnSnowman_Stun;
 }
 
-void EnSnowman_Stun(EnSnowman* this, PlayState* play) {
-    if (this->actor.colorFilterTimer == 0) {
+void EnSnowman_Stun(EnSnowman* this, PlayState* play)
+{
+    if (this->actor.colorFilterTimer == 0)
+    {
         this->actionFunc = this->prevActionFunc;
     }
 }
 
-void EnSnowman_SetupDamaged(EnSnowman* this) {
+void EnSnowman_SetupDamaged(EnSnowman* this)
+{
     Animation_PlayLoop(&this->skelAnime, &gEenoDamageAnim);
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 20);
     this->collider.base.acFlags &= ~AC_ON;
@@ -798,16 +1040,20 @@ void EnSnowman_SetupDamaged(EnSnowman* this) {
     this->actor.speed = 10.0f;
     func_800BE504(&this->actor, &this->collider);
 
-    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_DAMAGE);
-    } else {
+    }
+    else
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_MINI_DAMAGE);
     }
 
     this->actionFunc = EnSnowman_Damaged;
 }
 
-void EnSnowman_Damaged(EnSnowman* this, PlayState* play) {
+void EnSnowman_Damaged(EnSnowman* this, PlayState* play)
+{
     s32 angularVelocityScale;
 
     SkelAnime_Update(&this->skelAnime);
@@ -815,19 +1061,24 @@ void EnSnowman_Damaged(EnSnowman* this, PlayState* play) {
     this->actor.shape.rot.y += angularVelocityScale * 0x300;
     Math_StepToF(&this->actor.speed, 0.0f, 0.5f);
 
-    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         Math_StepToF(&this->actor.scale.y, 1.3f * 0.01f, 0.7f * 0.001f);
         this->actor.scale.x = this->actor.scale.y;
         this->actor.scale.z = this->actor.scale.y;
     }
 
-    if (this->work.timer > 0) {
+    if (this->work.timer > 0)
+    {
         this->work.timer--;
-    } else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
+    }
+    else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_YMAJIN_SPLIT);
         EnSnowman_SpawnCircularDustEffect(this, play);
         this->drawDmgEffAlpha = 0.0f;
-        if (!FOREIGN_ENEMY_API_EENO_REPLACE_SPLIT(&this->actor, play)) {
+        if (!FOREIGN_ENEMY_API_EENO_REPLACE_SPLIT(&this->actor, play))
+        {
             EnSnowman_CreateSplitEeno((EnSnowman*)this->actor.parent, &this->actor.world.pos,
                                       this->actor.shape.rot.y + 0x10000 / 3);
             EnSnowman_CreateSplitEeno((EnSnowman*)this->actor.child, &this->actor.world.pos,
@@ -837,20 +1088,26 @@ void EnSnowman_Damaged(EnSnowman* this, PlayState* play) {
 
         Math_Vec3f_Copy(&this->snowballPos, &this->actor.world.pos);
         EnSnowman_SpawnBigSnowballFragmentEffects(this, play);
-    } else if (this->actor.colChkInfo.health != 0) {
+    }
+    else if (this->actor.colChkInfo.health != 0)
+    {
         this->collider.base.acFlags |= AC_ON;
         EnSnowman_SetupSubmerge(this, play);
-    } else {
+    }
+    else
+    {
         EnSnowman_SetupDead(this);
     }
 }
 
-void EnSnowman_SetupDead(EnSnowman* this) {
+void EnSnowman_SetupDead(EnSnowman* this)
+{
     this->drawDmgEffAlpha = 0.0f;
     this->actionFunc = EnSnowman_Dead;
 }
 
-void EnSnowman_Dead(EnSnowman* this, PlayState* play) {
+void EnSnowman_Dead(EnSnowman* this, PlayState* play)
+{
     static Vec3f sAccel = { 0.0f, -0.5f, 0.0f };
     Vec3f velocity;
     Vec3f pos;
@@ -859,7 +1116,8 @@ void EnSnowman_Dead(EnSnowman* this, PlayState* play) {
     f32 speed;
     s32 i;
 
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < 15; i++)
+    {
         altitude = Rand_S16Offset(0x1000, 0x3000);
         azimuth = (Rand_Next() >> 0x10);
         speed = Rand_ZeroFloat(2.0f) + 4.0f;
@@ -877,24 +1135,31 @@ void EnSnowman_Dead(EnSnowman* this, PlayState* play) {
     func_800B0DE0(play, &this->actor.world.pos, &gZeroVec3f, &gZeroVec3f, &sDustPrimColor, &sDustEnvColor, 500, 30);
     SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 30, NA_SE_EN_YMAJIN_DEAD_BREAK);
     Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos, 0x60);
-    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SPLIT) {
+    if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SPLIT)
+    {
         EnSnowman_SetupSplitDoNothing(this);
-    } else {
+    }
+    else
+    {
         Actor_Kill(&this->actor);
     }
 }
 
-void EnSnowman_SetupSplitDoNothing(EnSnowman* this) {
+void EnSnowman_SetupSplitDoNothing(EnSnowman* this)
+{
     this->collider.base.acFlags &= ~AC_HIT;
     this->collider.base.acFlags &= ~AC_HIT;
     this->actor.draw = NULL;
-    if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE) {
+    if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE)
+    {
         this->combineState = EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION;
     }
 
     this->actor.flags &= ~(ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_UPDATE_CULLING_DISABLED);
-    if ((this->actor.parent != NULL) && (((EnSnowman*)this->actor.parent)->actionFunc == EnSnowman_SplitDoNothing)) {
-        if ((this->actor.child != NULL) && (((EnSnowman*)this->actor.child)->actionFunc == EnSnowman_SplitDoNothing)) {
+    if ((this->actor.parent != NULL) && (((EnSnowman*)this->actor.parent)->actionFunc == EnSnowman_SplitDoNothing))
+    {
+        if ((this->actor.child != NULL) && (((EnSnowman*)this->actor.child)->actionFunc == EnSnowman_SplitDoNothing))
+        {
             EnSnowman_SetupKill((EnSnowman*)this->actor.parent);
             EnSnowman_SetupKill((EnSnowman*)this->actor.child);
             Actor_Kill(&this->actor);
@@ -904,19 +1169,24 @@ void EnSnowman_SetupSplitDoNothing(EnSnowman* this) {
     this->actionFunc = EnSnowman_SplitDoNothing;
 }
 
-void EnSnowman_SplitDoNothing(EnSnowman* this, PlayState* play) {}
+void EnSnowman_SplitDoNothing(EnSnowman* this, PlayState* play)
+{
+}
 
-void EnSnowman_SetupKill(EnSnowman* this) {
+void EnSnowman_SetupKill(EnSnowman* this)
+{
     this->collider.base.acFlags &= ~(AC_ON | AC_HIT);
     this->collider.base.ocFlags1 &= ~(OC1_ON | OC1_HIT);
     this->actionFunc = EnSnowman_Kill;
 }
 
-void EnSnowman_Kill(EnSnowman* this, PlayState* play) {
+void EnSnowman_Kill(EnSnowman* this, PlayState* play)
+{
     Actor_Kill(&this->actor);
 }
 
-void EnSnowman_CreateSplitEeno(EnSnowman* this, Vec3f* basePos, s32 yRot) {
+void EnSnowman_CreateSplitEeno(EnSnowman* this, Vec3f* basePos, s32 yRot)
+{
     this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
     Actor_SetScale(&this->actor, 0.01f);
     this->actor.shape.rot.y = yRot;
@@ -935,7 +1205,8 @@ void EnSnowman_CreateSplitEeno(EnSnowman* this, Vec3f* basePos, s32 yRot) {
     EnSnowman_SetupMoveSnowPile(this);
 }
 
-void EnSnowman_AbsorbEeno(EnSnowman* smallerEeno, EnSnowman* largerEeno) {
+void EnSnowman_AbsorbEeno(EnSnowman* smallerEeno, EnSnowman* largerEeno)
+{
     Actor_PlaySfx(&largerEeno->actor, NA_SE_EN_YMAJIN_UNITE);
     largerEeno->fwork.targetScaleDuringCombine += 0.005f;
     smallerEeno->combineState = EN_SNOWMAN_COMBINE_STATE_BEING_ABSORBED_OR_DONE;
@@ -946,24 +1217,32 @@ void EnSnowman_AbsorbEeno(EnSnowman* smallerEeno, EnSnowman* largerEeno) {
     smallerEeno->fwork.targetScaleDuringCombine = 0.0f;
 }
 
-void EnSnowman_SetupCombine(EnSnowman* this, PlayState* play, Vec3f* combinePos) {
-    if (this->actor.colChkInfo.health == 0) {
+void EnSnowman_SetupCombine(EnSnowman* this, PlayState* play, Vec3f* combinePos)
+{
+    if (this->actor.colChkInfo.health == 0)
+    {
         this->combineState = EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION;
-    } else {
+    }
+    else
+    {
         this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         Math_Vec3f_Copy(&this->combinePos, combinePos);
         this->combineState = EN_SNOWMAN_COMBINE_STATE_ACTIVE;
 
-        if (this->actionFunc != EnSnowman_Submerge) {
+        if (this->actionFunc != EnSnowman_Submerge)
+        {
             this->combineTimer = 400;
 
             this->fwork.targetScaleDuringCombine = 0.01f;
         }
 
-        if (this->actor.draw == EnSnowman_DrawSnowPile) {
+        if (this->actor.draw == EnSnowman_DrawSnowPile)
+        {
             this->actor.speed = 3.0f;
             this->actionFunc = EnSnowman_Combine;
-        } else {
+        }
+        else
+        {
             this->isHoldingSnowball = false;
             this->actor.speed = 0.0f;
 
@@ -972,7 +1251,8 @@ void EnSnowman_SetupCombine(EnSnowman* this, PlayState* play, Vec3f* combinePos)
     }
 }
 
-void EnSnowman_Combine(EnSnowman* this, PlayState* play) {
+void EnSnowman_Combine(EnSnowman* this, PlayState* play)
+{
     EnSnowman* parent;
     EnSnowman* child;
 
@@ -982,49 +1262,68 @@ void EnSnowman_Combine(EnSnowman* this, PlayState* play) {
     Math_ScaledStepToS(&this->actor.shape.rot.y, Actor_WorldYawTowardPoint(&this->actor, &this->combinePos), 0x1000);
     this->actor.world.rot.y = this->actor.shape.rot.y;
 
-    if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE) {
-        if (this->collider.base.ocFlags1 & OC1_HIT) {
+    if (this->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE)
+    {
+        if (this->collider.base.ocFlags1 & OC1_HIT)
+        {
             if ((this->collider.base.oc == this->actor.parent) &&
-                (parent->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE)) {
-                if (this->actor.scale.x < this->actor.parent->scale.x) {
+                (parent->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE))
+            {
+                if (this->actor.scale.x < this->actor.parent->scale.x)
+                {
                     EnSnowman_AbsorbEeno(this, parent);
-                } else {
+                }
+                else
+                {
                     EnSnowman_AbsorbEeno(parent, this);
                 }
-            } else if ((this->collider.base.oc == this->actor.child) &&
-                       (child->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE)) {
-                if (this->actor.scale.x < this->actor.child->scale.x) {
+            }
+            else if ((this->collider.base.oc == this->actor.child) &&
+                       (child->combineState == EN_SNOWMAN_COMBINE_STATE_ACTIVE))
+            {
+                if (this->actor.scale.x < this->actor.child->scale.x)
+                {
                     EnSnowman_AbsorbEeno(this, child);
-                } else {
+                }
+                else
+                {
                     EnSnowman_AbsorbEeno(child, this);
                 }
             }
         }
 
-        if (parent->combineState == EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION) {
+        if (parent->combineState == EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION)
+        {
             EnSnowman_AbsorbEeno(parent, this);
         }
 
-        if (child->combineState == EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION) {
+        if (child->combineState == EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION)
+        {
             EnSnowman_AbsorbEeno(child, this);
         }
     }
 
     if ((this->combineTimer == 0) && (parent->fwork.targetScaleDuringCombine > 0.0f) &&
         (child->fwork.targetScaleDuringCombine > 0.0f) && (this->fwork.targetScaleDuringCombine < 0.011f) &&
-        (this->combineState != EN_SNOWMAN_COMBINE_STATE_BEING_ABSORBED_OR_DONE)) {
+        (this->combineState != EN_SNOWMAN_COMBINE_STATE_BEING_ABSORBED_OR_DONE))
+    {
         this->combineState = EN_SNOWMAN_COMBINE_STATE_NO_ABSORPTION;
         this->fwork.targetScaleDuringCombine = 0.0f;
     }
 
-    if (Actor_WorldDistXZToPoint(&this->actor, &this->combinePos) < 20.0f) {
+    if (Actor_WorldDistXZToPoint(&this->actor, &this->combinePos) < 20.0f)
+    {
         this->actor.speed = 0.0f;
     }
 
-    if (Math_StepToF(&this->actor.scale.x, this->fwork.targetScaleDuringCombine, 0.0005f)) {
-        if (this->fwork.targetScaleDuringCombine < 0.01f) {
+    if (Math_StepToF(&this->actor.scale.x, this->fwork.targetScaleDuringCombine, 0.0005f))
+    {
+        if (this->fwork.targetScaleDuringCombine < 0.01f)
+        {
             EnSnowman_SetupSplitDoNothing(this);
-        } else if (this->fwork.targetScaleDuringCombine > 0.018f) {
+        }
+        else if (this->fwork.targetScaleDuringCombine > 0.018f)
+        {
             Actor_SetScale(&this->actor, 0.02f);
             this->actor.params = EN_SNOWMAN_TYPE_LARGE;
             this->actor.flags |= ACTOR_FLAG_HOOKSHOT_PULLS_PLAYER;
@@ -1039,39 +1338,56 @@ void EnSnowman_Combine(EnSnowman* this, PlayState* play) {
     this->actor.scale.z = this->actor.scale.x;
 }
 
-void EnSnowman_UpdateDamage(EnSnowman* this, PlayState* play) {
-    if (this->collider.base.acFlags & AC_HIT) {
+void EnSnowman_UpdateDamage(EnSnowman* this, PlayState* play)
+{
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         Actor_SetDropFlag(&this->actor, &this->collider.elem);
         if ((this->actor.colChkInfo.damageEffect != EN_SNOWMAN_DMGEFF_HOOKSHOT) ||
-            (EN_SNOWMAN_GET_TYPE(&this->actor) != EN_SNOWMAN_TYPE_LARGE)) {
-            if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_MELT) {
+            (EN_SNOWMAN_GET_TYPE(&this->actor) != EN_SNOWMAN_TYPE_LARGE))
+        {
+            if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_MELT)
+            {
                 Enemy_StartFinishingBlow(play, &this->actor);
                 Actor_ApplyDamage(&this->actor);
                 EnSnowman_SetupMelt(this);
-            } else {
-                if ((this->actionFunc == EnSnowman_MoveSnowPile) || (this->actionFunc == EnSnowman_Combine)) {
+            }
+            else
+            {
+                if ((this->actionFunc == EnSnowman_MoveSnowPile) || (this->actionFunc == EnSnowman_Combine))
+                {
                     EnSnowman_SetupEmerge(this, play);
-                } else if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_STUN) {
+                }
+                else if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_STUN)
+                {
                     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 255, COLORFILTER_BUFFLAG_OPA, 40);
                     Actor_PlaySfx(&this->actor, NA_SE_EN_COMMON_FREEZE);
                     EnSnowman_SetupStun(this);
-                } else if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_ELECTRIC_STUN) {
+                }
+                else if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_ELECTRIC_STUN)
+                {
                     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_BLUE, 255, COLORFILTER_BUFFLAG_OPA, 40);
                     this->drawDmgEffScale = 0.55f;
                     this->drawDmgEffAlpha = 2.0f;
                     this->drawDmgEffType = ACTOR_DRAW_DMGEFF_ELECTRIC_SPARKS_LARGE;
                     Actor_PlaySfx(&this->actor, NA_SE_EN_COMMON_FREEZE);
                     EnSnowman_SetupStun(this);
-                } else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) {
-                    if (this->isHoldingSnowball == true) {
+                }
+                else if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE)
+                {
+                    if (this->isHoldingSnowball == true)
+                    {
                         this->isHoldingSnowball = false;
                         EnSnowman_SpawnBigSnowballFragmentEffects(this, play);
                     }
 
                     EnSnowman_SetupDamaged(this);
-                } else {
-                    if (Actor_ApplyDamage(&this->actor) == 0) {
+                }
+                else
+                {
+                    if (Actor_ApplyDamage(&this->actor) == 0)
+                    {
                         Enemy_StartFinishingBlow(play, &this->actor);
                     }
 
@@ -1079,7 +1395,8 @@ void EnSnowman_UpdateDamage(EnSnowman* this, PlayState* play) {
                 }
             }
 
-            if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_LIGHT_ORB) {
+            if (this->actor.colChkInfo.damageEffect == EN_SNOWMAN_DMGEFF_LIGHT_ORB)
+            {
                 this->drawDmgEffScale = 0.55f;
                 this->drawDmgEffAlpha = 4.0f;
                 this->drawDmgEffType = ACTOR_DRAW_DMGEFF_LIGHT_ORBS;
@@ -1091,54 +1408,69 @@ void EnSnowman_UpdateDamage(EnSnowman* this, PlayState* play) {
     }
 }
 
-void EnSnowman_Update(Actor* thisx, PlayState* play) {
+void EnSnowman_Update(Actor* thisx, PlayState* play)
+{
     EnSnowman* this = (EnSnowman*)thisx;
     f32 wallCheckRadius;
 
-    if (this->actionFunc != EnSnowman_SplitDoNothing) {
+    if (this->actionFunc != EnSnowman_SplitDoNothing)
+    {
         DECR(this->combineTimer);
 
         EnSnowman_UpdateDamage(this, play);
         this->actionFunc(this, play);
 
-        if (this->actionFunc != EnSnowman_Kill) {
+        if (this->actionFunc != EnSnowman_Kill)
+        {
             Actor_MoveWithGravity(&this->actor);
             if ((EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_LARGE) &&
-                (this->actionFunc == EnSnowman_ReadySnowball)) {
+                (this->actionFunc == EnSnowman_ReadySnowball))
+            {
                 wallCheckRadius = (this->skelAnime.curFrame * (1.0f / 60.0f)) + 1.0f;
                 wallCheckRadius = CLAMP_MAX(wallCheckRadius, 1.3f);
                 wallCheckRadius *= this->collider.dim.radius;
-            } else {
+            }
+            else
+            {
                 wallCheckRadius = this->collider.dim.radius;
             }
 
             Actor_UpdateBgCheckInfo(play, &this->actor, 30.0f, wallCheckRadius, 0.0f,
                                     UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_8 |
                                         UPDBGCHECKINFO_FLAG_10);
-            if ((this->actor.floorPoly != NULL) && (COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.y) < 0.7f)) {
+            if ((this->actor.floorPoly != NULL) && (COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.y) < 0.7f))
+            {
                 Math_Vec3f_Copy(&this->actor.world.pos, &this->actor.prevPos);
-                if (!this->turningOnSteepSlope) {
+                if (!this->turningOnSteepSlope)
+                {
                     this->snowPileTargetRotY = Math_Atan2S_XY(COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.z),
                                                               COLPOLY_GET_NORMAL(this->actor.floorPoly->normal.x));
                     this->turningOnSteepSlope = true;
                 }
-            } else {
+            }
+            else
+            {
                 func_800BE3D0(&this->actor, this->actor.shape.rot.y, &this->actor.shape.rot);
             }
 
             Collider_UpdateCylinder(&this->actor, &this->collider);
-            if (this->collider.base.acFlags & AC_ON) {
+            if (this->collider.base.acFlags & AC_ON)
+            {
                 CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
             }
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
 
-            if (this->actor.draw == EnSnowman_Draw) {
+            if (this->actor.draw == EnSnowman_Draw)
+            {
                 Actor_SetFocus(&this->actor, this->actor.scale.y * 1800.0f);
-            } else {
+            }
+            else
+            {
                 Actor_SetFocus(&this->actor, this->actor.scale.y * 720.0f);
             }
 
-            if (this->drawDmgEffAlpha > 0.0f) {
+            if (this->drawDmgEffAlpha > 0.0f)
+            {
                 Math_StepToF(&this->drawDmgEffAlpha, 0.0f, 0.05f);
                 this->drawDmgEffScale = (this->drawDmgEffAlpha + 1.0f) * 0.275f;
                 this->drawDmgEffScale = CLAMP_MAX(this->drawDmgEffScale, 0.55f);
@@ -1147,23 +1479,30 @@ void EnSnowman_Update(Actor* thisx, PlayState* play) {
     }
 }
 
-void EnSnowman_UpdateSnowball(Actor* thisx, PlayState* play) {
+void EnSnowman_UpdateSnowball(Actor* thisx, PlayState* play)
+{
     EnSnowman* this = (EnSnowman*)thisx;
     s16 scale;
     s32 i;
 
-    if (this->work.timer > 0) {
+    if (this->work.timer > 0)
+    {
         this->work.timer--;
-    } else {
+    }
+    else
+    {
         this->collider.base.ocFlags1 |= OC1_ON;
     }
 
     if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) || (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
         (this->actor.bgCheckFlags & BGCHECKFLAG_CEILING) || (this->collider.base.atFlags & AT_HIT) ||
-        (this->collider.base.acFlags & AC_HIT) || (this->collider.base.ocFlags1 & OC1_HIT)) {
-        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SMALL_SNOWBALL) {
+        (this->collider.base.acFlags & AC_HIT) || (this->collider.base.ocFlags1 & OC1_HIT))
+    {
+        if (EN_SNOWMAN_GET_TYPE(&this->actor) == EN_SNOWMAN_TYPE_SMALL_SNOWBALL)
+        {
             scale = 10;
-            for (i = 0; i < 3; i++) {
+            for (i = 0; i < 3; i++)
+            {
                 EffectSsHahen_SpawnBurst(play, &thisx->world.pos, 5.0f, 0, scale, scale >> 1, 3, OBJECT_SNOWMAN, 20,
                                          sSnowballFragmentDLs[i]);
                 scale *= 2;
@@ -1172,7 +1511,9 @@ void EnSnowman_UpdateSnowball(Actor* thisx, PlayState* play) {
             func_800B0DE0(play, &this->actor.world.pos, &gZeroVec3f, &gZeroVec3f, &sDustPrimColor, &sDustEnvColor, 500,
                           30);
             SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 20, NA_SE_EV_SMALL_SNOWBALL_BROKEN);
-        } else {
+        }
+        else
+        {
             Math_Vec3f_Copy(&this->snowballPos, &this->actor.world.pos);
             EnSnowman_SpawnBigSnowballFragmentEffects(this, play);
             SoundSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 20, NA_SE_EV_SNOWBALL_BROKEN);
@@ -1206,29 +1547,39 @@ static Vec3f sBodyBottomBodyPartOffsets[] = {
     { 1000.0f, 0.0f, 3000.0f }, { 1000.0f, 0.0f, -3000.0f },
 };
 
-void EnSnowman_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx) {
+void EnSnowman_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx)
+{
     EnSnowman* this = (EnSnowman*)thisx;
     Gfx* gfx;
     s32 i;
 
-    if (sLimbToBodyParts[limbIndex] != BODYPART_NONE) {
-        if (sLimbToBodyParts[limbIndex] == EN_SNOWMAN_BODYPART_4) {
-            for (i = 0; i < ARRAY_COUNT(sBodyBottomBodyPartOffsets); i++) {
+    if (sLimbToBodyParts[limbIndex] != BODYPART_NONE)
+    {
+        if (sLimbToBodyParts[limbIndex] == EN_SNOWMAN_BODYPART_4)
+        {
+            for (i = 0; i < ARRAY_COUNT(sBodyBottomBodyPartOffsets); i++)
+            {
                 Matrix_MultVec3f(&sBodyBottomBodyPartOffsets[i], &this->bodyPartsPos[EN_SNOWMAN_BODYPART_4 + i]);
             }
-        } else {
+        }
+        else
+        {
             Matrix_MultZero(&this->bodyPartsPos[sLimbToBodyParts[limbIndex]]);
         }
     }
 
-    if ((limbIndex == EENO_LIMB_RIGHT_HAND) && (this->isHoldingSnowball == true)) {
+    if ((limbIndex == EENO_LIMB_RIGHT_HAND) && (this->isHoldingSnowball == true))
+    {
         OPEN_DISPS(play->state.gfxCtx);
 
         gfx = POLY_OPA_DISP;
 
-        if (EN_SNOWMAN_GET_TYPE(thisx) != EN_SNOWMAN_TYPE_LARGE) {
+        if (EN_SNOWMAN_GET_TYPE(thisx) != EN_SNOWMAN_TYPE_LARGE)
+        {
             Matrix_Translate(800.0f, -600.0f, 0.0f, MTXMODE_APPLY);
-        } else {
+        }
+        else
+        {
             Matrix_Translate(300.0f, -2300.0f, -1900.0f, MTXMODE_APPLY);
             Matrix_Scale(0.3f, 0.3f, 0.3f, MTXMODE_APPLY);
         }
@@ -1244,7 +1595,8 @@ void EnSnowman_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
     }
 }
 
-void EnSnowman_Draw(Actor* thisx, PlayState* play) {
+void EnSnowman_Draw(Actor* thisx, PlayState* play)
+{
     EnSnowman* this = (EnSnowman*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
@@ -1254,7 +1606,8 @@ void EnSnowman_Draw(Actor* thisx, PlayState* play) {
                             this->drawDmgEffScale * this->eenoScale, 0.0f, this->drawDmgEffAlpha, this->drawDmgEffType);
 }
 
-void EnSnowman_DrawSnowPile(Actor* thisx, PlayState* play) {
+void EnSnowman_DrawSnowPile(Actor* thisx, PlayState* play)
+{
     EnSnowman* this = (EnSnowman*)thisx;
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
@@ -1262,7 +1615,8 @@ void EnSnowman_DrawSnowPile(Actor* thisx, PlayState* play) {
                           this->snowPileSkelAnime.dListCount, NULL, NULL, &this->actor);
 }
 
-void EnSnowman_DrawSnowball(Actor* thisx, PlayState* play) {
+void EnSnowman_DrawSnowball(Actor* thisx, PlayState* play)
+{
     Gfx_DrawDListOpa(play, sSnowballDLs[EN_SNOWMAN_GET_TYPE(thisx) - EN_SNOWMAN_TYPE_SMALL_SNOWBALL]);
 }
 

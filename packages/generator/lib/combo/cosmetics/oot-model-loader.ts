@@ -1,9 +1,18 @@
 import { classifyProcessedPlayerModel } from '@ootmm/core';
-import { bufReadU16BE, bufReadU32BE, bufWriteU16BE, bufWriteU32BE } from '../util/buffer';
-import { ootPartMaterial, firstPersonArmParts, OOT_LINK_ADULT_OFFSETS, OOT_LINK_CHILD_OFFSETS } from './player-model';
-import { PlayerModelGraphCompactor } from './player-model';
-import { crossGamePieceDefaultLimb, isCrossGamePlayerPiece } from './player-model';
-import { readPlayerSkeletonMatrixSlotLimbs, retargetPlayerModelBindPose, type RetargetExtraList } from './player-model';
+import { bufInsert, bufReadU16BE, bufReadU32BE, bufWriteU16BE, bufWriteU32BE } from '../util/buffer';
+import {
+  ootPartMaterial,
+  firstPersonArmParts,
+  OOT_LINK_ADULT_OFFSETS,
+  OOT_LINK_CHILD_OFFSETS,
+  patchBadPlayerRenderModes,
+  PlayerModelGraphCompactor,
+  crossGamePieceDefaultLimb,
+  isCrossGamePlayerPiece,
+  readPlayerSkeletonMatrixSlotLimbs,
+  retargetPlayerModelBindPose,
+  type RetargetExtraList,
+} from './player-model';
 
 export type OotModelAge = 'adult' | 'child';
 
@@ -276,34 +285,6 @@ function asciiEquals(data: Uint8Array, offset: number, value: string) {
   }
 
   return true;
-}
-
-const BAD_PLAYER_RENDER_MODE = 0x0c187878;
-const FIXED_PLAYER_RENDER_MODE = 0x0c192078;
-const SET_RENDER_MODE_COMMAND = 0xe200001c;
-
-function patchBadPlayerRenderModes(data: Uint8Array) {
-  let patched = 0;
-
-  for (let offset = 0; offset + 8 <= data.length; offset += 8) {
-    if (bufReadU32BE(data, offset) !== SET_RENDER_MODE_COMMAND) {
-      continue;
-    }
-
-    if (bufReadU32BE(data, offset + 4) !== BAD_PLAYER_RENDER_MODE) {
-      continue;
-    }
-
-    bufWriteU32BE(
-      data,
-      offset + 4,
-      FIXED_PLAYER_RENDER_MODE,
-    );
-
-    patched++;
-  }
-
-  return patched;
 }
 
 function scan(data: Uint8Array, value: Uint8Array | string, start = 0) {
@@ -658,14 +639,6 @@ function getPieces(age: OotModelAge, newPipeline: boolean) {
   return pieces;
 }
 
-function insertData(data: Uint8Array, offset: number, insert: Uint8Array) {
-  const out = new Uint8Array(data.length + insert.length);
-  out.set(data.subarray(0, offset), 0);
-  out.set(insert, offset);
-  out.set(data.subarray(offset), offset + insert.length);
-  return out;
-}
-
 function findEmptyListOffset(data: Uint8Array) {
   const emptyList = new Uint8Array([0xdf, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
   const offset = scan(data, emptyList);
@@ -674,7 +647,6 @@ function findEmptyListOffset(data: Uint8Array) {
   }
   return offset - emptyList.length;
 }
-
 
 function ootVanillaEquipmentPieces(age: OotModelAge): string[] {
   const pieces = age === 'adult' ? ADULT_PIECES : CHILD_PIECES;
@@ -817,7 +789,8 @@ function buildOotCompactionAttempt(
   const combinedStart = age === 'adult' ? OOT_LINK_ADULT_OFFSETS.LUT_DL_SWORD_SHEATHED : OOT_LINK_CHILD_OFFSETS.DL_SWORD_SHEATHED;
   const pieceEntries = new Set(Object.values(pieces).map(([address]) => unwrap(source, address - BASE_OFFSET)));
   for (let entry = combinedStart - BASE_OFFSET; entry < hierarchy - BASE_OFFSET; entry += 8) {
-    if (source[entry] !== 0xde || pieceEntries.has(entry)) continue;
+    if (source[entry] !== 0xde || pieceEntries.has(entry))
+      continue;
     const target = bufReadU32BE(source, entry + 4);
     if ((target >>> 24) === 0x06 && (target & 0xffffff) >= LUT_END) {
       graph.addDisplayListRoot(BASE_OFFSET + entry);
@@ -922,9 +895,11 @@ export function compactOotPlayerModel(
   preserveEquipmentPieces: Iterable<string> = [],
 ): PreparedOotModel {
   const preserve = new Set(preserveEquipmentPieces);
-  if (prepared.hasCombinedFirstPersonArm) preserve.add('FPS.Forearm.R');
+  if (prepared.hasCombinedFirstPersonArm)
+    preserve.add('FPS.Forearm.R');
   if (age === 'adult') {
-    for (const part of ['FPS.Hand.R', 'FPS.Hand.L', 'FPS.Forearm.R', 'FPS.Forearm.L']) preserve.add(part);
+    for (const part of ['FPS.Hand.R', 'FPS.Hand.L', 'FPS.Forearm.R', 'FPS.Forearm.L'])
+      preserve.add(part);
   }
   const vanillaEquipment = ootVanillaEquipmentPieces(age)
     .filter((name) => !preserve.has(name));
@@ -942,7 +917,6 @@ export function compactOotPlayerModel(
     false,
   ).model;
 }
-
 
 const MM_PROCESSED_BODY_LUTS: Record<string, number> = {
   'Limb 1': 0x06005110,
@@ -1019,7 +993,8 @@ function convertProcessedMmToOot(
   const bodyTargets = new Map<string, number>();
   const graph = new PlayerModelGraphCompactor(data, 0);
   collectPlayerSkeletonForCompaction(graph, data, BASE_OFFSET + sourceHierarchyOffset, age);
-  for (const root of firstPersonRoots) graph.addDisplayListRoot(root);
+  for (const root of firstPersonRoots)
+    graph.addDisplayListRoot(root);
 
   for (const name of Object.keys(pieces)) {
     if (!isCrossGamePlayerPiece(name)) {
@@ -1080,8 +1055,10 @@ function bottleListTarget(data: Uint8Array, address: number): number {
   const seen = new Set<number>();
   while ((address >>> 24) === 6) {
     const offset = address & 0xffffff;
-    if (offset + 8 > data.length || seen.has(offset)) return 0;
-    if (bufReadU32BE(data, offset) !== 0xde010000) return address;
+    if (offset + 8 > data.length || seen.has(offset))
+      return 0;
+    if (bufReadU32BE(data, offset) !== 0xde010000)
+      return address;
     seen.add(offset);
     address = bufReadU32BE(data, offset + 4);
   }
@@ -1089,23 +1066,29 @@ function bottleListTarget(data: Uint8Array, address: number): number {
 }
 
 function bottleHandIsEmpty(data: Uint8Array, address: number): boolean {
-  if (!address) return true;
+  if (!address)
+    return true;
   const pending = [address];
   const seen = new Set<number>();
   let budget = 8192;
   while (pending.length) {
     const target = pending.pop()!;
-    if ((target >>> 24) !== 6) return false;
+    if ((target >>> 24) !== 6)
+      return false;
     let offset = target & 0xffffff;
     while (true) {
-      if (offset + 8 > data.length || --budget <= 0) return false;
-      if (seen.has(offset)) break;
+      if (offset + 8 > data.length || --budget <= 0)
+        return false;
+      if (seen.has(offset))
+        break;
       seen.add(offset);
       const op = data[offset];
-      if (op === 0xdf) break;
+      if (op === 0xdf)
+        break;
       if (op === 0xde) {
         pending.push(bufReadU32BE(data, offset + 4));
-        if (data[offset + 1] === 1) break;
+        if (data[offset + 1] === 1)
+          break;
       } else if (op >= 0x02 && op <= 0x08) {
         return false;
       }
@@ -1121,12 +1104,14 @@ function repairProcessedBottleHand(data: Uint8Array, vanilla: Uint8Array, age: O
   const handLut = pieces['Bottle.Hand.L'][0];
   const hand = bottleListTarget(data, handLut);
   const glass = bottleListTarget(data, pieces['Bottle'][0]);
-  if (hand !== glass && !bottleHandIsEmpty(data, hand)) return data;
+  if (hand !== glass && !bottleHandIsEmpty(data, hand))
+    return data;
 
   const start = align16(data.length);
   const copied = loadVanilla(vanilla, ['Bottle.Hand.L'], start, pieces, skips);
   const handOffset = copied.offsets.get('Bottle.Hand.L');
-  if (handOffset === undefined) throw new Error('Failed to restore OoT bottle hand');
+  if (handOffset === undefined)
+    throw new Error('Failed to restore OoT bottle hand');
   const expanded = new Uint8Array(start + copied.data.length);
   expanded.set(data);
   expanded.set(copied.data, start);
@@ -1189,7 +1174,6 @@ export function prepareOotModel(model: Uint8Array, vanilla: Uint8Array, age: Oot
     const retargetExtraLists: RetargetExtraList[] = [];
 
     for (const item of Object.keys(pieces)) {
-
       if (!isCrossGamePlayerPiece(item)) {
         missing.push(item);
         continue;
@@ -1215,8 +1199,7 @@ export function prepareOotModel(model: Uint8Array, vanilla: Uint8Array, age: Oot
 
     if (missing.length > 0) {
       const copied = loadVanilla(vanilla, missing, startAddr, pieces, skips);
-      data = insertData(data, startAddr, copied.data);
-
+      data = bufInsert(data, startAddr, copied.data);
 
       for (const [item, offset] of copied.offsets) {
         offsets.set(item, offset + startAddr);
@@ -1288,7 +1271,8 @@ export function prepareOotModel(model: Uint8Array, vanilla: Uint8Array, age: Oot
 
   function independentPart(address: number) {
     const setup = ootPartMaterial(data, address);
-    if (!setup.length) return address;
+    if (!setup.length)
+      return address;
     const words = [...setup, 0xde010000, address];
     const start = align16(data.length);
     const expanded = new Uint8Array(start + words.length * 4);

@@ -8,7 +8,8 @@
 #include <combo/sfx.h>
 
 typedef struct DancingRedead DancingRedead;
-struct DancingRedead {
+struct DancingRedead
+{
     Actor actor;
     Vec3s firePos[10];
     SkelAnime skelAnime;

@@ -31,10 +31,8 @@
 static const float kScale = 0.75f;
 static const float kScaleInv = 1.0f / kScale;
 
-/* Expose the live debug page to overlay HUDs (0 means menu closed). */
 u8 gDebugMenuOpen;
 #if defined(GAME_OOT)
-/* Draw after the regular debug menu, in its post-HUD display list. */
 void (*gFlowerPlacerDebugDraw)(PlayState*);
 #endif
 static s16 sCursor[3];

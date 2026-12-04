@@ -9,7 +9,8 @@
 #define POE_SISTER_ID 0x1e8
 #endif
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     EnemyFamily wave;
     u8 phase, spawned, delay;

@@ -10,7 +10,8 @@
 #include <combo/magic.h>
 #include <combo/enemy.h>
 
-typedef struct {
+typedef struct
+{
     u16 object;
     u32 skeleton;
     u16 eyes;
@@ -27,7 +28,8 @@ static const FormModel kModels[] = {
 
 typedef const ComboImportedPlayerAnimationHeader* FormAnim;
 
-typedef struct {
+typedef struct
+{
     ALIGNED(16) ComboImportedPlayerAnimationHeader interactions[15];
     ALIGNED(16) s16 boots[2][18];
     ALIGNED(16) u8 ageProperties[0xd4];
@@ -114,12 +116,12 @@ static void interruptCombat(FormCombatActor* combat, PlayState* play, Player* pl
 
 void OotForm_SetNow(PlayState* play, Player* player, u8 item)
 {
-    /* Identify the outgoing idle before the mask and equipment change its lookup. */
     int refreshIdle = !sTransformFrame && !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
         (item == ITEM_OOT_FORM_FIERCE_DEITY || (player->stateFlags2 & PLAYER_STATE2_IDLE_FIDGET) ||
          player->skelAnime.animation == Player_GetIdleAnimOoT(player));
 
-    if (gOotMovementCamera) {
+    if (gOotMovementCamera)
+    {
         if (gOotMovementCamera == GET_ACTIVE_CAM(play))
             gOotMovementCamera->animState = 0;
         gOotMovementCamera = NULL;
@@ -130,7 +132,8 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
     }
     FormCombatActor* outgoing = OotForm_CombatActor(play);
     interruptCombat(outgoing, play, player);
-    if (outgoing && outgoing->actor.params != item) {
+    if (outgoing && outgoing->actor.params != item)
+    {
         Actor_Kill(&outgoing->actor);
         Actor_Destroy(&outgoing->actor, play);
     }
@@ -292,14 +295,18 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
         return;
     u8 target = current == item ? ITEM_NONE : item;
     int fast = Config_Flag(CFG_MM_FAST_MASKS);
-    if (!fast) {
+    if (!fast)
+    {
         if (player->heldItemAction != player->itemAction)
             return;
-        if (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) {
+        if (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER)
+        {
             if (!swimmingMask &&
                 !(gOotFormZoraSink && (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND)))
                 return;
-        } else {
+        }
+        else
+        {
             if (!(player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) &&
                 !(player->state3 & PLAYER_STATE3_3) && !(player->skelAnime.moveFlags & 8))
                 return;
@@ -308,7 +315,8 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
             CollisionPoly* poly;
             s32 bgId;
             f32 y;
-            if (BgCheck_EntityCheckCeiling(&play->colCtx, &y, &player->actor.world.pos, height, &poly, &bgId, &player->actor)) {
+            if (BgCheck_EntityCheckCeiling(&play->colCtx, &y, &player->actor.world.pos, height, &poly, &bgId, &player->actor))
+            {
                 PlaySound(NA_SE_SY_ERROR);
                 return;
             }
@@ -343,7 +351,8 @@ int OotForm_CutsceneFrame(void)
 
 static void maskMove(Actor* actor)
 {
-    if (actor->id == ACTOR_PLAYER && OotForm_CutsceneFrame()) {
+    if (actor->id == ACTOR_PLAYER && OotForm_CutsceneFrame())
+    {
         actor->velocity = (Vec3f){0};
         actor->speed = 0.f;
         return;
@@ -423,14 +432,16 @@ static int useMovementMask(PlayState* play, Player* player, Input* input)
         return 0;
 
     int inWater = !!(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER);
-    if (!inWater) {
+    if (!inWater)
+    {
         u32 action = (u32)player->actionFunc - (u32)OverlayAddr(0x8083e4d4);
         if (action > 0x808405c8 - 0x8083e4d4 || player->heldItemAction != player->itemAction ||
             Player_UsingItem(player) ||
             !((int (*)(Player*))OverlayAddr(0x80834688))(player))
             return 0;
     }
-    for (int i = 0; i < ARRAY_COUNT(buttons); ++i) {
+    for (int i = 0; i < ARRAY_COUNT(buttons); ++i)
+    {
         if (!(input->press.button & buttons[i]))
             continue;
         u8 item = gSave.info.equips.buttonItems[i + 1];
@@ -452,13 +463,13 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
     if (item == ITEM_OOT_FORM_ZORA)
     {
         player->underwaterTimer = 0;
-        /* An ice trap can freeze Link between updates, before water or mask input runs. */
         if (Player_IsFrozenInIceOoT(player))
             player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
     }
     if (sTransformFrame || sFastHold || sRecovery)
         stopMaskMovement(player);
-    if (sFastHold) {
+    if (sFastHold)
+    {
         memset(input, 0, sizeof(*input));
         return;
     }
@@ -482,7 +493,8 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
             sRecovery = 0;
         return;
     }
-    if (useMovementMask(play, player, input)) {
+    if (useMovementMask(play, player, input))
+    {
         memset(input, 0, sizeof(*input));
         return;
     }
@@ -536,7 +548,8 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
 static void updateFormTranslation(SkelAnime* skel, Vec3f* delta, s16 angle)
 {
     ((void (*)(SkelAnime*, Vec3f*, s16))0x8008d4dc)(skel, delta, angle);
-    if (OotForm_CutsceneFrame() && skel == &GET_PLAYER(gPlay)->skelAnime) {
+    if (OotForm_CutsceneFrame() && skel == &GET_PLAYER(gPlay)->skelAnime)
+    {
         *delta = (Vec3f){0};
         return;
     }
@@ -602,7 +615,8 @@ void OotForm_AfterUpdate(PlayState* play, Player* player)
             activeCombat->afterPoundMove(&activeCombat->actor, play, player);
     }
     int instrument = player->stateFlags2 & PLAYER_STATE2_USING_OCARINA;
-    if (!instrument && sInstrument.instrumentFrame) {
+    if (!instrument && sInstrument.instrumentFrame)
+    {
         instrument = player->skelAnime.animation == (void*)0x04003098 ||
             (sInstrument.closing && player->skelAnime.animation == (void*)sAnimation);
         if (!instrument)
@@ -656,25 +670,33 @@ static int formLimb(PlayState* play, int limb, Gfx** dl, Vec3f* pos, Vec3s* rot,
     }
     if (sDrawCombat && sDrawCombat->aimLimb)
         sDrawCombat->aimLimb(sDrawCombat, (Player*)actor, limb, dl, pos, rot);
-    if (item == ITEM_OOT_FORM_ZORA && sInstrument.instrumentFrame) {
+    if (item == ITEM_OOT_FORM_ZORA && sInstrument.instrumentFrame)
+    {
         Player* player = (Player*)actor;
-        if (sAnimation == &gPlayerAnim_pz_gakkiplay) {
-            if (limb == PLAYER_LIMB_UPPER) {
+        if (sAnimation == &gPlayerAnim_pz_gakkiplay)
+        {
+            if (limb == PLAYER_LIMB_UPPER)
+            {
                 Matrix_RotateYS(player->upperLimbRot.y, MTXMODE_APPLY);
                 Matrix_RotateXS(player->upperLimbRot.x, MTXMODE_APPLY);
-            } else if (limb == PLAYER_LIMB_HEAD) {
+            }
+            else if (limb == PLAYER_LIMB_HEAD)
+            {
                 rot->z += player->headLimbRot.x;
             }
         }
-        if (limb == PLAYER_LIMB_R_HAND) *dl = (Gfx*)0x0600fbb8;
+        if (limb == PLAYER_LIMB_R_HAND)
+            *dl = (Gfx*)0x0600fbb8;
         if (limb == PLAYER_LIMB_L_HAND)
             *dl = (sAnimation == &gPlayerAnim_pz_gakkistart && sInstrument.displayFrame < 6.f)
                 ? (Gfx*)0x0600fdf0 : NULL;
     }
     if (item == ITEM_OOT_FORM_ZORA && (sTransformFrame || sRecovery))
     {
-        if (limb == PLAYER_LIMB_L_HAND) *dl = (Gfx*)0x0600fdf0;
-        if (limb == PLAYER_LIMB_R_HAND) *dl = (Gfx*)0x0600fbb8;
+        if (limb == PLAYER_LIMB_L_HAND)
+            *dl = (Gfx*)0x0600fdf0;
+        if (limb == PLAYER_LIMB_R_HAND)
+            *dl = (Gfx*)0x0600fbb8;
     }
     if (item == ITEM_OOT_FORM_FIERCE_DEITY && limb == PLAYER_LIMB_L_HAND)
         *dl = (sTransformFrame || sRecovery || sInstrument.instrumentFrame ||
@@ -755,8 +777,6 @@ static void formPostLimb(PlayState* play, int limb, Gfx** dl, Vec3s* rot, Actor*
         OotPlayerForm() == ITEM_OOT_FORM_ZORA && !sInstrument.instrumentFrame &&
         !(player->stateFlags2 & PLAYER_STATE2_USING_OCARINA))
     {
-        /* Passive fins while Form_Strike is unavailable or combat drawing
-         * is suppressed during an entrance/transformation. No hitboxes. */
         OPEN_DISPS(play->state.gfxCtx);
         Matrix_Push();
         Matrix_Scale(0.4f, 0.6f, 0.7f, MTXMODE_APPLY);
@@ -786,7 +806,6 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
     if (!obj)
         return hideCrawlingModel;
     FlexSkeletonHeader* skel = (FlexSkeletonHeader*)(obj + model->skeleton);
-    /* Keep tracking the limbs and camera focus while hiding the body and its attachments. */
     sHideCrawlingModel = hideCrawlingModel;
     FormCombatActor* combat = hideCrawlingModel ? NULL : OotForm_CombatActor(play);
     if (combat && !combat->actor.update)

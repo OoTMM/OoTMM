@@ -249,7 +249,8 @@ static void Combo_AnimTaskQueue_AddLoadPlayerFrame(
 #endif
 }
 
-static s16 Combo_Animation_GetLength(void* animation) {
+static s16 Combo_Animation_GetLength(void* animation)
+{
     ComboImportedPlayerAnimationHeader* header;
 
     header = Combo_LinkAnimHeaderToVirtual(animation);
@@ -261,17 +262,20 @@ static s16 Combo_Animation_GetLength(void* animation) {
     return header->frameCount;
 }
 
-static s16 Combo_Animation_GetLastFrame(void* animation) {
+static s16 Combo_Animation_GetLastFrame(void* animation)
+{
     ComboImportedPlayerAnimationHeader* header;
 
     header = Combo_LinkAnimHeaderToVirtual(animation);
 
-    if (header == NULL) {
+    if (header == NULL)
+    {
         return 0;
     }
 
 #if defined(GAME_MM)
-    if (header->frameCount == 0) {
+    if (header->frameCount == 0)
+    {
         return 0;
     }
 

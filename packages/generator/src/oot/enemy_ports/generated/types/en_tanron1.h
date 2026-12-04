@@ -7,7 +7,8 @@ struct EnTanron1;
 
 #define ENTANRON1_GET_100(thisx) ((thisx)->params & 0x100)
 
-typedef struct {
+typedef struct
+{
     Vec3f unk_00;
     Vec3f unk_0C;
     s16 unk_18;
@@ -27,7 +28,8 @@ typedef struct {
     f32 unk_3C;
 } EnTanron1Struct;
 
-typedef struct EnTanron1 {
+typedef struct EnTanron1
+{
     Actor actor;
     u8 unk_144;
     s8 pad145[3];

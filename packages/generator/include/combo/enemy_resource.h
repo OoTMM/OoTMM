@@ -3,7 +3,8 @@
 
 #include <combo.h>
 
-typedef struct {
+typedef struct
+{
     ActorEntry original;
     s8 room;
     u8 state;

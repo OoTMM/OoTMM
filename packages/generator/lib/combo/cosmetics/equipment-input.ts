@@ -1,12 +1,25 @@
-import { modelImageLoad } from './model-image';
-import { equipmentTargetOptions, equipmentTargetOwners, type EquipmentRule, EQUIPMENT_TARGETS, type EquipmentGame, type EquipmentFamily } from '@ootmm/core';
+import { modelImageLoad } from '../image';
+import {
+  equipmentTargetOptions,
+  equipmentTargetOwners,
+  type EquipmentRule,
+  EQUIPMENT_TARGETS,
+  type EquipmentGame,
+  type EquipmentFamily,
+} from '@ootmm/core';
 import { mat4 } from 'gl-matrix';
 export { EQUIPMENT_TARGETS, type EquipmentGame, type EquipmentFamily, type EquipmentTargetInfo } from '@ootmm/core';
-import { bufReadU32BE, bufWriteU32BE } from '../util/buffer';
-import { ootPartMaterial, OOT_LINK_ADULT_OFFSETS, OOT_LINK_CHILD_OFFSETS } from './player-model';
+import { bufMatches, bufReadU32BE, bufWriteU32BE } from '../util/buffer';
+import {
+  ootPartMaterial,
+  OOT_LINK_ADULT_OFFSETS,
+  OOT_LINK_CHILD_OFFSETS,
+  PlayerModelGraphCompactor,
+  classifyPlayerModel,
+  isPlayerModelPak,
+  readPakZobjs,
+} from './player-model';
 import { MM_LINK_OFFSETS } from './mm-model-loader';
-import { PlayerModelGraphCompactor } from './player-model';
-import { classifyPlayerModel, isPlayerModelPak, readPakZobjs } from './player-model';
 
 import { ootEquipmentBackMatrix } from './oot-model-loader';
 
@@ -25,9 +38,9 @@ const BASE = 0x06000000;
 
 const hylianHandToChildBack = mat4.fromValues(
   -0.7996, -0.4123, -0.0232, 0,
-   0.4129, -0.7977, -0.0549, 0,
-   0.0046, -0.0594,  0.8979, 0,
-   543.2,  -4.45,   -7.88,   1,
+  0.4129, -0.7977, -0.0549, 0,
+  0.0046, -0.0594,  0.8979, 0,
+  543.2,  -4.45,   -7.88,   1,
 );
 
 function n64Matrix(matrix: mat4) {
@@ -62,8 +75,10 @@ class EquipmentObjectEditor {
   flightBounds?: { min: number[]; max: number[] };
 
   loadSegment(segment: number, data: Uint8Array | null) {
-    if (data === null) this.segments.delete(segment);
-    else this.segments.set(segment, data);
+    if (data === null)
+      this.segments.delete(segment);
+    else
+      this.segments.set(segment, data);
   }
 
   private append(data: Uint8Array) {
@@ -75,7 +90,8 @@ class EquipmentObjectEditor {
     } else {
       for (const entry of this.publicEntries) {
         if (offset < entry + 8 && offset + data.length > entry) {
-          if (offset < entry) this.gaps.push({ start: offset, end: entry });
+          if (offset < entry)
+            this.gaps.push({ start: offset, end: entry });
           offset = align16(entry + 8);
         }
       }
@@ -89,8 +105,10 @@ class EquipmentObjectEditor {
     const segment = address >>> 24;
     const offset = address & 0x00ffffff;
     const source = this.segments.get(segment);
-    if (!source || offset > source.length) return null;
-    if (size === undefined) return source.subarray(offset);
+    if (!source || offset > source.length)
+      return null;
+    if (size === undefined)
+      return source.subarray(offset);
     if (offset + size > source.length) {
       throw new Error(
         `Equipment pointer 0x${address.toString(16)}+0x${size.toString(16)} is out of range`
@@ -101,12 +119,14 @@ class EquipmentObjectEditor {
 
   private listSize(address: number) {
     const data = this.segmentData(address);
-    if (!data) return 0;
+    if (!data)
+      return 0;
     for (let size = 8; size <= data.length; size += 8) {
       const word = bufReadU32BE(data, size - 8);
       const op = word >>> 24;
       const op2 = (word >>> 16) & 0xff;
-      if (op === 0xdf || (op === 0xde && op2 === 0x01)) return size;
+      if (op === 0xdf || (op === 0xde && op2 === 0x01))
+        return size;
     }
     throw new Error(`Unterminated equipment display list at 0x${address.toString(16)}`);
   }
@@ -117,23 +137,29 @@ class EquipmentObjectEditor {
   }
 
   private copy(address: number, size: number) {
-    if (!this.segments.has(address >>> 24)) return address;
+    if (!this.segments.has(address >>> 24))
+      return address;
     const key = `${address >>> 0}:${size}`;
     const cached = this.seenData.get(key);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined)
+      return cached;
     const data = this.segmentData(address, size);
-    if (!data) return address;
+    if (!data)
+      return address;
     const output = this.append(data);
     this.seenData.set(key, output);
     return output;
   }
 
   processListAddr(address: number): number {
-    if (!this.segments.has(address >>> 24)) return address;
+    if (!this.segments.has(address >>> 24))
+      return address;
     const cached = this.seenLists.get(address >>> 0);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined)
+      return cached;
     const data = this.listData(address);
-    if (!data) return address;
+    if (!data)
+      return address;
     const output = this.processList(data);
     this.seenLists.set(address >>> 0, output);
     return output;
@@ -148,10 +174,10 @@ class EquipmentObjectEditor {
       const address = bufReadU32BE(list, offset + 4);
 
       if (this.importedShield && word === 0xe200001c && address === 0x00507878 &&
-          offset + 32 <= list.length && bufReadU32BE(list, offset + 8) === 0xfc119604 &&
-          bufReadU32BE(list, offset + 12) === 0xff13ffff && list[offset + 16] === 0xfa &&
-          list[offset + 23] === 0xff && list[offset + 24] === 0xd9 &&
-          !(bufReadU32BE(list, offset + 28) & 0x10000)) {
+        offset + 32 <= list.length && bufReadU32BE(list, offset + 8) === 0xfc119604 &&
+        bufReadU32BE(list, offset + 12) === 0xff13ffff && list[offset + 16] === 0xfa &&
+        list[offset + 23] === 0xff && list[offset + 24] === 0xd9 &&
+        !(bufReadU32BE(list, offset + 28) & 0x10000)) {
         bufWriteU32BE(list, offset + 4, 0x0c193078);
       }
       if (op === 0x01) {
@@ -216,7 +242,8 @@ class EquipmentObjectEditor {
 
   orientBoomerangForFlight(mesh: number) {
     const bounds = this.flightBounds;
-    if (!bounds || !Number.isFinite(bounds.min[0])) return mesh;
+    if (!bounds || !Number.isFinite(bounds.min[0]))
+      return mesh;
     const [x, y, z] = bounds.min.map((min, i) => Math.round((min + bounds.max[i]) / 2));
     const matrix = new Uint8Array(0x40);
     const integers = new DataView(matrix.buffer);
@@ -244,12 +271,11 @@ class EquipmentObjectEditor {
 
   build() {
     const data = new Uint8Array(Math.max(this.outSize, ...this.publicEntries.map(offset => align16(offset + 8))));
-    for (const chunk of this.chunks) data.set(chunk.data, chunk.offset);
+    for (const chunk of this.chunks)
+      data.set(chunk.data, chunk.offset);
     return { data };
   }
 }
-
-
 
 export type EquipmentAge = 'child' | 'adult';
 
@@ -279,22 +305,18 @@ export type EquipmentResolvedOverride = EquipmentSourceItem & {
 
 const TARGET_BY_ID = new Map(EQUIPMENT_TARGETS.map((target) => [target.id, target]));
 
-function bytesEqual(data: Uint8Array, offset: number, value: Uint8Array) {
-  if (offset < 0 || offset + value.length > data.length) return false;
-  for (let i = 0; i < value.length; ++i) if (data[offset + i] !== value[i]) return false;
-  return true;
-}
-
 function findBytes(data: Uint8Array, value: Uint8Array, start = 0) {
   for (let i = Math.max(0, start); i + value.length <= data.length; ++i) {
-    if (bytesEqual(data, i, value)) return i;
+    if (bufMatches(data, i, value))
+      return i;
   }
   return -1;
 }
 
 function readCString(data: Uint8Array, offset: number, max = data.length) {
   let end = offset;
-  while (end < max && data[end] !== 0 && data[end] !== 0xff) ++end;
+  while (end < max && data[end] !== 0 && data[end] !== 0xff)
+    ++end;
   return decoder.decode(data.subarray(offset, end)).trim();
 }
 
@@ -307,21 +329,26 @@ function componentKey(value: string) {
 }
 
 function stripEquipmentConfig(data: Uint8Array): { data: Uint8Array; config: EquipmentFileConfig | null } {
-  if (data.length < CONFIG_MAGIC.length + 4) return { data, config: null };
+  if (data.length < CONFIG_MAGIC.length + 4)
+    return { data, config: null };
   const magicOffset = data.length - CONFIG_MAGIC.length;
-  if (!bytesEqual(data, magicOffset, CONFIG_MAGIC)) return { data, config: null };
+  if (!bufMatches(data, magicOffset, CONFIG_MAGIC))
+    return { data, config: null };
   const lenOffset = magicOffset - 4;
-  if (lenOffset < 0) return { data, config: null };
+  if (lenOffset < 0)
+    return { data, config: null };
   const jsonLength = bufReadU32BE(data, lenOffset);
   const jsonOffset = lenOffset - jsonLength;
-  if (jsonOffset < 0) throw new Error('Invalid equipment cosmetic configuration trailer');
+  if (jsonOffset < 0)
+    throw new Error('Invalid equipment cosmetic configuration trailer');
   let parsed: unknown;
   try {
     parsed = JSON.parse(decoder.decode(data.subarray(jsonOffset, lenOffset)));
   } catch {
     throw new Error('Invalid equipment cosmetic configuration JSON');
   }
-  if (!parsed || typeof parsed !== 'object') throw new Error('Invalid equipment cosmetic configuration');
+  if (!parsed || typeof parsed !== 'object')
+    throw new Error('Invalid equipment cosmetic configuration');
   const obj = parsed as Partial<EquipmentFileConfig>;
   if (obj.version !== 1 || (obj.game !== 'oot' && obj.game !== 'mm') || !Array.isArray(obj.rules)) {
     throw new Error('Unsupported equipment cosmetic configuration');
@@ -335,19 +362,24 @@ function stripEquipmentConfig(data: Uint8Array): { data: Uint8Array; config: Equ
 
 function parsePlayAsManifest(data: Uint8Array) {
   const start = findBytes(data, PLAYAS_MAGIC);
-  if (start === -1) return null;
+  if (start === -1)
+    return null;
   const header = start + PLAYAS_MAGIC.length;
-  if (header + 2 > data.length || data[header] !== 0) throw new Error('Invalid PlayAs manifest');
+  if (header + 2 > data.length || data[header] !== 0)
+    throw new Error('Invalid PlayAs manifest');
   const count = data[header + 1];
   const entries = new Map<string, number>();
   let offset = header + 2;
   for (let i = 0; i < count; ++i) {
     let end = offset;
-    while (end < data.length && data[end] !== 0) ++end;
-    if (end >= data.length || end + 5 > data.length) throw new Error('Invalid PlayAs manifest entry');
+    while (end < data.length && data[end] !== 0)
+      ++end;
+    if (end >= data.length || end + 5 > data.length)
+      throw new Error('Invalid PlayAs manifest entry');
     const name = decoder.decode(data.subarray(offset, end));
     const pointer = bufReadU32BE(data, end + 1) & 0x00ffffff;
-    if (pointer < data.length) entries.set(name, (SEG_SOURCE << 24) | pointer);
+    if (pointer < data.length)
+      entries.set(name, (SEG_SOURCE << 24) | pointer);
     offset = end + 5;
   }
   return { entries, ...classifyPlayerModel(data) };
@@ -366,19 +398,24 @@ function isMarkerMesh(data: Uint8Array, root: number) {
   const max = [-Infinity, -Infinity, -Infinity];
   for (let p = root & 0xffffff; p + 8 <= data.length; p += 8) {
     const op = data[p];
-    if (op === 0xdf) return Number.isFinite(min[0]) || p === (root & 0xffffff);
-    if (op === 0xda || op === 0xde || (op >= 0x02 && op <= 0x04)) return false;
-    if (op !== 0x01) continue;
+    if (op === 0xdf)
+      return Number.isFinite(min[0]) || p === (root & 0xffffff);
+    if (op === 0xda || op === 0xde || (op >= 0x02 && op <= 0x04))
+      return false;
+    if (op !== 0x01)
+      continue;
     const address = bufReadU32BE(data, p + 4);
     const start = address & 0xffffff;
     const count = (bufReadU32BE(data, p) >>> 12) & 0xff;
-    if ((address >>> 24) !== SEG_SOURCE || start + count * 16 > data.length) return false;
+    if ((address >>> 24) !== SEG_SOURCE || start + count * 16 > data.length)
+      return false;
     for (let i = 0; i < count; i++) {
       for (let axis = 0; axis < 3; axis++) {
         const value = view.getInt16(start + i * 16 + axis * 2);
         min[axis] = Math.min(min[axis], value);
         max[axis] = Math.max(max[axis], value);
-        if (max[axis] - min[axis] > 2) return false;
+        if (max[axis] - min[axis] > 2)
+          return false;
       }
     }
   }
@@ -386,12 +423,13 @@ function isMarkerMesh(data: Uint8Array, root: number) {
 }
 
 function addItem(out: EquipmentSourceItem[], part: string, data: Uint8Array, game: EquipmentGame | null,
-                 localId: string, label: string, family: EquipmentFamily, semantic: string,
-                 roles: Record<string, number[]>, required: string) {
-  if (!(roles[required]?.length)) return;
+  localId: string, label: string, family: EquipmentFamily, semantic: string,
+  roles: Record<string, number[]>, required: string) {
+  if (!(roles[required]?.length))
+    return;
   if (game === 'oot' && family === 'sword' && roles.blade?.length &&
-      roles.hilt?.length === 1 && roles.sheath?.length === 1 &&
-      isMarkerMesh(data, roles.hilt[0]) && isMarkerMesh(data, roles.sheath[0])) {
+    roles.hilt?.length === 1 && roles.sheath?.length === 1 &&
+    isMarkerMesh(data, roles.hilt[0]) && isMarkerMesh(data, roles.sheath[0])) {
     roles = { main: roles.blade, sheath: roles.sheath };
   }
   out.push({
@@ -407,7 +445,8 @@ function addItem(out: EquipmentSourceItem[], part: string, data: Uint8Array, gam
 
 function detectPlayAs(data: Uint8Array, part: string): EquipmentSourceItem[] {
   const manifest = parsePlayAsManifest(data);
-  if (!manifest) return [];
+  if (!manifest)
+    return [];
   const e = manifest.entries;
   const g = manifest.game;
   const out: EquipmentSourceItem[] = [];
@@ -467,7 +506,8 @@ function collectDedicatedComponents(value: unknown, rootTable: number[]) {
   let oot = false;
   let mm = false;
   const visit = (item: unknown, path: string[]) => {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+    if (!item || typeof item !== 'object' || Array.isArray(item))
+      return;
     for (const [key, child] of Object.entries(item as Record<string, unknown>)) {
       const nextPath = [...path, key];
       if (/^\d+$/.test(key) && typeof child === 'string') {
@@ -475,12 +515,16 @@ function collectDedicatedComponents(value: unknown, rootTable: number[]) {
         if (index >= 0 && index < rootTable.length) {
           const name = componentKey(child);
           const list = components.get(name) ?? [];
-          if (!list.includes(rootTable[index])) list.push(rootTable[index]);
+          if (!list.includes(rootTable[index]))
+            list.push(rootTable[index]);
           components.set(name, list);
-          if (nextPath.some((p) => p.toUpperCase() === 'OOT')) oot = true;
-          if (nextPath.some((p) => p.toUpperCase() === 'MM')) mm = true;
+          if (nextPath.some((p) => p.toUpperCase() === 'OOT'))
+            oot = true;
+          if (nextPath.some((p) => p.toUpperCase() === 'MM'))
+            mm = true;
         }
-      } else visit(child, nextPath);
+      } else
+        visit(child, nextPath);
     }
   };
   visit(value, []);
@@ -489,28 +533,35 @@ function collectDedicatedComponents(value: unknown, rootTable: number[]) {
 
 function parseDedicated(data: Uint8Array): Dedicated | null {
   const manifestOffset = findBytes(data, EQUIP_MAGIC);
-  if (manifestOffset === -1) return null;
+  if (manifestOffset === -1)
+    return null;
   let modelOffset = -1;
   for (let pos = 0; ;) {
     const next = findBytes(data, MODEL_MAGIC, pos);
-    if (next === -1 || next >= manifestOffset) break;
+    if (next === -1 || next >= manifestOffset)
+      break;
     modelOffset = next;
     pos = next + 1;
   }
-  if (modelOffset === -1 || modelOffset + 0x10 > data.length) throw new Error('Equipment zobj has no MODLOADER64 root table');
+  if (modelOffset === -1 || modelOffset + 0x10 > data.length)
+    throw new Error('Equipment zobj has no MODLOADER64 root table');
   const count = bufReadU32BE(data, modelOffset + 0x0c);
-  if (count > 0x100 || modelOffset + 0x10 + count * 8 > data.length) throw new Error('Invalid equipment root table');
+  if (count > 0x100 || modelOffset + 0x10 + count * 8 > data.length)
+    throw new Error('Invalid equipment root table');
   const rootTable: number[] = [];
   for (let i = 0; i < count; ++i) {
     const entry = modelOffset + 0x10 + i * 8;
     const pointer = bufReadU32BE(data, entry + 4);
-    if (data[entry] !== 0xde || (pointer >>> 24) !== SEG_SOURCE || (pointer & 0xffffff) >= data.length) throw new Error('Invalid equipment root pointer');
+    if (data[entry] !== 0xde || (pointer >>> 24) !== SEG_SOURCE || (pointer & 0xffffff) >= data.length)
+      throw new Error('Invalid equipment root pointer');
     rootTable.push(pointer);
   }
   const jsonStart = findBytes(data, encoder.encode('{'), manifestOffset + EQUIP_MAGIC.length);
-  if (jsonStart === -1) throw new Error('Equipment manifest JSON missing');
+  if (jsonStart === -1)
+    throw new Error('Equipment manifest JSON missing');
   let jsonEnd = jsonStart;
-  while (jsonEnd < data.length && data[jsonEnd] !== 0 && data[jsonEnd] !== 0xff) ++jsonEnd;
+  while (jsonEnd < data.length && data[jsonEnd] !== 0 && data[jsonEnd] !== 0xff)
+    ++jsonEnd;
   let json: unknown;
   try { json = JSON.parse(decoder.decode(data.subarray(jsonStart, jsonEnd))); }
   catch { throw new Error('Invalid EQUIPMANIFEST JSON'); }
@@ -541,7 +592,9 @@ function dedicatedKind(eq: Dedicated) {
     [/iron.*boot/, 'equipment', 'boots-iron', 'Iron Boots'], [/hover.*boot/, 'equipment', 'boots-hover', 'Hover Boots'],
     [/gauntlet/, 'equipment', 'gauntlets', 'Gauntlets'],
   ];
-  for (const test of tests) if (test[0].test(text)) return { family: test[1], semantic: test[2], label: test[3] };
+  for (const test of tests)
+    if (test[0].test(text))
+      return { family: test[1], semantic: test[2], label: test[3] };
   return null;
 }
 
@@ -551,33 +604,50 @@ function dedicatedRoles(eq: Dedicated, family: EquipmentFamily) {
   for (const [name, values] of eq.components) {
     let role = 'main';
     if (family === 'sword') {
-      if (/sheath|scabbard/.test(name)) role = 'sheath';
-      else if (/hilt|handle/.test(name)) role = 'hilt';
-      else if (/blade/.test(name)) role = 'blade';
+      if (/sheath|scabbard/.test(name))
+        role = 'sheath';
+      else if (/hilt|handle/.test(name))
+        role = 'hilt';
+      else if (/blade/.test(name))
+        role = 'blade';
     } else if (family === 'shield') {
-      if (/face/.test(name)) role = 'face';
-      else role = 'body';
+      if (/face/.test(name))
+        role = 'face';
+      else
+        role = 'body';
     } else {
-      if (eq.category.toLowerCase().includes('boomerang') && /flight|flying|thrown/.test(name)) role = 'flight';
-      else if (/string/.test(name)) role = 'string';
-      else if (/spike|hook/.test(name) && !/hookshot$/.test(name)) role = 'spike';
-      else if (/chain/.test(name)) role = 'chain';
-      else if (/retic/.test(name)) role = 'reticle';
-      else if (/fps|first_person|firstperson/.test(name)) role = 'fps';
-      else if (/_l$|left/.test(name)) role = 'left';
-      else if (/_r$|right/.test(name)) role = 'right';
+      if (eq.category.toLowerCase().includes('boomerang') && /flight|flying|thrown/.test(name))
+        role = 'flight';
+      else if (/string/.test(name))
+        role = 'string';
+      else if (/spike|hook/.test(name) && !/hookshot$/.test(name))
+        role = 'spike';
+      else if (/chain/.test(name))
+        role = 'chain';
+      else if (/retic/.test(name))
+        role = 'reticle';
+      else if (/fps|first_person|firstperson/.test(name))
+        role = 'fps';
+      else if (/_l$|left/.test(name))
+        role = 'left';
+      else if (/_r$|right/.test(name))
+        role = 'right';
     }
-    for (const root of values) add(role, root);
+    for (const root of values)
+      add(role, root);
   }
-  if (Object.keys(roles).length === 0 && eq.roots.length) roles.main = [...eq.roots];
+  if (Object.keys(roles).length === 0 && eq.roots.length)
+    roles.main = [...eq.roots];
   return roles;
 }
 
 function detectDedicated(data: Uint8Array, part: string) {
   const eq = parseDedicated(data);
-  if (!eq) return [];
+  if (!eq)
+    return [];
   const kind = dedicatedKind(eq);
-  if (!kind) return [];
+  if (!kind)
+    return [];
   return [{
     sourceId: `${part}::dedicated-${kind.semantic}`,
     label: eq.category || kind.label,
@@ -590,9 +660,11 @@ function detectDedicated(data: Uint8Array, part: string) {
 }
 
 function preparedLutRoot(data: Uint8Array, lut: number | undefined) {
-  if (lut === undefined) return null;
+  if (lut === undefined)
+    return null;
   const offset = lut & 0x00ffffff;
-  if (offset < 0 || offset + 8 > data.length) return null;
+  if (offset < 0 || offset + 8 > data.length)
+    return null;
 
   const command = bufReadU32BE(data, offset);
   const pointer = bufReadU32BE(data, offset + 4);
@@ -604,25 +676,29 @@ function preparedLutRoot(data: Uint8Array, lut: number | undefined) {
   if (rootOffset + 8 <= data.length && data[rootOffset] === 0xdf)
     return null;
 
-
   return pointer;
 }
 
 function detectPreparedPlayerModel(data: Uint8Array, part: string): EquipmentSourceItem[] {
-  if (!preparedPlayerModel(data)) return [];
+  if (!preparedPlayerModel(data))
+    return [];
 
   const classified = classifyPlayerModel(data);
-  if (classified.game !== 'oot' && classified.game !== 'mm') return [];
+  if (classified.game !== 'oot' && classified.game !== 'mm')
+    return [];
 
   const patches = classified.game === 'oot' ? OOT_PATCHES : MM_PLAYER_PATCHES;
   const grouped = new Map<string, EquipmentSourceItem>();
 
   for (const patch of patches) {
-    if (patch.game !== classified.game) continue;
-    if (patch.age && classified.age && patch.age !== classified.age) continue;
+    if (patch.game !== classified.game)
+      continue;
+    if (patch.age && classified.age && patch.age !== classified.age)
+      continue;
 
     const target = TARGET_BY_ID.get(patch.id);
-    if (!target) continue;
+    if (!target)
+      continue;
 
     let item = grouped.get(patch.id);
     if (!item) {
@@ -640,9 +716,11 @@ function detectPreparedPlayerModel(data: Uint8Array, part: string): EquipmentSou
 
     for (const slot of patch.slots) {
       const root = preparedLutRoot(data, slot.lut);
-      if (root === null) continue;
+      if (root === null)
+        continue;
       const list = item.roles[slot.role] ?? [];
-      if (!list.includes(root)) list.push(root);
+      if (!list.includes(root))
+        list.push(root);
       item.roles[slot.role] = list;
     }
   }
@@ -651,21 +729,24 @@ function detectPreparedPlayerModel(data: Uint8Array, part: string): EquipmentSou
     const offsets = classified.age === 'child' ? OOT_LINK_CHILD_OFFSETS : OOT_LINK_ADULT_OFFSETS;
     const sheath = preparedLutRoot(data, offsets.LUT_DL_SWORD_SHEATH);
     for (const item of grouped.values()) {
-      if (sheath && item.family === 'sword') item.roles.sheath = [sheath];
+      if (sheath && item.family === 'sword')
+        item.roles.sheath = [sheath];
     }
   }
 
   return [...grouped.values()].filter((item) =>
-      Object.entries(item.roles).some(([role, list]) => role !== 'sheath' && list.length > 0)
+    Object.entries(item.roles).some(([role, list]) => role !== 'sheath' && list.length > 0)
   );
 }
 
 async function detectZobj(data: Uint8Array, part: string) {
   const dedicated = detectDedicated(data, part);
-  if (dedicated.length) return dedicated;
+  if (dedicated.length)
+    return dedicated;
 
   const playAs = detectPlayAs(data, part);
-  if (playAs.length) return playAs;
+  if (playAs.length)
+    return playAs;
 
   return detectPreparedPlayerModel(data, part);
 }
@@ -673,9 +754,11 @@ async function detectZobj(data: Uint8Array, part: string) {
 export { equipmentTargetOptions as targetsForSourceItem, defaultEquipmentTarget as defaultTargetForSourceItem } from '@ootmm/core';
 
 async function inspectRawEquipment(data: Uint8Array): Promise<EquipmentSourceItem[]> {
-  if (!isPlayerModelPak(data)) return detectZobj(data, 'asset');
+  if (!isPlayerModelPak(data))
+    return detectZobj(data, 'asset');
   const out: EquipmentSourceItem[] = [];
-  for (const zobj of await readPakZobjs(data)) out.push(...await detectZobj(zobj.data, zobj.name));
+  for (const zobj of await readPakZobjs(data))
+    out.push(...await detectZobj(zobj.data, zobj.name));
   return out;
 }
 
@@ -687,19 +770,23 @@ export async function inspectEquipmentInput(data: Uint8Array) {
 export async function resolveEquipmentInput(data: Uint8Array, sourceName: string): Promise<EquipmentResolvedOverride[]> {
   const stripped = stripEquipmentConfig(data);
   const items = await inspectRawEquipment(stripped.data);
-  if (!items.length) throw new Error(`${sourceName} contains no supported equipment`);
+  if (!items.length)
+    throw new Error(`${sourceName} contains no supported equipment`);
   const config = stripped.config;
   const game = config?.game ?? items.find((item) => item.nativeGame)?.nativeGame ?? null;
-  if (!game) throw new Error(`${sourceName} is game-ambiguous; add it from the OoT or MM equipment section so it gets a game configuration`);
+  if (!game)
+    throw new Error(`${sourceName} is game-ambiguous; add it from the OoT or MM equipment section so it gets a game configuration`);
 
   const out: EquipmentResolvedOverride[] = [];
   const sources = new Map(items.map(item => [item.sourceId, item]));
   for (const [targetId, sourceId] of equipmentTargetOwners(items, game, config?.rules)) {
     const item = sources.get(sourceId)!;
     const target = TARGET_BY_ID.get(targetId);
-    if (!target || target.game !== game) throw new Error(`${sourceName}: invalid equipment target ${targetId}`);
+    if (!target || target.game !== game)
+      throw new Error(`${sourceName}: invalid equipment target ${targetId}`);
     const allowed = equipmentTargetOptions(item, game).some((candidate) => candidate.id === targetId);
-    if (!allowed) throw new Error(`${sourceName}: ${item.label} cannot target ${target.label}`);
+    if (!allowed)
+      throw new Error(`${sourceName}: ${item.label} cannot target ${target.label}`);
     out.push({ ...item, targetId, sourceName });
   }
   return out;
@@ -707,13 +794,14 @@ export async function resolveEquipmentInput(data: Uint8Array, sourceName: string
 
 function align16(value: number) { return (value + 0x0f) & ~0x0f; }
 function writeCall(data: Uint8Array, offset: number, target: number, push = false) {
-  if (offset < 0 || offset + 8 > data.length) throw new Error(`Equipment target offset out of range: 0x${offset.toString(16)}`);
+  if (offset < 0 || offset + 8 > data.length)
+    throw new Error(`Equipment target offset out of range: 0x${offset.toString(16)}`);
   bufWriteU32BE(data, offset, push ? 0xde000000 : 0xde010000);
   bufWriteU32BE(data, offset + 4, target);
 }
 function preparedPlayerModel(data: Uint8Array) {
   return data.length > 0x500b &&
-      (bytesEqual(data, 0x5000, MODEL_MAGIC) || bytesEqual(data, 0x5000, PREPARED_OOT_MAGIC));
+    (bufMatches(data, 0x5000, MODEL_MAGIC) || bufMatches(data, 0x5000, PREPARED_OOT_MAGIC));
 }
 
 type Slot = { role: string; piece?: string; lut?: number; raw?: number; rawResume?: number };
@@ -814,8 +902,6 @@ const OOT_PATCHES: TargetPatch[] = [
   })),
 ];
 
-/* The stock child hands draw hand, hilt and blade inline at both levels of detail.
- * Prepared models have independent LUT entries shared by both hands. */
 const OOT_RAW_PATCHES: TargetPatch[] = [
   ...OOT_PATCHES,
   { id: 'oot:sword:kokiri', game: 'oot', age: 'child', slots: [
@@ -872,27 +958,36 @@ function rootPlan(item: EquipmentSourceItem, role: string): RootPlan {
     const meshes = r.sheath?.filter(ptr => item.sourceData[ptr & 0xffffff] !== 0xdf);
     return meshes?.length ? meshes : null;
   }
-  if (r[role]?.length) return r[role];
-  if (role === 'fps' && item.semantic === 'hookshot') return r.main?.length ? r.main : null;
-  if (role === 'flight') return r.main?.length ? r.main : null;
+  if (r[role]?.length)
+    return r[role];
+  if (role === 'fps' && item.semantic === 'hookshot')
+    return r.main?.length ? r.main : null;
+  if (role === 'flight')
+    return r.main?.length ? r.main : null;
   if (item.family === 'sword') {
     if (role === 'main') {
-      if (r.main?.length) return r.main;
+      if (r.main?.length)
+        return r.main;
       const pieces = [...(r.hilt ?? []), ...(r.blade ?? [])];
       return pieces.length ? pieces : null;
     }
-    if (role === 'hilt') return r.main?.length ? 'empty' : null;
-    if (role === 'blade') return r.main?.length ? r.main : null;
+    if (role === 'hilt')
+      return r.main?.length ? 'empty' : null;
+    if (role === 'blade')
+      return r.main?.length ? r.main : null;
   }
   if (item.family === 'shield') {
     const main = r.main?.length ? r.main : r.childBack;
     if (role === 'main' || role === 'childBack') {
-      if (main?.length) return main;
+      if (main?.length)
+        return main;
       const pieces = [...(r.body ?? []), ...(r.face ?? [])];
       return pieces.length ? pieces : null;
     }
-    if (role === 'body') return r.body?.length ? r.body : main?.length ? main : r.face?.length ? r.face : null;
-    if (role === 'face') return r.face?.length ? r.face : (main?.length || r.body?.length) ? 'empty' : null;
+    if (role === 'body')
+      return r.body?.length ? r.body : main?.length ? main : r.face?.length ? r.face : null;
+    if (role === 'face')
+      return r.face?.length ? r.face : (main?.length || r.body?.length) ? 'empty' : null;
   }
   return null;
 }
@@ -920,7 +1015,8 @@ function planKey(plan: Exclude<RootPlan, null>) {
 export function mmEquipmentKeepRoots(overrides: Iterable<EquipmentResolvedOverride>) {
   const roots = new Map<Uint8Array, Map<string, number>>();
   for (const { override, plan, slot } of collectActions('mm', undefined, overrides, MM_KEEP_PATCHES)) {
-    if (slot.raw === undefined) continue;
+    if (slot.raw === undefined)
+      continue;
     const byPlan = roots.get(override.sourceData) ?? new Map<string, number>();
     byPlan.set(planKey(plan), (SEG_MM_KEEP << 24) | slot.raw);
     roots.set(override.sourceData, byPlan);
@@ -929,13 +1025,14 @@ export function mmEquipmentKeepRoots(overrides: Iterable<EquipmentResolvedOverri
 }
 
 function applyActionsGrouped(
-    data: Uint8Array,
-    actions: SlotAction[],
-    outSegment: number,
-    processed: boolean,
-    resident?: ReturnType<typeof mmEquipmentKeepRoots>,
+  data: Uint8Array,
+  actions: SlotAction[],
+  outSegment: number,
+  processed: boolean,
+  resident?: ReturnType<typeof mmEquipmentKeepRoots>,
 ): PreparedEquipmentApplication {
-  if (actions.length === 0) return { data, preservedPieces: [] };
+  if (actions.length === 0)
+    return { data, preservedPieces: [] };
 
   let out = data;
   const preserved = new Set<string>();
@@ -946,7 +1043,8 @@ function applyActionsGrouped(
     const group = groups.get(source) ?? [];
     group.push(action);
     groups.set(source, group);
-    if (processed && action.slot.piece) preserved.add(action.slot.piece);
+    if (processed && action.slot.piece)
+      preserved.add(action.slot.piece);
   }
 
   for (const [sourceData, group] of groups) {
@@ -1012,20 +1110,24 @@ function applyActionsGrouped(
 }
 
 function collectActions(
-    game: EquipmentGame,
-    age: EquipmentAge | undefined,
-    overrides: Iterable<EquipmentResolvedOverride>,
-    targets: TargetPatch[],
+  game: EquipmentGame,
+  age: EquipmentAge | undefined,
+  overrides: Iterable<EquipmentResolvedOverride>,
+  targets: TargetPatch[],
 ): SlotAction[] {
   const actions: SlotAction[] = [];
   for (const override of sortedOverrides(overrides)) {
-    if (!override.targetId.startsWith(`${game}:`)) continue;
+    if (!override.targetId.startsWith(`${game}:`))
+      continue;
     for (const target of targets) {
-      if (target.id !== override.targetId) continue;
-      if (age !== undefined && target.age !== undefined && target.age !== age) continue;
+      if (target.id !== override.targetId)
+        continue;
+      if (age !== undefined && target.age !== undefined && target.age !== age)
+        continue;
       for (const slot of target.slots) {
         const plan = rootPlan(override, slot.role);
-        if (plan !== null) actions.push({ override, target, slot, plan });
+        if (plan !== null)
+          actions.push({ override, target, slot, plan });
       }
     }
   }
@@ -1068,14 +1170,17 @@ const DIRECT_EQUIPMENT: Record<string, [string, ...string[]]> = {
 export type DirectEquipmentRoots = Record<string, number[]>;
 
 export function directEquipmentObject(game: EquipmentGame, name: string, roots: number[], stock: Uint8Array,
-    equipment: ReadonlyMap<string, EquipmentResolvedOverride>) {
+  equipment: ReadonlyMap<string, EquipmentResolvedOverride>) {
   const mapping = DIRECT_EQUIPMENT[name];
-  if (!mapping) return;
+  if (!mapping)
+    return;
   const [id, ...roles] = mapping;
   const item = equipment.get(game + ':' + id);
-  if (!item) return;
+  if (!item)
+    return;
   const plans = roles.map(role => role ? rootPlan(item, role === 'shieldBack' ? 'main' : role) : null);
-  if (!plans.some(Boolean)) return;
+  if (!plans.some(Boolean))
+    return;
   if (roots.length < plans.length || roots.some(root => root >>> 24 !== 0x0a || (root & 0xffffff) + 8 > stock.length))
     throw new Error('Invalid standalone equipment roots for ' + name);
   const offsets = roots.map(root => root & 0xffffff);
@@ -1087,12 +1192,15 @@ export function directEquipmentObject(game: EquipmentGame, name: string, roots: 
     editor.importedShield = !!plan && item.family === 'shield';
     editor.loadSegment(0x0a, plan ? null : stock);
     editor.loadSegment(SEG_SOURCE, plan ? item.sourceData : null);
-    if (!plan) return editor.processListAddr(root);
-    if (plan === 'empty') return 0;
+    if (!plan)
+      return editor.processListAddr(root);
+    if (plan === 'empty')
+      return 0;
     const mesh = editor.importMesh(item, plan, game, 'main');
     return roles[i] === 'shieldBack' ? editor.transformedMesh(mesh, ootEquipmentBackMatrix('child', true)) : mesh;
   });
-  if (editor.flightBounds) entries[0] = editor.orientBoomerangForFlight(entries[0]);
+  if (editor.flightBounds)
+    entries[0] = editor.orientBoomerangForFlight(entries[0]);
   let backRoot = 0;
   const sheath = item.family === 'sword' ? rootPlan(item, 'sheath') : null;
   let sheathRoot = 0;
@@ -1128,16 +1236,18 @@ export function directEquipmentObject(game: EquipmentGame, name: string, roots: 
     data = extended;
   }
   entries.forEach((entry, i) => {
-    if (entry) writeCall(data, offsets[i], entry);
-    else data[offsets[i]] = 0xdf;
+    if (entry)
+      writeCall(data, offsets[i], entry);
+    else
+      data[offsets[i]] = 0xdf;
   });
   return { data, hasSheath: !!sheathRoot };
 }
 
 export function applyEquipmentOverridesToPreparedOotModel(
-    data: Uint8Array,
-    age: EquipmentAge,
-    overrides: Iterable<EquipmentResolvedOverride>,
+  data: Uint8Array,
+  age: EquipmentAge,
+  overrides: Iterable<EquipmentResolvedOverride>,
 ): PreparedEquipmentApplication {
   if (!preparedPlayerModel(data)) {
     throw new Error(`OoT ${age} equipment replacement expected a prepared player model`);
@@ -1146,9 +1256,9 @@ export function applyEquipmentOverridesToPreparedOotModel(
 }
 
 export function applyEquipmentOverridesToOotModel(
-    data: Uint8Array,
-    age: EquipmentAge,
-    overrides: Iterable<EquipmentResolvedOverride>,
+  data: Uint8Array,
+  age: EquipmentAge,
+  overrides: Iterable<EquipmentResolvedOverride>,
 ): Uint8Array {
   const processed = preparedPlayerModel(data);
   const targets = processed ? OOT_PATCHES : OOT_RAW_PATCHES;
@@ -1160,9 +1270,9 @@ export function hasMmPlayerEquipment(equipment: ReadonlyMap<string, EquipmentRes
 }
 
 export function applyEquipmentOverridesToPreparedMmModel(
-    data: Uint8Array,
-    overrides: Iterable<EquipmentResolvedOverride>,
-    resident?: ReturnType<typeof mmEquipmentKeepRoots>,
+  data: Uint8Array,
+  overrides: Iterable<EquipmentResolvedOverride>,
+  resident?: ReturnType<typeof mmEquipmentKeepRoots>,
 ): PreparedEquipmentApplication {
   if (!preparedPlayerModel(data)) {
     throw new Error('MM equipment replacement expected a prepared player model');
@@ -1171,19 +1281,20 @@ export function applyEquipmentOverridesToPreparedMmModel(
 }
 
 export function applyEquipmentOverridesToMmModel(
-    data: Uint8Array,
-    overrides: Iterable<EquipmentResolvedOverride>,
+  data: Uint8Array,
+  overrides: Iterable<EquipmentResolvedOverride>,
 ): Uint8Array {
   const processed = preparedPlayerModel(data);
   return applyActionsGrouped(data, collectActions('mm', undefined, overrides, MM_PLAYER_PATCHES), SEG_PLAYER, processed).data;
 }
 
 function compactMmGameplayKeepTail(
-    source: Uint8Array,
-    preserveBefore: number,
-    actions: SlotAction[],
+  source: Uint8Array,
+  preserveBefore: number,
+  actions: SlotAction[],
 ): Uint8Array {
-  if (source.length <= preserveBefore || actions.length === 0) return source;
+  if (source.length <= preserveBefore || actions.length === 0)
+    return source;
 
   const graph = new PlayerModelGraphCompactor(source, preserveBefore, {
     segment: SEG_MM_KEEP,
@@ -1198,7 +1309,8 @@ function compactMmGameplayKeepTail(
   const roots: { slot: Slot; address: number }[] = [];
   for (const action of actions) {
     const raw = action.slot.raw;
-    if (raw === undefined || raw < 0 || raw + 8 > source.length) continue;
+    if (raw === undefined || raw < 0 || raw + 8 > source.length)
+      continue;
     const address = bufReadU32BE(source, raw + 4);
     if (address !== 0 && (address >>> 24) === SEG_MM_KEEP) {
       graph.addDisplayListRoot(address, {
@@ -1210,7 +1322,8 @@ function compactMmGameplayKeepTail(
     }
   }
 
-  if (roots.length === 0) return source;
+  if (roots.length === 0)
+    return source;
 
   const packed = graph.build(preserveBefore);
   const usedSize = align16(preserveBefore + packed.data.length);
@@ -1234,11 +1347,12 @@ function compactMmGameplayKeepTail(
 }
 
 export function applyEquipmentOverridesToMmGameplayKeep(
-    data: Uint8Array,
-    overrides: Iterable<EquipmentResolvedOverride>,
+  data: Uint8Array,
+  overrides: Iterable<EquipmentResolvedOverride>,
 ): Uint8Array {
   const actions = collectActions('mm', undefined, overrides, MM_KEEP_PATCHES);
-  if (actions.length === 0) return data;
+  if (actions.length === 0)
+    return data;
 
   const preserveBefore = data.length;
   const applied = applyActionsGrouped(data, actions, SEG_MM_KEEP, false).data;

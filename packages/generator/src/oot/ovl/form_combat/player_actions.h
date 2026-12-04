@@ -52,17 +52,21 @@ static void Form_UpdateBodyBurn(PlayState* play, Player* player)
 {
     if ((player->stateFlags1 & PLAYER_STATE1_DEAD) &&
         player->skelAnime.curFrame >= player->skelAnime.endFrame &&
-        !play->transitionTrigger) {
+        !play->transitionTrigger)
+    {
         return;
     }
-    if (player->skelAnime.animation != (void*)&gPlayerAnim_form_deku_zora_burn) {
+    if (player->skelAnime.animation != (void*)&gPlayerAnim_form_deku_zora_burn)
+    {
         if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || player->csAction ||
             play->transitionTrigger || Player_InCsMode(play))
             return;
         LinkAnimation_Change(play, &player->skelAnime,
             (LinkAnimationHeader*)&gPlayerAnim_form_deku_zora_burn,
             1.f, 0.f, 84.f, ANIMMODE_ONCE, -6.f);
-    } else if (player->skelAnime.curFrame >= 83.f && !play->transitionTrigger) {
+    }
+    else if (player->skelAnime.curFrame >= 83.f && !play->transitionTrigger)
+    {
         Play_TriggerVoidOut(play);
     }
     player->invincibilityTimer = 20;
@@ -73,7 +77,8 @@ static void Form_UpdateBodyBurn(PlayState* play, Player* player)
 
 static void Form_GetItemCamera(Camera* camera, f32* playerHeight)
 {
-    static const struct {
+    static const struct
+    {
         s8 height, yOffset, distance, pitch, forward, fov;
     } presets[] = {
         { 36, -15, 90, -8,  0, 60 },
@@ -89,7 +94,8 @@ static void Form_GetItemCamera(Camera* camera, f32* playerHeight)
     unsigned i = item - ITEM_OOT_FORM_DEKU;
     *playerHeight = presets[i].height + ((((Player*)camera->focalActor)->stateFlags1 & PLAYER_STATE1_23) ? 32.f : 0.f);
     f32 unit = (*playerHeight + 68.f) * 0.005f;
-    struct {
+    struct
+    {
         f32 yOffset, distance, pitch, yaw, forward, lerp, fov;
         s16 interface, timer;
     }* view = (void*)camera->unk_000;
@@ -288,24 +294,30 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
         LinkAnimation_Update(play, &player->skelAnime);
         return 1;
     }
-    if (combat->action == FORM_ACTION_WATER_FAIL) {
+    if (combat->action == FORM_ACTION_WATER_FAIL)
+    {
         LinkAnimation_Update(play, &player->skelAnime);
         if (FORM_MASK == ITEM_OOT_FORM_DEKU)
-            ((s32 (*)(Player*, PlayState*))OverlayAddr(0x80834734))(player, play); /* Player_UpdateUpperBody */
+            ((s32 (*)(Player*, PlayState*))OverlayAddr(0x80834734))(player, play);
         return 1;
     }
     if (player->stateFlags1 & PLAYER_STATE1_DEAD)
         return 0;
-    if (FORM_MASK == ITEM_OOT_FORM_ZORA && Player_IsFrozenInIceOoT(player)) {
-        /* OoT draws the ice shell from actionVar1. MM holds it at full size before voiding. */
+    if (FORM_MASK == ITEM_OOT_FORM_ZORA && Player_IsFrozenInIceOoT(player))
+    {
         player->stateFlags2 |= PLAYER_STATE2_14;
         player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
         player->actor.speed = player->speedXZ = 0.f;
-        if (player->av1.actionVar1 < 6) {
+        if (player->av1.actionVar1 < 6)
+        {
             ++player->av1.actionVar1;
-        } else if (player->av2.actionVar2 < 50) {
+        }
+        else if (player->av2.actionVar2 < 50)
+        {
             ++player->av2.actionVar2;
-        } else if (play->transitionTrigger == TRANS_TRIGGER_OFF) {
+        }
+        else if (play->transitionTrigger == TRANS_TRIGGER_OFF)
+        {
             Play_TriggerVoidOut(play);
             play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
             PlaySound(NA_SE_OC_ABYSS);
@@ -317,12 +329,13 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
     u8 form = FORM_MASK;
     if (form == ITEM_OOT_FORM_FIERCE_DEITY && (player->stateFlags1 & PLAYER_ACTOR_STATE_CLIMB2) &&
         player->heldItemAction == PLAYER_IA_NONE && player->itemAction == PLAYER_IA_NONE &&
-        player->actionFunc == OverlayAddr(0x80843994) && player->afterPutAwayFunc == OverlayAddr(0x808384d8)) {
-        /* The form sword has no held-item action. Finish OoT's pending ladder grab. */
+        player->actionFunc == OverlayAddr(0x80843994) && player->afterPutAwayFunc == OverlayAddr(0x808384d8))
+    {
         ((void (*)(PlayState*, Player*))player->afterPutAwayFunc)(play, player);
     }
     if ((form == ITEM_OOT_FORM_ZORA || form == ITEM_OOT_FORM_FIERCE_DEITY) &&
-        player->actionFunc == OverlayAddr(0x80849fa4)) {
+        player->actionFunc == OverlayAddr(0x80849fa4))
+    {
         if (ladderTopExit(play, player))
             return 1;
         Vec3f* ladderProbe = OverlayAddr(0x80852744);
@@ -366,7 +379,6 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
     }
     else if (climbType > 3 && !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
-        /* MM lets Deku step up low ledges but never jump up a high ledge from the ground. */
         player->ledgeClimbType = 0;
     }
     void* previousAction = player->actionFunc;

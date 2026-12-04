@@ -24,39 +24,45 @@ static f32 clampDistance(f32 value, f32 limit)
     return CLAMP(value, -limit, limit);
 }
 
-static f32 stepF(f32 target, f32 cur, f32 stepScale, f32 minDiff) {
+static f32 stepF(f32 target, f32 cur, f32 stepScale, f32 minDiff)
+{
     f32 diff = target - cur;
     f32 step = diff * stepScale;
 
     return (fabsf(diff) >= minDiff) ? cur + step : target;
 }
 
-static s16 stepS(s16 target, s16 cur, f32 stepScale, s16 minDiff) {
+static s16 stepS(s16 target, s16 cur, f32 stepScale, s16 minDiff)
+{
     s16 diff = target - cur;
     s16 step = diff * stepScale + 0.5f;
 
     return (ABS(diff) >= minDiff) ? cur + step : target;
 }
 
-static void stepVector(Vec3f* target, Vec3f* cur, f32 xzStepScale, f32 yStepScale, f32 minDiff) {
+static void stepVector(Vec3f* target, Vec3f* cur, f32 xzStepScale, f32 yStepScale, f32 minDiff)
+{
     cur->x = stepF(target->x, cur->x, xzStepScale, minDiff);
     cur->y = stepF(target->y, cur->y, yStepScale, minDiff);
     cur->z = stepF(target->z, cur->z, xzStepScale, minDiff);
 }
 
-static void setAtOffset(Camera* camera, Vec3f* focalActorPos) {
+static void setAtOffset(Camera* camera, Vec3f* focalActorPos)
+{
     camera->playerToAtOffset.x = camera->at.x - focalActorPos->x;
     camera->playerToAtOffset.y = camera->at.y - focalActorPos->y;
     camera->playerToAtOffset.z = camera->at.z - focalActorPos->z;
 }
 
-static s32 lineInfo(Camera* camera, Vec3f* from, FormCameraCollision* to) {
+static s32 lineInfo(Camera* camera, Vec3f* from, FormCameraCollision* to)
+{
     CollisionPoly* floorPoly;
     Vec3f toNewPos;
     Vec3f fromToNorm;
 
     if (BgCheck_CameraLineTest1(&camera->play->colCtx, from, &to->pos, &toNewPos, &to->poly, 1, 1, 1, -1,
-                                &to->bgId)) {
+                                &to->bgId))
+    {
         floorPoly = to->poly;
         to->normal.x = COLPOLY_GET_NORMAL(floorPoly->normal.x);
         to->normal.y = COLPOLY_GET_NORMAL(floorPoly->normal.y);
@@ -74,25 +80,32 @@ static s32 lineInfo(Camera* camera, Vec3f* from, FormCameraCollision* to) {
     return 0;
 }
 
-static f32 floorLayer(Camera* camera, Vec3f* norm, Vec3f* pos, s32* bgId) {
+static f32 floorLayer(Camera* camera, Vec3f* norm, Vec3f* pos, s32* bgId)
+{
     CollisionPoly* floorPoly;
     CollisionContext* colCtx = &camera->play->colCtx;
     f32 floorY;
 
-    if (camera->focalActor != NULL) {
+    if (camera->focalActor != NULL)
+    {
         floorY = BgCheck_EntityRaycastDown5(camera->play, &camera->play->colCtx, &floorPoly, bgId,
                                                camera->focalActor, pos);
-    } else {
+    }
+    else
+    {
         floorY = BgCheck_CameraRaycastDown2(colCtx, &floorPoly, bgId, pos);
     }
 
     if ((floorY == BGCHECK_Y_MIN) ||
-        ((camera->playerGroundY < floorY) && !(COLPOLY_GET_NORMAL(floorPoly->normal.y) > 0.5f))) {
+        ((camera->playerGroundY < floorY) && !(COLPOLY_GET_NORMAL(floorPoly->normal.y) > 0.5f)))
+    {
         norm->x = 0.0f;
         norm->y = 1.0f;
         norm->z = 0.0f;
         floorY = BGCHECK_Y_MIN;
-    } else {
+    }
+    else
+    {
         norm->x = COLPOLY_GET_NORMAL(floorPoly->normal.x);
         norm->y = COLPOLY_GET_NORMAL(floorPoly->normal.y);
         norm->z = COLPOLY_GET_NORMAL(floorPoly->normal.z);
@@ -101,7 +114,8 @@ static f32 floorLayer(Camera* camera, Vec3f* norm, Vec3f* pos, s32* bgId) {
     return floorY;
 }
 
-static s16 slopePitch(Camera* camera, s16 viewYaw, s16 shouldInit) {
+static s16 slopePitch(Camera* camera, s16 viewYaw, s16 shouldInit)
+{
     static f32 sFloorYNear;
     static f32 sFloorYFar;
     static FormCameraCollision sFarColChk;
@@ -132,36 +146,45 @@ static s16 slopePitch(Camera* camera, s16 viewYaw, s16 shouldInit) {
     nearPos.y = focalActorPos.y;
     nearPos.z = focalActorPos.z + (nearDist * viewForwardsUnitZ);
 
-    if (shouldInit || ((camera->play->state.frameCount % 2) == 0)) {
+    if (shouldInit || ((camera->play->state.frameCount % 2) == 0))
+    {
         sFarColChk.pos.x = focalActorPos.x + (farDist * viewForwardsUnitX);
         sFarColChk.pos.y = focalActorPos.y;
         sFarColChk.pos.z = focalActorPos.z + (farDist * viewForwardsUnitZ);
 
         lineInfo(camera, &focalActorPos, &sFarColChk);
 
-        if (shouldInit) {
+        if (shouldInit)
+        {
             sFloorYNear = sFloorYFar = camera->playerGroundY;
         }
-    } else {
+    }
+    else
+    {
         farDist = OLib_Vec3fDistXZ(&focalActorPos, &sFarColChk.pos);
 
         sFarColChk.pos.x += sFarColChk.normal.x * 5.0f;
         sFarColChk.pos.y += sFarColChk.normal.y * 5.0f;
         sFarColChk.pos.z += sFarColChk.normal.z * 5.0f;
 
-        if (nearDist > farDist) {
+        if (nearDist > farDist)
+        {
             nearDist = farDist;
             sFloorYNear = sFloorYFar = floorLayer(camera, &floorNorm, &sFarColChk.pos, &bgId);
-        } else {
+        }
+        else
+        {
             sFloorYNear = floorLayer(camera, &floorNorm, &nearPos, &bgId);
             sFloorYFar = floorLayer(camera, &floorNorm, &sFarColChk.pos, &bgId);
         }
 
-        if (sFloorYNear == BGCHECK_Y_MIN) {
+        if (sFloorYNear == BGCHECK_Y_MIN)
+        {
             sFloorYNear = camera->playerGroundY;
         }
 
-        if (sFloorYFar == BGCHECK_Y_MIN) {
+        if (sFloorYFar == BGCHECK_Y_MIN)
+        {
             sFloorYFar = sFloorYNear;
         }
     }
@@ -175,21 +198,28 @@ static s16 slopePitch(Camera* camera, s16 viewYaw, s16 shouldInit) {
     return pitchNear + pitchFar;
 }
 
-static f32 atLerp(Camera* camera, f32 maxLerpScale) {
+static f32 atLerp(Camera* camera, f32 maxLerpScale)
+{
     f32 ret;
 
-    if (camera->atLERPStepScale < 0.12f) {
+    if (camera->atLERPStepScale < 0.12f)
+    {
         ret = 0.12f;
-    } else if (camera->atLERPStepScale >= maxLerpScale) {
+    }
+    else if (camera->atLERPStepScale >= maxLerpScale)
+    {
         ret = maxLerpScale;
-    } else {
+    }
+    else
+    {
         ret = 1.1f * camera->atLERPStepScale;
     }
 
     return ret;
 }
 
-static f32 slopeY(Vec3f* floorNorm, s16 playerYRot, s16 eyeAtYaw, f32 adjAmt) {
+static f32 slopeY(Vec3f* floorNorm, s16 playerYRot, s16 eyeAtYaw, f32 adjAmt)
+{
     f32 tmp;
     VecSphGeo floorNormGeo;
 
@@ -200,7 +230,8 @@ static f32 slopeY(Vec3f* floorNorm, s16 playerYRot, s16 eyeAtYaw, f32 adjAmt) {
     return (fabsf(tmp) * adjAmt) * Math_CosS(playerYRot - eyeAtYaw);
 }
 
-static s32 atDefault(Camera* camera, VecSphGeo* eyeAtDir, f32 yOffset, s16 calcSlope) {
+static s32 atDefault(Camera* camera, VecSphGeo* eyeAtDir, f32 yOffset, s16 calcSlope)
+{
     Vec3f* at = &camera->at;
     Vec3f playerToAtOffsetTarget;
     Vec3f atTarget;
@@ -212,7 +243,8 @@ static s32 atDefault(Camera* camera, VecSphGeo* eyeAtDir, f32 yOffset, s16 calcS
     playerToAtOffsetTarget.x = 0.0f;
     playerToAtOffsetTarget.z = 0.0f;
 
-    if (calcSlope) {
+    if (calcSlope)
+    {
         playerToAtOffsetTarget.y -= clampDistance(
             slopeY(&camera->floorNorm, focalActorPosRot->rot.y, eyeAtDir->yaw, 25.0f), focalActorHeight);
     }
@@ -224,7 +256,8 @@ static s32 atDefault(Camera* camera, VecSphGeo* eyeAtDir, f32 yOffset, s16 calcS
     atTarget.y = focalActorPosRot->pos.y + camera->playerToAtOffset.y;
     atTarget.z = focalActorPosRot->pos.z + camera->playerToAtOffset.z;
 
-    if (atTarget.y < (camera->playerGroundY + 10.0f)) {
+    if (atTarget.y < (camera->playerGroundY + 10.0f))
+    {
         atTarget.y = camera->playerGroundY + 10.0f;
     }
 
@@ -233,7 +266,8 @@ static s32 atDefault(Camera* camera, VecSphGeo* eyeAtDir, f32 yOffset, s16 calcS
     return 1;
 }
 
-static s32 atScreen(Camera* camera, f32 yOffset, f32* focalActorPosY, f32 deltaYMax) {
+static s32 atScreen(Camera* camera, f32 yOffset, f32* focalActorPosY, f32 deltaYMax)
+{
     f32 deltaY;
     Vec3f playerToAtOffsetTarget;
     Vec3f atTarget;
@@ -256,7 +290,8 @@ static s32 atScreen(Camera* camera, f32 yOffset, f32* focalActorPosY, f32 deltaY
     deltaY = focalActorPosRot->pos.y - *focalActorPosY;
     clampedDeltaY = clampDistance(deltaY, deltaYMax);
 
-    if (absScreenPosY > (240 / 4)) {
+    if (absScreenPosY > (240 / 4))
+    {
         absScreenPosY = 240 / 4;
     }
 
@@ -276,7 +311,8 @@ static s32 atScreen(Camera* camera, f32 yOffset, f32* focalActorPosY, f32 deltaY
     return 1;
 }
 
-typedef struct {
+typedef struct
+{
     s16 offset, radius, xzLimit, pitch, yawRate, fov, groundLerp, airLerp, interface;
 } ParallelPreset;
 
@@ -305,10 +341,12 @@ static s32 updateParallel(Camera* cam, s16 view)
     s32 useWaist = p->stateFlags1 & (PLAYER_STATE1_14 | PLAYER_STATE1_2);
     Vec3f target;
 
-    if (cam->animState == 0 || cam->animState == 10 || cam->animState == 20) {
+    if (cam->animState == 0 || cam->animState == 10 || cam->animState == 20)
+    {
         cam->yOffsetUpdateRate = cam->xzOffsetUpdateRate = .5f;
         sScreenLimit = 200.f;
-        if (2.f * radius < cam->dist) {
+        if (2.f * radius < cam->dist)
+        {
             cam->dist = previous.r = actual.r = 2.f * radius;
             cam->eye = Camera_AddVecGeoToVec3f(&cam->at, &actual);
             cam->eyeNext = cam->eye;
@@ -329,34 +367,44 @@ static s32 updateParallel(Camera* cam, s16 view)
     cam->yOffsetUpdateRate = stepF(flight ? .1f : .05f, cam->yOffsetUpdateRate, yRate, .0001f);
     cam->xzOffsetUpdateRate = stepF(flight ? .1f : .05f, cam->xzOffsetUpdateRate, xzRate, .0001f);
     cam->fovUpdateRate = stepF(.05f, cam->fovUpdateRate, cam->speedRatio * .05f, .0001f);
-    if (view == 4) {
+    if (view == 4)
+    {
         sSlopePitch = stepS(slopePitch(cam, BINANG_ROT180(actual.yaw), 1), sSlopePitch,
                             .2f * .6f + .2f * .4f * (1.f - cam->speedRatio), 5);
         pitch -= sSlopePitch;
     }
     if (!airborne)
         sGroundY = cam->focalActorPosRot.pos.y;
-    if (useWaist || flight) {
+    if (useWaist || flight)
+    {
         target = useWaist ? p->bodyPartsPos[PLAYER_BODYPART_WAIST] : cam->focalActorPosRot.pos;
         target.y += (useWaist ? sHeight * .6f : sHeight) + y;
         stepVector(&target, &cam->at, cam->xzOffsetUpdateRate, cam->yOffsetUpdateRate, .0001f);
         setAtOffset(cam, &cam->focalActorPosRot.pos);
-    } else if (sTurnTimer) {
+    }
+    else if (sTurnTimer)
+    {
         atDefault(cam, &previous, y, 0);
         sScreenLimit = 200.f;
-    } else if (!airborne) {
+    }
+    else if (!airborne)
+    {
         Vec3f offset = cam->playerToAtOffset;
         f32 x = offset.x + cam->playerPosDelta.x;
         f32 z = offset.z + cam->playerPosDelta.z;
-        if (sqrtf(SQ(x) + SQ(z)) < preset->xzLimit * .01f * sHeight * scale) {
+        if (sqrtf(SQ(x) + SQ(z)) < preset->xzLimit * .01f * sHeight * scale)
+        {
             offset.x = x;
             offset.z = z;
         }
         offset.y = sHeight + y;
-        if (nearGround) {
+        if (nearGround)
+        {
             sGroundY = stepF(cam->focalActorPosRot.pos.y, sGroundY, .4f, .1f);
             offset.y -= cam->focalActorPosRot.pos.y - sGroundY;
-        } else {
+        }
+        else
+        {
             f32 delta = cam->focalActorPosRot.pos.y - sGroundY;
             f32 visibleHeight = Math_FTanF(DEG_TO_RAD(cam->fov * .4f)) * OLib_Vec3fDistXZ(&cam->at, &cam->eye);
             f32 adjusted = clampDistance(delta, visibleHeight);
@@ -369,25 +417,32 @@ static s32 updateParallel(Camera* cam, s16 view)
         Math_Vec3f_Sum(&cam->focalActorPosRot.pos, &cam->playerToAtOffset, &target);
         stepVector(&target, &cam->at, cam->atLERPStepScale, cam->atLERPStepScale, .2f);
         sScreenLimit = 200.f;
-    } else {
+    }
+    else
+    {
         atScreen(cam, y, &sGroundY, sScreenLimit);
         if (sScreenLimit > 10.f)
             sScreenLimit--;
     }
     cam->dist = stepF(radius, cam->dist, 1.f / cam->rUpdateRateInv, .1f);
-    if (sTurnTimer) {
+    if (sTurnTimer)
+    {
         next = actual;
-        if (!sHoldTimer) {
+        if (!sHoldTimer)
+        {
             s16 triangle = (sTurnTimer + 1) * sTurnTimer / 2;
             cam->stateFlags |= 1 << 5;
             next.yaw += ((s16)(sYaw - actual.yaw) / triangle) * sTurnTimer;
             next.pitch += ((s16)(pitch - actual.pitch) / triangle) * sTurnTimer;
             sTurnTimer--;
         }
-    } else {
+    }
+    else
+    {
         next = OLib_Vec3fDiffToVecGeo(&cam->at, &cam->eyeNext);
         next.yaw = stepS(sYaw, previous.yaw, 1.f / cam->yawUpdateRateInv, 200);
-        if (flight) {
+        if (flight)
+        {
             f32 weight = MIN(cam->speedRatio, 1.f);
             pitch = next.pitch * weight + pitch * (1.f - weight);
         }
@@ -398,7 +453,8 @@ static s32 updateParallel(Camera* cam, s16 view)
         sHoldTimer--;
     next.r = cam->dist;
     cam->eyeNext = Camera_AddVecGeoToVec3f(&cam->at, &next);
-    if (cam->status == 7) {
+    if (cam->status == 7)
+    {
         target = cam->at;
         if (!cam->play->envCtx.skyboxDisabled && useWaist)
             target.y += sHeight;

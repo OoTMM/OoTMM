@@ -99,7 +99,8 @@ typedef void (*EnTanron3ActionFunc)(struct EnTanron3*, PlayState*);
 
 #define TANRON3_WORK_TIMER_MAX 3
 
-typedef struct EnTanron3 {
+typedef struct EnTanron3
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[GYORG_SMALL_FISH_LIMB_MAX];

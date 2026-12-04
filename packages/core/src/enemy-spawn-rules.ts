@@ -31,7 +31,8 @@ function fieldReader(path: string) {
   return (context: EnemySpawnContext): unknown => {
     let value: unknown = context;
     for (const key of keys) {
-      if (!value || typeof value !== 'object' || !Object.hasOwn(value, key)) return undefined;
+      if (!value || typeof value !== 'object' || !Object.hasOwn(value, key))
+        return undefined;
       value = (value as Record<string, unknown>)[key];
     }
     return value;
@@ -43,15 +44,18 @@ function compileRules(data: EnemySpawnRules) {
   const macro = (name: string): Predicate => {
     let result = macros.get(name);
     if (!result) {
-      if (!Object.hasOwn(data.macros, name)) throw new Error('Unknown enemy spawn macro: ' + name);
+      if (!Object.hasOwn(data.macros, name))
+        throw new Error('Unknown enemy spawn macro: ' + name);
       result = compile(data.macros[name]);
       macros.set(name, result);
     }
     return result;
   };
   const compile = (predicate: EnemySpawnPredicate): Predicate => {
-    if (typeof predicate === 'boolean') return () => predicate;
-    if (typeof predicate === 'string') return macro(predicate);
+    if (typeof predicate === 'boolean')
+      return () => predicate;
+    if (typeof predicate === 'string')
+      return macro(predicate);
     if ('all' in predicate) {
       const children = predicate.all.map(compile);
       return context => children.every(child => child(context));
@@ -69,19 +73,22 @@ function compileRules(data: EnemySpawnRules) {
       const input = read(context);
       return typeof input === 'number' ? (input & predicate.mask!) >>> 0 : undefined;
     };
-    if ('equals' in predicate) return context => value(context) === predicate.equals;
+    if ('equals' in predicate)
+      return context => value(context) === predicate.equals;
     if ('oneOf' in predicate) {
       const allowed = new Set<unknown>(predicate.oneOf);
       return context => allowed.has(value(context));
     }
-    if ('contains' in predicate) return context => {
-      const input = value(context);
-      return Array.isArray(input) && input.includes(predicate.contains);
-    };
-    if ('containsAny' in predicate) return context => {
-      const input = value(context);
-      return Array.isArray(input) && predicate.containsAny!.some(item => input.includes(item));
-    };
+    if ('contains' in predicate)
+      return context => {
+        const input = value(context);
+        return Array.isArray(input) && input.includes(predicate.contains);
+      };
+    if ('containsAny' in predicate)
+      return context => {
+        const input = value(context);
+        return Array.isArray(input) && predicate.containsAny!.some(item => input.includes(item));
+      };
     if ('subsetOf' in predicate) {
       const allowed = new Set<unknown>([...predicate.subsetOf!, ...(predicate.except ?? [])]);
       return context => {
@@ -108,25 +115,32 @@ function compileRules(data: EnemySpawnRules) {
         return Array.isArray(input) && Array.isArray(allowed) && input.every(item => except.has(item) || allowed.includes(item));
       };
     }
-    if ('exists' in predicate) return context => (value(context) !== undefined) === predicate.exists;
-    if ('nonempty' in predicate) return context => {
-      const input = value(context);
-      return Array.isArray(input) && (input.length > 0) === predicate.nonempty;
-    };
-    if ('min' in predicate) return context => {
-      const input = value(context);
-      return typeof input === 'number' && input >= predicate.min!;
-    };
-    if ('max' in predicate) return context => {
-      const input = value(context);
-      return typeof input === 'number' && input <= predicate.max!;
-    };
+    if ('exists' in predicate)
+      return context => (value(context) !== undefined) === predicate.exists;
+    if ('nonempty' in predicate)
+      return context => {
+        const input = value(context);
+        return Array.isArray(input) && (input.length > 0) === predicate.nonempty;
+      };
+    if ('min' in predicate)
+      return context => {
+        const input = value(context);
+        return typeof input === 'number' && input >= predicate.min!;
+      };
+    if ('max' in predicate)
+      return context => {
+        const input = value(context);
+        return typeof input === 'number' && input <= predicate.max!;
+      };
     throw new Error('Invalid enemy spawn predicate');
   };
-  for (const name of Object.keys(data.macros)) macro(name);
+  for (const name of Object.keys(data.macros))
+    macro(name);
   const selection = (value: EnemySpawnPredicate | EnemySpawnPredicate[] | undefined, fallback: boolean): Predicate => {
-    if (value === undefined) return () => fallback;
-    if (!Array.isArray(value)) return compile(value);
+    if (value === undefined)
+      return () => fallback;
+    if (!Array.isArray(value))
+      return compile(value);
     const alternatives = value.map(compile);
     return context => alternatives.some(predicate => predicate(context));
   };
@@ -158,11 +172,12 @@ function compileRules(data: EnemySpawnRules) {
     let result = pointEntries.get(key);
     if (!result) {
       const candidates = new Set([...globalEntries, ...(byScene.get(location.game + '/*') ?? []),
-        ...(byScene.get(location.game + '/' + location.scene) ?? [])]);
+      ...(byScene.get(location.game + '/' + location.scene) ?? [])]);
       result = [...candidates].filter(rule =>
         (!rule.rooms || rule.rooms.some(room => roomMatches(room, location))) &&
         (!rule.spawns || sourceKey !== undefined && rule.spawns.includes(sourceKey)));
-      if (encounterId !== undefined) result.push(...(localEntries.get(encounterId) ?? []));
+      if (encounterId !== undefined)
+        result.push(...(localEntries.get(encounterId) ?? []));
       pointEntries.set(key, result);
     }
     return result;
@@ -183,7 +198,8 @@ function compiledRules(data: EnemySpawnRules) {
 
 export function enemySpawnMacroMatches(name: string, context: EnemySpawnContext, data: EnemySpawnRules = rules): boolean {
   const predicate = compiledRules(data).macros.get(name);
-  if (!predicate) throw new Error('Unknown enemy spawn macro: ' + name);
+  if (!predicate)
+    throw new Error('Unknown enemy spawn macro: ' + name);
   return predicate(context);
 }
 
@@ -196,7 +212,8 @@ export function enemySpawnMacroGroup(group: string, context: EnemySpawnContext, 
 export function enemySpawnLimit(name: string, context: EnemySpawnContext, fallback = Infinity, data: EnemySpawnRules = rules): number {
   let result = fallback;
   for (const rule of compiledRules(data).limits.get(name) ?? [])
-    if (rule.when(context)) result = Math.min(result, rule.maximum);
+    if (rule.when(context))
+      result = Math.min(result, rule.maximum);
   return result;
 }
 
@@ -237,7 +254,8 @@ export type SpawnRegistryRow = EnemySpawnEncounter;
 const registry = rules.encounters ?? {};
 
 export function spawnEncounter(id: string): SpawnRegistryRow {
-  if (!registry || !Object.hasOwn(registry, id)) throw new Error('Unclassified enemy spawn: ' + id + '; add the encounter to spawn-encounters.yml.');
+  if (!registry || !Object.hasOwn(registry, id))
+    throw new Error('Unclassified enemy spawn: ' + id + '; add the encounter to spawn-encounters.yml.');
   const row = registry[id];
   if (!row || typeof row.minibossEncounter !== 'boolean' || typeof row.excluded !== 'boolean')
     throw new Error('Invalid enemy spawn classification: ' + id);
@@ -254,7 +272,8 @@ export function spawnEncounterAllows(id: string, settings: Settings, game: Game)
 export function validateSpawnRegistry(inventory: readonly SpawnInventoryRow[]): void {
   const expected = new Set<string>();
   for (const source of inventory) {
-    if (expected.has(source.id)) throw new Error('Duplicate inventory spawn: ' + source.id);
+    if (expected.has(source.id))
+      throw new Error('Duplicate inventory spawn: ' + source.id);
     expected.add(source.id);
     const row = spawnEncounter(source.id);
     if (row.game !== source.game || row.actorId !== source.actorId || row.sourceKey !== source.sourceKey ||
@@ -262,6 +281,7 @@ export function validateSpawnRegistry(inventory: readonly SpawnInventoryRow[]): 
       JSON.stringify([...row.locations].sort()) !== JSON.stringify(source.locations))
       throw new Error('Stale enemy spawn registry entry: ' + source.id);
   }
-  for (const id of Object.keys(registry)) if (!expected.has(id))
-    throw new Error('Unknown enemy spawn registry entry: ' + id);
+  for (const id of Object.keys(registry))
+    if (!expected.has(id))
+      throw new Error('Unknown enemy spawn registry entry: ' + id);
 }

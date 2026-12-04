@@ -1,10 +1,23 @@
-import { soulPreviewSources, storeSoulPreview } from '../enemies/soul-preview-storage';
-import { ootCombatTimerRooms, type OotTimerRoom } from '../enemies/room-timers';
-import { ootFlareReplacementPosition } from '../enemies/flare-placement';
-import { ENEMY_SOUL_PREVIEW_MEMORY, ENEMY_UTILITY_MODULE_BYTES } from '../../../../core/src/enemy-soul-preview-memory-data';
-import { bakeSoulPreview, buildSoulPreviewMeshes } from '../enemies/soul-preview';
+import { ENEMY_SOUL_PREVIEW_MEMORY, ENEMY_UTILITY_MODULE_BYTES } from '../../../../core/src/enemy-memory-data';
+import { bakeSoulPreview, buildSoulPreviewMeshes, soulPreviewSources, storeSoulPreview } from '../enemies/soul-preview';
 import { verifyOotGameplayMemory } from '../enemies/oot-gameplay-memory';
-import { NATIVE_LILY_FACTS } from '../enemies/extra-port-data';
+import {
+  NATIVE_LILY_FACTS,
+  oot_enemizer_runtime as ootRuntimeFacts,
+  native_flying_pot as flyingPotFacts,
+  native_iron_knuckle as nativeIronKnuckleFacts,
+  native_skullwalltula as source,
+  native_renewable_baba as nativeRenewableBabaFacts,
+  native_guay as guayFacts,
+  native_stalchild as stalchildFacts,
+  native_poe as poeFacts,
+  native_big_octo_activation as nativeBigOctoFacts,
+  fighter_restoration as fighterFacts,
+  scripted_mm_arenas as scriptedArenaFacts,
+  native_extra_mm_sources as sources,
+  native_extra_mm_facts as standaloneFacts,
+  native_ports as nativePorts,
+} from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
   OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, ENEMY_GOLD_SOURCES, nativeGoldTarget, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, OOT_GAMEPLAY_POLICY, ENEMY_MEMORY_POLICY,
@@ -25,22 +38,14 @@ import {
   type ForeignEnemyPlacement, type ForeignEnemyProgram, type NativeEnemyPort,
 } from '../enemies/overlay';
 import {
-  oot_enemizer_runtime as ootRuntimeFacts,
-  native_flying_pot as flyingPotFacts,
-  native_iron_knuckle as nativeIronKnuckleFacts,
-  native_skullwalltula as source,
-  native_renewable_baba as nativeRenewableBabaFacts,
-  native_guay as guayFacts,
-  native_stalchild as stalchildFacts,
-  native_poe as poeFacts,
-  native_big_octo_activation as nativeBigOctoFacts,
-  fighter_restoration as fighterFacts,
-  scripted_mm_arenas as scriptedArenaFacts,
-  native_extra_mm_sources as sources,
-  native_extra_mm_facts as standaloneFacts,
-  native_ports as nativePorts,
-} from '../enemies/enemy-rom-data';
-import { bufEqual, matchesRomBytes, bufReadI16BE, bufReadU16BE, bufReadU32BE, bufWriteU16BE, bufWriteU32BE } from '../util/buffer';
+  bufEqual,
+  matchesRomBytes,
+  bufReadI16BE,
+  bufReadU16BE,
+  bufReadU32BE,
+  bufWriteU16BE,
+  bufWriteU32BE,
+} from '../util/buffer';
 import type { GameAddresses } from '../addresses';
 import { Patchfile } from '../patch-build/patchfile';
 import type { DecompressedRoms } from '../decompress';
@@ -74,7 +79,8 @@ function mmSpawnPositionChanges(rom: Uint8Array, actorOffset: number, delta?: re
   return (delta ?? []).map((amount, axis) => {
     const offset = actorOffset + 2 + axis * 2;
     const value = bufReadI16BE(rom, offset) + amount;
-    if (value < -0x8000 || value > 0x7fff) throw new Error('MM spawn position outside signed coordinate range');
+    if (value < -0x8000 || value > 0x7fff)
+      throw new Error('MM spawn position outside signed coordinate range');
     return { offset, value: value & 0xffff };
   });
 }
@@ -82,7 +88,8 @@ function mmSpawnPositionChanges(rom: Uint8Array, actorOffset: number, delta?: re
 function mmPreservesBioBabaAnchor(placement: NonNullable<EnemyPlan[number]['placement']>): boolean {
   const { targetGame, targetActorId, targetParams, sourceActorId, raw } = placement;
   const target = { game: targetGame, actorId: targetActorId, params: targetParams };
-  if (!enemySpawnMacroMatches('rooted-bio-baba', { target })) return false;
+  if (!enemySpawnMacroMatches('rooted-bio-baba', { target }))
+    return false;
   const source = { actorId: sourceActorId, params: (raw[14] << 8) | raw[15] };
   if (raw.length !== 16 || (((raw[0] << 8) | raw[1]) & 0x1fff) !== sourceActorId ||
     !enemySpawnMacroMatches('mm-mounted-bio-baba-native', { source, target }))
@@ -95,13 +102,16 @@ function planExactMmPlacements(rom: Uint8Array, plan: EnemyPlan, foreign: Readon
   const writes = new Map<number, number>();
   for (const row of plan) {
     const { placement, target } = row;
-    if (!placement) continue;
+    if (!placement)
+      continue;
     const preserveAnchor = mmPreservesBioBabaAnchor(placement);
-    if (placement.grotto !== undefined || placement.sourceActorId === 0x13a) continue;
+    if (placement.grotto !== undefined || placement.sourceActorId === 0x13a)
+      continue;
     const { actorOffset, raw, targetGame, targetActorId, targetParams, dryAquatic } = placement;
     if (!matchesMmActorEntry(rom, actorOffset, raw))
       throw new Error('MM original actor entry mismatch at ' + actorOffset.toString(16));
-    if (targetGame === 'mm' && targetActorId === 0x50) verifyMmSkullwalltulaSlot(rom, placement);
+    if (targetGame === 'mm' && targetActorId === 0x50)
+      verifyMmSkullwalltulaSlot(rom, placement);
 
     let actorId = targetActorId;
     if (targetGame !== 'mm') {
@@ -135,7 +145,8 @@ const MM_PLACEMENT_OPERATIONS: Readonly<Partial<Record<number, number>>> = {
 };
 
 function mmPlacementOperation(actorId: number, params: number): number {
-  if (actorId === 0x66 && (params === 1 || params === 2)) return 6;
+  if (actorId === 0x66 && (params === 1 || params === 2))
+    return 6;
   return MM_PLACEMENT_OPERATIONS[actorId] ?? 0;
 }
 
@@ -154,15 +165,18 @@ function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patch
   const relocations = patch.meta.enemyRoomRelocations ?? [];
   return plan.flatMap(row => {
     const placement = row.placement;
-    if (!placement) return [];
+    if (!placement)
+      return [];
     const preserveAnchor = mmPreservesBioBabaAnchor(placement);
-    if (placement.sourceActorId === 0x13a) return [];
+    if (placement.sourceActorId === 0x13a)
+      return [];
     const { virtualFloor, spawnOffset } = spawnEncounter(enemyPlanEncounterId(row));
     const { actorOffset, raw, targetGame, targetActorId, targetParams, sourceActorId, dryAquatic } = placement;
     const peahat = targetGame === 'mm' && targetActorId === 0x14 && targetParams === 0 && sourceActorId !== 0x14;
     const skullwall = targetGame === 'mm' && targetActorId === 0x50;
     const definition = ENEMIES.find(enemy => enemy.key === row.target);
-    if (!definition) throw new Error('Missing selected MM native target definition');
+    if (!definition)
+      throw new Error('Missing selected MM native target definition');
 
     const imported = targetGame !== 'mm';
     const attached = skullwall || targetActorId === 0x24;
@@ -170,12 +184,15 @@ function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patch
     const base = imported ? 0 : dryAquatic ? 29 : skullwall ? 5 : peahat ? 4 : mmPlacementOperation(targetActorId, targetParams);
     const grounded = !dryAquatic && needsGroundPlacement('mm', sourceActorId, definition);
     const operation = base | (imported ? 0 : (air ? 256 : 0) | (attached ? 0 : 512)) | (grounded ? 1024 : 0);
-    if (!spawnOffset && !virtualFloor && imported && !grounded && placement.grotto === undefined) return [];
+    if (!spawnOffset && !virtualFloor && imported && !grounded && placement.grotto === undefined)
+      return [];
     const runtimeId = targetActorId + (imported ? 0xc00 : 0);
-    if (!spawnOffset && !virtualFloor && !operation && !row.chaoticMmChoices?.length && placement.grotto === undefined) return [];
+    if (!spawnOffset && !virtualFloor && !operation && !row.chaoticMmChoices?.length && placement.grotto === undefined)
+      return [];
     if (!matchesMmActorEntry(rom, actorOffset, raw))
       throw new Error('MM activation original actor entry mismatch');
-    if (skullwall) verifyMmSkullwalltulaSlot(rom, placement);
+    if (skullwall)
+      verifyMmSkullwalltulaSlot(rom, placement);
 
     const changes = [
       ...mmSpawnPositionChanges(rom, actorOffset, preserveAnchor ? undefined : spawnOffset),
@@ -191,7 +208,8 @@ function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patch
       changes.push({ offset: actorOffset + 4, value: mmAquaticPlacementY(rom, actorOffset) & 0xffff });
 
     const record = nativePlacementRecord(rom, actorOffset, operation, changes, runtimeId, targetParams);
-    if (virtualFloor) record.virtualFloor = true;
+    if (virtualFloor)
+      record.virtualFloor = true;
     if (placement.grotto !== undefined) {
       record.instanceSource = actorOffset;
       record.vrom = mmGrottoPlacementKey(placement);
@@ -248,13 +266,15 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
   const actors = new Map<string, Resolved>();
   for (const room of collectEnemyRooms(rom, 'oot')) {
     for (const header of room.headers) {
-      if (!header.actors) continue;
+      if (!header.actors)
+        continue;
       for (let slot = 0; slot < header.actors.count; ++slot) {
         const { scene, room, setup } = header;
         const offset = header.actors.offset + slot * 16;
         const actorKey = ootActorKey({ scene, room, setup, slot, mq: false });
         const previous = actors.get(actorKey);
-        if (previous && previous.offset !== offset) throw Error('Conflicting original OoT room aliases');
+        if (previous && previous.offset !== offset)
+          throw Error('Conflicting original OoT room aliases');
         actors.set(actorKey, { offset, vrom: offset, data: rom });
       }
     }
@@ -263,10 +283,12 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
   const mqSource = patch.newFiles[mqIndex]?.data;
   const mqCopy = mqSource && Uint8Array.from(mqSource);
   if (mqSource) {
-    if (mqSource.length < 0x20) throw Error('Truncated MQ room directory');
+    if (mqSource.length < 0x20)
+      throw Error('Truncated MQ room directory');
     const count = bufReadU32BE(mqSource, 0);
     const directoryEnd = 0x20 + count * 0x20;
-    if (directoryEnd > mqSource.length) throw Error('Truncated MQ room directory');
+    if (directoryEnd > mqSource.length)
+      throw Error('Truncated MQ room directory');
     for (let i = 0; i < count; ++i) {
       const header = 0x20 + i * 0x20;
       const start = bufReadU32BE(mqSource, header + 4);
@@ -278,11 +300,13 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
       const scene = mqDungeonScene(dungeon);
       const offset = start + bufReadU16BE(mqSource, header + 12);
       const actorCount = bufReadU16BE(mqSource, header + 10);
-      if (offset < start || offset + actorCount * 16 > end) throw Error('Invalid MQ actor bounds');
+      if (offset < start || offset + actorCount * 16 > end)
+        throw Error('Invalid MQ actor bounds');
       for (let slot = 0; slot < actorCount; ++slot) {
         const at = offset + slot * 16;
         const actorKey = ootActorKey({ scene, room, setup: 0, slot, mq: true });
-        if (actors.has(actorKey)) throw Error('Duplicate MQ authored actor key');
+        if (actors.has(actorKey))
+          throw Error('Duplicate MQ authored actor key');
         actors.set(actorKey, {
           offset: at,
           vrom: mqActorVrom(scene, room, slot),
@@ -324,7 +348,8 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
       if (ootActorKey(key) === ootActorKey(choice.location))
         choice.sourceParams = bufReadU16BE(original, 14);
       if (enemyKeepsNativeEncounter('oot', bufReadU16BE(original, 0), bufReadU16BE(original, 14),
-        { ...enemyDefinition(row.target), spawnParams: choice.targetParams })) continue;
+        { ...enemyDefinition(row.target), spawnParams: choice.targetParams }))
+        continue;
       if (!resolved.mq) {
         const address = addresses.oot.fileFromROM(resolved.offset);
         const actorId = Uint8Array.from(original.subarray(0, 2));
@@ -334,14 +359,17 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
         }
       }
       const entry = prepareOotEnemizerActor(choice, original, key, imported);
-      if (!entry) continue;
+      if (!entry)
+        continue;
       const previous = writes.get(resolved.vrom);
       if (previous && (previous.virtualFloor !== virtualFloor || !bufEqual(entry.replacement, previous.replacement)))
         throw Error('Conflicting exact OoT alias choices');
       if (!previous) {
         writes.set(resolved.vrom, { resolved, replacement: entry.replacement, virtualFloor });
-        if (key.mq) ++mqReplaced;
-        else ++replaced;
+        if (key.mq)
+          ++mqReplaced;
+        else
+          ++replaced;
       }
       if (row.splitChildren)
         splitChoices.set(resolved.vrom, { seeded: row.splitChildren, pool: row.splitPool });
@@ -352,30 +380,36 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
         });
         const record = nativePlacementRecord(original, 0, entry.operation, changes, entry.targetId, entry.targetParams);
         record.vrom = resolved.vrom;
-        if (resolved.mq) record.mq = resolved.mq;
+        if (resolved.mq)
+          record.mq = resolved.mq;
         record.ootPlacement = { choice, key };
-        if (virtualFloor) record.virtualFloor = true;
+        if (virtualFloor)
+          record.virtualFloor = true;
         records.set(record.vrom, record);
       }
       if (entry.switchFlag >= 0)
         switchRecords.push({ key: resolved.vrom, scene: key.scene, room: key.room, switchFlag: entry.switchFlag });
     }
   }
-  if (missing.length) throw Error('Missing authored OoT enemy locations: ' + missing.map(ootActorKey).join(', '));
+  if (missing.length)
+    throw Error('Missing authored OoT enemy locations: ' + missing.map(ootActorKey).join(', '));
   for (const mq of [false, true]) {
     const pairs = new Map<number, OotEnemizerSwitchRecord[]>();
     for (let slot = 0; slot < 256; ++slot) {
       const actor = actors.get(ootActorKey({ scene: 1, room: 3, setup: 0, slot, mq }));
-      if (!actor || bufReadU16BE(actor.data, actor.offset) !== 0x25) continue;
+      if (!actor || bufReadU16BE(actor.data, actor.offset) !== 0x25)
+        continue;
       const params = bufReadU16BE(actor.data, actor.offset + 14);
       const member = params & 0xff, switchFlag = params >>> 8;
-      if (member > 1 || switchFlag >= 64) continue;
+      if (member > 1 || switchFlag >= 64)
+        continue;
       const pair = pairs.get(switchFlag) ?? [];
       pair.push({ key: actor.vrom, scene: 1, room: 3, switchFlag, member });
       pairs.set(switchFlag, pair);
     }
     for (const pair of pairs.values()) {
-      if (!pair.some(row => writes.has(row.key))) continue;
+      if (!pair.some(row => writes.has(row.key)))
+        continue;
       if (pair.length !== 2 || pair[0].member === pair[1].member)
         throw Error('Invalid Dodongo’s Cavern Lizalfos pair');
       switchRecords.push(...pair);
@@ -385,7 +419,8 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
     .filter(({ resolved }) => !resolved.mq)
     .map(({ resolved, replacement }) => ({ address: addresses.oot.fileFromROM(resolved.offset), replacement }));
   for (const { resolved, replacement } of writes.values())
-    if (resolved.mq) mqCopy!.set(replacement, resolved.offset);
+    if (resolved.mq)
+      mqCopy!.set(replacement, resolved.offset);
   for (const { address, replacement } of nativeWrites)
     patch.addPatch(address.name, address.offset, replacement);
   if (mqIndex >= 0 && mqCopy)
@@ -414,14 +449,32 @@ const OOT_ACTOR_ADJUSTMENTS: Readonly<Partial<Record<number, number>>> = {
   0x115: 16,
 };
 
+function ootFlareReplacementPosition(source: Uint8Array, targetActorId: number,
+  location: { scene: number; room: number }): { x: number; z: number } | undefined {
+  if (source.length !== 16 || !enemySpawnMacroMatches('oot-flare-ring-offset', {
+    location: { game: 'oot', ...location },
+    source: { actorId: bufReadU16BE(source, 0) },
+    target: { actorId: targetActorId },
+  }))
+    return undefined;
+  const yaw = bufReadI16BE(source, 10) * Math.PI / 0x8000;
+  return {
+    x: bufReadI16BE(source, 2) + Math.round(Math.sin(yaw) * 160),
+    z: bufReadI16BE(source, 6) + Math.round(Math.cos(yaw) * 160),
+  };
+}
+
 function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array, key: OotEnemizerPhysicalKey,
   imported?: { actorId: number; params?: number }): OotEnemizerEntryResult | undefined {
-  if (original.length !== 16) throw Error('Invalid OoT ActorEntry length');
+  if (original.length !== 16)
+    throw Error('Invalid OoT ActorEntry length');
   const locationKey = ootEnemizerLocationKey(key);
   const canonical = choice.location.mq === key.mq && ootEnemizerLocationKey(choice.location) === locationKey;
   const alias = !key.mq && choice.aliases.some(parts => parts.join('/') === locationKey);
-  if (!canonical && !alias) throw Error('Unrelated OoT actor alias');
-  if (bufReadU16BE(original, 0) === 0xffff) return undefined;
+  if (!canonical && !alias)
+    throw Error('Unrelated OoT actor alias');
+  if (bufReadU16BE(original, 0) === 0xffff)
+    return undefined;
   const metadata = canonical ? choice.location : OOT_ENEMIZER.locations.find(row =>
     row.mq === key.mq && ootEnemizerLocationKey(row) === locationKey);
   const added = ENEMY_SOURCE_ADDITIONS.originals.find(row => row.mq === key.mq &&
@@ -462,7 +515,8 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
   if (lily && !choice.ignoreRestrictions && !lilySurface)
     throw Error('Carnivorous Lily requires a certified OoT water-surface slot');
   if (lilySurface) {
-    if (!matchesRomBytes(original, 0, lilySurface.original)) throw Error('OoT water-surface actor entry changed');
+    if (!matchesRomBytes(original, 0, lilySurface.original))
+      throw Error('OoT water-surface actor entry changed');
     bufWriteU16BE(out, 4, lilySurface.surfaceY & 0xffff);
   }
   const attached = id === 0x37 || id === 0x95 || !!ceiling;
@@ -477,19 +531,25 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
   const raycast = ceiling || lilySurface || grounded || falling || metadata?.skipRaycast || (!imported && id === 0x95) ? 0 : 32;
   let adjustment = 0;
   if (!imported) {
-    if (dryAquatic) adjustment = 28;
-    else if (ceiling) adjustment = 20;
-    else if (id === 0x69 && [0xfd, 0x2fc, 0x2fb].includes(params)) adjustment = 17;
-    else if (id === 0x113 && [0xff81, 0xff82, 0xff83].includes(params)) adjustment = 64;
-    else if (id === 0xc7 && params === 1) adjustment = 6;
-    else adjustment = OOT_ACTOR_ADJUSTMENTS[id] ?? 0;
+    if (dryAquatic)
+      adjustment = 28;
+    else if (ceiling)
+      adjustment = 20;
+    else if (id === 0x69 && [0xfd, 0x2fc, 0x2fb].includes(params))
+      adjustment = 17;
+    else if (id === 0x113 && [0xff81, 0xff82, 0xff83].includes(params))
+      adjustment = 64;
+    else if (id === 0xc7 && params === 1)
+      adjustment = 6;
+    else
+      adjustment = OOT_ACTOR_ADJUSTMENTS[id] ?? 0;
   }
   const operation = traits | raycast | adjustment;
   let switchFlag = metadata?.switchFlag ?? -1;
   const sourceId = bufReadU16BE(original, 0);
   const sourceParams = bufReadU16BE(original, 14);
   if (key.scene === 0x17 && key.room === 1 && sourceId === 0x113 &&
-      (sourceParams & 0xff) === 0) {
+    (sourceParams & 0xff) === 0) {
     const flag = sourceParams >>> 8;
     if (flag < 64)
       switchFlag = flag;
@@ -501,7 +561,8 @@ function applyOverlappingEdits(bytes: Uint8Array, offset: number, edits: readonl
   for (const { addr, data } of edits) {
     const start = Math.max(offset, addr);
     const end = Math.min(offset + size, addr + data.length);
-    if (start < end) bytes.set(data.subarray(start - addr, end - addr), start - offset);
+    if (start < end)
+      bytes.set(data.subarray(start - addr, end - addr), start - offset);
   }
 }
 
@@ -517,14 +578,16 @@ function installVirtualFloorRaycast(game: Game, rom: Uint8Array, addresses: Game
     ? (((pc + 4) & 0xf0000000) | ((word & 0x03ffffff) << 2)) >>> 0 : undefined;
   const read = (pc: number) => {
     const f = addresses[game].fileFromRAM(pc);
-    if (f.name !== code || f.addr + 4 > rom.length) throw Error(game + ' floor raycast revision mismatch');
+    if (f.name !== code || f.addr + 4 > rom.length)
+      throw Error(game + ' floor raycast revision mismatch');
     return bufReadU32BE(rom, f.addr);
   };
   const calls = (start: number, stop: number) => {
     const result: { pc: number; target: number; word: number }[] = [];
     for (let pc = start; pc < stop; pc += 4) {
       const word = read(pc), target = callTarget(word, pc);
-      if (target !== undefined) result.push({ pc, target, word });
+      if (target !== undefined)
+        result.push({ pc, target, word });
     }
     return result;
   };
@@ -553,7 +616,8 @@ function installVirtualFloorRaycast(game: Game, rom: Uint8Array, addresses: Game
     const f = addresses[game].fileFromRAM(site.pc);
     const staged = Uint8Array.from(rom.subarray(f.addr, f.addr + 4));
     applyOverlappingEdits(staged, f.offset, patch.patches[f.name] ?? []);
-    if (bufReadU32BE(staged, 0) !== site.word) throw Error('Conflicting ' + game + ' floor raycast call patch');
+    if (bufReadU32BE(staged, 0) !== site.word)
+      throw Error('Conflicting ' + game + ' floor raycast call patch');
   }
   patch.addSymbolPatch(pointer, toU32Buffer([original]));
   for (const site of sites) {
@@ -572,7 +636,8 @@ function installOotEnemizerRuntime(rom: Uint8Array, addresses: GameAddresses, pa
     const signature = actor.tableBytes;
     if (signature.length % 2 || /[^0-9a-f]/i.test(signature))
       throw Error('Invalid OoT native actor table bytes');
-    if (!matchesRomBytes(rom, actor.table, signature)) throw Error('OoT native actor table mismatch');
+    if (!matchesRomBytes(rom, actor.table, signature))
+      throw Error('OoT native actor table mismatch');
     const file = addresses.oot.fileFromROM(actor.start);
     const last = addresses.oot.fileFromROM(actor.end - 1);
     if (file.offset || last.name !== file.name || last.offset !== actor.end - actor.start - 1 ||
@@ -601,7 +666,8 @@ function installOotEnemizerRuntime(rom: Uint8Array, addresses: GameAddresses, pa
       writes.push({ name: file.name, offset, data: toU32Buffer([word]) });
     }
   }
-  for (const { name, offset, data } of writes) patch.addPatch(name, offset, data);
+  for (const { name, offset, data } of writes)
+    patch.addPatch(name, offset, data);
 }
 
 type OotEnemizerSwitchRecord = {
@@ -626,8 +692,10 @@ function installOotEnemizerSwitches(records: readonly OotEnemizerSwitchRecord[],
       throw Error('Conflicting OoT kill switch aliases');
     rows.set(key, row);
   }
-  if (!rows.size) return;
-  if (rows.size > 2048) throw Error('OoT kill switch table capacity');
+  if (!rows.size)
+    return;
+  if (rows.size > 2048)
+    throw Error('OoT kill switch table capacity');
   const pointerSymbol = 'ENEMY_OOT_ENEMIZER_SWITCHES';
   if (patch.symPatches.has(pointerSymbol) || patch.symbols.oot.get(pointerSymbol)?.length !== 1 ||
     patch.symbols.oot.get('ENEMY_OOT_ENEMIZER_SWITCHES_V1')?.length !== 1)
@@ -680,7 +748,8 @@ function nativePlacementRecord(rom: Uint8Array, offset: number, operation: numbe
   const original = Uint8Array.from(rom.subarray(offset, offset + 16));
   const replacement = original.slice();
   for (const change of changes) {
-    if (!(change.offset >= offset && change.offset < offset + 16)) continue;
+    if (!(change.offset >= offset && change.offset < offset + 16))
+      continue;
     if (change.offset % 2 || !Number.isInteger(change.value) || change.value < 0 || change.value > 0xffff)
       throw new Error('Invalid native placement edit');
     bufWriteU16BE(replacement, change.offset - offset, change.value);
@@ -722,19 +791,24 @@ function allocatePlacementMetadata(patch: Patchfile, game: Game, size: number, e
   let vrom = base;
   for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
     const fileEnd = file.vrom + file.data.length;
-    if (fileEnd <= vrom) continue;
-    if (file.vrom >= vrom + size) break;
+    if (fileEnd <= vrom)
+      continue;
+    if (file.vrom >= vrom + size)
+      break;
     vrom = align(fileEnd, 16);
   }
-  if (vrom + size > end) throw new Error(error);
+  if (vrom + size > end)
+    throw new Error(error);
   return vrom;
 }
 
 function installChaoticPlacements(game: Game, patch: Patchfile, pools: ReadonlyMap<number, readonly NativePlacementRecord[]>) {
   const rows = [...pools].filter(([, choices]) => choices.length > 0).sort(([a], [b]) => a - b);
-  if (!rows.length) return;
+  if (!rows.length)
+    return;
   const symbol = `ENEMY_CHAOTIC_PLACEMENTS_${game.toUpperCase()}`;
-  if (patch.symbols[game].get(symbol)?.length !== 1) throw new Error('Missing chaotic placement runtime');
+  if (patch.symbols[game].get(symbol)?.length !== 1)
+    throw new Error('Missing chaotic placement runtime');
   const header = toU32Buffer([0x454e5043, 3, game === 'oot' ? 0 : 1, rows.length]);
   const indexSize = 12;
   const choiceSize = 24;
@@ -762,7 +836,8 @@ function installChaoticPlacements(game: Game, patch: Patchfile, pools: ReadonlyM
 }
 
 function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, records: readonly NativePlacementRecord[], addresses: GameAddresses): void {
-  if (!records.length) return;
+  if (!records.length)
+    return;
   verifyEnemyRoomEntryHook(game, rom);
   for (const symbol of ['ENEMY_NATIVE_PLACEMENTS_V1', `ENEMY_NATIVE_PLACEMENTS_${game.toUpperCase()}`]) {
     const value = patch.symbols[game].get(symbol);
@@ -776,7 +851,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
   }
   const checkedSources = new Set<string>();
   const verifySource = (key: string, check: () => void) => {
-    if (checkedSources.has(key)) return;
+    if (checkedSources.has(key))
+      return;
     check();
     checkedSources.add(key);
   };
@@ -820,7 +896,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
       if (bufReadU16BE(overlay.data, profile + 8) !== object)
         throw Error('Wrong standalone native miniboss object');
     }
-    if (game === 'mm' && row.targetId === 0x23d) verifySource(`standalone/${row.targetId}`, () => verifyNativeStandaloneMm(row.targetId, rom, addresses, patch));
+    if (game === 'mm' && row.targetId === 0x23d)
+      verifySource(`standalone/${row.targetId}`, () => verifyNativeStandaloneMm(row.targetId, rom, addresses, patch));
     const sourceData = row.mq?.source ?? rom, sourceOffset = row.mq?.offset ?? row.instanceSource ?? row.sourceVrom ?? row.vrom;
     if (row.instanceSource !== undefined && (game !== 'mm' || !MM_NATIVE_SCENES.some(scene => scene.scene === 7 &&
       scene.maps.some(map => map.room === 4 && map.actors.some(actor => actor.offset === row.instanceSource) &&
@@ -848,7 +925,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
         throw new Error('Invalid packed MQ native placement');
     }
     if (row.ootPlacement) {
-      if (game !== 'oot') throw new Error('OoT record in another game');
+      if (game !== 'oot')
+        throw new Error('OoT record in another game');
       const imported = row.targetId >= 0xc00, choice = row.ootPlacement.choice;
       const canonical = OOT_ENEMIZER.locations.find(loc => loc.mq === choice.location.mq &&
         loc.scene === choice.location.scene && loc.room === choice.location.room && loc.setup === choice.location.setup && loc.slot === choice.location.slot);
@@ -862,10 +940,11 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
         imported ? { actorId: row.targetId, params: row.targetParams } : undefined);
       if (imported && enemyIsCarnivorousLily('mm', row.ootPlacement.choice.target.actorId)) {
         const surface = ootWaterSurfaceSlot(row.ootPlacement.key);
-        if (surface) verifyPlacementGeometry('oot', rom, surface.collisionRanges, {
-          changed: 'OoT water-surface geometry changed', missingAddresses: 'Missing OoT water-surface addresses',
-          modified: 'Staged patch modifies certified OoT water-surface geometry',
-        }, addresses, patch);
+        if (surface)
+          verifyPlacementGeometry('oot', rom, surface.collisionRanges, {
+            changed: 'OoT water-surface geometry changed', missingAddresses: 'Missing OoT water-surface addresses',
+            modified: 'Staged patch modifies certified OoT water-surface geometry',
+          }, addresses, patch);
       }
       if (!expected || expected.operation !== row.operation || expected.targetParams !== row.targetParams ||
         !bufEqual(expected.replacement, row.replacement))
@@ -877,24 +956,30 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
     }
     if (!Number.isInteger(row.vrom) || row.vrom < 0 || (!row.mq && row.vrom % 4) || sourceOffset < 0 || sourceOffset + 16 > sourceData.length ||
       row.original.length !== 16 || row.replacement.length !== 16 ||
-      !row.original.every((byte, i) => byte === sourceData[sourceOffset + i])) throw new Error('Native placement source drift');
+      !row.original.every((byte, i) => byte === sourceData[sourceOffset + i]))
+      throw new Error('Native placement source drift');
     const source = bufReadU16BE(row.original, 0), params = bufReadU16BE(row.original, 14);
     if (operation === 3) {
-      if (game !== 'oot' || patch.symbols.oot.get('ENEMY_NATIVE_STALCHILD_V1')?.length !== 1) throw new Error('Missing native Stalchild night gate');
+      if (game !== 'oot' || patch.symbols.oot.get('ENEMY_NATIVE_STALCHILD_V1')?.length !== 1)
+        throw new Error('Missing native Stalchild night gate');
       validateNativeStalchildPlacement(game, row);
       verifySource('stalchild', () => {
-        if (!verifyNativeOotStalchild(rom, addresses, patch)) throw new Error('Native Stalchild source/profile/model revision mismatch');
+        if (!verifyNativeOotStalchild(rom, addresses, patch))
+          throw new Error('Native Stalchild source/profile/model revision mismatch');
         verifyNativeOotCallback(patch, 'ENEMY_NATIVE_STALCHILD_V1', 'Stalchild');
       });
     } else if (operation === 5) {
-      if (game !== 'mm' || (patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_V1')?.length !== 1 || patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_WALL_V2')?.length !== 1)) throw new Error('Missing native Skullwalltula attachment adapter');
+      if (game !== 'mm' || (patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_V1')?.length !== 1 || patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_WALL_V2')?.length !== 1))
+        throw new Error('Missing native Skullwalltula attachment adapter');
       validateNativeSkullwalltulaPlacement(game, row);
       verifySource('skullwalltula', () => verifyNativeSkullwalltulaSource(game, rom, addresses, patch));
     } else if (operation === 7) {
-      if (game !== 'oot' || patch.symbols.oot.get('ENEMY_NATIVE_GUAY_V1')?.length !== 1) throw new Error('Missing native Guay victory adapter');
+      if (game !== 'oot' || patch.symbols.oot.get('ENEMY_NATIVE_GUAY_V1')?.length !== 1)
+        throw new Error('Missing native Guay victory adapter');
       validateNativeGuayPlacement(game, row);
       verifySource('guay', () => {
-        if (!verifyNativeOotGuay(rom, addresses, patch)) throw new Error('Native Guay source/profile/model revision mismatch');
+        if (!verifyNativeOotGuay(rom, addresses, patch))
+          throw new Error('Native Guay source/profile/model revision mismatch');
         verifyNativeOotCallback(patch, 'ENEMY_NATIVE_GUAY_V1', 'Guay');
       });
     } else if (operation === 31) {
@@ -909,11 +994,13 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
         patch.symbols.mm.get('ENEMY_NATIVE_RENEWABLE_V1')?.length !== 1)
         throw new Error('Missing native nonrespawning enemy adapter');
     } else if (operation === 6) {
-      if (patch.symbols[game].get('ENEMY_NATIVE_RENEWABLE_BABA_V1')?.length !== 1) throw new Error('Missing native renewable Baba adapter');
+      if (patch.symbols[game].get('ENEMY_NATIVE_RENEWABLE_BABA_V1')?.length !== 1)
+        throw new Error('Missing native renewable Baba adapter');
       validateNativeRenewableBabaPlacement(game, row);
       verifySource('renewable-baba', () => verifyNativeRenewableBabaSource(game, rom, addresses, patch));
     } else if (operation === 4) {
-      if (patch.symbols[game].get('ENEMY_NATIVE_PEAHAT_V1')?.length !== 1) throw new Error('Missing native Peahat day gate');
+      if (patch.symbols[game].get('ENEMY_NATIVE_PEAHAT_V1')?.length !== 1)
+        throw new Error('Missing native Peahat day gate');
       validateNativePeahatPlacement(game, rom, row, addresses, patch);
     } else if (operation === 9) {
       if (game !== 'mm' || row.targetId !== 0x113 || row.targetParams !== 0 ||
@@ -992,7 +1079,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
     } else if (operation === 29) {
       if (game !== 'mm' || !mmAquaticTarget(game, row.targetId, row.targetParams) || mmAquaticSlot(sourceOffset) || !(traits & 256) || !(traits & 512))
         throw new Error('Invalid relaxed MM aquatic placement');
-      if (row.targetId === 0x23f) verifySource(`standalone/${row.targetId}`, () => verifyNativeStandaloneMm(row.targetId, rom, addresses, patch));
+      if (row.targetId === 0x23f)
+        verifySource(`standalone/${row.targetId}`, () => verifyNativeStandaloneMm(row.targetId, rom, addresses, patch));
     } else if (operation === 24) {
       if (game !== 'mm' || row.targetId !== 0x23f || row.targetParams !== 0 || !traits || (traits & 256))
         throw Error('Invalid native Garahna activation record');
@@ -1027,7 +1115,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
           patch.symbols.oot.get('ENEMY_NATIVE_ARENA_LIFETIME_V1')?.length !== 1))
         throw new Error('Missing native arena controller adapter');
       if (row.targetId === 0x113) {
-        if (patch.symbols.oot.get('ENEMY_NATIVE_IRON_KNUCKLE_V1')?.length !== 1) throw new Error('Missing native Iron Knuckle spawn-mode adapter');
+        if (patch.symbols.oot.get('ENEMY_NATIVE_IRON_KNUCKLE_V1')?.length !== 1)
+          throw new Error('Missing native Iron Knuckle spawn-mode adapter');
         verifySource('iron-knuckle', () => verifyNativeIronKnuckleSource(rom));
       }
     } else if (operation === 16) {
@@ -1040,10 +1129,12 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
         throw new Error('Missing native Iron Knuckle spawn-mode adapter');
       validateNativeIronKnucklePlacement({ ...row, operation });
       verifySource('iron-knuckle', () => verifyNativeIronKnuckleSource(rom));
-    } else if (operation !== 0) throw new Error('Unsupported native placement operation');
+    } else if (operation !== 0)
+      throw new Error('Unsupported native placement operation');
     const previous = sorted.get(row.vrom);
     if (previous && (!!previous.virtualFloor !== !!row.virtualFloor || previous.operation !== row.operation || previous.targetId !== row.targetId || previous.targetParams !== row.targetParams ||
-      !bufEqual(previous.replacement, row.replacement))) throw new Error('Conflicting native placement aliases');
+      !bufEqual(previous.replacement, row.replacement)))
+      throw new Error('Conflicting native placement aliases');
     sorted.set(row.vrom, row);
   }
   const rows = [...sorted.values()].sort((a, b) => a.vrom - b.vrom);
@@ -1053,7 +1144,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
   rows.forEach((row, i) => writeNativePlacement(data, header.length + i * NATIVE_PLACEMENT_RECORD_SIZE, row));
   const vrom = allocatePlacementMetadata(patch, game, data.length, 'Native enemy placement metadata capacity exceeded');
   const symbol = `ENEMY_NATIVE_PLACEMENTS_${game.toUpperCase()}`;
-  if (patch.symPatches.has(symbol)) throw new Error('Native placements already installed');
+  if (patch.symPatches.has(symbol))
+    throw new Error('Native placements already installed');
   patch.addNewFile({ name: `enemy/native/${game}/placements`, vrom, data, compressed: false });
   patch.addSymbolPatch(symbol, toU32Buffer([vrom]));
   const floors = rows.filter(row => row.virtualFloor).map(row => row.vrom);
@@ -1084,7 +1176,8 @@ function verifyPlacementGeometry(game: Game, rom: Uint8Array, ranges: readonly (
     if (start + size > rom.length || (CRC32.buf(rom.subarray(start, start + size)) >>> 0) !== crc)
       throw new Error(errors.changed);
     if (patch) {
-      if (!addresses) throw new Error(errors.missingAddresses);
+      if (!addresses)
+        throw new Error(errors.missingAddresses);
       if (modifiedRomRange(game, start, size, addresses, patch, errors.checkReplacement))
         throw new Error(errors.modified);
     }
@@ -1093,7 +1186,8 @@ function verifyPlacementGeometry(game: Game, rom: Uint8Array, ranges: readonly (
 
 function lilyWaterSurfaceY(game: Game, rom: Uint8Array, offset: number,
   slot: NonNullable<ReturnType<typeof mmWaterSurfaceSlot>>, addresses?: GameAddresses, patch?: Patchfile): number {
-  if (!matchesRomBytes(rom, offset, slot.original)) throw Error('Water-surface source actor changed');
+  if (!matchesRomBytes(rom, offset, slot.original))
+    throw Error('Water-surface source actor changed');
   verifyPlacementGeometry(game, rom, slot.collisionRanges, {
     changed: 'Water-surface collision geometry changed', missingAddresses: 'Missing water-surface geometry addresses',
     modified: 'Staged patch modifies certified water-surface geometry',
@@ -1131,7 +1225,8 @@ function validateNativeFlyingPotPlacement(game: Game, row: NativePlacementRecord
   const offset = row.sourceVrom ?? row.vrom;
   const scene = row.mq?.scene ?? row.ootPlacement?.key.scene ??
     sceneKeeps.rooms[game].find(room => offset >= room.start && offset + 16 <= room.end)?.scene;
-  if (scene === undefined || (sceneKeeps.scenes[game] as Record<string, number>)[String(scene)] !== 3) throw new Error('Native flying pot requires receiving dungeon keep segment5');
+  if (scene === undefined || (sceneKeeps.scenes[game] as Record<string, number>)[String(scene)] !== 3)
+    throw new Error('Native flying pot requires receiving dungeon keep segment5');
   const f = flyingPotFacts[game];
   const params = game === 'oot' ? 0xffff : 0x3fff;
   if (row.targetId !== f.actorId || row.targetParams !== params || row.replacement.length !== 16 ||
@@ -1153,15 +1248,18 @@ function verifyNativeFlyingPotSource(game: Game, rom: Uint8Array, addresses: Gam
   const name = `ovl/${game}/${game}_ovl_En_Tubo_Trap.zovlx`;
   const { overlay, vram, profile, layout } = installedEnemyDependency(patch, game, addresses[game], f.actorId, 6, name);
   const cap = patch.symbols[game].get(`ENEMY_NATIVE_FLYING_POT_${game.toUpperCase()}_V1`);
-  if (cap?.length !== 1 || cap[0] % 4 || cap[0] < vram[0] || cap[0] + 4 > vram[0] + layout.textSize || bufReadU32BE(overlay.data, profile + 16) !== cap[0] || bufReadU16BE(overlay.data, profile + 8) !== 3) throw new Error('Missing verified native flying pot constructor');
+  if (cap?.length !== 1 || cap[0] % 4 || cap[0] < vram[0] || cap[0] + 4 > vram[0] + layout.textSize || bufReadU32BE(overlay.data, profile + 16) !== cap[0] || bufReadU16BE(overlay.data, profile + 8) !== 3)
+    throw new Error('Missing verified native flying pot constructor');
 }
 
 function verifyNativeStandaloneMm(actorId: number, rom: Uint8Array, addresses: GameAddresses | undefined, patch: Patchfile) {
   const target = actorId === 0x23f ? { name: 'En_Tanron3', cap: 'ENEMY_NATIVE_GARAHNA_MM_V2', category: 9 } : actorId === 0x23d ? { name: 'En_Tanron1', cap: 'ENEMY_NATIVE_MOTH_MM_V1', category: 5 } : undefined;
-  if (!target) throw Error('Unknown native standalone enemy');
+  if (!target)
+    throw Error('Unknown native standalone enemy');
   const row = standaloneFacts.actors.find(row => row.sourceActorId === actorId);
   const program = row && sources.programs[row.program as keyof typeof sources.programs];
-  if (!row || !program || program.sourceActorId !== actorId || !addresses) throw Error('Missing native standalone source facts');
+  if (!row || !program || program.sourceActorId !== actorId || !addresses)
+    throw Error('Missing native standalone source facts');
   verifyNativeEnemyPortSource(program as unknown as ForeignEnemyProgram, row.nativePort as NativeEnemyPort, rom);
   const { overlay, vram, profile, layout } = installedEnemyDependency(patch, 'mm', addresses.mm, actorId, target.category, `ovl/mm/mm_ovl_${target.name}.zovlx`);
   const cap = patch.symbols.mm.get(target.cap);
@@ -1217,7 +1315,8 @@ function verifyNativeSkullwalltulaSource(game: 'mm', rom: Uint8Array, addresses?
     CRC32.buf(rom.subarray(f.vromStart, f.vromEnd)) >>> 0 !== f.crc32 || CRC32.buf(rom.subarray(f.objectStart, f.objectEnd)) >>> 0 !== f.objectCrc32)
     throw new Error('Native Skullwalltula source/profile/model revision mismatch');
   if (patch) {
-    if (!addresses) throw new Error('Missing native Skullwalltula staged source addresses');
+    if (!addresses)
+      throw new Error('Missing native Skullwalltula staged source addresses');
     const ranges = [[f.vromStart, f.vromEnd], [f.actorTable, f.actorTable + 32], [f.objectStart, f.objectEnd], [f.objectTable, f.objectTable + 8]];
     const hookVrom = f.vromStart + 0x808db928 - f.vramStart;
     const sites = [{ vrom: hookVrom, size: 4, original: '0c02e014' },
@@ -1226,32 +1325,40 @@ function verifyNativeSkullwalltulaSource(game: 'mm', rom: Uint8Array, addresses?
     const edits: { site: number; offset: number; data: Uint8Array }[] = [];
     for (const [start, end] of ranges) {
       const a = addresses[game].fileFromROM(start), b = addresses[game].fileFromROM(end - 1);
-      if (a.name !== b.name || b.offset - a.offset !== end - start - 1 || patch.removedFiles.includes(a.name) || patch.newFiles.some(n => n.name === a.name)) throw new Error('Modified native Skullwalltula source/profile/model');
+      if (a.name !== b.name || b.offset - a.offset !== end - start - 1 || patch.removedFiles.includes(a.name) || patch.newFiles.some(n => n.name === a.name))
+        throw new Error('Modified native Skullwalltula source/profile/model');
       for (const edit of patch.patches[a.name] ?? []) {
-        if (edit.addr >= b.offset + 1 || edit.addr + edit.data.length <= a.offset) continue;
+        if (edit.addr >= b.offset + 1 || edit.addr + edit.data.length <= a.offset)
+          continue;
         const vrom = start + edit.addr - a.offset;
         const site = sites.findIndex(s => vrom >= s.vrom && vrom + edit.data.length <= s.vrom + s.size);
-        if (site < 0) throw new Error('Modified native Skullwalltula source/profile/model');
+        if (site < 0)
+          throw new Error('Modified native Skullwalltula source/profile/model');
         edits.push({ site, offset: vrom - sites[site].vrom, data: edit.data });
       }
     }
-    if (!edits.length) return;
+    if (!edits.length)
+      return;
     const symbols = patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_TOKEN_DRAW_V1');
     const files = patch.newFiles.filter(n => n.name === 'mm/payload'), payload = files.length === 1 ? files[0] : undefined, span = payload?.vram?.mm;
     const destination = symbols?.[0];
     if (symbols?.length !== 1 || !Number.isInteger(destination) || destination! % 4 || !span || span[0] !== 0x80700000 || span[1] > 0x80780000 ||
-      span[1] - span[0] !== payload!.data.length || destination! < span[0] || destination! + 4 > span[1]) throw new Error('Rebuild MM payload for verified native Skullwalltula token draw support');
-    if (!sites.every(s => matchesRomBytes(rom, s.vrom, s.original))) throw new Error('Native Skullwalltula token draw original instruction/model mismatch');
+      span[1] - span[0] !== payload!.data.length || destination! < span[0] || destination! + 4 > span[1])
+      throw new Error('Rebuild MM payload for verified native Skullwalltula token draw support');
+    if (!sites.every(s => matchesRomBytes(rom, s.vrom, s.original)))
+      throw new Error('Native Skullwalltula token draw original instruction/model mismatch');
     const expected = [new Uint8Array(4), Uint8Array.from([0xde, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Uint8Array.from([0xde, 0, 0, 0, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])];
     bufWriteU32BE(expected[0], 0, (0x0c000000 | ((destination! >>> 2) & 0x03ffffff)) >>> 0);
     for (let index = 0; index < sites.length; index++) {
       const site = sites[index], staged = rom.slice(site.vrom, site.vrom + site.size), changes = edits.filter(e => e.site === index);
-      if (!changes.length) throw new Error('Incomplete native Skullwalltula token draw patch bundle');
-      for (const edit of changes) staged.set(edit.data, edit.offset);
-      if (!bufEqual(staged, expected[index])) throw new Error('Unverified native Skullwalltula token draw patch');
+      if (!changes.length)
+        throw new Error('Incomplete native Skullwalltula token draw patch bundle');
+      for (const edit of changes)
+        staged.set(edit.data, edit.offset);
+      if (!bufEqual(staged, expected[index]))
+        throw new Error('Unverified native Skullwalltula token draw patch');
     }
   }
-
 }
 
 function validateNativeSkullwalltulaPlacement(game: 'mm', row: NativePlacementRecord) {
@@ -1279,25 +1386,30 @@ function verifyNativeRenewableBabaSource(game: Game, rom: Uint8Array, addresses?
       throw new Error('Native renewable Baba victory action revision mismatch');
   }
   if (patch) {
-    if (!addresses) throw new Error('Missing native renewable Baba staged source addresses');
+    if (!addresses)
+      throw new Error('Missing native renewable Baba staged source addresses');
     for (const [start, end] of [[f.vromStart, f.vromEnd], [f.actorTable, f.actorTable + 32], [f.objectStart, f.objectEnd], [f.objectTable, f.objectTable + 8]]) {
       const a = addresses[game].fileFromROM(start), b = addresses[game].fileFromROM(end - 1);
       if (a.name !== b.name || b.offset - a.offset !== end - start - 1 || patch.removedFiles.includes(a.name) || patch.newFiles.some(n => n.name === a.name))
         throw new Error('Modified native renewable Baba source/profile/model');
       const edits = (patch.patches[a.name] ?? []).filter(p => p.addr < b.offset + 1 && p.addr + p.data.length > a.offset);
-      if (!edits.length) continue;
+      if (!edits.length)
+        continue;
       if (game === 'oot') {
         const hookVrom = f.vromStart + 0x809baebc - f.vramStart, hook = addresses.oot.fileFromROM(hookVrom);
         const caps = patch.symbols.oot.get('ENEMY_NATIVE_RENEWABLE_BABA_ITEM_OOT_V1');
         const payloads = patch.newFiles.filter(file => file.name === 'oot/payload'), payload = payloads.length === 1 ? payloads[0] : undefined, span = payload?.vram?.oot;
-        if (start !== f.vromStart || hook.name !== a.name || caps?.length !== 1 || !span || span[1] - span[0] !== payload!.data.length || caps[0] % 4 || caps[0] < span[0] || caps[0] >= span[1] || bufReadU16BE(rom, hookVrom) !== 0x0c00 || bufReadU16BE(rom, hookVrom + 2) !== 0x8b3d) throw new Error('Modified native renewable Baba source/profile/model');
+        if (start !== f.vromStart || hook.name !== a.name || caps?.length !== 1 || !span || span[1] - span[0] !== payload!.data.length || caps[0] % 4 || caps[0] < span[0] || caps[0] >= span[1] || bufReadU16BE(rom, hookVrom) !== 0x0c00 || bufReadU16BE(rom, hookVrom + 2) !== 0x8b3d)
+          throw new Error('Modified native renewable Baba source/profile/model');
         const expected = new Uint8Array(4), staged = Uint8Array.from(rom.subarray(hookVrom, hookVrom + 4));
         bufWriteU32BE(expected, 0, (0x0c000000 | ((caps[0] >>> 2) & 0x03ffffff)) >>> 0);
         for (const edit of edits) {
-          if (edit.addr < hook.offset || edit.addr + edit.data.length > hook.offset + 4) throw new Error('Modified native renewable Baba source/profile/model');
+          if (edit.addr < hook.offset || edit.addr + edit.data.length > hook.offset + 4)
+            throw new Error('Modified native renewable Baba source/profile/model');
           staged.set(edit.data, edit.addr - hook.offset);
         }
-        if (!bufEqual(staged, expected)) throw new Error('Unverified native renewable Baba item hook');
+        if (!bufEqual(staged, expected))
+          throw new Error('Unverified native renewable Baba item hook');
         continue;
       }
       const hookVrom = f.vromStart + 0x808f21f4 - f.vramStart, hook = addresses[game].fileFromROM(hookVrom);
@@ -1310,10 +1422,12 @@ function verifyNativeRenewableBabaSource(game: Game, rom: Uint8Array, addresses?
       bufWriteU32BE(expected, 0, (0x0c000000 | ((caps[0] >>> 2) & 0x03ffffff)) >>> 0);
       bufWriteU32BE(expected, 4, 0x24060000 | GI.MM_STICK.index);
       for (const edit of edits) {
-        if (edit.addr < hook.offset || edit.addr + edit.data.length > hook.offset + 8) throw new Error('Modified native renewable Baba source/profile/model');
+        if (edit.addr < hook.offset || edit.addr + edit.data.length > hook.offset + 8)
+          throw new Error('Modified native renewable Baba source/profile/model');
         staged.set(edit.data, edit.addr - hook.offset);
       }
-      if (!bufEqual(staged, expected)) throw new Error('Unverified native renewable Baba item hook');
+      if (!bufEqual(staged, expected))
+        throw new Error('Unverified native renewable Baba item hook');
     }
   }
 }
@@ -1328,19 +1442,25 @@ function validateNativeRenewableBabaPlacement(game: Game, row: NativePlacementRe
 function verifyOotCounterpart(facts: Pick<typeof guayFacts, 'vromStart' | 'vromEnd' | 'crc32' | 'objectStart' | 'objectEnd' | 'objectCrc32' | 'table' | 'tableBytes' | 'objectEntry' | 'objectEntryBytes'>, rom: Uint8Array, addresses?: GameAddresses, patch?: Patchfile): boolean {
   try {
     for (const [start, end, crc] of [[facts.vromStart, facts.vromEnd, facts.crc32], [facts.objectStart, facts.objectEnd, facts.objectCrc32]]) {
-      if (start < 0 || end <= start || end > rom.length || CRC32.buf(rom.subarray(start, end)) >>> 0 !== crc) return false;
+      if (start < 0 || end <= start || end > rom.length || CRC32.buf(rom.subarray(start, end)) >>> 0 !== crc)
+        return false;
       if (patch) {
-        if (!addresses) return false;
+        if (!addresses)
+          return false;
         const f = addresses.oot.fileFromROM(start), last = addresses.oot.fileFromROM(end - 1);
-        if (f.offset || f.name !== last.name || last.offset !== end - start - 1 || patch.removedFiles.includes(f.name) || patch.newFiles.some(r => r.name === f.name) || patch.patches[f.name]?.some(p => p.data.length)) return false;
+        if (f.offset || f.name !== last.name || last.offset !== end - start - 1 || patch.removedFiles.includes(f.name) || patch.newFiles.some(r => r.name === f.name) || patch.patches[f.name]?.some(p => p.data.length))
+          return false;
       }
     }
     for (const [at, hex] of [[facts.table, facts.tableBytes], [facts.objectEntry, facts.objectEntryBytes]] as const) {
-      if (!matchesRomBytes(rom, at, hex)) return false;
+      if (!matchesRomBytes(rom, at, hex))
+        return false;
       if (patch) {
-        if (!addresses) return false;
+        if (!addresses)
+          return false;
         const f = addresses.oot.fileFromROM(at);
-        if (patch.patches[f.name]?.some(p => p.addr < f.offset + hex.length / 2 && p.addr + p.data.length > f.offset)) return false;
+        if (patch.patches[f.name]?.some(p => p.addr < f.offset + hex.length / 2 && p.addr + p.data.length > f.offset))
+          return false;
       }
     }
     return true;
@@ -1362,21 +1482,24 @@ function verifyNativeOotCallback(patch: Patchfile, symbol: string, enemy: string
 
 function validateNativeGuayPlacement(game: Game, row: NativePlacementRecord): void {
   if (game !== 'oot' || row.targetId !== guayFacts.actorId || ![0, 1].includes(row.targetParams) || row.replacement.length !== 16 ||
-    row.replacement[0] * 256 + row.replacement[1] !== guayFacts.actorId || bufReadU16BE(row.replacement, 14) !== row.targetParams) throw new Error('Invalid selected native Guay placement');
+    row.replacement[0] * 256 + row.replacement[1] !== guayFacts.actorId || bufReadU16BE(row.replacement, 14) !== row.targetParams)
+    throw new Error('Invalid selected native Guay placement');
 }
 
 const verifyNativeOotStalchild = (rom: Uint8Array, addresses?: GameAddresses, patch?: Patchfile) => verifyOotCounterpart(stalchildFacts, rom, addresses, patch);
 
 function validateNativeStalchildPlacement(game: Game, row: NativePlacementRecord): void {
   if (game !== 'oot' || row.targetId !== stalchildFacts.actorId || ![0, 5, 10].includes(row.targetParams) || row.replacement.length !== 16 ||
-    row.replacement[0] * 256 + row.replacement[1] !== stalchildFacts.actorId || bufReadU16BE(row.replacement, 14) !== row.targetParams) throw new Error('Invalid selected native Stalchild placement');
+    row.replacement[0] * 256 + row.replacement[1] !== stalchildFacts.actorId || bufReadU16BE(row.replacement, 14) !== row.targetParams)
+    throw new Error('Invalid selected native Stalchild placement');
 }
 
 const verifyNativeOotPoe = (rom: Uint8Array, addresses: GameAddresses, patch: Patchfile) => !!addresses && !!patch && verifyOotCounterpart(poeFacts, rom, addresses, patch);
 
 function verifyNativeBigOctoSource(rom: Uint8Array, addresses?: GameAddresses, patch?: Patchfile) {
   verifyNativeActivationSource('Big Octo', 'mm', nativeBigOctoFacts, rom);
-  if (!patch) return;
+  if (!patch)
+    return;
   if (!addresses || modifiedRomRange('mm', nativeBigOctoFacts.objectTable, 8, addresses, patch, true) ||
     modifiedRomRange('mm', nativeBigOctoFacts.objectStart, nativeBigOctoFacts.objectEnd - nativeBigOctoFacts.objectStart, addresses, patch, true))
     throw new Error('Modified native MM Big Octo model');
@@ -1390,7 +1513,8 @@ function verifyNativeBigOctoSource(rom: Uint8Array, addresses?: GameAddresses, p
   for (const edit of patch.patches[entry.name] ?? []) {
     const start = Math.max(edit.addr, entry.offset);
     const end = Math.min(edit.addr + edit.data.length, entry.offset + table.length);
-    if (start < end) table.set(edit.data.subarray(start - edit.addr, end - edit.addr), start - entry.offset);
+    if (start < end)
+      table.set(edit.data.subarray(start - edit.addr, end - edit.addr), start - entry.offset);
   }
   const vrom = bufReadU32BE(table, 0);
   const vram = bufReadU32BE(table, 8);
@@ -1452,16 +1576,16 @@ const nativeEyegoreFacts = { 'mm': { 'actorId': 388, 'objectId': 397, 'table': 1
 const nativeFighterFacts = { 'oot': { 'actorId': 407, 'objectId': 361, 'table': 11933552, 'tableBytes': '00ebc84000ec1bf080b4111080b464c00000000080b45d900000000000000000', 'vromStart': 15452224, 'vromEnd': 15473648, 'vramStart': 2159284496, 'crc32': 3251889401, 'profileOffset': 15471808, 'profileBytes': '019705000000001501690000000004d480b4111c80b4134080b452e080b4588c', 'objectTable': 11991712, 'objectBytes': '0188f0000189a6f0', 'objectStart': 25751552, 'objectEnd': 25798384, 'objectCrc32': 2663731861, 'hooks': [{ 'vrom': 15471068, 'original': '0c022763', 'symbol': 'ENEMY_NATIVE_FIGHTER_DRAW_V1' }, { 'vrom': 15462336, 'original': '0c00863b', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 15452800, 'original': '0c031a25', 'symbol': 'ENEMY_NATIVE_FIGHTER_RESTORE_V1' }, { 'vrom': 15468328, 'original': '0c031a25', 'symbol': 'ENEMY_NATIVE_FIGHTER_RESTORE_V1' }, { 'vrom': 15470724, 'original': '908e000a', 'symbol': 'ENEMY_NATIVE_FIGHTER_CAUGHT_V1' }, { 'vrom': 15462352, 'original': '0c037385', 'symbol': 'ENEMY_NATIVE_FIGHTER_TEXT_V1' }], 'patches': [{ 'vrom': 15470728, 'original': '3c028012', 'replacement': '00000000' }, { 'vrom': 15470796, 'original': 'a42b1e1a', 'replacement': '00000000' }, { 'vrom': 15470840, 'original': 'a42e1e1a', 'replacement': '00000000' }, { 'vrom': 15470856, 'original': 'a4381e1a', 'replacement': '00000000' }] }, 'mm': { 'actorId': 541, 'objectId': 516, 'table': 12884144, 'tableBytes': '00fea70000ff044080b8559080b8b2d00000000080b8ab5c0000000000000000', 'vromStart': 16688896, 'vromEnd': 16712768, 'vramStart': 2159564176, 'crc32': 3994638374, 'profileOffset': 16710860, 'profileBytes': '021d05000010001502040000000005f080b8559080b8580080b8a0a000000000', 'objectTable': 12950688, 'objectBytes': '01b7a00001b89900', 'objectStart': 28811264, 'objectEnd': 28875008, 'objectCrc32': 123701028, 'hooks': [{ 'vrom': 16707560, 'original': '0c2e2583', 'symbol': 'ENEMY_NATIVE_FIGHTER_DEATH_V1' }, { 'vrom': 16707772, 'original': '0c2e2583', 'symbol': 'ENEMY_NATIVE_FIGHTER_DEATH_V1' }, { 'vrom': 16691632, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16692272, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16692984, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16693700, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16694284, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16695064, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16696068, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16705556, 'original': '0c02dca6', 'symbol': 'ENEMY_NATIVE_FIGHTER_CS_V1' }, { 'vrom': 16689584, 'original': '0c068bb6', 'symbol': 'ENEMY_NATIVE_FIGHTER_RESTORE_V1' }, { 'vrom': 16694352, 'original': '0c04c1a9', 'symbol': 'ENEMY_NATIVE_FIGHTER_THROWOUT_V1' }, { 'vrom': 16691584, 'original': '0c03c6f9', 'symbol': 'ENEMY_NATIVE_FIGHTER_NEXT_V1' }, { 'vrom': 16693652, 'original': '0c03c6f9', 'symbol': 'ENEMY_NATIVE_FIGHTER_NEXT_V1' }, { 'vrom': 16705912, 'original': '0c03c6f9', 'symbol': 'ENEMY_NATIVE_FIGHTER_NEXT_V1' }, { 'vrom': 16706572, 'original': '0c03c6f9', 'symbol': 'ENEMY_NATIVE_FIGHTER_NEXT_V1' }, { 'vrom': 16706800, 'original': '0c03c6f9', 'symbol': 'ENEMY_NATIVE_FIGHTER_NEXT_V1' }, { 'vrom': 16691600, 'original': '0c03c6e9', 'symbol': 'ENEMY_NATIVE_FIGHTER_QUEUE_V1' }, { 'vrom': 16693668, 'original': '0c03c6e9', 'symbol': 'ENEMY_NATIVE_FIGHTER_QUEUE_V1' }, { 'vrom': 16705928, 'original': '0c03c6e9', 'symbol': 'ENEMY_NATIVE_FIGHTER_QUEUE_V1' }, { 'vrom': 16706588, 'original': '0c03c6e9', 'symbol': 'ENEMY_NATIVE_FIGHTER_QUEUE_V1' }, { 'vrom': 16706816, 'original': '0c03c6e9', 'symbol': 'ENEMY_NATIVE_FIGHTER_QUEUE_V1' }, { 'vrom': 16691008, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16697860, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16698496, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16699260, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16700520, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16701248, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16704168, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16705360, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16706976, 'original': '0c2e1fdc', 'symbol': 'ENEMY_NATIVE_FIGHTER_SLASH_V1' }, { 'vrom': 16696796, 'original': '0c2e2244', 'symbol': 'ENEMY_NATIVE_FIGHTER_SPIN_V1' }, { 'vrom': 16699540, 'original': '0c2e2244', 'symbol': 'ENEMY_NATIVE_FIGHTER_SPIN_V1' }, { 'vrom': 16701500, 'original': '0c2e2244', 'symbol': 'ENEMY_NATIVE_FIGHTER_SPIN_V1' }], 'patches': [{ 'vrom': 16712492, 'original': '440048e8', 'replacement': '00000000', 'required': true }, { 'vrom': 16712500, 'original': '440049bc', 'replacement': '00000000', 'required': true }, { 'vrom': 16711580, 'original': '44000840', 'replacement': '00000000', 'required': true }, { 'vrom': 16711860, 'original': '44002304', 'replacement': '00000000', 'required': true }, { 'vrom': 16711892, 'original': '44002580', 'replacement': '00000000', 'required': true }, { 'vrom': 16711984, 'original': '4400287c', 'replacement': '00000000', 'required': true }, { 'vrom': 16712096, 'original': '44002d68', 'replacement': '00000000', 'required': true }, { 'vrom': 16712144, 'original': '44003040', 'replacement': '00000000', 'required': true }, { 'vrom': 16712308, 'original': '44003ba8', 'replacement': '00000000', 'required': true }, { 'vrom': 16712400, 'original': '44004050', 'replacement': '00000000', 'required': true }, { 'vrom': 16712472, 'original': '440046a0', 'replacement': '00000000', 'required': true }, { 'vrom': 16711808, 'original': '44001edc', 'replacement': '00000000', 'required': true }, { 'vrom': 16712008, 'original': '44002994', 'replacement': '00000000', 'required': true }, { 'vrom': 16712164, 'original': '4400313c', 'replacement': '00000000', 'required': true }] } };
 
 const nativeGaroFacts = { 'mm': { 'actorId': 275, 'objectId': 341, 'table': 12875632, 'tableBytes': '00e2059000e24200809ad8e0809b155000000000809b0f680000000000000000', 'vromStart': 14812560, 'vromEnd': 14828032, 'vramStart': 2157631712, 'crc32': 3369156211, 'profileOffset': 14826520, 'profileBytes': '01130500000000150155000000000fec809ad8e0809adb24809b02cc00000000', 'objectTable': 12949288, 'objectBytes': '0160500001610600', 'objectStart': 23089152, 'objectEnd': 23135744, 'objectCrc32': 3492899932,
-  hooks: [
-    { vrom: 14813112, original: '0c26b71f' },
-    { vrom: 14817036, original: 'c6080028', symbol: 'ENEMY_NATIVE_GARO_REAPPEAR_V1' },
-  ],
-  patches: [
-    { vrom: 14817032, original: 'c7060028', replacement: '02002025', required: true },
-    { vrom: 14817040, original: '3c014270448150004608300102002025460000054600503c', replacement: '03002825c7b000441040000a020020251000000400000000', required: true },
-    { vrom: 14827180, original: '44000228', replacement: '00000000', required: true },
-  ],
-} };
+    hooks: [
+      { vrom: 14813112, original: '0c26b71f' },
+      { vrom: 14817036, original: 'c6080028', symbol: 'ENEMY_NATIVE_GARO_REAPPEAR_V1' },
+    ],
+    patches: [
+      { vrom: 14817032, original: 'c7060028', replacement: '02002025', required: true },
+      { vrom: 14817040, original: '3c014270448150004608300102002025460000054600503c', replacement: '03002825c7b000441040000a020020251000000400000000', required: true },
+      { vrom: 14827180, original: '44000228', replacement: '00000000', required: true },
+    ],
+  } };
 
 const nativeLeeverFacts = { 'oot': { 'actorId': 28, 'objectId': 23, 'table': 11921424, 'tableBytes': '00c2de6000c2f8d080890590808920000000000080891d100000000000000000', 'vromStart': 12770912, 'vromEnd': 12777680, 'vramStart': 2156463504, 'crc32': 104559866, 'profileOffset': 12776928, 'profileBytes': '001c08000800001500170000000002cc808905908089076c8089199880891c48', 'objectTable': 11989008, 'objectBytes': '0105000001051ef0', 'objectStart': 17104896, 'objectEnd': 17112816, 'objectCrc32': 1335972952, 'hooks': [{ 'vrom': 12771312, 'original': '0c00d0f5' }, { 'vrom': 12772416, 'original': '0c00d0f5' }, { 'vrom': 12772736, 'original': '0c00d0f5' }] }, 'mm': { 'actorId': 534, 'objectId': 513, 'table': 12883920, 'tableBytes': '00fe1a1000fe3ab080b7c89080b7e9300000000080b7e4e00000000000000000', 'vromStart': 16652816, 'vromEnd': 16661168, 'vramStart': 2159528080, 'crc32': 2594600561, 'profileOffset': 16660064, 'profileBytes': '0216050000000205020100000000031480b7c89080b7ca0880b7e2c480b7e424', 'objectTable': 12950664, 'objectBytes': '01b6000001b61ef0', 'objectStart': 28704768, 'objectEnd': 28712688, 'objectCrc32': 1335972952, 'hooks': [] } };
 
@@ -1495,17 +1619,21 @@ function verifyNativeActivationSource(name: string, game: Game, f: NativeActivat
   if (f.hooks.length) {
     const layout = readOverlayLayout(overlay);
     layout.relocations.forEach((r, index) => {
-      if (!f.hooks.some(h => h.vrom === f.vromStart + r.offset)) return;
+      if (!f.hooks.some(h => h.vrom === f.vromStart + r.offset))
+        return;
       const vrom = f.vromStart + layout.relocationOffset + 20 + index * 4;
       if (r.type !== 4 || !f.patches?.some(h => h.vrom === vrom && h.required && h.replacement === '00000000'))
         throw Error(`Native ${name} hook retains an original overlay relocation`);
     });
   }
-  if (!patch) return;
-  if (!addresses) throw Error(`Missing native ${name} staged addresses`);
+  if (!patch)
+    return;
+  if (!addresses)
+    throw Error(`Missing native ${name} staged addresses`);
   const edits = new Map<number, { expected: Uint8Array; actual: Uint8Array; required: boolean; touched: boolean }>();
   const expect = (vrom: number, expected: Uint8Array, required: boolean) => {
-    if (edits.has(vrom)) throw Error(`Conflicting native ${name} activation proof`);
+    if (edits.has(vrom))
+      throw Error(`Conflicting native ${name} activation proof`);
     edits.set(vrom, { expected, actual: rom.slice(vrom, vrom + expected.length), required, touched: false });
   };
   const files = patch.newFiles.filter(n => n.name === `${game}/payload`), payload = files.length === 1 ? files[0] : undefined;
@@ -1519,26 +1647,30 @@ function verifyNativeActivationSource(name: string, game: Game, f: NativeActivat
     bufWriteU32BE(expected, 0, (0x0c000000 | ((destination >>> 2) & 0x03ffffff)) >>> 0);
     expect(hook.vrom, expected, true);
   }
-  for (const edit of f.patches ?? []) expect(edit.vrom, hex(edit.replacement), !!edit.required);
+  for (const edit of f.patches ?? [])
+    expect(edit.vrom, hex(edit.replacement), !!edit.required);
   const expectedEdits = [...edits];
   for (const [start, end] of [[f.table, f.table + 32], [f.vromStart, f.vromEnd], [f.objectTable, f.objectTable + 8], [f.objectStart, f.objectEnd]]) {
     const a = addresses[game].fileFromROM(start), b = addresses[game].fileFromROM(end - 1);
     if (a.name !== b.name || b.offset - a.offset !== end - start - 1 || patch.removedFiles.includes(a.name) || patch.newFiles.some(n => n.name === a.name))
       throw Error(`Modified native ${name} source/model`);
     for (const edit of patch.patches[a.name] ?? []) {
-      if (edit.addr >= b.offset + 1 || edit.addr + edit.data.length <= a.offset) continue;
+      if (edit.addr >= b.offset + 1 || edit.addr + edit.data.length <= a.offset)
+        continue;
       const at = start + edit.addr - a.offset;
       for (let i = 0; i < edit.data.length; i++) {
         const byte = at + i;
         const allowed = expectedEdits.find(([vrom, row]) => byte >= vrom && byte < vrom + row.expected.length);
-        if (!allowed) throw Error(`Modified native ${name} ${game} source/model at ${byte.toString(16)}`);
+        if (!allowed)
+          throw Error(`Modified native ${name} ${game} source/model at ${byte.toString(16)}`);
         allowed[1].actual[byte - allowed[0]] = edit.data[i];
         allowed[1].touched = true;
       }
     }
   }
-  for (const [vrom, row] of edits) if ((row.required || row.touched) && (!row.touched || !bufEqual(row.actual, row.expected)))
-    throw Error(`Incomplete native ${name} activation hooks or relocation edits at ${vrom.toString(16)}`);
+  for (const [vrom, row] of edits)
+    if ((row.required || row.touched) && (!row.touched || !bufEqual(row.actual, row.expected)))
+      throw Error(`Incomplete native ${name} activation hooks or relocation edits at ${vrom.toString(16)}`);
 }
 
 type Target = { key: string; game: Game; actorId: number; objectId: number; spawnParams: number; killMacro: string };
@@ -1552,9 +1684,11 @@ function planNativeFightRestoration(game: Game, rom: Uint8Array, loc: NativeFigh
   const source = nativeFightRestorationSource(sourceKey);
   const arena = fighterFacts.find(arena => arena.game === game && arena.source === sourceKey && !loc.mq && arena.scene === loc.scene &&
     arena.room === loc.room && arena.setup === loc.setup && arena.start === loc.start && arena.end === loc.end);
-  if (!source || !arena || source.game !== game || arena.actorOffset + 16 > rom.length) return;
+  if (!source || !arena || source.game !== game || arena.actorOffset + 16 > rom.length)
+    return;
   const original = rom.subarray(arena.actorOffset, arena.actorOffset + 16);
-  if (!matchesRestorationRecord(original, arena.original)) return;
+  if (!matchesRestorationRecord(original, arena.original))
+    return;
   const mm = game === 'mm';
   const fields = [
     [0, (mm ? bufReadU16BE(original, 0) & 0xe000 : 0) | target.actorId],
@@ -1566,7 +1700,8 @@ function planNativeFightRestoration(game: Game, rom: Uint8Array, loc: NativeFigh
   const changes: Change[] = [];
   for (const [field, replacement] of fields) {
     const value = replacement & 0xffff;
-    if (value !== bufReadU16BE(original, field)) changes.push({ offset: arena.actorOffset + field, value });
+    if (value !== bufReadU16BE(original, field))
+      changes.push({ offset: arena.actorOffset + field, value });
   }
   return { actorOffset: arena.actorOffset, changes };
 }
@@ -1589,7 +1724,8 @@ function verifyScriptedMmController(rom: Uint8Array, addresses: GameAddresses, p
       throw new Error('Rebuild native scripted MM controller lease');
   }
   const at = CONFIG.mm.actorsOvlAddr + SCRIPTED_MM_CONTROLLER_ID * 32;
-  if (rom.subarray(at, at + 32).some(byte => byte !== 0)) throw new Error('Scripted MM controller slot is not unused');
+  if (rom.subarray(at, at + 32).some(byte => byte !== 0))
+    throw new Error('Scripted MM controller slot is not unused');
   const address = addresses.mm.fileFromROM(at), table = Uint8Array.from(rom.subarray(at, at + 32));
   applyOverlappingEdits(table, address.offset, patch.patches[address.name] ?? []);
   const vrom = bufReadU32BE(table, 0), vram = bufReadU32BE(table, 8), init = bufReadU32BE(table, 20);
@@ -1608,7 +1744,8 @@ function verifyScriptedMmController(rom: Uint8Array, addresses: GameAddresses, p
     throw new Error('Stale scripted MM controller lease ABI');
   for (const offset of [16, 20, 24]) {
     const callback = bufReadU32BE(file.data, profile + offset);
-    if (callback < vram || callback >= file.vram.mm[1] || callback % 4) throw new Error('Invalid scripted MM controller callback');
+    if (callback < vram || callback >= file.vram.mm[1] || callback % 4)
+      throw new Error('Invalid scripted MM controller callback');
   }
 }
 
@@ -1619,13 +1756,15 @@ function verifyScriptedMmRecord(rom: Uint8Array, sourceVrom: number, original: U
     original.every((byte, i) => byte === Number.parseInt(root.raw.slice(i * 2, i * 2 + 2), 16))));
   if (!rows.length || rows.some(row => CRC32.buf(rom.subarray(row.roomStart, row.roomEnd)) >>> 0 !== row.roomCrc32 ||
     CRC32.buf(rom.subarray(row.sceneStart, row.sceneEnd)) >>> 0 !== row.sceneCrc32) ||
-    !verifyScriptedMmNativeSource(rom, sourceId, addresses, patch)) throw new Error('Unverified scripted MM source or arena');
+    !verifyScriptedMmNativeSource(rom, sourceId, addresses, patch))
+    throw new Error('Unverified scripted MM source or arena');
   const source = ENEMIES.find(row => scriptedMmSource(row.key)?.actorId === sourceId);
   const target = ENEMIES.find(row => row.game === (targetId >= 0xc00 ? 'oot' : 'mm') &&
     row.actorId === (targetId >= 0xc00 ? targetId - 0xc00 : targetId) && row.spawnParams === targetParams && scriptedMmTargetAllowed(row, true, source));
   if (!source || !(target || targetId < 0xc00 && nativeResourceTarget('mm', targetId, targetParams)))
     throw new Error('Unreviewed scripted MM target');
-  if (targetId >= 0xc00 && !patch.symPatches.has('FOREIGN_ENEMY_REGISTRY_MM')) throw new Error('Missing scripted MM donor registry');
+  if (targetId >= 0xc00 && !patch.symPatches.has('FOREIGN_ENEMY_REGISTRY_MM'))
+    throw new Error('Missing scripted MM donor registry');
   verifyScriptedMmController(rom, addresses, patch);
 }
 
@@ -1653,8 +1792,10 @@ function verifiedScriptedMmArenas(rom: Uint8Array, loc: ScriptedMmArenaLocation,
   try {
     for (const row of rows) {
       for (const [start, end, crc] of [[row.sceneStart, row.sceneEnd, row.sceneCrc32], [row.roomStart, row.roomEnd, row.roomCrc32]]) {
-        if (start < 0 || end <= start || end > rom.length || CRC32.buf(rom.subarray(start, end)) >>> 0 !== crc) return [];
-        if (patch && (!addresses || !reviewedNativeLayoutFile(rom, 'mm', start, end, addresses, patch))) return [];
+        if (start < 0 || end <= start || end > rom.length || CRC32.buf(rom.subarray(start, end)) >>> 0 !== crc)
+          return [];
+        if (patch && (!addresses || !reviewedNativeLayoutFile(rom, 'mm', start, end, addresses, patch)))
+          return [];
       }
     }
   } catch {
@@ -1688,40 +1829,51 @@ function verifyScriptedMmRebuiltSource(fact: Pick<typeof scriptedArenaFacts.nati
 
 function verifyScriptedMmNativeSource(rom: Uint8Array, actorId: number, addresses?: GameAddresses, patch?: Patchfile): boolean {
   const fact = [...scriptedArenaFacts.nativeSources, ...scriptedArenaFacts.nativeSupports, ...scriptedArenaFacts.nativeTargets].find(f => f.actorId === actorId);
-  if (!fact) return false;
+  if (!fact)
+    return false;
   try {
     if (fact.vromStart < 0 || fact.vromEnd > rom.length || CRC32.buf(rom.subarray(fact.vromStart, fact.vromEnd)) >>> 0 !== fact.crc32 ||
-      !rom.subarray(fact.table, fact.table + 32).every((b, i) => b === parseInt(fact.tableBytes.slice(i * 2, i * 2 + 2), 16))) return false;
+      !rom.subarray(fact.table, fact.table + 32).every((b, i) => b === parseInt(fact.tableBytes.slice(i * 2, i * 2 + 2), 16)))
+      return false;
     const rebuilt = [0x7, 0x12c, 0x144].includes(actorId) &&
       patch?.newFiles.some(file => file.name === `ovl/mm/mm_ovl_${fact.overlay}.zovlx`);
     if (patch && rebuilt) {
-      if (!addresses || !verifyScriptedMmRebuiltSource(fact, addresses, patch)) return false;
+      if (!addresses || !verifyScriptedMmRebuiltSource(fact, addresses, patch))
+        return false;
     }
     else if (patch && actorId === 0x184) {
       verifyNativeActivationSource('Eyegore', 'mm', nativeEyegoreFacts.mm, rom, addresses, patch);
     }
     else if (patch) {
-      if (!addresses) return false;
+      if (!addresses)
+        return false;
       for (const [start, end] of [[fact.vromStart, fact.vromEnd], [fact.table, fact.table + 32]]) {
         const file = addresses.mm.fileFromROM(start), last = addresses.mm.fileFromROM(end - 1);
-        if (file.name !== last.name || last.offset - file.offset !== end - start - 1 || patch.removedFiles.includes(file.name) || patch.newFiles.some(f => f.name === file.name)) return false;
+        if (file.name !== last.name || last.offset - file.offset !== end - start - 1 || patch.removedFiles.includes(file.name) || patch.newFiles.some(f => f.name === file.name))
+          return false;
         const rows = (patch.patches[file.name] ?? []).filter(p => p.addr < last.offset + 1 && p.addr + p.data.length > file.offset);
-        if (!rows.length) continue;
-        if (start !== fact.vromStart || !fact.patches.length) return false;
+        if (!rows.length)
+          continue;
+        if (start !== fact.vromStart || !fact.patches.length)
+          return false;
         const expected = fact.patches.map(rule => {
           let data: Uint8Array;
           if (rule.symbol) {
             const syms = patch.symbols.mm.get(rule.symbol), files = patch.newFiles.filter(f => f.name === 'mm/payload');
-            if (syms?.length !== 1 || files.length !== 1) throw Error('Missing native callback capability');
+            if (syms?.length !== 1 || files.length !== 1)
+              throw Error('Missing native callback capability');
             const target = syms[0], span = files[0].vram?.mm;
-            if (!span || span[1] - span[0] !== files[0].data.length || target % 4 || target < span[0] || target >= span[1]) throw Error('Invalid native callback target');
+            if (!span || span[1] - span[0] !== files[0].data.length || target % 4 || target < span[0] || target >= span[1])
+              throw Error('Invalid native callback target');
             data = new Uint8Array(8);
             bufWriteU32BE(data, 0, (0x08000000 | ((target >>> 2) & 0x3ffffff)) >>> 0);
-          } else data = Uint8Array.from(rule.replacement.match(/../g)!.map(b => parseInt(b, 16)));
+          } else
+            data = Uint8Array.from(rule.replacement.match(/../g)!.map(b => parseInt(b, 16)));
           return { offset: file.offset + rule.vrom - start, data };
         });
         if (rows.some(row => !expected.some(e => row.addr === e.offset && bufEqual(row.data, e.data))) ||
-          expected.some(e => !rows.some(row => row.addr === e.offset && bufEqual(row.data, e.data)))) return false;
+          expected.some(e => !rows.some(row => row.addr === e.offset && bufEqual(row.data, e.data))))
+          return false;
       }
     }
     return scriptedArenaFacts.supportDependencies.filter(d => d.sourceId === actorId).every(d => verifyScriptedMmNativeSource(rom, d.supportId, addresses, patch));
@@ -1734,12 +1886,15 @@ function verifyScriptedMmPlacements(plan: EnemyPlan, records: readonly NativePla
   foreign: ReadonlyMap<string, ForeignEnemyPlacement>): void {
   for (const pair of plan.filter(row => row.kind === 'scripted')) {
     const source = scriptedMmSource(pair.source), target = enemyDefinition(pair.target);
-    if (!source) throw new Error('Unknown scripted MM source: ' + pair.source);
-    if (enemyKeepsNativeEncounter('mm', source.actorId, source.spawnParams, target)) continue;
+    if (!source)
+      throw new Error('Unknown scripted MM source: ' + pair.source);
+    if (enemyKeepsNativeEncounter('mm', source.actorId, source.spawnParams, target))
+      continue;
     const targetId = target.game === 'mm' ? target.actorId : foreign.get(target.key)?.actorId;
     const roots = SCRIPTED_MM_ARENAS.flatMap(arena => arena.roots
       .filter(root => root.actorId === source.actorId).map(root => ({ arena, root })));
-    if (!roots.length) throw new Error('Missing scripted MM arena: ' + pair.source);
+    if (!roots.length)
+      throw new Error('Missing scripted MM arena: ' + pair.source);
     for (const { arena, root } of roots) {
       if (!records.some(row => row.vrom === root.offset && row.operation === 128 &&
         row.targetId === targetId && row.targetParams === target.spawnParams))
@@ -1765,20 +1920,26 @@ function planNativeMinibossVariant(rom: Uint8Array, game: Game, slot: NativeMini
   const target = nativeMinibossVariant(targetKey), offset = slot.actorOffset;
   const validOffset = (value: number) => Number.isSafeInteger(value) && value >= 0 && value + 16 <= rom.length && value % 2 === 0;
   if (!target || game !== 'mm' || !validOffset(offset) || !slot.setups.length ||
-    (bufReadU16BE(rom, offset) & 0x1fff) !== WIZ) return [];
+    (bufReadU16BE(rom, offset) & 0x1fff) !== WIZ)
+    return [];
   const params = bufReadU16BE(rom, offset + 14), type = params >>> 8;
-  if (type > 1 || type === target.type || (bufReadU16BE(rom, offset + 10) & 0x7f) === 0x7f) return [];
+  if (type > 1 || type === target.type || (bufReadU16BE(rom, offset + 10) & 0x7f) === 0x7f)
+    return [];
   for (const setup of slot.setups) {
     if (!setup.complete || !setup.actorOffsets.includes(offset) || new Set(setup.actorOffsets).size !== setup.actorOffsets.length ||
-      setup.actorOffsets.some(value => !validOffset(value))) return [];
+      setup.actorOffsets.some(value => !validOffset(value)))
+      return [];
     let platforms = 0;
     let wizzrobes = 0;
     for (const actorOffset of setup.actorOffsets) {
       const id = bufReadU16BE(rom, actorOffset) & 0x1fff;
-      if (id === WIZZROBE_PLATFORM_ACTOR) ++platforms;
-      if (id === WIZ) ++wizzrobes;
+      if (id === WIZZROBE_PLATFORM_ACTOR)
+        ++platforms;
+      if (id === WIZ)
+        ++wizzrobes;
     }
-    if (wizzrobes !== 1 || platforms < 2 || platforms > 10) return [];
+    if (wizzrobes !== 1 || platforms < 2 || platforms > 10)
+      return [];
   }
   return [{ offset: offset + 14, value: (params & 0xff) | target.type << 8 }];
 }
@@ -1801,17 +1962,20 @@ function planDeadHandArenaCombat(rom: Uint8Array, loc: DeadHandArenaLocation,
   target: { actorId: number; spawnParams: number }): NativeArenaCombatPlan | undefined {
   const arena = DEAD_HAND_ARENAS.find(arena => !loc.mq && arena.scene === loc.scene && arena.room === loc.room &&
     arena.setup === loc.setup && arena.start === loc.start && arena.end === loc.end);
-  if (!arena || !target || arena.end > rom.length) return;
+  if (!arena || !target || arena.end > rom.length)
+    return;
   const actors = arena.start + 0x4c, objects = arena.start + 0x40;
   if (bufReadU32BE(rom, arena.start + 0x28) !== 0x0b050000 || bufReadU32BE(rom, arena.start + 0x2c) !== 0x03000040 ||
     bufReadU32BE(rom, arena.start + 0x30) !== (0x01000000 | arena.actorCount << 16) ||
     bufReadU32BE(rom, arena.start + 0x34) !== 0x0300004c ||
     CRC32.buf(rom.subarray(actors, actors + arena.actorCount * 16)) >>> 0 !== arena.actorCrc32 ||
-    CRC32.buf(rom.subarray(objects, objects + 10)) >>> 0 !== arena.objectCrc32) return;
+    CRC32.buf(rom.subarray(objects, objects + 10)) >>> 0 !== arena.objectCrc32)
+    return;
   const retained = Array.from({ length: arena.actorCount }, (_, index) => index)
     .filter(index => bufReadU16BE(rom, actors + index * 16) !== 0xa5);
   if (retained.length !== arena.actorCount - arena.arms ||
-    retained.filter(index => bufReadU16BE(rom, actors + index * 16) === 0xa4).length !== 1) return;
+    retained.filter(index => bufReadU16BE(rom, actors + index * 16) === 0xa4).length !== 1)
+    return;
   const changes: Change[] = [];
   const body = retained.find(original => bufReadU16BE(rom, actors + original * 16) === 0xa4)!;
   changes.push({ offset: actors + body * 16, value: target.actorId },
@@ -1832,11 +1996,13 @@ function planDarkLinkArenaCombat(rom: Uint8Array, loc: DeadHandArenaLocation,
   target: { actorId: number; spawnParams: number }): NativeArenaCombatPlan | undefined {
   const arena = DARK_LINK_ARENA;
   if (loc.mq || !target || loc.scene !== arena.scene || loc.room !== arena.room || loc.setup !== 0 ||
-    loc.start !== arena.start || loc.end !== arena.end || arena.end > rom.length) return;
+    loc.start !== arena.start || loc.end !== arena.end || arena.end > rom.length)
+    return;
   if (bufReadU32BE(rom, arena.start + 0x28) !== 0x0b050000 || bufReadU32BE(rom, arena.start + 0x2c) !== 0x03000040 ||
     bufReadU32BE(rom, arena.start + 0x30) !== 0x01010000 || bufReadU32BE(rom, arena.start + 0x34) !== 0x0300004c ||
     CRC32.buf(rom.subarray(arena.start + 0x4c, arena.start + 0x5c)) >>> 0 !== arena.actorCrc32 ||
-    CRC32.buf(rom.subarray(arena.start + 0x40, arena.start + 0x4a)) >>> 0 !== arena.objectCrc32) return;
+    CRC32.buf(rom.subarray(arena.start + 0x40, arena.start + 0x4a)) >>> 0 !== arena.objectCrc32)
+    return;
   return { controllerSlot: 0, suppressedOriginalSlots: [], changes: [] };
 }
 
@@ -1855,18 +2021,22 @@ function planBigOctoArenaCombat(rom: Uint8Array, loc: DeadHandArenaLocation,
     (CRC32.buf(rom.subarray(a.start, a.end)) >>> 0) !== a.roomCrc32 ||
     !rom.subarray(a.start + a.actorOffset + a.controllerSlot * 16,
       a.start + a.actorOffset + (a.controllerSlot + 1) * 16).every((value, i) =>
-        value === Number.parseInt(a.controller.slice(i * 2, i * 2 + 2), 16))) return;
+        value === Number.parseInt(a.controller.slice(i * 2, i * 2 + 2), 16)))
+    return;
   const row = CONFIG.oot.actorsOvlAddr + 0xc8 * 32;
   if (bufReadU32BE(rom, row) !== a.overlayStart || bufReadU32BE(rom, row + 4) !== a.overlayEnd ||
-    (CRC32.buf(rom.subarray(a.overlayStart, a.overlayEnd)) >>> 0) !== a.overlayCrc32) return;
+    (CRC32.buf(rom.subarray(a.overlayStart, a.overlayEnd)) >>> 0) !== a.overlayCrc32)
+    return;
   const profileRow = CONFIG.oot.actorsOvlAddr + target.actorId * 32;
   const begin = bufReadU32BE(rom, profileRow), end = bufReadU32BE(rom, profileRow + 4);
   const profile = begin + bufReadU32BE(rom, profileRow + 20) - bufReadU32BE(rom, profileRow + 8);
   if (!begin || end > rom.length || profile < begin || profile + 32 > end ||
     bufReadU16BE(rom, profile) !== target.actorId || rom[profile + 2] !== 5 ||
-    bufReadU16BE(rom, profile + 8) !== target.objectId) return;
+    bufReadU16BE(rom, profile + 8) !== target.objectId)
+    return;
   const resident = Array.from({ length: a.objectCount }, (_, i) => bufReadU16BE(rom, a.start + a.objectOffset + i * 2));
-  if (!resident.includes(target.objectId) || !resident.includes(0x15f)) return;
+  if (!resident.includes(target.objectId) || !resident.includes(0x15f))
+    return;
   return { controllerSlot: a.controllerSlot, suppressedOriginalSlots: [], changes: [] };
 }
 
@@ -1874,7 +2044,8 @@ type RoomRelocation = { game: Game; oldStart: number; oldEnd: number; newStart: 
 
 function remapRelocatedRoomKey(key: number, relocations: readonly RoomRelocation[]): number {
   const matches = relocations.filter(r => key >= r.oldStart && key < r.oldEnd);
-  if (matches.length > 1) throw new Error('Conflicting room relocation key mappings');
+  if (matches.length > 1)
+    throw new Error('Conflicting room relocation key mappings');
   return matches.length ? matches[0].newStart + key - matches[0].oldStart : key;
 }
 
@@ -1900,12 +2071,15 @@ function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap
   for (const row of plan.flatMap(row => [row, ...[...new Set([...(row.splitChildren ?? []), ...(row.splitPool ?? [])])]
     .map(target => ({ ...row, target }))])) {
     const source = enemyDefinition(row.source), target = enemyDefinition(row.target);
-    if (source.game !== game) continue;
+    if (source.game !== game)
+      continue;
     let ids: readonly number[];
     if (target.game === game) {
       const nativeIds = nativeEnemyOnDemandObjects(game, target.actorId, target.spawnParams);
-      if (!nativeIds) continue;
-      if (target.objectId > 3 && !nativeIds.includes(target.objectId)) throw Error('Missing native enemy profile model');
+      if (!nativeIds)
+        continue;
+      if (target.objectId > 3 && !nativeIds.includes(target.objectId))
+        throw Error('Missing native enemy profile model');
       ids = nativeIds;
     } else {
       const imported = foreign.get(row.target);
@@ -1914,18 +2088,21 @@ function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap
         throw Error('Missing foreign room model closure');
       ids = [...imported.objects.pinned.keys()].filter(id => id < 0x1001 || id > 0x1003);
     }
-    if (ids.some(id => !validRoomModelId(id))) throw Error('Invalid room model identity');
+    if (ids.some(id => !validRoomModelId(id)))
+      throw Error('Invalid room model identity');
     if (row.ootr) {
       const location = row.ootr.location;
       add(location.scene, location.room, ids);
       for (const alias of row.ootr.aliases) {
-        if (alias.length !== 4) throw Error('Invalid OoT room model alias');
+        if (alias.length !== 4)
+          throw Error('Invalid OoT room model alias');
         add(alias[0], alias[1], ids);
       }
     } else if (row.placement) {
       const placement = row.placement;
       const raw = placement.raw;
-      if (raw.length !== 16) throw Error('Missing MM model schedule source');
+      if (raw.length !== 16)
+        throw Error('Missing MM model schedule source');
       const halfDays = (((raw[9] & 7) << 7) | (raw[13] & 0x7f)) || 0x3ff;
       if (placement.sourceActorId === 0x12d && placement.sourceParams === 0)
         ids = [...ids, 0x15e];
@@ -1940,7 +2117,8 @@ function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap
         if (binding.game === game && binding.source === row.source && binding.target === row.target)
           add(binding.scene, binding.room, ids);
       }
-    } else throw Error('Foreign room preload requires authored physical placements');
+    } else
+      throw Error('Foreign room preload requires authored physical placements');
   }
   return [...rooms.values()].sort((a, b) => a.scene - b.scene || a.room - b.room)
     .map(row => {
@@ -1952,7 +2130,8 @@ function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap
 function encodeEnemyRoomModels(game: Game, rows: readonly EnemyRoomModelRoster[]): Uint8Array {
   const modelDataOffset = 16 + rows.length * 16;
   const size = modelDataOffset + rows.reduce((count, row) => count + row.modelIds.length, 0) * 4;
-  if (rows.length > 4096 || size > 0x10000) throw Error('Enemy room model metadata capacity exceeded');
+  if (rows.length > 4096 || size > 0x10000)
+    throw Error('Enemy room model metadata capacity exceeded');
 
   const data = new Uint8Array(size);
   data.set(toU32Buffer([0x45524d31, game === 'mm' ? 2 : 1, game === 'oot' ? 0 : 1, rows.length]));
@@ -1998,7 +2177,8 @@ function installEnemyRoomModels(patch: Patchfile, plan: EnemyPlan, foreign: Read
   const staged: { game: Game; symbol: string; vrom: number; data: Uint8Array }[] = [];
   for (const game of ['oot', 'mm'] as const) {
     const rows = enemyRoomModelRosters(game, plan, foreign, supplemental);
-    if (!rows.length) continue;
+    if (!rows.length)
+      continue;
     const symbol = 'ENEMY_ROOM_MODELS_' + game.toUpperCase();
     const refs = patch.symbols[game].get(symbol);
     const payloads = patch.newFiles.filter(file => file.name === game + '/payload');
@@ -2007,7 +2187,8 @@ function installEnemyRoomModels(patch: Patchfile, plan: EnemyPlan, foreign: Read
     const payload = payloads[0], span = payload.vram?.[game];
     const validSymbol = (address: number) => Number.isInteger(address) && address % 4 === 0 &&
       span && span[1] - span[0] === payload.data.length && address >= span[0] && address + 4 <= span[1];
-    if (!validSymbol(refs[0])) throw Error('Invalid enemy room model capability');
+    if (!validSymbol(refs[0]))
+      throw Error('Invalid enemy room model capability');
     if (game === 'mm') {
       const schedule = patch.symbols.mm.get('ENEMY_ROOM_MODEL_SCHEDULE_MM_V2');
       if (schedule?.length !== 1 || !validSymbol(schedule[0]))
@@ -2018,7 +2199,8 @@ function installEnemyRoomModels(patch: Patchfile, plan: EnemyPlan, foreign: Read
       if (native?.length !== 1 || !validSymbol(native[0]))
         throw Error('Missing on-demand native room model capability');
     }
-    if (game === 'mm') verifyMmEnemyRoomModelSlots(rows);
+    if (game === 'mm')
+      verifyMmEnemyRoomModelSlots(rows);
     const data = encodeEnemyRoomModels(game, rows);
     const vrom = game === 'oot' ? 0xd9b00000 : 0xd9b10000;
     if (patch.newFiles.some(file => vrom < file.vrom + file.data.length && file.vrom < vrom + data.length))
@@ -2035,41 +2217,52 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
   plan: EnemyPlan, supplemental: readonly EnemySupplementalRoom[]): void {
   const candidates = new Set<number>(supplemental.filter(row => row.game === 'mm').map(row => row.scene));
   plan.forEach(row => {
-    if (row.placement) candidates.add(row.placement.scene);
+    if (row.placement)
+      candidates.add(row.placement.scene);
   });
-  if (!candidates.size) return;
+  if (!candidates.size)
+    return;
   const symbol = 'MM_OBJECT_BUFFER_BUDGET_V1';
-  if (patch.symbols.mm.get(symbol)?.length !== 1) throw Error('Missing MM object-buffer sizing support');
+  if (patch.symbols.mm.get(symbol)?.length !== 1)
+    throw Error('Missing MM object-buffer sizing support');
   const rom = roms.mm.rom;
   const relocations: readonly RoomRelocation[] = patch.meta.enemyRoomRelocations ?? [];
   const read = (at: number, size: number): Uint8Array => {
     const relocation = relocations.find(row => row.game === 'mm' && at >= row.oldStart && at + size <= row.oldEnd);
     const address = relocation ? { name: relocation.name, offset: at - relocation.oldStart } : addresses.mm.fileFromROM(at);
     const replacement = patch.newFiles.find(file => file.name === address.name);
-    if (patch.removedFiles.includes(address.name) && !replacement) throw Error('Removed object-budget source');
+    if (patch.removedFiles.includes(address.name) && !replacement)
+      throw Error('Removed object-budget source');
     const bytes = replacement ? replacement.data.slice(address.offset, address.offset + size) : rom.slice(at, at + size);
-    if (bytes.length !== size) throw Error('Truncated object-budget source');
+    if (bytes.length !== size)
+      throw Error('Truncated object-budget source');
     applyOverlappingEdits(bytes, address.offset, patch.patches[address.name] ?? [], size);
     return bytes;
   };
   const objectSize = (id: number) => {
-    if (!Number.isInteger(id) || id <= 0 || id >= CONFIG.mm.objectCount) throw Error('Unknown native budget object');
+    if (!Number.isInteger(id) || id <= 0 || id >= CONFIG.mm.objectCount)
+      throw Error('Unknown native budget object');
     const entry = read(CONFIG.mm.objectTableAddr + id * 8, 8);
     const size = bufReadU32BE(entry, 4) - bufReadU32BE(entry, 0);
-    if (size <= 0 || size > 0x200000) throw Error('Invalid native budget object size');
+    if (size <= 0 || size > 0x200000)
+      throw Error('Invalid native budget object size');
     return align(size, 16);
   };
   const objectList = (start: number, command: Uint8Array, segment: number) => {
     const count = command[1], ptr = bufReadU32BE(command, 4);
-    if (!count) return [];
-    if (count > 35) throw Error('Invalid object-budget list');
+    if (!count)
+      return [];
+    if (count > 35)
+      throw Error('Invalid object-budget list');
     let bytes: Uint8Array;
-    if ((ptr >>> 24) === segment) bytes = read(start + (ptr & 0xffffff), count * 2);
+    if ((ptr >>> 24) === segment)
+      bytes = read(start + (ptr & 0xffffff), count * 2);
     else {
       const address = ((ptr & 0x1fffffff) + 0x80000000) >>> 0;
       const file = patch.newFiles.find(file => file.vram?.mm && address >= file.vram.mm[0] &&
         address + count * 2 <= file.vram.mm[1]);
-      if (!file) throw Error('Unverified object-budget list pointer');
+      if (!file)
+        throw Error('Unverified object-budget list pointer');
       const offset = address - file.vram!.mm![0];
       bytes = file.data.slice(offset, offset + count * 2);
       applyOverlappingEdits(bytes, offset, patch.patches[file.name!] ?? [], bytes.length);
@@ -2080,12 +2273,15 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
     const base = readHeader(rom, start, start, end, segment);
     const offsets = [{ offset: start, setup: 0 }];
     if (base.alternates !== undefined) {
-      if (!extraCount) throw Error('Unknown alternate-header count');
+      if (!extraCount)
+        throw Error('Unknown alternate-header count');
       const before = rom.subarray(base.alternates, base.alternates + extraCount * 4);
       const after = read(base.alternates, before.length);
-      if (before.some((b, i) => b !== after[i])) throw Error('Changed alternate-header table');
+      if (before.some((b, i) => b !== after[i]))
+        throw Error('Changed alternate-header table');
       for (let i = 0; i < extraCount; ++i) {
-        if (bufReadU32BE(before, i * 4)) offsets.push({ offset: pointer(rom, base.alternates + i * 4, start, segment, end), setup: i + 1 });
+        if (bufReadU32BE(before, i * 4))
+          offsets.push({ offset: pointer(rom, base.alternates + i * 4, start, segment, end), setup: i + 1 });
       }
     }
     return offsets.map(({ offset, setup }) => {
@@ -2094,18 +2290,24 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
       for (let i = 0; i < 256; ++i, offset += 8) {
         range(rom, offset, 8, start, end);
         const original = rom.subarray(offset, offset + 8), cmd = read(offset, 8), code = cmd[0];
-        if (code !== original[0]) throw Error('Changed object-budget header layout');
+        if (code !== original[0])
+          throw Error('Changed object-budget header layout');
         if ([0, 4, 7, 0x18].includes(code) && original.some((b, j) => b !== cmd[j]))
           throw Error('Changed object-budget persistent layout');
-        if (code === 0x14) return { subKeep, objects, roomStarts, setup };
-        if (segment === 3 && (code === 0 || code === 7)) throw Error('Room changes persistent object layout');
-        if (code === 0 && ++spawnLists > 1) throw Error('Multiple player-object reservations');
+        if (code === 0x14)
+          return { subKeep, objects, roomStarts, setup };
+        if (segment === 3 && (code === 0 || code === 7))
+          throw Error('Room changes persistent object layout');
+        if (code === 0 && ++spawnLists > 1)
+          throw Error('Multiple player-object reservations');
         if (code === 7) {
-          if (subKeep) throw Error('Multiple sub-keep reservations');
+          if (subKeep)
+            throw Error('Multiple sub-keep reservations');
           subKeep = bufReadU32BE(cmd, 4);
         }
         if (code === 0x0b) {
-          if (segment === 2 && cmd[1]) throw Error('Scene object list may become persistent');
+          if (segment === 2 && cmd[1])
+            throw Error('Scene object list may become persistent');
           objects.push(...objectList(start, cmd, segment));
         }
         if (code === 4) {
@@ -2116,7 +2318,8 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
             const row = relocations.find(row => row.game === 'mm' && row.oldStart === oldStart && row.oldEnd === oldEnd);
             const current = read(at + j * 8, 8);
             if (bufReadU32BE(current, 0) !== (row?.newStart ?? oldStart) ||
-              bufReadU32BE(current, 4) !== (row?.newEnd ?? oldEnd)) throw Error('Changed scene room list');
+              bufReadU32BE(current, 4) !== (row?.newEnd ?? oldEnd))
+              throw Error('Changed scene room list');
           }
         }
       }
@@ -2130,13 +2333,15 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
   const skipped: { scene: number; reason: string }[] = [];
   for (const scene of [...candidates].sort((a, b) => a - b)) {
     try {
-      if (scene < 0 || scene >= 113) throw Error('Unknown scene');
+      if (scene < 0 || scene >= 113)
+        throw Error('Unknown scene');
       const at = SCENE_TABLES.mm.address + scene * SCENE_TABLES.mm.stride;
       const start = bufReadU32BE(rom, at), end = bufReadU32BE(rom, at + 4);
       const extraCount = scene === 0x2d ? 9 : MM_EXTRA_SETUPS[start] || 0;
       const sceneHeaders = headers(start, end, 2, extraCount);
       const sceneRooms = rooms.filter(room => room.headers.some(header => header.scene === scene));
-      if (!sceneRooms.length) throw Error('No verified rooms');
+      if (!sceneRooms.length)
+        throw Error('No verified rooms');
       if (sceneHeaders.some(header => header.roomStarts.some(start => !sceneRooms.some(room => room.start === start))))
         throw Error('Uncatalogued cutscene room');
       const all = [...sceneHeaders, ...sceneRooms.flatMap(room => headers(room.start, room.end, 3, extraCount))]
@@ -2145,9 +2350,12 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
       for (const header of all) {
         let bytes = 0, players = 1, horses = 1;
         for (const id of header.objects) {
-          if ([0x10, 0x11, 0x14c, 0x14d, 0x154].includes(id)) ++players;
-          else if (id === 0x7d) ++horses;
-          else bytes += objectSize(id);
+          if ([0x10, 0x11, 0x14c, 0x14d, 0x154].includes(id))
+            ++players;
+          else if (id === 0x7d)
+            ++horses;
+          else
+            bytes += objectSize(id);
         }
         roomBytes = Math.max(roomBytes, bytes);
         playerSlots = Math.max(playerSlots, players);
@@ -2155,7 +2363,8 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
       }
       const baseBytes = objectSize(1) + roomBytes +
         Math.max(0, ...all.map(header => header.subKeep ? objectSize(header.subKeep) : 0));
-      if (baseBytes > 0x200000 || playerSlots > 35 || horseSlots > 35) throw Error('Object budget outside native range');
+      if (baseBytes > 0x200000 || playerSlots > 35 || horseSlots > 35)
+        throw Error('Object budget outside native range');
       [baseBytes, playerSlots, horseSlots, 1].forEach((word, i) => bufWriteU32BE(data, 16 + scene * 16 + i * 4, word));
       verified.push({ scene, baseBytes, playerSlots, horseSlots });
     } catch (error) {
@@ -2198,7 +2407,8 @@ function range(rom: Uint8Array, offset: number, length: number, start = 0, end =
 
 function pointer(rom: Uint8Array, field: number, base: number, segment: number, end: number) {
   const value = bufReadU32BE(rom, field);
-  if ((value >>> 24) !== segment) throw new Error(`Invalid room pointer segment at 0x${field.toString(16)}`);
+  if ((value >>> 24) !== segment)
+    throw new Error(`Invalid room pointer segment at 0x${field.toString(16)}`);
   const result = base + (value & 0xffffff);
   range(rom, result, 0, base, end);
   return result;
@@ -2209,9 +2419,12 @@ function readHeader(rom: Uint8Array, offset: number, base: number, end: number, 
   for (let i = 0; i < 256; ++i, offset += 8) {
     range(rom, offset, 8, base, end);
     const code = rom[offset];
-    if (code === 0x14) return header;
-    if (code !== 0x01 && code !== 0x04 && code !== 0x0b && code !== 0x18) continue;
-    if (code === 0x18 && bufReadU32BE(rom, offset + 4) === 0) continue;
+    if (code === 0x14)
+      return header;
+    if (code !== 0x01 && code !== 0x04 && code !== 0x0b && code !== 0x18)
+      continue;
+    if (code === 0x18 && bufReadU32BE(rom, offset + 4) === 0)
+      continue;
     const address = pointer(rom, offset + 4, base, segment, end);
     const count = rom[offset + 1];
     if (code === 0x18) {
@@ -2220,8 +2433,10 @@ function readHeader(rom: Uint8Array, offset: number, base: number, end: number, 
     }
     range(rom, address, count * (code === 0x01 ? 16 : code === 0x04 ? 8 : 2), base, end);
     const list = { offset: address, count };
-    if (code === 0x01) header.actors = list;
-    if (code === 0x04) header.rooms = list;
+    if (code === 0x01)
+      header.actors = list;
+    if (code === 0x04)
+      header.rooms = list;
     if (code === 0x0b) {
       header.objects = list;
       header.objectCommand = offset;
@@ -2237,7 +2452,8 @@ function readHeaders(rom: Uint8Array, start: number, end: number, segment: numbe
     range(rom, base.alternates, extraCount * 4, start, end);
     for (let i = 0; i < extraCount; ++i) {
       const field = base.alternates + i * 4;
-      if (!bufReadU32BE(rom, field)) continue;
+      if (!bufReadU32BE(rom, field))
+        continue;
       const offset = pointer(rom, field, start, segment, end);
       headers.push({ ...readHeader(rom, offset, start, end, segment), setup: i + 1 });
     }
@@ -2251,19 +2467,23 @@ function collectEnemyRooms(rom: Uint8Array, game: Game): Room[] {
     const excluded = enemySpawnMacroMatches('generator-excluded-scene', { location: { game, scene } });
     const entry = table.address + scene * table.stride;
     const sceneStart = bufReadU32BE(rom, entry), sceneEnd = bufReadU32BE(rom, entry + 4);
-    if (!sceneStart) continue;
+    if (!sceneStart)
+      continue;
     const extraCount = game === 'oot' ? 3 : MM_EXTRA_SETUPS[sceneStart] || 0;
     for (const header of readHeaders(rom, sceneStart, sceneEnd, 2, extraCount)) {
-      if (!header.rooms) continue;
+      if (!header.rooms)
+        continue;
       for (let index = 0; index < header.rooms.count; index++) {
         const field = header.rooms.offset + index * 8, start = bufReadU32BE(rom, field), end = bufReadU32BE(rom, field + 4);
-        if (!start) continue;
+        if (!start)
+          continue;
         let room = rooms.get(start);
         if (!room) {
           room = { start, end, headers: [] };
           rooms.set(start, room);
         }
-        if (room.end !== end) throw new Error('Shared enemy room has conflicting file bounds');
+        if (room.end !== end)
+          throw new Error('Shared enemy room has conflicting file bounds');
         const setups = readHeaders(rom, start, end, 3, extraCount);
         for (const setup of setups) {
           if (!room.headers.some(h => h.scene === scene && h.room === index && h.setup === setup.setup))
@@ -2293,12 +2513,16 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
   const allowed = new Set<string>();
   const allowedMq = new Set<string>();
   for (const row of plan) {
-    if (row.placement) allowed.add('mm/' + row.placement.actorOffset);
+    if (row.placement)
+      allowed.add('mm/' + row.placement.actorOffset);
     if (row.ootr) {
       const { scene, room, setup, slot, mq } = row.ootr.location;
-      if (mq) allowedMq.add([scene, room, slot].join('/'));
-      else allowed.add(['oot', scene, room, setup, slot].join('/'));
-      for (const alias of row.ootr.aliases) allowed.add('oot/' + alias.join('/'));
+      if (mq)
+        allowedMq.add([scene, room, slot].join('/'));
+      else
+        allowed.add(['oot', scene, room, setup, slot].join('/'));
+      for (const alias of row.ootr.aliases)
+        allowed.add('oot/' + alias.join('/'));
     }
   }
   const relocations: readonly RoomRelocation[] = patch.meta.enemyRoomRelocations ?? [];
@@ -2307,7 +2531,8 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
       row.game === game && at >= row.oldStart && at + size <= row.oldEnd);
     if (relocation) {
       const file = patch.newFiles.find(file => file.name === relocation.name);
-      if (!file) throw Error('Missing relocated native actor file');
+      if (!file)
+        throw Error('Missing relocated native actor file');
       const offset = at - relocation.oldStart;
       return file.data.slice(offset, offset + size);
     }
@@ -2318,7 +2543,8 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
       throw Error(`Unmapped authored actor/model read ${game}/${at.toString(16)} size ${size}`, { cause: error });
     }
     const file = patch.newFiles.find(file => file.name === address.name);
-    if (file) return file.data.slice(address.offset, address.offset + size);
+    if (file)
+      return file.data.slice(address.offset, address.offset + size);
     const bytes = Uint8Array.from(roms[game].rom.subarray(at, at + size));
     applyOverlappingEdits(bytes, address.offset, patch.patches[address.name] ?? [], size);
     return bytes;
@@ -2326,13 +2552,15 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
   const readProfileObject = (game: Game, actorId: number) => {
     const rom = roms[game].rom;
     const config = CONFIG[game];
-    if (actorId >= config.actorsOvlCount) return undefined;
+    if (actorId >= config.actorsOvlCount)
+      return undefined;
     const table = config.actorsOvlAddr + actorId * 32;
     const start = bufReadU32BE(rom, table);
     const vram = bufReadU32BE(rom, table + 8);
     const profile = bufReadU32BE(rom, table + 20);
     const address = start + profile - vram;
-    if (!start || !vram || profile < vram || address + 10 > rom.length) return undefined;
+    if (!start || !vram || profile < vram || address + 10 > rom.length)
+      return undefined;
     return bufReadU16BE(rom, address + 8);
   };
   const entries = new Map<string, { game: Game; at: number; bytes: Uint8Array }>();
@@ -2342,7 +2570,8 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
   const objectIds = (game: Game, start: number, command: number): number[] => {
     const data = read(game, command, 8);
     const count = data[1];
-    if (!count) return [];
+    if (!count)
+      return [];
     const pointer = bufReadU32BE(data, 4);
     let list: Uint8Array;
     if ((pointer >>> 24) !== 3) {
@@ -2351,7 +2580,8 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
         const span = file.vram?.[game];
         return span && address >= span[0] && address + count * 2 <= span[1];
       });
-      if (!file) throw Error('Unverified native object-list pointer');
+      if (!file)
+        throw Error('Unverified native object-list pointer');
       const offset = address - file.vram![game]![0];
       list = Uint8Array.from(file.data.subarray(offset, offset + count * 2));
       applyOverlappingEdits(list, offset, patch.patches[file.name!] ?? []);
@@ -2360,16 +2590,19 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
       const relocation = relocations.find(row => row.game === game && row.oldStart === start);
       const file = relocation ? patch.newFiles.find(file => file.name === relocation.name) : undefined;
       list = file ? file.data.subarray(offset, offset + count * 2) : read(game, start + offset, count * 2);
-      if (list.length !== count * 2) throw Error('Truncated native room object list');
+      if (list.length !== count * 2)
+        throw Error('Truncated native room object list');
     }
     return Array.from({ length: count }, (_, index) => bufReadU16BE(list, index * 2));
   };
   for (const game of ['oot', 'mm'] as const) {
-    if (!plan.some(row => enemyDefinition(row.source).game === game)) continue;
+    if (!plan.some(row => enemyDefinition(row.source).game === game))
+      continue;
     const rooms = collectEnemyRooms(roms[game].rom, game);
     const headers = rooms.flatMap(room => room.headers.map(header => ({ room, header })));
     for (const { header } of headers) {
-      if (!header.actors) continue;
+      if (!header.actors)
+        continue;
       const prefix = [game, header.scene, header.room, header.setup].join('/') + '/';
       for (let slot = 0; slot < header.actors.count; ++slot) {
         if (allowed.has(prefix + slot))
@@ -2377,18 +2610,21 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
       }
     }
     for (const { room, header } of headers) {
-      if (!header.actors) continue;
+      if (!header.actors)
+        continue;
       const command = header.objectCommand;
       const objects = command === undefined ? [] : objectIds(game, room.start, command);
       for (let slot = 0; slot < header.actors.count; ++slot) {
         const at = header.actors.offset + slot * 16;
         const key = `${game}/${at}`;
-        if (allowed.has(key)) continue;
+        if (allowed.has(key))
+          continue;
         const bytes = read(game, at);
         entries.set(key, { game, at, bytes });
         const actorId = bufReadU16BE(bytes, 0) & (game === 'mm' ? 0x1fff : 0xffff);
         const objectId = readProfileObject(game, actorId);
-        if (objectId === undefined) continue;
+        if (objectId === undefined)
+          continue;
         if (command !== undefined && objects.includes(objectId)) {
           const dependencyKey = `${game}/${room.start}/${command}/${objectId}`;
           const previous = dependencies.get(dependencyKey);
@@ -2418,7 +2654,8 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
       const room = data[header + 9];
       const start = bufReadU32BE(data, header + 4) + bufReadU16BE(data, header + 12);
       for (let slot = 0; slot < bufReadU16BE(data, header + 10); ++slot) {
-        if (allowedMq.has([scene, room, slot].join('/'))) continue;
+        if (allowedMq.has([scene, room, slot].join('/')))
+          continue;
         const at = start + slot * 16;
         const bytes = data.slice(at, at + 16);
         mqEntries.push({ at, bytes });
@@ -2430,13 +2667,15 @@ function nativeActorPreservation(plan: EnemyPlan, roms: DecompressedRoms, addres
   }
   return () => {
     for (const [key, row] of entries) {
-      if (supplementalEdits.has(key)) continue;
+      if (supplementalEdits.has(key))
+        continue;
       const current = read(row.game, row.at);
       if (current.length !== 16 || row.bytes.some((byte, i) => current[i] !== byte))
         throw Error('Enemy shuffle modified an unshuffled authored actor: ' + key);
     }
     for (const row of dependencies.values()) {
-      if (row.actorOffsets.every(at => supplementalEdits.has(row.game + '/' + at))) continue;
+      if (row.actorOffsets.every(at => supplementalEdits.has(row.game + '/' + at)))
+        continue;
       if (!objectIds(row.game, row.start, row.command).includes(row.objectId))
         throw Error(`Enemy shuffle removed object ${row.objectId.toString(16)} required by native actor ${row.game}/${row.actorId.toString(16)}`);
     }
@@ -2456,12 +2695,14 @@ type EnemySplitChoices = { seeded: readonly string[]; pool?: readonly string[] }
 
 function installEnemySplits(game: Game, patch: Patchfile, choices: ReadonlyMap<number, EnemySplitChoices>,
   foreign: ReadonlyMap<string, ForeignEnemyPlacement>, settings: Settings): void {
-  if (!choices.size) return;
+  if (!choices.size)
+    return;
   const symbol = `ENEMY_SPLIT_CHOICES_${game.toUpperCase()}`;
   if (choices.size > 2048 || patch.symbols[game].get(symbol)?.length !== 1)
     throw new Error('Missing enemy split payload support');
   const count = [...choices.values()].reduce((sum, choice) => sum + (choice.pool?.length ?? 0), 0);
-  if (count > 0xffff) throw new Error('Enemy split candidate capacity exceeded');
+  if (count > 0xffff)
+    throw new Error('Enemy split candidate capacity exceeded');
   const rowSize = 20;
   const poolOffset = 16 + choices.size * rowSize;
   const data = new Uint8Array(poolOffset + count * 8);
@@ -2469,7 +2710,8 @@ function installEnemySplits(game: Game, patch: Patchfile, choices: ReadonlyMap<n
   const writeChild = (name: string, offset: number) => {
     const enemy = enemyDefinition(name);
     const actorId = enemy.game === game ? enemy.actorId : foreign.get(name)?.actorId;
-    if (!actorId) throw new Error('Invalid enemy split target');
+    if (!actorId)
+      throw new Error('Invalid enemy split target');
     const grounded = enemy.habitat === 'ground' && !enemySpawnsWithGravity(enemy.game, enemy.actorId);
     bufWriteU16BE(data, offset, actorId | (grounded ? 0x8000 : 0));
     bufWriteU16BE(data, offset + 2, enemy.spawnParams);
@@ -2477,7 +2719,8 @@ function installEnemySplits(game: Game, patch: Patchfile, choices: ReadonlyMap<n
   let cursor = 0;
   [...choices].sort(([a], [b]) => a - b).forEach(([key, { seeded, pool }], index) => {
     const offset = 16 + index * rowSize;
-    if (seeded.length !== 3) throw new Error('Invalid enemy split child count');
+    if (seeded.length !== 3)
+      throw new Error('Invalid enemy split child count');
     bufWriteU32BE(data, offset, key);
     seeded.forEach((name, slot) => writeChild(name, offset + 4 + slot * 4));
     bufWriteU16BE(data, offset + 16, cursor);
@@ -2499,24 +2742,34 @@ function installEnemySplits(game: Game, patch: Patchfile, choices: ReadonlyMap<n
 function dynamicEnemyChoice(host: Game, target: EnemyDefinition, foreign: ReadonlyMap<string, ForeignEnemyPlacement>) {
   if (target.game !== host) {
     const imported = foreign.get(target.key);
-    if (!imported) throw Error('Missing dynamic foreign enemy: ' + target.key);
+    if (!imported)
+      throw Error('Missing dynamic foreign enemy: ' + target.key);
     return { id: imported.actorId, params: target.spawnParams, operation: 0 };
   }
   const id = target.actorId, params = target.spawnParams;
   let operation = host === 'oot' ? OOT_ACTOR_ADJUSTMENTS[id] ?? 0 : mmPlacementOperation(id, params);
   if (host === 'oot') {
-    if (id === 0x113) operation = 64;
-    else if (id === 0xc7 && params === 1) operation = 6;
-    else if (id === 0x69 && [0x00fd, 0x02fc, 0x02fb].includes(params)) operation = 17;
-    else if (id === 0x1d) operation = 4;
+    if (id === 0x113)
+      operation = 64;
+    else if (id === 0xc7 && params === 1)
+      operation = 6;
+    else if (id === 0x69 && [0x00fd, 0x02fc, 0x02fb].includes(params))
+      operation = 17;
+    else if (id === 0x1d)
+      operation = 4;
   } else {
-    if (id === 0x50) operation = 5;
-    else if (id === 0x14) operation = 4;
+    if (id === 0x50)
+      operation = 5;
+    else if (id === 0x14)
+      operation = 4;
   }
-  if (host === 'oot' && ['Octorok', 'Stinger', 'Stingray'].includes(target.name)) operation = 28;
-  if (host === 'mm' && mmAquaticTarget(host, id, params)) operation = 29;
+  if (host === 'oot' && ['Octorok', 'Stinger', 'Stingray'].includes(target.name))
+    operation = 28;
+  if (host === 'mm' && mmAquaticTarget(host, id, params))
+    operation = 29;
   const attached = host === 'oot' ? [0x37, 0x95].includes(id) : [0x24, 0x50].includes(id);
-  if (!attached) operation |= 512 | (target.habitat === 'air' ? 256 : 0);
+  if (!attached)
+    operation |= 512 | (target.habitat === 'air' ? 256 : 0);
   return { id, params, operation };
 }
 
@@ -2524,7 +2777,8 @@ function installDynamicChoices(patch: Patchfile, plan: EnemyPlan, foreign: Reado
   for (const game of ['oot', 'mm'] as const) {
     const choices = new Map<string, ReturnType<typeof dynamicEnemyChoice>>();
     for (const row of plan) {
-      if (enemyDefinition(row.source).game !== game) continue;
+      if (enemyDefinition(row.source).game !== game)
+        continue;
       for (const key of [row.target, ...(row.splitChildren ?? []), ...(row.splitPool ?? [])]) {
         const choice = dynamicEnemyChoice(game, enemyDefinition(key), foreign);
         choices.set(choice.id + '/' + choice.params, choice);
@@ -2532,12 +2786,14 @@ function installDynamicChoices(patch: Patchfile, plan: EnemyPlan, foreign: Reado
     }
     if (patch.symbols[game].has('DEBUG_ENEMY_PICKER')) {
       for (const { enemy, foreign: imported } of debugEnemyForms(game)) {
-        if (imported) continue;
+        if (imported)
+          continue;
         const choice = dynamicEnemyChoice(game, enemy, foreign);
         choices.set(choice.id + '/' + choice.params, choice);
       }
     }
-    if (!choices.size) continue;
+    if (!choices.size)
+      continue;
     const sorted = [...choices.values()].sort((a, b) => a.id - b.id || a.params - b.params);
     const data = new Uint8Array(4 + sorted.length * 8);
     bufWriteU32BE(data, 0, sorted.length);
@@ -2558,7 +2814,8 @@ function installDesertLeeverShuffle(patch: Patchfile, plan: EnemyPlan, rooms: En
   const data = new Uint8Array(OOT_DESERT_LEEVER_SLOTS.length * 8);
   OOT_DESERT_LEEVER_SLOTS.forEach((slot, index) => {
     const row = plan.find(row => row.kind === 'desert-spawner' && row.source === slot.key);
-    if (!row) return;
+    if (!row)
+      return;
     const target = enemyDefinition(row.target);
     const choice = dynamicEnemyChoice('oot', target, foreign);
     [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), 1].forEach((value, field) =>
@@ -2570,12 +2827,15 @@ function installDesertLeeverShuffle(patch: Patchfile, plan: EnemyPlan, rooms: En
 
 function installFieldStalchildShuffle(patch: Patchfile, settings: Settings, plan: EnemyPlan,
   foreign: ReadonlyMap<string, ForeignEnemyPlacement>, rooms: EnemySupplementalRoom[]): void {
-  if (!(settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly) || settings.games === 'mm') return;
+  if (!(settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly) || settings.games === 'mm')
+    return;
   const header = new Uint8Array(OOT_FIELD_STALCHILD_SLOTS.length * 8);
   OOT_FIELD_STALCHILD_SLOTS.forEach((slot, index) => {
     const row = plan.find(row => row.kind === 'field-spawner' && row.source === slot.key);
-    if (!row) return;
-    if (!row.field) throw Error('Missing budgeted Hyrule Field spawner slot');
+    if (!row)
+      return;
+    if (!row.field)
+      throw Error('Missing budgeted Hyrule Field spawner slot');
     const original = new Uint8Array(16);
     bufWriteU16BE(original, 0, 0x1b0);
     const unique = new Map([row.field, ...(row.chaoticOotChoices ?? [])].map(choice =>
@@ -2589,9 +2849,11 @@ function installFieldStalchildShuffle(patch: Patchfile, settings: Settings, plan
     let cumulative = 0;
     choices.forEach((choice, i) => {
       const imported = choice.foreign ? foreign.get(row.target) : undefined;
-      if (choice.foreign && !imported) throw Error('Missing Hyrule Field foreign enemy');
+      if (choice.foreign && !imported)
+        throw Error('Missing Hyrule Field foreign enemy');
       const entry = prepareOotEnemizerActor(choice, original, choice.location, imported);
-      if (!entry) throw Error('Missing Hyrule Field spawn adapter');
+      if (!entry)
+        throw Error('Missing Hyrule Field spawn adapter');
       cumulative += Math.max(1, Math.floor(weights[i] * 32768 / total));
       [entry.targetId, entry.targetParams, encounterDynamicOperation(row, entry.operation), cumulative].forEach((value, field) =>
         bufWriteU16BE(data, i * 8 + field * 2, value));
@@ -2610,61 +2872,72 @@ function installMmEnemyDependencies(rom: Uint8Array, plan: EnemyPlan, patch: Pat
   const replacements = new Map(plan.filter(row => row.placement).map(row => [row.placement!.actorOffset, row.placement!]));
   const rows = new Map<number, Uint8Array>();
   const relocations = patch.meta.enemyRoomRelocations ?? [];
-  for (const room of collectEnemyRooms(rom, 'mm')) for (const header of room.headers) {
-    const list = header.actors;
-    if (!list) continue;
-    for (let slot = 0; slot < list.count; ++slot) {
-      const at = list.offset + slot * 16;
-      const id = bufReadU16BE(rom, at) & 0x1fff, params = bufReadU16BE(rom, at + 14);
-      let type = 0, source = at, hostSlot = 0, target = 0, yaw = 0;
-      if (id === 0x1b0 && (params & 15) === 4) {
-        const hosts: number[] = [];
-        for (let i = 0; i < list.count; ++i) {
-          const candidate = list.offset + i * 16;
-          if (replacements.has(candidate) && bufEqual(rom.subarray(at + 2, at + 8), rom.subarray(candidate + 2, candidate + 8))) hosts.push(i);
-        }
-        if (hosts.length > 1) throw Error('Ambiguous shuffled stray fairy host');
-        if (!hosts.length) continue;
-        hostSlot = hosts[0];
-        source = list.offset + hostSlot * 16;
-        const replacement = replacements.get(source)!;
-        target = replacement.targetActorId + (replacement.targetGame === 'oot' ? 0xc00 : 0);
-        type = 1;
-      } else if (id === 0x3b && [0, 2].includes(params & 0xff) && replacements.has(at)) {
-        target = 0;  
-        hostSlot = slot;
-        yaw = (bufReadU16BE(rom, at + 10) >>> 7) * 0x10000 / 360;
-        type = 4;
-      } else if (id === 0x12d && params === 0 && replacements.has(at)) {
-        const replacement = replacements.get(at)!;
-        if (replacement.targetGame === 'mm' && replacement.targetActorId === 0x12d && replacement.targetParams === 0) continue;
-        target = 2;
-        hostSlot = slot;
-        yaw = (bufReadU16BE(rom, at + 10) >>> 7) * 0x10000 / 360;
-        type = 3;
-      } else if (id === 0xec && (params & 0x80) && replacements.has(at)) {
-        const replacement = replacements.get(at)!;
-        if (replacement.targetGame === 'mm' && replacement.targetActorId === 0xec && (replacement.targetParams & 0x80)) continue;
-        const rotZ = bufReadU16BE(rom, at + 12) >>> 7;
-        const signedRotZ = (bufReadU16BE(rom, at) & 0x2000) ? (rotZ > 180 ? rotZ - 360 : rotZ) : ((Math.trunc(rotZ * 0x10000 / 360) << 16) >> 16);
-        target = 0xff00 | Math.max(1, Math.min(255, signedRotZ + 100));
-        yaw = (bufReadU16BE(rom, at + 10) >>> 7) * 0x10000 / 360;
-        type = 2;
-      } else continue;
-      const key = remapRelocatedRoomKey(at, relocations);
-      const data = new Uint8Array(16);
-      bufWriteU32BE(data, 0, key);
-      data.set(rom.subarray(at + 2, at + 8), 4);
-      bufWriteU16BE(data, 10, target);
-      bufWriteU16BE(data, 12, yaw & 0xffff);
-      data[14] = hostSlot;
-      data[15] = type;
-      if (rows.has(key) && !bufEqual(rows.get(key)!, data)) throw Error('Conflicting MM enemy puzzle binding');
-      rows.set(key, data);
+  for (const room of collectEnemyRooms(rom, 'mm'))
+    for (const header of room.headers) {
+      const list = header.actors;
+      if (!list)
+        continue;
+      for (let slot = 0; slot < list.count; ++slot) {
+        const at = list.offset + slot * 16;
+        const id = bufReadU16BE(rom, at) & 0x1fff, params = bufReadU16BE(rom, at + 14);
+        let type = 0, source = at, hostSlot = 0, target = 0, yaw = 0;
+        if (id === 0x1b0 && (params & 15) === 4) {
+          const hosts: number[] = [];
+          for (let i = 0; i < list.count; ++i) {
+            const candidate = list.offset + i * 16;
+            if (replacements.has(candidate) && bufEqual(rom.subarray(at + 2, at + 8), rom.subarray(candidate + 2, candidate + 8)))
+              hosts.push(i);
+          }
+          if (hosts.length > 1)
+            throw Error('Ambiguous shuffled stray fairy host');
+          if (!hosts.length)
+            continue;
+          hostSlot = hosts[0];
+          source = list.offset + hostSlot * 16;
+          const replacement = replacements.get(source)!;
+          target = replacement.targetActorId + (replacement.targetGame === 'oot' ? 0xc00 : 0);
+          type = 1;
+        } else if (id === 0x3b && [0, 2].includes(params & 0xff) && replacements.has(at)) {
+          target = 0;
+          hostSlot = slot;
+          yaw = (bufReadU16BE(rom, at + 10) >>> 7) * 0x10000 / 360;
+          type = 4;
+        } else if (id === 0x12d && params === 0 && replacements.has(at)) {
+          const replacement = replacements.get(at)!;
+          if (replacement.targetGame === 'mm' && replacement.targetActorId === 0x12d && replacement.targetParams === 0)
+            continue;
+          target = 2;
+          hostSlot = slot;
+          yaw = (bufReadU16BE(rom, at + 10) >>> 7) * 0x10000 / 360;
+          type = 3;
+        } else if (id === 0xec && (params & 0x80) && replacements.has(at)) {
+          const replacement = replacements.get(at)!;
+          if (replacement.targetGame === 'mm' && replacement.targetActorId === 0xec && (replacement.targetParams & 0x80))
+            continue;
+          const rotZ = bufReadU16BE(rom, at + 12) >>> 7;
+          const signedRotZ = (bufReadU16BE(rom, at) & 0x2000) ? (rotZ > 180 ? rotZ - 360 : rotZ) : ((Math.trunc(rotZ * 0x10000 / 360) << 16) >> 16);
+          target = 0xff00 | Math.max(1, Math.min(255, signedRotZ + 100));
+          yaw = (bufReadU16BE(rom, at + 10) >>> 7) * 0x10000 / 360;
+          type = 2;
+        } else
+          continue;
+        const key = remapRelocatedRoomKey(at, relocations);
+        const data = new Uint8Array(16);
+        bufWriteU32BE(data, 0, key);
+        data.set(rom.subarray(at + 2, at + 8), 4);
+        bufWriteU16BE(data, 10, target);
+        bufWriteU16BE(data, 12, yaw & 0xffff);
+        data[14] = hostSlot;
+        data[15] = type;
+        if (rows.has(key) && !bufEqual(rows.get(key)!, data))
+          throw Error('Conflicting MM enemy puzzle binding');
+        rows.set(key, data);
+      }
     }
-  }
-  if (!rows.size) return;
-  if (rows.size > 64) throw Error('MM enemy puzzle binding capacity exceeded');
+  if (!rows.size)
+    return;
+  if (rows.size > 64)
+    throw Error('MM enemy puzzle binding capacity exceeded');
   const data = new Uint8Array(8 + rows.size * 16);
   bufWriteU32BE(data, 0, 0x45445031);
   bufWriteU32BE(data, 4, rows.size);
@@ -2677,7 +2950,8 @@ function installMmEnemyDependencies(rom: Uint8Array, plan: EnemyPlan, patch: Pat
 function installLilySourceChoices(plan: EnemyPlan, rom: Uint8Array, patch: Patchfile, rooms: EnemySupplementalRoom[], foreign: ReadonlyMap<string, ForeignEnemyPlacement>) {
   const selected = plan.filter(row => row.placement?.sourceActorId === 0x13a)
     .sort((a, b) => a.placement!.scene - b.placement!.scene || a.placement!.sourceParams - b.placement!.sourceParams);
-  if (!selected.length) return;
+  if (!selected.length)
+    return;
   const data = new Uint8Array(8 + selected.length * 12);
   bufWriteU32BE(data, 0, 0x454c5331);
   bufWriteU32BE(data, 4, selected.length);
@@ -2685,7 +2959,8 @@ function installLilySourceChoices(plan: EnemyPlan, rom: Uint8Array, patch: Patch
   selected.forEach((row, i) => {
     const source = row.placement!, target = enemyDefinition(row.target), key = `${source.scene}/${source.sourceParams}`;
     if (keys.has(key) || source.sourceParams >> 12 ||
-      !matchesMmActorEntry(rom, source.actorOffset, source.raw)) throw Error(`Unreviewed lily platform replacement: ${key} -> ${target.key}/${source.targetParams.toString(16)}`);
+      !matchesMmActorEntry(rom, source.actorOffset, source.raw))
+      throw Error(`Unreviewed lily platform replacement: ${key} -> ${target.key}/${source.targetParams.toString(16)}`);
     keys.add(key);
     rooms.push({ game: 'mm', source: row.source, target: row.target, scene: source.scene, room: source.room });
     const choice = dynamicEnemyChoice('mm', { ...target, spawnParams: source.targetParams }, foreign);
@@ -2694,7 +2969,8 @@ function installLilySourceChoices(plan: EnemyPlan, rom: Uint8Array, patch: Patch
   });
   const vrom = allocatePlacementMetadata(patch, 'mm', data.length, 'Lily source metadata capacity exceeded');
   patch.addNewFile({ name: 'enemy/mm-lily-sources', vrom, data, compressed: false });
-  if (patch.symbols.mm.get('ENEMY_LILY_CHOICES_MM_V1')?.length !== 1) throw Error('Missing lily source runtime');
+  if (patch.symbols.mm.get('ENEMY_LILY_CHOICES_MM_V1')?.length !== 1)
+    throw Error('Missing lily source runtime');
   patch.addSymbolPatch('ENEMY_LILY_CHOICES_MM_V1', toU32Buffer([vrom]));
 }
 
@@ -2705,7 +2981,8 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
       const y = ENEMY_GOLD_SOURCES.find(s => s.key === b.source)!;
       return x.scene - y.scene || x.reward - y.reward;
     });
-    if (!selected.length) continue;
+    if (!selected.length)
+      continue;
     const data = new Uint8Array(8 + selected.length * 16);
     bufWriteU32BE(data, 0, 0x45475332);
     bufWriteU32BE(data, 4, selected.length);
@@ -2719,17 +2996,20 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
         throw Error(`Invalid Gold Skulltula replacement for this source/settings: ${source.key} -> ${target.key}`);
       for (const slot of source.slots) {
         const rom = slot.mq ? patch.newFiles.find(file => file.name === 'custom/mq_rooms')!.data : roms[game].rom;
-        if (!matchesRomBytes(rom, slot.offset, slot.raw)) throw Error('Gold Skulltula source entry changed');
+        if (!matchesRomBytes(rom, slot.offset, slot.raw))
+          throw Error('Gold Skulltula source entry changed');
         rooms.push({ game, source: row.source, target: row.target, scene: source.scene, room: slot.room });
       }
       const choice = dynamicEnemyChoice(game, target, foreign);
       const at = 8 + i * 16;
       const { spawnOffset, spawnHabitat } = spawnEncounter(enemyPlanEncounterId(row));
-      if (!spawnOffset) throw Error(`Missing Gold Skulltula spawn offset: ${source.key}`);
+      if (!spawnOffset)
+        throw Error(`Missing Gold Skulltula spawn offset: ${source.key}`);
       const slot = source.slots[0];
       const rom = slot.mq ? patch.newFiles.find(file => file.name === 'custom/mq_rooms')!.data : roms[game].rom;
       const anchor = spawnOffset.map((delta, axis) => bufReadI16BE(rom, slot.offset + 2 + axis * 2) + delta);
-      if (!spawnHabitat && target.habitat === 'air') anchor[1] += 40;
+      if (!spawnHabitat && target.habitat === 'air')
+        anchor[1] += 40;
       if (anchor.some(v => v < -0x8000 || v > 0x7fff))
         throw Error(`Gold Skulltula anchor coordinates exceed signed 16-bit range: ${source.key}`);
       [source.scene, source.reward, choice.id, choice.params, encounterDynamicOperation(row, choice.operation), ...anchor]
@@ -2738,7 +3018,8 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
     const vrom = allocatePlacementMetadata(patch, game, data.length, 'Gold Skulltula choice metadata capacity exceeded');
     patch.addNewFile({ name: `enemy/${game}-gold-skulltulas`, vrom, data, compressed: false });
     const symbols = patch.symbols[game].get(`ENEMY_GOLD_CHOICES_${game.toUpperCase()}_V2`);
-    if (symbols?.length !== 1) throw Error('Missing Gold Skulltula reward runtime');
+    if (symbols?.length !== 1)
+      throw Error('Missing Gold Skulltula reward runtime');
     patch.addSymbolPatch(`ENEMY_GOLD_CHOICES_${game.toUpperCase()}_V2`, toU32Buffer([vrom]));
   }
 }
@@ -2746,10 +3027,12 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
 export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, settings: Settings) {
   const enabled = settings.soulsEnemyLens !== 'none' && (settings.soulsEnemyOot || settings.soulsEnemyMm);
   const { meshes, failures } = enabled ? buildSoulPreviewMeshes(roms) : { meshes: [], failures: [] };
-  if (failures.length) throw Error('Invalid soul preview meshes: ' + failures.join('; '));
+  if (failures.length)
+    throw Error('Invalid soul preview meshes: ' + failures.join('; '));
   if (enabled) {
     const arwing = patch.newFiles.find(f => f.name === 'custom/arwing');
-    if (!arwing) throw Error('Missing Arwing preview source');
+    if (!arwing)
+      throw Error('Missing Arwing preview source');
     const data = bakeSoulPreview(arwing.data, { game: 'oot', id: 0x73, name: 'Arwing', object: 0x2026, segment: 6, scale: 0.02, skeletons: [], animations: [], lists: [{ offset: 0x39c0, name: 'body' }] });
     meshes.push({ game: 'oot', id: 0x73, name: 'Arwing', data, fragments: [] }, { game: 'mm', id: 0x56, name: 'Arwing', data, fragments: [] });
   }
@@ -2758,7 +3041,8 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
   const proofs = new Map();
   let fragmentBytes = 0;
   for (const mesh of meshes) {
-    if (mesh.data.length + 80 > (ENEMY_SOUL_PREVIEW_MEMORY[`${mesh.game}/${mesh.id}`] ?? 0)) throw Error('Soul preview exceeds memory bound: ' + mesh.name);
+    if (mesh.data.length + 80 > (ENEMY_SOUL_PREVIEW_MEMORY[`${mesh.game}/${mesh.id}`] ?? 0))
+      throw Error('Soul preview exceeds memory bound: ' + mesh.name);
     const vrom = allocatePlacementMetadata(patch, 'oot', mesh.data.length, 'Soul preview model capacity exceeded');
     const data = storeSoulPreview(mesh.data, mesh.fragments, sources, vrom, proofs);
     fragmentBytes += mesh.fragments.reduce((n, f) => n + f.data.length, 0);
@@ -2768,7 +3052,8 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
 
   for (const [game, id, fromGame, fromId] of [[0, 0x69, 1, 0x3e], [0, 0xf6, 0, 0xe0], [0, 0xa5, 0, 0xa4], [0, 0x86, 0, 2], [1, 0x235, 1, 0x4c], [1, 0x181, 1, 0x180], [1, 0x15e, 1, 0x15d], [1, 0x144, 1, 7], [1, 0x212, 1, 0xed]]) {
     const source = records.find(r => r.game === fromGame && r.id === fromId);
-    if (source && !records.some(r => r.game === game && r.id === id)) records.push({ ...source, game, id });
+    if (source && !records.some(r => r.game === game && r.id === id))
+      records.push({ ...source, game, id });
   }
   records.sort((a, b) => a.game - b.game || a.id - b.id);
   const data = new Uint8Array(8 + records.length * 12);
@@ -2785,30 +3070,71 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
   patch.addNewFile({ name: 'enemy/soul-preview-table', vrom, data, compressed: false });
   for (const game of ['oot', 'mm'] as const) {
     const symbol = `ENEMY_SOUL_PREVIEW_${game.toUpperCase()}_V1`;
-    if (patch.symbols[game].get(symbol)?.length !== 1) throw Error('Missing soul preview runtime');
+    if (patch.symbols[game].get(symbol)?.length !== 1)
+      throw Error('Missing soul preview runtime');
     const module = patch.meta.enemySoulPreviewModules?.[game];
-    if (!module || module.length !== 7 || Math.max(module[1], module[3]) + 48 > ENEMY_UTILITY_MODULE_BYTES) throw Error('Missing soul preview module manifest');
+    if (!module || module.length !== 7 || Math.max(module[1], module[3]) + 48 > ENEMY_UTILITY_MODULE_BYTES)
+      throw Error('Missing soul preview module manifest');
     patch.addSymbolPatch(symbol, toU32Buffer([...module, vrom]));
   }
   patch.meta.enemySoulPreviews = { models: records.length, failures, fragmentBytes };
   patch.meta.enemySoulPreviewSources = [...proofs.values()];
 }
 
+type OotTimerLocation = { mq: boolean; scene: number; room: number; setup: number };
+type OotTimerRoom = OotTimerLocation & {
+  actors: readonly { actorId: number; params: number }[];
+};
+
+function ootCombatTimerRooms(placements: readonly OotTimerLocation[], rooms: readonly OotTimerRoom[]): number[] {
+  const masks = Array<number>(101).fill(0);
+  const blocked = Array<number>(101).fill(0);
+  const layouts = new Map<number, Set<boolean>>();
+  for (const placement of placements) {
+    const scene = layouts.get(placement.scene) ?? new Set<boolean>();
+    scene.add(placement.mq);
+    layouts.set(placement.scene, scene);
+  }
+  for (const room of rooms) {
+    const layout = layouts.get(room.scene);
+    if (!layout || layout.size !== 1 || !layout.has(room.mq))
+      continue;
+    if (room.scene < 0 || room.scene >= masks.length || room.room < 0 || room.room >= 32)
+      throw Error('Invalid OoT room timer location');
+    const bit = 1 << room.room;
+    const puzzle = room.actors.some(actor => actor.actorId === 0x117 && (actor.params >>> 12) <= 1);
+    if (puzzle)
+      blocked[room.scene] |= bit;
+    if (!room.actors.some(actor => actor.actorId === 0x187))
+      continue;
+    const shuffled = placements.some(placement => placement.mq === room.mq && placement.scene === room.scene &&
+      placement.room === room.room && placement.setup === room.setup);
+    if (shuffled && !puzzle)
+      masks[room.scene] |= bit;
+    else
+      blocked[room.scene] |= bit;
+  }
+  return masks.map((mask, scene) => (mask & ~blocked[scene]) >>> 0);
+}
+
 function installOotCombatRoomTimers(plan: EnemyPlan, rom: Uint8Array, addresses: GameAddresses, patch: Patchfile) {
   const placements = plan.flatMap(row => row.ootr ? [row.ootr.location,
-    ...row.ootr.aliases.map(([scene, room, setup]) => ({ mq: false, scene, room, setup }))] : []);
-  if (!placements.length) return;
+  ...row.ootr.aliases.map(([scene, room, setup]) => ({ mq: false, scene, room, setup }))] : []);
+  if (!placements.length)
+    return;
   const rooms: OotTimerRoom[] = [];
   const add = (data: Uint8Array, offset: number, count: number, location: Omit<OotTimerRoom, 'actors'>) => {
     range(data, offset, count * 16);
     rooms.push({ ...location, actors: Array.from({ length: count }, (_, slot) => ({
-      actorId: bufReadU16BE(data, offset + slot * 16), params: bufReadU16BE(data, offset + slot * 16 + 14),
-    })) });
+        actorId: bufReadU16BE(data, offset + slot * 16), params: bufReadU16BE(data, offset + slot * 16 + 14),
+      })) });
   };
-  for (const room of collectEnemyRooms(rom, 'oot')) for (const header of room.headers) {
-    if (header.actors) add(rom, header.actors.offset, header.actors.count,
-      { mq: false, scene: header.scene, room: header.room, setup: header.setup });
-  }
+  for (const room of collectEnemyRooms(rom, 'oot'))
+    for (const header of room.headers) {
+      if (header.actors)
+        add(rom, header.actors.offset, header.actors.count,
+          { mq: false, scene: header.scene, room: header.room, setup: header.setup });
+    }
   const mq = patch.newFiles.find(file => file.name === 'custom/mq_rooms')?.data;
   if (mq) {
     range(mq, 0, 0x20);
@@ -2818,14 +3144,16 @@ function installOotCombatRoomTimers(plan: EnemyPlan, rom: Uint8Array, addresses:
       const header = 0x20 + i * 0x20, start = bufReadU32BE(mq, header + 4);
       const end = start + bufReadU32BE(mq, header), dungeon = mq[header + 8];
       const offset = start + bufReadU16BE(mq, header + 12), actorCount = bufReadU16BE(mq, header + 10);
-      if (dungeon > 11) throw Error('Invalid MQ room timer dungeon');
+      if (dungeon > 11)
+        throw Error('Invalid MQ room timer dungeon');
       range(mq, start, end - start, 0x20 + count * 0x20);
       range(mq, offset, actorCount * 16, start, end);
       add(mq, offset, actorCount, { mq: true, scene: mqDungeonScene(dungeon), room: mq[header + 9], setup: 0 });
     }
   }
   const masks = ootCombatTimerRooms(placements, rooms);
-  if (!masks.some(mask => mask !== 0)) return;
+  if (!masks.some(mask => mask !== 0))
+    return;
   const timerClear = patch.symbols.oot.get('ENEMY_OOT_ROOMTIMER_CLEAR');
   if (timerClear?.length !== 1 || patch.symbols.oot.get('ENEMY_OOT_COMBAT_TIMER_ROOMS_V1')?.length !== 1)
     throw Error('Missing shuffled combat room timer runtime');
@@ -2845,7 +3173,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   verifyMmRoomOverlaps(roms.mm.rom);
   for (const game of ['oot', 'mm'] as const) {
     const arwing = ARWING_ENEMIES[game];
-    if (!plan.some(row => row.target === arwing.key)) continue;
+    if (!plan.some(row => row.target === arwing.key))
+      continue;
     const { overlay, profile } = installedEnemyDependency(patch, game, addresses[game],
       arwing.actorId, 5, `ovl/${game}/${game}_ovl_Enemy_Arwing.zovlx`);
     if (bufReadU16BE(overlay.data, profile + 8) !== arwing.objectId ||
@@ -2868,27 +3197,32 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     const data = new Uint8Array(8);
     [choice.id, choice.params, encounterDynamicOperation(guards, choice.operation), 1].forEach((value, i) => bufWriteU16BE(data, i * 2, value));
     patch.addSymbolPatch('ENEMY_MM_KEETA_GUARDS_V1', data);
-    for (const room of collectEnemyRooms(roms.mm.rom, 'mm')) for (const header of room.headers) {
-      if (header.scene !== 0x43 || !header.actors) continue;
-      if (Array.from({ length: header.actors.count }, (_, slot) => header.actors!.offset + slot * 16)
-        .some(at => (bufReadU16BE(roms.mm.rom, at) & 0x1fff) === 0x11b))
-        supplementalRooms.push({ game: 'mm', source: guards.source, target: guards.target, scene: header.scene, room: header.room });
-    }
+    for (const room of collectEnemyRooms(roms.mm.rom, 'mm'))
+      for (const header of room.headers) {
+        if (header.scene !== 0x43 || !header.actors)
+          continue;
+        if (Array.from({ length: header.actors.count }, (_, slot) => header.actors!.offset + slot * 16)
+          .some(at => (bufReadU16BE(roms.mm.rom, at) & 0x1fff) === 0x11b))
+          supplementalRooms.push({ game: 'mm', source: guards.source, target: guards.target, scene: header.scene, room: header.room });
+      }
   }
   installFieldStalchildShuffle(patch, settings, plan, foreignTargets, supplementalRooms);
   const supportedFloorKinds = new Set(['forest-bow', 'burial-spawner', 'field-spawner', 'desert-spawner', 'keeta-guards', 'gold', 'scripted', 'restore', 'arena']);
   const floorGames = new Set<Game>();
   for (const row of plan) {
-    if (!enemyPlanVirtualFloor(row)) continue;
+    if (!enemyPlanVirtualFloor(row))
+      continue;
     if (!row.ootr && !row.placement && (!row.kind || !supportedFloorKinds.has(row.kind)))
       throw Error('Unsupported virtual-floor controller: ' + enemyPlanEncounterId(row));
     floorGames.add(enemyDefinition(row.source).game);
   }
-  for (const game of floorGames) installVirtualFloorRaycast(game, roms[game].rom, addresses, patch);
+  for (const game of floorGames)
+    installVirtualFloorRaycast(game, roms[game].rom, addresses, patch);
   const forestBow = new Uint8Array(OOT_FOREST_BOW_SLOTS.length * 8);
   OOT_FOREST_BOW_SLOTS.forEach((slot, i) => {
     const row = plan.find(row => row.kind === 'forest-bow' && row.source === slot.key);
-    if (!row) return;
+    if (!row)
+      return;
     const choice = dynamicEnemyChoice('oot', enemyDefinition(row.target), foreignTargets);
     [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), 1].forEach((value, field) =>
       bufWriteU16BE(forestBow, i * 8 + field * 2, value));
@@ -2899,7 +3233,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   const burial = new Uint8Array(OOT_BURIAL_ENEMY_SLOTS.length * 8);
   OOT_BURIAL_ENEMY_SLOTS.forEach((slot, i) => {
     const row = plan.find(row => row.kind === 'burial-spawner' && row.source === slot.key);
-    if (!row) return;
+    if (!row)
+      return;
     const target = enemyDefinition(row.target);
     const choice = dynamicEnemyChoice('oot', target, foreignTargets);
     const grounded = target.habitat === 'ground' && !enemySpawnsWithGravity(target.game, target.actorId);
@@ -2925,7 +3260,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   };
   const splitChoices = { oot: new Map<number, EnemySplitChoices>(), mm: new Map<number, EnemySplitChoices>() };
   for (const game of ['oot', 'mm'] as const) {
-    if (!plan.some(p => enemyDefinition(p.source).game === game)) continue;
+    if (!plan.some(p => enemyDefinition(p.source).game === game))
+      continue;
     const exactRecords: NativePlacementRecord[] = [];
     const sourceLayoutProof = patch.dup();
     let exactApplied = false;
@@ -2933,28 +3269,33 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       installOotEnemizerRuntime(roms.oot.rom, addresses, patch);
       const lifecycle = patch.symbols.oot.get('ENEMY_NATIVE_OBJECT_LIFECYCLE_OOT_V1');
       const payloads = patch.newFiles.filter(file => file.name === 'oot/payload'), span = payloads.length === 1 ? payloads[0].vram?.oot : undefined;
-      if (lifecycle?.length !== 1 || !span || lifecycle[0] < span[0] || lifecycle[0] >= span[1]) throw new Error('Missing exact OoT native object lifecycle');
+      if (lifecycle?.length !== 1 || !span || lifecycle[0] < span[0] || lifecycle[0] >= span[1])
+        throw new Error('Missing exact OoT native object lifecycle');
       patch.addSymbolPatch('ENEMY_NATIVE_OBJECT_LIFECYCLE_OOT_V1', Uint8Array.of(1));
       const exact = applyExactOotEnemizer(roms, addresses, patch, plan, foreignTargets, settings);
       exactRecords.push(...exact.records);
       exactApplied = true;
       for (const seed of exact.records) {
-        if (!seed.ootPlacement) continue;
+        if (!seed.ootPlacement)
+          continue;
         const { choice, key } = seed.ootPlacement;
         const options = chaoticOotChoices.get(choice);
-        if (!options?.length) continue;
+        if (!options?.length)
+          continue;
         const alternatives = options.flatMap(option => {
           const entry = prepareOotEnemizerActor(option, seed.original, key);
           return entry?.operation ? [{ ...seed, ...entry }] : [];
         });
-        if (!alternatives.length) continue;
+        if (!alternatives.length)
+          continue;
         const pool = [{ ...seed }, ...alternatives];
         const enemies = [enemyDefinition(plan.find(row => row.ootr === choice)!.target),
         ...alternatives.map(record => enemyDefinition(ootNativeEnemyDefinitionKey(record.targetId, record.targetParams)))];
         setPoolWeights('oot', pool, enemies);
         chaoticOotPools.set(seed.vrom, pool);
       }
-      for (const [key, choices] of exact.splitChoices) splitChoices.oot.set(key, choices);
+      for (const [key, choices] of exact.splitChoices)
+        splitChoices.oot.set(key, choices);
       installOotEnemizerSwitches(exact.switchRecords, patch);
       patch.meta.enemyShuffle ??= {};
       patch.meta.enemyShuffle.oot = {
@@ -2973,9 +3314,11 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       exactApplied = true;
       const byOffset = new Map(activationRecords.map(record => [record.instanceSource === undefined ? record.sourceVrom ?? record.vrom : record.vrom, record]));
       for (const row of plan) {
-        if (!row.placement || !row.chaoticMmChoices?.length) continue;
+        if (!row.placement || !row.chaoticMmChoices?.length)
+          continue;
         const seed = byOffset.get(mmGrottoPlacementKey(row.placement));
-        if (!seed) continue;
+        if (!seed)
+          continue;
         const alternatives = exactMmActivationRecords(roms.mm.rom,
           row.chaoticMmChoices.map(placement => ({ ...row, target: placement.targetKey, placement })), patch);
         if (alternatives.length) {
@@ -2984,7 +3327,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           const enemies = pool.map(record => {
             const placement = placements.find(candidate => candidate.targetParams === record.targetParams &&
               (candidate.targetActorId === record.targetId || candidate.targetActorId + 0xc00 === record.targetId));
-            if (!placement) throw Error('Missing chaotic MM enemy definition');
+            if (!placement)
+              throw Error('Missing chaotic MM enemy definition');
             const enemy = enemyDefinition(placement.targetKey);
             return { ...enemy, spawnParams: placement.targetParams };
           });
@@ -3006,7 +3350,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       const relocations = patch.meta.enemyRoomRelocations ?? [];
       for (const row of exactRecords) {
         const key = remapRelocatedRoomKey(row.vrom, relocations);
-        if (key === row.vrom) continue;
+        if (key === row.vrom)
+          continue;
         row.sourceVrom = row.vrom;
         row.vrom = key;
         const pool = chaoticOotPools.get(row.sourceVrom);
@@ -3027,10 +3372,13 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     for (const room of collectEnemyRooms(rom, game)) {
       const hasScriptedSource = game === 'mm' && supplementalPlan.some(pair => pair.kind === 'scripted' && room.headers.some(header =>
         verifiedScriptedMmArenas(rom, { scene: header.scene, room: header.room, start: room.start, end: room.end }).length));
-      if (room.excluded && !hasScriptedSource) continue;
+      if (room.excluded && !hasScriptedSource)
+        continue;
       const actorOffsets = new Set<number>();
-      for (const header of room.headers) if (header.actors)
-        for (let i = 0; i < header.actors.count; ++i) actorOffsets.add(header.actors.offset + i * 16);
+      for (const header of room.headers)
+        if (header.actors)
+          for (let i = 0; i < header.actors.count; ++i)
+            actorOffsets.add(header.actors.offset + i * 16);
       room.protectedEntries = new Set([...actorOffsets].filter(offset => nativeEntryProtected(game, offset, addresses, patch)));
       const changes: Change[] = [];
       const stageRoomEdits = (candidate: typeof patch, edits: readonly Change[]) => {
@@ -3040,38 +3388,48 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           candidate.addPatch(address.name, address.offset, data);
         }
       };
-      if (game === 'mm') for (const pair of supplementalPlan.filter(pair => pair.kind === 'scripted')) {
-        const source = scriptedMmSource(pair.source), target = enemyDefinition(pair.target);
-        if (!source || !scriptedMmTargetAllowed(target, true, source) || !verifyScriptedMmNativeSource(rom, source.actorId, addresses, patch)) continue;
+      if (game === 'mm')
+        for (const pair of supplementalPlan.filter(pair => pair.kind === 'scripted')) {
+          const source = scriptedMmSource(pair.source), target = enemyDefinition(pair.target);
+          if (!source || !scriptedMmTargetAllowed(target, true, source) || !verifyScriptedMmNativeSource(rom, source.actorId, addresses, patch))
+            continue;
 
-        if (enemyKeepsNativeEncounter('mm', source.actorId, source.spawnParams, target)) continue;
-        const imported = target.game === 'mm' ? undefined : foreignTargets.get(target.key);
-        if (target.game !== 'mm' && !imported) throw new Error('Missing scripted MM foreign target');
-        const arenaFacts = SCRIPTED_MM_ARENAS.filter(row => row.roomStart === room.start && row.roomEnd === room.end &&
-          room.headers.some(header => header.scene === row.scene && header.room === row.room));
-        const scriptedOffsets = new Set(arenaFacts.flatMap(row => row.roots.filter(root => root.actorId === source.actorId).map(root => root.offset)));
-        for (const offset of scriptedOffsets) {
-          if (nativeEntryProtected(game, offset, addresses, patch)) continue;
-          const aliases = arenaFacts.filter(row => row.roots.some(root => root.offset === offset));
-          if (!aliases.length || aliases.some(row => !verifiedScriptedMmArenas(rom, {
-            scene: row.scene, room: row.room,
-            start: room.start, end: room.end, actorOffset: offset, roomHeader: row.roomHeader, sceneHeader: row.sceneHeader
-          }, addresses, scriptedLayoutProof).length)) continue;
-          verifyScriptedMmController(rom, addresses, patch);
+          if (enemyKeepsNativeEncounter('mm', source.actorId, source.spawnParams, target))
+            continue;
+          const imported = target.game === 'mm' ? undefined : foreignTargets.get(target.key);
+          if (target.game !== 'mm' && !imported)
+            throw new Error('Missing scripted MM foreign target');
+          const arenaFacts = SCRIPTED_MM_ARENAS.filter(row => row.roomStart === room.start && row.roomEnd === room.end &&
+            room.headers.some(header => header.scene === row.scene && header.room === row.room));
+          const scriptedOffsets = new Set(arenaFacts.flatMap(row => row.roots.filter(root => root.actorId === source.actorId).map(root => root.offset)));
+          for (const offset of scriptedOffsets) {
+            if (nativeEntryProtected(game, offset, addresses, patch))
+              continue;
+            const aliases = arenaFacts.filter(row => row.roots.some(root => root.offset === offset));
+            if (!aliases.length || aliases.some(row => !verifiedScriptedMmArenas(rom, {
+              scene: row.scene, room: row.room,
+              start: room.start, end: room.end, actorOffset: offset, roomHeader: row.roomHeader, sceneHeader: row.sceneHeader
+            }, addresses, scriptedLayoutProof).length))
+              continue;
+            verifyScriptedMmController(rom, addresses, patch);
 
-          if (!imported && !nativeEnemyOnDemandObjects(game, target.actorId)) continue;
-          records.push({ ...nativePlacementRecord(rom, offset, 128, [], imported?.actorId ?? target.actorId, target.spawnParams), virtualFloor: enemyPlanVirtualFloor(pair) });
-          supplementalEdits.add(`mm/${offset}`);
-          if (imported || nativeEnemyOnDemandObjects(game, target.actorId)) for (const alias of aliases) supplementalRooms.push({ game, source: pair.source, target: pair.target, scene: alias.scene, room: alias.room });
-          ++arenaReplaced;
+            if (!imported && !nativeEnemyOnDemandObjects(game, target.actorId))
+              continue;
+            records.push({ ...nativePlacementRecord(rom, offset, 128, [], imported?.actorId ?? target.actorId, target.spawnParams), virtualFloor: enemyPlanVirtualFloor(pair) });
+            supplementalEdits.add(`mm/${offset}`);
+            if (imported || nativeEnemyOnDemandObjects(game, target.actorId))
+              for (const alias of aliases)
+                supplementalRooms.push({ game, source: pair.source, target: pair.target, scene: alias.scene, room: alias.room });
+            ++arenaReplaced;
+          }
         }
-      }
       if (game === 'mm') {
         const staged = new Set(records.filter(row => row.operation === 128 && actorOffsets.has(row.vrom)).map(row => (row.original[0] << 8 | row.original[1]) & 0x1fff));
         const scripted = supplementalPlan.filter(row => row.kind === 'scripted' && staged.has(enemyDefinition(row.source).actorId));
         const lists = new Map<number, { count: number; commands: Set<number>; removed: Set<number> }>();
         for (const header of room.headers) {
-          if (!header.objects || header.objectCommand === undefined) continue;
+          if (!header.objects || header.objectCommand === undefined)
+            continue;
           const map = MM_NATIVE_SCENES.find(scene => scene.scene === header.scene)?.maps.find(map =>
             map.start === room.start && map.room === header.room && map.setup === header.setup);
           const removed = new Set(map ? mmScriptedReleasedObjects(header.scene, map, scripted) : []);
@@ -3085,7 +3443,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           }
         }
         for (const [offset, list] of lists) {
-          if (!list.removed.size) continue;
+          if (!list.removed.size)
+            continue;
           const objects = Array.from({ length: list.count }, (_, i) => bufReadU16BE(rom, offset + i * 2))
             .filter(id => !list.removed.has(id));
           for (let i = 0; i < objects.length; ++i)
@@ -3103,7 +3462,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           !sourceLayoutProof.newFiles.some(row => row.name === file.name) && !(sourceLayoutProof.patches[file.name]?.length);
       } catch { }
       for (const pair of supplementalPlan.filter(pair => pair.kind === 'restore' && enemyDefinition(pair.source).game === game)) {
-        if (!roomUnmodified || room.mq || !nativeFightRestorationSource(pair.source)) continue;
+        if (!roomUnmodified || room.mq || !nativeFightRestorationSource(pair.source))
+          continue;
         const target = enemyDefinition(pair.target);
         const imported = target.game === game ? undefined : foreignTargets.get(pair.target);
         if (target.game !== game && (!imported || imported.targetGame !== game ||
@@ -3111,15 +3471,18 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           throw Error('Missing restored-fight foreign target adapter');
         const actorId = imported?.actorId ?? target.actorId;
         for (const header of room.headers) {
-          if (!nativeFightRestorationRoomAllowed(pair.source, header.room, settings)) continue;
+          if (!nativeFightRestorationRoomAllowed(pair.source, header.room, settings))
+            continue;
           const restored = planNativeFightRestoration(game, rom, { ...header, start: room.start, end: room.end, mq: !!room.mq },
             pair.source, { ...target, actorId });
-          if (!restored) continue;
+          if (!restored)
+            continue;
           changes.push(...restored.changes);
           const operation = 1 | (needsGroundPlacement(game, bufReadU16BE(rom, restored.actorOffset) & 0x1fff, target) ? 1024 : 0);
           records.push({ ...nativePlacementRecord(rom, restored.actorOffset, operation, changes, actorId, target.spawnParams), virtualFloor: enemyPlanVirtualFloor(pair) });
           if (imported || nativeEnemyOnDemandObjects(game, target.actorId))
-            for (const alias of room.headers) supplementalRooms.push({ game, source: pair.source, target: pair.target, scene: alias.scene, room: alias.room });
+            for (const alias of room.headers)
+              supplementalRooms.push({ game, source: pair.source, target: pair.target, scene: alias.scene, room: alias.room });
           ++arenaReplaced;
           break;
         }
@@ -3129,7 +3492,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           for (const offset of actorOffsets) {
             const setups = room.headers.filter(header => header.actors && offset >= header.actors.offset && offset < header.actors.offset + header.actors.count * 16)
               .map(header => ({ complete: true, actorOffsets: Array.from({ length: header.actors!.count }, (_, i) => header.actors!.offset + i * 16) }));
-            if (room.protectedEntries.has(offset) || !roomUnmodified) continue;
+            if (room.protectedEntries.has(offset) || !roomUnmodified)
+              continue;
             const variant = planNativeMinibossVariant(rom, game, { actorOffset: offset, setups }, pair.target as 'mm-wizzrobe-fire' | 'mm-wizzrobe-ice');
             changes.push(...variant);
             arenaReplaced += Number(variant.length > 0);
@@ -3137,11 +3501,13 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           continue;
         }
         if (game !== 'oot' || pair.kind !== 'arena' || room.mq ||
-          room.headers.length !== 1 || room.protectedEntries.size || !roomUnmodified) continue;
+          room.headers.length !== 1 || room.protectedEntries.size || !roomUnmodified)
+          continue;
         const header = room.headers[0], loc = { ...header, start: room.start, end: room.end, mq: !!room.mq };
         const target = enemyDefinition(pair.target);
         const source = enemyDefinition(pair.source);
-        if (enemyKeepsNativeEncounter('oot', source.actorId, source.spawnParams, target)) continue;
+        if (enemyKeepsNativeEncounter('oot', source.actorId, source.spawnParams, target))
+          continue;
         const imported = target.game === game ? undefined : foreignTargets.get(pair.target);
         if (target.game !== game && (!imported || imported.targetGame !== game ||
           imported.sourceGame !== target.game || imported.sourceActorId !== target.actorId))
@@ -3150,7 +3516,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         const arena = pair.source === 'oot-dead-hand-encounter' ? planDeadHandArenaCombat(rom, loc, selected) :
           pair.source === 'oot-dark-link-encounter' ? planDarkLinkArenaCombat(rom, loc, selected) :
             pair.source === 'oot-big-octo-encounter' && pair.target === 'oot-big-octo-arena-biri' ? planBigOctoArenaCombat(rom, loc, pair.target) : undefined;
-        if (!arena || !header.actors) continue;
+        if (!arena || !header.actors)
+          continue;
         if (imported || nativeEnemyOnDemandObjects(game, target.actorId))
           supplementalRooms.push({ game, source: pair.source, target: pair.target, scene: header.scene, room: header.room });
         if (arena.controllerSlot !== undefined) {
@@ -3164,7 +3531,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         ++arenaReplaced;
       }
       for (const offset of actorOffsets) {
-        if (!changes.some(change => change.offset === offset)) continue;
+        if (!changes.some(change => change.offset === offset))
+          continue;
         const source = bufReadU16BE(rom, offset) & (game === 'mm' ? 0x1fff : 0xffff);
         const target = changes.find(change => change.offset === offset)!.value & (game === 'mm' ? 0x1fff : 0xffff);
         const params = changes.find(change => change.offset === offset + 14)?.value ?? bufReadU16BE(rom, offset + 14);
@@ -3172,18 +3540,25 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         let operation = previous?.operation ?? (nativeResourceSource(game, source, bufReadU16BE(rom, offset + 14)) ? 1 :
           (game === 'oot' && target === 0x1b0 && [0, 5, 10].includes(params)) ? 3 : (game === 'mm' && target === 0x50 && params === 0xff00) ? 5 : (game === 'oot' && target === 0x1c0 && [0, 1].includes(params)) ? 7 : ((game === 'oot' && target === 0xc7 && params === 1) || (game === 'mm' && target === 0x66 && [1, 2].includes(params))) ? 6 : ((game === 'oot' && target === 0x1d && [0, 0xffff].includes(params)) || (game === 'mm' && target === 0x14 && params === 0)) ? 4 : game === 'oot' && target === 0x115 ? 16 : game === 'oot' && target === 0x113 && [0xff82, 0xff83].includes(params) ? 64 : 0);
         if (!operation) {
-          if (target === (game === 'oot' ? 0x11d : 0x8d)) operation = 15;
-          else if ((game === 'oot' && target === 0x6b) || (game === 'mm' && target === 0x84)) operation = 512;
-          else if (game === 'oot' && target === 0x113 && params === 0xff81) operation = 64;
-          else continue;
+          if (target === (game === 'oot' ? 0x11d : 0x8d))
+            operation = 15;
+          else if ((game === 'oot' && target === 0x6b) || (game === 'mm' && target === 0x84))
+            operation = 512;
+          else if (game === 'oot' && target === 0x113 && params === 0xff81)
+            operation = 64;
+          else
+            continue;
         }
         const record = nativePlacementRecord(rom, offset, operation, changes, target, params);
-        if (previous) { record.virtualFloor = previous.virtualFloor; records[records.indexOf(previous)] = record; } else records.push(record);
+        if (previous) { record.virtualFloor = previous.virtualFloor; records[records.indexOf(previous)] = record; } else
+          records.push(record);
       }
-      for (const record of records) if (record.operation === 2 && actorOffsets.has(record.sourceVrom ?? record.vrom))
-        supplementalEdits.add(`${game}/${record.sourceVrom ?? record.vrom}`);
+      for (const record of records)
+        if (record.operation === 2 && actorOffsets.has(record.sourceVrom ?? record.vrom))
+          supplementalEdits.add(`${game}/${record.sourceVrom ?? record.vrom}`);
       const roomExact = exactApplied ? plan.filter(row => {
-        if (row.placement) return game === 'mm' && actorOffsets.has(row.placement.actorOffset);
+        if (row.placement)
+          return game === 'mm' && actorOffsets.has(row.placement.actorOffset);
         const location = row.ootr?.location;
         return game === 'oot' && location && !location.mq && room.headers.some(h =>
           h.scene === location.scene && h.room === location.room && h.setup === location.setup ||
@@ -3191,7 +3566,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       }) : [];
       for (const row of roomExact) {
         const offsets = row.placement ? [row.placement.actorOffset] : room.headers.flatMap(h => {
-          if (!h.actors) return [];
+          if (!h.actors)
+            return [];
           const location = row.ootr!.location;
           const slots = [...(h.scene === location.scene && h.room === location.room && h.setup === location.setup ? [location.slot] : []),
           ...row.ootr!.aliases.filter(a => h.scene === a[0] && h.room === a[1] && h.setup === a[2]).map(a => a[3])];
@@ -3199,28 +3575,31 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         });
         if (changes.some(change => offsets.some(offset => change.offset >= offset && change.offset < offset + 16)))
           throw Error('Supplemental encounter overlaps an exact standalone placement');
-
       }
       const edits = new Map<number, number>();
       for (const change of changes) {
-        if (edits.has(change.offset) && edits.get(change.offset) !== change.value) throw new Error('Conflicting native enemy arena edits');
+        if (edits.has(change.offset) && edits.get(change.offset) !== change.value)
+          throw new Error('Conflicting native enemy arena edits');
         edits.set(change.offset, change.value);
       }
       stageRoomEdits(patch, [...edits].map(([offset, value]) => ({ offset, value })));
-      for (const offset of actorOffsets) if (changes.some(change => change.offset >= offset && change.offset < offset + 16))
-        supplementalEdits.add(`${game}/${offset}`);
+      for (const offset of actorOffsets)
+        if (changes.some(change => change.offset >= offset && change.offset < offset + 16))
+          supplementalEdits.add(`${game}/${offset}`);
       replaced += [...edits.keys()].filter(offset => actorOffsets.has(offset)).length;
     }
     patch.meta.enemyShuffle ??= {};
     const exactMeta = exactApplied ? patch.meta.enemyShuffle[game] : undefined;
     patch.meta.enemyShuffle[game] = { ...exactMeta, replaced: (exactMeta?.replaced ?? 0) + replaced, arenaReplaced, plan: plan.filter(p => enemyDefinition(p.source).game === game) };
-    if (game === 'mm') verifyScriptedMmPlacements(supplementalPlan, records, foreignTargets);
+    if (game === 'mm')
+      verifyScriptedMmPlacements(supplementalPlan, records, foreignTargets);
     installNativePlacements(game, rom, patch, [...exactRecords, ...records], addresses);
   }
   installChaoticPlacements('oot', patch, chaoticOotPools);
   installChaoticPlacements('mm', patch, chaoticMmPools);
   for (const row of plan) {
-    if (!row.splitChildren || !row.placement) continue;
+    if (!row.splitChildren || !row.placement)
+      continue;
     const key = row.placement.grotto === undefined ? remapRelocatedRoomKey(row.placement.actorOffset, patch.meta.enemyRoomRelocations ?? []) : mmGrottoPlacementKey(row.placement);
     splitChoices.mm.set(key, { seeded: row.splitChildren, pool: row.splitPool });
   }

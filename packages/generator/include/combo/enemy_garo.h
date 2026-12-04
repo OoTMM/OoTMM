@@ -3,7 +3,8 @@
 
 #include <combo.h>
 
-typedef enum GaroLimb {
+typedef enum GaroLimb
+{
     GARO_LIMB_NONE,
     GARO_LIMB_ROOT,
     GARO_LIMB_TORSO,
@@ -33,7 +34,8 @@ struct EnJso;
 
 typedef void (*EnJsoActionFunc)(struct EnJso*, PlayState*);
 
-typedef enum EnJsoHintType {
+typedef enum EnJsoHintType
+{
     EN_JSO_HINT_FREEZE_OCTOROKS,
     EN_JSO_HINT_FLATS_LOCATION,
     EN_JSO_HINT_VARIABLE_1,
@@ -46,7 +48,8 @@ typedef enum EnJsoHintType {
     EN_JSO_HINT_KING_WEAK_TO_MIRROR_SHIELD
 } EnJsoHintType;
 
-typedef enum EnJsoBodyPart {
+typedef enum EnJsoBodyPart
+{
     EN_JSO_BODYPART_LEFT_SWORD,
     EN_JSO_BODYPART_RIGHT_SWORD,
     EN_JSO_BODYPART_ROBE_TOP,
@@ -62,7 +65,8 @@ typedef enum EnJsoBodyPart {
     EN_JSO_BODYPART_MAX
 } EnJsoBodyPart;
 
-typedef struct EnJso {
+typedef struct EnJso
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[GARO_LIMB_MAX];
@@ -122,7 +126,8 @@ typedef struct EnJso {
     Vec3s afterimageJointTable[EN_JSO_AFTERIMAGE_COUNT][GARO_LIMB_MAX];
     Vec3f knockbackVelocity;
 #if defined(GAME_OOT)
-    struct {
+    struct
+    {
         Vec3f pos, velocity;
         Vec3s rot;
         Gfx* display;
@@ -131,7 +136,10 @@ typedef struct EnJso {
 #endif
 } EnJso;
 
-enum { GARO_PURSUIT_FRAMES = 100 };
+enum
+{
+    GARO_PURSUIT_FRAMES = 100
+};
 
 static inline void comboEnemyGaroUpdateEngagement(Actor* actor, u8* timer, int hit)
 {

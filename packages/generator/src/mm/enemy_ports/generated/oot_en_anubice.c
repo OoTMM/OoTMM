@@ -142,7 +142,8 @@ static ColliderCylinderInit sCylinderInit = {
     { 29, 103, 0, { 0, 0, 0 } },
 };
 
-typedef enum AnubiceDamageReaction {
+typedef enum AnubiceDamageReaction
+{
     ANUBICE_DMG_REACT_NONE,
     ANUBICE_DMG_REACT_FIRE = 2,
     ANUBICE_DMG_REACT_0xF = 0xF
@@ -162,7 +163,8 @@ static DamageTable sDamageTable[] = { { {
     DMG_ENTRY(0, ANUBICE_DMG_REACT_NONE), DMG_ENTRY(0, ANUBICE_DMG_REACT_NONE),
 } } };
 
-void EnAnubice_Hover(EnAnubice* this, PlayState* play) {
+void EnAnubice_Hover(EnAnubice* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     this->hoverVelocityTimer += 1500.0f;
@@ -172,7 +174,8 @@ void EnAnubice_Hover(EnAnubice* this, PlayState* play) {
     this->actor.velocity.y = Math_SinS(this->hoverVelocityTimer);
 }
 
-void EnAnubice_AimFireball(EnAnubice* this, PlayState* play) {
+void EnAnubice_AimFireball(EnAnubice* this, PlayState* play)
+{
     f32 xzDist;
     f32 x;
     f32 y;
@@ -188,7 +191,8 @@ void EnAnubice_AimFireball(EnAnubice* this, PlayState* play) {
     this->fireballRot.y = RAD_TO_BINANG(Math_FAtan2F(x, z));
 }
 
-void EnAnubice_Init(Actor* thisx, PlayState* play) {
+void EnAnubice_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_ANUBIS, 0x93ac8c, 44);
     EnAnubice* this = (EnAnubice*)thisx;
 
@@ -213,34 +217,45 @@ void EnAnubice_Init(Actor* thisx, PlayState* play) {
     this->actionFunc = EnAnubice_FindFlameCircles;
 }
 
-void EnAnubice_Destroy(Actor* thisx, PlayState* play) {
+void EnAnubice_Destroy(Actor* thisx, PlayState* play)
+{
     EnAnubice* this = (EnAnubice*)thisx;
     Collider_DestroyCylinder(play, &this->collider);
 
     Actor* parent = play->actorCtx.actors[ACTORCAT_ENEMY].first;
-    while (parent && parent != this->actor.parent) {
+    while (parent && parent != this->actor.parent)
+    {
         parent = parent->next;
     }
-    if (parent && parent->id == 0xcf6 && parent->child == &this->actor) {
+    if (parent && parent->id == 0xcf6 && parent->child == &this->actor)
+    {
         ((EnAnubiceTag*)parent)->anubis = NULL;
         parent->child = NULL;
     }
 }
 
-void EnAnubice_FindFlameCircles(EnAnubice* this, PlayState* play) {
+void EnAnubice_FindFlameCircles(EnAnubice* this, PlayState* play)
+{
     Actor* currentProp;
     s32 flameCirclesFound;
 
-    if (this->isMirroringPlayer) {
-        if (!this->hasSearchedForFlameCircles) {
+    if (this->isMirroringPlayer)
+    {
+        if (!this->hasSearchedForFlameCircles)
+        {
             flameCirclesFound = 0;
             currentProp = play->actorCtx.actors[ACTORCAT_PROP].first;
-            while (currentProp != NULL) {
-                if (currentProp->id != 0xc49) {
+            while (currentProp != NULL)
+            {
+                if (currentProp->id != 0xc49)
+                {
                     currentProp = currentProp->next;
-                } else {
+                }
+                else
+                {
                     this->flameCircles[flameCirclesFound] = (BgHidanCurtain*)currentProp;
-                    if (flameCirclesFound < ARRAY_COUNT(this->flameCircles) - 1) {
+                    if (flameCirclesFound < ARRAY_COUNT(this->flameCircles) - 1)
+                    {
                         flameCirclesFound++;
                     }
                     currentProp = currentProp->next;
@@ -253,7 +268,8 @@ void EnAnubice_FindFlameCircles(EnAnubice* this, PlayState* play) {
     }
 }
 
-void EnAnubice_SetupIdle(EnAnubice* this, PlayState* play) {
+void EnAnubice_SetupIdle(EnAnubice* this, PlayState* play)
+{
     f32 lastFrame = Animation_GetLastFrame(&gAnubiceIdleAnim);
 
     Animation_Change(&this->skelAnime, &gAnubiceIdleAnim, 1.0f, 0.0f, (s16)lastFrame, ANIMMODE_LOOP, -10.0f);
@@ -262,23 +278,29 @@ void EnAnubice_SetupIdle(EnAnubice* this, PlayState* play) {
     this->actor.velocity.x = this->actor.velocity.z = this->actor.gravity = 0.0f;
 }
 
-void EnAnubice_Idle(EnAnubice* this, PlayState* play) {
+void EnAnubice_Idle(EnAnubice* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
 
     SkelAnime_Update(&this->skelAnime);
     Math_ApproachZeroF(&this->actor.shape.yOffset, 0.5f, 300.0f);
     Math_ApproachF(&this->focusHeightOffset, 70.0f, 0.5f, 5.0f);
 
-    if (!this->isKnockedback) {
+    if (!this->isKnockedback)
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 5, 3000, 0);
     }
 
-    if (this->actor.shape.yOffset > -2.0f) {
+    if (this->actor.shape.yOffset > -2.0f)
+    {
         this->actor.shape.yOffset = 0.0f;
 
-        if (player->meleeWeaponState != 0) {
+        if (player->meleeWeaponState != 0)
+        {
             this->actionFunc = EnAnubice_SetupShootFireball;
-        } else if (this->isPlayerOutOfRange) {
+        }
+        else if (this->isPlayerOutOfRange)
+        {
             this->actor.velocity.y = 0.0f;
             this->actor.gravity = -1.0f;
             this->actionFunc = EnAnubice_GoToHome;
@@ -286,7 +308,8 @@ void EnAnubice_Idle(EnAnubice* this, PlayState* play) {
     }
 }
 
-void EnAnubice_GoToHome(EnAnubice* this, PlayState* play) {
+void EnAnubice_GoToHome(EnAnubice* this, PlayState* play)
+{
     SkelAnime_Update(&this->skelAnime);
     Math_ApproachF(&this->actor.shape.yOffset, -4230.0f, 0.5f, 300.0f);
     Math_ApproachZeroF(&this->focusHeightOffset, 0.5f, 5.0f);
@@ -297,7 +320,8 @@ void EnAnubice_GoToHome(EnAnubice* this, PlayState* play) {
 
     f32 dx = this->home.x - actor->world.pos.x;
     f32 dz = this->home.z - actor->world.pos.z;
-    if (fabsf(dx) > 3.f && fabsf(dz) > 3.f) {
+    if (fabsf(dx) > 3.f && fabsf(dz) > 3.f)
+    {
         f32 step = 8.f / sqrtf(dx * dx + dz * dz);
         Vec3f from = actor->world.pos;
         from.y += 10.f;
@@ -305,10 +329,12 @@ void EnAnubice_GoToHome(EnAnubice* this, PlayState* play) {
         Vec3f hit;
         CollisionPoly* poly;
         s32 bgId;
-        if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &poly, 1, 0, 0, 0, &bgId)) {
+        if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &poly, 1, 0, 0, 0, &bgId))
+        {
             Vec3f probe = { to.x, to.y + 30.f, to.z };
             f32 floor = BgCheck_EntityRaycastDown4(&play->colCtx, &poly, &bgId, actor, &probe);
-            if (poly && fabsf(floor - actor->floorHeight) <= 30.f) {
+            if (poly && fabsf(floor - actor->floorHeight) <= 30.f)
+            {
                 actor->world.pos.x = to.x;
                 actor->world.pos.z = to.z;
                 return;
@@ -316,7 +342,8 @@ void EnAnubice_GoToHome(EnAnubice* this, PlayState* play) {
         }
     }
 
-    if (this->actor.shape.yOffset < -4220.0f) {
+    if (this->actor.shape.yOffset < -4220.0f)
+    {
         this->actor.world.pos = this->actor.prevPos = this->home;
         this->actor.velocity.y = 0.0f;
         this->actor.shape.yOffset = -4230.0f;
@@ -326,7 +353,8 @@ void EnAnubice_GoToHome(EnAnubice* this, PlayState* play) {
     }
 }
 
-void EnAnubice_SetupShootFireball(EnAnubice* this, PlayState* play) {
+void EnAnubice_SetupShootFireball(EnAnubice* this, PlayState* play)
+{
     f32 lastFrame = Animation_GetLastFrame(&gAnubiceAttackingAnim);
 
     this->animLastFrame = lastFrame;
@@ -335,28 +363,33 @@ void EnAnubice_SetupShootFireball(EnAnubice* this, PlayState* play) {
     this->actor.velocity.x = this->actor.velocity.z = 0.0f;
 }
 
-void EnAnubice_ShootFireball(EnAnubice* this, PlayState* play) {
+void EnAnubice_ShootFireball(EnAnubice* this, PlayState* play)
+{
     f32 curFrame = this->skelAnime.curFrame;
 
     SkelAnime_Update(&this->skelAnime);
 
-    if (!this->isKnockedback) {
+    if (!this->isKnockedback)
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 5, 3000, 0);
     }
 
     EnAnubice_AimFireball(this, play);
 
-    if (curFrame == 12.0f) {
+    if (curFrame == 12.0f)
+    {
         Actor_Spawn(&play->actorCtx, play, ACTOR_EN_ANUBICE_FIRE, this->headPos.x, this->headPos.y + 15.0f,
                     this->headPos.z, this->fireballRot.x, this->fireballRot.y, 0, 0);
     }
 
-    if (this->animLastFrame <= curFrame) {
+    if (this->animLastFrame <= curFrame)
+    {
         this->actionFunc = EnAnubice_SetupIdle;
     }
 }
 
-void EnAnubice_SetupDie(EnAnubice* this, PlayState* play) {
+void EnAnubice_SetupDie(EnAnubice* this, PlayState* play)
+{
     f32 lastFrame = Animation_GetLastFrame(&gAnubiceFallDownAnim);
 
     this->animLastFrame = lastFrame;
@@ -368,7 +401,8 @@ void EnAnubice_SetupDie(EnAnubice* this, PlayState* play) {
     this->actor.velocity.x = this->actor.velocity.z = 0.0f;
     this->actor.gravity = -1.0f;
 
-    if (BgCheck_SphVsFirstPoly(&play->colCtx, &this->headPos, 70.0f)) {
+    if (BgCheck_SphVsFirstPoly(&play->colCtx, &this->headPos, 70.0f))
+    {
         this->isNearWall = true;
         this->fallTargetYaw = this->actor.shape.rot.x - 0x7F00;
     }
@@ -376,7 +410,8 @@ void EnAnubice_SetupDie(EnAnubice* this, PlayState* play) {
     this->actionFunc = EnAnubice_Die;
 }
 
-void EnAnubice_Die(EnAnubice* this, PlayState* play) {
+void EnAnubice_Die(EnAnubice* this, PlayState* play)
+{
     f32 curFrame;
     f32 rotX;
     Vec3f baseFireEffectPos = { 0.0f, 0.0f, 0.0f };
@@ -385,9 +420,11 @@ void EnAnubice_Die(EnAnubice* this, PlayState* play) {
     SkelAnime_Update(&this->skelAnime);
     Math_ApproachZeroF(&this->actor.shape.shadowScale, 0.4f, 0.25f);
 
-    if (this->isNearWall) {
+    if (this->isNearWall)
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->fallTargetYaw, 1, 10000, 0);
-        if (fabsf(this->actor.shape.rot.y - this->fallTargetYaw) < 100.0f) {
+        if (fabsf(this->actor.shape.rot.y - this->fallTargetYaw) < 100.0f)
+        {
             this->isNearWall = false;
         }
     }
@@ -406,9 +443,11 @@ void EnAnubice_Die(EnAnubice* this, PlayState* play) {
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 128, COLORFILTER_BUFFLAG_OPA, 8);
     EffectSsEnFire_SpawnVec3f(play, &this->actor, &rotatedFireEffectPos, 100, 0, 0, -1);
 
-    if ((this->animLastFrame <= curFrame) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)) {
+    if ((this->animLastFrame <= curFrame) && (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
         Math_ApproachF(&this->actor.shape.yOffset, -4230.0f, 0.5f, 300.0f);
-        if (this->actor.shape.yOffset < -2000.0f) {
+        if (this->actor.shape.yOffset < -2000.0f)
+        {
             Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                        COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_12, false));
             Actor_Kill(&this->actor);
@@ -416,7 +455,8 @@ void EnAnubice_Die(EnAnubice* this, PlayState* play) {
     }
 }
 
-void EnAnubice_Update(Actor* thisx, PlayState* play) {
+void EnAnubice_Update(Actor* thisx, PlayState* play)
+{
     f32 zero;
     BgHidanCurtain* flameCircle;
     s32 i;
@@ -425,14 +465,17 @@ void EnAnubice_Update(Actor* thisx, PlayState* play) {
     EnAnubice* this = (EnAnubice*)thisx;
 
     if ((this->actionFunc != EnAnubice_SetupDie) && (this->actionFunc != EnAnubice_Die) &&
-        (this->actor.shape.yOffset == 0.0f)) {
+        (this->actor.shape.yOffset == 0.0f))
+    {
         EnAnubice_Hover(this, play);
-        for (i = 0; i < ARRAY_COUNT(this->flameCircles); i++) {
+        for (i = 0; i < ARRAY_COUNT(this->flameCircles); i++)
+        {
             flameCircle = this->flameCircles[i];
 
             if ((flameCircle != NULL) && (fabsf(flameCircle->actor.world.pos.x - this->actor.world.pos.x) < 60.0f) &&
                 (fabsf(this->flameCircles[i]->actor.world.pos.z - this->actor.world.pos.z) < 60.0f) &&
-                (flameCircle->timer != 0)) {
+                (flameCircle->timer != 0))
+            {
                 Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_PROP);
                 this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
                 Enemy_StartFinishingBlow(play, &this->actor);
@@ -442,9 +485,11 @@ void EnAnubice_Update(Actor* thisx, PlayState* play) {
             }
         }
 
-        if (this->collider.base.acFlags & AC_HIT) {
+        if (this->collider.base.acFlags & AC_HIT)
+        {
             this->collider.base.acFlags &= ~AC_HIT;
-            if (this->actor.colChkInfo.damageEffect == ANUBICE_DMG_REACT_FIRE) {
+            if (this->actor.colChkInfo.damageEffect == ANUBICE_DMG_REACT_FIRE)
+            {
                 Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_PROP);
                 this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
                 Enemy_StartFinishingBlow(play, &this->actor);
@@ -453,7 +498,8 @@ void EnAnubice_Update(Actor* thisx, PlayState* play) {
                 return;
             }
 
-            if (!this->isKnockedback) {
+            if (!this->isKnockedback)
+            {
                 this->knockbackTimer = 10;
                 this->isKnockedback = true;
 
@@ -476,16 +522,19 @@ void EnAnubice_Update(Actor* thisx, PlayState* play) {
             }
         }
 
-        if (this->isKnockedback) {
+        if (this->isKnockedback)
+        {
             this->actor.shape.rot.y += 6500;
             Math_ApproachF(&this->actor.velocity.x, this->knockbackRecoveryVelocity.x, 0.3f, 1.0f);
             Math_ApproachF(&this->actor.velocity.z, this->knockbackRecoveryVelocity.z, 0.3f, 1.0f);
 
             zero = 0.0f;
-            if (zero) {
+            if (zero)
+            {
             }
 
-            if (this->knockbackTimer == 0) {
+            if (this->knockbackTimer == 0)
+            {
                 this->actor.velocity.x = this->actor.velocity.z = 0.0f;
                 this->knockbackRecoveryVelocity.x = this->knockbackRecoveryVelocity.z = 0.0f;
                 this->isKnockedback = false;
@@ -495,11 +544,13 @@ void EnAnubice_Update(Actor* thisx, PlayState* play) {
 
     this->timeAlive++;
 
-    if (this->knockbackTimer != 0) {
+    if (this->knockbackTimer != 0)
+    {
         this->knockbackTimer--;
     }
 
-    if (this->deathTimer != 0) {
+    if (this->deathTimer != 0)
+    {
         this->deathTimer--;
     }
 
@@ -508,41 +559,50 @@ void EnAnubice_Update(Actor* thisx, PlayState* play) {
     this->actor.velocity.y += this->actor.gravity;
     Actor_UpdatePos(&this->actor);
 
-    if (!this->isPlayerOutOfRange) {
+    if (!this->isPlayerOutOfRange)
+    {
         comboAnubisUpdateBg(play, &this->actor, 5.0f, 5.0f, 10.0f,
                             UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_3 |
                                 UPDBGCHECKINFO_FLAG_4);
-    } else {
+    }
+    else
+    {
         comboAnubisUpdateBg(play, &this->actor, 5.0f, 5.0f, 10.0f,
                             UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_3 | UPDBGCHECKINFO_FLAG_4);
     }
 
-    if ((this->actionFunc != EnAnubice_SetupDie) && (this->actionFunc != EnAnubice_Die)) {
+    if ((this->actionFunc != EnAnubice_SetupDie) && (this->actionFunc != EnAnubice_Die))
+    {
         Actor_SetFocus(&this->actor, this->focusHeightOffset);
         Collider_UpdateCylinder(&this->actor, &this->collider);
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
 
-        if (!this->isKnockedback && (this->actor.shape.yOffset == 0.0f)) {
+        if (!this->isKnockedback && (this->actor.shape.yOffset == 0.0f))
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         }
     }
 }
 
-s32 EnAnubice_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx) {
+s32 EnAnubice_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* thisx)
+{
     EnAnubice* this = (EnAnubice*)thisx;
 
-    if (limbIndex == ANUBICE_LIMB_HEAD) {
+    if (limbIndex == ANUBICE_LIMB_HEAD)
+    {
         rot->z += this->headPitch;
     }
 
     return false;
 }
 
-void EnAnubice_PostLimbDraw(struct PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx) {
+void EnAnubice_PostLimbDraw(struct PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
+{
     EnAnubice* this = (EnAnubice*)thisx;
     Vec3f pos = { 0.0f, 0.0f, 0.0f };
 
-    if (limbIndex == ANUBICE_LIMB_HEAD) {
+    if (limbIndex == ANUBICE_LIMB_HEAD)
+    {
         OPEN_DISPS(play->state.gfxCtx);
 
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
@@ -553,7 +613,8 @@ void EnAnubice_PostLimbDraw(struct PlayState* play, s32 limbIndex, Gfx** dList, 
     }
 }
 
-void EnAnubice_Draw(Actor* thisx, PlayState* play) {
+void EnAnubice_Draw(Actor* thisx, PlayState* play)
+{
     EnAnubice* this = (EnAnubice*)thisx;
 
     Gfx_SetupDL_25Xlu(play->state.gfxCtx);

@@ -29,26 +29,30 @@ static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* 
     unsigned length = instrumentLength(anim);
     unsigned frame;
     SkelAnime* native = &GET_PLAYER(play)->skelAnime;
-    if (native->animation == (void*)0x04003098 && !state->closing) {
+    if (native->animation == (void*)0x04003098 && !state->closing)
+    {
         LinkAnimation_Change(play, native, (LinkAnimationHeader*)anim, -2.f / 3.f,
                              length - 1.f, 0.f, ANIMMODE_ONCE, 0.f);
         state->closing = 1;
     }
-    if (state->closing) {
+    if (state->closing)
+    {
         state->displayFrame = native->curFrame;
         AnimTaskQueue_AddLoadPlayerFrame(play, (PlayerAnimationHeader*)anim, native->curFrame, 22, pose);
         if (native->curFrame <= 0.f)
             state->closing = 0;
         return anim;
     }
-    if (!state->instrumentFrame) {
+    if (!state->instrumentFrame)
+    {
         memset(state, 0, sizeof(*state));
         state->armNotes[0] = state->armNotes[1] = -1;
         state->instrumentFrame = 1;
         if (native->animation == (void*)0x040030a0 && item != ITEM_OOT_FORM_FIERCE_DEITY)
             LinkAnimation_Change(play, native, (LinkAnimationHeader*)anim, 2.f / 3.f, 0.f, length - 1.f, ANIMMODE_ONCE, 0.f);
     }
-    if (state->instrumentFrame <= length + 3) {
+    if (state->instrumentFrame <= length + 3)
+    {
         state->displayFrame = MIN(state->poseFrame, length - 1.f);
         frame = state->displayFrame;
         state->poseFrame += R_UPDATE_RATE / 3.f;
@@ -63,7 +67,8 @@ static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* 
         play->msgCtx.msgMode <= MSGMODE_DISPLAY_SONG_PLAYED;
     OcarinaStaff* staff = play->msgCtx.ocarinaStaff;
     unsigned note = 0xff;
-    if (!playback && staff && staff->pos != state->staffPosition) {
+    if (!playback && staff && staff->pos != state->staffPosition)
+    {
         if (staff->pos && staff->buttonIndex < ARRAY_COUNT(state->noteTimers))
             note = staff->buttonIndex;
         state->staffPosition = staff->pos;
@@ -74,7 +79,8 @@ static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* 
     for (unsigned i = 0; i < ARRAY_COUNT(state->noteTimers); ++i)
         if (state->noteTimers[i])
             --state->noteTimers[i];
-    if (note != 0xff) {
+    if (note != 0xff)
+    {
         state->noteTimers[note] = 6;
         state->armNotes[noteArms[note]] = note;
     }
@@ -148,7 +154,8 @@ static void drawBottle(PlayState* play, Player* player, u8 form)
     else if (action >= PLAYER_CUSTOM_IA_MAGIC_MUSHROOM && action <= PLAYER_CUSTOM_IA_ZORA_EGG)
         liquid = &imported[action - PLAYER_CUSTOM_IA_MAGIC_MUSHROOM];
     void* object = comboGetObject(CUSTOM_OBJECT_ID_FORM_PROJECTILES);
-    if (!object) return;
+    if (!object)
+        return;
     const Vec3s* offset = &grip[form - ITEM_OOT_FORM_DEKU];
     OPEN_DISPS(play->state.gfxCtx);
     Matrix_Push();

@@ -43,7 +43,8 @@ extern u32 __osDisableInt(void);
 extern void __osRestoreInt(u32);
 
 #define ALT_DMA_CACHE_COUNT 8
-static struct {
+static struct
+{
     DmaEntry entry;
     u32 table;
     u32 count;
@@ -205,7 +206,9 @@ void comboAnimationDmaInit(void)
     if (!sAnimationDmaRanges)
     {
         Fault_AddHungupAndCrashImpl("Animation DMA", "Out of memory");
-        for (;;) {}
+        for (;;)
+        {
+        }
     }
     DMARomToRam(sAnimationDmaConfig.map | PI_DOM1_ADDR2, sAnimationDmaRanges, bytes);
 }

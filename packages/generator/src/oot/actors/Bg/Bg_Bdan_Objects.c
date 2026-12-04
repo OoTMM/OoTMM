@@ -6,7 +6,8 @@
 #define NativeBigOctoCameraState ((s16 (*)(Camera*, s16))0x80049a94)
 #endif
 
-typedef struct {
+typedef struct
+{
     Actor actor;
     char nativeDyna[0x154 - sizeof(Actor)];
     ActorFunc action;

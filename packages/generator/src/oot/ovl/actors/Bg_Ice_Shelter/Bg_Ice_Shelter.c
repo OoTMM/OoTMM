@@ -13,7 +13,8 @@
 #define func_8002ED80      ((void (*)(Actor*, PlayState*, s32))0x800b8118)
 
 static void BgIceShelter_Steam(PlayState* play, Vec3f* pos, Vec3f* velocity, Vec3f* accel,
-                               Color_RGBA8* prim, Color_RGBA8* env, s16 scale, s16 step) {
+                               Color_RGBA8* prim, Color_RGBA8* env, s16 scale, s16 step)
+{
     EffectSsDust_Spawn_2_Normal(play, pos, velocity, accel, prim, env, scale, step, 10);
 }
 
@@ -84,7 +85,8 @@ static ColliderCylinderInit sCylinderInit2 = {
     { 0, 0, 0, { 0, 0, 0 } },
 };
 
-static int BgIceShelter_DropCustom(Actor_BgIceShelter* this, PlayState* play) {
+static int BgIceShelter_DropCustom(Actor_BgIceShelter* this, PlayState* play)
+{
     if (this->xflag == XFLAGID_NONE)
         return FALSE;
     EnItem00_DropCustomEx(play, &this->dyna.actor.world.pos, this->xflag, XFDROP_NONE);
@@ -95,7 +97,8 @@ void BgIceShelter_InitColliders(Actor_BgIceShelter* this, PlayState* play) {
     static s16 cylinderRadii[] = { 47, 33, 44, 41, 100 };
     static s16 cylinderHeights[] = { 80, 54, 90, 60, 200 };
 
-    if (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS)) {
+    if (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS))
+    {
         sCylinderInit2.elem.acDmgInfo.dmgFlags = 0x4fc1eff6;
         cylinderRadii[4] = 80;
         cylinderHeights[4] = 90;
@@ -200,7 +203,8 @@ void BgIceShelter_Init(Actor_BgIceShelter* this, PlayState* play) {
 
 void BgIceShelter_Destroy(Actor_BgIceShelter* this, PlayState* play) {
     Actor* parent = this->dyna.actor.parent;
-    if (BGICESHELTER_ENEMY(&this->dyna.actor) && parent && parent->child == &this->dyna.actor) {
+    if (BGICESHELTER_ENEMY(&this->dyna.actor) && parent && parent->child == &this->dyna.actor)
+    {
         parent->child = NULL;
         parent->freezeTimer = 0;
     }
@@ -225,7 +229,8 @@ static s16 sSteamCircleAngles[] = { 0x0000, 0x4000, 0x2000, 0x6000, 0x1000, 0x50
 static s16 sSteamLinePositions[] = { 0x0000, 0x003C, 0x0018, 0x0054, 0x0030, 0x000C, 0x0048, 0x0024 };
 
 void BgIceShelter_SpawnSteamAround(Actor_BgIceShelter* this, PlayState* play, f32 particleSpawningChance,
-                                   f32 steamEffectScale) {
+                                   f32 steamEffectScale)
+{
     f32 cos, sin, distance;
     Vec3f* icePos;
     s16 frameCounter, angle;
@@ -309,7 +314,8 @@ void BgIceShelter_SetupIdle(Actor_BgIceShelter* this) {
 void BgIceShelter_Idle(Actor_BgIceShelter* this, PlayState* play) {
     s16 type = BGICESHELTER_GET_TYPE(&this->dyna.actor);
 
-    if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor)) {
+    if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor))
+    {
         if (this->dyna.actor.parent != NULL) {
             this->dyna.actor.parent->freezeTimer = BGICESHELTER_ENEMY(&this->dyna.actor) ? 40 : 10000;
         }
@@ -319,8 +325,10 @@ void BgIceShelter_Idle(Actor_BgIceShelter* this, PlayState* play) {
         this->cylinder1.base.acFlags &= ~AC_HIT;
 
         if (this->cylinder1.base.ac != NULL && (this->cylinder1.base.ac->id == RED_ICE_BLUE_FLAME ||
-                                                (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS) && this->cylinder1.base.ac->id == ACTOR_EN_ARROW && this->cylinder1.base.ac->params == 4))) {
-            if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor)) {
+                                                (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS) && this->cylinder1.base.ac->id == ACTOR_EN_ARROW && this->cylinder1.base.ac->params == 4)))
+        {
+            if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor))
+            {
                 if (this->dyna.actor.parent != NULL) {
                     this->dyna.actor.parent->freezeTimer = 50;
                 }
@@ -414,7 +422,8 @@ void BgIceShelter_Update(Actor_BgIceShelter* this, PlayState* play) {
     this->actionFunc(this, play);
 }
 
-static int BgIceShelter_CsmcType(Actor_BgIceShelter* this, PlayState* play) {
+static int BgIceShelter_CsmcType(Actor_BgIceShelter* this, PlayState* play)
+{
     ComboItemOverride o;
 
     if (this->xflag == XFLAGID_NONE)
@@ -448,7 +457,8 @@ void BgIceShelter_Draw(Actor_BgIceShelter* this, PlayState* play) {
 
     type = BgIceShelter_CsmcType(this, play);
     color = csmcTypeColor(type);
-    switch (type) {
+    switch (type)
+    {
         case CSMC_NORMAL:
             gDPSetEnvColor(POLY_XLU_DISP++, 128, 0, 0, 128);
             break;

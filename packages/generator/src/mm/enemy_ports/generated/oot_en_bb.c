@@ -1,6 +1,60 @@
 #include <combo/enemy_bodybreak_impl.h>
 #include "oot_variant_compat.h"
-#include "types/en_bb.h"
+
+struct EnBb;
+
+typedef void (*EnBbActionFunc)(struct EnBb*, struct PlayState*);
+
+typedef struct EnBb
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[16];
+    Vec3s morphTable[16];
+    s32 action;
+    s32 unk_254;
+    EnBbActionFunc actionFunc;
+    s32 moveMode;
+    s32 timer;
+    s32 unk_264;
+    s16 actionState;
+    s16 charge;
+    s16 actionVar1;
+    s16 actionVar2;
+    s16 flameScrollMod;
+    f32 bobPhase;
+    f32 bobSize;
+    f32 maxSpeedXZ;
+    f32 flyHeightMod;
+    f32 bobSpeedMod;
+    f32 flameScaleY;
+    f32 flameScaleX;
+    Vec3f waypointPos;
+    u8 path;
+    u8 waypoint;
+    u8 flamePrimBlue;
+    u8 flamePrimAlpha;
+    Color_RGB8 flameEnvColor;
+    s32 blureIdx;
+    s16 fireIceTimer;
+    u8 dmgEffect;
+    ColliderJntSph collider;
+    ColliderJntSphElement colliderElements[1];
+    BodyBreak bodyBreak;
+    Actor* targetActor;
+} EnBb;
+
+typedef enum EnBbType
+{
+    ENBB_GREEN_BIG = -5,
+    ENBB_GREEN,
+    ENBB_WHITE,
+    ENBB_RED,
+    ENBB_BLUE,
+    ENBB_FLAME_TRAIL,
+    ENBB_KILL_TRAIL = 11
+} EnBbType;
+
 #undef ACTOR_EN_BB
 #define ACTOR_EN_BB 0xc69
 #undef OBJECT_BB
@@ -155,7 +209,8 @@ extern void FOREIGN_ENEMY_API_MATRIX_TRANSLATE(f32 x, f32 y, f32 z, u8 mode);
 #define vMoveAngleY actionVar2
 #define vFlameTimer actionVar2
 
-typedef enum EnBbAction {
+typedef enum EnBbAction
+{
     BB_DAMAGE,
     BB_KILL,
     BB_FLAME_TRAIL,
@@ -168,13 +223,25 @@ typedef enum EnBbAction {
     BB_GREEN
 } EnBbAction;
 
-typedef enum EnBbMoveMode { BBMOVE_NORMAL, BBMOVE_NOCLIP, BBMOVE_HIDDEN } EnBbMoveMode;
+typedef enum EnBbMoveMode
+{
+    BBMOVE_NORMAL, BBMOVE_NOCLIP, BBMOVE_HIDDEN
+} EnBbMoveMode;
 
-typedef enum EnBbBlueActionState { BBBLUE_NORMAL, BBBLUE_AGGRO } EnBbBlueActionState;
+typedef enum EnBbBlueActionState
+{
+    BBBLUE_NORMAL, BBBLUE_AGGRO
+} EnBbBlueActionState;
 
-typedef enum EnBbRedActionState { BBRED_WAIT, BBRED_ATTACK, BBRED_HIDE } EnBbRedActionState;
+typedef enum EnBbRedActionState
+{
+    BBRED_WAIT, BBRED_ATTACK, BBRED_HIDE
+} EnBbRedActionState;
 
-typedef enum EnBbGreenActionState { BBGREEN_FLAME_ON, BBGREEN_FLAME_OFF } EnBbGreenActionState;
+typedef enum EnBbGreenActionState
+{
+    BBGREEN_FLAME_ON, BBGREEN_FLAME_OFF
+} EnBbGreenActionState;
 
 void EnBb_Init(Actor* thisx, PlayState* play);
 void EnBb_Destroy(Actor* thisx, PlayState* play);
@@ -210,30 +277,36 @@ void EnBb_Green(EnBb* this, PlayState* play);
 void EnBb_Stunned(EnBb* this, PlayState* play);
 
 static DamageTable sDamageTableBlueGreen = {
-    DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0x0), DMG_ENTRY(1, 0x0), DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0xE),
-    DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(1, 0x0), DMG_ENTRY(2, 0x0), DMG_ENTRY(4, 0x0), DMG_ENTRY(2, 0xE),
-    DMG_ENTRY(4, 0xC), DMG_ENTRY(4, 0xB), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x6),
-    DMG_ENTRY(3, 0x9), DMG_ENTRY(3, 0x8), DMG_ENTRY(0, 0xA), DMG_ENTRY(0, 0xA), DMG_ENTRY(1, 0x0), DMG_ENTRY(4, 0x0),
-    DMG_ENTRY(2, 0x0), DMG_ENTRY(2, 0x0), DMG_ENTRY(8, 0x0), DMG_ENTRY(4, 0x0), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x0),
-    DMG_ENTRY(4, 0xA), DMG_ENTRY(0, 0x0),
+    .attack = {
+        DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0x0), DMG_ENTRY(1, 0x0), DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0xE),
+        DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(1, 0x0), DMG_ENTRY(2, 0x0), DMG_ENTRY(4, 0x0), DMG_ENTRY(2, 0xE),
+        DMG_ENTRY(4, 0xC), DMG_ENTRY(4, 0xB), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x0), DMG_ENTRY(0, 0x6),
+        DMG_ENTRY(3, 0x9), DMG_ENTRY(3, 0x8), DMG_ENTRY(0, 0xA), DMG_ENTRY(0, 0xA), DMG_ENTRY(1, 0x0), DMG_ENTRY(4, 0x0),
+        DMG_ENTRY(2, 0x0), DMG_ENTRY(2, 0x0), DMG_ENTRY(8, 0x0), DMG_ENTRY(4, 0x0), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(4, 0xA), DMG_ENTRY(0, 0x0),
+    },
 };
 
 static DamageTable sDamageTableRed = {
-    DMG_ENTRY(0, 0xD), DMG_ENTRY(0, 0xD), DMG_ENTRY(0, 0xD), DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xD), DMG_ENTRY(2, 0xE),
-    DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xD), DMG_ENTRY(0, 0xD), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(2, 0xE),
-    DMG_ENTRY(4, 0x9), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(0, 0x6),
-    DMG_ENTRY(3, 0x9), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0xA), DMG_ENTRY(0, 0xA), DMG_ENTRY(1, 0x0), DMG_ENTRY(4, 0xE),
-    DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0x0), DMG_ENTRY(8, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x0),
-    DMG_ENTRY(4, 0xA), DMG_ENTRY(0, 0x0),
+    .attack = {
+        DMG_ENTRY(0, 0xD), DMG_ENTRY(0, 0xD), DMG_ENTRY(0, 0xD), DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xD), DMG_ENTRY(2, 0xE),
+        DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xD), DMG_ENTRY(0, 0xD), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(2, 0xE),
+        DMG_ENTRY(4, 0x9), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(0, 0x6),
+        DMG_ENTRY(3, 0x9), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0xA), DMG_ENTRY(0, 0xA), DMG_ENTRY(1, 0x0), DMG_ENTRY(4, 0xE),
+        DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0x0), DMG_ENTRY(8, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(4, 0xA), DMG_ENTRY(0, 0x0),
+    },
 };
 
 static DamageTable sDamageTableWhite = {
-    DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0xE), DMG_ENTRY(1, 0xE), DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0xE),
-    DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(1, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(4, 0x5),
-    DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0x7),
-    DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0xA), DMG_ENTRY(0, 0xA), DMG_ENTRY(1, 0xE), DMG_ENTRY(4, 0xE),
-    DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(8, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x0),
-    DMG_ENTRY(4, 0xA), DMG_ENTRY(0, 0x0),
+    .attack = {
+        DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0xE), DMG_ENTRY(1, 0xE), DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(2, 0xE),
+        DMG_ENTRY(2, 0xA), DMG_ENTRY(0, 0xF), DMG_ENTRY(1, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(4, 0x5),
+        DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(4, 0x7),
+        DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0xA), DMG_ENTRY(0, 0xA), DMG_ENTRY(1, 0xE), DMG_ENTRY(4, 0xE),
+        DMG_ENTRY(2, 0xE), DMG_ENTRY(2, 0xE), DMG_ENTRY(8, 0xE), DMG_ENTRY(4, 0xE), DMG_ENTRY(0, 0x6), DMG_ENTRY(0, 0x0),
+        DMG_ENTRY(4, 0xA), DMG_ENTRY(0, 0x0),
+    },
 };
 
 ActorProfile En_Bb_Profile = {
@@ -271,21 +344,26 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(lockOnArrowOffset, 10, ICHAIN_STOP),
 };
 
-void EnBb_SetupAction(EnBb* this, EnBbActionFunc actionFunc) {
+void EnBb_SetupAction(EnBb* this, EnBbActionFunc actionFunc)
+{
     this->actionFunc = actionFunc;
 }
 
-Actor* EnBb_FindExplosive(PlayState* play, EnBb* this, f32 range) {
+Actor* EnBb_FindExplosive(PlayState* play, EnBb* this, f32 range)
+{
     Actor* explosive = play->actorCtx.actors[ACTORCAT_EXPLOSIVE].first;
     f32 dist;
 
-    while (explosive != NULL) {
-        if (explosive->params != 0) {
+    while (explosive != NULL)
+    {
+        if (explosive->params != 0)
+        {
             explosive = explosive->next;
             continue;
         }
         dist = Actor_WorldDistXYZToActor(&this->actor, explosive);
-        if ((explosive->params == 0) && (dist <= range)) {
+        if ((explosive->params == 0) && (dist <= range))
+        {
             return explosive;
         }
         explosive = explosive->next;
@@ -293,15 +371,18 @@ Actor* EnBb_FindExplosive(PlayState* play, EnBb* this, f32 range) {
     return NULL;
 }
 
-void EnBb_SpawnFlameTrail(PlayState* play, EnBb* this, s16 startAtZero) {
+void EnBb_SpawnFlameTrail(PlayState* play, EnBb* this, s16 startAtZero)
+{
     EnBb* now = this;
     EnBb* next;
     s32 i;
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 5; i++)
+    {
         next = (EnBb*)Actor_Spawn(&play->actorCtx, play, 0x69, this->actor.world.pos.x, this->actor.world.pos.y,
                                   this->actor.world.pos.z, 0, 0, 0, 0);
-        if (next != NULL) {
+        if (next != NULL)
+        {
             now->actor.child = &next->actor;
             next->actor.parent = &now->actor;
             next->targetActor = &this->actor;
@@ -310,7 +391,8 @@ void EnBb_SpawnFlameTrail(PlayState* play, EnBb* this, s16 startAtZero) {
             next->vTrailMaxAlpha = next->flamePrimAlpha = 255 - (i * 40);
             next->flameScaleY = next->actor.scale.y = 0.8f - (i * 0.075f);
             next->flameScaleX = next->actor.scale.z = 1.0f - (i * 0.094f);
-            if (startAtZero) {
+            if (startAtZero)
+            {
                 next->flamePrimAlpha = 0;
                 next->flameScaleY = next->flameScaleX = 0.0f;
             }
@@ -322,14 +404,17 @@ void EnBb_SpawnFlameTrail(PlayState* play, EnBb* this, s16 startAtZero) {
     }
 }
 
-void EnBb_KillFlameTrail(EnBb* this) {
+void EnBb_KillFlameTrail(EnBb* this)
+{
     Actor* actor = &this->actor;
     Actor* nextActor;
 
-    while (actor->child != NULL) {
+    while (actor->child != NULL)
+    {
         nextActor = actor->child;
 
-        if (nextActor->id == ACTOR_EN_BB) {
+        if (nextActor->id == ACTOR_EN_BB)
+        {
             nextActor->parent = NULL;
             actor->child = NULL;
             nextActor->params = ENBB_KILL_TRAIL;
@@ -339,13 +424,13 @@ void EnBb_KillFlameTrail(EnBb* this) {
     this->actor.child = NULL;
 }
 
-void EnBb_Init(Actor* thisx, PlayState* play) {
+void EnBb_Init(Actor* thisx, PlayState* play)
+{
     comboRegisterEnemyHint(NAVI_ENEMY_BLUE_BUBBLE, 0x93a2f4, 72);
     comboRegisterEnemyHint(NAVI_ENEMY_GREEN_BUBBLE, 0x93a36c, 64);
     comboRegisterEnemyHint(NAVI_ENEMY_RED_BUBBLE, 0x93a570, 68);
     comboRegisterEnemyHint(NAVI_ENEMY_WHITE_BUBBLE, 0x93a33c, 48);
     EffectBlureInit1 blureInit;
-    s32 pad;
     EnBb* this = (EnBb*)thisx;
 
     Actor_ProcessInitChain(thisx, sInitChain);
@@ -359,13 +444,16 @@ void EnBb_Init(Actor* thisx, PlayState* play) {
 
     this->actionState = PARAMS_GET_NOMASK(thisx->params, 8);
 
-    if (PARAMS_GET_NOSHIFT(thisx->params, 7, 1)) {
+    if (PARAMS_GET_NOSHIFT(thisx->params, 7, 1))
+    {
         thisx->params |= 0xFF00;
     }
-    if (thisx->params <= ENBB_BLUE) {
+    if (thisx->params <= ENBB_BLUE)
+    {
         ActorShape_Init(&thisx->shape, 200.0f, ActorShadow_DrawCircle, 35.0f);
     }
-    if (PARAMS_GET_NOSHIFT(thisx->params, 8, 8)) {
+    if (PARAMS_GET_NOSHIFT(thisx->params, 8, 8))
+    {
         this->timer = 0;
         this->flameScaleY = 80.0f;
         this->flameScaleX = 100.0f;
@@ -376,7 +464,8 @@ void EnBb_Init(Actor* thisx, PlayState* play) {
         this->flamePrimAlpha = 255;
         this->moveMode = BBMOVE_NORMAL;
         Actor_SetScale(thisx, 0.01f);
-        switch (thisx->params) {
+        switch (thisx->params)
+        {
             case ENBB_BLUE:
                 thisx->naviEnemyId = NAVI_ENEMY_BLUE_BUBBLE;
                 thisx->colChkInfo.damageTable = &sDamageTableBlueGreen;
@@ -430,17 +519,20 @@ void EnBb_Init(Actor* thisx, PlayState* play) {
                 break;
         }
         thisx->focus.pos = thisx->world.pos;
-    } else {
+    }
+    else
+    {
         EnBb_SetupFlameTrail(this);
     }
     this->collider.elements[0].dim.worldSphere.radius =
         this->collider.elements[0].dim.modelSphere.radius * this->collider.elements[0].dim.scale;
 }
 
-void EnBb_Destroy(Actor* thisx, PlayState* play) {
-    s32 pad;
+void EnBb_Destroy(Actor* thisx, PlayState* play)
+{
     EnBb* this = (EnBb*)thisx;
-    if (this->bodyBreak.matrices) {
+    if (this->bodyBreak.matrices)
+    {
         free(this->bodyBreak.matrices);
         this->bodyBreak.matrices = NULL;
     }
@@ -450,7 +542,8 @@ void EnBb_Destroy(Actor* thisx, PlayState* play) {
     Collider_DestroyJntSph(play, &this->collider);
 }
 
-void EnBb_SetupFlameTrail(EnBb* this) {
+void EnBb_SetupFlameTrail(EnBb* this)
+{
     this->action = BB_FLAME_TRAIL;
     this->moveMode = BBMOVE_NOCLIP;
     this->actor.velocity.y = 0.0f;
@@ -460,45 +553,66 @@ void EnBb_SetupFlameTrail(EnBb* this) {
     EnBb_SetupAction(this, EnBb_FlameTrail);
 }
 
-void EnBb_FlameTrail(EnBb* this, PlayState* play) {
-    if (this->actor.params == ENBB_KILL_TRAIL) {
-        if (this->actor.parent == NULL) {
+void EnBb_FlameTrail(EnBb* this, PlayState* play)
+{
+    if (this->actor.params == ENBB_KILL_TRAIL)
+    {
+        if (this->actor.parent == NULL)
+        {
             EnBb_SetupDeath(this, play);
         }
-    } else {
-        if (this->timer == 0) {
-            if (((EnBb*)this->targetActor)->flameScaleY != 0.0f) {
+    }
+    else
+    {
+        if (this->timer == 0)
+        {
+            if (((EnBb*)this->targetActor)->flameScaleY != 0.0f)
+            {
                 Math_SmoothStepToF(&this->flameScaleY, this->actor.scale.y, 1.0f, this->actor.scale.y * 0.1f, 0.0f);
                 Math_SmoothStepToF(&this->flameScaleX, this->actor.scale.z, 1.0f, this->actor.scale.z * 0.1f, 0.0f);
-                if (this->flamePrimAlpha != this->vTrailMaxAlpha) {
+                if (this->flamePrimAlpha != this->vTrailMaxAlpha)
+                {
                     this->flamePrimAlpha += 10;
-                    if (this->vTrailMaxAlpha < this->flamePrimAlpha) {
+                    if (this->vTrailMaxAlpha < this->flamePrimAlpha)
+                    {
                         this->flamePrimAlpha = this->vTrailMaxAlpha;
                     }
                 }
-            } else {
-                if (!this->flamePrimAlpha) {
+            }
+            else
+            {
+                if (!this->flamePrimAlpha)
+                {
                     Actor_Kill(&this->actor);
                     return;
-                } else if (this->flamePrimAlpha <= 20) {
+                }
+                else if (this->flamePrimAlpha <= 20)
+                {
                     this->flamePrimAlpha = 0;
-                } else {
+                }
+                else
+                {
                     this->flamePrimAlpha -= 20;
                 }
             }
             this->actor.world.pos = this->actor.parent->prevPos;
-        } else {
+        }
+        else
+        {
             this->timer--;
             this->actor.shape.rot.y = this->actor.world.rot.y = this->actor.parent->world.rot.y;
         }
     }
-    if (this->actor.parent != NULL) {
+    if (this->actor.parent != NULL)
+    {
         this->actor.velocity.y = this->actor.parent->velocity.y;
     }
 }
 
-void EnBb_SetupDeath(EnBb* this, PlayState* play) {
-    if (this->actor.params <= ENBB_BLUE) {
+void EnBb_SetupDeath(EnBb* this, PlayState* play)
+{
+    if (this->actor.params <= ENBB_BLUE)
+    {
         this->actor.world.rot.y = this->actor.yawTowardsPlayer;
         this->actor.speed = -7.0f;
         this->timer = 5;
@@ -509,38 +623,48 @@ void EnBb_SetupDeath(EnBb* this, PlayState* play) {
     EnBb_SetupAction(this, EnBb_Death);
 }
 
-void EnBb_Death(EnBb* this, PlayState* play) {
+void EnBb_Death(EnBb* this, PlayState* play)
+{
     s16 enpartType = 3;
-    Vec3f sp40 = { 0.0f, 0.5f, 0.0f };
-    Vec3f sp34 = { 0.0f, 0.0f, 0.0f };
 
-    if (this->actor.params <= ENBB_BLUE) {
+    if (this->actor.params <= ENBB_BLUE)
+    {
         Math_SmoothStepToF(&this->flameScaleY, 0.0f, 1.0f, 30.0f, 0.0f);
         Math_SmoothStepToF(&this->flameScaleX, 0.0f, 1.0f, 30.0f, 0.0f);
-        if (this->timer != 0) {
+        if (this->timer != 0)
+        {
             this->timer--;
             this->actor.shape.rot.x -= 0x4E20;
             return;
         }
 
-        if (this->bodyBreak.val == BODYBREAK_STATUS_FINISHED) {
+        if (this->bodyBreak.val == BODYBREAK_STATUS_FINISHED)
+        {
             BodyBreak_Alloc(&this->bodyBreak, 12, play);
         }
 
-        if ((this->dmgEffect == 7) || (this->dmgEffect == 5)) {
+        if ((this->dmgEffect == 7) || (this->dmgEffect == 5))
+        {
             enpartType = 11;
         }
 
-        if (!BodyBreak_SpawnParts(&this->actor, &this->bodyBreak, play, enpartType)) {
+        if (!BodyBreak_SpawnParts(&this->actor, &this->bodyBreak, play, enpartType))
+        {
             return;
         }
         Item_DropCollectibleRandom(play, &this->actor, &this->actor.world.pos,
                                    COLLECTIBLE_DROP_RANDOM_PARAMS(COLLECTIBLE_DROP_TABLE_13, false));
-    } else {
-        if (this->flamePrimAlpha) {
-            if (this->flamePrimAlpha <= 20) {
+    }
+    else
+    {
+        if (this->flamePrimAlpha)
+        {
+            if (this->flamePrimAlpha <= 20)
+            {
                 this->flamePrimAlpha = 0;
-            } else {
+            }
+            else
+            {
                 this->flamePrimAlpha -= 20;
             }
             return;
@@ -549,17 +673,21 @@ void EnBb_Death(EnBb* this, PlayState* play) {
     Actor_Kill(&this->actor);
 }
 
-void EnBb_SetupDamage(EnBb* this) {
+void EnBb_SetupDamage(EnBb* this)
+{
     this->action = BB_DAMAGE;
     Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_DAMAGE);
-    if (this->actor.params > ENBB_GREEN) {
+    if (this->actor.params > ENBB_GREEN)
+    {
         this->actor.world.rot.y = this->actor.yawTowardsPlayer;
-        if (!(this->actor.bgCheckFlags & BGCHECKFLAG_WALL)) {
+        if (!(this->actor.bgCheckFlags & BGCHECKFLAG_WALL))
+        {
             this->actor.speed = -7.0f;
         }
         this->actor.shape.yOffset = 1500.0f;
     }
-    if (this->actor.params == ENBB_RED) {
+    if (this->actor.params == ENBB_RED)
+    {
         EnBb_KillFlameTrail(this);
     }
     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 12);
@@ -567,15 +695,18 @@ void EnBb_SetupDamage(EnBb* this) {
     EnBb_SetupAction(this, EnBb_Damage);
 }
 
-void EnBb_Damage(EnBb* this, PlayState* play) {
+void EnBb_Damage(EnBb* this, PlayState* play)
+{
     Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 0.5f, 0.0f);
-    if (this->actor.speed == 0.0f) {
+    if (this->actor.speed == 0.0f)
+    {
         this->actor.shape.yOffset = 200.0f;
         EnBb_SetupDown(this);
     }
 }
 
-void EnBb_SetupBlue(EnBb* this) {
+void EnBb_SetupBlue(EnBb* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
     this->actor.speed = (Rand_ZeroOne() * 0.5f) + 0.5f;
     this->timer = (Rand_ZeroOne() * 20.0f) + 40.0f;
@@ -585,7 +716,8 @@ void EnBb_SetupBlue(EnBb* this) {
     EnBb_SetupAction(this, EnBb_Blue);
 }
 
-void EnBb_Blue(EnBb* this, PlayState* play) {
+void EnBb_Blue(EnBb* this, PlayState* play)
+{
     Actor* explosive;
     s16 moveYawToWall;
     s16 thisYawToWall;
@@ -593,15 +725,20 @@ void EnBb_Blue(EnBb* this, PlayState* play) {
 
     Math_SmoothStepToF(&this->flameScaleY, 80.0f, 1.0f, 10.0f, 0.0f);
     Math_SmoothStepToF(&this->flameScaleX, 100.0f, 1.0f, 10.0f, 0.0f);
-    if (this->actor.floorHeight > BGCHECK_Y_MIN) {
+    if (this->actor.floorHeight > BGCHECK_Y_MIN)
+    {
         Math_SmoothStepToF(&this->actor.world.pos.y, this->actor.floorHeight + 50.0f + this->flyHeightMod, 1.0f, 0.5f,
                            0.0f);
     }
     SkelAnime_Update(&this->skelAnime);
-    if (Math_CosF(this->bobPhase) == 0.0f) {
-        if (this->charge) {
+    if (Math_CosF(this->bobPhase) == 0.0f)
+    {
+        if (this->charge)
+        {
             this->bobSpeedMod = Rand_ZeroOne() * 2.0f;
-        } else {
+        }
+        else
+        {
             this->bobSpeedMod = Rand_ZeroOne() * 4.0f;
         }
     }
@@ -609,52 +746,71 @@ void EnBb_Blue(EnBb* this, PlayState* play) {
     this->bobPhase += 0.2f;
     Math_SmoothStepToF(&this->actor.speed, this->maxSpeedXZ, 1.0f, 0.5f, 0.0f);
 
-    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->actor.home.pos) > 300.0f) {
+    if (Math_Vec3f_DistXZ(&this->actor.world.pos, &this->actor.home.pos) > 300.0f)
+    {
         this->vMoveAngleY = Math_Vec3f_Yaw(&this->actor.world.pos, &this->actor.home.pos);
         Math_SmoothStepToS(&this->actor.world.rot.y, this->vMoveAngleY, 1, 0x7D0, 0);
-    } else {
+    }
+    else
+    {
         this->timer--;
-        if (this->timer <= 0) {
+        if (this->timer <= 0)
+        {
             this->charge ^= true;
             this->flyHeightMod = (s16)(Math_CosF(this->bobPhase) * 10.0f);
             this->actor.speed = 0.0f;
-            if (this->charge && (this->targetActor == NULL)) {
+            if (this->charge && (this->targetActor == NULL))
+            {
                 this->vMoveAngleY = this->actor.world.rot.y;
-                if (this->actor.xzDistToPlayer < 200.0f) {
+                if (this->actor.xzDistToPlayer < 200.0f)
+                {
                     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000184);
                     this->vMoveAngleY = this->actor.yawTowardsPlayer;
                 }
                 this->maxSpeedXZ = (Rand_ZeroOne() * 1.5f) + 6.0f;
                 this->timer = (Rand_ZeroOne() * 5.0f) + 20.0f;
                 this->actionState = BBBLUE_NORMAL;
-            } else {
+            }
+            else
+            {
                 Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
                 this->maxSpeedXZ = (Rand_ZeroOne() * 1.5f) + 1.0f;
                 this->timer = (Rand_ZeroOne() * 20.0f) + 40.0f;
                 this->vMoveAngleY = Math_SinF(this->bobPhase) * 65535.0f;
             }
         }
-        if ((this->actor.xzDistToPlayer < 150.0f) && (this->actionState != BBBLUE_NORMAL)) {
-            if (!this->charge) {
+        if ((this->actor.xzDistToPlayer < 150.0f) && (this->actionState != BBBLUE_NORMAL))
+        {
+            if (!this->charge)
+            {
                 Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000184);
                 this->maxSpeedXZ = (Rand_ZeroOne() * 1.5f) + 6.0f;
                 this->timer = (Rand_ZeroOne() * 5.0f) + 20.0f;
                 this->vMoveAngleY = this->actor.yawTowardsPlayer;
                 this->actionState = this->charge = true;
             }
-        } else if (this->actor.xzDistToPlayer < 200.0f) {
+        }
+        else if (this->actor.xzDistToPlayer < 200.0f)
+        {
             this->vMoveAngleY = this->actor.yawTowardsPlayer;
         }
-        if (this->targetActor == NULL) {
+        if (this->targetActor == NULL)
+        {
             explosive = EnBb_FindExplosive(play, this, 300.0f);
-        } else if (this->targetActor->params == 0) {
+        }
+        else if (this->targetActor->params == 0)
+        {
             explosive = this->targetActor;
-        } else {
+        }
+        else
+        {
             explosive = NULL;
         }
-        if (explosive != NULL) {
+        if (explosive != NULL)
+        {
             this->vMoveAngleY = Actor_WorldYawTowardActor(&this->actor, explosive);
-            if ((this->vBombHopPhase == 0) && (explosive != this->targetActor)) {
+            if ((this->vBombHopPhase == 0) && (explosive != this->targetActor))
+            {
                 this->vBombHopPhase = -0x8000;
                 this->targetActor = explosive;
                 this->actor.speed *= 0.5f;
@@ -663,10 +819,13 @@ void EnBb_Blue(EnBb* this, PlayState* play) {
             Math_SmoothStepToF(&this->actor.world.pos.x, explosive->world.pos.x, 1.0f, 1.5f, 0.0f);
             Math_SmoothStepToF(&this->actor.world.pos.y, explosive->world.pos.y + 40.0f, 1.0f, 1.5f, 0.0f);
             Math_SmoothStepToF(&this->actor.world.pos.z, explosive->world.pos.z, 1.0f, 1.5f, 0.0f);
-        } else {
+        }
+        else
+        {
             this->targetActor = NULL;
         }
-        if (this->vBombHopPhase != 0) {
+        if (this->vBombHopPhase != 0)
+        {
             this->actor.world.pos.y += -Math_CosS(this->vBombHopPhase) * 10.0f;
             this->vBombHopPhase += 0x1000;
             Math_SmoothStepToS(&this->actor.world.rot.y, this->vMoveAngleY, 1, 0x7D0, 0);
@@ -674,20 +833,26 @@ void EnBb_Blue(EnBb* this, PlayState* play) {
         thisYawToWall = this->actor.wallYaw - this->actor.world.rot.y;
         moveYawToWall = this->actor.wallYaw - this->vMoveAngleY;
         if ((this->targetActor == NULL) && (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
-            (ABS(thisYawToWall) > 0x4000 || ABS(moveYawToWall) > 0x4000)) {
+            (ABS(thisYawToWall) > 0x4000 || ABS(moveYawToWall) > 0x4000))
+        {
             this->vMoveAngleY = this->actor.wallYaw + this->actor.wallYaw - this->actor.world.rot.y - 0x8000;
             Math_SmoothStepToS(&this->actor.world.rot.y, this->vMoveAngleY, 1, 0xBB8, 0);
         }
     }
     Math_SmoothStepToS(&this->actor.world.rot.y, this->vMoveAngleY, 1, 0x3E8, 0);
-    if ((this->collider.base.acFlags & AC_HIT) || (this->collider.base.atFlags & AT_HIT)) {
+    if ((this->collider.base.acFlags & AC_HIT) || (this->collider.base.atFlags & AT_HIT))
+    {
         this->vMoveAngleY = this->actor.yawTowardsPlayer + 0x8000;
-        if (this->collider.base.acFlags & AC_HIT) {
+        if (this->collider.base.acFlags & AC_HIT)
+        {
             afterHitAngle = -0x8000;
-        } else {
+        }
+        else
+        {
             afterHitAngle = 0x4000;
             Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_BITE);
-            if (play->gameplayFrames & 1) {
+            if (play->gameplayFrames & 1)
+            {
                 afterHitAngle = -0x4000;
             }
         }
@@ -696,24 +861,33 @@ void EnBb_Blue(EnBb* this, PlayState* play) {
         this->collider.base.atFlags &= ~AT_HIT;
     }
 
-    if (this->maxSpeedXZ >= 6.0f) {
-        if ((s32)this->skelAnime.curFrame == 0 || (s32)this->skelAnime.curFrame == 5) {
+    if (this->maxSpeedXZ >= 6.0f)
+    {
+        if ((s32)this->skelAnime.curFrame == 0 || (s32)this->skelAnime.curFrame == 5)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_MOUTH);
-        } else if ((s32)this->skelAnime.curFrame == 2 || (s32)this->skelAnime.curFrame == 7) {
-            Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_WING);
         }
-    } else {
-        if ((s32)this->skelAnime.curFrame == 5) {
+        else if ((s32)this->skelAnime.curFrame == 2 || (s32)this->skelAnime.curFrame == 7)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_WING);
         }
     }
-    if (((s32)this->skelAnime.curFrame == 0) && (Rand_ZeroOne() < 0.1f)) {
+    else
+    {
+        if ((s32)this->skelAnime.curFrame == 5)
+        {
+            Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_WING);
+        }
+    }
+    if (((s32)this->skelAnime.curFrame == 0) && (Rand_ZeroOne() < 0.1f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_LAUGH);
     }
     this->actor.shape.rot.y = this->actor.world.rot.y;
 }
 
-void EnBb_SetupDown(EnBb* this) {
+void EnBb_SetupDown(EnBb* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
     this->action = BB_DOWN;
     this->timer = 200;
@@ -727,21 +901,27 @@ void EnBb_SetupDown(EnBb* this) {
     EnBb_SetupAction(this, EnBb_Down);
 }
 
-void EnBb_Down(EnBb* this, PlayState* play) {
+void EnBb_Down(EnBb* this, PlayState* play)
+{
     s16 yawDiff = this->actor.world.rot.y - this->actor.wallYaw;
 
     SkelAnime_Update(&this->skelAnime);
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
-        if (ABS(yawDiff) > 0x4000) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
+        if (ABS(yawDiff) > 0x4000)
+        {
             this->actor.world.rot.y = this->actor.wallYaw + this->actor.wallYaw - this->actor.world.rot.y - 0x8000;
         }
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_WALL;
     }
-    if (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) {
-        if (this->actor.params == ENBB_RED) {
+    if (this->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH))
+    {
+        if (this->actor.params == ENBB_RED)
+        {
             s32 floorType = SurfaceType_GetFloorType(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId);
 
-            if ((floorType == FLOOR_TYPE_2) || (floorType == FLOOR_TYPE_3) || (floorType == FLOOR_TYPE_9)) {
+            if ((floorType == FLOOR_TYPE_2) || (floorType == FLOOR_TYPE_3) || (floorType == FLOOR_TYPE_9))
+            {
                 this->moveMode = BBMOVE_HIDDEN;
                 this->timer = 10;
                 this->actionState++;
@@ -752,9 +932,12 @@ void EnBb_Down(EnBb* this, PlayState* play) {
             }
         }
         Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
-        if (this->actor.velocity.y < -14.0f) {
+        if (this->actor.velocity.y < -14.0f)
+        {
             this->actor.velocity.y *= -0.7f;
-        } else {
+        }
+        else
+        {
             this->actor.velocity.y = 10.0f;
         }
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND;
@@ -762,19 +945,23 @@ void EnBb_Down(EnBb* this, PlayState* play) {
         Math_SmoothStepToS(&this->actor.world.rot.y, -this->actor.yawTowardsPlayer, 1, 0xBB8, 0);
     }
     this->actor.shape.rot.y = this->actor.world.rot.y;
-    if ((s32)this->skelAnime.curFrame == 5) {
+    if ((s32)this->skelAnime.curFrame == 5)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_WING);
     }
-    if (this->timer == 0) {
+    if (this->timer == 0)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_UP);
-        switch (this->actor.params) {
+        switch (this->actor.params)
+        {
             case ENBB_BLUE:
                 this->actor.velocity.y = 0.0f;
                 this->actor.gravity = 0.0f;
                 EnBb_SetupBlue(this);
                 break;
             case ENBB_RED:
-                if (this->actor.velocity.y == 10.0f) {
+                if (this->actor.velocity.y == 10.0f)
+                {
                     EnBb_SetupRed(play, this);
                     EnBb_SpawnFlameTrail(play, this, true);
                 }
@@ -786,14 +973,18 @@ void EnBb_Down(EnBb* this, PlayState* play) {
                 this->actor.world.pos.y -= 60.0f;
                 break;
         }
-    } else {
+    }
+    else
+    {
         this->timer--;
     }
 }
 
-void EnBb_SetupRed(PlayState* play, EnBb* this) {
+void EnBb_SetupRed(PlayState* play, EnBb* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000184);
-    if (this->action == BB_DOWN) {
+    if (this->action == BB_DOWN)
+    {
         this->actor.speed = 5.0f;
         this->actor.gravity = -1.0f;
         this->actor.velocity.y = 16.0f;
@@ -801,7 +992,9 @@ void EnBb_SetupRed(PlayState* play, EnBb* this) {
         this->timer = 0;
         this->moveMode = BBMOVE_NORMAL;
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND;
-    } else {
+    }
+    else
+    {
         this->actor.colChkInfo.health = 4;
         this->timer = 0;
         this->actionState = BBRED_WAIT;
@@ -816,21 +1009,25 @@ void EnBb_SetupRed(PlayState* play, EnBb* this) {
     EnBb_SetupAction(this, EnBb_Red);
 }
 
-void EnBb_Red(EnBb* this, PlayState* play) {
+void EnBb_Red(EnBb* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     s32 floorType;
     s16 yawDiff;
 
     SkelAnime_Update(&this->skelAnime);
-    if (this->timer != 0) {
+    if (this->timer != 0)
+    {
         this->timer--;
     }
 
     yawDiff = this->actor.yawTowardsPlayer - this->actor.shape.rot.y;
-    switch (this->actionState) {
+    switch (this->actionState)
+    {
         case BBRED_WAIT:
             if ((Actor_WorldDistXYZToActor(&this->actor, &player->actor) <= 250.0f) && (ABS(yawDiff) <= 0x4000) &&
-                (this->timer == 0)) {
+                (this->timer == 0))
+            {
                 this->actor.speed = 5.0f;
                 this->actor.gravity = -1.0f;
                 this->actor.velocity.y = 18.0f;
@@ -842,31 +1039,39 @@ void EnBb_Red(EnBb* this, PlayState* play) {
             }
             break;
         case BBRED_ATTACK:
-            if (this->timer == 0) {
+            if (this->timer == 0)
+            {
                 this->moveMode = BBMOVE_NORMAL;
                 this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
             }
             this->bobPhase += Rand_ZeroOne();
             Math_SmoothStepToF(&this->flameScaleY, 80.0f, 1.0f, 10.0f, 0.0f);
             Math_SmoothStepToF(&this->flameScaleX, 100.0f, 1.0f, 10.0f, 0.0f);
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+            if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+            {
                 yawDiff = this->actor.world.rot.y - this->actor.wallYaw;
-                if (ABS(yawDiff) > 0x4000) {
+                if (ABS(yawDiff) > 0x4000)
+                {
                     this->actor.world.rot.y =
                         this->actor.wallYaw + this->actor.wallYaw - this->actor.world.rot.y - 0x8000;
                 }
                 this->actor.bgCheckFlags &= ~BGCHECKFLAG_WALL;
             }
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND) {
+            if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND)
+            {
                 floorType = SurfaceType_GetFloorType(&play->colCtx, this->actor.floorPoly, this->actor.floorBgId);
-                if ((floorType == FLOOR_TYPE_2) || (floorType == FLOOR_TYPE_3) || (floorType == FLOOR_TYPE_9)) {
+                if ((floorType == FLOOR_TYPE_2) || (floorType == FLOOR_TYPE_3) || (floorType == FLOOR_TYPE_9))
+                {
                     this->moveMode = BBMOVE_HIDDEN;
                     this->timer = 10;
                     this->actionState++;
                     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-                } else {
+                }
+                else
+                {
                     this->actor.velocity.y *= -1.06f;
-                    if (this->actor.velocity.y > 13.0f) {
+                    if (this->actor.velocity.y > 13.0f)
+                    {
                         this->actor.velocity.y = 13.0f;
                     }
                     this->actor.world.rot.y = Math_SinF(this->bobPhase) * 65535.0f;
@@ -874,12 +1079,14 @@ void EnBb_Red(EnBb* this, PlayState* play) {
                 this->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND;
             }
             this->actor.shape.rot.y = this->actor.world.rot.y;
-            if (Actor_GetCollidedExplosive(play, &this->collider.base) != NULL) {
+            if (Actor_GetCollidedExplosive(play, &this->collider.base) != NULL)
+            {
                 EnBb_SetupDown(this);
             }
             break;
         case BBRED_HIDE:
-            if (this->timer == 0) {
+            if (this->timer == 0)
+            {
                 this->actor.speed = 0.0f;
                 this->actor.gravity = 0.0f;
                 this->actor.velocity.y = 0.0f;
@@ -891,20 +1098,23 @@ void EnBb_Red(EnBb* this, PlayState* play) {
             }
             break;
     }
-    if (this->actionState != BBRED_WAIT) {
-        if (((s32)this->skelAnime.curFrame == 0) || ((s32)this->skelAnime.curFrame == 5)) {
+    if (this->actionState != BBRED_WAIT)
+    {
+        if (((s32)this->skelAnime.curFrame == 0) || ((s32)this->skelAnime.curFrame == 5))
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_MOUTH);
         }
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLEFALL_FIRE - SFX_FLAG);
     }
 }
 
-void EnBb_FaceWaypoint(EnBb* this) {
+void EnBb_FaceWaypoint(EnBb* this)
+{
     this->actor.world.rot.y = this->actor.shape.rot.y = Math_Vec3f_Yaw(&this->actor.world.pos, &this->waypointPos);
 }
 
-void EnBb_SetWaypoint(EnBb* this, PlayState* play) {
-
+void EnBb_SetWaypoint(EnBb* this, PlayState* play)
+{
     static const s16 offsets[4][2] = { { -40, 0 }, { 0, 40 }, { 40, 0 }, { 0, -40 } };
     this->waypoint = (this->waypoint + 1) & 3;
     this->waypointPos.x = this->actor.home.pos.x + offsets[this->waypoint][0];
@@ -912,7 +1122,8 @@ void EnBb_SetWaypoint(EnBb* this, PlayState* play) {
     this->waypointPos.z = this->actor.home.pos.z + offsets[this->waypoint][1];
 }
 
-void EnBb_SetupWhite(PlayState* play, EnBb* this) {
+void EnBb_SetupWhite(PlayState* play, EnBb* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
     this->actor.speed = 0.0f;
     this->actor.world.pos.y += 60.0f;
@@ -924,8 +1135,10 @@ void EnBb_SetupWhite(PlayState* play, EnBb* this) {
     EnBb_SetupAction(this, EnBb_White);
 }
 
-void EnBb_White(EnBb* this, PlayState* play) {
-    if (this->actor.speed == 0.0f) {
+void EnBb_White(EnBb* this, PlayState* play)
+{
+    if (this->actor.speed == 0.0f)
+    {
         f32 distL1;
         f32 vx;
         f32 vz;
@@ -939,46 +1152,61 @@ void EnBb_White(EnBb* this, PlayState* play) {
         distL1 += Math_SmoothStepToF(&this->actor.world.pos.y, this->waypointPos.y, 1.0f, ABS(vy), 0.0f);
         distL1 += Math_SmoothStepToF(&this->actor.world.pos.z, this->waypointPos.z, 1.0f, ABS(vz), 0.0f);
         this->bobPhase += (0.05f + (Rand_ZeroOne() * 0.01f));
-        if (distL1 == 0.0f) {
+        if (distL1 == 0.0f)
+        {
             this->timer--;
-            if (this->timer == 0) {
+            if (this->timer == 0)
+            {
                 EnBb_SetWaypoint(this, play);
                 EnBb_FaceWaypoint(this);
                 Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000184);
                 this->timer = Rand_ZeroOne() * 30.0f + 40.0f;
-            } else {
-                if (this->moveMode != BBMOVE_NORMAL) {
+            }
+            else
+            {
+                if (this->moveMode != BBMOVE_NORMAL)
+                {
                     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
                 }
                 this->actor.world.rot.y += 0x1F40;
             }
             this->moveMode = BBMOVE_NORMAL;
             this->maxSpeedXZ = 0.0f;
-        } else {
+        }
+        else
+        {
             this->moveMode = BBMOVE_NOCLIP;
             this->maxSpeedXZ = 10.0f;
         }
-        if (this->collider.base.atFlags & AT_HIT) {
+        if (this->collider.base.atFlags & AT_HIT)
+        {
             Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_BITE);
             this->collider.base.atFlags &= ~AT_HIT;
         }
         this->actor.shape.rot.y = this->actor.world.rot.y;
-    } else if (Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 0.5f, 0.0f) == 0.0f) {
+    }
+    else if (Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 0.5f, 0.0f) == 0.0f)
+    {
         EnBb_FaceWaypoint(this);
     }
     SkelAnime_Update(&this->skelAnime);
-    if (((s32)this->skelAnime.curFrame == 0) && (Rand_ZeroOne() <= 0.1f)) {
+    if (((s32)this->skelAnime.curFrame == 0) && (Rand_ZeroOne() <= 0.1f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_LAUGH);
     }
 
-    if ((this->maxSpeedXZ != 0.0f) && (((s32)this->skelAnime.curFrame == 0) || ((s32)this->skelAnime.curFrame == 5))) {
+    if ((this->maxSpeedXZ != 0.0f) && (((s32)this->skelAnime.curFrame == 0) || ((s32)this->skelAnime.curFrame == 5)))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_MOUTH);
-    } else if (((s32)this->skelAnime.curFrame == 2) || ((s32)this->skelAnime.curFrame == 7)) {
+    }
+    else if (((s32)this->skelAnime.curFrame == 2) || ((s32)this->skelAnime.curFrame == 7))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_WING);
     }
 }
 
-void EnBb_InitGreen(EnBb* this, PlayState* play) {
+void EnBb_InitGreen(EnBb* this, PlayState* play)
+{
     Vec3f bobOffset = { 0.0f, 0.0f, 0.0f };
 
     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
@@ -987,7 +1215,8 @@ void EnBb_InitGreen(EnBb* this, PlayState* play) {
     this->bobPhase = Rand_ZeroOne();
     this->actor.shape.rot.x = this->actor.shape.rot.z = 0;
     this->actor.shape.rot.y = this->actor.yawTowardsPlayer;
-    if (this->actor.params == ENBB_GREEN_BIG) {
+    if (this->actor.params == ENBB_GREEN_BIG)
+    {
         EnBb_SetWaypoint(this, play);
         EnBb_FaceWaypoint(this);
     }
@@ -1003,7 +1232,8 @@ void EnBb_InitGreen(EnBb* this, PlayState* play) {
     EnBb_SetupAction(this, EnBb_Green);
 }
 
-void EnBb_SetupGreen(EnBb* this) {
+void EnBb_SetupGreen(EnBb* this)
+{
     Animation_PlayLoop(&this->skelAnime, &object_Bb_Anim_000444);
     this->moveMode = BBMOVE_NOCLIP;
     this->actionState = BBGREEN_FLAME_ON;
@@ -1016,14 +1246,17 @@ void EnBb_SetupGreen(EnBb* this) {
     EnBb_SetupAction(this, EnBb_Green);
 }
 
-void EnBb_Green(EnBb* this, PlayState* play) {
+void EnBb_Green(EnBb* this, PlayState* play)
+{
     Player* player = GET_PLAYER(play);
     Vec3f bobOffset = { 0.0f, 0.0f, 0.0f };
     Vec3f nextPos = player->actor.world.pos;
 
     nextPos.y += 30.0f;
-    if (this->actor.params == ENBB_GREEN_BIG) {
-        if (this->actor.speed == 0.0f) {
+    if (this->actor.params == ENBB_GREEN_BIG)
+    {
+        if (this->actor.speed == 0.0f)
+        {
             s16 pitch = Math_Vec3f_Pitch(&this->actor.home.pos, &this->waypointPos);
             s16 yaw = Math_Vec3f_Yaw(&this->actor.home.pos, &this->waypointPos);
             f32 vy = Math_SinS(pitch) * this->maxSpeedXZ;
@@ -1039,33 +1272,44 @@ void EnBb_Green(EnBb* this, PlayState* play) {
             vz += Math_SmoothStepToF(&this->actor.home.pos.y, this->waypointPos.y, 1.0f, ABS(vy), 0.0f);
             vz += Math_SmoothStepToF(&this->actor.home.pos.z, this->waypointPos.z, 1.0f, ABS(distL1), 0.0f);
             this->bobPhase += (0.05f + (Rand_ZeroOne() * 0.01f));
-            if (vz == 0.0f) {
+            if (vz == 0.0f)
+            {
                 EnBb_SetWaypoint(this, play);
             }
             this->moveMode = BBMOVE_NOCLIP;
             this->maxSpeedXZ = 10.0f;
-            if (this->collider.base.atFlags & AT_HIT) {
+            if (this->collider.base.atFlags & AT_HIT)
+            {
                 Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_BITE);
                 this->collider.base.atFlags &= ~AT_HIT;
             }
-            if (Math_CosF(this->bobPhase) == 0.0f) {
-                if (this->charge) {
+            if (Math_CosF(this->bobPhase) == 0.0f)
+            {
+                if (this->charge)
+                {
                     this->bobSpeedMod = Rand_ZeroOne();
-                } else {
+                }
+                else
+                {
                     this->bobSpeedMod = Rand_ZeroOne() * 3.0f;
                     Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_LAUGH);
                 }
             }
             this->actor.shape.rot.y = this->actor.world.rot.y;
-        } else if (Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 0.5f, 0.0f) == 0.0f) {
+        }
+        else if (Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 0.5f, 0.0f) == 0.0f)
+        {
             EnBb_FaceWaypoint(this);
         }
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0xFA0, 0);
         Math_SmoothStepToS(&this->actor.shape.rot.x, Math_Vec3f_Pitch(&this->actor.world.pos, &nextPos), 1, 0xFA0, 0);
     }
     SkelAnime_Update(&this->skelAnime);
-    if (Math_CosF(this->bobPhase) <= 0.002f) {
+    if (Math_CosF(this->bobPhase) <= 0.002f)
+    {
         this->bobSpeedMod = Rand_ZeroOne() * 0.05f;
     }
     Matrix_Translate(this->actor.home.pos.x, this->actor.home.pos.y, this->actor.home.pos.z, MTXMODE_NEW);
@@ -1077,51 +1321,66 @@ void EnBb_Green(EnBb* this, PlayState* play) {
     Math_SmoothStepToF(&this->actor.world.pos.y, nextPos.y, 1.0f, this->bobPhase * 0.75f, 0.0f);
     Math_SmoothStepToF(&this->actor.world.pos.z, nextPos.z, 1.0f, this->bobPhase * 0.75f, 0.0f);
     this->bobPhase += 0.1f + this->bobSpeedMod;
-    if (Actor_GetCollidedExplosive(play, &this->collider.base) || (--this->vFlameTimer == 0)) {
+    if (Actor_GetCollidedExplosive(play, &this->collider.base) || (--this->vFlameTimer == 0))
+    {
         this->actionState++;
         this->timer = (Rand_ZeroOne() * 30.0f) + 60.0f;
-        if (this->vFlameTimer != 0) {
+        if (this->vFlameTimer != 0)
+        {
             this->collider.base.acFlags &= ~AC_HIT;
         }
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_DOWN);
     }
-    if (this->actionState != BBGREEN_FLAME_ON) {
+    if (this->actionState != BBGREEN_FLAME_ON)
+    {
         this->timer--;
-        if (this->timer == 0) {
+        if (this->timer == 0)
+        {
             this->actionState = BBGREEN_FLAME_ON;
             this->vFlameTimer = (Rand_ZeroOne() * 30.0f) + 180.0f;
             Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_UP);
         }
         Math_SmoothStepToF(&this->flameScaleY, 0.0f, 1.0f, 10.0f, 0.0f);
         Math_SmoothStepToF(&this->flameScaleX, 0.0f, 1.0f, 10.0f, 0.0f);
-    } else {
+    }
+    else
+    {
         Math_SmoothStepToF(&this->flameScaleY, 80.0f, 1.0f, 10.0f, 0.0f);
         Math_SmoothStepToF(&this->flameScaleX, 100.0f, 1.0f, 10.0f, 0.0f);
     }
-    if ((s32)this->skelAnime.curFrame == 5) {
+    if ((s32)this->skelAnime.curFrame == 5)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_WING);
     }
-    if (((s32)this->skelAnime.curFrame == 0) && (Rand_ZeroOne() < 0.1f)) {
+    if (((s32)this->skelAnime.curFrame == 0) && (Rand_ZeroOne() < 0.1f))
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_LAUGH);
     }
 }
 
-void EnBb_SetupStunned(EnBb* this) {
+void EnBb_SetupStunned(EnBb* this)
+{
     this->action = BB_STUNNED;
-    if (this->actor.params != ENBB_WHITE) {
-        if (this->actor.params != ENBB_RED) {
-            if (this->actor.params > ENBB_GREEN) {
+    if (this->actor.params != ENBB_WHITE)
+    {
+        if (this->actor.params != ENBB_RED)
+        {
+            if (this->actor.params > ENBB_GREEN)
+            {
                 this->actor.gravity = -2.0f;
                 this->actor.shape.yOffset = 1500.0f;
             }
             this->actor.speed = 0.0f;
             this->flameScaleX = 0.0f;
             this->flameScaleY = 0.0f;
-        } else {
+        }
+        else
+        {
             EnBb_KillFlameTrail(this);
         }
     }
-    switch (this->dmgEffect) {
+    switch (this->dmgEffect)
+    {
         case 8:
             Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_GRAY, 200, COLORFILTER_BUFFLAG_OPA, 80);
             break;
@@ -1137,49 +1396,70 @@ void EnBb_SetupStunned(EnBb* this) {
     EnBb_SetupAction(this, EnBb_Stunned);
 }
 
-void EnBb_Stunned(EnBb* this, PlayState* play) {
+void EnBb_Stunned(EnBb* this, PlayState* play)
+{
     s16 yawDiff = this->actor.world.rot.y - this->actor.wallYaw;
 
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
-        if (ABS(yawDiff) > 0x4000) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+    {
+        if (ABS(yawDiff) > 0x4000)
+        {
             this->actor.world.rot.y = this->actor.wallYaw + this->actor.wallYaw - this->actor.world.rot.y - 0x8000;
         }
         this->actor.bgCheckFlags &= ~BGCHECKFLAG_WALL;
     }
-    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) {
+    if (this->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
+    {
         Actor_PlaySfx(&this->actor, NA_SE_EN_DODO_M_GND);
-        if (this->actor.velocity.y < -14.0f) {
+        if (this->actor.velocity.y < -14.0f)
+        {
             this->actor.velocity.y *= -0.4f;
-        } else {
+        }
+        else
+        {
             this->actor.velocity.y = 0.0f;
         }
         Actor_SpawnFloorDustRing(play, &this->actor, &this->actor.world.pos, 7.0f, 2, 2.0f, 0, 0, false);
     }
-    if (this->actor.colorFilterTimer == 0) {
+    if (this->actor.colorFilterTimer == 0)
+    {
         this->actor.shape.yOffset = 200.0f;
-        if (this->actor.colChkInfo.health != 0) {
-            if ((this->actor.params == ENBB_GREEN) || (this->actor.params == ENBB_GREEN_BIG)) {
+        if (this->actor.colChkInfo.health != 0)
+        {
+            if ((this->actor.params == ENBB_GREEN) || (this->actor.params == ENBB_GREEN_BIG))
+            {
                 EnBb_SetupGreen(this);
-            } else if (this->actor.params == ENBB_WHITE) {
+            }
+            else if (this->actor.params == ENBB_WHITE)
+            {
                 this->action = BB_WHITE;
                 EnBb_SetupAction(this, EnBb_White);
-            } else {
+            }
+            else
+            {
                 EnBb_SetupDown(this);
             }
-        } else {
+        }
+        else
+        {
             this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
             EnBb_SetupDeath(this, play);
         }
     }
 }
 
-void EnBb_CollisionCheck(EnBb* this, PlayState* play) {
-    if (this->collider.base.atFlags & AT_BOUNCED) {
+void EnBb_CollisionCheck(EnBb* this, PlayState* play)
+{
+    if (this->collider.base.atFlags & AT_BOUNCED)
+    {
         this->collider.base.atFlags &= ~AT_BOUNCED;
-        if (this->action != BB_DOWN) {
-            if (this->actor.params >= ENBB_RED) {
+        if (this->action != BB_DOWN)
+        {
+            if (this->actor.params >= ENBB_RED)
+            {
                 this->actor.world.rot.y = this->actor.shape.rot.y = this->actor.yawTowardsPlayer + 0x8000;
-                if (this->actor.params == ENBB_RED) {
+                if (this->actor.params == ENBB_RED)
+                {
                     EnBb_KillFlameTrail(this);
                 }
                 EnBb_SetupDown(this);
@@ -1188,11 +1468,13 @@ void EnBb_CollisionCheck(EnBb* this, PlayState* play) {
             this->actionVar2 = 1;
         }
     }
-    if (this->collider.base.acFlags & AC_HIT) {
+    if (this->collider.base.acFlags & AC_HIT)
+    {
         this->collider.base.acFlags &= ~AC_HIT;
         this->dmgEffect = this->actor.colChkInfo.damageEffect;
         Actor_SetDropFlag(&this->actor, &this->collider.elements[0].base, false);
-        switch (this->dmgEffect) {
+        switch (this->dmgEffect)
+        {
             case 7:
                 this->actor.freezeTimer = this->collider.elements[0].base.acHitElem->atDmgInfo.damage;
                 FALLTHROUGH;
@@ -1207,7 +1489,8 @@ void EnBb_CollisionCheck(EnBb* this, PlayState* play) {
             case 8:
             case 9:
             case 15:
-                if (this->action != BB_STUNNED) {
+                if (this->action != BB_STUNNED)
+                {
                     Actor_ApplyDamage(&this->actor);
                     EnBb_SetupStunned(this);
                 }
@@ -1215,36 +1498,50 @@ void EnBb_CollisionCheck(EnBb* this, PlayState* play) {
             default:
             block_15:
                 if ((this->dmgEffect == 14) || (this->dmgEffect == 12) || (this->dmgEffect == 11) ||
-                    (this->dmgEffect == 10) || (this->dmgEffect == 7) || (this->dmgEffect == 5)) {
-                    if ((this->action != BB_DOWN) || (this->timer < 190)) {
+                    (this->dmgEffect == 10) || (this->dmgEffect == 7) || (this->dmgEffect == 5))
+                {
+                    if ((this->action != BB_DOWN) || (this->timer < 190))
+                    {
                         Actor_ApplyDamage(&this->actor);
                     }
-                    if ((this->action != BB_DOWN) && (this->actor.params != ENBB_WHITE)) {
+                    if ((this->action != BB_DOWN) && (this->actor.params != ENBB_WHITE))
+                    {
                         EnBb_SetupDown(this);
                     }
-                } else {
+                }
+                else
+                {
                     if (((this->action == BB_DOWN) && (this->timer < 190)) ||
-                        ((this->actor.params != ENBB_WHITE) && (this->flameScaleX < 20.0f))) {
+                        ((this->actor.params != ENBB_WHITE) && (this->flameScaleX < 20.0f)))
+                    {
                         Actor_ApplyDamage(&this->actor);
-                    } else {
+                    }
+                    else
+                    {
                         this->collider.base.acFlags |= AC_HIT;
                     }
                 }
-                if (this->actor.colChkInfo.health == 0) {
+                if (this->actor.colChkInfo.health == 0)
+                {
                     this->actor.flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
-                    if (this->actor.params == ENBB_RED) {
+                    if (this->actor.params == ENBB_RED)
+                    {
                         EnBb_KillFlameTrail(this);
                     }
                     EnBb_SetupDeath(this, play);
-                } else if ((this->actor.params == ENBB_WHITE) &&
-                           ((this->action == BB_WHITE) || (this->action == BB_STUNNED))) {
+                }
+                else if ((this->actor.params == ENBB_WHITE) &&
+                           ((this->action == BB_WHITE) || (this->action == BB_STUNNED)))
+                {
                     Actor_SetColorFilter(&this->actor, COLORFILTER_COLORFLAG_RED, 255, COLORFILTER_BUFFLAG_OPA, 12);
                     this->actor.speed = -8.0f;
                     this->maxSpeedXZ = 0.0f;
                     this->actor.world.rot.y = this->actor.yawTowardsPlayer;
                     Actor_PlaySfx(&this->actor, NA_SE_EN_BUBLE_DAMAGE);
-                } else if (((this->action == BB_DOWN) && (this->timer < 190)) ||
-                           ((this->actor.params != ENBB_WHITE) && (this->flameScaleX < 20.0f))) {
+                }
+                else if (((this->action == BB_DOWN) && (this->timer < 190)) ||
+                           ((this->actor.params != ENBB_WHITE) && (this->flameScaleX < 20.0f)))
+                {
                     EnBb_SetupDamage(this);
                 }
                 FALLTHROUGH;
@@ -1254,35 +1551,39 @@ void EnBb_CollisionCheck(EnBb* this, PlayState* play) {
     }
 }
 
-void EnBb_Update(Actor* thisx, PlayState* play2) {
+void EnBb_Update(Actor* thisx, PlayState* play2)
+{
     PlayState* play = play2;
     EnBb* this = (EnBb*)thisx;
-    Vec3f sp4C = { 0.0f, 0.0f, 0.0f };
-    Vec3f sp40 = { 0.0f, -0.6f, 0.0f };
-    Color_RGBA8 sp3C = { 0, 0, 255, 255 };
-    Color_RGBA8 sp38 = { 0, 0, 0, 0 };
     f32 sp34 = -15.0f;
 
-    if (this->actor.params <= ENBB_BLUE) {
+    if (this->actor.params <= ENBB_BLUE)
+    {
         EnBb_CollisionCheck(this, play);
     }
-    if (this->actor.colChkInfo.damageEffect != 0xD) {
+    if (this->actor.colChkInfo.damageEffect != 0xD)
+    {
         this->actionFunc(this, play);
         if ((this->actor.params <= ENBB_BLUE) && (this->actor.speed >= -6.0f) &&
-            !(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW)) {
+            !(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW))
+        {
             Actor_MoveXZGravity(&this->actor);
         }
-        if (this->moveMode == BBMOVE_NORMAL) {
-            if ((this->actor.world.pos.y - 20.0f) <= this->actor.floorHeight) {
+        if (this->moveMode == BBMOVE_NORMAL)
+        {
+            if ((this->actor.world.pos.y - 20.0f) <= this->actor.floorHeight)
+            {
                 sp34 = 20.0f;
             }
             Actor_UpdateBgCheckInfo(play, &this->actor, sp34, 25.0f, 20.0f,
                                     UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2);
         }
         if (this->actor.params == ENBB_WHITE && this->action == BB_WHITE && this->actor.colChkInfo.health &&
-            !(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW)) {
+            !(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW))
+        {
             Actor_UpdateBgCheckInfo(play, &this->actor, 0.f, 25.f, 0.f, UPDBGCHECKINFO_FLAG_0);
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) {
+            if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+            {
                 EnBb_SetWaypoint(this, play);
                 EnBb_FaceWaypoint(this);
             }
@@ -1293,19 +1594,22 @@ void EnBb_Update(Actor* thisx, PlayState* play2) {
             this->actor.world.pos.y + (this->actor.shape.yOffset * this->actor.scale.y);
         this->collider.elements[0].dim.worldSphere.center.z = this->actor.world.pos.z;
 
-        if ((this->action > BB_KILL) && ((this->actor.speed != 0.0f) || (this->action == BB_GREEN))) {
+        if ((this->action > BB_KILL) && ((this->actor.speed != 0.0f) || (this->action == BB_GREEN)))
+        {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->collider.base);
         }
         if ((this->action > BB_FLAME_TRAIL) &&
             ((this->actor.colorFilterTimer == 0) || !(this->actor.colorFilterParams & 0x4000)) &&
-            (this->moveMode != BBMOVE_HIDDEN)) {
+            (this->moveMode != BBMOVE_HIDDEN))
+        {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
             CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
         }
     }
 }
 
-void EnBb_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx) {
+void EnBb_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
+{
     EnBb* this = (EnBb*)thisx;
 
     BodyBreak_SetInfo(&this->bodyBreak, limbIndex, 4, 15, 15, dList, BODYBREAK_OBJECT_SLOT_DEFAULT);
@@ -1317,7 +1621,8 @@ static Vec3f sFireIceOffsets[] = {
     { 5.0f, 0.0f, -5.0f },  { 0.0f, 10.0f, 13.0f },  { -5.0f, 0.0f, 5.0f },   { -5.0f, 0.0f, -5.0f },
 };
 
-static s32 EnBb_TickFireIce(EnBb* this) {
+static s32 EnBb_TickFireIce(EnBb* this)
+{
     if (this->fireIceTimer <= 0)
         return -1;
     if ((this->actor.colorFilterParams & 0xff) && this->actor.colorFilterTimer < 255)
@@ -1327,8 +1632,8 @@ static s32 EnBb_TickFireIce(EnBb* this) {
     return !(this->fireIceTimer % 4) && index < ARRAY_COUNT(sFireIceOffsets) ? index : -1;
 }
 
-void EnBb_Draw(Actor* thisx, PlayState* play) {
-    s32 pad;
+void EnBb_Draw(Actor* thisx, PlayState* play)
+{
     EnBb* this = (EnBb*)thisx;
     Vec3f blureBase1 = { 0.0f, 5000.0f, 0.0f };
     Vec3f blureBase2 = { 0.0f, 2000.0f, 0.0f };
@@ -1339,34 +1644,44 @@ void EnBb_Draw(Actor* thisx, PlayState* play) {
 
     blureBase1.z = this->maxSpeedXZ * 80.0f;
     blureBase2.z = this->maxSpeedXZ * 80.0f;
-    if (this->moveMode != BBMOVE_HIDDEN) {
-        if (this->actor.params <= ENBB_BLUE) {
+    if (this->moveMode != BBMOVE_HIDDEN)
+    {
+        if (this->actor.params <= ENBB_BLUE)
+        {
             Gfx_SetupDL_25Opa(play->state.gfxCtx);
             SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, NULL, EnBb_PostLimbDraw,
                               this);
 
-            if (this->fireIceTimer != 0) {
+            if (this->fireIceTimer != 0)
+            {
                 s32 index = EnBb_TickFireIce(this);
-                if (index >= 0) {
+                if (index >= 0)
+                {
                     Vec3f sp70;
                     sp70.x = this->actor.world.pos.x + sFireIceOffsets[index].x;
                     sp70.y = this->actor.world.pos.y + sFireIceOffsets[index].y;
                     sp70.z = this->actor.world.pos.z + sFireIceOffsets[index].z;
 
-                    if ((this->dmgEffect != 7) && (this->dmgEffect != 5)) {
+                    if ((this->dmgEffect != 7) && (this->dmgEffect != 5))
+                    {
                         EffectSsEnIce_SpawnFlyingVec3f(play, &this->actor, &sp70, 0x96, 0x96, 0x96, 0xFA, 0xEB, 0xF5,
                                                        0xFF, 0.8f);
-                    } else {
+                    }
+                    else
+                    {
                         sp70.y -= 17.0f;
                         EffectSsEnFire_SpawnVec3f(play, &this->actor, &sp70, 0x28, 1, 0, -1);
                     }
                 }
             }
             Matrix_Translate(0.0f, this->flameScaleX * -40.0f, 0.0f, MTXMODE_APPLY);
-        } else {
+        }
+        else
+        {
             Matrix_Translate(0.0f, -40.0f, 0.0f, MTXMODE_APPLY);
         }
-        if (this->actor.params != ENBB_WHITE) {
+        if (this->actor.params != ENBB_WHITE)
+        {
             Gfx_SetupDL_25Xlu(play->state.gfxCtx);
             gSPSegment(POLY_XLU_DISP++, 0x08,
                        Gfx_TwoTexScroll(play->state.gfxCtx, G_TX_RENDERTILE, 0, 0, 0x20, 0x40, 1, 0,
@@ -1382,15 +1697,20 @@ void EnBb_Draw(Actor* thisx, PlayState* play) {
             Matrix_Scale(this->flameScaleX * 0.01f, this->flameScaleY * 0.01f, 1.0f, MTXMODE_APPLY);
             MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
             gSPDisplayList(POLY_XLU_DISP++, gEffFire1DL);
-        } else {
+        }
+        else
+        {
             Matrix_MultVec3f(&blureBase1, &blureVtx1);
             Matrix_MultVec3f(&blureBase2, &blureVtx2);
             if ((this->maxSpeedXZ != 0.0f) && (this->action == BB_WHITE) && !(play->gameplayFrames & 1) &&
-                (this->actor.colChkInfo.health != 0)) {
+                (this->actor.colChkInfo.health != 0))
+            {
                 void* blure = Effect_GetByIndex(this->blureIdx);
                 if (blure)
                     EffectBlure_AddVertex(blure, &blureVtx1, &blureVtx2);
-            } else if (this->action != BB_WHITE) {
+            }
+            else if (this->action != BB_WHITE)
+            {
                 EffectBlure_AddSpace(Effect_GetByIndex(this->blureIdx));
             }
         }

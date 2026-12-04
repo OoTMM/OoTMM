@@ -626,7 +626,8 @@ export class CustomObjectsBuilder {
     for (const header of [0x0601216c, 0x06011db8, 0x060118d8])
       editor.submitOut(editor.processAnimationHeaderAddr(header, 25));
     const bank = editor.build();
-    if (bank.data.length !== 0xd80) throw new Error('Dancing ReDead animation budget changed');
+    if (bank.data.length !== 0xd80)
+      throw new Error('Dancing ReDead animation budget changed');
     return { name: 'REDEAD_DANCES', ...bank };
   }
 

@@ -64,7 +64,8 @@ struct EnAnubice;
 
 typedef void (*EnAnubiceActionFunc)(struct EnAnubice*, struct PlayState*);
 
-typedef struct EnAnubice {
+typedef struct EnAnubice
+{
     Actor actor;
     SkelAnime skelAnime;
     Vec3s jointTable[ANUBICE_LIMB_MAX];

@@ -46,44 +46,56 @@ ActorProfile En_Anubice_Tag_Profile = {
     EnAnubiceTag_Draw,
 };
 
-void EnAnubiceTag_Init(Actor* thisx, PlayState* play) {
+void EnAnubiceTag_Init(Actor* thisx, PlayState* play)
+{
     EnAnubiceTag* this = (EnAnubiceTag*)thisx;
 
-    if (this->actor.params < -1) {
+    if (this->actor.params < -1)
+    {
         this->actor.params = 0;
     }
-    if (this->actor.params != 0) {
+    if (this->actor.params != 0)
+    {
         this->extraTriggerRange = this->actor.params * 40.0f;
     }
     this->actionFunc = EnAnubiceTag_SpawnAnubis;
 }
 
-void EnAnubiceTag_Destroy(Actor* thisx, PlayState* play) {}
+void EnAnubiceTag_Destroy(Actor* thisx, PlayState* play)
+{
+}
 
-void EnAnubiceTag_SpawnAnubis(EnAnubiceTag* this, PlayState* play) {
+void EnAnubiceTag_SpawnAnubis(EnAnubiceTag* this, PlayState* play)
+{
     this->anubis = (EnAnubice*)Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_EN_ANUBICE,
                                                   this->actor.world.pos.x, this->actor.world.pos.y,
                                                   this->actor.world.pos.z, 0, this->actor.yawTowardsPlayer, 0, 0);
 
-    if (this->anubis != NULL) {
+    if (this->anubis != NULL)
+    {
         this->actionFunc = EnAnubiceTag_ManageAnubis;
     }
 }
 
-void EnAnubiceTag_ManageAnubis(EnAnubiceTag* this, PlayState* play) {
+void EnAnubiceTag_ManageAnubis(EnAnubiceTag* this, PlayState* play)
+{
     EnAnubice* anubis;
     Vec3f offset;
 
     Actor* child = NULL;
-    for (int category = 0; category < ARRAY_COUNT(play->actorCtx.actors) && !child; ++category) {
-        for (Actor* candidate = play->actorCtx.actors[category].first; candidate; candidate = candidate->next) {
-            if (candidate == (Actor*)this->anubis) {
+    for (int category = 0; category < ARRAY_COUNT(play->actorCtx.actors) && !child; ++category)
+    {
+        for (Actor* candidate = play->actorCtx.actors[category].first; candidate; candidate = candidate->next)
+        {
+            if (candidate == (Actor*)this->anubis)
+            {
                 child = candidate;
                 break;
             }
         }
     }
-    if (!child || child->id != 0xce0 || !child->update || child->parent != &this->actor) {
+    if (!child || child->id != 0xce0 || !child->update || child->parent != &this->actor)
+    {
         this->anubis = NULL;
         this->actor.child = NULL;
         Actor_Kill(&this->actor);
@@ -91,31 +103,39 @@ void EnAnubiceTag_ManageAnubis(EnAnubiceTag* this, PlayState* play) {
     }
     anubis = (EnAnubice*)child;
 
-    if (anubis->deathTimer != 0) {
+    if (anubis->deathTimer != 0)
+    {
         Actor_Kill(&this->actor);
         return;
     }
 
-    if (this->actor.xzDistToPlayer < (200.0f + this->extraTriggerRange)) {
-        if (!anubis->isPlayerOutOfRange && !anubis->isKnockedback) {
+    if (this->actor.xzDistToPlayer < (200.0f + this->extraTriggerRange))
+    {
+        if (!anubis->isPlayerOutOfRange && !anubis->isKnockedback)
+        {
             anubis->isMirroringPlayer = true;
             offset.x = -Math_SinS(this->actor.yawTowardsPlayer) * this->actor.xzDistToPlayer;
             offset.z = -Math_CosS(this->actor.yawTowardsPlayer) * this->actor.xzDistToPlayer;
             comboAnubisMirrorX(&anubis->actor.world.pos.x, this->actor.world.pos.x + offset.x, 0.3f, 10.0f);
             comboAnubisMirrorZ(&anubis->actor.world.pos.z, this->actor.world.pos.z + offset.z, 0.3f, 10.0f);
         }
-    } else if (anubis->isMirroringPlayer) {
+    }
+    else if (anubis->isMirroringPlayer)
+    {
         anubis->isPlayerOutOfRange = true;
     }
 }
 
-void EnAnubiceTag_Update(Actor* thisx, PlayState* play) {
+void EnAnubiceTag_Update(Actor* thisx, PlayState* play)
+{
     EnAnubiceTag* this = (EnAnubiceTag*)thisx;
 
     this->actionFunc(this, play);
 }
 
-void EnAnubiceTag_Draw(Actor* thisx, PlayState* play) {}
+void EnAnubiceTag_Draw(Actor* thisx, PlayState* play)
+{
+}
 
 OVL_INFO_NATIVE_ENEMY(0xf6, En_Anubice_Tag_Profile);
 EXPORT_SYMBOL(FOREIGN_ENEMY_PORT_OOT_EN_ANUBICE_TAG_INIT, EnAnubiceTag_Init);

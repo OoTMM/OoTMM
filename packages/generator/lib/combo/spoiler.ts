@@ -651,8 +651,8 @@ function enemyRoomLabel(game: string, scene: number, room: number, setup?: numbe
   const name = ENEMY_SCENE_NAMES.get(`${game}/${scene}`);
   const id = `0x${scene.toString(16).padStart(2, '0')}`;
   return [name ? `${name} (${id})` : `Scene ${id}`, `room ${room}`,
-    setup === undefined ? undefined : `setup ${setup}`,
-    slot === undefined ? undefined : `slot ${slot}`].filter(Boolean).join(', ');
+  setup === undefined ? undefined : `setup ${setup}`,
+  slot === undefined ? undefined : `slot ${slot}`].filter(Boolean).join(', ');
 }
 
 const ENEMY_SCRIPTED_ROOMS = new Map(Object.values(ENEMY_LOGIC_MM_ROOMS)
@@ -669,7 +669,8 @@ function enemySpoilerHex(value: number): string {
 
 function enemySpoilerParams(game: string, actorId: number, params: number | undefined,
   fallback: string, isSource: boolean): { name: string; detail: string } {
-  if (params === undefined) return { name: fallback, detail: 'authored parameters unavailable' };
+  if (params === undefined)
+    return { name: fallback, detail: 'authored parameters unavailable' };
   const p = params & 0xffff;
   const lo = p & 0xff, hi = p >>> 8;
   const fields: string[] = [];
@@ -683,9 +684,11 @@ function enemySpoilerParams(game: string, actorId: number, params: number | unde
     fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
   } else if (game === 'oot' && actorId === 0x13 || game === 'mm' && actorId === 0x0c) {
     forms({ 0: 'Fire Keese', 1: 'Fire Keese', 2: 'Keese', 3: 'Keese', 4: 'Ice Keese' }, lo);
-    if (name && (p & 0x8000)) name = `Invisible ${name}`;
+    if (name && (p & 0x8000))
+      name = `Invisible ${name}`;
     fields.push(`invisible: ${p & 0x8000 ? 'yes' : 'no'}`);
-    if (p & 0x7f00) fields.push(`other upper bits: ${enemySpoilerHex(p & 0x7f00)}`);
+    if (p & 0x7f00)
+      fields.push(`other upper bits: ${enemySpoilerHex(p & 0x7f00)}`);
   } else if (game === 'oot' && actorId === 0x1b || game === 'mm' && actorId === 0x12) {
     forms(game === 'oot' ? { 0xfffe: 'Blue Tektite', 0xffff: 'Red Tektite', 0: 'Red Tektite' } :
       { 0xfffd: 'Blue Tektite', 0xfffe: 'Blue Tektite', 0xffff: 'Red Tektite', 0: 'Red Tektite' }, p);
@@ -711,12 +714,14 @@ function enemySpoilerParams(game: string, actorId: number, params: number | unde
     fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
   } else if (game === 'mm' && actorId === 0x12d) {
     forms({ 0: 'Bio Deku Baba', 1: 'Leafless Bio Deku Baba', 2: 'Bio Deku Baba Lily Pad', 4: 'Walking Bio Deku Baba' }, lo);
-    if (hi) fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+    if (hi)
+      fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
   } else if (game === 'mm' && actorId === 0x1e9) {
     forms({ 0: 'Masked Hiploop', 0x0101: 'Hiploop' }, p);
   } else if (game === 'mm' && actorId === 0x1e6) {
     forms({ 0: 'Small Eeno', 1: 'Large Eeno' }, p & 1, 'size');
-    if (p & 0xfffe) fields.push(`other configuration bits: ${enemySpoilerHex(p & 0xfffe)}`);
+    if (p & 0xfffe)
+      fields.push(`other configuration bits: ${enemySpoilerHex(p & 0xfffe)}`);
   } else if (game === 'mm' && actorId === 0x109) {
     forms({ 0: 'Dragonfly', 1: 'Dragonfly (grows when spawned)', 2: 'Woodfall Temple final-room Dragonfly', 3: 'Woodfall Dragonfly', 0xffff: 'Dragonfly (unused normal)' }, p, 'type');
   } else if (game === 'mm' && actorId === 0x15b) {
@@ -724,7 +729,8 @@ function enemySpoilerParams(game: string, actorId: number, params: number | unde
     name = flags & 4 ? 'Perching Bad Bat' : type > 1 && type !== 0x1f ? 'Bad Bat swarm' : 'Bad Bat';
     fields.push(`type/count: ${type}`, `switch flag: ${hi}`, `perch: ${flags & 4 ? 'yes' : 'no'}`,
       `check relative height: ${flags & 2 ? 'yes' : 'no'}`);
-    if (flags & 1) fields.push('other flag: 0x1');
+    if (flags & 1)
+      fields.push('other flag: 0x1');
   } else if (game === 'mm' && actorId === 0x13a) {
     fields.push(`type: ${p >>> 12}`, `revive timer field: ${(p >>> 7) & 0x1f}`, `switch flag: ${p & 0x7f}`);
   }
@@ -732,17 +738,22 @@ function enemySpoilerParams(game: string, actorId: number, params: number | unde
   const candidates = ENEMIES.filter(e => e.game === game && e.actorId === actorId);
   const exactForms = candidates.filter(e => e.spawnParams === p);
   const exact = [...new Set((exactForms.length ? exactForms : candidates.filter(e => e.params.includes(p))).map(e => e.name))];
-  if (!name && isSource && exact.length === 1) name = exact[0];
+  if (!name && isSource && exact.length === 1)
+    name = exact[0];
   if (!fields.length) {
-    if (!isSource || exact.length === 1) fields.push(`catalog form: ${name ?? fallback}; field meanings not decoded`);
-    else if (exact.length > 1) fields.push(`ambiguous catalog forms: ${exact.join(' / ')}; field meanings not decoded`);
-    else fields.push('unmapped authored parameters');
+    if (!isSource || exact.length === 1)
+      fields.push(`catalog form: ${name ?? fallback}; field meanings not decoded`);
+    else if (exact.length > 1)
+      fields.push(`ambiguous catalog forms: ${exact.join(' / ')}; field meanings not decoded`);
+    else
+      fields.push('unmapped authored parameters');
   }
   return { name: name ?? fallback, detail: fields.join('; ') };
 }
 
 export function makeEnemySpoilerLog(result: LogicResult, options: Options): string | undefined {
-  if (!result.worlds.some(world => world.enemyPlan.length)) return;
+  if (!result.worlds.some(world => world.enemyPlan.length))
+    return;
   const writer = new LogWriter();
   writer.write(`Seed: ${options.seed}`);
   writer.write(`Version: ${VERSION}`);
@@ -753,7 +764,8 @@ export function makeEnemySpoilerLog(result: LogicResult, options: Options): stri
     writer.indent(`World ${index + 1} (${world.enemyPlan.length} placements)`);
     for (const game of ['oot', 'mm'] as const) {
       const rows = world.enemyPlan.filter(row => enemyDefinition(row.source).game === game);
-      if (!rows.length) continue;
+      if (!rows.length)
+        continue;
       writer.indent(game === 'oot' ? 'Ocarina of Time' : 'Majora’s Mask');
       for (const row of rows) {
         const source = enemyDefinition(row.source), target = enemyDefinition(row.target);
@@ -764,10 +776,10 @@ export function makeEnemySpoilerLog(result: LogicResult, options: Options): stri
         const arena = OOT_ENCOUNTER_MEMORY_ROOMS[row.source];
         const location = exact ? enemyRoomLabel(game, exact.scene, exact.room, exact.setup, exact.slot) :
           spawned ? enemyRoomLabel(game, spawned.scene, spawned.room, undefined, spawned.slot) :
-          gold ? `${gold.location} — ${gold.slots.map(slot => enemyRoomLabel(game, gold.scene, slot.room, slot.setup, slot.slot)).join(' / ')}` :
-          scripted ? enemyRoomLabel(game, scripted.scene, scripted.room, scripted.setup, scripted.slots.length === 1 ? scripted.slots[0] : undefined) :
-          arena ? arena.map(([scene, room]) => enemyRoomLabel(game, scene, room)).join(' / ') :
-          row.source;
+            gold ? `${gold.location} — ${gold.slots.map(slot => enemyRoomLabel(game, gold.scene, slot.room, slot.setup, slot.slot)).join(' / ')}` :
+              scripted ? enemyRoomLabel(game, scripted.scene, scripted.room, scripted.setup, scripted.slots.length === 1 ? scripted.slots[0] : undefined) :
+                arena ? arena.map(([scene, room]) => enemyRoomLabel(game, scene, room)).join(' / ') :
+                  row.source;
         const layout = row.ootr?.location.mq ? ' [MQ]' : row.placement?.grotto !== undefined ? ' [' + MM_GENERIC_GROTTOS.find(grotto => grotto.id === row.placement!.grotto)!.name + ' Generic Grotto]' : '';
         const params = row.ootr?.targetParams ?? row.placement?.targetParams ?? row.field?.targetParams ?? target.spawnParams;
         const sourceActorId = row.ootr?.location.actorId ?? row.placement?.sourceActorId ?? source.actorId;
