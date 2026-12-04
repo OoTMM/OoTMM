@@ -1,9 +1,9 @@
+import { DARK_LINK_STOCK_HANDS, darkLinkDrawTable, darkLinkModel } from '../cosmetics/dark-link';
 import type { Game } from '@ootmm/data';
 import type { DecompressedRoms } from '../decompress';
 
-import path from 'node:path';
-import fs from 'node:fs';
 import { FILES } from '@ootmm/data';
+import * as Yaz0 from 'yaz0';
 import { Monitor } from '@ootmm/core';
 import { concatUint8Arrays } from 'uint8array-extras';
 
@@ -11,14 +11,15 @@ import { DmaData } from '../dma';
 import { arrayToIndexMap, toU32Buffer } from '../util';
 import { CodeGen } from '../util/codegen';
 import { KeepFile } from './keep';
-import { png } from '../util/png';
+import { png, raw, writeCustomObject } from '#generator-platform';
 import { font } from './font';
-import { raw } from './raw';
 import { Patchfile } from '../patch-build/patchfile';
 import { grayscale } from '../image';
 import { CustomObjectsBuilder } from './custom-objects-builder';
 import { bufReadU32BE, bufWriteU32BE } from '../util/buffer';
 import { ObjectEditor } from './object-editor';
+import { buildGoronImpact } from './goron-impact';
+import { buildFormInteractions } from './form-interactions';
 import { patchAnimationPorts } from './custom-animation-builder';
 
 const AGE_MODEL_CMD_END     = 0x00000000;
@@ -115,13 +116,7 @@ const makeSplitObject = async (roms: DecompressedRoms, entry: CustomEntry) => {
   const seg = entry.seg || { in: 6, out: 6 };
   const obj = splitObject(buf, entry.offsets, seg.in, seg.out);
 
-  if (!process.env.__IS_BROWSER__) {
-    const outDir = path.resolve('build', 'custom');
-    const outBasename = entry.name.toLowerCase();
-    const outFilename = path.resolve(outDir, `${outBasename}.zobj`);
-    await fs.promises.mkdir(outDir, { recursive: true });
-    await fs.promises.writeFile(outFilename, obj.data);
-  }
+  await writeCustomObject(entry.name, obj.data);
 
   return obj;
 };
@@ -246,6 +241,31 @@ const OOT_ADULT_EFFECTS: readonly number[] = [
   ...Array.from({ length: 28 }, (_, i) => i),
   55, 56, 60, 61, 67, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 134];
 
+const MM_CHILD_NATIVE_PRIVATE_EFFECTS: readonly number[] = [
+  0x14,
+  0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27,
+  0x28, 0x29, 0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33,
+  0x34, 0x35, 0x36, 0x3f, 0x87,
+];
+
+const MM_CHILD_PRIVATE_EFFECT_SLOTS: ReadonlyMap<number, number> = new Map([
+  [0x01, 0x01],
+  [0x02, 0x02],
+  [0x03, 0x03],
+  [0x05, 0x04],
+  [0x06, 0x05],
+  [0x07, 0x06],
+  [0x08, 0x07],
+  [0x09, 0x08],
+  [0x0a, 0x09],
+  [0x0b, 0x0a],
+  [0x0c, 0x0b],
+]);
+
+const MM_CHILD_ALIAS_SOURCE_EFFECT = 0x03;
+const MM_CHILD_ALIAS_EVENT = 0x13;
+const MM_CHILD_ALIAS_SLOT = 0x00;
+
 const MM_HUMAN_VOICE_TABLE_OFFSET = 0xB34E;
 const MM_HUMAN_VOICE_TABLE_SIZE = 0x40;
 const adultEffectSlot = (effect: number) => OOT_ADULT_EFFECTS.indexOf(effect);
@@ -258,7 +278,8 @@ const writeU16BE = (data: Uint8Array, off: number, value: number) => {
 
 const alignUp = (value: number, alignment: number) =>
     Math.ceil(value / alignment) * alignment;
-const mmAdultEffectBase = (numSfx: number) => alignUp(numSfx, 0x40);
+const mmChildEffectBase = (numSfx: number) => alignUp(numSfx, 0x40);
+const mmAdultEffectBase = (numSfx: number) => mmChildEffectBase(numSfx) + 0x40;
 
 const readSoundfont0 = (table: Uint8Array) => ({
   addr: bufReadU32BE(table, 0),
@@ -338,6 +359,7 @@ const buildMmAdultVoiceHybridBank = async (roms: DecompressedRoms, mmBankTable: 
 
   sampleBankIds[targetSampleSelector] = foreignSampleBank;
 
+  const childEffectBase = mmChildEffectBase(mm.numSfx);
   const adultEffectBase = mmAdultEffectBase(mm.numSfx);
   const newNumSfx = adultEffectBase + OOT_ADULT_EFFECTS.length;
   const out = new MutableBinary(mmFont);
@@ -350,6 +372,86 @@ const buildMmAdultVoiceHybridBank = async (roms: DecompressedRoms, mmBankTable: 
     out.write(newSfxTable + i * 8, mmEffect0);
 
   out.writeU32BE(4, newSfxTable);
+
+  const cloneMmSfxSampleMetadata = (srcSample: number): number => {
+    if (!srcSample || srcSample + 0x10 > mmFont.length)
+      throw new Error('MM Human Child source sample is invalid');
+
+    const dstSample = out.append(
+      mmFont.subarray(srcSample, srcSample + 0x10),
+      0x10
+    );
+
+    const srcLoop = bufReadU32BE(mmFont, srcSample + 8);
+    if (srcLoop) {
+      if (srcLoop + 0x10 > mmFont.length)
+        throw new Error('MM SFX sample has an invalid loop pointer');
+
+      const loopSize = bufReadU32BE(mmFont, srcLoop + 8) ? 0x30 : 0x10;
+      if (srcLoop + loopSize > mmFont.length)
+        throw new Error('MM SFX sample loop extends past Soundfont 0');
+
+      const dstLoop = out.append(
+        mmFont.subarray(srcLoop, srcLoop + loopSize),
+        8
+      );
+      out.writeU32BE(dstSample + 8, dstLoop);
+    }
+
+    return dstSample;
+  };
+
+  for (const effect of MM_CHILD_NATIVE_PRIVATE_EFFECTS) {
+    if (effect >= mm.numSfx)
+      continue;
+
+    const sourceEntry = mmSfxTable + effect * 8;
+    const sourceSample = bufReadU32BE(mmFont, sourceEntry);
+
+    if (!sourceSample)
+      continue;
+
+    out.writeU32BE(
+      newSfxTable + effect * 8,
+      cloneMmSfxSampleMetadata(sourceSample)
+    );
+  }
+
+  const cloneMmEffectIntoChildPage = (sourceEffect: number, slot: number) => {
+    if (sourceEffect >= mm.numSfx)
+      throw new Error(
+        `MM Human Child source effect 0x${sourceEffect.toString(16)} is out of range`
+      );
+    if (slot < 0 || slot >= 0x40)
+      throw new Error(`MM Human Child private slot ${slot} is out of range`);
+
+    const sourceEntry = mmSfxTable + sourceEffect * 8;
+    const sourceSample = bufReadU32BE(mmFont, sourceEntry);
+    if (!sourceSample)
+      throw new Error(
+        `MM Human Child source effect 0x${sourceEffect.toString(16)} has no sample`
+      );
+
+    const destinationEntry =
+      newSfxTable + (childEffectBase + slot) * 8;
+
+    out.writeU32BE(
+      destinationEntry,
+      cloneMmSfxSampleMetadata(sourceSample)
+    );
+    out.write(
+      destinationEntry + 4,
+      mmFont.subarray(sourceEntry + 4, sourceEntry + 8)
+    );
+  };
+
+  for (const [sourceEffect, slot] of MM_CHILD_PRIVATE_EFFECT_SLOTS)
+    cloneMmEffectIntoChildPage(sourceEffect, slot);
+
+  cloneMmEffectIntoChildPage(
+    MM_CHILD_ALIAS_SOURCE_EFFECT,
+    MM_CHILD_ALIAS_SLOT
+  );
 
   const sampleMap = new Map<number, number>();
   const loopMap = new Map<number, number>();
@@ -454,7 +556,17 @@ class AseqAppendBuilder {
 
 type AdultNote = readonly [effect: number, ...args: number[]];
 
-function patchMmAdultVoiceSequence(seq: Uint8Array, adultEffectBase: number): Uint8Array {
+type MmAdultVoiceSequencePatch = {
+  data: Uint8Array;
+  humanPointerTableOffset: number;
+  childPointerTableOffset: number;
+  adultPointerTableOffset: number;
+};
+
+function patchMmAdultVoiceSequence(
+  seq: Uint8Array,
+  adultEffectBase: number
+): MmAdultVoiceSequencePatch {
   const adultBlock = adultEffectBase >>> 6;
   const b = new AseqAppendBuilder(seq.length);
 
@@ -574,6 +686,20 @@ function patchMmAdultVoiceSequence(seq: Uint8Array, adultEffectBase: number): Ui
   b.label('adultAutoJumpN'); b.u8(0x40, 0x00);
   b.label('adultAutoJumpW'); b.u8(0x50, 0xFF);
 
+  const childEffectBase = adultEffectBase - 0x40;
+  const childEffectBlock = childEffectBase >>> 6;
+
+  b.label('childGroanAlias');
+  b.opPtr(0x88, 'childGroanAliasL');
+  b.u8(0xFF);
+  b.label('childGroanAliasL');
+  b.u8(
+    0xC2, childEffectBlock,
+    0x40 + MM_CHILD_ALIAS_SLOT,
+    0x00, 50,
+    0xFF
+  );
+
   const adultVoiceTargets = [
     'adultSwordN', 'adultSwordL', 'adultLash', 'adultHang', 'adultClimbEnd', 'adultDamageS', 'adultFreeze', 'adultFallS',
     'adultFallL', 'adultBreathRest', 'adultBreathDrink', 'adultDown', 'adultTakenAway', 'adultDamageS', 'adultSneeze', 'adultSweat',
@@ -583,11 +709,38 @@ function patchMmAdultVoiceSequence(seq: Uint8Array, adultEffectBase: number): Ui
 
   const body = b.finish();
 
-  const childPointerTable = seq.slice(MM_HUMAN_VOICE_TABLE_OFFSET, MM_HUMAN_VOICE_TABLE_OFFSET + MM_HUMAN_VOICE_TABLE_SIZE);
+  const childPointerTable = new Uint8Array(
+    seq.subarray(
+      MM_HUMAN_VOICE_TABLE_OFFSET,
+      MM_HUMAN_VOICE_TABLE_OFFSET + MM_HUMAN_VOICE_TABLE_SIZE
+    )
+  );
+
+  if (childPointerTable.length !== MM_HUMAN_VOICE_TABLE_SIZE)
+    throw new Error('MM sequence 0 is too small for the Human voice table');
+
+  writeU16BE(
+    childPointerTable,
+    MM_CHILD_ALIAS_EVENT * 2,
+    b.getLabel('childGroanAlias')
+  );
+
   const adultPointerTable = new Uint8Array(MM_HUMAN_VOICE_TABLE_SIZE);
-  adultVoiceTargets.forEach((target, i) => writeU16BE(adultPointerTable, i * 2, b.getLabel(target)));
-  const data = concatUint8Arrays([seq, body, childPointerTable, adultPointerTable,]);
-  return data;
+  adultVoiceTargets.forEach((target, i) =>
+    writeU16BE(adultPointerTable, i * 2, b.getLabel(target)));
+
+  const childPointerTableOffset = seq.length + body.length;
+  const adultPointerTableOffset = childPointerTableOffset + MM_HUMAN_VOICE_TABLE_SIZE;
+  const data = concatUint8Arrays([seq, body, childPointerTable, adultPointerTable]);
+
+  data.set(childPointerTable, MM_HUMAN_VOICE_TABLE_OFFSET);
+
+  return {
+    data,
+    humanPointerTableOffset: MM_HUMAN_VOICE_TABLE_OFFSET,
+    childPointerTableOffset,
+    adultPointerTableOffset,
+  };
 }
 
 class CustomAssetsBuilder {
@@ -603,8 +756,7 @@ class CustomAssetsBuilder {
     private patch: Patchfile,
   ) {
     this.defines = new Map();
-    const cgPath = process.env.__IS_BROWSER__ ? '' : path.resolve('include', 'combo', 'custom.h');
-    this.cg = new CodeGen(cgPath, 'CUSTOM_H');
+    this.cg = new CodeGen('include/combo/custom.h', 'CUSTOM_H');
     this.vrom = 0x08000000;
     this.objectId = 0x2000;
     this.objectVroms = [];
@@ -624,9 +776,9 @@ class CustomAssetsBuilder {
     return vrom;
   }
 
-  async addFile(define: string, filename: string, compressed: boolean) {
+  async addFile(define: string, filename: string, compressed: boolean, name: string | null = null) {
     const data = await raw(filename);
-    const vrom = this.addRawData(null, data, compressed);
+    const vrom = this.addRawData(name, data, compressed);
     this.cg.define('CUSTOM_' + define + '_ADDR', vrom);
     return vrom;
   }
@@ -634,6 +786,9 @@ class CustomAssetsBuilder {
   async addCustomObject(name: string, data: Uint8Array, defines: number[]): Promise<AddedCustomObject> {
     const vrom = this.addRawData(`custom/${name.toLowerCase()}`, data, true);
     const objectId = this.addObjectEntry(vrom, data.length);
+    if (name.startsWith('EQ_') || name.startsWith('MASK_OOT_') || ['BOOTS_IRON', 'BOOTS_HOVER', 'GAUNTLETS'].includes(name)) {
+      (this.patch.meta.directEquipmentRoots ??= {})[name.toLowerCase()] = defines;
+    }
     this.cg.define('CUSTOM_OBJECT_ID_' + name, objectId);
     for (let i = 0; i < defines.length; ++i) {
       this.cg.define('CUSTOM_OBJECT_' + name + '_' + i, defines[i]);
@@ -966,14 +1121,14 @@ class CustomAssetsBuilder {
       if (game === 'mm' && i === 0) {
         const originalSize = size;
         const seq = mmAudioseq!.slice(addr, addr + size);
-        const data = patchMmAdultVoiceSequence(seq, adultEffectBase);
-        addr = this.addRawData('mm/seq_0_oot_adult_voice', data, false);
-        size = data.length;
+        const patched = patchMmAdultVoiceSequence(seq, adultEffectBase);
+        addr = this.addRawData('mm/seq_0_oot_adult_voice', patched.data, false);
+        size = patched.data.length;
         this.addMmAudioGrowth(originalSize, size);
 
-        this.cg.define('CUSTOM_MM_HUMAN_VOICE_POINTER_TABLE_OFFSET', MM_HUMAN_VOICE_TABLE_OFFSET);
-        this.cg.define('CUSTOM_MM_CHILD_VOICE_POINTER_TABLE_OFFSET', data.length - 0x80);
-        this.cg.define('CUSTOM_MM_ADULT_VOICE_POINTER_TABLE_OFFSET', data.length - 0x40);
+        this.cg.define('CUSTOM_MM_HUMAN_VOICE_POINTER_TABLE_OFFSET', patched.humanPointerTableOffset);
+        this.cg.define('CUSTOM_MM_CHILD_VOICE_POINTER_TABLE_OFFSET', patched.childPointerTableOffset);
+        this.cg.define('CUSTOM_MM_ADULT_VOICE_POINTER_TABLE_OFFSET', patched.adultPointerTableOffset);
       } else
         addr += romOffset;
       bufWriteU32BE(seqTableDataPatched, i * 0x10, addr);
@@ -1105,13 +1260,7 @@ class CustomAssetsBuilder {
     for (const co of customObjects) {
       await this.addCustomObject(co.name, co.data, co.offsets);
 
-      if (!process.env.__IS_BROWSER__) {
-        const outDir = path.resolve('build', 'custom');
-        const outBasename = co.name.toLowerCase();
-        const outFilename = path.resolve(outDir, `${outBasename}.zobj`);
-        await fs.promises.mkdir(outDir, { recursive: true });
-        await fs.promises.writeFile(outFilename, co.data);
-      }
+      await writeCustomObject(co.name, co.data);
     }
 
     /* Build custom objects (legacy) */
@@ -1125,7 +1274,7 @@ class CustomAssetsBuilder {
     await this.addCustomExtractedFiles();
 
     /* Load MQ data */
-    await this.addFile('MQ_ROOMS', 'mq_rooms.bin', false);
+    await this.addFile('MQ_ROOMS', 'mq_rooms.bin', false, 'custom/mq_rooms');
     await this.addFile('MQ_SCENES', 'mq_scenes.bin', false);
     await this.addFile('MQ_MAPS', 'mq_maps.bin', true);
 
@@ -1155,11 +1304,86 @@ class CustomAssetsBuilder {
     await this.addObjectFile('MASK_ADULT_TRANSFORM_PLAYER', 'object_mask_adult.zobj', [0x0a000900,]);
     await this.addObjectFile('ADULT_MASK_EQUIPMENT', 'adult_mask_equipment_standalone.zobj', [0x0a000920,]);
 
+    const darkLinkLists: number[] = [];
+    for (const game of ['oot', 'mm'] as const) {
+      const keep = await getObjectBuffer(this.roms, game, 'objects/gameplay_keep');
+      for (const age of ['child', 'adult'] as const) {
+        const player = game === 'mm' && age === 'adult'
+          ? await raw('mm_adult_link.zobj')
+          : await getObjectBuffer(this.roms, game, 'objects/object_link_' + (age === 'adult' ? 'boy' : 'child'));
+        darkLinkLists.push(this.addRawData(`custom/dark_lists_${game}_${age}`, darkLinkModel(player, DARK_LINK_STOCK_HANDS[game][age], false, keep), true));
+      }
+    }
+
+    this.cg.define('CUSTOM_DARK_LINK_LIST_TABLE', this.addRawData('custom/dark_list_table', darkLinkDrawTable(darkLinkLists), false));
+
+    const forms = new ObjectEditor(0x06);
+    forms.loadSegment(0x04, await getObjectBuffer(this.roms, 'mm', 'objects/gameplay_keep'));
+    for (const dl of [0x0406fe20, 0x0406ff68, 0x0406f380, 0x0406f9f0, 0x0406fae0, 0x0400ed80, 0x04011bd0, 0x04027ca0]) {
+      forms.submitListAddr(dl);
+    }
+    for (const limbs of [0x040114f0, 0x040127c0]) {
+      forms.submitOut(forms.processSkeletonLimbsAddr(limbs, 10));
+    }
+    for (const animation of [0x0400eb7c, 0x040117a8]) {
+      forms.submitOut(forms.processAnimationHeaderAddr(animation, 10));
+    }
+    forms.submitListAddr(0x04058ba0);  
+    forms.submitListAddr(0x04000320);  
+    forms.submitListAddr(0x040003e0);  
+    const formObject = forms.build();
+    await writeCustomObject('FORM_PROJECTILES', formObject.data);
+    await this.addCustomObject('FORM_PROJECTILES', formObject.data, formObject.offsets);
+
+    const [formLabels, formIcons] = await Promise.all([
+      getObjectBuffer(this.roms, 'mm', 'do_action_static'),
+      getObjectBuffer(this.roms, 'mm', 'icon_item_static_test'),
+    ]);
+    const iconBase = bufReadU32BE(formIcons, 0);
+    const hudIcons = await Promise.all([0x09, 0x50].map(async item => {
+      const start = iconBase + bufReadU32BE(formIcons, item * 4);
+      const end = iconBase + bufReadU32BE(formIcons, (item + 1) * 4);
+      return Yaz0.decompress(formIcons.subarray(start, end));
+    }));
+    const hudLabels = [0, 3, 5, 7, 0x0d, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x23, 0x24, 0x25, 0x26, 0x27, 0x29];
+    const formHud = concatUint8Arrays([...hudIcons, ...hudLabels.map(id => formLabels.subarray(id * 0x180, (id + 1) * 0x180))]);
+    await this.addCustomObject('FORM_HUD', formHud, []);
+
+    await this.addCustomExtractedObject({
+      game: 'mm', name: 'TRANSFORMATION_MASKS', file: 'objects/gameplay_keep',
+      seg: { in: 0x04, out: 0x0a },
+      offsets: [0x040056c0, 0x04005a10, 0x04005360, 0x0400b260, 0x04054c90],
+    });
+
+    const mmKeep = await getObjectBuffer(this.roms, 'mm', 'objects/gameplay_keep');
+    const splash = splitObject(mmKeep, [0x04071230, 0x04074330], 4, 6);
+    const sliding = (splash.data.length + 15) & ~15;
+    const flat = sliding + 12 * 0x400;
+    const splashData = concatUint8Arrays([
+      splash.data, new Uint8Array(sliding - splash.data.length),
+      mmKeep.subarray(0x71300, 0x74300), mmKeep.subarray(0x74400, 0x75800),
+    ]);
+    await writeCustomObject('DEKU_BUBBLE_SPLASH', splashData);
+    await this.addCustomObject('DEKU_BUBBLE_SPLASH', splashData, [...splash.offsets, 0x06000000 + sliding, 0x06000000 + flat]);
+
+    const impact = buildGoronImpact(mmKeep);
+    await writeCustomObject('GORON_IMPACT', impact.data);
+    await this.addCustomObject('GORON_IMPACT', impact.data, impact.offsets);
+
+    await this.addCustomObject('FORM_TIRE_MARK', mmKeep.subarray(0x14570, 0x14d70), []);
+
     /* Add the object table */
     const objectTableBuffer = toU32Buffer(this.objectVroms.map(o => [o.vstart, o.vend]).flat());
-    const objectTableVrom = this.addRawData(null, objectTableBuffer, true);
+    const objectTableVrom = this.addRawData('custom/object_table', objectTableBuffer, true);
     this.cg.define('CUSTOM_OBJECT_TABLE_VROM', objectTableVrom);
     this.cg.define('CUSTOM_OBJECT_TABLE_SIZE', this.objectVroms.length);
+
+    const [mmPlayer, mmCode] = await Promise.all([
+      getObjectBuffer(this.roms, 'mm', 'ovl_player_actor'),
+      getObjectBuffer(this.roms, 'mm', 'code'),
+    ]);
+    const formInteractions = buildFormInteractions(mmPlayer, mmKeep, mmCode);
+    this.cg.define('CUSTOM_FORM_INTERACTIONS_VROM', this.addRawData('custom/form_interactions', formInteractions, false));
 
     if (!process.env.__IS_BROWSER__) {
       await this.cg.emit();

@@ -11,6 +11,38 @@ type LogicPassConfigState = {
   random: Random,
 };
 
+function startingItemsWithMaskAliases(settings: Settings) {
+  const items = { ...settings.startingItems };
+  const masks = [
+    ['DEKU', settings.dekuMaskOot !== 'off', settings.sharedMaskDeku],
+    ['GORON', true, settings.sharedMaskGoron],
+    ['ZORA', true, settings.sharedMaskZora],
+    ['FIERCE_DEITY', settings.fierceDeityMaskOot, settings.sharedMaskFierceDeity],
+  ] as const;
+
+  for (const [mask, availableInOot, shared] of masks) {
+    const ootId = `OOT_MASK_${mask}`;
+    const mmId = `MM_MASK_${mask}`;
+    const sharedId = `SHARED_MASK_${mask}`;
+
+    if (settings.games === 'ootmm' && availableInOot && shared) {
+      const count = Math.max(items[ootId] ?? 0, items[mmId] ?? 0, items[sharedId] ?? 0);
+      if (count > 0)
+        items[sharedId] = count;
+      delete items[ootId];
+      delete items[mmId];
+    } else {
+      delete items[sharedId];
+      if (settings.games === 'mm' || !availableInOot)
+        delete items[ootId];
+      if (settings.games === 'oot')
+        delete items[mmId];
+    }
+  }
+
+  return items;
+}
+
 class LogicPassConfig {
   private startingItems: PlayerItems;
 
@@ -20,7 +52,7 @@ class LogicPassConfig {
     /* Starting items */
     this.startingItems = new Map;
 
-    for (const [itemId, count] of Object.entries(state.settings.startingItems)) {
+    for (const [itemId, count] of Object.entries(startingItemsWithMaskAliases(state.settings))) {
       let randomBottleGroup: Set<Item> | undefined;
 
       switch (itemId) {

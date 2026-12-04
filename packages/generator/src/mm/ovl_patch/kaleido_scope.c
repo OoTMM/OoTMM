@@ -592,10 +592,7 @@ void KaleidoScope_LoadNamedItemCustom(void* segment, u32 texIndex)
 
     if (texIndex == ITEM_MM_MASK_ADULT)
     {
-        void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_TEXT_ADDR);
-        if (src)
-            memcpy(segment, src, 0x400);
-        else
+        if (LoadFile(segment, CUSTOM_ADULT_MASK_TEXT_ADDR, 0x400) != 0)
             bzero(segment, 0x400);
         return;
     }
@@ -1086,11 +1083,7 @@ void KaleidoScope_LoadIcons(u32 vrom, void* dst, size_t* size)
         customDestination = gCustomIconAddr + ((icon - ITEM_MM_CUSTOM_MIN) * customIconSize);
         if (icon == ITEM_MM_MASK_ADULT)
         {
-            void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_ICON_ADDR);
-
-            if (src)
-                memcpy((void*)customDestination, src, customIconSize);
-            else
+            if (LoadFile((void*)customDestination, CUSTOM_ADULT_MASK_ICON_ADDR, customIconSize) != 0)
                 bzero((void*)customDestination, customIconSize);
 
             if (!KaleidoScope_CustomIconAllowed(icon))

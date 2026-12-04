@@ -231,6 +231,7 @@ typedef struct
     char    unk_8[0x4];
 }
 ActorList;
+#endif
 
 typedef enum
 {
@@ -338,6 +339,8 @@ typedef enum
     TATL_HINT_ID_NONE = 0xFF
 }
 TatlHintId;
+
+#if defined(GAME_MM)
 
 typedef enum
 {
@@ -462,7 +465,18 @@ void Actor_RequestQuakeAndRumble(Actor* actor, PlayState* play, s16 quakeY, s16 
 void Actor_SetClosestSecretDistance(Actor* actor, PlayState* play);
 void Actor_GetScreenPos(PlayState* play, Actor* actor, s16* x, s16* y);
 
-#if defined(GAME_OOT)
+/* Both native and ported actors use the source game hint IDs. */
+#define FOREIGN_ENEMY_HINT_BASE 0x80
+typedef struct { u16 offset, size; } EnemyHintRange;
+EnemyHintRange* comboEnemyHintRanges(void);
+
+/* The English hint messages in each ROM share a single 64 KiB page. */
+static inline void comboRegisterEnemyHint(u8 hint, u32 sourceVrom, u16 size)
+{
+    EnemyHintRange* ranges = comboEnemyHintRanges();
+    if (ranges)
+        ranges[hint] = (EnemyHintRange){ (u16)sourceVrom, size };
+}
 typedef enum NaviEnemy {
     /* 0x00 */ NAVI_ENEMY_DEFAULT,
     /* 0x01 */ NAVI_ENEMY_GOHMA,
@@ -559,7 +573,6 @@ typedef enum NaviEnemy {
     /* 0x5C */ NAVI_ENEMY_POE_WASTELAND,
     /* 0xFF */ NAVI_ENEMY_NONE = 0xFF
 } NaviEnemy;
-#endif
 
 typedef enum NpcTalkState {
     /* 0x0 */ NPC_TALK_STATE_IDLE, // NPC not currently talking to player

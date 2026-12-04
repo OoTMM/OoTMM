@@ -6,7 +6,7 @@
     "Gerudo Training Grounds Left Path First Room": "event(GTG_LEFT_SIDE)"
     "Gerudo Training Grounds Maze Entrance Fork": "true"
   events:
-    GTG_RIGHT_SIDE: "can_hit_triggers_distance"
+    GTG_RIGHT_SIDE: "can_hit_eye_switch"
     GTG_LEFT_SIDE: "has_fire"
   locations:
     "MQ Gerudo Training Grounds Entryway Left Chest": "true"
@@ -108,7 +108,7 @@
     "Gerudo Training Grounds": "true"
     "Gerudo Training Grounds Lava Room Near Beginning": "event(GTG_MQ_RIGHT_FIRST_CLEAR)"
   events:
-    GTG_MQ_RIGHT_FIRST_CLEAR: "soul_lizalfos_dinolfos && soul_armos && soul_dodongo && (can_use_sword_master || (can_use_sword_goron && has(SWORD_BIGGORON)))"
+    GTG_MQ_RIGHT_FIRST_CLEAR: "soul_dinolfos && soul_armos && soul_dodongo && (can_use_sword_master || (can_use_sword_goron && has(SWORD_BIGGORON)))"
   locations:
     "MQ Gerudo Training Grounds Right Side Dinolfos Chest": "event(GTG_MQ_RIGHT_FIRST_CLEAR)"
     "MQ Gerudo Training Grounds Wonder Item Dodongo Room Wall": "can_use_bow"
@@ -200,9 +200,9 @@
     "Gerudo Training Grounds Lava Room Ledge Before Water Room": "true"
   locations:
     "MQ Gerudo Training Grounds Water Room Chest": "silver_rupees_gtg_water_mq"
-    "MQ Gerudo Training Grounds SR Water Top-Left": "has_iron_boots && (can_swim || can_hookshot) && has_tunic_zora && has_fire"
-    "MQ Gerudo Training Grounds SR Water Center": "has_iron_boots && (can_swim || longshot_anywhere) && has_tunic_zora && has_fire" #Also can fall directly onto it with irons only, but stingers can knock you away. Can add as a trick if we really want to. Or maybe arrows to kill stingers?
-    "MQ Gerudo Training Grounds SR Water Bottom-Right": "has_iron_boots && (can_swim || can_hookshot) && has_tunic_zora && has_fire"
+    "MQ Gerudo Training Grounds SR Water Top-Left": "underwater_walking && (can_swim || can_hookshot_underwater) && has_fire"
+    "MQ Gerudo Training Grounds SR Water Center": "underwater_walking && (can_swim || (has_iron_boots && longshot_anywhere)) && has_fire" #Also can fall directly onto it with irons only, but stingers can knock you away. Can add as a trick if we really want to. Or maybe arrows to kill stingers?
+    "MQ Gerudo Training Grounds SR Water Bottom-Right": "underwater_walking && (can_swim || can_hookshot_underwater) && has_fire"
 
 "Gerudo Training Grounds Left Path First Room":
   dungeon: GTG

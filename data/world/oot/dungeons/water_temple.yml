@@ -9,21 +9,21 @@
   exits:
     "GLOBAL": "true"
     "Water Temple": "true"
-    "Water Temple Ruto Room": "has_tunic_zora && (has_iron_boots || (can_longshot && trick(OOT_WATER_LONGSHOT)))"
+    "Water Temple Ruto Room": "underwater_walking || (has_tunic_zora && can_longshot && trick(OOT_WATER_LONGSHOT))"
     "Water Temple Center Bottom": "event(WATER_LEVEL_LOW) && small_keys_water(5)"
     "Water Temple Center Middle": "event(WATER_LEVEL_LOW) && (can_use_din || can_use_bow)"
-    "Water Temple Compass Room": "(has_tunic_zora && has_iron_boots && can_hookshot) || (event(WATER_LEVEL_LOW) && (can_hookshot || climb_anywhere))"
+    "Water Temple Compass Room": "(has_tunic_zora && can_hookshot_underwater) || (event(WATER_LEVEL_LOW) && (can_hookshot || climb_anywhere))"
     "Water Temple Dragon Room": "event(WATER_LEVEL_LOW) && has_goron_bracelet && can_dive_small && (can_use_sword || has_ranged_weapon || has_explosives_or_hammer)"
     "Water Temple Elevator": "(small_keys_water(5) && (can_hookshot || climb_anywhere)) || can_use_bow || can_use_din"
-    "Water Temple Corridor": "(can_longshot || can_use_ice_arrow_platforms || has_hover_boots || hookshot_anywhere) && can_hit_triggers_distance && event(WATER_LEVEL_LOW)"
-    "Water Temple Waterfalls": "has_tunic_zora && small_keys_water(4) && (can_longshot || can_use_ice_arrow_platforms || climb_anywhere || hookshot_anywhere) && (has_iron_boots || event(WATER_LEVEL_LOW))"
+    "Water Temple Corridor": "(can_longshot || can_use_ice_arrow_platforms || has_hover_boots || hookshot_anywhere) && can_hit_eye_switch && event(WATER_LEVEL_LOW)"
+    "Water Temple Waterfalls": "can_breathe_underwater && small_keys_water(4) && (can_longshot || can_use_ice_arrow_platforms || climb_anywhere || hookshot_anywhere) && (can_sink || event(WATER_LEVEL_LOW))"
     "Water Temple Large Pit": "small_keys_water(4) && event(WATER_LEVEL_RESET)"
-    "Water Temple Antichamber Room": "((can_longshot || can_use_ice_arrow_platforms || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && can_swim)) && event(WATER_LEVEL_RESET)) || climb_anywhere || longshot_anywhere"
-    "Water Temple Cage Room": "has_tunic_zora && event(WATER_LEVEL_LOW) && has_explosives && can_dive_small"
+    "Water Temple Antichamber Room": "((can_longshot || can_use_ice_arrow_platforms || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && has_scale_bronze)) && event(WATER_LEVEL_RESET)) || climb_anywhere || longshot_anywhere"
+    "Water Temple Cage Room": "can_breathe_underwater && event(WATER_LEVEL_LOW) && has_explosives && can_dive_small"
     "Water Temple Main Ledge": "(is_adult && has_hover_boots) || hookshot_anywhere"
   locations:
-    "Water Temple Pot Main Room Near Block 1": "event(WATER_LEVEL_LOW) || (has_iron_boots && can_hookshot)"
-    "Water Temple Pot Main Room Near Block 2": "event(WATER_LEVEL_LOW) || (has_iron_boots && can_hookshot)"
+    "Water Temple Pot Main Room Near Block 1": "event(WATER_LEVEL_LOW) || can_hookshot_underwater"
+    "Water Temple Pot Main Room Near Block 2": "event(WATER_LEVEL_LOW) || can_hookshot_underwater"
     "Water Temple Pot Main Room Near Boss 1": "((can_longshot || can_use_ice_arrow_platforms) && event(WATER_LEVEL_RESET)) || climb_anywhere"
     "Water Temple Pot Main Room Near Boss 2": "((can_longshot || can_use_ice_arrow_platforms) && event(WATER_LEVEL_RESET)) || climb_anywhere"
 
@@ -43,8 +43,8 @@
     WATER_LEVEL_LOW: "song_event(0x0b)"
   locations:
     "Water Temple Bombable Chest": "(event(WATER_LEVEL_MIDDLE) || (event(WATER_LEVEL_LOW) && (climb_anywhere || longshot_anywhere))) && has_explosives"
-    "Water Temple Pot Ruto Room 1": "event(WATER_LEVEL_LOW) || (has_iron_boots && can_hookshot)"
-    "Water Temple Pot Ruto Room 2": "event(WATER_LEVEL_LOW) || (has_iron_boots && can_hookshot)"
+    "Water Temple Pot Ruto Room 1": "event(WATER_LEVEL_LOW) || can_hookshot_underwater"
+    "Water Temple Pot Ruto Room 2": "event(WATER_LEVEL_LOW) || can_hookshot_underwater"
 
 "Water Temple Map Room":
   dungeon: Water
@@ -59,7 +59,7 @@
 "Water Temple Center Bottom":
   dungeon: Water
   exits:
-    "Water Temple Under Center": "event(WATER_LEVEL_MIDDLE) && has_iron_boots && has_tunic_zora_strict"
+    "Water Temple Under Center": "event(WATER_LEVEL_MIDDLE) && underwater_walking_strict"
     "Water Temple Center Middle": "can_hookshot || climb_anywhere"
 
 "Water Temple Center Middle":
@@ -74,7 +74,7 @@
 "Water Temple Under Center":
   dungeon: Water
   locations:
-    "Water Temple Under Center": "can_hookshot && soul_enemy(SOUL_ENEMY_SPIKE) && soul_shell_blade"
+    "Water Temple Under Center": "can_hookshot_underwater && has_tunic_zora_strict && soul_enemy(SOUL_ENEMY_SPIKE) && soul_shell_blade"
 
 "Water Temple Compass Room":
   dungeon: Water
@@ -89,7 +89,7 @@
   exits:
     "Water Temple Dragon Room Ledge": "climb_anywhere || hookshot_anywhere"
   locations:
-    "Water Temple Dragon Chest": "can_hookshot && has_iron_boots"
+    "Water Temple Dragon Chest": "can_hookshot_underwater"
 
 "Water Temple Elevator":
   dungeon: Water
@@ -107,7 +107,7 @@
   dungeon: Water
   exits:
     "Water Temple Blocks": "true"
-    "Water Temple Waterfalls Ledge": "(is_adult && (has_hover_boots || climb_anywhere || hookshot_anywhere)) || (is_child && (has_iron_boots && (climb_anywhere || hookshot_anywhere)))"
+    "Water Temple Waterfalls Ledge": "(is_adult && (has_hover_boots || climb_anywhere || hookshot_anywhere)) || (is_child && ((can_sink && climb_anywhere) || (has_iron_boots && hookshot_anywhere)))"
 
 "Water Temple Blocks":
   dungeon: Water
@@ -120,7 +120,7 @@
 "Water Temple Waterfalls Ledge":
   dungeon: Water
   exits:
-    "Water Temple Boss Key Room": "small_keys_water(5) && ((is_adult && can_dive_small) || has_iron_boots || hookshot_anywhere)"
+    "Water Temple Boss Key Room": "small_keys_water(5) && ((is_adult && can_dive_small) || can_sink || hookshot_anywhere)"
   locations:
     "Water Temple GS Waterfalls": "gs && (can_collect_distance || ((can_use_sword_gilded || can_use_sword_master || (age_sword_adult && has(SWORD_BIGGORON)) || can_use_sticks || has_ranged_weapon || can_use_din || (has_hover_boots && (can_use_sword_kokiri || can_use_sword_goron || has_explosives))) && (has_hover_boots || climb_anywhere)))"
 
@@ -165,10 +165,10 @@
 "Water Temple River":
   dungeon: Water
   exits:
-    "Water Temple Dragon Room Ledge": "can_hit_triggers_distance"
+    "Water Temple Dragon Room Ledge": "can_hit_eye_switch"
     "Water Temple Longshot Room": "longshot_anywhere && climb_anywhere && (is_child || event(LONGSHOT_TIME_BLOCK))"
   locations:
-    "Water Temple GS River": "gs && has_iron_boots"
+    "Water Temple GS River": "gs && can_sink"
     "Water Temple Pot River 1": "true"
     "Water Temple Pot River 2": "true"
     "Water Temple Heart 1": "true"

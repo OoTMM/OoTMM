@@ -2,9 +2,11 @@ import { parseChecks } from './checks';
 import { parseDrawGi, parseEntrances, parseGi, parseHints, parseLinkAnimations, parseNpcs, parseRegions, parseScenes } from './common';
 import { parseFiles } from './files';
 import { parseGossips } from './gossips';
-import { emit, emitJson } from './helpers';
+import { emit, emitJson, loadYaml } from './helpers';
 import { parseMacros } from './macros';
+import { parseOotDekuFlowers } from './oot-deku-flowers';
 import { parseWorld } from './world';
+import { compileEnemySpawnPolicies } from '../lib/enemy-spawn-rules';
 
 async function run() {
   const [
@@ -44,13 +46,36 @@ async function run() {
   const manifestLocations = { version: 1, locations: checks.checks.map((check: any, index: number) => ({ key: check.key, location: check.location })) };
   const manifestEntrances = { version: 1, entrances: entrancesData };
 
+  const [enemySpawnMacros, enemySpawnDocument] = await Promise.all([
+    loadYaml('enemy-logic/spawn-macros.yml'),
+    loadYaml('enemy-logic/spawn-encounters.yml'),
+  ]);
+  const enemySpawn = compileEnemySpawnPolicies(enemySpawnMacros, enemySpawnDocument);
+  const enemyRuntimeHeader = [
+    '#ifndef COMBO_DATA_ENEMY_SPAWN_H', '#define COMBO_DATA_ENEMY_SPAWN_H', '',
+    'typedef struct { s16 scene; s16 room; f32 maxHeightDifference; } EnemyOotRuntimeSpawnRule;',
+    'static const EnemyOotRuntimeSpawnRule kEnemyOotRuntimeSpawnRules[] = {',
+    ...enemySpawn.runtime.map(rule => `    { ${rule.scene}, ${rule.room}, ${rule.maxHeightDifference}${Number.isInteger(rule.maxHeightDifference) ? '.0' : ''}f },`),
+    '};', '', '#endif', '',
+  ].join('\n');
+
   await Promise.all([
+    emitJson('lib/oot-deku-flowers.json', await parseOotDekuFlowers()),
     emitJson('lib/data-files.json', files),
     emitJson('lib/data-scenes.json', scenes),
     emitJson('lib/data-npc.json', npcs),
     emitJson('lib/data-checks.json', checks.checks),
     emitJson('lib/data-checks-xflags.json', checks.matches),
     emitJson('lib/data-macros.json', macros),
+    ...['mm-rooms', 'oot-rooms'].map(async name =>
+      emitJson(`lib/enemy-logic-${name}.json`, await loadYaml(`enemy-logic/${name}.yml`))),
+    emitJson('lib/enemy-spawn-rules.json', enemySpawn.rules),
+    emitJson('lib/enemy-spawn-oot-targets.json', enemySpawn.targets),
+    emitJson('lib/enemy-spawn-oot-locations.json', enemySpawn.locations),
+    emitJson('lib/enemy-spawn-oot-templates.json', enemySpawn.templates),
+    emitJson('lib/enemy-spawn-mm-actors.json', enemySpawn.mmActors),
+    emitJson('lib/enemy-spawn-actor-types.json', enemySpawn.actorTypes),
+    emit('include/combo/data/enemy-spawn.h', enemyRuntimeHeader),
     emitJson('lib/data-world.json', world),
     emitJson('lib/data-regions.json', regions),
     emitJson('lib/data-hints.json', hints),

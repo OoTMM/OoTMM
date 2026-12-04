@@ -189,14 +189,19 @@ void SpecialConds_HijackTextRequirements(PlayState* play, int special)
     comboTextAutoLineBreaks(start);
 }
 
+static int countMaskPair(int sharedFlag, int hasOot, int hasMm)
+{
+    if (Config_Flag(sharedFlag))
+        return hasOot || hasMm;
+    return !!hasOot + !!hasMm;
+}
+
 int SpecialConds_Eval(int special)
 {
     SpecialCond* cond;
     s16 count;
 
     /* Shared masks */
-    u8 hasMaskGoron;
-    u8 hasMaskZora;
     u8 hasMaskKeaton;
     u8 hasMaskBunny;
     u8 hasMaskTruth;
@@ -209,8 +214,6 @@ int SpecialConds_Eval(int special)
 
     cond = &gComboConfig.special[special];
     count = 0;
-    hasMaskGoron = 0;
-    hasMaskZora = 0;
     hasMaskKeaton = 0;
     hasMaskBunny = 0;
     hasMaskTruth = 0;
@@ -344,29 +347,22 @@ int SpecialConds_Eval(int special)
         if (gMmSave.info.inventory.items[ITS_MM_MASK_GIANT] == ITEM_MM_MASK_GIANT) count++;
     }
 
-    if (cond->flags & SPF_MASKS_TRANSFORM)
+    if (cond->flags & (SPF_MASKS_OOT | SPF_MASKS_TRANSFORM))
     {
-        if (Config_Flag(CFG_SHARED_MASK_ZORA))
-        {
-            if (gMmSave.info.inventory.items[ITS_MM_MASK_ZORA] == ITEM_MM_MASK_ZORA) hasMaskZora = 1;
-        }
-        else
-        {
-            if (gMmSave.info.inventory.items[ITS_MM_MASK_ZORA] == ITEM_MM_MASK_ZORA) count++;
-        }
+        int oot = cond->flags & SPF_MASKS_OOT;
+        int mm = cond->flags & SPF_MASKS_TRANSFORM;
+        int goron = Config_Flag(CFG_OOT_TRANSFORM_GORON) ? (gOotExtraAmmo.spellMaskSlots[1] & 2) : (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_GORON_MASK));
+        int zora = Config_Flag(CFG_OOT_TRANSFORM_ZORA) ? (gOotExtraAmmo.spellMaskSlots[2] & 2) : (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_ZORA_MASK));
 
-        if (Config_Flag(CFG_SHARED_MASK_GORON))
-        {
-            if (gMmSave.info.inventory.items[ITS_MM_MASK_GORON] == ITEM_MM_MASK_GORON) hasMaskGoron = 1;
-        }
-        else
-        {
-            if (gMmSave.info.inventory.items[ITS_MM_MASK_GORON] == ITEM_MM_MASK_GORON) count++;
-        }
-
-        if (gMmSave.info.inventory.items[ITS_MM_MASK_DEKU] == ITEM_MM_MASK_DEKU) count++;
-        if (gMmExtraItems.fierceDeityAdult & (1 << 0)) count++;
-        if (gMmExtraItems.fierceDeityAdult & (1 << 1)) count++;
+        count += countMaskPair(CFG_SHARED_MASK_DEKU, oot && (gOotExtraAmmo.spellMaskSlots[0] & 2),
+            mm && gMmSave.info.inventory.items[ITS_MM_MASK_DEKU] == ITEM_MM_MASK_DEKU);
+        count += countMaskPair(CFG_SHARED_MASK_GORON, oot && goron,
+            mm && gMmSave.info.inventory.items[ITS_MM_MASK_GORON] == ITEM_MM_MASK_GORON);
+        count += countMaskPair(CFG_SHARED_MASK_ZORA, oot && zora,
+            mm && gMmSave.info.inventory.items[ITS_MM_MASK_ZORA] == ITEM_MM_MASK_ZORA);
+        count += countMaskPair(CFG_SHARED_MASK_FIERCE_DEITY, oot && (gOotExtraAmmo.spellMaskSlots[2] & 4),
+            mm && (gMmExtraItems.fierceDeityAdult & 1));
+        if (mm && (gMmExtraItems.fierceDeityAdult & 2)) count++;
     }
 
     if (cond->flags & SPF_MASKS_OOT)
@@ -396,24 +392,6 @@ int SpecialConds_Eval(int special)
         else
         {
             if (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_MASK_OF_TRUTH)) count++;
-        }
-
-        if (Config_Flag(CFG_SHARED_MASK_ZORA))
-        {
-            if (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_ZORA_MASK)) hasMaskZora = 1;
-        }
-        else
-        {
-            if (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_ZORA_MASK)) count++;
-        }
-
-        if (Config_Flag(CFG_SHARED_MASK_GORON))
-        {
-            if (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_GORON_MASK)) hasMaskGoron = 1;
-        }
-        else
-        {
-            if (gOotExtraTrade.child & (1 << XITEM_OOT_CHILD_GORON_MASK)) count++;
         }
 
         if (Config_Flag(CFG_SHARED_MASK_BLAST))
@@ -488,8 +466,6 @@ int SpecialConds_Eval(int special)
     count += hasMaskKeaton;
     count += hasMaskBunny;
     count += hasMaskTruth;
-    count += hasMaskZora;
-    count += hasMaskGoron;
     count += hasMaskBlast;
     count += hasMaskStone;
     count += hasMaskKamaro;

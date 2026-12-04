@@ -166,7 +166,11 @@
 #define ITEM_OOT_POWDER_KEG             0xa7
 #define ITEM_OOT_GREAT_FAIRY_SWORD      0xa8
 #define ITEM_OOT_SHIELD_HERO            0xa9
-#define ITEM_OOT_CUSTOM_MAX             0xaa
+#define ITEM_OOT_FORM_DEKU              0xaa
+#define ITEM_OOT_FORM_GORON             0xab
+#define ITEM_OOT_FORM_ZORA              0xac
+#define ITEM_OOT_FORM_FIERCE_DEITY      0xad
+#define ITEM_OOT_CUSTOM_MAX             0xae
 
 #if defined(GAME_OOT)
 # define ITEM_STICK                     ITEM_OOT_STICK
@@ -576,6 +580,15 @@
 #define ITS_MM_MASK_FIERCE_DEITY    0x2f
 
 /* Extra Items */
+/* Bits 2..3 select the spell slot, bits 0..1 select its ownership bit. */
+#define XITEM_OOT_DIN_FIRE          0x0
+#define XITEM_OOT_DIN_DEKU          0x1
+#define XITEM_OOT_FARORE_WIND       0x4
+#define XITEM_OOT_FARORE_GORON      0x5
+#define XITEM_OOT_NAYRU_LOVE        0x8
+#define XITEM_OOT_NAYRU_ZORA        0x9
+#define XITEM_OOT_NAYRU_FIERCE      0xa
+
 #define XITEM_OOT_CHILD_WEIRD_EGG       0x0
 #define XITEM_OOT_CHILD_CHICKEN         0x1
 #define XITEM_OOT_CHILD_ZELDA_LETTER    0x2

@@ -47,7 +47,7 @@
     MAGIC: "can_cut_grass"
     BUGS: "has_bottle && can_cut_grass_for_bugs"
   locations:
-    "Lost Woods Target": "is_child && (can_use_slingshot || can_use_bow)"
+    "Lost Woods Target": "is_child && (can_use_slingshot_seeds || can_use_bow)"
     "Lost Woods Skull Kid": "is_child && can_play_saria"
     "Lost Woods Sell Skull Mask": "is_child && can_play_saria && (has(MASK_SKULL) || has(SHARED_MASK_SKULL))"
     "Lost Woods Memory Game": "is_child && can_play_minigame"
@@ -80,8 +80,8 @@
   region: LOST_WOODS
   age_change: false
   exits:
-    "Lost Woods Zora River Shortcut": "has_iron_boots"
-    "Lost Woods Rupee Arrow": "is_child && has_iron_boots"
+    "Lost Woods Zora River Shortcut": "can_sink"
+    "Lost Woods Rupee Arrow": "is_child && can_sink"
     "Lost Woods": "can_swim || (has_iron_boots && hookshot_anywhere)"
 
 "Lost Woods Zora River Shortcut":

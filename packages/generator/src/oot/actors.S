@@ -1,7 +1,9 @@
 #include <combo.h>
 
-/* Handle rooms with no enemies because of souls */
-PATCH_START 0x8002508c
+/* Actor_RemoveFromCategory has already unlinked an enemy from the current room. */
+PATCH_START 0x80025084
+  nop
+  nop
   jal SetRoomClearHook
 PATCH_END
 
@@ -19,4 +21,8 @@ PATCH_END
 /* Hook after actors draw */
 PATCH_START 0x80024cc4
   j Actor_AfterDrawAll
+PATCH_END
+
+PATCH_START 0x808617e0
+  addiu at, zero, -129
 PATCH_END

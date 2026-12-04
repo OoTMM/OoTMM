@@ -46,8 +46,8 @@
     DEKU_BURN_WEB: "has_fire_or_sticks"
   exits:
     "Deku Tree Lobby": "true"
-    "Deku Tree Basement Back Room": "can_hit_triggers_distance && event(DEKU_BURN_WEB) && (can_swim || longshot_anywhere || (has_iron_boots && hookshot_anywhere) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING))" #longshot can reach the other side of the spike room
-    "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_adult || has_hover_boots || climb_anywhere || hookshot_anywhere"
+    "Deku Tree Basement Back Room": "can_hit_eye_switch && event(DEKU_BURN_WEB) && (can_swim || longshot_anywhere || (has_iron_boots && hookshot_anywhere) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING))" #longshot can reach the other side of the spike room
+    "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_tall || has_hover_boots || climb_anywhere || hookshot_anywhere"
   locations:
     "Deku Tree Basement Chest": "true"
     "Deku Tree GS Basement Gate": "gs && can_damage_skull"
@@ -64,7 +64,7 @@
   events:
     DEKU_MUD_WALL: "has_explosives_or_hammer"
   exits:
-    "Deku Tree Basement Ledge": "is_child"
+    "Deku Tree Basement Ledge": "can_crawl"
   locations:
     "Deku Tree GS Basement Back Room": "gs && event(DEKU_MUD_WALL) && event(DEKU_BURN_WEB) && (can_collect_distance || (climb_anywhere && (has_explosives || has_ranged_weapon || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
     "Deku Tree Grass Larva Room 1": "can_cut_grass"
@@ -78,8 +78,8 @@
   dungeon: DT
   exits:
     "Deku Tree Basement": "true"
-    "Deku Tree Basement Back Room": "is_child"
-    "Deku Tree Before Boss": "has_fire_or_sticks && (can_swim || has_iron_boots)"
+    "Deku Tree Basement Back Room": "can_crawl"
+    "Deku Tree Before Boss": "has_fire_or_sticks && can_swim_or_sink"
 
 "Deku Tree Before Boss":
   dungeon: DT

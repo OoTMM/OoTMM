@@ -1,8 +1,36 @@
 #include <combo.h>
 #include <combo/global.h>
+#include <combo/enemy.h>
 #include <combo/actor.h>
 
 u8 gCurrentSpawnActorNum = 0xff;
+
+typedef struct {
+    s16 scene;
+    s16 room;
+    ActorEntry actor;
+} DekuFlowerPlacement;
+
+_Static_assert(sizeof(DekuFlowerPlacement) == 20, "Deku Flower placement record size");
+
+void Play_SpawnDekuFlowers(PlayState* play, s8 room)
+{
+    if (!Config_Flag(CFG_OOT_DEKU_FLOWERS))
+        return;
+
+    DekuFlowerPlacement* placement = comboCacheGetFile(COMBO_VROM_OOT_DEKU_FLOWERS);
+    if (!placement)
+        return;
+
+    for (; placement->scene >= 0; ++placement)
+    {
+        if (placement->scene != play->sceneId || placement->room != room)
+            continue;
+        Actor* flower = Actor_SpawnEntry(&play->actorCtx, &placement->actor, play);
+        if (flower)
+            flower->room = room;
+    }
+}
 
 void updateSceneSetup(void)
 {
@@ -78,12 +106,17 @@ void ParseSceneRoomHeaders_ActorsList(PlayState* play, void* cmd)
 
     /* Forward */
     _ParseSceneRoomHeaders_ActorsList(play, cmd);
+    comboEnemyEncounterBeginRoom(play, cmd, play->actorEntryList, play->numActorEntries);
 }
 
 void Actor_SpawnEntryFromRoomActorList(ActorContext* actorCtx, ActorEntry* entry, PlayState* play)
 {
+    if (entry == play->actorEntryList)
+        comboEnemyBeginSpawnBatch();
     gCurrentSpawnActorNum = (u8)(entry - play->actorEntryList);
-    Actor_SpawnEntry(actorCtx, entry, play);
+    comboEnemySpawnRoomEntry(actorCtx, entry, play);
+    if (entry == play->actorEntryList + play->numActorEntries - 1)
+        comboEnemyEndSpawnBatch(actorCtx, play);
     gCurrentSpawnActorNum = 0xff;
 }
 

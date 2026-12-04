@@ -136,7 +136,7 @@
     "GLOBAL": "true"
     "Gerudo Fortress Lower-Center Ledge": "true"
     "Gerudo Fortress Lower-Left Ledge": "true"
-    "Gerudo Fortress Upper-Right Ledge": "is_adult || trick(OOT_FORTRESS_JUMPS) || climb_anywhere || hookshot_anywhere" #Kid is too short to climb the ledge normally.
+    "Gerudo Fortress Upper-Right Ledge": "is_tall || trick(OOT_FORTRESS_JUMPS) || climb_anywhere || hookshot_anywhere" #Kid is too short to climb the ledge normally.
     "Gerudo Fortress Right Roof": "hookshot_anywhere || climb_anywhere"
     "Gerudo Fortress Left Roof": "can_longshot || hookshot_anywhere || climb_anywhere"
     "Gerudo Fortress Kitchen Ledge Away from Tunnel": "true"

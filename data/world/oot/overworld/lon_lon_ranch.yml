@@ -50,7 +50,7 @@
     "GLOBAL": "true"
     "Lon Lon Ranch": "rusty_key(RUSTY_KEY_SILO)"
   locations:
-    "Lon Lon Ranch Silo HP": "is_child"
+    "Lon Lon Ranch Silo HP": "can_crawl"
     "Lon Lon Ranch Silo Cow Front": "cow"
     "Lon Lon Ranch Silo Cow Back": "cow"
 

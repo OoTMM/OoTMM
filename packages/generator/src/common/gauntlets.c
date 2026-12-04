@@ -143,10 +143,26 @@ Gfx gCustomLinkAdultRightGauntletPlate3DL[] = {
 void DrawChildGauntlets(PlayState* play)
 {
     OPEN_DISPS(play->state.gfxCtx);
-    gSPSegment(POLY_OPA_DISP++, 0x08, g.customKeep);
-    gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultLeftGauntletPlate1DL);
-    gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultRightGauntletPlate1DL);
-    gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultLeftGauntletPlate3DL);
-    gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultRightGauntletPlate3DL);
+    if (comboHasEquipmentOverride(CUSTOM_OBJECT_ID_GAUNTLETS))
+    {
+        Player* player = GET_PLAYER(play);
+        void* object = comboGetObject(CUSTOM_OBJECT_ID_GAUNTLETS);
+        if (object)
+        {
+            gSPSegment(POLY_OPA_DISP++, 0x0a, object);
+            gSPDisplayList(POLY_OPA_DISP++, CUSTOM_OBJECT_GAUNTLETS_0);
+            gSPDisplayList(POLY_OPA_DISP++, CUSTOM_OBJECT_GAUNTLETS_3);
+            gSPDisplayList(POLY_OPA_DISP++, player->leftHandType == PLAYER_MODELTYPE_LH_OPEN ? CUSTOM_OBJECT_GAUNTLETS_1 : CUSTOM_OBJECT_GAUNTLETS_2);
+            gSPDisplayList(POLY_OPA_DISP++, player->rightHandType == PLAYER_MODELTYPE_RH_OPEN ? CUSTOM_OBJECT_GAUNTLETS_4 : CUSTOM_OBJECT_GAUNTLETS_5);
+        }
+    }
+    else
+    {
+        gSPSegment(POLY_OPA_DISP++, 0x08, g.customKeep);
+        gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultLeftGauntletPlate1DL);
+        gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultRightGauntletPlate1DL);
+        gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultLeftGauntletPlate3DL);
+        gSPDisplayList(POLY_OPA_DISP++, gCustomLinkAdultRightGauntletPlate3DL);
+    }
     CLOSE_DISPS();
 }

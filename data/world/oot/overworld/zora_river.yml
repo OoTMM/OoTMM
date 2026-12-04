@@ -106,10 +106,10 @@
     "Zora River Butterfly Near Waterfall 3": "is_child && butterfly"
     "Zora River Rock Ground": "true"
     # TODO: Maybe smart explosives usage + bronze scale to survive the water allows this as child too?
-    "Zora River Rock Water 1": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
-    "Zora River Rock Water 2": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
-    "Zora River Rock Water 3": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
-    "Zora River Rock Water 4": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 1": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 2": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 3": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 4": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
     "Zora River Rock Circle Lower Rock 1": "true"
     "Zora River Rock Circle Lower Rock 2": "true"
     "Zora River Rock Circle Lower Rock 3": "true"
@@ -160,7 +160,7 @@
   time: flow
   exits:
     "Zora River": "can_swim || (has_iron_boots && hookshot_anywhere)"
-    "Zora River Lost Woods Shortcut": "has_iron_boots"
+    "Zora River Lost Woods Shortcut": "can_sink"
 
 "Zora River Lost Woods Shortcut":
   region: ZORA_RIVER

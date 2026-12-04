@@ -1,12 +1,16 @@
-import type { Options } from '@ootmm/core';
+import type { EnemyPlan, EnemyPlanCompatibility, EnemyDefinition, Options } from '@ootmm/core';
 import type { Item, PlayerItem, PlayerItems } from './items';
 import type { ItemPlacement } from './types';
 import type { Hints } from './hints';
 import type { Analysis } from './analysis';
-import type { DungeonEntrance, ResolvedWorldFlags } from './world';
+import type { DungeonEntrance, ResolvedWorldFlags, World } from './world';
 import type { Location } from './types';
 
-import { Monitor, Random } from '@ootmm/core';
+import { mmModelEnemyReserve, Monitor, Random, enemyDefinition, enemyWeight, enemyPlacementLogicName, enemyLogicMacros } from '@ootmm/core';
+import { MACROS } from '@ootmm/data';
+import { ExprParser, exprAnd, exprOr, exprTrue, type Expr } from './expr';
+import { ItemGroups } from './items';
+import { EnemyCompatibilityError } from './error';
 import { logicPassConfig, logicPassFixer, logicPassHash, logicPassSongEvents } from './misc';
 import { logicPassItemProperties } from './items/properties';
 import { logicPassWorld, logicPassWorldTransform } from './world';
@@ -33,6 +37,7 @@ class LogicPipeline<State> {
 
 export type LogicResultWorld = {
   resolvedFlags: ResolvedWorldFlags;
+  enemyPlan: EnemyPlan;
   prices: number[];
   entranceOverrides: Map<string, string>;
   bossIds: number[];
@@ -56,37 +61,121 @@ export type LogicResult = {
   hash: string;
 };
 
+type PlanningOptions = Options & { mmModelReserve?: number };
+
 function pipeline<State>(state: State): LogicPipeline<State> {
   return new LogicPipeline(state);
 }
 
-export const worldState = async (monitor: Monitor, opts: Options) => {
+async function buildWorldState(monitor: Monitor, opts: PlanningOptions, settingsListsOnly: boolean, compatibility: readonly EnemyPlanCompatibility[] = [],
+  attempt = 0, resolvedWorldFlags?: readonly ResolvedWorldFlags[]) {
   const random = new Random();
   const seedKey = [opts.seed.length.toString(16), opts.seed, opts.settings.generateSpoilerLog ? '1' : '0'].join('\0');
-  await random.seed(seedKey);
-  const state = { monitor, opts, settings: opts.settings, random };
+  const attemptSeed = attempt ? seedKey + '\0enemy-compatibility-' + attempt : seedKey;
+  await random.seed(attemptSeed);
+
+  const { settings } = opts;
+  let enemyRandom = random;
+  if (!settingsListsOnly && (settings.players > 1 || settings.pondFishShuffle || settings.bottleContentShuffle)) {
+    enemyRandom = new Random();
+    await enemyRandom.seed(attemptSeed + '\0enemy-placement');
+  }
+  const state = { monitor, opts, settings, random };
 
   return pipeline(state)
     .apply(logicPassConfig)
     .apply(logicPassItemProperties)
-    .apply(logicPassWorld)
+    .apply(state => logicPassWorld({ ...state, enemyRandom, settingsListsOnly, mmModelReserve: opts.mmModelReserve ?? mmModelEnemyReserve(opts.cosmetics), enemyCompatibility: compatibility, resolvedWorldFlags }))
     .apply(logicPassFixer)
     .apply(logicPassWorldTransform)
     .exec();
-};
-
-export const solvedWorldState = async (monitor: Monitor, opts: Options) => {
-  let state = await worldState(monitor, opts);
-  return pipeline(state)
-    .apply(logicPassPrice)
-    .apply(logicPassSongEvents)
-    .apply(logicPassEntrances)
-    .apply(logicPassSolver)
-    .apply(logicPassMinimize)
-    .exec();
 }
 
-export async function logic(monitor: Monitor, opts: Options): Promise<LogicResult> {
+export const worldState = (monitor: Monitor, opts: PlanningOptions, compatibility: readonly EnemyPlanCompatibility[] = [],
+  attempt = 0, resolvedWorldFlags?: readonly ResolvedWorldFlags[]) =>
+  buildWorldState(monitor, opts, false, compatibility, attempt, resolvedWorldFlags);
+
+export async function settingsListData(monitor: Monitor, opts: PlanningOptions) {
+  const { worlds, fixedLocations, pool, itemProperties } = await buildWorldState(monitor, opts, true);
+  const { locations, checkItems } = worlds[0];
+  return { locations, checkItems, fixedLocations, pool, itemProperties };
+}
+
+function enemyCompatibilityRules(world: World, settings: Options['settings']) {
+  const expressions = new Map<string, Expr>();
+  return (name: string, allows: (candidate: Expr) => boolean) => {
+    const row = world.enemyPlan.find(row => enemyPlacementLogicName(row) === name);
+    if (!row) throw new Error('Missing incompatible enemy placement: ' + name);
+    const host = enemyDefinition(row.source).game;
+    const cache = new Map<string, boolean>();
+    return (target: EnemyDefinition): boolean => {
+      if (enemyWeight(settings, host, target) <= 0) return false;
+      const key = host + '/' + target.key + '/' + target.spawnParams;
+      let result = cache.get(key);
+      if (result !== undefined) return result;
+      let expr = expressions.get(key);
+      if (!expr) {
+        const probe = { source: row.source, target: target.key, kind: 'gold' as const };
+        const macros = enemyLogicMacros({ ...MACROS.common, ...MACROS[host] }, [probe], host);
+        const parser = new ExprParser(settings, world.resolvedFlags, host);
+        for (const [signature, body] of Object.entries(macros)) {
+          const [macro, ...args] = signature.replace(/[(),]/g, ' ').split(/\s+/).filter(Boolean);
+          parser.addMacro(macro, args, body);
+        }
+        const assumeSoul = (value: Expr): Expr => {
+          if (value.type === 'item' && ItemGroups.SOULS_ENEMY.has(value.item)) return exprTrue();
+          if (value.type === 'and') return exprAnd(value.exprs.map(assumeSoul));
+          if (value.type === 'or') return exprOr(value.exprs.map(assumeSoul));
+          return value;
+        };
+        expr = assumeSoul(parser.parse(enemyPlacementLogicName(probe)!));
+        expressions.set(key, expr);
+      }
+      result = allows(expr);
+      cache.set(key, result);
+      return result;
+    };
+  };
+}
+
+export const solvedWorldState = async (monitor: Monitor, opts: PlanningOptions) => {
+  const compatibility = Array.from({ length: opts.settings.players }, () => new Map<string, (target: EnemyDefinition) => boolean>());
+  let resolvedWorldFlags: ResolvedWorldFlags[] | undefined;
+  let retryWorlds: World[] | undefined;
+  for (let attempt = 0; ; ++attempt) {
+    const state = await worldState(monitor, opts, compatibility, attempt, resolvedWorldFlags);
+    resolvedWorldFlags ??= state.worlds.map(world => world.resolvedFlags);
+    try {
+      return pipeline(state)
+        .apply(logicPassPrice)
+        .apply(logicPassSongEvents)
+        .apply(state => {
+          if (retryWorlds) state.worlds.forEach((world, i) => {
+            world.prices = [...retryWorlds![i].prices];
+            world.songEventsOot = [...retryWorlds![i].songEventsOot];
+            world.songEventsMm = [...retryWorlds![i].songEventsMm];
+          });
+          return logicPassEntrances({ ...state, enemyEntranceOverrides: retryWorlds?.map(world => world.entranceOverrides) });
+        })
+        .apply(logicPassSolver)
+        .apply(logicPassMinimize)
+        .exec();
+    } catch (error) {
+      if (!(error instanceof EnemyCompatibilityError) || opts.settings.logic !== 'allLocations') throw error;
+      if (attempt >= 15) throw new Error('Could not find compatible enemy replacements after 16 attempts');
+      retryWorlds = error.worlds;
+      const rules = state.worlds.map(world => enemyCompatibilityRules(world, opts.settings));
+      for (const failure of error.failures) {
+        const previous = compatibility[failure.world].get(failure.name);
+        const allowed = rules[failure.world](failure.name, failure.allows);
+        compatibility[failure.world].set(failure.name, target => (!previous || previous(target)) && allowed(target));
+      }
+      monitor.log(`Rerolling impossible enemy fights (${error.failures.length} checks, attempt ${attempt + 2})`);
+    }
+  }
+};
+
+export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<LogicResult> {
   const state = await solvedWorldState(monitor, opts);
 
   const data = pipeline(state)
@@ -100,6 +189,7 @@ export async function logic(monitor: Monitor, opts: Options): Promise<LogicResul
 
     const worlds: LogicResultWorld[] = data.worlds.map(w => ({
       resolvedFlags: w.resolvedFlags,
+    enemyPlan: w.enemyPlan,
       prices: w.prices,
       entranceOverrides: w.entranceOverrides,
       bossIds: w.bossIds,

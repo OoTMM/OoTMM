@@ -8,9 +8,16 @@ import { Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
 import { cosmetics } from './cosmetics';
+import { patchPlayerVoices } from './cosmetics/voice';
 import { DmaData } from './dma';
 import { Patchfile } from './patch-build/patchfile';
-import { RomBuilder } from './rom-builder';
+import { RomBuilder, RomCapacityError } from './rom-builder';
+import { applyWholeFileDedupe } from './compact';
+import { applyAnimationStorageDedupe } from './animation-dedupe';
+import { applyAudioOnlyDedupe } from './audio-dedupe';
+import { forceSelectiveKeepSourcesRaw } from './enemies/overlay';
+import { prepareSoulPreviewSources } from './enemies/soul-preview-storage';
+import { validateOverlayRelocations } from './overlay-validation';
 
 /* Files to alias (will use the OoT version) */
 const ALIASES_OOT = [
@@ -78,7 +85,26 @@ function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder
     }
     const data = rom.subarray(uncompressedEntry.virtStart, uncompressedEntry.virtEnd);
     const type = compressedEntry.physEnd === 0 ? 'uncompressed' : 'compressed';
-    romBuilder.addFile({ type, data, name, game, index: i, vaddr: uncompressedEntry.virtStart });
+    const legacyPaddr = ['Audiobank', 'Audioseq', 'Audiotable'].includes(FILES[game][i])
+      ? NATIVE_AUDIO_PHYSICAL_BASE[game] + uncompressedEntry.virtStart : undefined;
+    romBuilder.addFile({ type, data, name, game, index: i, vaddr: uncompressedEntry.virtStart, legacyPaddr });
+  }
+}
+
+const NATIVE_AUDIO_PHYSICAL_BASE = { oot: 0, mm: 0x4d9f40 } as const;
+
+function verifyNativeAudioPhysicalLayout(builder: Pick<RomBuilder, 'fileByNameRequired'>, compacted = false): void {
+  for (const game of ['oot', 'mm'] as const) {
+    for (const name of ['Audiobank', 'Audioseq', 'Audiotable']) {
+      const file = builder.fileByNameRequired(game + '/' + name);
+      if (file.type !== 'uncompressed' || file.alias || !file.injected || file.vaddr === undefined ||
+        file.paddr === undefined || ((!compacted || game === 'oot') &&
+        file.paddr !== NATIVE_AUDIO_PHYSICAL_BASE[game] + file.vaddr) || !file.dma ||
+        file.dma.physStart !== file.paddr || file.dma.physEnd !== 0 || file.dma.virtStart !== file.vaddr ||
+        file.dma.virtEnd - file.dma.virtStart !== file.data.length) {
+        throw new Error('Native audio file must retain its fixed physical ROM placement: ' + game + '/' + name);
+      }
+    }
   }
 }
 
@@ -118,6 +144,8 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     romBuilder.removeFile(f);
   }
 
+  forceSelectiveKeepSourcesRaw(romBuilder, patchfile, 'original');
+
   /* Apply patches */
   for (const [filename, patchList] of Object.entries(patchfile.patches)) {
     const f = romBuilder.fileByNameRequired(filename);
@@ -131,9 +159,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     }
   }
 
-  /* We need to pack a few static files before we can pack the rest */
-  await injectFirst('oot', romBuilder, 6);
-  await injectFirst('mm', romBuilder,  6);
+  forceSelectiveKeepSourcesRaw(romBuilder, patchfile, 'patched');
 
   /* Add the extra files */
   for (const newFile of patchfile.newFiles) {
@@ -174,13 +200,85 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     }
   }
 
+  async function prepareStorage(builder: RomBuilder, log?: (message: string) => void) {
+    prepareSoulPreviewSources(builder, patchfile);
+    const audioDedupe = process.env.OOTMM_DISABLE_AUDIO_DEDUPE ? null : applyAudioOnlyDedupe(roms, builder);
+    if (audioDedupe) {
+      for (const row of audioDedupe.savings)
+        log?.(`Pack: ${row.name} dedupe saved ${row.bytes.toLocaleString()} bytes`);
+      log?.(`Pack: Audio dedupe saved ${audioDedupe.savedBytes.toLocaleString()} bytes`);
+    }
+    await injectFirst('oot', builder, 6);
+    await injectFirst('mm', builder, 6);
+    audioDedupe?.finalizePhysicalTables();
+    verifyNativeAudioPhysicalLayout(builder, audioDedupe !== null);
+    for (const game of GAMES) {
+      for (const name of ['makerom', 'boot', 'dmadata']) {
+        const file = builder.fileByNameRequired(`${game}/${name}`);
+        if (file.vaddr === undefined || file.paddr !== NATIVE_AUDIO_PHYSICAL_BASE[game] + file.vaddr)
+          throw new Error(`Fixed boot/DMA file moved: ${game}/${name}`);
+      }
+    }
+    if (!process.env.OOTMM_DISABLE_ANIMATION_DEDUPE) {
+      const animations = await applyAnimationStorageDedupe(builder, patchfile);
+      if (animations)
+        log?.(`Pack: Address-preserving animation dedupe saved ${animations.savedBytes.toLocaleString()} bytes (${animations.tableBytes} bytes of map, ${animations.ranges.join('/')} ranges)`);
+    }
+    applyWholeFileDedupe(builder);
+  }
+
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");
-  const cosmeticLog = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols);
+  const memory = patchfile.meta.enemyMemoryBudget;
+  const modelReserve = memory?.mm?.length ? memory.mmModelReserve ?? 0 : undefined;
+  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
 
-  /* Build the final ROM */
-  monitor.log("Pack: Finishing up ROM");
-  const { rom, size } = await romBuilder.run();
+  const removed = new Set(patchfile.removedFiles);
+  for (const game of GAMES) {
+    for (const entry of args.addresses[game].overlayRanges()) {
+      if (removed.has(entry.name)) continue;
+      const file = romBuilder.fileByNameRequired(entry.name);
+      validateOverlayRelocations(entry.name, file.data, entry.vstart, entry.vend);
+    }
+  }
+  for (const entry of patchfile.newFiles) {
+    if (!entry.name?.endsWith('.zovlx')) continue;
+    const file = romBuilder.fileByNameRequired(entry.name);
+    for (const game of GAMES) {
+      const range = entry.vram?.[game];
+      if (range) validateOverlayRelocations(entry.name, file.data, range[0], range[1]);
+    }
+  }
+
+  async function finish() {
+    let voiceBudget = Infinity;
+    for (;;) {
+      const builder = voices ? romBuilder.cloneForPlanning() : romBuilder;
+      if (voices) {
+        builder.setHeadroomEstimator(async exclude => {
+          const planning = builder.cloneForPlanning();
+          await prepareStorage(planning);
+          return (await planning.measurePackedSize(exclude)).headroom;
+        });
+        await patchPlayerVoices(builder, voices.oot, voices.mm, voiceBudget);
+      }
+      await prepareStorage(builder, message => monitor.log(message));
+      monitor.log("Pack: Finishing up ROM");
+      try {
+        return { builder, ...await builder.run() };
+      } catch (error) {
+        if (!voices || !(error instanceof RomCapacityError)) throw error;
+        const { headroom } = await builder.measurePackedSize();
+        const bankBytes = ['oot', 'mm'].reduce((sum, game) =>
+          sum + (builder.fileByName(`custom/${game}_human_voice_bank`)?.data.length ?? 0), 0);
+        const next = bankBytes + headroom;
+        if (headroom >= 0 || next <= 0 || next >= voiceBudget) throw error;
+        voiceBudget = next;
+        monitor.log(`Pack: Adjusting voice quality to recover ${(-headroom).toLocaleString()} bytes`);
+      }
+    }
+  }
+  const { rom, size, builder } = await finish();
   const sizeMB = (size / 1024 / 1024).toFixed(2);
   monitor.debug(`Pack: ROM size: ${sizeMB}MiB`);
 
@@ -189,7 +287,8 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   if (process.env.DEBUG_LOG_LARGE_FILES) {
     let unkId = 0;
     const sizes: [string, number][] = [];
-    for (const file of romBuilder.allFiles()) {
+    for (const file of builder.allFiles()) {
+      if (file.alias) continue;
       let size: number | null = null;
       let name: string;
       if (file.type === 'uncompressed') {

@@ -24,7 +24,7 @@
     "Forest Temple": "get_past_skulltulas"
     "Forest Temple Mini-Boss": "true"
     "Forest Temple Garden West": "is_child || can_play_time"
-    "Forest Temple Garden East": "can_hit_triggers_distance"
+    "Forest Temple Garden East": "can_hit_eye_switch"
     "Forest Temple Maze": "small_keys_forest(1)"
     "Forest Temple Antichamber": "event(FOREST_POE_4)"
     "Forest Temple Poe 3": "climb_anywhere || hookshot_anywhere"
@@ -117,8 +117,8 @@
     "Forest Temple Garden East": "true"
   locations:
     "Forest Temple Well": "event(FOREST_WELL)"
-    "Forest Temple Heart Well 1": "event(FOREST_WELL) || has_iron_boots"
-    "Forest Temple Heart Well 2": "event(FOREST_WELL) || has_iron_boots"
+    "Forest Temple Heart Well 1": "event(FOREST_WELL) || can_sink"
+    "Forest Temple Heart Well 2": "event(FOREST_WELL) || can_sink"
 
 "Forest Temple Maze":
   dungeon: Forest
@@ -128,9 +128,9 @@
     "Forest Temple Twisted 1 Normal": "(((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere || hookshot_anywhere) && cond(!setting(hookshotAnywhereOot, off) && !setting(ageChange, none), small_keys_forest(5), small_keys_forest(2))"
     "Forest Temple Twisted 1 Alt": "event(FOREST_TWISTED_HALL) && cond(!setting(hookshotAnywhereOot, off) && !setting(ageChange, none), small_keys_forest(5), small_keys_forest(2))"
   events:
-    FOREST_TWISTED_HALL: "(((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere || hookshot_anywhere) && can_hit_triggers_distance"
+    FOREST_TWISTED_HALL: "(((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere || hookshot_anywhere) && can_hit_eye_switch"
   locations:
-    "Forest Temple Maze": "(has_goron_bracelet || climb_anywhere || hookshot_anywhere) && can_hit_triggers_distance"
+    "Forest Temple Maze": "(has_goron_bracelet || climb_anywhere || hookshot_anywhere) && can_hit_eye_switch"
 
 "Forest Temple Twisted 1 Normal":
   dungeon: Forest

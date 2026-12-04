@@ -1,5 +1,27 @@
 #include <combo.h>
+#include <combo/enemy.h>
+#include <combo/oot/form_combat.h>
 #include "combo/inventory.h"
+
+static s32 CollisionCheck_CylNoSharedFlags(ColliderElement* at, ColliderElement* ac)
+{
+    ColliderCylinder* atCyl = (ColliderCylinder*)((u8*)at - offsetof(ColliderCylinder, elem));
+    ColliderCylinder* acCyl = (ColliderCylinder*)((u8*)ac - offsetof(ColliderCylinder, elem));
+    Actor* attacker = atCyl->base.actor;
+    Actor* target = acCyl->base.actor;
+    if (target && target->id == ACTOR_DOOR_ANA && attacker && attacker->id == ACTOR_OOT_FORM_STRIKE &&
+        ((FormCombatActor*)attacker)->mmAttack == FORM_MM_ATTACK_GORON_POUND)
+        return 1;
+    if (at->atDmgInfo.dmgFlags & ac->acDmgInfo.dmgFlags)
+        return 0;
+    if (at->atDmgInfo.dmgFlags != DMG_DEKU_STICK)
+        return 1;
+    return !(target && target->id == ACTOR_EN_KUSA &&
+             attacker && attacker->id == ACTOR_OOT_FORM_STRIKE &&
+             ((FormCombatActor*)attacker)->mmAttack == 15);
+}
+
+PATCH_CALL(0x8004df10, CollisionCheck_CylNoSharedFlags);
 
 static u8 CollisionCheck_GetDamageTableEntry(const DamageTable* tbl, s32 type)
 {
@@ -31,6 +53,9 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
     DamageTable* tbl;
     f32 damage;
 
+    if (comboEnemyApplySourceDamage(col, elem))
+        return;
+
     (void)play;
     (void)colChkCtx;
 
@@ -59,7 +84,12 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
                 break;
         }
 
-        entry = CollisionCheck_GetDamageTableEntry(tbl, i);
+        if (i == 8 && elem->acHit && elem->acHit->actor &&
+            elem->acHit->actor->id == ACTOR_OOT_FORM_STRIKE &&
+            ((FormCombatActor*)elem->acHit->actor)->mmAttack == 14)
+            entry = tbl->attack[i];
+        else
+            entry = CollisionCheck_GetDamageTableEntry(tbl, i);
         damage = entry & 0xf;
         col->actor->colChkInfo.damageEffect = (entry >> 4) & 0xf;
     }

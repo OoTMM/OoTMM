@@ -201,6 +201,7 @@ float Player_GetHeight(Player* player);
 int Player_OverrideLimbDrawGameplayDefault(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Player* player);
 int Player_OverrideLimbDrawPause(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Player* player);
 int Player_OverrideLimbDrawGameplayFirstPerson(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void*);
+int Player_OverrideLimbDrawGameplayCrawling(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void*);
 void Player_SetBootData(PlayState* play, Player* player);
 int Player_GetStrength(void);
 s32 Player_SetCsAction(PlayState* play, Actor* csActor, u8 csAction);

@@ -7,6 +7,7 @@
 #define COMBO_VROM_CHECKS               0xf0400000
 #define COMBO_VROM_XFLAGS               0xf0500000
 #define COMBO_VROM_ENTRANCES            0xf0800000
+#define COMBO_VROM_OOT_DEKU_FLOWERS     0xf0900000
 #define COMBO_VROM_MUSIC_NAMES          0xf1000000
 #define COMBO_VROM_TITLE_SCREEN_PAL     0xf1100000
 
@@ -25,6 +26,7 @@
 #ifdef GAME_OOT
 # define HEAP_BASE      0x80700000
 # define HEAP_SIZE      0x100000
+# define COMBO_VROM_ITEM_NAMES 0xf0080000
 # define PAYLOAD_RAM    0x80400000
 # define PAYLOAD_SIZE   0x80000
 # define LOADER_ADDR    0x80006600
@@ -34,7 +36,8 @@
 #endif
 
 #ifdef GAME_MM
-# define PAYLOAD_SIZE   0x60000
+# define PAYLOAD_SIZE   0x80000
+# define COMBO_VROM_ITEM_NAMES 0xf0180000
 # define PAYLOAD_RAM    (0x80780000 - PAYLOAD_SIZE)
 # define HEAP_SIZE      0x40000
 # define HEAP_BASE      (PAYLOAD_RAM - HEAP_SIZE)

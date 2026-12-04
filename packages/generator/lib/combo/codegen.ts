@@ -47,7 +47,10 @@ async function genGI() {
 
   /* Header */
   const cgHeader = new CodeGen(path.resolve('build', 'include', 'combo', 'gi_data.h'), "GENERATED_GI_DATA_H");
+  const nameBytes = Math.max(...Object.values(GI).map(gi => Buffer.byteLength(gi.name) + 1));
+  cgHeader.define('GI_NAME_RECORD_SIZE', Math.ceil(nameBytes / 16) * 16);
   cgHeader.define('GI_NONE', 0);
+  cgHeader.define('GI_COUNT', Object.keys(GI).length);
   for (const gi of Object.values(GI)) {
     cgHeader.define(`GI_${gi.id}`, gi.index);
   }
@@ -91,9 +94,23 @@ async function genGI() {
   cgSource.raw('');
   cgSource.table('kGetItemDrawGiParam', 'u8', Object.values(GI).map(gi => gi.drawParam));
   cgSource.raw('');
-  cgSource.raw('const char* const kItemNames[] = {');
+  const names = [...new Set(Object.values(GI).map(gi => gi.name))];
+  const nameIds = new Map(names.map((name, i) => [name, i]));
+  cgSource.raw('typedef struct {');
+  for (const [i, name] of names.entries()) {
+    cgSource.raw(`    ALIGNED(2) char name${i}[sizeof(${textMacro(name)})];`);
+  }
+  cgSource.raw('    char padding[GI_NAME_RECORD_SIZE];');
+  cgSource.raw('} ItemNameBank;');
+  cgSource.raw('_Static_assert(sizeof(ItemNameBank) <= 0x10000, "Item name offsets overflow");');
+  cgSource.raw('const ItemNameBank kItemNames __attribute__((section(".item_names"))) = {');
+  for (const name of names) {
+    cgSource.raw(`    ${textMacro(name)},`);
+  }
+  cgSource.raw('};');
+  cgSource.raw('const u16 kItemNameOffsets[] = {');
   for (const gi of Object.values(GI)) {
-    cgSource.raw(`    ${textMacro(gi.name)},`);
+    cgSource.raw(`    offsetof(ItemNameBank, name${nameIds.get(gi.name)}),`);
   }
   cgSource.raw('};');
   cgSource.raw('const u8 kAddItemFuncs[] = {');

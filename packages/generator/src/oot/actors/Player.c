@@ -3,6 +3,8 @@
 #include <combo/custom.h>
 #include <combo/player.h>
 #include <combo/mask.h>
+#include <combo/oot/form.h>
+#include <combo/oot/form_combat.h>
 #include <combo/config.h>
 #include <combo/global.h>
 #include <combo/dpad.h>
@@ -62,9 +64,17 @@ void Player_UseItem(PlayState* play, Player* link, s16 itemId)
     void (*Player_UseItemImpl)(PlayState* play, Player* link, s16 itemId);
     u8 prevMask;
 
+    if (OotForm_ItemBlocked(itemId))
+        return;
     prevMask = link->mask;
     switch (itemId)
     {
+    case ITEM_OOT_FORM_DEKU:
+    case ITEM_OOT_FORM_GORON:
+    case ITEM_OOT_FORM_ZORA:
+    case ITEM_OOT_FORM_FIERCE_DEITY:
+        OotForm_Use(play, link, itemId);
+        break;
     case ITEM_OOT_WEIRD_EGG:
         g.triggerWeirdEgg = 1;
         break;
@@ -87,9 +97,22 @@ void Player_UseItem(PlayState* play, Player* link, s16 itemId)
         Player_UseBoots(play, link, 3);
         break;
     default:
+    {
         Player_UseItemImpl = OverlayAddr(0x80834000);
+        int waterOcarina = link == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA &&
+            (link->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
+            (itemId == ITEM_OOT_OCARINA_FAIRY || itemId == ITEM_OOT_OCARINA_TIME);
+        if (waterOcarina) {
+            if (!gOotFormZoraSink || !(link->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+                play->interfaceCtx.restrictions.ocarina)
+                return;
+            link->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
+        }
         Player_UseItemImpl(play, link, itemId);
+        if (waterOcarina)
+            link->stateFlags1 |= PLAYER_ACTOR_STATE_WATER;
         break;
+    }
     }
 
     if (prevMask != link->mask)
@@ -114,20 +137,14 @@ s32 Player_CustomActionToMeleeWeapon(s32 itemAction) {
 
 PATCH_FUNC(0x80079C2C, Player_CustomActionToMeleeWeapon)
 
-s32 Player_CustomHoldsTwoHandedWeapon(Player* this) {
-    if (this->heldItemAction == PLAYER_CUSTOM_IA_GREAT_FAIRY_SWORD) {
-        return 1;
-    }
-
-    if ((this->heldItemAction >= PLAYER_IA_SWORD_BIGGORON) &&
-        (this->heldItemAction <= PLAYER_IA_HAMMER)) {
-        return 1;
-        }
-
-    return 0;
+static s32 Player_FormMeleeWeaponHeld(Player* player)
+{
+    /* Damage recovery can check for a sword attack before Goron input resumes. */
+    if (player->actor.id == ACTOR_PLAYER && OotPlayerForm() == ITEM_OOT_FORM_GORON)
+        return 0;
+    return Player_CustomActionToMeleeWeapon(player->equippedItemAction);
 }
-
-PATCH_FUNC(0x80079C78, Player_CustomHoldsTwoHandedWeapon)
+PATCH_FUNC(0x80079c54, Player_FormMeleeWeaponHeld);
 
 static int prepareMask(PlayState* play, u16 objectId, int needsMatrix)
 {
@@ -413,6 +430,235 @@ s32 Player_BiggoronSwordHealthWrapper(PlayState* play, Player* this)
 
 PATCH_FUNC(0x80840c3c, Player_BiggoronSwordHealthWrapper);
 
+void Player_NativeSetupRoll(Player* this, PlayState* play, void* continuation);
+
+static void Player_FormSetupRoll(Player* this, PlayState* play)
+{
+    u8 form = this->actor.id == ACTOR_PLAYER ? OotPlayerForm() : ITEM_NONE;
+    if (form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_GORON)
+        return;
+    Player_NativeSetupRoll(this, play, OverlayAddr(0x80839cd4));
+}
+PATCH_FUNC(0x80839ccc, Player_FormSetupRoll);
+
+int OotForm_NativeRolling(Player* player)
+{
+    return player->actionFunc == OverlayAddr(0x808427bc);
+}
+
+static void Player_FormAirborneLanding(PlayState* play, SkelAnime* skel, LinkAnimationHeader* animation,
+                                       f32 speed, f32 start, f32 end, u8 mode, f32 morph)
+{
+    if (skel == &GET_PLAYER(play)->skelAnime && OotForm_CombatAction(play) == FORM_ACTION_DEKU_HOP_SPIN)
+        animation = (LinkAnimationHeader*)&gPlayerAnim_form_deku_landing;
+    LinkAnimation_Change(play, skel, animation, speed, start, end, mode, morph);
+}
+PATCH_CALL(0x808423fc, Player_FormAirborneLanding);
+
+void Player_NativeWaterUpdate(PlayState* play, Player* player, void* continuation);
+
+static void Player_FormWaterUpdate(PlayState* play, Player* player)
+{
+    int formSwim = player == GET_PLAYER(play) && OotForm_ZoraSwimming();
+    if (player == GET_PLAYER(play))
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->actor.update && combat->waterOwnsAction &&
+            combat->waterOwnsAction(combat, play, player))
+            formSwim = 1;
+    }
+    void* action = player->actionFunc;
+    if (formSwim)
+        player->actionFunc = OverlayAddr(0x80843728);
+    Player_NativeWaterUpdate(play, player, OverlayAddr(0x8083b5f8));
+    if (formSwim)
+        player->actionFunc = action;
+    if (player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA)
+        player->underwaterTimer = 0;
+}
+PATCH_FUNC(0x8083b5f0, Player_FormWaterUpdate);
+
+s32 Player_NativeEnvironmentalHazard(PlayState* play);
+
+static s32 Player_FormEnvironmentalHazard(PlayState* play)
+{
+    if (play->roomCtx.curRoom.behaviorType2 == ROOM_BEHAVIOR_TYPE2_HOT &&
+        OotPlayerForm() == ITEM_OOT_FORM_GORON)
+        return 0;
+    return Player_NativeEnvironmentalHazard(play);
+}
+PATCH_FUNC(0x80079dd0, Player_FormEnvironmentalHazard);
+
+static void Player_FormAction(Player* player, PlayState* play)
+{
+    if (player == GET_PLAYER(play))
+    {
+        if (OotForm_CutsceneFrame())
+        {
+            player->actor.speed = player->speedXZ = 0.f;
+            return;
+        }
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->actor.update && combat->playerAction &&
+            combat->playerAction(combat, play, player))
+            return;
+    }
+    ((void (*)(Player*, PlayState*))player->actionFunc)(player, play);
+}
+PATCH_CALL(0x80847cd0, Player_FormAction);
+
+static void Player_FormWaterEffects(PlayState* play, Player* player)
+{
+    if (player == GET_PLAYER(play))
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->actor.update && combat->waterEffects &&
+            combat->waterEffects(combat, play, player))
+            return;
+    }
+    ((void (*)(PlayState*, Player*))OverlayAddr(0x8083b7a0))(play, player);
+}
+PATCH_CALL(0x80847bc8, Player_FormWaterEffects);
+
+f32 OotForm_DekuJumpVelocity(f32 speedXZ, u8 remainingHops)
+{
+    f32 speed = speedXZ > IREG(66) / 100.f ? IREG(67) / 100.f :
+        MAX(8.f, IREG(68) / 100.f + IREG(69) * speedXZ / 1000.f);
+    return MAX(4.f, speed * (0.3f + (5 - remainingHops) * 0.18f));
+}
+
+static void Player_FormLedgeTakeoff(Player* player, LinkAnimationHeader* animation, f32 speed, PlayState* play, u16 sfx)
+{
+    u8 form = player == GET_PLAYER(play) ? OotPlayerForm() : ITEM_NONE;
+    if (form == ITEM_OOT_FORM_DEKU)
+        speed = OotForm_DekuJumpVelocity(player->speedXZ, gOotFormRemainingHops);
+    else if (form == ITEM_OOT_FORM_FIERCE_DEITY || form == ITEM_OOT_FORM_ZORA)
+        speed = MAX(5.f, speed);
+
+    ((void (*)(Player*, LinkAnimationHeader*, f32, PlayState*, u16))OverlayAddr(0x80836a40))(
+        player, animation, speed, play, sfx);
+}
+PATCH_CALL(0x808386c0, Player_FormLedgeTakeoff);
+
+static void Player_FormLeaveGround(Player* player, PlayState* play)
+{
+    u16 leave = 0;
+    if (player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_GORON)
+    {
+        leave = player->actor.bgCheckFlags & BGCHECKFLAG_GROUND_LEAVE;
+        player->actor.bgCheckFlags &= ~BGCHECKFLAG_GROUND_LEAVE;
+    }
+    ((void (*)(Player*, PlayState*))OverlayAddr(0x80838b3c))(player, play);
+    player->actor.bgCheckFlags |= leave;
+}
+PATCH_CALL(0x80847a74, Player_FormLeaveGround);
+
+static s32 Player_FormCatchLedge(Player* player, PlayState* play)
+{
+    u8 form = player == GET_PLAYER(play) ? OotPlayerForm() : ITEM_NONE;
+    if (form == ITEM_OOT_FORM_GORON || form == ITEM_OOT_FORM_DEKU)
+        return 0;
+    return ((s32 (*)(Player*, PlayState*))OverlayAddr(0x808387dc))(player, play);
+}
+PATCH_CALL(0x80838e38, Player_FormCatchLedge);
+
+static s32 Player_FormShieldOnBack(Player* player)
+{
+    u8 form = player->actor.id == ACTOR_PLAYER ? OotPlayerForm() : ITEM_NONE;
+    if (form != ITEM_NONE)
+        return form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_GORON;
+    return gSave.age != AGE_ADULT && player->currentShield == 2;
+}
+PATCH_FUNC(0x80079488, Player_FormShieldOnBack);
+
+static s32 Player_FormTwoHanded(Player* player)
+{
+    if (player->actor.id == ACTOR_PLAYER && OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY &&
+        player->heldItemAction == PLAYER_IA_NONE)
+        return !(player->stateFlags1 & PLAYER_ACTOR_STATE_CLIMB2);
+
+    return player->heldItemAction == PLAYER_CUSTOM_IA_GREAT_FAIRY_SWORD ||
+        (player->heldItemAction >= PLAYER_IA_SWORD_BIGGORON && player->heldItemAction <= PLAYER_IA_HAMMER);
+}
+PATCH_FUNC(0x80079c78, Player_FormTwoHanded);
+
+s32 Player_NativeGuardEntry(void* first, void* second, void* continuation);
+
+static int Player_FormGuardBlocked(PlayState* play, Player* player)
+{
+    if (player == GET_PLAYER(play) && OotPlayerForm() != ITEM_NONE)
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        return combat && combat->actor.update && combat->guardBlocked;
+    }
+    return 0;
+}
+
+static s32 Player_FormFullGuard(Player* player, PlayState* play)
+{
+    if ((player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY) ||
+        Player_FormGuardBlocked(play, player))
+        return 0;
+    return Player_NativeGuardEntry(player, play, OverlayAddr(0x8083a38c));
+}
+PATCH_FUNC(0x8083a384, Player_FormFullGuard);
+
+static s32 Player_FormUpperGuard(PlayState* play, Player* player)
+{
+    if (Player_FormGuardBlocked(play, player))
+        return 0;
+    if (player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY &&
+        player->heldItemAction == PLAYER_IA_NONE && player->itemAction == PLAYER_IA_NONE)
+    {
+        u32 parallel = player->stateFlags1 & PLAYER_STATE1_PARALLEL;
+        player->stateFlags1 |= PLAYER_STATE1_PARALLEL;
+        s32 result = Player_NativeGuardEntry(play, player, OverlayAddr(0x808327bc));
+        player->stateFlags1 = (player->stateFlags1 & ~PLAYER_STATE1_PARALLEL) | parallel;
+        return result;
+    }
+    return Player_NativeGuardEntry(play, player, OverlayAddr(0x808327bc));
+}
+PATCH_FUNC(0x808327b4, Player_FormUpperGuard);
+
+static void Player_FormBgCheck(PlayState* play, Actor* actor, f32 wallHeight, f32 wallRadius,
+                               f32 ceilingHeight, u32 flags)
+{
+    gFormPlayerBgCheck(play, actor, wallHeight, wallRadius, ceilingHeight, flags);
+}
+PATCH_CALL(0x80845e28, Player_FormBgCheck);
+
+typedef s32 (*RegisterCollider)(PlayState*, CollisionCheckContext*, Collider*);
+
+static s32 Player_FormSetBody(PlayState* play, CollisionCheckContext* ctx, Collider* collider, RegisterCollider reg)
+{
+    Player* player = GET_PLAYER(play);
+    if (collider == &player->cylinder.base && OotPlayerForm() != ITEM_NONE) {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->skipBodyCollision &&
+            combat->skipBodyCollision(combat, play, player, reg == CollisionCheck_SetOC))
+            return -1;
+    }
+    return reg(play, ctx, collider);
+}
+
+static s32 Player_FormSetBodyOC(PlayState* play, CollisionCheckContext* ctx, Collider* collider)
+{
+    return Player_FormSetBody(play, ctx, collider, CollisionCheck_SetOC);
+}
+PATCH_CALL(0x80847ec0, Player_FormSetBodyOC);
+
+static s32 Player_FormSetBodyAC(PlayState* play, CollisionCheckContext* ctx, Collider* collider)
+{
+    return Player_FormSetBody(play, ctx, collider, CollisionCheck_SetAC);
+}
+PATCH_CALL(0x80847efc, Player_FormSetBodyAC);
+
+static s32 Player_FormSetBodyAT(PlayState* play, CollisionCheckContext* ctx, Collider* collider)
+{
+    return Player_FormSetBody(play, ctx, collider, CollisionCheck_SetAT);
+}
+PATCH_CALL(0x80847f18, Player_FormSetBodyAT);
+
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
     Input* input;
@@ -428,7 +674,22 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
 
     ArrowCycle_Handle(this, play);
     sKamaroInputValid = 0;
+    int formInput = OotForm_ControlsInput();
+    Input savedInput = play->state.input[0];
+    Input nativeInput = savedInput;
+    OotForm_BeforeUpdate(play, this, &nativeInput);
+    formInput = formInput || nativeInput.press.button != savedInput.press.button;
+    if (formInput)
+        play->state.input[0] = nativeInput;
+    void* actionBeforeUpdate = this->actionFunc;
+    int formSwim = OotForm_ZoraSwimming();
+    int formOwnsFall = (OotForm_GoronRolling() || formSwim) && !(this->state3 & PLAYER_STATE3_1);
+    if (formOwnsFall)
+        this->state3 |= PLAYER_STATE3_1;
     Player_Update(this, play);
+    if (formOwnsFall && this->actionFunc == actionBeforeUpdate)
+        this->state3 &= ~PLAYER_STATE3_1;
+    OotForm_AfterUpdate(play, this);
     input = *(Input**)(OverlayAddr(0x80856734));
     kamaroInput = sKamaroInputValid ? &sKamaroInput : input;
     if (!(this->stateFlags1 & (PLAYER_ACTOR_STATE_HOLD_ITEM | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN)) && !Player_UsingItem(this) && GET_PLAYER(play)->rideActor == NULL)
@@ -439,6 +700,8 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Ocarina_HandleCustomSongs(this, play);
     Dpad_Update(play);
     Dpad_Use(play, DPF_EQUIP);
+    if (formInput)
+        play->state.input[0] = savedInput;
 }
 
 int Player_DpadHook(Player* this, PlayState* play)
@@ -626,6 +889,17 @@ PATCH_FUNC(0x800794b0, Player_ActionToModelGroup);
 void Player_AfterSetEquipmentData(PlayState* play)
 {
     Player* player = GET_PLAYER(play);
+    u8 form = OotPlayerForm();
+    if (form != ITEM_NONE)
+    {
+        int boots = form == ITEM_OOT_FORM_ZORA && gOotFormZoraSink;
+        player->currentTunic = form == ITEM_OOT_FORM_GORON ? 1 : form == ITEM_OOT_FORM_ZORA ? 2 : 0;
+        if (player->currentBoots != boots)
+        {
+            player->currentBoots = boots;
+            ((void (*)(PlayState*, Player*))0x80079200)(play, player);
+        }
+    }
     if (player->rightHandType != 0xd && /* PLAYER_MODELTYPE_RH_OCARINA */
         player->rightHandType != 0xe && /* PLAYER_MODELTYPE_RH_OOT */
         (player->heldItemAction == 0x1c || /* PLAYER_IA_OCARINA_FAIRY */
@@ -642,6 +916,8 @@ void Player_AfterSetEquipmentData(PlayState* play)
 #define DLIST_ADULT_RHAND_CLOSED    DLIST_INDIRECT(0x800f77b8)
 #define DLIST_ADULT_RHAND_OPEN      DLIST_INDIRECT(0x800f7918)
 #define DLIST_CHILD_STRING          DLIST_INDIRECT(0x800f7c14)
+#define CHILD_HAS_FPS_ARM (DLIST_INDIRECT(0x800f7a0c) == 0x060053a0)
+#define CHILD_FPS_GRIP (CHILD_HAS_FPS_ARM ? 0x060051d8 : DLIST_CHILD_RHAND_CLOSED)
 #define DLIST_ADULT_STRING          DLIST_INDIRECT(0x800f7c04)
 
 static void* Player_CustomEquipmentDlist(u32 handDlist, s32 includeHand, void* eqData, u32 eqDlist)
@@ -718,67 +994,47 @@ static void* Player_DrawChildShieldInHand(u32 handDlist)
     if (OotChildShield_GetEquippedVariant() == OOT_CHILD_SHIELD_HERO)
         return Player_CustomHandEq(handDlist, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HERO), CUSTOM_OBJECT_EQ_SHIELD_HERO_0);
 
-    dlist = Player_CustomHandEq(handDlist, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_0);
+    dlist = Player_CustomHandEq(handDlist, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_2);
     if (gSave.age == AGE_ADULT)
         dlist = Player_OffsetHeldShield(dlist);
     return dlist;
 }
 
-static void Player_OverrideCustomSheath(PlayState* play, Player* this, Gfx** dlist, int isPause)
+static u16 Player_EquippedSwordObject(void)
 {
-    void*   shield;
-    void*   sword;
-    u8      swordInUse;
-    u8      shieldOnBack;
-
-    shield = NULL;
-    sword = NULL;
-    swordInUse = !!isPause;
-
-    switch (this->leftHandType)
+    static const u16 childSwords[] = {
+        CUSTOM_OBJECT_ID_EQ_KOKIRI_SWORD, CUSTOM_OBJECT_ID_EQ_RAZOR_SWORD, CUSTOM_OBJECT_ID_EQ_GILDED_SWORD,
+    };
+    switch (gSave.info.equips.equipment.swords)
     {
-    case PLAYER_MODELTYPE_LH_SWORD:
-    case PLAYER_MODELTYPE_LH_SWORD_2:
-    case PLAYER_MODELTYPE_LH_BGS:
-        swordInUse = 1;
-        break;
+    case 1: return childSwords[OotChildSword_GetEquippedVariant()];
+    case 2: return CUSTOM_OBJECT_ID_EQ_MASTER_SWORD;
+    case 3: return gSave.info.playerData.swordHealth ? CUSTOM_OBJECT_ID_EQ_BIGGORON_SWORD : CUSTOM_OBJECT_ID_EQ_BIGGORON_SWORD_BROKEN;
+    default: return 0;
     }
+}
 
-    if (isPause)
+static u16 Player_EquippedShieldObject(void)
+{
+    switch (gSave.info.equips.equipment.shields)
     {
-        shieldOnBack = 0;
-        if (gSave.age == AGE_CHILD && gSave.info.equips.equipment.shields > 1)
-            shieldOnBack = 1;
+    case 1: return OotChildShield_GetEquippedVariant() == OOT_CHILD_SHIELD_HERO ? CUSTOM_OBJECT_ID_EQ_SHIELD_HERO : CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU;
+    case 2: return CUSTOM_OBJECT_ID_EQ_SHIELD_HYLIAN_ADULT;
+    case 3: return CUSTOM_OBJECT_ID_EQ_SHIELD_MIRROR;
+    default: return 0;
     }
-    else
-        shieldOnBack = !!(this->rightHandType != PLAYER_MODELTYPE_RH_SHIELD);
-    if (shieldOnBack)
-    {
-        /* Shield on back */
-        switch (gSave.info.equips.equipment.shields)
-        {
-        case 1:
-            {
-                u8 variant;
-                variant = OotChildShield_GetEquippedVariant();
-                if (variant == OOT_CHILD_SHIELD_HERO)
-                    shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HERO), CUSTOM_OBJECT_EQ_SHIELD_HERO_1);
-                else
-                    shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_1);
-                break;
-            }
-        case 2:
-            if (gSave.age == AGE_CHILD)
-                shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHEATH_SHIELD_HYLIAN_CHILD), CUSTOM_OBJECT_EQ_SHEATH_SHIELD_HYLIAN_CHILD_0);
-            else
-                shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHEATH_SHIELD_HYLIAN_ADULT), CUSTOM_OBJECT_EQ_SHEATH_SHIELD_HYLIAN_ADULT_0);
-            break;
-        case 3:
-            shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHEATH_SHIELD_MIRROR), CUSTOM_OBJECT_EQ_SHEATH_SHIELD_MIRROR_0);
-            break;
-        }
-    }
+}
 
+static void* Player_CustomBackEquipment(u16 id)
+{
+    if (!comboHasEquipmentOverride(id))
+        return NULL;
+    return Player_CustomEq(comboGetObject(id), comboBackEquipmentDlist(id, gSave.age == AGE_ADULT));
+}
+
+static void* Player_StockSwordSheath(int swordInUse)
+{
+    void* sword = NULL;
     switch (gSave.info.equips.equipment.swords)
     {
     case 1:
@@ -807,6 +1063,81 @@ static void Player_OverrideCustomSheath(PlayState* play, Player* this, Gfx** dli
         break;
     }
 
+    return sword;
+}
+
+static void Player_OverrideCustomSheath(PlayState* play, Player* this, Gfx** dlist, int isPause)
+{
+    void*   shield;
+    void*   sword;
+    void*   hilt;
+    u16     swordId;
+    u32     sheath;
+    u8      swordInUse;
+    u8      shieldOnBack;
+
+    shield = NULL;
+    sword = NULL;
+    swordInUse = !!isPause;
+
+    if (!isPause) switch (this->leftHandType)
+    {
+    case PLAYER_MODELTYPE_LH_SWORD:
+    case PLAYER_MODELTYPE_LH_SWORD_2:
+    case PLAYER_MODELTYPE_LH_BGS:
+        swordInUse = 1;
+        break;
+    }
+
+    if (isPause)
+    {
+        shieldOnBack = 0;
+        if (gSave.age == AGE_CHILD && gSave.info.equips.equipment.shields > 1)
+            shieldOnBack = 1;
+    }
+    else
+        shieldOnBack = this->rightHandType != PLAYER_MODELTYPE_RH_SHIELD ||
+            (gSave.age == AGE_CHILD && this->currentShield == 2);
+    if (shieldOnBack)
+        shield = Player_CustomBackEquipment(Player_EquippedShieldObject());
+    if (shieldOnBack && !shield)
+    {
+        /* Shield on back */
+        switch (gSave.info.equips.equipment.shields)
+        {
+        case 1:
+            {
+                u8 variant;
+                variant = OotChildShield_GetEquippedVariant();
+                if (variant == OOT_CHILD_SHIELD_HERO)
+                    shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HERO), CUSTOM_OBJECT_EQ_SHIELD_HERO_1);
+                else
+                    shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_1);
+                break;
+            }
+        case 2:
+            if (gSave.age == AGE_CHILD)
+                shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHEATH_SHIELD_HYLIAN_CHILD), CUSTOM_OBJECT_EQ_SHEATH_SHIELD_HYLIAN_CHILD_0);
+            else
+                shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHEATH_SHIELD_HYLIAN_ADULT), CUSTOM_OBJECT_EQ_SHEATH_SHIELD_HYLIAN_ADULT_0);
+            break;
+        case 3:
+            shield = Player_CustomEq(comboGetObject(CUSTOM_OBJECT_ID_EQ_SHEATH_SHIELD_MIRROR), CUSTOM_OBJECT_EQ_SHEATH_SHIELD_MIRROR_0);
+            break;
+        }
+    }
+
+    swordId = Player_EquippedSwordObject();
+    sheath = comboSwordSheathDlist(swordId, swordInUse, gSave.age == AGE_ADULT);
+    if (sheath)
+        sword = Player_CustomEq(comboGetObject(swordId), sheath);
+    else
+    {
+        hilt = swordInUse ? NULL : Player_CustomBackEquipment(swordId);
+        sword = Player_StockSwordSheath(swordInUse || hilt);
+        if (hilt)
+            sword = Player_CustomPair(sword, hilt);
+    }
     if (shieldOnBack && gSave.info.equips.equipment.shields == 1 && OotChildShield_GetEquippedVariant() == OOT_CHILD_SHIELD_HERO)
         *dlist = Player_CustomPair(sword, shield);
     else
@@ -841,7 +1172,8 @@ static void Player_OverrideAdult(PlayState* play, Player* this, int limb, Gfx** 
     {
         if (this->heldItemAction == PLAYER_CUSTOM_IA_GREAT_FAIRY_SWORD)
             *dlist = Player_CustomHandEq(DLIST_ADULT_LHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_GREAT_FAIRY_SWORD), CUSTOM_OBJECT_EQ_GREAT_FAIRY_SWORD_0);
-        if ((this->leftHandType == PLAYER_MODELTYPE_LH_SWORD || isPause) && gSave.info.equips.equipment.swords == 1)
+        if ((this->leftHandType == PLAYER_MODELTYPE_LH_SWORD || this->leftHandType == PLAYER_MODELTYPE_LH_SWORD_2 || isPause) &&
+            gSave.info.equips.equipment.swords == 1)
         {
             u8 sword = OotChildSword_GetEquippedVariant();
 
@@ -861,6 +1193,10 @@ static void Player_OverrideAdult(PlayState* play, Player* this, int limb, Gfx** 
     {
         if ((this->rightHandType == PLAYER_MODELTYPE_RH_SHIELD) && gSave.info.equips.equipment.shields == 1)
             *dlist = Player_DrawChildShieldInHand(DLIST_ADULT_RHAND_CLOSED);
+        if ((isPause || this->rightHandType == PLAYER_MODELTYPE_RH_SHIELD) && gSave.info.equips.equipment.shields == 2 &&
+            comboHasEquipmentOverride(CUSTOM_OBJECT_ID_EQ_SHIELD_HYLIAN_ADULT))
+            *dlist = Player_CustomHandEq(DLIST_ADULT_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HYLIAN_ADULT), CUSTOM_OBJECT_EQ_SHIELD_HYLIAN_ADULT_1);
+
 
         if (this->rightHandType == PLAYER_MODELTYPE_RH_OCARINA)
             *dlist = Player_CustomHandEq(DLIST_ADULT_RHAND_OPEN, comboGetObject(CUSTOM_OBJECT_ID_EQ_OCARINA_FAIRY), CUSTOM_OBJECT_EQ_OCARINA_FAIRY_0);
@@ -870,12 +1206,6 @@ static void Player_OverrideAdult(PlayState* play, Player* this, int limb, Gfx** 
             if (this->heldItemAction == 15)
                 *dlist = Player_CustomHandEq(DLIST_ADULT_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SLINGSHOT), CUSTOM_OBJECT_EQ_SLINGSHOT_2);
         }
-    }
-
-    if (limb == PLAYER_LIMB_SHEATH)
-    {
-        if (gSave.info.equips.equipment.shields == 1 || gSave.info.equips.equipment.shields == 3 || gSave.info.equips.equipment.swords != 1 || gSharedCustomSave.extraSwordsOot)
-            Player_OverrideCustomSheath(play, this, dlist, isPause);
     }
 }
 
@@ -929,12 +1259,6 @@ static void Player_OverrideChild(PlayState* play, Player* this, int limb, Gfx** 
                 *dlist = Player_CustomHandEq(DLIST_CHILD_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_BOW), CUSTOM_OBJECT_EQ_BOW_2);
         }
     }
-
-    if (limb == PLAYER_LIMB_SHEATH)
-    {
-        if (gSave.info.equips.equipment.shields == 1 || gSave.info.equips.equipment.shields == 3 || gSave.info.equips.equipment.swords != 1 || gSharedCustomSave.extraSwordsOot)
-            Player_OverrideCustomSheath(play, this, dlist, isPause);
-    }
 }
 
 static void Player_BurnDekuShieldCustom(Player* this, PlayState* play)
@@ -953,6 +1277,12 @@ PATCH_FUNC(0x80836298, Player_BurnDekuShieldCustom);
 
 static void Player_OverrideCustom(PlayState* play, Player* this, int limb, Gfx** dlist, int isPause)
 {
+    if (limb == PLAYER_LIMB_SHEATH)
+    {
+        if (gSave.info.equips.equipment.shields == 1 || gSave.info.equips.equipment.shields == 3 || gSave.info.equips.equipment.swords != 1 || gSharedCustomSave.extraSwordsOot ||
+            comboHasEquipmentOverride(Player_EquippedSwordObject()) || comboHasEquipmentOverride(Player_EquippedShieldObject()))
+            Player_OverrideCustomSheath(play, this, dlist, isPause);
+    }
     if (gSave.age == AGE_CHILD)
         Player_OverrideChild(play, this, limb, dlist, isPause);
     else
@@ -990,7 +1320,7 @@ int Player_OverrideLimbDrawPauseWrapper(PlayState* play, s32 limbIndex, Gfx** dL
 
 int Player_OverrideLimbDrawGameplayFirstPersonWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Player* player)
 {
-    if (!(gSave.age == AGE_CHILD && limbIndex == PLAYER_LIMB_R_FOREARM && player->heldItemAction != 15 && play->sceneId != SCE_OOT_SHOOTING_GALLERY))
+    if (!(gSave.age == AGE_CHILD && limbIndex == PLAYER_LIMB_R_FOREARM && !CHILD_HAS_FPS_ARM && player->heldItemAction != 15 && play->sceneId != SCE_OOT_SHOOTING_GALLERY))
     {
         /* Forward */
         if (Player_OverrideLimbDrawGameplayFirstPerson(play, limbIndex, dList, pos, rot, player))
@@ -1003,7 +1333,7 @@ int Player_OverrideLimbDrawGameplayFirstPersonWrapper(PlayState* play, s32 limbI
 
     /* Handle child bow */
     if (gSave.age == AGE_CHILD && limbIndex == PLAYER_LIMB_R_HAND && (player->rightHandType == PLAYER_MODELTYPE_RH_BOW_SLINGSHOT || player->rightHandType == PLAYER_MODELTYPE_RH_BOW_SLINGSHOT_2) && player->heldItemAction != 15 && play->sceneId != SCE_OOT_SHOOTING_GALLERY)
-        *dList = Player_CustomHandEq(DLIST_CHILD_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_BOW), CUSTOM_OBJECT_EQ_BOW_0);
+        *dList = Player_CustomHandEq(CHILD_FPS_GRIP, comboGetObject(CUSTOM_OBJECT_ID_EQ_BOW), CUSTOM_OBJECT_EQ_BOW_0);
 
     return 0;
 }
@@ -1015,13 +1345,36 @@ static Color_RGB8 sGauntletColors[] = {
 
 void DrawChildGauntlets(PlayState* play);
 
-void Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dListCount, void* overrideLimbDraw, void* postLimbDraw, void* arg, s32 lod)
+typedef void (*PlayerPostLimb)(PlayState*, s32, Gfx**, Vec3s*, void*);
+static PlayerPostLimb sNativePostLimb;
+
+static void Player_PostLimbWithFormMask(PlayState* play, s32 limb, Gfx** dl, Vec3s* rot, void* arg)
+{
+    if (sNativePostLimb)
+        sNativePostLimb(play, limb, dl, rot, arg);
+    OotForm_DrawMask(play, limb);
+}
+
+static int Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dListCount, void* overrideLimbDraw, void* postLimbDraw, void* arg, s32 lod)
 {
     Color_RGB8* c;
     void* hookshotObj;
     void* bootsData;
     u32 bootsList;
     u32 bootsList2;
+
+    if (arg == GET_PLAYER(play))
+    {
+        if (OotForm_Draw(play, arg, jointTable, lod, overrideLimbDraw == Player_OverrideLimbDrawGameplayCrawling))
+            return 1;
+        Vec3s* pose = OotForm_HumanPose(jointTable);
+        if (pose != jointTable)
+        {
+            jointTable = pose;
+            sNativePostLimb = postLimbDraw;
+            postLimbDraw = Player_PostLimbWithFormMask;
+        }
+    }
 
     /* Load hookshot data if child */
     if (gSave.age == AGE_CHILD)
@@ -1032,7 +1385,7 @@ void Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, s32
             gDlistHookshotEnd = Player_CustomEq(hookshotObj, CUSTOM_OBJECT_EQ_HOOKSHOT_0);
             gDlistHookshotChain = Player_CustomEq(hookshotObj, CUSTOM_OBJECT_EQ_HOOKSHOT_1);
             gDlistHookshotReticle = Player_CustomEq(hookshotObj, CUSTOM_OBJECT_EQ_HOOKSHOT_2);
-            gDlistHookshotBodyFP = Player_CustomHandEq(DLIST_CHILD_RHAND_CLOSED, hookshotObj, CUSTOM_OBJECT_EQ_HOOKSHOT_3);
+            gDlistHookshotBodyFP = Player_CustomHandEq(CHILD_FPS_GRIP, hookshotObj, CUSTOM_OBJECT_EQ_HOOKSHOT_3);
             gDlistHookshotBodyTP = Player_CustomHandEq(DLIST_CHILD_RHAND_CLOSED, hookshotObj, CUSTOM_OBJECT_EQ_HOOKSHOT_4);
         }
         else
@@ -1084,6 +1437,7 @@ void Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, s32
             DrawChildGauntlets(play);
         }
     }
+    return 0;
 }
 
 PATCH_CALL(0x8007a0d0, Player_DrawFlexLod);
@@ -1098,13 +1452,19 @@ PATCH_CALL(0x80850758, Player_AddMasterSwordGanonFight);
 
 int Player_GetStrength(void)
 {
-    int level;
+    u8 form = OotPlayerForm();
+    if (form == ITEM_OOT_FORM_DEKU)
+        return 0;
+    if (form == ITEM_OOT_FORM_GORON)
+        return 3;
 
-    level = gSave.info.inventory.upgrades.strength;
+    int level = gSave.info.inventory.upgrades.strength;
     if (level > 3)
         level = 3;
     if (gSave.age == AGE_CHILD && level > 1 && !Config_Flag(CFG_OOT_AGELESS_STRENGTH))
         level = 1;
+    if (form == ITEM_OOT_FORM_ZORA && level < 2)
+        return 2;
     return level;
 }
 
@@ -1675,6 +2035,7 @@ void Player_AfterInit(PlayState* play)
     Player* player = GET_PLAYER(play);
 
     Player_ResetKamaroMaskStateOoT(player);
+    OotForm_Init(play, player);
 
     Player_SetLastSafePos(play, player);
     gPlayerLastSafeExists = 0;
@@ -1684,12 +2045,19 @@ PATCH_CALL(0x808452cc, Player_AfterInit);
 
 void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
 {
+    if (this == GET_PLAYER(gPlay) && (OotForm_GoronRolling() || OotForm_ZoraSwimming()))
+        return;
     s16 yawDiff = this->yaw - *yawTarget;
 
-    f32 step = 1.0f;
+    int dekuHop = this == GET_PLAYER(gPlay) && OotPlayerForm() == ITEM_OOT_FORM_DEKU && gOotFormWaterHopActive;
+    f32 step = dekuHop ? 2.0f : 1.0f;
+    f32 acceleration = dekuHop ? 0.2f : 0.05f;
     f32 stepInverse = 0.1f;
+    s16 turnStep = dekuHop ? 400 : 200;
+    if (dekuHop)
+        *speedTarget *= 0.5f;
 
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
+    if (dekuHop || Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
     {
         if ((this->unk_880 * 1.5f) < fabsf(this->speedXZ)) {
             step *= 4.0f;
@@ -1710,9 +2078,11 @@ void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
     }
     else
     {
-        Math_AsymStepToF(&this->speedXZ, *speedTarget, 0.05f, stepInverse);
-        Math_ScaledStepToS(&this->yaw, *yawTarget, 200);
+        Math_AsymStepToF(&this->speedXZ, *speedTarget, acceleration, stepInverse);
+        Math_ScaledStepToS(&this->yaw, *yawTarget, turnStep);
     }
+    if (dekuHop && !this->focusActor)
+        this->actor.shape.rot.y = this->yaw;
 }
 
 PATCH_FUNC(0x8083c0a4, Player_CapSpeedXZ)

@@ -9,7 +9,7 @@
   dungeon: BotW
   exits:
     "Bottom of the Well": "true"
-    "Bottom of the Well Main": "is_child"
+    "Bottom of the Well Main": "can_crawl"
 
 "Bottom of the Well Wallmaster Main":
   region: BUFFER_DELAYED
@@ -29,17 +29,17 @@
 "Bottom of the Well Main":
   dungeon: BotW
   exits:
-    "Bottom of the Well Entrance": "is_child"
+    "Bottom of the Well Entrance": "can_crawl"
     "Bottom of the Well Main Room Center": "event(BOTW_MQ_CENTER_GATES_LOWERED)"
     "Bottom of the Well Main Room Center Switch Corner": "has_explosives_or_hammer || climb_anywhere || hookshot_anywhere"
     "Bottom of the Well Basement": "true"
     "Bottom of the Well Coffin Room": "(event(BOTW_MQ_DRAIN_WATER) || (has_iron_boots && hookshot_anywhere) || (can_swim && (is_child || can_dive_small || can_hookshot))) && small_keys_botw(2)" #Swimming needs normal dive OR hookshot only for this direction as adult, noting for action shuffle.
-    "Bottom of the Well Before Dead Hand": "event(BOTW_MQ_DRAIN_WATER) && is_child"
-    "Bottom of the Well Main Side Room Before Pit": "is_child"
+    "Bottom of the Well Before Dead Hand": "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
+    "Bottom of the Well Main Side Room Before Pit": "can_crawl"
   events:
     BOTW_MQ_CENTER_GATES_LOWERED: "song_event(0x10)"
     BOTW_MQ_DRAIN_WATER: "has_ranged_weapon || has_explosives_or_hammer || can_use_sticks || can_use_sword"
-    BOTW_MQ_EYE_GATE: "has_explosives_or_hammer && can_hit_triggers_distance"
+    BOTW_MQ_EYE_GATE: "has_explosives_or_hammer && can_hit_eye_switch"
   locations:
     "MQ Bottom of the Well Pot Lobby Alcove": "event(BOTW_MQ_EYE_GATE)"
     "MQ Bottom of the Well Heart Main Room 1": "has_explosives"
@@ -138,7 +138,7 @@
 "Bottom of the Well Before Dead Hand":
   dungeon: BotW
   exits:
-    "Bottom of the Well Main": "event(BOTW_MQ_DRAIN_WATER) && is_child"
+    "Bottom of the Well Main": "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
     "Bottom of the Well Dead Hand Room": "true"
 
 "Bottom of the Well Dead Hand Room":
@@ -156,7 +156,7 @@
 "Bottom of the Well Main Side Room Before Pit":
   dungeon: BotW
   exits:
-    "Bottom of the Well Main": "is_child"
+    "Bottom of the Well Main": "can_crawl"
     "Bottom of the Well Pit Before Cage": "can_hit_triggers_distance || can_boomerang || has_explosives || can_hookshot"
 
 "Bottom of the Well Pit Before Cage":

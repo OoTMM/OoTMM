@@ -2,8 +2,8 @@ import type { Options, TrickKey, Region, SongEventSongs } from '@ootmm/core';
 import type { PlayerItem, LogicResult, HintGossipFoolish, HintGossipPath, HintGossipItemExact, HintGossipItemRegion, AnalysisPath, SphereEntryEvent, Location } from '@ootmm/logic';
 
 import { sortBy } from 'lodash-es';
-import { ENTRANCES, hintLocations } from '@ootmm/data';
-import { SETTINGS, TRICKS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS } from '@ootmm/core';
+import { ENTRANCES, hintLocations, SCENES, ENEMY_LOGIC_MM_ROOMS } from '@ootmm/data';
+import { SETTINGS, TRICKS, MM_GENERIC_GROTTOS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS, enemyDefinition, ENEMIES, ENEMY_GOLD_SOURCES, OOT_DESERT_LEEVER_SLOTS, OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_ENCOUNTER_MEMORY_ROOMS } from '@ootmm/core';
 import { DUNGEONS_BY_KEY, PATH_EVENT_DATA, BOSS_METADATA_BY_DUNGEON, ANALYSIS_EVENTS, WORLD_FLAGS, locationData, makeLocation } from '@ootmm/logic';
 
 import { itemName } from './names';
@@ -637,4 +637,159 @@ class SpoilerWriter {
 export function makeSpoilerLog(result: LogicResult, options: Options): string {
   const spoilerWriter = new SpoilerWriter(result, options);
   return spoilerWriter.run();
+}
+
+const ENEMY_SCENE_NAMES = new Map(Object.entries(SCENES).map(([key, id]) => [
+  `${key.slice(0, key.indexOf('_')).toLowerCase()}/${id}`,
+  key.slice(key.indexOf('_') + 1).toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, ch => ch.toUpperCase()),
+]));
+
+ENEMY_SCENE_NAMES.set('oot/65', 'Royal Family’s Tomb');
+ENEMY_SCENE_NAMES.set('mm/86', 'Ikana Castle Throne Room');
+
+function enemyRoomLabel(game: string, scene: number, room: number, setup?: number, slot?: number) {
+  const name = ENEMY_SCENE_NAMES.get(`${game}/${scene}`);
+  const id = `0x${scene.toString(16).padStart(2, '0')}`;
+  return [name ? `${name} (${id})` : `Scene ${id}`, `room ${room}`,
+    setup === undefined ? undefined : `setup ${setup}`,
+    slot === undefined ? undefined : `slot ${slot}`].filter(Boolean).join(', ');
+}
+
+const ENEMY_SCRIPTED_ROOMS = new Map(Object.values(ENEMY_LOGIC_MM_ROOMS)
+  .flatMap(area => 'encounters' in area ? area.encounters ?? [] : [])
+  .map(encounter => [encounter.source, encounter.room]));
+
+const ENEMY_SPAWNER_SLOTS = new Map([
+  ...OOT_DESERT_LEEVER_SLOTS, ...OOT_FIELD_STALCHILD_SLOTS, ...OOT_FOREST_BOW_SLOTS, ...OOT_BURIAL_ENEMY_SLOTS,
+].map(slot => [slot.key, slot]));
+
+function enemySpoilerHex(value: number): string {
+  return `0x${(value & 0xffff).toString(16).padStart(4, '0')}`;
+}
+
+function enemySpoilerParams(game: string, actorId: number, params: number | undefined,
+  fallback: string, isSource: boolean): { name: string; detail: string } {
+  if (params === undefined) return { name: fallback, detail: 'authored parameters unavailable' };
+  const p = params & 0xffff;
+  const lo = p & 0xff, hi = p >>> 8;
+  const fields: string[] = [];
+  let name: string | undefined;
+  const forms = (names: Readonly<Record<number, string>>, value: number, field = 'form') => {
+    name = names[value];
+    fields.push(`${field}: ${name ?? 'unrecognized'} (${enemySpoilerHex(value)})`);
+  };
+  if (game === 'oot' && actorId === 0x69) {
+    forms({ 0xff: 'Blue Bubble', 0xfe: 'Red Bubble', 0xfd: 'White Bubble', 0xfc: 'Green Bubble', 0xfb: 'Big Green Bubble' }, lo);
+    fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+  } else if (game === 'oot' && actorId === 0x13 || game === 'mm' && actorId === 0x0c) {
+    forms({ 0: 'Fire Keese', 1: 'Fire Keese', 2: 'Keese', 3: 'Keese', 4: 'Ice Keese' }, lo);
+    if (name && (p & 0x8000)) name = `Invisible ${name}`;
+    fields.push(`invisible: ${p & 0x8000 ? 'yes' : 'no'}`);
+    if (p & 0x7f00) fields.push(`other upper bits: ${enemySpoilerHex(p & 0x7f00)}`);
+  } else if (game === 'oot' && actorId === 0x1b || game === 'mm' && actorId === 0x12) {
+    forms(game === 'oot' ? { 0xfffe: 'Blue Tektite', 0xffff: 'Red Tektite', 0: 'Red Tektite' } :
+      { 0xfffd: 'Blue Tektite', 0xfffe: 'Blue Tektite', 0xffff: 'Red Tektite', 0: 'Red Tektite' }, p);
+  } else if (game === 'oot' && actorId === 0x1af || game === 'mm' && actorId === 0xec) {
+    forms({ 0: 'Wolfos', 1: 'White Wolfos' }, lo);
+    fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+  } else if (game === 'oot' && actorId === 0x113 || game === 'mm' && actorId === 0x84) {
+    forms({ 1: 'Silver Iron Knuckle', 2: 'Black Iron Knuckle', 3: 'White Iron Knuckle' }, lo & 0x7f, 'armor');
+    fields.push(`other configuration bits: ${enemySpoilerHex(p & 0xff80)}`);
+  } else if (game === 'oot' && actorId === 0x90 || game === 'mm' && actorId === 0x4c) {
+    forms({ 0: 'ReDead (mourns when stationary)', 1: 'ReDead', 2: 'ReDead', 3: 'Invisible ReDead',
+      4: 'Frozen ReDead', 5: 'Dancing ReDead', 6: 'Dancing ReDead', 7: 'Dancing ReDead' }, lo);
+    fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+  } else if (game === 'oot' && actorId === 0x8a) {
+    forms({ 0: 'Beamos (Large)', 1: 'Beamos (Small)' }, lo, 'size');
+    fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+  } else if (game === 'oot' && actorId === 0x25) {
+    forms({ 0xfffe: 'Dinolfos (OoT)', 0xff80: 'Lizalfos', 0xffff: 'Lizalfos' }, p);
+  } else if (game === 'mm' && actorId === 0x19) {
+    name = 'Dinolfos (MM)';
+  } else if (game === 'mm' && actorId === 0x14a) {
+    forms({ 0: 'Blue ChuChu', 1: 'Green ChuChu', 2: 'Yellow ChuChu', 3: 'Red ChuChu' }, lo, 'color');
+    fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+  } else if (game === 'mm' && actorId === 0x12d) {
+    forms({ 0: 'Bio Deku Baba', 1: 'Leafless Bio Deku Baba', 2: 'Bio Deku Baba Lily Pad', 4: 'Walking Bio Deku Baba' }, lo);
+    if (hi) fields.push(`upper-byte configuration: ${enemySpoilerHex(hi)}`);
+  } else if (game === 'mm' && actorId === 0x1e9) {
+    forms({ 0: 'Masked Hiploop', 0x0101: 'Hiploop' }, p);
+  } else if (game === 'mm' && actorId === 0x1e6) {
+    forms({ 0: 'Small Eeno', 1: 'Large Eeno' }, p & 1, 'size');
+    if (p & 0xfffe) fields.push(`other configuration bits: ${enemySpoilerHex(p & 0xfffe)}`);
+  } else if (game === 'mm' && actorId === 0x109) {
+    forms({ 0: 'Dragonfly', 1: 'Dragonfly (grows when spawned)', 2: 'Woodfall Temple final-room Dragonfly', 3: 'Woodfall Dragonfly', 0xffff: 'Dragonfly (unused normal)' }, p, 'type');
+  } else if (game === 'mm' && actorId === 0x15b) {
+    const type = p & 0x1f, flags = (p >>> 5) & 7;
+    name = flags & 4 ? 'Perching Bad Bat' : type > 1 && type !== 0x1f ? 'Bad Bat swarm' : 'Bad Bat';
+    fields.push(`type/count: ${type}`, `switch flag: ${hi}`, `perch: ${flags & 4 ? 'yes' : 'no'}`,
+      `check relative height: ${flags & 2 ? 'yes' : 'no'}`);
+    if (flags & 1) fields.push('other flag: 0x1');
+  } else if (game === 'mm' && actorId === 0x13a) {
+    fields.push(`type: ${p >>> 12}`, `revive timer field: ${(p >>> 7) & 0x1f}`, `switch flag: ${p & 0x7f}`);
+  }
+
+  const candidates = ENEMIES.filter(e => e.game === game && e.actorId === actorId);
+  const exactForms = candidates.filter(e => e.spawnParams === p);
+  const exact = [...new Set((exactForms.length ? exactForms : candidates.filter(e => e.params.includes(p))).map(e => e.name))];
+  if (!name && isSource && exact.length === 1) name = exact[0];
+  if (!fields.length) {
+    if (!isSource || exact.length === 1) fields.push(`catalog form: ${name ?? fallback}; field meanings not decoded`);
+    else if (exact.length > 1) fields.push(`ambiguous catalog forms: ${exact.join(' / ')}; field meanings not decoded`);
+    else fields.push('unmapped authored parameters');
+  }
+  return { name: name ?? fallback, detail: fields.join('; ') };
+}
+
+export function makeEnemySpoilerLog(result: LogicResult, options: Options): string | undefined {
+  if (!result.worlds.some(world => world.enemyPlan.length)) return;
+  const writer = new LogWriter();
+  writer.write(`Seed: ${options.seed}`);
+  writer.write(`Version: ${VERSION}`);
+  writer.write('');
+  writer.indent('Enemy Replacement Plans');
+
+  result.worlds.forEach((world, index) => {
+    writer.indent(`World ${index + 1} (${world.enemyPlan.length} placements)`);
+    for (const game of ['oot', 'mm'] as const) {
+      const rows = world.enemyPlan.filter(row => enemyDefinition(row.source).game === game);
+      if (!rows.length) continue;
+      writer.indent(game === 'oot' ? 'Ocarina of Time' : 'Majora’s Mask');
+      for (const row of rows) {
+        const source = enemyDefinition(row.source), target = enemyDefinition(row.target);
+        const exact = row.ootr?.location ?? row.placement;
+        const spawned = ENEMY_SPAWNER_SLOTS.get(row.source);
+        const gold = ENEMY_GOLD_SOURCES.find(slot => slot.key === row.source);
+        const scripted = ENEMY_SCRIPTED_ROOMS.get(row.source);
+        const arena = OOT_ENCOUNTER_MEMORY_ROOMS[row.source];
+        const location = exact ? enemyRoomLabel(game, exact.scene, exact.room, exact.setup, exact.slot) :
+          spawned ? enemyRoomLabel(game, spawned.scene, spawned.room, undefined, spawned.slot) :
+          gold ? `${gold.location} — ${gold.slots.map(slot => enemyRoomLabel(game, gold.scene, slot.room, slot.setup, slot.slot)).join(' / ')}` :
+          scripted ? enemyRoomLabel(game, scripted.scene, scripted.room, scripted.setup, scripted.slots.length === 1 ? scripted.slots[0] : undefined) :
+          arena ? arena.map(([scene, room]) => enemyRoomLabel(game, scene, room)).join(' / ') :
+          row.source;
+        const layout = row.ootr?.location.mq ? ' [MQ]' : row.placement?.grotto !== undefined ? ' [' + MM_GENERIC_GROTTOS.find(grotto => grotto.id === row.placement!.grotto)!.name + ' Generic Grotto]' : '';
+        const params = row.ootr?.targetParams ?? row.placement?.targetParams ?? row.field?.targetParams ?? target.spawnParams;
+        const sourceActorId = row.ootr?.location.actorId ?? row.placement?.sourceActorId ?? source.actorId;
+        const sourceParams = row.ootr?.sourceParams ?? row.placement?.sourceParams;
+        const sourceLabel = enemySpoilerParams(game, sourceActorId, sourceParams,
+          row.source === 'mm-ikana-throne-scripted' ? 'Igos du Ikana' : source.name, true);
+        const targetLabel = enemySpoilerParams(target.game, target.actorId, params, target.name, false);
+        const sourceInfo = ` [${game.toUpperCase()} actor ${enemySpoilerHex(sourceActorId)}, params ${sourceParams === undefined ? 'unavailable' : enemySpoilerHex(sourceParams)}; ${sourceLabel.detail}]`;
+        const targetInfo = ` [${target.game.toUpperCase()} actor ${enemySpoilerHex(target.actorId)}, params ${enemySpoilerHex(params)}; ${targetLabel.detail}]`;
+        writer.write(`${location}${layout}: ${sourceLabel.name}${sourceInfo} → ${targetLabel.name}${targetInfo}`);
+        for (const [scene, room, setup, slot] of row.ootr?.aliases ?? [])
+          writer.write(`  Also applies to ${enemyRoomLabel(game, scene, room, setup, slot)}`);
+        if (row.splitChildren?.length)
+          writer.write(`  Split spawns: ${row.splitChildren.map(key => enemyDefinition(key).name).join(', ')}`);
+        const choices = row.chaoticOotChoices?.length ?? row.chaoticMmChoices?.length;
+        if (choices)
+          writer.write(`  Runtime alternatives: ${choices}`);
+      }
+      writer.unindent('');
+    }
+    writer.unindent('');
+  });
+  writer.unindent('');
+  return writer.emit();
 }

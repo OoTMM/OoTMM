@@ -1,4 +1,56 @@
 animations:
+  - name: gPlayerAnim_form_deku_zora_burn
+    home_game: mm
+    header_offset: 0xD698
+    frame_data_offset: 0x151120
+
+  # MM auto-hop and sinking poses. Distinct names prevent the OoT linker from
+  # resolving a donor pose to its similarly named native gameplay_keep asset.
+  - name: gPlayerAnim_form_deku_jump
+    home_game: mm
+    header_offset: 0xDCD8
+    frame_data_offset: 0x125AE0
+
+  - name: gPlayerAnim_form_deku_run_jump
+    home_game: mm
+    header_offset: 0xDE48
+    frame_data_offset: 0x1B7270
+
+  - name: gPlayerAnim_form_deku_landing
+    home_game: mm
+    header_offset: 0xDD10
+    frame_data_offset: 0xBF590
+
+  - name: gPlayerAnim_form_deku_land
+    home_game: mm
+    header_offset: 0xDD18
+    frame_data_offset: 0x1F7290
+
+  - name: gPlayerAnim_form_ledge_hold
+    home_game: mm
+    header_offset: 0xDCE8
+    frame_data_offset: 0x2930D0
+
+  - name: gPlayerAnim_form_ledge_wait
+    home_game: mm
+    header_offset: 0xDD08
+    frame_data_offset: 0x275A30
+
+  - name: gPlayerAnim_form_ledge_up
+    home_game: mm
+    header_offset: 0xDCF8
+    frame_data_offset: 0xF5520
+
+  - name: gPlayerAnim_form_goron_drown
+    home_game: mm
+    header_offset: 0xDFE8
+    frame_data_offset: 0x11EDF0
+
+  - name: gPlayerAnim_form_goron_run_curl
+    home_game: mm
+    header_offset: 0xDD28
+    frame_data_offset: 0xAC6F0
+
   - name: gPlayerAnim_alink_dance_loop
     home_game: mm
     header_offset: 0xCF98
@@ -68,3 +120,422 @@ animations:
     home_game: oot
     header_offset: 0x2400
     frame_data_offset: 0x3A290
+  - name: gPlayerAnim_cl_setmask
+    home_game: mm
+    header_offset: 0xD0C8
+    frame_data_offset: 0x2BDCF0
+
+  - name: gPlayerAnim_cl_setmaskend
+    home_game: mm
+    header_offset: 0xD0D0
+    frame_data_offset: 0xD4370
+
+  - name: gPlayerAnim_cl_maskoff
+    home_game: mm
+    header_offset: 0xD0A8
+    frame_data_offset: 0x2C1A0
+
+  - name: gPlayerAnim_pg_maskoffstart
+    home_game: mm
+    header_offset: 0xE210
+    frame_data_offset: 0x194740
+
+  - name: gPlayerAnim_pz_maskoffstart
+    home_game: mm
+    header_offset: 0xE400
+    frame_data_offset: 0x193F60
+
+  - name: gPlayerAnim_pn_maskoffstart
+    home_game: mm
+    header_offset: 0xE2E0
+    frame_data_offset: 0x194F20
+
+  - name: gPlayerAnim_pg_wait
+    home_game: mm
+    header_offset: 0xE260
+    frame_data_offset: 0xFD5B0
+
+  - name: gPlayerAnim_pz_wait
+    home_game: mm
+    header_offset: 0xE410
+    frame_data_offset: 0xFB6C0
+
+  - name: gPlayerAnim_pg_maru_change
+    home_game: mm
+    header_offset: 0xE208
+    frame_data_offset: 0x234E80
+
+  - name: gPlayerAnim_pn_attack
+    home_game: mm
+    header_offset: 0xE270
+    frame_data_offset: 0xA44C0
+
+  - name: gPlayerAnim_pn_tamahaki
+    home_game: mm
+    header_offset: 0xE2F0
+    frame_data_offset: 0x13D4F0
+
+  - name: gPlayerAnim_pn_tamahakidf
+    home_game: mm
+    header_offset: 0xE2F8
+    frame_data_offset: 0x125B0
+
+  - name: gPlayerAnim_pg_punchA
+    home_game: mm
+    header_offset: 0xE218
+    frame_data_offset: 0x2963B0
+
+  - name: gPlayerAnim_pg_punchB
+    home_game: mm
+    header_offset: 0xE230
+    frame_data_offset: 0x2959B0
+
+  - name: gPlayerAnim_pg_punchC
+    home_game: mm
+    header_offset: 0xE248
+    frame_data_offset: 0x294F30
+
+  - name: gPlayerAnim_pz_attackA
+    home_game: mm
+    header_offset: 0xE308
+    frame_data_offset: 0x282A40
+
+  - name: gPlayerAnim_pz_attackB
+    home_game: mm
+    header_offset: 0xE320
+    frame_data_offset: 0x282500
+
+  - name: gPlayerAnim_pz_attackC
+    home_game: mm
+    header_offset: 0xE338
+    frame_data_offset: 0x281A80
+
+  - name: gPlayerAnim_pz_cutterattack
+    home_game: mm
+    header_offset: 0xE398
+    frame_data_offset: 0x2C49A0
+
+  - name: gPlayerAnim_pz_cuttercatch
+    home_game: mm
+    header_offset: 0xE3A0
+    frame_data_offset: 0x25A550
+
+  - name: gPlayerAnim_pz_cutterwaitanim
+    home_game: mm
+    header_offset: 0xE3C0
+    frame_data_offset: 0x193030
+
+  - name: gPlayerAnim_pz_cutterwaitA
+    home_game: mm
+    header_offset: 0xE3A8
+    frame_data_offset: 0xB680
+
+  - name: gPlayerAnim_pz_cutterwaitB
+    home_game: mm
+    header_offset: 0xE3B0
+    frame_data_offset: 0xAD00
+
+  - name: gPlayerAnim_pz_cutterwaitC
+    home_game: mm
+    header_offset: 0xE3B8
+    frame_data_offset: 0xB1C0
+
+  - name: gPlayerAnim_form_zora_swim_hit
+    home_game: mm
+    header_offset: 0xDFF8
+    frame_data_offset: 0x2DD750
+
+  - name: gPlayerAnim_pz_fishswim
+    home_game: mm
+    header_offset: 0xE3D8
+    frame_data_offset: 0x330C0
+
+  - name: gPlayerAnim_pn_kakku
+    home_game: mm
+    header_offset: 0xE2D0
+    frame_data_offset: 0x251960
+
+  - name: gPlayerAnim_pn_batabata
+    home_game: mm
+    header_offset: 0xE278
+    frame_data_offset: 0x131BC0
+
+  - name: gPlayerAnim_pn_kakkufinish
+    home_game: mm
+    header_offset: 0xE2D8
+    frame_data_offset: 0x190C90
+
+  - name: gPlayerAnim_pn_rakkafinish
+    home_game: mm
+    header_offset: 0xE2E8
+    frame_data_offset: 0x145FE0
+
+  - name: gPlayerAnim_pz_bladeon
+    home_game: mm
+    header_offset: 0xE350
+    frame_data_offset: 0x207750
+
+  - name: gPlayerAnim_link_fighter_Lnormal_kiru
+    home_game: mm
+    header_offset: 0xD6E0
+    frame_data_offset: 0xAC450
+
+  - name: gPlayerAnim_pg_gakkistart
+    home_game: mm
+    header_offset: 0xE1F8
+    frame_data_offset: 0x21F2F0
+
+  - name: gPlayerAnim_pg_gakkiplay
+    home_game: mm
+    header_offset: 0xE1F0
+    frame_data_offset: 0x1A61D0
+
+  - name: gPlayerAnim_pg_gakkiwait
+    home_game: mm
+    header_offset: 0xE200
+    frame_data_offset: 0x10EFB0
+
+  - name: gPlayerAnim_pg_gakkiplayA
+    home_game: mm
+    header_offset: 0xE1C8
+    frame_data_offset: 0x220D50
+
+  - name: gPlayerAnim_pg_gakkiplayL
+    home_game: mm
+    header_offset: 0xE1D8
+    frame_data_offset: 0x2203D0
+
+  - name: gPlayerAnim_pg_gakkiplayD
+    home_game: mm
+    header_offset: 0xE1D0
+    frame_data_offset: 0x220890
+
+  - name: gPlayerAnim_pg_gakkiplayU
+    home_game: mm
+    header_offset: 0xE1E8
+    frame_data_offset: 0x21FA50
+
+  - name: gPlayerAnim_pg_gakkiplayR
+    home_game: mm
+    header_offset: 0xE1E0
+    frame_data_offset: 0x21FF10
+
+  - name: gPlayerAnim_pz_gakkistart
+    home_game: mm
+    header_offset: 0xE3E8
+    frame_data_offset: 0x4DCD0
+
+  - name: gPlayerAnim_pz_gakkiplay
+    home_game: mm
+    header_offset: 0xE3E0
+    frame_data_offset: 0x1A3530
+
+  - name: gPlayerAnim_pn_gakkistart
+    home_game: mm
+    header_offset: 0xE2B0
+    frame_data_offset: 0x145990
+
+  - name: gPlayerAnim_pn_gakkiplay
+    home_game: mm
+    header_offset: 0xE2A8
+    frame_data_offset: 0x1A38E0
+
+  - name: gPlayerAnim_pn_gurd
+    home_game: mm
+    header_offset: 0xE2C8
+    frame_data_offset: 0x76B40
+
+  - name: gPlayerAnim_pz_waterroll
+    home_game: mm
+    header_offset: 0xE418
+    frame_data_offset: 0x177A10
+
+  - name: gPlayerAnim_pz_swimtowait
+    home_game: mm
+    header_offset: 0xE408
+    frame_data_offset: 0x4FBC0
+
+  - name: gPlayerAnim_pg_punchAend
+    home_game: mm
+    header_offset: 0xE228
+    frame_data_offset: 0x849B0
+
+  - name: gPlayerAnim_pg_punchAendR
+    home_game: mm
+    header_offset: 0xE220
+    frame_data_offset: 0x1CDCB0
+
+  - name: gPlayerAnim_pg_punchBend
+    home_game: mm
+    header_offset: 0xE240
+    frame_data_offset: 0x83F30
+
+  - name: gPlayerAnim_pg_punchBendR
+    home_game: mm
+    header_offset: 0xE238
+    frame_data_offset: 0x1CD230
+
+  - name: gPlayerAnim_pg_punchCend
+    home_game: mm
+    header_offset: 0xE258
+    frame_data_offset: 0x84470
+
+  - name: gPlayerAnim_pg_punchCendR
+    home_game: mm
+    header_offset: 0xE250
+    frame_data_offset: 0x1CD770
+
+  - name: gPlayerAnim_pz_attackAend
+    home_game: mm
+    header_offset: 0xE318
+    frame_data_offset: 0x2B4A20
+
+  - name: gPlayerAnim_pz_attackAendR
+    home_game: mm
+    header_offset: 0xE310
+    frame_data_offset: 0x2C4670
+
+  - name: gPlayerAnim_pz_attackBend
+    home_game: mm
+    header_offset: 0xE330
+    frame_data_offset: 0x2B3E90
+
+  - name: gPlayerAnim_pz_attackBendR
+    home_game: mm
+    header_offset: 0xE328
+    frame_data_offset: 0x2C41A0
+
+  - name: gPlayerAnim_pz_attackCend
+    home_game: mm
+    header_offset: 0xE348
+    frame_data_offset: 0x2B44E0
+
+  - name: gPlayerAnim_pz_attackCendR
+    home_game: mm
+    header_offset: 0xE340
+    frame_data_offset: 0x2C44D0
+
+  - name: gPlayerAnim_pz_jumpAT
+    home_game: mm
+    header_offset: 0xE3F0
+    frame_data_offset: 0xD82E0
+
+  - name: gPlayerAnim_pz_jumpATend
+    home_game: mm
+    header_offset: 0xE3F8
+    frame_data_offset: 0x89310
+
+  - name: gPlayerAnim_form_deku_fall_wait
+    home_game: mm
+    header_offset: 0xDD30
+    frame_data_offset: 0x173C30
+
+  - name: gPlayerAnim_form_deku_run_land
+    home_game: mm
+    header_offset: 0xDE50
+    frame_data_offset: 0x1AAAB0
+
+  - name: gPlayerAnim_form_deku_short_land
+    home_game: mm
+    header_offset: 0xDE70
+    frame_data_offset: 0x87850
+
+  - name: gPlayerAnim_form_zora_swim_wait
+    home_game: mm
+    header_offset: 0xE000
+    frame_data_offset: 0x183380
+
+  - name: gPlayerAnim_form_zora_swim_forward
+    home_game: mm
+    header_offset: 0xDFD0
+    frame_data_offset: 0xBC6F0
+
+  - name: gPlayerAnim_form_zora_swim_back
+    home_game: mm
+    header_offset: 0xDFB8
+    frame_data_offset: 0x2EDAB0
+
+  - name: gPlayerAnim_form_zora_swim_left
+    home_game: mm
+    header_offset: 0xDFA8
+    frame_data_offset: 0xB77C0
+
+  - name: gPlayerAnim_form_zora_swim_right
+    home_game: mm
+    header_offset: 0xDFB0
+    frame_data_offset: 0xB65F0
+
+  - name: gPlayerAnim_form_zora_swim_enter
+    home_game: mm
+    header_offset: 0xDFC0
+    frame_data_offset: 0x1C0430
+
+  - name: gPlayerAnim_form_zora_swim_enter_ground
+    home_game: mm
+    header_offset: 0xE008
+    frame_data_offset: 0x195B30
+
+  - name: gPlayerAnim_form_zora_swim_surface
+    home_game: mm
+    header_offset: 0xDFD8
+    frame_data_offset: 0x181390
+
+  - name: gPlayerAnim_form_zora_guard
+    home_game: mm
+    header_offset: 0xDBC0
+    frame_data_offset: 0x590A0
+
+  - name: gPlayerAnim_form_zora_guard_wait
+    home_game: mm
+    header_offset: 0xDBF0
+    frame_data_offset: 0xB4E50
+
+  - name: gPlayerAnim_form_zora_guard_end
+    home_game: mm
+    header_offset: 0xDBC8
+    frame_data_offset: 0x29A40
+
+  - name: gPlayerAnim_form_zora_guard_hit
+    home_game: mm
+    header_offset: 0xDBE0
+    frame_data_offset: 0x292C10
+
+  - name: gPlayerAnim_form_zora_guard_right
+    home_game: mm
+    header_offset: 0xD470
+    frame_data_offset: 0x25AA20
+
+  - name: gPlayerAnim_form_zora_guard_left
+    home_game: mm
+    header_offset: 0xD458
+    frame_data_offset: 0x25A880
+
+  - name: gPlayerAnim_form_zora_guard_target_hit
+    home_game: mm
+    header_offset: 0xD400
+    frame_data_offset: 0x195700
+
+  - name: gPlayerAnim_form_deity_guard_right
+    home_game: mm
+    header_offset: 0xD478
+    frame_data_offset: 0xA2F30
+
+  - name: gPlayerAnim_form_deity_guard_left
+    home_game: mm
+    header_offset: 0xD460
+    frame_data_offset: 0xA2D90
+
+  - name: gPlayerAnim_form_deity_guard_hit_right
+    home_game: mm
+    header_offset: 0xD410
+    frame_data_offset: 0x14420
+
+  - name: gPlayerAnim_form_deity_guard_hit_left
+    home_game: mm
+    header_offset: 0xD408
+    frame_data_offset: 0x147D0
+
+  - name: gPlayerAnim_form_deity_guard_hit
+    home_game: mm
+    header_offset: 0xD818
+    frame_data_offset: 0x1CCD70

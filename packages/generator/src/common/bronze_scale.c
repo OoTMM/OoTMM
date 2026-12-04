@@ -3,6 +3,7 @@
 #include <combo/config.h>
 
 #if defined(GAME_OOT)
+# include <combo/oot/form.h>
 # define HAS_BRONZE_SCALE() (!!(gSharedCustomSave.bronzeScaleOot))
 #endif
 
@@ -56,7 +57,7 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
 #endif
 
 #if defined(GAME_OOT)
-    if (this->currentBoots == 1)
+    if (this->currentBoots == 1 || OotPlayerForm() == ITEM_OOT_FORM_ZORA)
         return;
 #endif
 

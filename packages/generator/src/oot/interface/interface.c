@@ -3,6 +3,7 @@
 #include <combo/player.h>
 #include <combo/mask.h>
 #include <combo/inventory.h>
+#include <combo/oot/form_combat.h>
 
 ALIGNED(16) static u32 sIconHeader[2];
 
@@ -60,6 +61,18 @@ void comboItemIcon(void* dst, int itemId)
 {
     switch (itemId)
     {
+    case ITEM_OOT_FORM_DEKU:
+        LoadMmItemIcon(dst, ITEM_MM_MASK_DEKU);
+        break;
+    case ITEM_OOT_FORM_GORON:
+        LoadMmItemIcon(dst, ITEM_MM_MASK_GORON);
+        break;
+    case ITEM_OOT_FORM_ZORA:
+        LoadMmItemIcon(dst, ITEM_MM_MASK_ZORA);
+        break;
+    case ITEM_OOT_FORM_FIERCE_DEITY:
+        LoadMmItemIcon(dst, ITEM_MM_MASK_FIERCE_DEITY);
+        break;
     case ITEM_OOT_MASK_BLAST:
         LoadMmItemIcon(dst, ITEM_MM_MASK_BLAST);
         break;
@@ -203,20 +216,49 @@ void LoadEquipItemTexture(void)
     CLOSE_DISPS();
 }
 
+static u8 sWaterEnabledButtons;
+
+static int waterItemsAllowed(PlayState* play, Player* p)
+{
+    return p && (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
+        !play->pauseCtx.state && !play->msgCtx.msgMode && !OotForm_CutsceneFrame() &&
+        !p->csAction && !p->rideActor && !play->transitionTrigger && play->shootingGalleryStatus <= 1 &&
+        !(p->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_TALKING | PLAYER_ACTOR_STATE_GET_ITEM |
+          PLAYER_STATE1_21 | PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2 |
+          PLAYER_ACTOR_STATE_CUTSCENE_FROZEN)) &&
+        !(p->stateFlags2 & (PLAYER_STATE2_USING_OCARINA | PLAYER_STATE2_CRAWLING)) &&
+        play->sceneId != SCE_OOT_FISHING_POND &&
+        !(play->sceneId == SCE_OOT_BOMBCHU_BOWLING_ALLEY && Flags_GetSwitch(play, 0x38)) &&
+        OotForm_CombatAction(play) != FORM_ACTION_WATER_FAIL;
+}
+
 void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
 {
     u8* ptr;
     u8 itemId;
     u8 buttons[3];
+    u8 previousWaterButtons = sWaterEnabledButtons;
 
+    if (gFormUpdateHud)
+        gFormUpdateHud(play, 0);
+
+    sWaterEnabledButtons = 0;
     for (int i = 0; i < 3; ++i)
     {
+        if (previousWaterButtons & (1 << i))
+            gSaveContext.buttonStatus[i + 1] = BTN_DISABLED;
         ptr = &gSave.info.equips.buttonItems[i + 1];
         itemId = *ptr;
         buttons[i] = itemId;
 
         switch (itemId)
         {
+        case ITEM_OOT_FORM_DEKU:
+        case ITEM_OOT_FORM_GORON:
+        case ITEM_OOT_FORM_ZORA:
+        case ITEM_OOT_FORM_FIERCE_DEITY:
+            *ptr = ITEM_OOT_BOMB;
+            break;
         case ITEM_OOT_MASK_BLAST:
         case ITEM_OOT_MASK_KAMARO:
         case ITEM_OOT_MASK_STONE:
@@ -231,7 +273,32 @@ void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
     {
         ptr = &gSave.info.equips.buttonItems[i + 1];
         *ptr = buttons[i];
+        if (gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(*ptr) == AGE_CHILD)
+            gSaveContext.buttonStatus[i + 1] = BTN_DISABLED;
     }
+
+    Player* p = GET_PLAYER(play);
+    InterfaceContext* hud = &play->interfaceCtx;
+    if (waterItemsAllowed(play, p)) {
+        for (int i = 0; i < 3; ++i) {
+            u8 item = buttons[i];
+            if (gSaveContext.buttonStatus[i + 1] != BTN_DISABLED || OotForm_ItemBlocked(item))
+                continue;
+            if (OotForm_CanUseMaskInWater(play, item) ||
+                (OotPlayerForm() == ITEM_OOT_FORM_ZORA && !hud->restrictions.ocarina &&
+                 (item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME))) {
+                gSaveContext.buttonStatus[i + 1] = BTN_ENABLED;
+                sWaterEnabledButtons |= 1 << i;
+            }
+        }
+        if (sWaterEnabledButtons != previousWaterButtons) {
+            gSaveContext.hudVisibilityMode = 0;
+            Interface_ChangeHudVisibilityMode(50);
+        }
+    }
+
+    if (gFormUpdateHud)
+        gFormUpdateHud(play, 1);
 
     /* Fix for wrong tempB restores */
     if (EV_OOT_IS_SWORDLESS() && gSave.info.equips.buttonItems[0] == 0)

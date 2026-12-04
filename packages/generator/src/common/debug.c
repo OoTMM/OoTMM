@@ -1,37 +1,48 @@
 #include <combo.h>
 #include <combo/debug.h>
+#include <combo/item.h>
 #include <combo/custom.h>
 #include <combo/entrance.h>
 #include <combo/player.h>
 #include <combo/global.h>
 #include <combo/inventory.h>
 #if defined(DEBUG)
-#define DEBUGMENU_PAGE_NONE     0
-#define DEBUGMENU_PAGE_MAIN     1
-#define DEBUGMENU_PAGE_CHEATS   2
-#define DEBUGMENU_PAGE_WARP     3
-#define DEBUGMENU_PAGE_WARP2    4
-#define DEBUGMENU_PAGE_TIME     5
-#define DEBUGMENU_PAGE_AGE      6
-#define DEBUGMENU_PAGE_RELOAD   7
-#define DEBUGMENU_PAGE_WIN      8
+#include <combo/enemy.h>
+#include <combo/enemy_native.h>
+#include <combo/dma.h>
+#define DEBUGMENU_PAGE_NONE    0
+#define DEBUGMENU_PAGE_MAIN    1
+#define DEBUGMENU_PAGE_CHEATS  2
+#define DEBUGMENU_PAGE_WARP    3
+#define DEBUGMENU_PAGE_WARP2   4
+#define DEBUGMENU_PAGE_TIME    5
+#define DEBUGMENU_PAGE_AGE     6
+#define DEBUGMENU_PAGE_RELOAD  7
+#define DEBUGMENU_PAGE_WIN     8
+#define DEBUGMENU_PAGE_ENEMIES 9
 
 #define DEBUG_X 30
 #define DEBUG_Y 30
 
-#define OPTION_NONE     0
-#define OPTION_OK       1
-#define OPTION_CANCEL   2
+#define OPTION_NONE   0
+#define OPTION_OK     1
+#define OPTION_CANCEL 2
 
 static const float kScale = 0.75f;
 static const float kScaleInv = 1.0f / kScale;
 
+/* Expose the live debug page to overlay HUDs (0 means menu closed). */
 u8 gDebugMenuOpen;
+#if defined(GAME_OOT)
+/* Draw after the regular debug menu, in its post-HUD display list. */
+void (*gFlowerPlacerDebugDraw)(PlayState*);
+#endif
 static s16 sCursor[3];
 static s16 sScroll[3];
-static u8 sDebugPage;
+#define sDebugPage gDebugMenuOpen
 static Input sInput;
 static const DebugMenuEntry* sMenuWarp;
+static const char* sEnemySpawnStatus;
 
 #if defined(GAME_MM)
 static int sTimeDay;
@@ -51,8 +62,7 @@ static const Gfx kDlistLoadIA4_8x12[] = {
         0,
         G_TX_WRAP, G_TX_WRAP,
         G_TX_NOMASK, G_TX_NOMASK,
-        G_TX_NOLOD, G_TX_NOLOD
-    ),
+        G_TX_NOLOD, G_TX_NOLOD),
     gsDPTileSync(),
     gsSPEndDisplayList(),
 };
@@ -74,7 +84,7 @@ static const DebugMenuEntry kMenuMain[] = {
     { "Age Swap", DEBUGMENU_PAGE_AGE },
 #endif
     { "Reload", DEBUGMENU_PAGE_RELOAD },
-    { "Win",    DEBUGMENU_PAGE_WIN },
+    { "Win", DEBUGMENU_PAGE_WIN },
     { NULL, 0 },
 };
 
@@ -89,9 +99,15 @@ int btnPressed(u16 but)
 }
 
 static const DebugMenuFunc kDebugMenuFuncs[];
+static DebugMenuEntry* sDebugEnemyEntries;
 
 static void setPage(int page)
 {
+    if (page != DEBUGMENU_PAGE_ENEMIES && sDebugEnemyEntries)
+    {
+        free(sDebugEnemyEntries);
+        sDebugEnemyEntries = NULL;
+    }
     sDebugPage = page;
     kDebugMenuFuncs[page](1);
 }
@@ -110,8 +126,7 @@ static void debugDrawChar(int x, int y, char c)
         (x + 8) * 4 * kScale, (y + 12) * 4 * kScale,
         0,
         0, 0,
-        (1 << 10) * kScaleInv, (1 << 10) * kScaleInv
-    );
+        (1 << 10) * kScaleInv, (1 << 10) * kScaleInv);
     CLOSE_DISPS();
 }
 
@@ -137,7 +152,6 @@ static u8 menu(const DebugMenuEntry* entries, s16* cursor, s16* scroll, u32* dat
     int displayCount;
     int tmpCursor;
 
-    /* Count entries */
     entryCount = 0;
     for (;;)
     {
@@ -146,8 +160,8 @@ static u8 menu(const DebugMenuEntry* entries, s16* cursor, s16* scroll, u32* dat
         entryCount++;
     }
     displayCount = entryCount;
-    if (displayCount > 21)
-        displayCount = 21;
+    if (displayCount > 16)
+        displayCount = 16;
 
     for (int i = 0; i < displayCount; ++i)
     {
@@ -155,17 +169,21 @@ static u8 menu(const DebugMenuEntry* entries, s16* cursor, s16* scroll, u32* dat
     }
     debugDrawChar(0, *cursor - *scroll, '>');
 
-    /* Movement */
     tmpCursor = *cursor;
-    if (btnPressed(D_JPAD)) tmpCursor++;
-    if (btnPressed(U_JPAD)) tmpCursor--;
-    if (btnPressed(L_JPAD)) tmpCursor -= 5;
-    if (btnPressed(R_JPAD)) tmpCursor += 5;
-    if (tmpCursor < 0) tmpCursor = entryCount - 1;
-    if (tmpCursor >= entryCount) tmpCursor = 0;
+    if (btnPressed(D_JPAD))
+        tmpCursor++;
+    if (btnPressed(U_JPAD))
+        tmpCursor--;
+    if (btnPressed(L_JPAD))
+        tmpCursor -= 5;
+    if (btnPressed(R_JPAD))
+        tmpCursor += 5;
+    if (tmpCursor < 0)
+        tmpCursor = entryCount - 1;
+    if (tmpCursor >= entryCount)
+        tmpCursor = 0;
     *cursor = (u16)tmpCursor;
 
-    /* Scrolling */
     if (*cursor < *scroll)
         *scroll = *cursor;
     if (*cursor >= *scroll + displayCount)
@@ -228,7 +246,6 @@ static void DebugHandler_Cheats(int trigger)
         return;
     }
 
-    /* Draw */
     for (int i = 0; i < ARRAY_COUNT(kCheats); ++i)
     {
         debugDrawChar(2, i, '[');
@@ -238,21 +255,294 @@ static void DebugHandler_Cheats(int trigger)
         debugDrawStr(6, i, kCheats[i]);
     }
 
+    debugDrawStr(2, ARRAY_COUNT(kCheats), "Spawn Enemy");
     debugDrawChar(0, sCursor[1], '>');
-    if (btnPressed(D_JPAD)) sCursor[1]++;
-    if (btnPressed(U_JPAD)) sCursor[1]--;
-    if (btnPressed(R_JPAD)) sCursor[1] += 5;
-    if (btnPressed(L_JPAD)) sCursor[1] -= 5;
-    if (sCursor[1] < 0) sCursor[1] = 0;
-    if (sCursor[1] >= ARRAY_COUNT(kCheats)) sCursor[1] = ARRAY_COUNT(kCheats) - 1;
+    if (btnPressed(D_JPAD))
+        sCursor[1]++;
+    if (btnPressed(U_JPAD))
+        sCursor[1]--;
+    if (btnPressed(R_JPAD))
+        sCursor[1] += 5;
+    if (btnPressed(L_JPAD))
+        sCursor[1] -= 5;
+    if (sCursor[1] < 0)
+        sCursor[1] = 0;
+    if (sCursor[1] > ARRAY_COUNT(kCheats))
+        sCursor[1] = ARRAY_COUNT(kCheats);
 
     if (btnPressed(A_BUTTON))
     {
+        if (sCursor[1] == ARRAY_COUNT(kCheats))
+        {
+            setPage(DEBUGMENU_PAGE_ENEMIES);
+            return;
+        }
         if (BITMAP8_GET(gSharedCustomSave.cheats, sCursor[1]))
             CHEAT_CLEAR(sCursor[1]);
         else
             BITMAP8_SET(gSharedCustomSave.cheats, sCursor[1]);
     }
+}
+
+Actor* comboDebugSpawnForeignEnemy(PlayState* play, s16 actorId, u16 params, Vec3f* pos, s16 yaw);
+
+int gDebugEnemySpawn;
+int gDebugEnemyWater;
+f32 gDebugEnemyWaterSurface;
+
+typedef struct
+{
+    CollisionHeader* original;
+    CollisionHeader header;
+    WaterBox box;
+} DebugEnemyWaterScope;
+
+static void DebugEnemyWater_Begin(DebugEnemyWaterScope* scope, PlayState* play, Vec3f* pos, f32 surface)
+{
+    scope->original = play->colCtx.colHeader;
+    scope->header = *scope->original;
+    scope->box = (WaterBox){
+        CLAMP(pos->x - 512.f, -32768.f, 31743.f),
+        CLAMP(surface, -32768.f, 32767.f),
+        CLAMP(pos->z - 512.f, -32768.f, 31743.f),
+        1024,
+        1024,
+        0x3f << 13,
+    };
+    scope->header.numWaterBoxes = 1;
+    scope->header.waterBoxes = &scope->box;
+    play->colCtx.colHeader = &scope->header;
+}
+
+void comboDebugEnemyRunInWater(ActorFunc callback, Actor* actor, PlayState* play, f32 surface)
+{
+    DebugEnemyWaterScope scope;
+    DebugEnemyWater_Begin(&scope, play, &actor->world.pos, surface);
+    callback(actor, play);
+    play->colCtx.colHeader = scope.original;
+}
+
+typedef struct DebugAquaticActor
+{
+    struct DebugAquaticActor* next;
+    Actor* actor;
+    ActorFunc init, update, fini;
+    f32 surface;
+} DebugAquaticActor;
+
+static DebugAquaticActor* sDebugAquatics;
+
+static DebugAquaticActor** DebugAquatic_Find(Actor* actor)
+{
+    DebugAquaticActor** entry = &sDebugAquatics;
+    while (*entry && (*entry)->actor != actor)
+        entry = &(*entry)->next;
+    return entry;
+}
+
+static void DebugAquatic_Update(Actor* actor, PlayState* play);
+
+static void DebugAquatic_Call(DebugAquaticActor* entry, ActorFunc callback, Actor* actor, PlayState* play)
+{
+    int savedDebug = gDebugEnemySpawn;
+    int savedWater = gDebugEnemyWater;
+    f32 savedSurface = gDebugEnemyWaterSurface;
+    gDebugEnemySpawn = gDebugEnemyWater = 1;
+    gDebugEnemyWaterSurface = entry->surface;
+    actor->update = entry->update;
+    comboDebugEnemyRunInWater(callback, actor, play, entry->surface);
+    entry->update = actor->update;
+    if (actor->update)
+        actor->update = DebugAquatic_Update;
+    gDebugEnemySpawn = savedDebug;
+    gDebugEnemyWater = savedWater;
+    gDebugEnemyWaterSurface = savedSurface;
+}
+
+static void DebugAquatic_Init(Actor* actor, PlayState* play)
+{
+    DebugAquaticActor* entry = *DebugAquatic_Find(actor);
+    if (entry)
+        DebugAquatic_Call(entry, entry->init, actor, play);
+}
+
+static void DebugAquatic_Update(Actor* actor, PlayState* play)
+{
+    DebugAquaticActor* entry = *DebugAquatic_Find(actor);
+    if (entry && entry->update)
+        DebugAquatic_Call(entry, entry->update, actor, play);
+}
+
+static void DebugAquatic_Destroy(Actor* actor, PlayState* play)
+{
+    DebugAquaticActor** link = DebugAquatic_Find(actor);
+    DebugAquaticActor* entry = *link;
+    if (!entry)
+        return;
+    *link = entry->next;
+    if (entry->fini)
+        comboDebugEnemyRunInWater(entry->fini, actor, play, entry->surface);
+    free(entry);
+}
+
+static void DebugAquatic_Track(Actor* actor, f32 surface)
+{
+    DebugAquaticActor* entry = malloc(sizeof(*entry));
+    if (!entry)
+        return;
+    *entry = (DebugAquaticActor){ sDebugAquatics, actor, actor->init, actor->update, actor->fini, surface };
+    sDebugAquatics = entry;
+    if (actor->init)
+        actor->init = DebugAquatic_Init;
+    actor->update = DebugAquatic_Update;
+    actor->fini = DebugAquatic_Destroy;
+}
+
+static const char* Debug_SpawnEnemy(u32 data)
+{
+    PlayState* play = gPlay;
+    Player* player = GET_PLAYER(play);
+    if (!player || play->roomCtx.curRoom.num < 0)
+        return "Wait for the room to load";
+
+    Vec3f from = player->actor.world.pos;
+    from.y += 30.f;
+    s16 yaw = player->actor.shape.rot.y;
+    s16 actorId = (data >> 16) & 0xfff;
+    u16 params = data;
+    int habitat = data >> 28;
+    CollisionPoly* poly = NULL;
+    s32 bgId;
+    Vec3f hit;
+    Vec3f pos = from;
+    pos.x += 90.f * Math_SinS(yaw);
+    pos.z += 90.f * Math_CosS(yaw);
+    if (BgCheck_EntityLineTest1(&play->colCtx, &from, &pos, &hit, &poly, 1, 0, 0, 0, &bgId))
+    {
+        pos.x = (from.x + hit.x) * .5f;
+        pos.z = (from.z + hit.z) * .5f;
+    }
+
+    f32 floor = BgCheck_EntityRaycastDown4(&play->colCtx, &poly, &bgId, &player->actor, &pos);
+    pos.y = poly && fabsf(floor - player->actor.world.pos.y) <= 60.f ? floor : player->actor.world.pos.y;
+    int dryAquatic = 0;
+    f32 water = 0.f;
+    if (habitat == 1)
+        pos.y += 40.f;
+    else if (habitat >= 2)
+    {
+        WaterBox* box;
+        if (!WaterBox_GetSurface1_2(play, &play->colCtx, pos.x, pos.z, &water, &box) ||
+            water - pos.y < (habitat == 3 ? 40.f : 8.f))
+        {
+            dryAquatic = 1;
+            water = pos.y + 60.f;
+        }
+        pos.y = habitat == 3 ? water - 30.f : water - (dryAquatic ? 1.f : 0.f);
+    }
+    if (BgCheck_EntityLineTest1(&play->colCtx, &from, &pos, &hit, &poly, 1, 0, 1, 0, &bgId))
+    {
+        pos = from;
+        if (habitat >= 2)
+        {
+            dryAquatic = 1;
+            water = pos.y + (habitat == 3 ? 30.f : 1.f);
+        }
+    }
+
+    int lackSoul = g.roomEnemyLackSoul;
+    int foreign = comboIsForeignEnemyActor(actorId);
+    DebugEnemyWaterScope scope;
+    if (dryAquatic)
+        DebugEnemyWater_Begin(&scope, play, &pos, water);
+    gDebugEnemySpawn = 1;
+    gDebugEnemyWater = dryAquatic;
+    gDebugEnemyWaterSurface = water;
+    Actor* enemy;
+    if (!foreign)
+    {
+        ActorEntry entry = { .id = actorId, .pos = { pos.x, pos.y, pos.z }, .params = params };
+#if defined(GAME_MM)
+        u16 degrees = ((u32)(u16)(yaw + 0x8000) * 360u) >> 16;
+        entry.rot = (Vec3s){ 7, (degrees << 7) | 0x7f, 0x7f };
+#else
+        entry.rot.y = yaw + 0x8000;
+#endif
+        enemy = comboEnemyDynamicSpawn(&play->actorCtx, &entry, play, 0xffff);
+    }
+    else
+        enemy = comboDebugSpawnForeignEnemy(play, actorId, params, &pos, yaw + 0x8000);
+#if defined(GAME_OOT)
+    void comboDebugTrackOotDarkLink(Actor*);
+    comboDebugTrackOotDarkLink(enemy);
+#endif
+    gDebugEnemySpawn = gDebugEnemyWater = 0;
+    if (dryAquatic)
+    {
+        play->colCtx.colHeader = scope.original;
+        if (enemy && enemy->update && !foreign)
+            DebugAquatic_Track(enemy, water);
+    }
+    g.roomEnemyLackSoul = lackSoul;
+    if (!enemy)
+        return "Actor allocation or load failed";
+    if (!enemy->update)
+        return "Actor ended during initialization";
+    return "Spawned";
+}
+
+EXPORT_SYMBOL(DEBUG_ENEMY_PICKER, Debug_SpawnEnemy);
+
+static u32 sDebugEnemyTableVrom __attribute__((section(".data"))) = 0;
+#if defined(GAME_OOT)
+EXPORT_SYMBOL(DEBUG_ENEMY_TABLE_OOT, sDebugEnemyTableVrom);
+#else
+EXPORT_SYMBOL(DEBUG_ENEMY_TABLE_MM, sDebugEnemyTableVrom);
+#endif
+
+static void DebugHandler_Enemies(int trigger)
+{
+    if (trigger)
+    {
+        sCursor[2] = sScroll[2] = 0;
+        sEnemySpawnStatus = NULL;
+        if (sDebugEnemyEntries || !sDebugEnemyTableVrom)
+            return;
+        u32 size = comboDmaLoadFile(NULL, sDebugEnemyTableVrom);
+        if (size < 16 || size > 0x4000)
+            return;
+        DebugMenuEntry* entries = malloc(size);
+        if (!entries)
+            return;
+        if (comboDmaLoadFile(entries, sDebugEnemyTableVrom) != size)
+        {
+            free(entries);
+            return;
+        }
+        for (DebugMenuEntry* row = entries; row->name; ++row)
+            row->name = (const char*)entries + (u32)row->name;
+        sDebugEnemyEntries = entries;
+        return;
+    }
+    if (!sDebugEnemyEntries)
+    {
+        debugDrawStr(2, 0, "Enemy catalog load failed");
+        if (btnPressed(B_BUTTON))
+            setPage(DEBUGMENU_PAGE_CHEATS);
+        return;
+    }
+    u32 data;
+    switch (menu(sDebugEnemyEntries, &sCursor[2], &sScroll[2], &data))
+    {
+    case OPTION_OK:
+        sEnemySpawnStatus = Debug_SpawnEnemy(data);
+        break;
+    case OPTION_CANCEL:
+        setPage(DEBUGMENU_PAGE_CHEATS);
+        return;
+    }
+    if (sEnemySpawnStatus)
+        debugDrawStr(2, 16, sEnemySpawnStatus);
 }
 
 static void DebugHandler_Warp(int trigger)
@@ -335,7 +625,6 @@ static void DebugHandler_Time(int trigger)
 
     if (trigger)
     {
-        /* Extract current time */
         sTimeDay = gSave.day;
         sTimeHour = gSave.time / (0x10000 / 24);
         sTimeMinute = (gSave.time % (0x10000 / 24)) / (0x10000 / 24 / 60);
@@ -343,36 +632,45 @@ static void DebugHandler_Time(int trigger)
         return;
     }
 
-    /* Cursor */
-    if (btnPressed(D_JPAD)) sCursor[1]++;
-    if (btnPressed(U_JPAD)) sCursor[1]--;
-    if (sCursor[1] < 0) sCursor[1] = 2;
-    if (sCursor[1] > 2) sCursor[1] = 0;
+    if (btnPressed(D_JPAD))
+        sCursor[1]++;
+    if (btnPressed(U_JPAD))
+        sCursor[1]--;
+    if (sCursor[1] < 0)
+        sCursor[1] = 2;
+    if (sCursor[1] > 2)
+        sCursor[1] = 0;
 
-    /* Change */
     delta = 0;
-    if (btnPressed(L_JPAD)) delta--;
-    if (btnPressed(R_JPAD)) delta++;
+    if (btnPressed(L_JPAD))
+        delta--;
+    if (btnPressed(R_JPAD))
+        delta++;
     switch (sCursor[1])
     {
     case 0:
         sTimeDay += delta;
-        if (sTimeDay < 1) sTimeDay = 1;
-        if (sTimeDay > 4) sTimeDay = 4;
+        if (sTimeDay < 1)
+            sTimeDay = 1;
+        if (sTimeDay > 4)
+            sTimeDay = 4;
         break;
     case 1:
         sTimeHour += delta;
-        if (sTimeHour < 0) sTimeHour = 23;
-        if (sTimeHour > 23) sTimeHour = 0;
+        if (sTimeHour < 0)
+            sTimeHour = 23;
+        if (sTimeHour > 23)
+            sTimeHour = 0;
         break;
     case 2:
         sTimeMinute += delta * 10;
-        if (sTimeMinute < 0) sTimeMinute = 50;
-        if (sTimeMinute > 50) sTimeMinute = 0;
+        if (sTimeMinute < 0)
+            sTimeMinute = 50;
+        if (sTimeMinute > 50)
+            sTimeMinute = 0;
         break;
     }
 
-    /* Draw */
     debugDrawStr(2, 0, "Day");
     debugDrawStr(2, 1, "Hour");
     debugDrawStr(2, 2, "Minute");
@@ -385,7 +683,6 @@ static void DebugHandler_Time(int trigger)
 
     debugDrawChar(0, sCursor[1], '>');
 
-    /* Actions */
     if (btnPressed(B_BUTTON))
     {
         sDebugPage = DEBUGMENU_PAGE_MAIN;
@@ -401,7 +698,7 @@ static void DebugHandler_Time(int trigger)
     isNightNew = (timeNew >= 0xc000 || timeNew < 0x4000);
     isNightOld = (timeOld >= 0xc000 || timeOld < 0x4000);
     if (gSave.day != sTimeDay || isNightOld != isNightNew)
-        DebugHandler_Reload(1); /* Needs a reload */
+        DebugHandler_Reload(1);
     gSave.day = sTimeDay;
     gSave.time = timeNew;
     gSave.isNight = isNightNew;
@@ -445,6 +742,7 @@ static const DebugMenuFunc kDebugMenuFuncs[] = {
 #endif
     DebugHandler_Reload,
     DebugHandler_Win,
+    DebugHandler_Enemies,
 };
 
 void Debug_Input(void)
@@ -465,8 +763,6 @@ void Debug_Init(void)
 #if defined(GAME_MM)
 static void cheatAllItems(PlayState* play)
 {
-
-    /* Notebook */
     gSave.info.weekEventReg[66] = 0xff;
     gSave.info.weekEventReg[67] = 0xff;
     gSave.info.weekEventReg[68] = 0xff;
@@ -489,7 +785,6 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.upgrades.strength = 3;
     gMmExtraFlags2.childWallet = 1;
     gSave.info.inventory.upgrades.wallet = 3;
-    //gMmExtraFlags3.bottomlessWallet = 1;
     gSave.info.inventory.upgrades.bombBag = 3;
     gSharedCustomSave.bombchuBagMm = 3;
     Inventory_UpdateMaxBombchu();
@@ -523,25 +818,25 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.items[ITS_MM_MASK_BLAST] = ITEM_MM_MASK_BLAST;
     gSave.info.inventory.items[ITS_MM_MASK_STONE] = ITEM_MM_MASK_STONE;
     gSave.info.inventory.items[ITS_MM_MASK_GREAT_FAIRY] = ITEM_MM_MASK_GREAT_FAIRY;
-    gSave.info.inventory.items[ITS_MM_MASK_DEKU] = ITEM_MM_MASK_DEKU;
+    comboAddItemRaw(play, GI_MM_MASK_DEKU);
     gSave.info.inventory.items[ITS_MM_MASK_KEATON] = ITEM_MM_MASK_KEATON;
     gSave.info.inventory.items[ITS_MM_MASK_BREMEN] = ITEM_MM_MASK_BREMEN;
     gSave.info.inventory.items[ITS_MM_MASK_BUNNY] = ITEM_MM_MASK_BUNNY;
     gSave.info.inventory.items[ITS_MM_MASK_DON_GERO] = ITEM_MM_MASK_DON_GERO;
     gSave.info.inventory.items[ITS_MM_MASK_SCENTS] = ITEM_MM_MASK_SCENTS;
-    gSave.info.inventory.items[ITS_MM_MASK_GORON] = ITEM_MM_MASK_GORON;
+    comboAddItemRaw(play, GI_MM_MASK_GORON);
     gSave.info.inventory.items[ITS_MM_MASK_ROMANI] = ITEM_MM_MASK_ROMANI;
     gSave.info.inventory.items[ITS_MM_MASK_TROUPE_LEADER] = ITEM_MM_MASK_TROUPE_LEADER;
     gSave.info.inventory.items[ITS_MM_MASK_KAFEI] = ITEM_MM_MASK_KAFEI;
     gSave.info.inventory.items[ITS_MM_MASK_COUPLE] = ITEM_MM_MASK_COUPLE;
     gSave.info.inventory.items[ITS_MM_MASK_TRUTH] = ITEM_MM_MASK_TRUTH;
-    gSave.info.inventory.items[ITS_MM_MASK_ZORA] = ITEM_MM_MASK_ZORA;
+    comboAddItemRaw(play, GI_MM_MASK_ZORA);
     gSave.info.inventory.items[ITS_MM_MASK_KAMARO] = ITEM_MM_MASK_KAMARO;
     gSave.info.inventory.items[ITS_MM_MASK_GIBDO] = ITEM_MM_MASK_GIBDO;
     gSave.info.inventory.items[ITS_MM_MASK_GARO] = ITEM_MM_MASK_GARO;
     gSave.info.inventory.items[ITS_MM_MASK_CAPTAIN] = ITEM_MM_MASK_CAPTAIN;
     gSave.info.inventory.items[ITS_MM_MASK_GIANT] = ITEM_MM_MASK_GIANT;
-    gSave.info.inventory.items[ITS_MM_MASK_FIERCE_DEITY] = ITEM_MM_MASK_FIERCE_DEITY;
+    comboAddItemRaw(play, GI_MM_MASK_FIERCE_DEITY);
 
     gSave.info.playerData.rupees = 999;
 
@@ -558,11 +853,6 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.quest.songEmpty = 1;
     gSave.info.inventory.quest.songOrder = 1;
     gSave.info.inventory.quest.songSun = 1;
-
-    //gSave.info.inventory.quest.remainsGoht = 1;
-    //gSave.info.inventory.quest.remainsGyorg = 1;
-    //gSave.info.inventory.quest.remainsTwinmold = 1;
-    //gSave.info.inventory.quest.remainsOdolwa = 1;
 
     gMmSave.info.playerData.isMagicAcquired = 1;
     gMmSave.info.playerData.isDoubleMagicAcquired = 1;
@@ -594,24 +884,20 @@ static void cheatAllItems(PlayState* play)
     gMmExtraItems.gibdoSpooky = 3;
     gMmExtraItems.fierceDeityAdult = 3;
 
-    // gCustomSave.halfDays = 0b111111;
-
     gSave.info.inventory.items[ITS_MM_TRADE1] = ITEM_MM_DEED_LAND;
     gSave.info.inventory.items[ITS_MM_TRADE2] = ITEM_MM_ROOM_KEY;
     gSave.info.inventory.items[ITS_MM_TRADE3] = ITEM_MM_PENDANT_OF_MEMORIES;
 
-    gMmOwlFlags = 0x3ff; /* all owls statues */
+    gMmOwlFlags = 0x3ff;
 
     MM_SET_EVENT_WEEK(EV_MM_WEEK_HEALED_WITCH_WOODS);
     MM_SET_EVENT_WEEK(EV_MM_WEEK_SPIN_UPGRADE);
-
 }
 #endif
 
 #if defined(GAME_OOT)
 static void cheatAllItems(PlayState* play)
 {
-    // gSave.info.inventory.quest.gerudoCard = 1;
     MM_SET_EVENT_WEEK(EV_MM_WEEK_DRANK_CHATEAU_ROMANI);
     SetEventChk(EV_OOT_CHK_MASTER_SWORD_PULLED);
     SetEventChk(EV_OOT_CHK_MASTER_SWORD_CHAMBER);
@@ -622,18 +908,9 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.goldTokens = 100;
     gSharedCustomSave.foundMasterSword = 1;
 
-    //MM_SET_EVENT_WEEK(EV_MM_WEEK_DUNGEON_WF);
-    //MM_SET_EVENT_WEEK(EV_MM_WEEK_DUNGEON_SH);
-    //MM_SET_EVENT_WEEK(EV_MM_WEEK_DUNGEON_GB);
-    //MM_SET_EVENT_WEEK(EV_MM_WEEK_DUNGEON_ST);
-
     gSave.info.inventory.quest.gerudoCard = 1;
     gSave.info.inventory.quest.agonyStone = 1;
 
-    gSave.info.inventory.dungeonKeys[SCE_OOT_TEMPLE_FIRE] = 8;
-    gSave.info.inventory.dungeonKeys[SCE_OOT_TREASURE_SHOP] = 6;
-    gSave.info.inventory.dungeonKeys[SCE_OOT_TEMPLE_SPIRIT] = 9;
-    gSave.info.inventory.dungeonKeys[SCE_OOT_TEMPLE_SHADOW] = 9;
     gSave.info.inventory.items[ITS_OOT_STICKS] = ITEM_OOT_STICK;
     gSave.info.inventory.items[ITS_OOT_NUTS] = ITEM_OOT_NUT;
     gSave.info.inventory.items[ITS_OOT_BOMBS] = ITEM_OOT_BOMB;
@@ -653,9 +930,9 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.items[ITS_OOT_HAMMER] = ITEM_OOT_HAMMER;
     gSave.info.inventory.items[ITS_OOT_HOOKSHOT] = ITEM_OOT_LONGSHOT;
     gSave.info.inventory.items[ITS_OOT_LENS] = ITEM_OOT_LENS;
-    gSave.info.inventory.items[ITS_OOT_SPELL_WIND] = ITEM_OOT_SPELL_WIND;
-    gSave.info.inventory.items[ITS_OOT_SPELL_FIRE] = ITEM_OOT_SPELL_FIRE;
-    gSave.info.inventory.items[ITS_OOT_SPELL_LOVE] = ITEM_OOT_SPELL_LOVE;
+    comboAddItemRaw(play, GI_OOT_SPELL_WIND);
+    comboAddItemRaw(play, GI_OOT_SPELL_FIRE);
+    comboAddItemRaw(play, GI_OOT_SPELL_LOVE);
     gSave.info.inventory.items[ITS_OOT_MAGIC_BEAN] = ITEM_OOT_MAGIC_BEAN;
 
     gOotExtraItems.ocarina = 3;
@@ -701,25 +978,10 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.quest.songTpForest = 1;
     gSave.info.inventory.quest.songTpSpirit = 1;
 
-    //gSave.info.inventory.quest.stoneEmerald = 1;
-    //gSave.info.inventory.quest.stoneRuby = 1;
-    //gSave.info.inventory.quest.stoneSapphire = 1;
-
     gSave.info.playerData.isMagicAcquired = 1;
     gSave.info.playerData.isDoubleMagicAcquired = 1;
     gOotSave.info.playerData.magicLevel = 0;
     gSaveContext.magicFillTarget = 0x60;
-
-    gSave.info.inventory.dungeonKeys[SCE_OOT_TEMPLE_FOREST] = 9;
-    gSave.info.inventory.dungeonKeys[SCE_OOT_INSIDE_GANON_CASTLE] = 9;
-    gSave.info.inventory.dungeonKeys[SCE_OOT_THIEVES_HIDEOUT] = 9;
-
-    //gSave.info.inventory.quest.medallionShadow = 1;
-    //gSave.info.inventory.quest.medallionSpirit = 1;
-    //gSave.info.inventory.quest.medallionForest = 1;
-    //gSave.info.inventory.quest.medallionFire = 1;
-    //gSave.info.inventory.quest.medallionWater = 1;
-    //gSave.info.inventory.quest.medallionLight = 1;
 
     gSave.info.playerData.healthCapacity = 20 * 0x10;
     gSave.info.playerData.health = gSave.info.playerData.healthCapacity;
@@ -727,6 +989,17 @@ static void cheatAllItems(PlayState* play)
     gSave.info.playerData.rupees = 500;
 
     gOotExtraTrade.child = 0xffff;
+    if (Config_Flag(CFG_OOT_TRANSFORM_DEKU))
+        comboAddItemRaw(play, GI_OOT_MASK_DEKU);
+    if (Config_Flag(CFG_OOT_TRANSFORM_GORON))
+        gOotExtraTrade.child &= ~(1 << XITEM_OOT_CHILD_GORON_MASK);
+    comboAddItemRaw(play, GI_OOT_MASK_GORON);
+    if (Config_Flag(CFG_OOT_TRANSFORM_ZORA))
+        gOotExtraTrade.child &= ~(1 << XITEM_OOT_CHILD_ZORA_MASK);
+    comboAddItemRaw(play, GI_OOT_MASK_ZORA);
+    if (Config_Flag(CFG_OOT_TRANSFORM_FIERCE_DEITY))
+        comboAddItemRaw(play, GI_OOT_MASK_FIERCE_DEITY);
+
     gOotExtraTrade.adult = 0xffff;
     gOotExtraTrade.adult |= (1 << XITEM_OOT_ADULT_EYEBALL_FROG);
     gOotExtraTrade.adult |= (1 << XITEM_OOT_ADULT_EYE_DROPS);
@@ -739,9 +1012,6 @@ static void cheatAllItems(PlayState* play)
     gSave.info.inventory.items[ITS_OOT_TRADE_CHILD] = ITEM_OOT_BUNNY_HOOD;
 
     SetEventChk(EV_OOT_CHK_EPONA);
-
-    // gSave.info.equips.buttonItems[1] = ITEM_OOT_MASK_STONE;
-    // gSave.info.equips.cButtonSlots[0] = ITS_OOT_TRADE_CHILD;
 
     gCustomSave.hasElegy = 1;
     gCustomSave.hasSongHealing = 1;
@@ -756,11 +1026,40 @@ static void cheatAllItems(PlayState* play)
 }
 #endif
 
+static void cheatAllSmallKeys(void)
+{
+    for (int dungeon = 0; dungeon < ARRAY_COUNT(g.maxKeysOot); ++dungeon)
+    {
+        u8 count = g.maxKeysOot[dungeon];
+        if (!count)
+            continue;
+        if (gOotSave.info.inventory.dungeonKeys[dungeon] < count)
+            gOotSave.info.inventory.dungeonKeys[dungeon] = count;
+        if (gOotSave.info.inventory.dungeonItems[dungeon].maxKeys < count)
+            gOotSave.info.inventory.dungeonItems[dungeon].maxKeys = count;
+    }
+
+    if (gOotSave.info.inventory.dungeonKeys[SCE_OOT_TREASURE_SHOP] < 6)
+        gOotSave.info.inventory.dungeonKeys[SCE_OOT_TREASURE_SHOP] = 6;
+
+    for (int dungeon = 0; dungeon < ARRAY_COUNT(g.maxKeysMm); ++dungeon)
+    {
+        u8 count = g.maxKeysMm[dungeon];
+        if (!count)
+            continue;
+        if (gMmSave.info.inventory.dungeonKeys[dungeon] < count)
+            gMmSave.info.inventory.dungeonKeys[dungeon] = count;
+        if (gMmSave.info.inventory.dungeonItems[dungeon].maxKeys < count)
+            gMmSave.info.inventory.dungeonItems[dungeon].maxKeys = count;
+    }
+}
+
 static void debugApplyCheats(void)
 {
     if (CHEAT_ON(CHEAT_ALL_ITEMS))
     {
         cheatAllItems(gPlay);
+        cheatAllSmallKeys();
         CHEAT_CLEAR(CHEAT_ALL_ITEMS);
     }
 
@@ -825,6 +1124,10 @@ void Debug_Update(void)
         gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 0);
         CLOSE_DISPS();
         kDebugMenuFuncs[sDebugPage](0);
+#if defined(GAME_OOT)
+        if (gFlowerPlacerDebugDraw)
+            gFlowerPlacerDebugDraw(gPlay);
+#endif
         gSPEndDisplayList(ctx->polyOpa.append++);
 
         opaNew = ctx->polyOpa.append;

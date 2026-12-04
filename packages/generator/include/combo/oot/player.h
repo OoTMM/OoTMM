@@ -162,10 +162,16 @@ typedef struct Player
     s8              currentShield; /* current shield from `PlayerShield` */
     s8              currentBoots; /* current boots from `PlayerBoots` */
     u8              heldItemButton;
-    u8              itemAction;
+    union {
+        u8          itemAction;
+        s8          equippedItemAction;
+    };
     u8              heldItemId;
     u8              boots;
-    u8              heldItemAction;
+    union {
+        u8          heldItemAction;
+        s8          activeItemAction;
+    };
     char            unk_165[0x003];
     u8              modelGroup;
     u8              nextModelGroup;
@@ -231,7 +237,7 @@ typedef struct Player
     void*           ageProperties;
     u32             stateFlags1;
     u32             stateFlags2;
-    Actor*          unk_684;
+    Actor*          autoLockOnActor;
     Actor*          boomerangActor;
     Actor*          naviActor;
     s16             naviTextId;
@@ -243,7 +249,15 @@ typedef struct Player
     float           unk_6a0;
     float           closestSecretDistSq;
     Actor*          unk_6a8;
-    char            unk_6ac[0x1c];
+    s8              idleType;
+    u8              unk_6ad;
+    u16             limbRotFlags;
+    s16             upperLimbYawSecondary;
+    char            unk_6b2[4];
+    Vec3s           headLimbRot;
+    Vec3s           upperLimbRot;
+    s16             unk_6c2;
+    f32             unk_6c4;
     SkelAnime       upperSkelAnime;
     Vec3s           upperJointTable[PLAYER_LIMB_BUF_COUNT];
     Vec3s           upperMorphTable[PLAYER_LIMB_BUF_COUNT];
@@ -279,6 +293,7 @@ typedef struct Player
     float           unk_85C;
     s16             unk_860;
     u8              drawGiId;
+    s8              goronShellHit; /* Previous collision pass: 0 uncurled, 1 curled, -1 shell attack connected */
     float           unk_864;
     float           unk_868;
     float           unk_86C;
@@ -333,7 +348,16 @@ typedef struct Player
 }
 Player;
 
+typedef enum {
+    PLAYER_HIT_RESPONSE_NONE,
+    PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE,
+    PLAYER_HIT_RESPONSE_KNOCKBACK_SMALL,
+    PLAYER_HIT_RESPONSE_FROZEN,
+    PLAYER_HIT_RESPONSE_ELECTRIFIED,
+} PlayerHitResponse;
+
 _Static_assert(sizeof(Player) == 0xa84, "Player size is wrong");
+ASSERT_OFFSET(Player, goronShellHit, 0x853);
 
 ASSERT_OFFSET(Player, currentTunic,       0x13c);
 ASSERT_OFFSET(Player, heldItemButton,     0x140);
@@ -350,12 +374,14 @@ ASSERT_OFFSET(Player, giObjectLoading,    0x160);
 ASSERT_OFFSET(Player, giObjectDmaRequest, 0x164);
 ASSERT_OFFSET(Player, gi,                 0x424);
 ASSERT_OFFSET(Player, getItemDirection,   0x426);
-ASSERT_OFFSET(Player, unk_684,            0x674);
+ASSERT_OFFSET(Player, autoLockOnActor,            0x674);
 ASSERT_OFFSET(Player, boomerangActor,     0x678);
 ASSERT_OFFSET(Player, naviActor,          0x67c);
 ASSERT_OFFSET(Player, naviTextId,         0x680);
 ASSERT_OFFSET(Player, state3,             0x682);
 ASSERT_OFFSET(Player, exchangeItemId,     0x683);
+ASSERT_OFFSET(Player, headLimbRot,        0x6a6);
+ASSERT_OFFSET(Player, upperLimbRot,       0x6ac);
 ASSERT_OFFSET(Player, drawGiId,           0x852);
 
 typedef enum PlayerMeleeWeaponAnimation {

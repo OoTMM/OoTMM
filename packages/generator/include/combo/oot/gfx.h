@@ -12,7 +12,8 @@ typedef struct PACKED ALIGNED(4) GraphicsContext
     DisplayListBuffer   polyOpa;
     DisplayListBuffer   polyXlu;
     u32                 displayListCounter;
-    char                unk_2dc[0x14];
+    u16*                curFrameBuffer;
+    char                unk_2e0[0x10];
     PlayState*     play;
 }
 GraphicsContext;

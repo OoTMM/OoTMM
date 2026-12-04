@@ -8,7 +8,13 @@
 
 typedef void (*PlayerActionFunc)(Player*, PlayState*);
 
+static inline int Player_IsFrozenInIceOoT(const Player* player)
+{
+    return player->actionFunc == OverlayAddr(0x8084dc10);
+}
+
 PlayerActionFunc Player_GetIdleActionOoT(void);
+void Player_ResetItemAction(Player* player);
 
 LinkAnimationHeader* Player_GetIdleAnimOoT(Player* link);
 

@@ -3,7 +3,7 @@
   exits:
     "GLOBAL": "true"
     "Desert Colossus Spirit Exit": "true"
-    "Spirit Temple Child Side": "is_child"
+    "Spirit Temple Child Side": "can_crawl"
     "Spirit Temple Statue": "can_longshot && has_bombchu && can_lift_silver"
   events:
     SPIRIT_LOBBY_BOULDERS: "has_explosives_or_hammer"
@@ -11,10 +11,10 @@
     MAGIC: "true"
   locations:
     "MQ Spirit Temple Entrance Initial Chest": "true"
-    "MQ Spirit Temple Lobby Back-Left Chest": "event(SPIRIT_LOBBY_BOULDERS) && can_hit_triggers_distance"
+    "MQ Spirit Temple Lobby Back-Left Chest": "event(SPIRIT_LOBBY_BOULDERS) && can_hit_eye_switch"
     "MQ Spirit Temple Lobby Back-Right Chest": "can_hit_triggers_distance || has_bombchu || can_hookshot"
     #The following three chests are here to allow for an age indeterminate path. This is the only age indeterminate content in Spirit MQ.
-    "MQ Spirit Temple Compass Chest": "can_use_slingshot && has_bow && small_keys_spirit(2) && has_bombchu"
+    "MQ Spirit Temple Compass Chest": "can_use_slingshot_seeds && has_bow && small_keys_spirit(2) && has_bombchu"
     "MQ Spirit Temple Sun Block Room Chest": "small_keys_spirit(2) && has_bombchu && (can_play_time || can_play_emptiness) && is_child"
     "MQ Spirit Temple Lobby Front-Right Chest": "silver_rupees_spirit_lobby"
     "Spirit Temple Silver Gauntlets": "small_keys_spirit(4) && has_bombchu && (can_play_time || can_play_emptiness) && is_child && soul_iron_knuckle && (has_weapon || can_use_sticks) && has_lens"
@@ -47,28 +47,29 @@
 "Spirit Temple Child Side":
   dungeon: Spirit
   exits:
+    "Spirit Temple": "can_crawl"
     "Spirit Temple Child Upper": "has_bombchu && small_keys_spirit(6)" #Everything in this room that kid can do adult can do too, only 6 keys is safe.
   events:
     SPIRIT_PARADOX: "has_bombchu && can_hammer"
   locations:
     "MQ Spirit Temple Map Chest": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts))"
-    "MQ Spirit Temple Map Room Back Chest": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && soul_keese && soul_enemy(SOUL_ENEMY_ANUBIS) && has_weapon && has_bombchu && can_use_slingshot && has_fire"
+    "MQ Spirit Temple Map Room Back Chest": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && soul_keese && soul_enemy(SOUL_ENEMY_ANUBIS) && has_weapon && has_bombchu && can_use_slingshot_seeds && has_fire"
     "MQ Spirit Temple Paradox Chest": "event(SPIRIT_PARADOX)"
     "MQ Spirit Temple Pot Child Entrance": "true"
-    "MQ Spirit Temple Pot Child Boulders 1": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Pot Child Boulders 2": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Pot Child Back 1": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Pot Child Back 2": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Pot Child Back 3": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Pot Child Back 4": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot"
+    "MQ Spirit Temple Pot Child Boulders 1": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Pot Child Boulders 2": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Pot Child Back 1": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Pot Child Back 2": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Pot Child Back 3": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Pot Child Back 4": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && has_bombchu && can_use_slingshot_seeds"
     "MQ Spirit Temple Heart 1": "can_hit_triggers_distance"
     "MQ Spirit Temple Heart 2": "can_hit_triggers_distance"
     "MQ Spirit Temple Boulder Child Crawl": "has_bombchu"
     # TODO: Review this, probably too conservative
     # TODO: Properly model this part of the dungeon as multiple areas
-    "MQ Spirit Temple Boulder Child Bridge Ground": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Boulder Child Bridge Wall Left": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot"
-    "MQ Spirit Temple Boulder Child Bridge Wall Front": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot"
+    "MQ Spirit Temple Boulder Child Bridge Ground": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Boulder Child Bridge Wall Left": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot_seeds"
+    "MQ Spirit Temple Boulder Child Bridge Wall Front": "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && (can_use_sticks || has_weapon || (has_explosives && has_nuts)) && has_bombchu && can_use_slingshot_seeds"
 
 "Spirit Temple Child Upper":
 #All paths into this room guarantee explosives.
@@ -95,8 +96,8 @@
   events:
     SPIRIT_STATUE_FIRE: "has_fire" #This allows for adult to open the shortcut for kid with Fire Arrows.
   locations:
-    "MQ Spirit Temple Silver Block Room Target Chest": "event(SPIRIT_STATUE_FIRE) && can_use_slingshot"
-    "MQ Spirit Temple Compass Chest": "can_use_slingshot || can_use_bow"
+    "MQ Spirit Temple Silver Block Room Target Chest": "event(SPIRIT_STATUE_FIRE) && can_use_slingshot_seeds"
+    "MQ Spirit Temple Compass Chest": "can_hit_eye_switch"
     "MQ Spirit Temple Chest in Box": "song_event(0x0d) && (is_adult || (has_hover_boots && trick(OOT_SPIRIT_CHILD_HOVER)))"
     "MQ Spirit Temple Statue Room Ledge Chest": "(is_adult || (has_hover_boots && trick(OOT_SPIRIT_CHILD_HOVER))) && has_lens"
     "MQ Spirit Temple Pot Statue Room Lower 1": "true"

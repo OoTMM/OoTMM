@@ -60,6 +60,16 @@ EquipsPreventEmpty:
   /* Load the equip mask at the cursor in t3 */
   addu  t7,v0
   addiu t7,-1
+
+  /* Reject equipment on transformations */
+  sltiu t3,t7,8
+  bnez  t3,.LEquipsOwned
+   nop
+  lui   t3,%hi(gOotFormEquipLocked)
+  lbu   t3,%lo(gOotFormEquipLocked)(t3)
+  bnezl t3,.LEquipsRet
+   li   v1,0xff
+.LEquipsOwned:
   li    t3,1
   sll   t3,t7
 

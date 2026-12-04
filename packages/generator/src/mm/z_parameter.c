@@ -5,6 +5,8 @@
 #include "combo/custom.h"
 #include "combo/inventory.h"
 
+extern const size_t customIconSize;
+
 void Interface_LoadItemIconCustom(u32 vrom, s32 id, void* dst, size_t size)
 {
     DmaEntry dma;
@@ -21,15 +23,18 @@ void Interface_LoadItemIconCustom(u32 vrom, s32 id, void* dst, size_t size)
     {
         switch(id)
         {
-            case ITEM_MM_MASK_ADULT:
+        case ITEM_MM_MASK_ADULT:
+            if (size >= customIconSize)
+            {
+                LoadFile(dst, CUSTOM_ADULT_MASK_ICON_ADDR, customIconSize);
+            }
+            else
             {
                 void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_ICON_ADDR);
-
                 if (src)
-                    memcpy(dst, src, size); /* or adultMaskIconSize if size is wrong */
-
-                return;
+                    memcpy(dst, src, size);
             }
+            return;
         case ITEM_MM_SPELL_FIRE:
             id = ITEM_OOT_SPELL_FIRE;
             break;
@@ -98,7 +103,6 @@ void Interface_LoadItemIconCustom(u32 vrom, s32 id, void* dst, size_t size)
 PATCH_CALL(0x80112BCC, Interface_LoadItemIconCustom)
 
 extern u32 gCustomIconAddr;
-extern size_t customIconSize;
 
 u32 Interface_GetCustomIconTexture(PlayState* play, PauseContext* pauseCtx)
 {
