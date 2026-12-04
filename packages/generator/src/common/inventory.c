@@ -516,13 +516,6 @@ static void MmShield_LoseRaw(PlayState* play, MmShieldId shield)
     if (sMmShieldSelected == shield)
         sMmShieldSelected = MM_SHIELD_NONE;
 
-    if (shield == MM_SHIELD_DEKU &&
-        Config_Flag(CFG_MM_PROGRESSIVE_SHIELDS) &&
-        (gSharedCustomSave.mmProgressiveShields & 1))
-    {
-        gSharedCustomSave.mm.shieldsOwned |= 1u << (MM_SHIELD_DEKU - 1);
-    }
-
     MmShield_EnsureState();
     MmShield_RefreshNativeEquip(play);
 }
@@ -549,8 +542,9 @@ void OotShield_Lose(PlayState* play, MmShieldId shield)
 
 void Inventory_ReobtainProgressiveShields(void)
 {
-    s32 ootProgressive = Config_Flag(CFG_OOT_PROGRESSIVE_SHIELDS);
-    s32 mmProgressive = Config_Flag(CFG_MM_PROGRESSIVE_SHIELDS);
+    s32 sharedProgressive = Config_Flag(CFG_SHARED_PROGRESSIVE_SHIELDS);
+    s32 ootProgressive = sharedProgressive || Config_Flag(CFG_OOT_PROGRESSIVE_SHIELDS);
+    s32 mmProgressive = sharedProgressive || Config_Flag(CFG_MM_PROGRESSIVE_SHIELDS);
 
     if (!ootProgressive && !mmProgressive)
         return;
@@ -558,7 +552,10 @@ void Inventory_ReobtainProgressiveShields(void)
     if (ootProgressive)
     {
         if (gOotExtraItems.shield & EQ_OOT_SHIELD_DEKU)
+        {
+            gSharedCustomSave.ootChildShields |= 1u << OOT_CHILD_SHIELD_DEKU;
             gOotSave.info.inventory.equipment.shields |= EQ_OOT_SHIELD_DEKU;
+        }
 
         if (gOotExtraItems.shield & EQ_OOT_SHIELD_HYLIAN)
         {
