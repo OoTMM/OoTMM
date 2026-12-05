@@ -4,38 +4,8 @@
 
 #include <combo.h>
 
-#ifndef OBJECT_BEE_LIMB_ANTENNAE
-#define OBJECT_BEE_LIMB_ANTENNAE 8
-#endif
-#ifndef OBJECT_BEE_LIMB_BODY
-#define OBJECT_BEE_LIMB_BODY 7
-#endif
-#ifndef OBJECT_BEE_LIMB_HEAD
-#define OBJECT_BEE_LIMB_HEAD 9
-#endif
-#ifndef OBJECT_BEE_LIMB_LEFT_WING
-#define OBJECT_BEE_LIMB_LEFT_WING 4
-#endif
-#ifndef OBJECT_BEE_LIMB_LEFT_WING_ROOT
-#define OBJECT_BEE_LIMB_LEFT_WING_ROOT 3
-#endif
 #ifndef OBJECT_BEE_LIMB_MAX
 #define OBJECT_BEE_LIMB_MAX 10
-#endif
-#ifndef OBJECT_BEE_LIMB_NONE
-#define OBJECT_BEE_LIMB_NONE 0
-#endif
-#ifndef OBJECT_BEE_LIMB_RIGHT_WING
-#define OBJECT_BEE_LIMB_RIGHT_WING 6
-#endif
-#ifndef OBJECT_BEE_LIMB_RIGHT_WING_ROOT
-#define OBJECT_BEE_LIMB_RIGHT_WING_ROOT 5
-#endif
-#ifndef OBJECT_BEE_LIMB_ROOT
-#define OBJECT_BEE_LIMB_ROOT 1
-#endif
-#ifndef OBJECT_BEE_LIMB_WINGS_ROOT
-#define OBJECT_BEE_LIMB_WINGS_ROOT 2
 #endif
 #ifndef COMBO_ENEMY_ASSET_ENUM_ObjectBeeLimb
 #define COMBO_ENEMY_ASSET_ENUM_ObjectBeeLimb
@@ -70,10 +40,6 @@ typedef struct EnBee
     ColliderCylinder collider;
 } EnBee;
 
-#undef ACTOR_EN_BEE
-#define ACTOR_EN_BEE 0x204
-#undef OBJECT_BEE
-#define OBJECT_BEE 0x11eb
 #undef NA_SE_EN_BEE_FLY
 #define NA_SE_EN_BEE_FLY 0x384a
 #undef NA_SE_EN_EXTINCT

@@ -1,4 +1,5 @@
-import { isPak as isPlayerVoicePak, readPakEntries, type PakEntry } from './pak';
+import { objectValue } from '../util';
+import { isPak as isPlayerVoicePak, decompressPakEntry, readPakEntries } from './pak';
 import JSZip from 'jszip';
 import { readOcarinaNote, type OcarinaInstrument } from './ocarina-instrument';
 
@@ -47,42 +48,6 @@ function dirname(value: string) {
   const normalized = normalizePath(value);
   const index = normalized.lastIndexOf('/');
   return index === -1 ? '' : normalized.slice(0, index);
-}
-
-async function decompressPakEntry(entry: PakEntry, pak: Uint8Array) {
-  const input = pak.subarray(entry.dataStart, entry.dataEnd);
-
-  if (entry.compression === 'DEFL') {
-    const stream = new Blob([new Uint8Array(input)]).stream().pipeThrough(
-      new DecompressionStream('deflate')
-    );
-
-    const output = new Uint8Array(
-      await new Response(stream).arrayBuffer()
-    );
-
-    if (output.length > MAX_AUDIO_SIZE) {
-      throw new Error(`Pak file ${entry.name} is too large`);
-    }
-
-    return output;
-  }
-
-  if (
-    entry.compression === 'NONE' ||
-    entry.compression === 'RAW ' ||
-    entry.compression === '\0\0\0\0'
-  ) {
-    if (input.length > MAX_AUDIO_SIZE) {
-      throw new Error(`Pak file ${entry.name} is too large`);
-    }
-
-    return new Uint8Array(input);
-  }
-
-  throw new Error(
-    `Unsupported pak compression ${entry.compression} for ${entry.name}`
-  );
 }
 
 function classifySfxId(sfxId: number): {
@@ -164,14 +129,6 @@ function stripJsonComments(value: string) {
   }).join('\n');
 }
 
-function objectValue(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-
-  return value as Record<string, unknown>;
-}
-
 function mapFiles(value: unknown) {
   if (typeof value === 'string') {
     return value ? [value] : [];
@@ -206,7 +163,7 @@ async function readPak(data: Uint8Array) {
 
     addClip(pair, sfxId, {
       name: entry.name,
-      data: await decompressPakEntry(entry, data),
+      data: await decompressPakEntry(entry, data, MAX_AUDIO_SIZE, 'voice'),
       normalize: true,
     });
   }

@@ -226,10 +226,12 @@ function spawnPointFromId(id: string): SpawnPoint | undefined {
   }
   return point;
 }
+
 function pointId(point: SpawnPoint): string {
   const layout = point.game === 'oot' ? (point.mq ? 'mq' : 'vanilla') : (point.grotto === undefined ? 'normal' : `grotto-${point.grotto}`);
   return `${point.game}/${layout}/${point.scene ?? '-'}/${point.room ?? '-'}/${point.setup ?? '-'}/${point.slot ?? '-'}`;
 }
+
 function orderedSpawnPolicies(data: EnemySpawnRules) {
   const entries = new Map<string, { name: string; rule: EnemySpawnRule; encounterId?: string }>();
   for (const [name, rule] of Object.entries(data.rules))

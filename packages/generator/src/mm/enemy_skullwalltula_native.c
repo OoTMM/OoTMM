@@ -15,15 +15,9 @@ static void nativeWallReject(Actor* actor)
 
 static ActorProfile* nativeWallProfile(Actor* actor)
 {
-    ActorOvl* overlay = actor->ovl;
-    ActorProfile* profile;
-    if (actor->id != 0x50 || (u16)actor->params != 0xff00 || !overlay || !overlay->data ||
-        overlay->vramEnd < overlay->vramStart || (u32)overlay->dataInit < overlay->vramStart ||
-        (u32)overlay->dataInit > overlay->vramEnd ||
-        overlay->vramEnd - (u32)overlay->dataInit < sizeof(*profile))
+    if ((u16)actor->params != 0xff00)
         return NULL;
-    profile = (ActorProfile*)((u8*)overlay->data + (u32)overlay->dataInit - overlay->vramStart);
-    return profile->id == 0x50 && profile->objectId == 0x20 ? profile : NULL;
+    return comboEnemyNativeProfile(actor, 0x50, 0x20);
 }
 
 static int nativeWallFind(PlayState* play, Vec3f* position, Vec3f* result, CollisionPoly** polygon, s32* bgId)

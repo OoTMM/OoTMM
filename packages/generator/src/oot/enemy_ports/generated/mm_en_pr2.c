@@ -6,56 +6,11 @@
 
 #include <combo.h>
 
-#ifndef OBJECT_PR_1_LIMB_01
-#define OBJECT_PR_1_LIMB_01 1
-#endif
-#ifndef OBJECT_PR_1_LIMB_02
-#define OBJECT_PR_1_LIMB_02 2
-#endif
-#ifndef OBJECT_PR_1_LIMB_03
-#define OBJECT_PR_1_LIMB_03 3
-#endif
-#ifndef OBJECT_PR_1_LIMB_04
-#define OBJECT_PR_1_LIMB_04 4
-#endif
-#ifndef OBJECT_PR_1_LIMB_05
-#define OBJECT_PR_1_LIMB_05 5
-#endif
-#ifndef OBJECT_PR_1_LIMB_06
-#define OBJECT_PR_1_LIMB_06 6
-#endif
-#ifndef OBJECT_PR_1_LIMB_07
-#define OBJECT_PR_1_LIMB_07 7
-#endif
-#ifndef OBJECT_PR_1_LIMB_08
-#define OBJECT_PR_1_LIMB_08 8
-#endif
-#ifndef OBJECT_PR_1_LIMB_09
-#define OBJECT_PR_1_LIMB_09 9
-#endif
-#ifndef OBJECT_PR_1_LIMB_MAX
-#define OBJECT_PR_1_LIMB_MAX 10
-#endif
-#ifndef OBJECT_PR_1_LIMB_NONE
-#define OBJECT_PR_1_LIMB_NONE 0
-#endif
-#ifndef PR_2_LIMB_BODY
-#define PR_2_LIMB_BODY 1
-#endif
-#ifndef PR_2_LIMB_JAW
-#define PR_2_LIMB_JAW 3
-#endif
 #ifndef PR_2_LIMB_MAX
 #define PR_2_LIMB_MAX 5
 #endif
-#ifndef PR_2_LIMB_NONE
-#define PR_2_LIMB_NONE 0
-#endif
 #ifndef PR_2_LIMB_SKULL
 #define PR_2_LIMB_SKULL 2
-#endif
-#ifndef PR_2_LIMB_TAIL
-#define PR_2_LIMB_TAIL 4
 #endif
 #ifndef COMBO_ENEMY_ASSET_ENUM_ObjectPr1Limb
 #define COMBO_ENEMY_ASSET_ENUM_ObjectPr1Limb
@@ -133,8 +88,6 @@ typedef struct EnPr2
 
 #undef ACTOR_EN_PR2
 #define ACTOR_EN_PR2 0x180
-#undef OBJECT_PR
-#define OBJECT_PR 0x116b
 #undef NA_SE_EN_PIRANHA_EXIST
 #define NA_SE_EN_PIRANHA_EXIST 0x39f3
 #undef NA_SE_EN_PIRANHA_ATTACK

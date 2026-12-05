@@ -8,8 +8,7 @@
 
 #define ENRR_SHIELD_RECORDS 32
 
-typedef struct
-{
+typedef struct {
     Actor* owner;
     MmShieldId shield;
 } EnRrShieldRecord;
@@ -24,10 +23,8 @@ static void EnRr_RecordShield(Actor* owner, MmShieldId shield)
     if (!owner || owner->id != ACTOR_EN_RR)
         return;
 
-    for (i = 0; i < ENRR_SHIELD_RECORDS; ++i)
-    {
-        if (sShieldRecords[i].owner == owner)
-        {
+    for (i = 0; i < ENRR_SHIELD_RECORDS; ++i) {
+        if (sShieldRecords[i].owner == owner) {
             sShieldRecords[i].shield = shield;
             return;
         }
@@ -59,8 +56,7 @@ static Actor* EnRr_FindOwner(PlayState* play, const Vec3f* dropPos)
 static MmShieldId EnRr_RecordedShield(Actor* owner)
 {
     s32 i;
-    for (i = 0; i < ENRR_SHIELD_RECORDS; ++i)
-    {
+    for (i = 0; i < ENRR_SHIELD_RECORDS; ++i) {
         if (sShieldRecords[i].owner == owner)
             return sShieldRecords[i].shield;
     }
@@ -77,11 +73,9 @@ static u8 EnRr_DeleteShield(PlayState* play, s16 equipment)
         return 0;
 
     nativeShield = gOotSave.info.equips.equipment.shields;
-    switch (nativeShield)
-    {
+    switch (nativeShield) {
     case 1:
-        switch (OotChildShield_GetEquippedVariant())
-        {
+        switch (OotChildShield_GetEquippedVariant()) {
         case OOT_CHILD_SHIELD_DEKU:
             shield = MM_SHIELD_DEKU;
             break;

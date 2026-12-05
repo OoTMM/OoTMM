@@ -44,8 +44,6 @@
 #include "mm_native_compat.h"
 
 #include "types/en_tanron1.h"
-#undef ACTOR_EN_TANRON1
-#define ACTOR_EN_TANRON1 0x23d
 #undef GAMEPLAY_KEEP
 #define GAMEPLAY_KEEP 0x1001
 #undef NA_SE_EN_MB_MOTH_FLY

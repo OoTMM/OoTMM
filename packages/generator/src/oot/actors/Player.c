@@ -2049,9 +2049,28 @@ void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
 {
     if (this == GET_PLAYER(gPlay) && (OotForm_GoronRolling() || OotForm_ZoraSwimming()))
         return;
-    s16 yawDiff = this->yaw - *yawTarget;
 
-    int dekuHop = this == GET_PLAYER(gPlay) && OotPlayerForm() == ITEM_OOT_FORM_DEKU && gOotFormWaterHopActive;
+    int deku = this == GET_PLAYER(gPlay) && OotPlayerForm() == ITEM_OOT_FORM_DEKU;
+    int directionalJump = this->stateFlags2 & PLAYER_STATE2_19;
+    if (directionalJump)
+    {
+        /* Left (1) and right (3) keep the directional jump flag through each water skip. */
+        if (!deku || (this->av1.actionVar1 != 1 && this->av1.actionVar1 != 3))
+            return;
+        if (!(this->stateFlags1 & (PLAYER_STATE1_HOSTILE_LOCK_ON | PLAYER_STATE1_FRIENDLY_ACTOR_FOCUS |
+                                   PLAYER_STATE1_PARALLEL | PLAYER_STATE1_LOCK_ON_FORCED_TO_RELEASE)))
+            this->stateFlags2 |= PLAYER_STATE2_5;
+
+        /* MM chooses the next bounce height with the incoming horizontal speed. */
+        if (this->actor.velocity.y < 0.f && this->actor.depthInWater > 0.f && gOotFormRemainingHops)
+        {
+            FormCombatActor* combat = OotForm_CombatActor(gPlay);
+            if (combat && combat->actor.update && combat->waterHop)
+                combat->waterHop(&combat->actor, gPlay, this, &gOotFormRemainingHops);
+        }
+    }
+
+    int dekuHop = deku && (directionalJump || gOotFormWaterHopActive);
     f32 step = dekuHop ? 2.0f : 1.0f;
     f32 acceleration = dekuHop ? 0.2f : 0.05f;
     f32 stepInverse = 0.1f;
@@ -2071,6 +2090,7 @@ void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
         this->speedXZ = CLAMP(this->speedXZ, -(R_RUN_SPEED_LIMIT / 100.0f), (R_RUN_SPEED_LIMIT / 100.0f));
     }
 
+    s16 yawDiff = this->yaw - *yawTarget;
     if (ABS(yawDiff) > 0x6000)
     {
         if (Math_StepToF(&this->speedXZ, 0.0f, step))
@@ -2083,7 +2103,7 @@ void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
         Math_AsymStepToF(&this->speedXZ, *speedTarget, acceleration, stepInverse);
         Math_ScaledStepToS(&this->yaw, *yawTarget, turnStep);
     }
-    if (dekuHop && !this->focusActor)
+    if (dekuHop && !directionalJump && !this->focusActor)
         this->actor.shape.rot.y = this->yaw;
 }
 

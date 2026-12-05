@@ -2,8 +2,6 @@
 #include "types/en_anubice_tag.h"
 #undef ACTOR_EN_ANUBICE
 #define ACTOR_EN_ANUBICE 0x00e0
-#undef ACTOR_EN_ANUBICE_TAG
-#define ACTOR_EN_ANUBICE_TAG 0x00f6
 #undef OBJECT_GAMEPLAY_KEEP
 #define OBJECT_GAMEPLAY_KEEP 0x1001
 
@@ -13,8 +11,6 @@
 extern Actor* FOREIGN_ENEMY_API_SPAWN_CHILD(ActorContext* actorCtx, Actor* parent, PlayState* play, s16 actorId,
                                             f32 posX, f32 posY, f32 posZ, s16 rotX, s16 rotY, s16 rotZ, s16 params);
 #define Actor_SpawnAsChild FOREIGN_ENEMY_API_SPAWN_CHILD
-#undef Math_ApproachF
-#define Math_ApproachF ((void (*)(f32* pValue, f32 target, f32 fraction, f32 step))0x800ffdf8)
 #undef Math_CosS
 #define Math_CosS ((f32 (*)(s16 angle))0x800fed44)
 #undef Math_SinS

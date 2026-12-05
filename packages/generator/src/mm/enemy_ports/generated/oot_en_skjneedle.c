@@ -14,8 +14,6 @@ typedef struct EnSkjneedle
     char unk_1E4[4];
 } EnSkjneedle;
 
-#undef ACTOR_EN_SKJNEEDLE
-#define ACTOR_EN_SKJNEEDLE 0x0116
 #undef OBJECT_SKJ
 #define OBJECT_SKJ 0x110a
 #define gSkullKidNeedleDL (*((Gfx (*)[1])0x06000eb0))

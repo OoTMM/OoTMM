@@ -9,8 +9,6 @@
 #define PLAYER_STATE2_80 PLAYER_STATE2_MM_80
 #define UPDBGCHECKINFO_FLAG_1 UPDBGCHECKINFO_FLAG_MM_1
 #define UPDBGCHECKINFO_FLAG_4 UPDBGCHECKINFO_FLAG_MM_4
-#define UPDBGCHECKINFO_FLAG_8 UPDBGCHECKINFO_FLAG_MM_8
-#define UPDBGCHECKINFO_FLAG_10 UPDBGCHECKINFO_FLAG_MM_10
 #define gGyorgSmallFishSkel (*(FlexSkeletonHeader*)0x0600da20)
 #define gGyorgSmallFishSwimAnim (*(AnimationHeader*)0x0600daac)
 
@@ -19,8 +17,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Actor_Kill ((void (*)(Actor* actor))0x800b670c)
 #undef Actor_MoveWithGravity
 #define Actor_MoveWithGravity ((void (*)(Actor* actor))0x800b6a88)
-#undef Actor_MoveWithoutGravityReverse
-#define Actor_MoveWithoutGravityReverse ((void (*)(Actor* actor))0x800b6bd8)
 #undef Actor_PlaySfx
 #define Actor_PlaySfx ((void (*)(Actor* actor, u16 sfxId))0x800b8ec8)
 #undef Actor_SetScale
@@ -87,10 +83,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define gGyorgSmallFishSwimAnim (*(AnimationHeader*)0x0600daac)
 
 #include "types/en_tanron3.h"
-#undef ACTOR_EN_TANRON3
-#define ACTOR_EN_TANRON3 0x23f
-#undef OBJECT_BOSS03
-#define OBJECT_BOSS03 0x115c
 #undef NA_SE_EV_OUT_OF_WATER
 #define NA_SE_EV_OUT_OF_WATER 0x2808
 #undef NA_SE_EN_PIRANHA_ATTACK

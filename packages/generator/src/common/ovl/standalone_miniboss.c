@@ -2011,6 +2011,7 @@ static __attribute__((noinline)) int Garo_FindLanding(Actor* actor, PlayState* p
     }
     return landing->y >= player->world.pos.y + 102.f;
 }
+
 static int Garo_FindLandingFallback(Actor* actor, PlayState* play, Vec3f* landing)
 {
     Actor* player = &GET_PLAYER(play)->actor;

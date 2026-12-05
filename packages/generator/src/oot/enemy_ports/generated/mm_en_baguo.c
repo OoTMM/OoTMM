@@ -7,17 +7,8 @@
 
 #include <combo.h>
 
-#ifndef NEJIRON_LIMB_BODY
-#define NEJIRON_LIMB_BODY 1
-#endif
-#ifndef NEJIRON_LIMB_EYES
-#define NEJIRON_LIMB_EYES 2
-#endif
 #ifndef NEJIRON_LIMB_MAX
 #define NEJIRON_LIMB_MAX 3
-#endif
-#ifndef NEJIRON_LIMB_NONE
-#define NEJIRON_LIMB_NONE 0
 #endif
 #ifndef COMBO_ENEMY_ASSET_ENUM_NejironLimb
 #define COMBO_ENEMY_ASSET_ENUM_NejironLimb
@@ -63,10 +54,6 @@ typedef struct EnBaguo
 
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
-#undef ACTOR_EN_BAGUO
-#define ACTOR_EN_BAGUO 0x155
-#undef OBJECT_GMO
-#define OBJECT_GMO 0x1171
 #undef NA_SE_IT_BOMB_EXPLOSION
 #define NA_SE_IT_BOMB_EXPLOSION 0x180e
 #undef NA_SE_EN_BAKUO_ROLL

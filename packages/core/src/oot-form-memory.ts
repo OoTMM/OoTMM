@@ -14,7 +14,7 @@ export const OOT_FORM_BANKS = [
 
 export const OOT_FORM_ACTORS = [
   { name: 'Form_Strike', id: 0x7e, overlay: 0, instance: 1772 },
-  { name: 'Form_Transform_Fx', id: 0x83, overlay: 8400, instance: 576 },
+  { name: 'Form_Transform_Fx', id: 0x83, overlay: 8464, instance: 592 },
   { name: 'Deku_Bubble', id: 0x79, overlay: 3296, instance: 484 },
   { name: 'En_M_Fire1', id: 0x56, overlay: 416, instance: 396 },
   { name: 'Goron_Impact', id: 0xa0, overlay: 2032, instance: 1120 },

@@ -9,7 +9,7 @@ static void beginPunch(FormStrike* this, Player* p, int zora, unsigned stage)
 #endif
     if (zora)
         this->base.zoraFinArmed = 1;
-    this->base.mmAttack = zora ? 23 : 8;
+    this->base.mmAttack = zora ? FORM_MM_ATTACK_ZORA_PUNCH : 8;
     for (int i = 0; i < 3; ++i)
         this->sweep[i].active = 0;
     for (int i = 0; i < 2; ++i)

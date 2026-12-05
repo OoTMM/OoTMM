@@ -1,7 +1,5 @@
 #include "oot_compat.h"
 #include "types/en_bili.h"
-#undef ACTOR_EN_BILI
-#define ACTOR_EN_BILI 0x0034
 #undef OBJECT_BL
 #define OBJECT_BL 0x1021
 #undef NA_SE_EN_DODO_M_GND

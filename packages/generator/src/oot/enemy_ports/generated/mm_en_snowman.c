@@ -17,56 +17,14 @@
 
 #include <combo.h>
 
-#ifndef EENO_LIMB_BODY_BOTTOM
-#define EENO_LIMB_BODY_BOTTOM 11
-#endif
-#ifndef EENO_LIMB_BODY_TOP
-#define EENO_LIMB_BODY_TOP 2
-#endif
-#ifndef EENO_LIMB_LEFT_EYE
-#define EENO_LIMB_LEFT_EYE 3
-#endif
-#ifndef EENO_LIMB_LEFT_FOREARM
-#define EENO_LIMB_LEFT_FOREARM 6
-#endif
-#ifndef EENO_LIMB_LEFT_HAND
-#define EENO_LIMB_LEFT_HAND 7
-#endif
-#ifndef EENO_LIMB_LEFT_UPPER_ARM
-#define EENO_LIMB_LEFT_UPPER_ARM 5
-#endif
 #ifndef EENO_LIMB_MAX
 #define EENO_LIMB_MAX 12
-#endif
-#ifndef EENO_LIMB_NONE
-#define EENO_LIMB_NONE 0
-#endif
-#ifndef EENO_LIMB_RIGHT_EYE
-#define EENO_LIMB_RIGHT_EYE 4
-#endif
-#ifndef EENO_LIMB_RIGHT_FOREARM
-#define EENO_LIMB_RIGHT_FOREARM 9
 #endif
 #ifndef EENO_LIMB_RIGHT_HAND
 #define EENO_LIMB_RIGHT_HAND 10
 #endif
-#ifndef EENO_LIMB_RIGHT_UPPER_ARM
-#define EENO_LIMB_RIGHT_UPPER_ARM 8
-#endif
-#ifndef EENO_LIMB_ROOT
-#define EENO_LIMB_ROOT 1
-#endif
-#ifndef EENO_SNOW_PILE_LIMB_BOTTOM
-#define EENO_SNOW_PILE_LIMB_BOTTOM 1
-#endif
 #ifndef EENO_SNOW_PILE_LIMB_MAX
 #define EENO_SNOW_PILE_LIMB_MAX 3
-#endif
-#ifndef EENO_SNOW_PILE_LIMB_NONE
-#define EENO_SNOW_PILE_LIMB_NONE 0
-#endif
-#ifndef EENO_SNOW_PILE_LIMB_TOP
-#define EENO_SNOW_PILE_LIMB_TOP 2
 #endif
 #ifndef COMBO_ENEMY_ASSET_ENUM_EenoLimb
 #define COMBO_ENEMY_ASSET_ENUM_EenoLimb

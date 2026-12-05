@@ -79,8 +79,6 @@ extern Actor* FOREIGN_ENEMY_API_TAIL_MEMBER(ActorContext* actorCtx, PlayState* p
 #define Actor_UpdateBgCheckInfo ((void (*)(PlayState* play, Actor* actor, f32 wallCheckHeight, f32 wallCheckRadius, f32 ceilingCheckHeight, s32 flags))0x800b78b8)
 #undef Actor_UpdatePos
 #define Actor_UpdatePos ((void (*)(Actor* actor))0x800b69ac)
-#undef Audio_PlaySfxGeneral
-#define Audio_PlaySfxGeneral FOREIGN_ENEMY_API_SFX_GENERAL
 #undef Collider_DestroyJntSph
 #define Collider_DestroyJntSph FOREIGN_ENEMY_API_JOINT_DESTROY
 #undef Collider_InitJntSph

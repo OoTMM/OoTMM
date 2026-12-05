@@ -60,8 +60,6 @@ typedef struct EnBat
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #undef ACTOR_EN_BAT
 #define ACTOR_EN_BAT 0x15b
-#undef OBJECT_BAT
-#define OBJECT_BAT 0x1172
 #undef NA_SE_EV_ICE_FREEZE
 #define NA_SE_EV_ICE_FREEZE 0x28b2
 #undef NA_SE_EN_FFLY_ATTACK
@@ -159,8 +157,6 @@ extern u8 FOREIGN_ENEMY_API_FIND_AFTER[];
 #define Math_StepToF ((s32 (*)(f32* pValue, f32 target, f32 step))0x8006385cu)
 #undef Actor_ApplyDamage
 #define Actor_ApplyDamage ((u8 (*)(Actor* actor))0x80028390u)
-#undef Math_Vec3f_Copy
-#define Math_Vec3f_Copy ((void (*)(Vec3f* dest, Vec3f* src))0x80063cacu)
 #undef Actor_MoveWithoutGravity
 #define Actor_MoveWithoutGravity ((void (*)(Actor* actor))0x800212b8u)
 #undef Actor_MoveWithGravity

@@ -1,9 +1,5 @@
 #include "oot_compat.h"
 #include "types/en_anubice.h"
-#undef ACTOR_BG_HIDAN_CURTAIN
-#define ACTOR_BG_HIDAN_CURTAIN 0x0049
-#undef ACTOR_EN_ANUBICE
-#define ACTOR_EN_ANUBICE 0x00e0
 #undef ACTOR_EN_ANUBICE_FIRE
 #define ACTOR_EN_ANUBICE_FIRE 0x00e1
 #undef OBJECT_ANUBICE
@@ -34,8 +30,6 @@
 #define Actor_SetScale ((void (*)(Actor* actor, f32 scale))0x800b67e0)
 #undef Actor_Spawn
 #define Actor_Spawn FOREIGN_ENEMY_API_SPAWN
-#undef Actor_UpdateBgCheckInfo
-#define Actor_UpdateBgCheckInfo ((void (*)(PlayState* play, Actor* actor, f32 wallCheckHeight, f32 wallCheckRadius, f32 ceilingCheckHeight, s32 flags))0x800b78b8)
 #undef Actor_UpdatePos
 #define Actor_UpdatePos ((void (*)(Actor* actor))0x800b69ac)
 #undef Animation_Change

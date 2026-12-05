@@ -382,6 +382,14 @@ int comboEnemyNativePlacementPending(s32 room)
     return 0;
 }
 
+static NativePlacementState* nativePlacementFreeState(void)
+{
+    for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
+        if (!sNativeStates[i].actor && !sNativeStates[i].operation)
+            return &sNativeStates[i];
+    return NULL;
+}
+
 static NativePlacementState* nativePlacementState(Actor* actor)
 {
     for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
@@ -389,6 +397,7 @@ static NativePlacementState* nativePlacementState(Actor* actor)
             return &sNativeStates[i];
     return NULL;
 }
+
 int comboEnemyFlyingAttackInRange(Actor* actor, PlayState* play, f32 range)
 {
     Vec3f* player = &GET_PLAYER(play)->actor.world.pos;
@@ -1140,7 +1149,7 @@ static void nativeResourceCheckDefeat(Actor* actor, PlayState* play, NativePlace
         return;
     }
 #endif
-    if (!actor->update)
+    if (!actor->update || comboEnemyIsRedeadCorpse(actor))
         comboEnemyNativeResourceDefeated(play, &state->resource);
 }
 
@@ -1349,6 +1358,21 @@ Actor* comboEnemyNativeStandaloneSpawn(ActorContext* ctx, ActorEntry* entry, Pla
     return nativePlacementPolicySpawn(ctx, entry, play, operation);
 }
 
+#if defined(GAME_MM)
+static void nativePlacementSnapRatToFloor(PlayState* play, ActorEntry* entry)
+{
+    if ((entry->id & 0x1fff) != ACTOR_EN_RAT)
+        return;
+    Actor probe = { 0 };
+    CollisionPoly* floor = NULL;
+    s32 bgId;
+    Vec3f start = { entry->pos.x, entry->pos.y + 40.f, entry->pos.z };
+    f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, &probe, &start);
+    if (floor && y > -30000.f && y < 30000.f)
+        entry->pos.y = (s16)y + 1;
+}
+#endif
+
 static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, PlayState* play, u32 operation, u32 key)
 {
     NativePlacementState* state = NULL;
@@ -1361,12 +1385,7 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
     ActorEntry copy = *entry;
     u32 traits = operation & (ENEMY_NATIVE_AIR | ENEMY_NATIVE_UPRIGHT);
     u32 base = operation & ~(ENEMY_NATIVE_AIR | ENEMY_NATIVE_UPRIGHT | ENEMY_NATIVE_FLOOR);
-    for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
-        if (!sNativeStates[i].actor && !sNativeStates[i].operation)
-        {
-            state = &sNativeStates[i];
-            break;
-        }
+    state = nativePlacementFreeState();
     if (!state || sNativeVisits[room] == 0xffffffffu)
     {
         return NULL;
@@ -1398,16 +1417,7 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
         copy.pos.y = proxy.home.pos.y;
     }
 #if defined(GAME_MM)
-    if ((copy.id & 0x1fff) == 0x16f)
-    {
-        Actor probe = { 0 };
-        CollisionPoly* floor = NULL;
-        s32 bgId;
-        Vec3f start = { copy.pos.x, copy.pos.y + 40.f, copy.pos.z };
-        f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, &probe, &start);
-        if (floor && y > -30000.f && y < 30000.f)
-            copy.pos.y = (s16)y + 1;
-    }
+    nativePlacementSnapRatToFloor(play, &copy);
 #endif
     state->operation = base ? base : 14;
     state->resource.original = copy;
@@ -1447,16 +1457,7 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
         actor->flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
 #endif
 #if defined(GAME_MM)
-    if ((copy.id & 0x1fff) == 0x16f)
-    {
-        Actor probe = { 0 };
-        CollisionPoly* floor = NULL;
-        s32 bgId;
-        Vec3f start = { copy.pos.x, copy.pos.y + 40.f, copy.pos.z };
-        f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, &probe, &start);
-        if (floor && y > -30000.f && y < 30000.f)
-            copy.pos.y = (s16)y + 1;
-    }
+    nativePlacementSnapRatToFloor(play, &copy);
 #endif
     state->operation = base ? base : 14;
     state->hadHealth = (actor->colChkInfo.health != 0) | ((traits & ENEMY_NATIVE_AIR) ? 2 : 0) | ((traits & ENEMY_NATIVE_UPRIGHT) ? 4 : 0);
@@ -1721,12 +1722,7 @@ retrySeed:;
             g.roomEnemyLackSoul = 1;
             return 1;
         }
-        for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
-            if (!sNativeStates[i].actor && !sNativeStates[i].operation)
-            {
-                state = &sNativeStates[i];
-                break;
-            }
+        state = nativePlacementFreeState();
         if (!state || sNativeVisits[room] == 0xffffffffu)
         {
             comboEnemyNativePlacementBlock(room);
@@ -1781,12 +1777,7 @@ retrySeed:;
             NativePlacementSpawnEntry(ctx, &record.original, play);
             return 1;
         }
-        for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
-            if (!sNativeStates[i].actor && !sNativeStates[i].operation)
-            {
-                state = &sNativeStates[i];
-                break;
-            }
+        state = nativePlacementFreeState();
         if (!state)
         {
             NativePlacementSpawnEntry(ctx, &record.original, play);
@@ -1836,12 +1827,7 @@ retrySeed:;
         return 1;
     }
 #endif
-    for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
-        if (!sNativeStates[i].actor && !sNativeStates[i].operation)
-        {
-            state = &sNativeStates[i];
-            break;
-        }
+    state = nativePlacementFreeState();
     if (!state || sNativeVisits[room] == 0xffffffffu)
     {
         if (!NativePlacementSpawnEntry(ctx, &record.original, play))
@@ -1962,7 +1948,6 @@ void comboEnemyNativePlacementUpdate(PlayState* play)
             }
             comboEnemyNativeResourceUpdate(play, &state->resource);
 #if defined(GAME_OOT)
-            /* The carpenter can still query this guard until the room unloads. */
             if (state->resource.original.id == ACTOR_EN_GELDB)
                 continue;
 #endif
@@ -2171,7 +2156,6 @@ typedef struct
     u32 listVrom;
     u32 visit;
     u32 remaining[8];
-    int hasForeign;
 } EnemyRoom;
 
 static u32 sDeferredRoomActors[8];
@@ -2206,6 +2190,7 @@ static u32 sRoomCount;
 static s32 sListRoom = -1;
 static EnemyPlacement sNextPlacement;
 static s16 sNextActor = -1;
+static u32 sForeignRooms;
 static u32 sPendingRooms;
 static u32 sBlockedRooms;
 static u32 sPersistentRequests;
@@ -2221,7 +2206,7 @@ static Actor* nativePlacementForeignSpawn(ActorContext* ctx, ActorEntry* entry, 
         return NULL;
     EnemyPlacement previous = sNextPlacement;
     s16 previousId = sNextActor;
-    sRooms[room].hasForeign = 1;
+    sForeignRooms |= 1u << room;
     sRooms[room].remaining[slot >> 5] |= 1u << (slot & 31);
     sNextPlacement = (EnemyPlacement){ sRooms[room].listVrom, sRooms[room].visit, room, slot };
     sNextActor = entry->id & 0x1fff;
@@ -2250,8 +2235,8 @@ typedef struct
 {
     ActorEntry* list;
     u32 firstKey;
-    u16 count;
     u16 scene;
+    u8 count;
     u8 mq;
 } OotEnemizerRoomKeys;
 
@@ -2277,7 +2262,7 @@ static void ootEnemizerCaptureKeys(PlayState* play, ActorEntry* list, u32 count)
         return;
     if (comboMqEnemyPlacementKey(play, list, &key))
     {
-        *state = (OotEnemizerRoomKeys){ list, key, count, play->sceneId, 1 };
+        *state = (OotEnemizerRoomKeys){ list, key, play->sceneId, count, 1 };
         return;
     }
     files = play->roomList;
@@ -2289,7 +2274,7 @@ static void ootEnemizerCaptureKeys(PlayState* play, ActorEntry* list, u32 count)
     end = (u32)files[room].vromEnd;
     if (!start || end <= start || count * sizeof(*list) > end - start || address - segment > end - start - count * sizeof(*list))
         return;
-    *state = (OotEnemizerRoomKeys){ list, start + address - segment, count, play->sceneId, 0 };
+    *state = (OotEnemizerRoomKeys){ list, start + address - segment, play->sceneId, count, 0 };
 }
 
 static int ootEnemizerPlacementKey(PlayState* play, u32 room, u32 slot, u32* out)
@@ -2453,7 +2438,7 @@ void comboEnemyEncounterReset(void)
     sRoomList = NULL;
     sRoomCount = 0;
     sListRoom = sNextActor = sCompletingRoom = -1;
-    sPendingRooms = sBlockedRooms = sPersistentRequests = 0;
+    sForeignRooms = sPendingRooms = sBlockedRooms = sPersistentRequests = 0;
 }
 
 static s16 enemyRoomActorId(const ActorEntry* entry)
@@ -2517,7 +2502,7 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
     ++state->visit;
     state->listVrom = start + offset;
     memset(state->remaining, 0, sizeof(state->remaining));
-    state->hasForeign = 0;
+    sForeignRooms &= ~bit;
     sPendingRooms &= ~bit;
     sPersistentRequests &= ~bit;
     sBlockedRooms &= ~bit;
@@ -2537,12 +2522,11 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
         {
             NativePlacement record;
             int instance;
-            /* The carpenter starts and tracks this family separately. */
             if (nativeRoomRecord(play, &list[i], &record, &instance) && record.original.id == ACTOR_EN_GELDB)
                 continue;
         }
 #endif
-        state->hasForeign = 1;
+        sForeignRooms |= bit;
         state->remaining[i >> 5] |= 1u << (i & 31);
 #if defined(GAME_MM)
         u32 days = ((list[i].rot.x & 7) << 7) | (list[i].rot.z & 0x7f);
@@ -2550,7 +2534,7 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
             sBlockedRooms |= bit;
 #endif
     }
-    if (state->hasForeign)
+    if (sForeignRooms & bit)
         NativeEncounterUnsetTemp(play, room);
     return;
 
@@ -2692,7 +2676,6 @@ void comboEnemySpawnRoomEntry(ActorContext* ctx, ActorEntry* entry, PlayState* p
 #if defined(GAME_OOT)
     if (entry == sClearedMeadowWolfos)
         return;
-    /* Skipped or unshuffled cells can still contain the original guard entry. */
     if (play->sceneId == SCE_OOT_THIEVES_HIDEOUT && id == ACTOR_EN_GELDB)
     {
         EnemyNativeResource guard;
@@ -2900,6 +2883,14 @@ static int enemySamePlacement(const EnemyPlacement* a, const EnemyPlacement* b)
     return a->room == b->room && a->visit == b->visit && a->listVrom == b->listVrom && a->slot == b->slot;
 }
 
+static int enemyPlacementHasActor(const EnemyPlacement* placement)
+{
+    for (u32 i = 0; i < ARRAY_COUNT(sEncounters); ++i)
+        if (sEncounters[i].actor && enemySamePlacement(&sEncounters[i].placement, placement))
+            return 1;
+    return 0;
+}
+
 int comboEnemyEncounterRetryAllocation(const EnemyPlacement* placement)
 {
     if (sAllocationRetryPhase != 1 || !enemyCurrentPlacement(placement) ||
@@ -2907,9 +2898,8 @@ int comboEnemyEncounterRetryAllocation(const EnemyPlacement* placement)
         placement->visit != sAllocationRetryPlacement.visit || placement->listVrom != sAllocationRetryPlacement.listVrom ||
         placement->slot >= sRoomCount || !(sRooms[placement->room].remaining[placement->slot >> 5] & (1u << (placement->slot & 31))))
         return 0;
-    for (u32 i = 0; i < ARRAY_COUNT(sEncounters); ++i)
-        if (sEncounters[i].actor && enemySamePlacement(&sEncounters[i].placement, placement))
-            return 0;
+    if (enemyPlacementHasActor(placement))
+        return 0;
     sDeferredRoomActors[placement->slot >> 5] |= 1u << (placement->slot & 31);
     return 1;
 }
@@ -2945,11 +2935,7 @@ void comboEnemyEncounterPostFrame(PlayState* play)
                     if (!(retry[slot >> 5] & (1u << (slot & 31))) || !enemyCurrentPlacement(&identity) || list != sRoomList ||
                         identity.room != play->roomCtx.curRoom.num || !(sRooms[identity.room].remaining[slot >> 5] & (1u << (slot & 31))))
                         continue;
-                    u32 i;
-                    for (i = 0; i < ARRAY_COUNT(sEncounters); ++i)
-                        if (sEncounters[i].actor && enemySamePlacement(&sEncounters[i].placement, &identity))
-                            break;
-                    if (i != ARRAY_COUNT(sEncounters))
+                    if (enemyPlacementHasActor(&identity))
                         continue;
                     gCurrentSpawnActorNum = slot;
                     comboEnemySpawnRoomEntry(&play->actorCtx, &list[slot], play);
@@ -2971,12 +2957,11 @@ void comboEnemyScriptedCancelPlacement(Actor* monitor, PlayState* play)
     EnemyPlacement placement = { binding->placementVrom, binding->placementVisit, binding->placementRoom, binding->placementSlot };
     if (!enemyCurrentPlacement(&placement))
         return;
-    for (u32 i = 0; i < ARRAY_COUNT(sEncounters); ++i)
-        if (sEncounters[i].actor && enemySamePlacement(&sEncounters[i].placement, &placement))
-        {
-            comboEnemyEncounterBlock(&placement);
-            return;
-        }
+    if (enemyPlacementHasActor(&placement))
+    {
+        comboEnemyEncounterBlock(&placement);
+        return;
+    }
     sRooms[placement.room].remaining[placement.slot >> 5] &= ~(1u << (placement.slot & 31));
     sPendingRooms |= 1u << placement.room;
     binding->placementVisit = 0;
@@ -3089,7 +3074,7 @@ void comboEnemyEncounterReconcile(PlayState* play)
 {
     comboEnemyNativePlacementUpdate(play);
     u32 pending;
-    if (g.roomEnemyLackSoul && play->roomCtx.curRoom.num >= 0 && play->roomCtx.curRoom.num < 32 && sRooms[play->roomCtx.curRoom.num].hasForeign)
+    if (g.roomEnemyLackSoul && play->roomCtx.curRoom.num >= 0 && play->roomCtx.curRoom.num < 32 && (sForeignRooms & (1u << play->roomCtx.curRoom.num)))
         sBlockedRooms |= 1u << play->roomCtx.curRoom.num;
     pending = sPendingRooms & ~sBlockedRooms;
     if (!pending)

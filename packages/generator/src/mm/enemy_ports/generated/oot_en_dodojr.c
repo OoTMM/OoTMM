@@ -28,8 +28,6 @@ typedef struct EnDodojr
 
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x0010
-#undef ACTOR_EN_DODOJR
-#define ACTOR_EN_DODOJR 0x002f
 #undef OBJECT_DODOJR
 #define OBJECT_DODOJR 0x101f
 #undef NA_SE_EN_DODO_M_CRY

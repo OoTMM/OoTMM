@@ -128,7 +128,6 @@ typedef struct EnZf
 #define Actor_SetFeetPos ((void (*)(Actor*,s32,s32,Vec3f*,s32,Vec3f*))0x800b4a98)
 #define EnemyLizalfosSkelDraw ((Gfx* (*)(PlayState*,void**,Vec3s*,void*,void*,void*,Gfx*))0x80134990)
 #define UPDBGCHECKINFO_FLAG_0 UPDBGCHECKINFO_FLAG_MM_1
-#define UPDBGCHECKINFO_FLAG_1 UPDBGCHECKINFO_FLAG_MM_2
 #define UPDBGCHECKINFO_FLAG_2 UPDBGCHECKINFO_FLAG_MM_4
 #define UPDBGCHECKINFO_FLAG_3 UPDBGCHECKINFO_FLAG_MM_8
 #define UPDBGCHECKINFO_FLAG_4 UPDBGCHECKINFO_FLAG_MM_10

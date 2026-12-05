@@ -5,6 +5,7 @@
 #include <combo/oot/form_combat.h>
 #include <combo/custom_animations.h>
 #include <combo/item.h>
+#include <combo/mask.h>
 #include <combo/custom.h>
 #include <combo/player.h>
 #include <combo/magic.h>
@@ -66,7 +67,7 @@ static const Gfx kFormCull[] = {
     gsSPEndDisplayList(), gsSPEndDisplayList(),
 };
 
-static void playFormSfx(Player* player, u16 source)
+void OotForm_PlaySfx(Player* player, u16 source)
 {
     u16 target;
     if (comboEnemySfxId(source, &target))
@@ -94,9 +95,7 @@ static int formAllowed(PlayState* play, u8 item)
         return 0;
     if (gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(item) == AGE_CHILD)
         return 0;
-    return item != ITEM_OOT_FORM_FIERCE_DEITY || Config_Flag(CFG_MM_FD_ANYWHERE) ||
-        (play->sceneId >= SCE_OOT_LAIR_GOHMA && play->sceneId <= SCE_OOT_LAIR_GANONDORF) ||
-        play->sceneId == SCE_OOT_GANON_BATTLE_ARENA;
+    return item != ITEM_OOT_FORM_FIERCE_DEITY || comboFierceDeitySceneAllowed(play->sceneId);
 }
 
 int OotForm_CanUseMaskInWater(PlayState* play, u8 item)
@@ -405,16 +404,16 @@ static void transform(PlayState* play, Player* player, Input* input)
     {
         switch (frame)
         {
-        case 2: playFormSfx(player, 0x877); break;
-        case 4: playFormSfx(player, 0x1856); break;
-        case 11: playFormSfx(player, 0x874); break;
-        case 20: playFormSfx(player, 0x1858); break;
-        case 30: playFormSfx(player, 0x9aa); break;
-        case 59: playFormSfx(player, 0x2912); break;
+        case 2: OotForm_PlaySfx(player, 0x877); break;
+        case 4: OotForm_PlaySfx(player, 0x1856); break;
+        case 11: OotForm_PlaySfx(player, 0x874); break;
+        case 20: OotForm_PlaySfx(player, 0x1858); break;
+        case 30: OotForm_PlaySfx(player, 0x9aa); break;
+        case 59: OotForm_PlaySfx(player, 0x2912); break;
         }
     }
     else if (frame == 8 || frame == 15)
-        playFormSfx(player, frame == 8 ? 0x1856 : 0x9a4);
+        OotForm_PlaySfx(player, frame == 8 ? 0x1856 : 0x9a4);
     if (frame >= 5 && frame < end && (buttons & (A_BUTTON | B_BUTTON | U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)))
     {
         sSkipRecovery = 1;
@@ -423,7 +422,7 @@ static void transform(PlayState* play, Player* player, Input* input)
     if (frame >= end)
     {
         if (frame == end)
-            playFormSfx(player, 0x484f);
+            OotForm_PlaySfx(player, 0x484f);
         sFlash = MIN(255, (frame - end + 1) * 45);
         flash(play, sFlash);
         if (sFlash == 255)
@@ -630,17 +629,13 @@ void OotForm_AfterUpdate(PlayState* play, Player* player)
         recordWaterReturn(play, player);
     if (activeCombat && activeCombat->actor.update && activeCombat->afterPlayerUpdate)
         activeCombat->afterPlayerUpdate(activeCombat, play, player);
-    if (item == ITEM_OOT_FORM_GORON)
+    if (item == ITEM_OOT_FORM_GORON &&
+        ((player->stateFlags1 & PLAYER_STATE1_26) || (activeCombat && activeCombat->interrupted)))
     {
-        if ((player->stateFlags1 & PLAYER_STATE1_26) || (activeCombat && activeCombat->interrupted))
-        {
-            memset(&sGoronRoll, 0, sizeof(sGoronRoll));
-            if (!(player->stateFlags2 & PLAYER_STATE2_GRABBED))
-                player->actor.shape.rot.z = 0;
-            interruptCombat(activeCombat, play, player);
-        }
-        if (activeCombat && activeCombat->action == FORM_ACTION_GORON_POUND && activeCombat->afterPoundMove)
-            activeCombat->afterPoundMove(&activeCombat->actor, play, player);
+        memset(&sGoronRoll, 0, sizeof(sGoronRoll));
+        if (!(player->stateFlags2 & PLAYER_STATE2_GRABBED))
+            player->actor.shape.rot.z = 0;
+        interruptCombat(activeCombat, play, player);
     }
     if (player->stateFlags2 & PLAYER_STATE2_GRABBED)
     {
@@ -944,7 +939,6 @@ int OotForm_GoronRolling(void)
     return OotPlayerForm() == ITEM_OOT_FORM_GORON && sGoronRoll.rolling;
 }
 
-/* Native callers can request either age's voice, with or without the replay flag. */
 static u16 formVoiceId(u16 sfx)
 {
     static const u8 offsets[] = { 0x80, 0xc0, 0xa0, 0x00 };
@@ -959,7 +953,6 @@ static u16 formVoiceId(u16 sfx)
 
 static void formPlayerSfx(Actor* source, u16 sfx)
 {
-    /* Wallmasters play their victim's voice at the hand's position. */
     if (source->id == ACTOR_PLAYER || source->id == ACTOR_EN_WALLMAS)
         sfx = formVoiceId(sfx);
     Sfx_PlaySfxAtPos(&source->projectedPos, sfx);
@@ -971,13 +964,12 @@ void OotForm_PlayVoice(Player* player, u16 sfx)
     Player_PlaySfx(player, sfx + *(u16*)((u8*)player->ageProperties + 0x92));
 }
 
-/* These actors play Link's voice directly, bypassing Player_PlaySfx. */
 static void formDirectVoice(u16 sfx, Vec3f* pos, u8 token, f32* freq, f32* volume, s8* reverb)
 {
     Audio_PlaySfxGeneral(formVoiceId(sfx), pos, token, freq, volume, reverb);
 }
-PATCH_CALL(0x809a7da0, formDirectVoice); /* Morpha's initial catch */
-PATCH_CALL(0x80970940, formDirectVoice); /* Darunia */
+PATCH_CALL(0x809a7da0, formDirectVoice);
+PATCH_CALL(0x80970940, formDirectVoice);
 PATCH_CALL(0x809709c0, formDirectVoice);
 PATCH_CALL(0x80970a18, formDirectVoice);
 
@@ -985,13 +977,13 @@ static void formVoiceAtPos(Vec3f* pos, u16 sfx)
 {
     Sfx_PlaySfxAtPos(pos, formVoiceId(sfx));
 }
-PATCH_CALL(0x809d9b28, formVoiceAtPos); /* Twinrova's freeze */
+PATCH_CALL(0x809d9b28, formVoiceAtPos);
 
 static void formCenteredVoice(u16 sfx)
 {
     Sfx_PlaySfxCentered(formVoiceId(sfx));
 }
-PATCH_CALL(0x80b0a058, formCenteredVoice); /* Ganon finishing blow */
+PATCH_CALL(0x80b0a058, formCenteredVoice);
 
 static void formStopIdleVoices(Player* player)
 {
@@ -1013,9 +1005,9 @@ PATCH_CALL(0x8084dd90, formCarriedVoice);
 static void formGuardSound(Player* player, u16 sfx)
 {
     if (player->actor.id == ACTOR_PLAYER && OotPlayerForm() == ITEM_OOT_FORM_GORON)
-        playFormSfx(player, sfx == 0x181f ? 0x08ef : 0x08e7);
+        OotForm_PlaySfx(player, sfx == 0x181f ? 0x08ef : 0x08e7);
     else if (player->actor.id == ACTOR_PLAYER && OotPlayerForm() == ITEM_OOT_FORM_DEKU && sfx == 0x181f)
-        playFormSfx(player, 0x0835);
+        OotForm_PlaySfx(player, 0x0835);
     else
         Player_PlaySfx(player, sfx);
 }

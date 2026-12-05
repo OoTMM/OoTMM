@@ -2,6 +2,7 @@
 #include <combo/menu.h>
 #include <combo/dma.h>
 #include <combo/item.h>
+#include <combo/mask.h>
 #include <combo/player.h>
 #include <combo/math.h>
 #include <combo/config.h>
@@ -2006,7 +2007,8 @@ u32 GetItemTexture(u32 slotId, u8 item, u32 index)
                 }
             }
 
-            usable = usable && !OotForm_ItemBlocked(item);
+            usable = usable && !OotForm_ItemBlocked(item) &&
+                (item != ITEM_OOT_FORM_FIERCE_DEITY || comboFierceDeitySceneAllowed(gPlay->sceneId));
             if (sExtraIconTradeChildItem[iconSlot][index] != item ||
                 sExtraIconTradeChildAge[iconSlot][index] != gSave.age ||
                 sExtraIconTradeChildUsable[iconSlot][index] != usable)

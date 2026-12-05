@@ -6,7 +6,8 @@
 #define FORM_DROPPED_NUT_IMPACT 1
 enum
 {
-    FORM_MM_ATTACK_GORON_POUND = 10
+    FORM_MM_ATTACK_GORON_POUND = 10,
+    FORM_MM_ATTACK_ZORA_PUNCH = 23
 };
 enum
 {
@@ -19,6 +20,8 @@ enum
     FORM_ACTION_ZORA_JUMPKICK, FORM_ACTION_ZORA_JUMPKICK_LAND, FORM_ACTION_DEKU_HOP_SPIN,
     FORM_ACTION_WATER_FAIL, FORM_ACTION_PUNCH_RECOIL, FORM_ACTION_FIN_CHANGE
 };
+enum { GORON_POUND_START, GORON_POUND_AIR, GORON_POUND_IMPACT };
+
 typedef struct
 {
     u8 rolling;
@@ -40,7 +43,7 @@ typedef struct
     s16 driftAngle;
     s16 driftYaw;
     u8 inputLock;
-    u8 poundStart;
+    u8 poundPhase;
     u8 poundHold;
     u8 poundEcho;
     f32 poundTint;
@@ -102,7 +105,6 @@ typedef struct FormCombatActor
     const Vec3s* drawPose;
     f32 zoraFinFrame;
     SkelAnime rootMotion;
-    void (*afterPoundMove)(Actor*, PlayState*, Player*);
     int (*skipBodyCollision)(struct FormCombatActor*, PlayState*, Player*, int overlap);
     void (*drawAttack)(Actor*, PlayState*, Player*, int);
     void (*drawBarrier)(struct FormCombatActor*, PlayState*, u8*, u32, int);

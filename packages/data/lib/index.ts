@@ -19,6 +19,7 @@ export { default as RAW_DRAWGI } from '../dist/lib/data-drawgi.json';
 export { default as FILES } from '../dist/lib/data-files.json';
 
 export * from './enemy-catalog';
+export type { SoundSequenceNode, SoundSequenceReference } from './enemy-audio';
 export { ENEMY_SOUNDS_OOT, ENEMY_SOUNDS_MM, SFX_IDS } from './enemy-audio';
 export * from './engine-actors';
 

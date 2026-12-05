@@ -18,8 +18,6 @@ typedef struct EnFdFire
     s16 tile2Y;
 } EnFdFire;
 
-#undef ACTOR_EN_FD_FIRE
-#define ACTOR_EN_FD_FIRE 0x00a3
 #undef OBJECT_GAMEPLAY_DANGEON_KEEP
 #define OBJECT_GAMEPLAY_DANGEON_KEEP 0x1003
 #define gEffFire1DL (*((Gfx (*)[1])0x04052a10))

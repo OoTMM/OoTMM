@@ -102,8 +102,6 @@ extern void FOREIGN_ENEMY_API_RANDOM_DROP(PlayState* play, Actor* fromActor, Vec
 #define Math_SmoothStepToF ((f32 (*)(f32* pValue, f32 target, f32 fraction, f32 step, f32 minStep))0x800ffcd8)
 #undef Math_SmoothStepToS
 #define Math_SmoothStepToS ((s16 (*)(s16* pValue, s16 target, s16 scale, s16 step, s16 minStep))0x800ffebc)
-#undef Math_Vec3f_DistXZ
-#define Math_Vec3f_DistXZ ((f32 (*)(Vec3f* a, Vec3f* b))0x800ff92c)
 #undef Rand_CenteredFloat
 #define Rand_CenteredFloat ((f32 (*)(f32 f))0x801795c0)
 #undef Rand_ZeroOne

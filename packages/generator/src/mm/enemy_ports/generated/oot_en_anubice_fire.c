@@ -20,8 +20,6 @@ typedef struct EnAnubiceFire
     ColliderCylinder colliderCylinder;
 } EnAnubiceFire;
 
-#undef ACTOR_EN_ANUBICE_FIRE
-#define ACTOR_EN_ANUBICE_FIRE 0x00e1
 #undef OBJECT_ANUBICE
 #define OBJECT_ANUBICE 0x10d6
 #undef NA_SE_EN_ANUBIS_FIRE

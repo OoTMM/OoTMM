@@ -53,10 +53,6 @@ typedef struct EnFd
     EnFdEffect effects[EN_FD_EFFECT_COUNT];
 } EnFd;
 
-#undef ACTOR_EN_BOM
-#define ACTOR_EN_BOM 0x0010
-#undef ACTOR_EN_FD
-#define ACTOR_EN_FD 0x0099
 #undef ACTOR_EN_FD_FIRE
 #define ACTOR_EN_FD_FIRE 0x00a3
 #undef ACTOR_EN_FW

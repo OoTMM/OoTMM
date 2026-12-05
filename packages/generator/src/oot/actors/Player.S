@@ -38,6 +38,11 @@ PATCH_START 0x808308a0
    nop
 PATCH_END
 
+/* Let Player_CapSpeedXZ handle directional jumps, including Deku side hops. */
+PATCH_START 0x808422e4
+  nop
+PATCH_END
+
 /* Player_SetupRoll */
 .globl Player_NativeSetupRoll
 .globl Player_NativeWaterUpdate

@@ -295,15 +295,19 @@ EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_SPHERE_RESET_OC, comboEnemyResetSphereO
 static void enemySphereEnter(Actor* actor)
 {
 }
+
 static void enemySphereLeave(Actor* actor)
 {
 }
+
 static void enemySphereRelease(Actor* actor)
 {
 }
+
 static void enemySphereReset(void)
 {
 }
+
 static Collider* enemyNativeCollider(Collider* source)
 {
     return source;
@@ -945,9 +949,11 @@ float comboEnemySourceMmDamage(Collider* ac, Actor* attacker, ColliderElement* a
 }
 #endif
 
-static int enemyZoraAquaticDamageEntry(Actor* target, Actor* attacker, ColliderElement* attack)
+static int enemyPrepareZoraAquaticHit(Actor* target, ColliderElement* hit)
 {
-    if (!target || !attacker || !attack)
+    Actor* attacker = hit->acHit->actor;
+    ColliderElement* attack = hit->acHitElem;
+    if (!attacker)
         return -1;
 
     u32 flags = attack->atDmgInfo.dmgFlags;
@@ -960,9 +966,16 @@ static int enemyZoraAquaticDamageEntry(Actor* target, Actor* attacker, ColliderE
     case ACTOR_EN_WEIYER:
         return (fin || barrier) ? 0x02 : -1;
     case ACTOR_EN_NY:
+        if (attacker->id == ACTOR_OOT_FORM_STRIKE &&
+            enemySourceAttackFlags(attacker, attack) == (1u << FORM_MM_ATTACK_ZORA_PUNCH))
+            return DMG_ENTRY(attack->atDmgInfo.damage, 0xf);
         return (fin || barrier) ? 0xf2 : -1;
     case ACTOR_EN_SB:
-        return fin ? 0xf2 : -1;
+        if (!fin)
+            return -1;
+        /* A fin's swept edge can clip the shell above or below the mouth it aims at. */
+        hit->acDmgInfo.hitPos.y = target->focus.pos.y;
+        return 0xf2;
     }
 #else
     int fin = attacker->id == ACTOR_EN_BOOM && flags == DMG_ZORA_BOOMERANG;
@@ -986,7 +999,7 @@ static int enemyApplyZoraAquaticDamage(Collider* col, ColliderElement* elem)
         !elem->acHit || !elem->acHitElem)
         return 0;
 
-    int entry = enemyZoraAquaticDamageEntry(col->actor, elem->acHit->actor, elem->acHitElem);
+    int entry = enemyPrepareZoraAquaticHit(col->actor, elem);
     if (entry < 0)
         return 0;
     col->actor->colChkInfo.damageEffect = entry >> 4;

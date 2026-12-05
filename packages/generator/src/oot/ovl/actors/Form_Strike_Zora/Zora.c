@@ -393,10 +393,10 @@ static void registerZoraBarrier(FormStrike* this, PlayState* play, Player* p)
     CollisionCheck_SetAT(play, &play->colChkCtx, &this->barrier.base);
 }
 
-static void throwFins(PlayState* play, Player* p)
+static int throwFins(PlayState* play, Player* p)
 {
-    if (findItemAction(play, ACTOR_OOT_ZORA_FIN, -1))
-        return;
+    if ((p->stateFlags1 & PLAYER_STATE1_BOOMERANG_THROWN) || findItemAction(play, ACTOR_OOT_ZORA_FIN, -1))
+        return 0;
     s16 offset = p->focusActor ? 0x36b0 : -0x190;
     Actor* fins[2];
     for (int i = 0; i < 2; ++i)
@@ -412,6 +412,18 @@ static void throwFins(PlayState* play, Player* p)
         fins[0]->child = fins[1];
         fins[1]->parent = fins[0];
     }
+    Actor* fin = fins[0] ? fins[0] : fins[1];
+    if (!fin)
+        return 0;
+
+    p->boomerangActor = fin;
+    p->stateFlags1 |= PLAYER_STATE1_BOOMERANG_THROWN;
+    if (!Player_CheckHostileLockOn(p))
+    {
+        void (*setParallel)(Player*) = OverlayAddr(0x8083365c);
+        setParallel(p);
+    }
+    return 1;
 }
 
 void Form_CancelZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
@@ -640,8 +652,7 @@ static int zoraFins(FormStrike* this, PlayState* play, Player* p, Input* input)
             p->actor.focus.rot.x = this->base.aimPitch;
             if (!p->focusActor)
                 p->actor.shape.rot.y = this->base.aimYaw;
-            throwFins(play, p);
-            this->finsInFlight = findItemAction(play, ACTOR_OOT_ZORA_FIN, -1) != NULL;
+            this->finsInFlight = throwFins(play, p);
             if (this->finsInFlight)
             {
                 Actor_PlaySfx(&p->actor, NA_SE_IT_BOOMERANG_THROW);
@@ -848,6 +859,7 @@ static void afterFormMovement(FormStrike* this, PlayState* play, Player* p)
             p->actor.gravity = -0.8f;
     }
 }
+
 static s32 zoraParallelCamera(Camera* camera, s16 view)
 {
     sHeight = 68.f;

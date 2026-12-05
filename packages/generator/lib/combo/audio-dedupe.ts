@@ -1,14 +1,12 @@
+import { concatUint8Arrays } from 'uint8array-extras';
 import type { Game } from '@ootmm/data';
 import type { DecompressedRoms } from './decompress';
 import type { RomBuilder, RomFile } from './rom-builder';
+import { align16 } from './util';
 import { getDecompressedGameFile } from './compact';
 import { bufEqual, bufReadU16BE, bufReadU32BE, bufWriteU32BE, hashBytes } from './util/buffer';
 
-export { bufEqual as bytesEqual, hashBytes };
-
-export function align16(n: number): number {
-  return (n + 0xf) & ~0xf;
-}
+export { align16, bufEqual as bytesEqual, hashBytes };
 
 type Candidate = { data: Uint8Array; offset: number; protected: boolean };
 
@@ -38,13 +36,7 @@ export class ExactPool {
   }
 
   finish() {
-    const out = new Uint8Array(this.size);
-    let offset = 0;
-    for (const chunk of this.chunks) {
-      out.set(chunk, offset);
-      offset += chunk.length;
-    }
-    return out;
+    return concatUint8Arrays(this.chunks, this.size);
   }
 }
 

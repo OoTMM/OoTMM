@@ -9,11 +9,13 @@ static s32 FighterReactToMelee(PlayState* play, Actor* actor, f32 range, s16 fac
     s16 angle = actor->yawTowardsPlayer - yaw;
     return actor->xzDistToPlayer <= range && player->meleeWeaponState && playerFacing >= ABS(playerAngle) && facing >= ABS(angle);
 }
+
 static f32 FighterDistance(Actor* a, Actor* b)
 {
     Vec3f d = { a->world.pos.x-b->world.pos.x, a->world.pos.y-b->world.pos.y, a->world.pos.z-b->world.pos.z };
     return sqrtf(d.x*d.x+d.y*d.y+d.z*d.z);
 }
+
 static f32 FighterPointDistance(Actor* a, Vec3f* b)
 {
     Vec3f d = { a->world.pos.x-b->x, a->world.pos.y-b->y, a->world.pos.z-b->z };
@@ -37,12 +39,7 @@ static f32 FighterPointDistance(Actor* a, Vec3f* b)
 #define NA_SE_EN_RIZA_DOWN 0x387a
 #undef NA_SE_EN_STAL_JUMP
 #define NA_SE_EN_STAL_JUMP 0x386c
-#undef NA_SE_EN_TWINROBA_YOUNG_LAUGH
-#define NA_SE_EN_TWINROBA_YOUNG_LAUGH 0x39b9
-#undef NA_SE_SY_TRE_BOX_APPEAR
-#define NA_SE_SY_TRE_BOX_APPEAR 0x4807
 
-#define ACTOR_EN_GELDB 0x197
 #define damageReaction damageEffect
 #define yDistToPlayer yDistanceFromLink
 #define Gfx_SetupDL_25Opa Gfx_SetupDL25_Opa
@@ -57,6 +54,7 @@ static s32 Actor_IsLockedOn(PlayState* play, Actor* actor)
 {
     return (GET_PLAYER(play)->stateFlags3 & PLAYER_STATE3_MM_HOSTILE_LOCK_ON) && actor->isTargeted;
 }
+
 static s32 Actor_OtherIsLockedOn(PlayState* play, Actor* actor)
 {
     return (GET_PLAYER(play)->stateFlags3 & PLAYER_STATE3_MM_HOSTILE_LOCK_ON) && !actor->isTargeted;
@@ -70,6 +68,7 @@ static void FighterBlureVertex(void* effect, Vec3f* tip, Vec3f* hilt)
     if (effect)
         EffectBlure_AddVertex(effect, tip, hilt);
 }
+
 static void FighterBlureSpace(void* effect)
 {
     if (effect)
@@ -86,47 +85,9 @@ static void FighterBlureSpace(void* effect)
 #define gGerudoRedDamageAnim (*(AnimationHeader*)0x06002280)
 #define gGerudoRedDefeatAnim (*(AnimationHeader*)0x06001e10)
 #define gGerudoRedBlockAnim (*(AnimationHeader*)0x06001578)
-#define gGerudoRedStandAnim (*(AnimationHeader*)0x0600b07c)
 #define gGerudoRedEyeOpenTex ((u8*)0x06005fe8)
 #define gGerudoRedEyeHalfTex ((u8*)0x060065a8)
 #define gGerudoRedEyeShutTex ((u8*)0x06006d28)
-#define sGerudoRedTexHint1 ((u8*)0x06005d30)
-#define sGerudoRedTexHint2 ((u8*)0x06005f28)
-#define object_geldb_002500_TLUT ((u8*)0x06002500)
-#define object_geldb_002700_Tex ((u8*)0x06002700)
-#define object_geldb_002740_Tex ((u8*)0x06002740)
-#define object_geldb_002780_Tex ((u8*)0x06002780)
-#define object_geldb_002880_Tex ((u8*)0x06002880)
-#define object_geldb_002980_Tex ((u8*)0x06002980)
-#define object_geldb_002A80_Tex ((u8*)0x06002a80)
-#define object_geldb_002B80_Tex ((u8*)0x06002b80)
-#define object_geldb_0048E0_DL ((Gfx*)0x060048e0)
-#define object_geldb_004D60_DL ((Gfx*)0x06004d60)
-#define object_geldb_004E98_DL ((Gfx*)0x06004e98)
-#define object_geldb_0050C0_DL ((Gfx*)0x060050c0)
-#define object_geldb_0051F8_DL ((Gfx*)0x060051f8)
-#define object_geldb_005420_DL ((Gfx*)0x06005420)
-#define object_geldb_005640_DL ((Gfx*)0x06005640)
-#define object_geldb_005740_DL ((Gfx*)0x06005740)
-#define object_geldb_0059B0_DL ((Gfx*)0x060059b0)
-#define object_geldb_005AB0_DL ((Gfx*)0x06005ab0)
-#define object_geldb_005F68_Tex ((u8*)0x06005f68)
-#define object_geldb_0063E8_Tex ((u8*)0x060063e8)
-#define object_geldb_0064E8_Tex ((u8*)0x060064e8)
-#define object_geldb_006568_Tex ((u8*)0x06006568)
-#define object_geldb_0069A8_Tex ((u8*)0x060069a8)
-#define object_geldb_006A28_Tex ((u8*)0x06006a28)
-#define object_geldb_006B28_Tex ((u8*)0x06006b28)
-#define object_geldb_006C28_Tex ((u8*)0x06006c28)
-#define object_geldb_008F48_DL ((Gfx*)0x06008f48)
-#define object_geldb_009108_DL ((Gfx*)0x06009108)
-#define object_geldb_0092C8_DL ((Gfx*)0x060092c8)
-#define object_geldb_009460_DL ((Gfx*)0x06009460)
-#define object_geldb_009638_DL ((Gfx*)0x06009638)
-#define object_geldb_0097D0_DL ((Gfx*)0x060097d0)
-#define object_geldb_0099A8_DL ((Gfx*)0x060099a8)
-#define object_geldb_009A60_DL ((Gfx*)0x06009a60)
-#define object_geldb_009B50_DL ((Gfx*)0x06009b50)
 enum
 {
     GERUDO_RED_LIMB_NONE, GERUDO_RED_LIMB_ROOT, GERUDO_RED_LIMB_TORSO, GERUDO_RED_LIMB_NECK, GERUDO_RED_LIMB_PONYTAIL, GERUDO_RED_LIMB_VEIL, GERUDO_RED_LIMB_HEAD, GERUDO_RED_LIMB_R_UPPER_ARM, GERUDO_RED_LIMB_R_FOREARM, GERUDO_RED_LIMB_R_WRIST, GERUDO_RED_LIMB_R_HAND, GERUDO_RED_LIMB_R_SWORD, GERUDO_RED_LIMB_L_UPPER_ARM, GERUDO_RED_LIMB_L_FOREARM, GERUDO_RED_LIMB_L_WRIST, GERUDO_RED_LIMB_L_HAND, GERUDO_RED_LIMB_L_SWORD, GERUDO_RED_LIMB_L_THIGH, GERUDO_RED_LIMB_L_SHIN, GERUDO_RED_LIMB_L_FOOT, GERUDO_RED_LIMB_R_THIGH, GERUDO_RED_LIMB_R_SHIN, GERUDO_RED_LIMB_R_FOOT, GERUDO_RED_LIMB_WAIST, GERUDO_RED_LIMB_MAX
@@ -917,14 +878,88 @@ void EnGeldB_SetupCircle(EnGeldB* this)
     EnGeldB_SetupAction(this, EnGeldB_Circle);
 }
 
+static int EnGeldB_CheckSidestepWall(EnGeldB* this, PlayState* play)
+{
+    s16 angle;
+
+    if (!(this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
+        Actor_TestFloorInDirection(&this->actor, play, this->actor.speed, this->actor.shape.rot.y + 0x3E80))
+        return 0;
+    if (!(this->actor.bgCheckFlags & BGCHECKFLAG_WALL))
+    {
+        this->actor.speed *= -0.8f;
+        return 0;
+    }
+    angle = this->actor.shape.rot.y + (this->actor.speed >= 0.0f ? 0x3E80 : -0x3E80);
+    angle = this->actor.wallYaw - angle;
+    return ABS(angle) > 0x4000;
+}
+
+static void EnGeldB_BounceSidestep(EnGeldB* this, PlayState* play)
+{
+    if (EnGeldB_CheckSidestepWall(this, play))
+    {
+        this->actor.speed *= -0.8f;
+        this->actor.speed += this->actor.speed < 0.0f ? -0.5f : 0.5f;
+    }
+}
+
+static void EnGeldB_UpdateSidestepMovement(EnGeldB* this, const s16* yaw)
+{
+    if (this->actor.xzDistToPlayer <= 45.0f)
+    {
+        Math_SmoothStepToF(&this->approachRate, -4.0f, 1.0f, 1.5f, 0.0f);
+    }
+    else if (this->actor.xzDistToPlayer > 40.0f)
+    {
+        Math_SmoothStepToF(&this->approachRate, 4.0f, 1.0f, 1.5f, 0.0f);
+    }
+    else
+    {
+        Math_SmoothStepToF(&this->approachRate, 0.0f, 1.0f, 6.65f, 0.0f);
+    }
+    if (this->approachRate != 0.0f)
+    {
+        this->actor.world.pos.x += Math_SinS(*yaw) * this->approachRate;
+        this->actor.world.pos.z += Math_CosS(*yaw) * this->approachRate;
+    }
+    if (ABS(this->approachRate) < ABS(this->actor.speed))
+    {
+        this->skelAnime.playSpeed = -this->actor.speed * 0.5f;
+    }
+    else
+    {
+        this->skelAnime.playSpeed = -this->approachRate * 0.5f;
+    }
+    this->skelAnime.playSpeed = CLAMP(this->skelAnime.playSpeed, -3.0f, 3.0f);
+}
+
+static void EnGeldB_UpdateSidestepAnimation(EnGeldB* this, PlayState* play)
+{
+    s32 prevFrame;
+    s32 beforeCurFrame;
+    s32 afterPrevFrame;
+
+    prevFrame = (s32)this->skelAnime.curFrame;
+    SkelAnime_Update(&this->skelAnime);
+    beforeCurFrame = (s32)(this->skelAnime.curFrame - ABS(this->skelAnime.playSpeed));
+    afterPrevFrame = (s32)ABS(this->skelAnime.playSpeed) + prevFrame;
+
+    if ((prevFrame != (s32)this->skelAnime.curFrame) &&
+        (((beforeCurFrame < 0) && (afterPrevFrame > 0)) || ((beforeCurFrame < 5) && (afterPrevFrame > 5))))
+    {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_MUSI_LAND);
+    }
+
+    if ((play->gameplayFrames & 0x5F) == 0)
+    {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_GERUDOFT_BREATH);
+    }
+}
+
 void EnGeldB_Circle(EnGeldB* this, PlayState* play)
 {
     s16 angleBehindLink;
-    s16 phi_v1;
-    s32 afterPrevFrame;
-    s32 prevFrame;
-
-    s32 beforeCurFrame;
     Player* player = GET_PLAYER(play);
 
     Math_SmoothStepToS(&this->actor.shape.rot.y, this->actor.yawTowardsPlayer, 1, 0xFA0, 1);
@@ -948,81 +983,10 @@ void EnGeldB_Circle(EnGeldB* this, PlayState* play)
                 this->actor.speed = 8.0f;
             }
         }
-        if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) ||
-            !Actor_TestFloorInDirection(&this->actor, play, this->actor.speed, this->actor.shape.rot.y + 0x3E80))
-        {
-            if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
-            {
-                if (this->actor.speed >= 0.0f)
-                {
-                    phi_v1 = this->actor.shape.rot.y + 0x3E80;
-                }
-                else
-                {
-                    phi_v1 = this->actor.shape.rot.y - 0x3E80;
-                }
-                phi_v1 = this->actor.wallYaw - phi_v1;
-            }
-            else
-            {
-                this->actor.speed *= -0.8f;
-                phi_v1 = 0;
-            }
-            if (ABS(phi_v1) > 0x4000)
-            {
-                this->actor.speed *= -0.8f;
-                if (this->actor.speed < 0.0f)
-                {
-                    this->actor.speed -= 0.5f;
-                }
-                else
-                {
-                    this->actor.speed += 0.5f;
-                }
-            }
-        }
-        if (this->actor.xzDistToPlayer <= 45.0f)
-        {
-            Math_SmoothStepToF(&this->approachRate, -4.0f, 1.0f, 1.5f, 0.0f);
-        }
-        else if (this->actor.xzDistToPlayer > 40.0f)
-        {
-            Math_SmoothStepToF(&this->approachRate, 4.0f, 1.0f, 1.5f, 0.0f);
-        }
-        else
-        {
-            Math_SmoothStepToF(&this->approachRate, 0.0f, 1.0f, 6.65f, 0.0f);
-        }
-        if (this->approachRate != 0.0f)
-        {
-            this->actor.world.pos.x += Math_SinS(this->actor.shape.rot.y) * this->approachRate;
-            this->actor.world.pos.z += Math_CosS(this->actor.shape.rot.y) * this->approachRate;
-        }
-        if (ABS(this->approachRate) < ABS(this->actor.speed))
-        {
-            this->skelAnime.playSpeed = -this->actor.speed * 0.5f;
-        }
-        else
-        {
-            this->skelAnime.playSpeed = -this->approachRate * 0.5f;
-        }
-        this->skelAnime.playSpeed = CLAMP(this->skelAnime.playSpeed, -3.0f, 3.0f);
+        EnGeldB_BounceSidestep(this, play);
+        EnGeldB_UpdateSidestepMovement(this, &this->actor.shape.rot.y);
 
-        prevFrame = (s32)this->skelAnime.curFrame;
-        SkelAnime_Update(&this->skelAnime);
-        beforeCurFrame = (s32)(this->skelAnime.curFrame - ABS(this->skelAnime.playSpeed));
-        afterPrevFrame = (s32)ABS(this->skelAnime.playSpeed) + prevFrame;
-
-        if ((prevFrame != (s32)this->skelAnime.curFrame) &&
-            (((beforeCurFrame < 0) && (afterPrevFrame > 0)) || ((beforeCurFrame < 5) && (afterPrevFrame > 5))))
-        {
-            Actor_PlaySfx(&this->actor, NA_SE_EN_MUSI_LAND);
-        }
-
-        if ((play->gameplayFrames & 0x5F) == 0)
-        {
-            Actor_PlaySfx(&this->actor, NA_SE_EN_GERUDOFT_BREATH);
-        }
+        EnGeldB_UpdateSidestepAnimation(this, play);
         if ((Math_CosS(angleBehindLink - this->actor.shape.rot.y) < -0.85f) &&
             !Actor_OtherIsLockedOn(play, &this->actor) && (this->actor.xzDistToPlayer <= 45.0f))
         {
@@ -1078,81 +1042,16 @@ void EnGeldB_SetupSpinDodge(EnGeldB* this, PlayState* play)
 
 void EnGeldB_SpinDodge(EnGeldB* this, PlayState* play)
 {
-    s16 phi_v1;
-    s32 prevFrame;
-
-    s32 beforeCurFrame;
-    s32 afterPrevFrame;
 
     this->actor.world.rot.y = this->actor.yawTowardsPlayer + 0x3A98;
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) ||
-        !Actor_TestFloorInDirection(&this->actor, play, this->actor.speed, this->actor.shape.rot.y + 0x3E80))
+    if (EnGeldB_CheckSidestepWall(this, play))
     {
-        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
-        {
-            if (this->actor.speed >= 0.0f)
-            {
-                phi_v1 = this->actor.shape.rot.y + 0x3E80;
-            }
-            else
-            {
-                phi_v1 = this->actor.shape.rot.y - 0x3E80;
-            }
-            phi_v1 = this->actor.wallYaw - phi_v1;
-        }
-        else
-        {
-            this->actor.speed *= -0.8f;
-            phi_v1 = 0;
-        }
-        if (ABS(phi_v1) > 0x4000)
-        {
-            EnGeldB_SetupJump(this);
-            return;
-        }
+        EnGeldB_SetupJump(this);
+        return;
     }
-    if (this->actor.xzDistToPlayer <= 45.0f)
-    {
-        Math_SmoothStepToF(&this->approachRate, -4.0f, 1.0f, 1.5f, 0.0f);
-    }
-    else if (this->actor.xzDistToPlayer > 40.0f)
-    {
-        Math_SmoothStepToF(&this->approachRate, 4.0f, 1.0f, 1.5f, 0.0f);
-    }
-    else
-    {
-        Math_SmoothStepToF(&this->approachRate, 0.0f, 1.0f, 6.65f, 0.0f);
-    }
-    if (this->approachRate != 0.0f)
-    {
-        this->actor.world.pos.x += Math_SinS(this->actor.yawTowardsPlayer) * this->approachRate;
-        this->actor.world.pos.z += Math_CosS(this->actor.yawTowardsPlayer) * this->approachRate;
-    }
-    if (ABS(this->approachRate) < ABS(this->actor.speed))
-    {
-        this->skelAnime.playSpeed = -this->actor.speed * 0.5f;
-    }
-    else
-    {
-        this->skelAnime.playSpeed = -this->approachRate * 0.5f;
-    }
-    this->skelAnime.playSpeed = CLAMP(this->skelAnime.playSpeed, -3.0f, 3.0f);
+    EnGeldB_UpdateSidestepMovement(this, &this->actor.yawTowardsPlayer);
 
-    prevFrame = (s32)this->skelAnime.curFrame;
-    SkelAnime_Update(&this->skelAnime);
-    beforeCurFrame = (s32)(this->skelAnime.curFrame - ABS(this->skelAnime.playSpeed));
-    afterPrevFrame = (s32)ABS(this->skelAnime.playSpeed) + prevFrame;
-
-    if ((prevFrame != (s32)this->skelAnime.curFrame) &&
-        (((beforeCurFrame < 0) && (afterPrevFrame > 0)) || ((beforeCurFrame < 5) && (afterPrevFrame > 5))))
-    {
-        Actor_PlaySfx(&this->actor, NA_SE_EN_MUSI_LAND);
-    }
-
-    if ((play->gameplayFrames & 0x5F) == 0)
-    {
-        Actor_PlaySfx(&this->actor, NA_SE_EN_GERUDOFT_BREATH);
-    }
+    EnGeldB_UpdateSidestepAnimation(this, play);
     this->timer--;
     if (this->timer == 0)
     {
@@ -1685,7 +1584,6 @@ void EnGeldB_SetupSidestep(EnGeldB* this, PlayState* play)
 void EnGeldB_Sidestep(EnGeldB* this, PlayState* play)
 {
     s16 behindLinkAngle;
-    s16 phi_v1;
     Player* player = GET_PLAYER(play);
     s32 prevFrame;
     s32 beforeCurFrame;
@@ -1702,39 +1600,7 @@ void EnGeldB_Sidestep(EnGeldB* this, PlayState* play)
         this->actor.speed -= 0.125f;
     }
 
-    if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) ||
-        !Actor_TestFloorInDirection(&this->actor, play, this->actor.speed, this->actor.shape.rot.y + 0x3E80))
-    {
-        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
-        {
-            if (this->actor.speed >= 0.0f)
-            {
-                phi_v1 = this->actor.shape.rot.y + 0x3E80;
-            }
-            else
-            {
-                phi_v1 = this->actor.shape.rot.y - 0x3E80;
-            }
-            phi_v1 = this->actor.wallYaw - phi_v1;
-        }
-        else
-        {
-            this->actor.speed *= -0.8f;
-            phi_v1 = 0;
-        }
-        if (ABS(phi_v1) > 0x4000)
-        {
-            this->actor.speed *= -0.8f;
-            if (this->actor.speed < 0.0f)
-            {
-                this->actor.speed -= 0.5f;
-            }
-            else
-            {
-                this->actor.speed += 0.5f;
-            }
-        }
-    }
+    EnGeldB_BounceSidestep(this, play);
     if (this->actor.speed >= 0.0f)
     {
         this->actor.world.rot.y = this->actor.shape.rot.y + 0x3E80;
@@ -1743,32 +1609,7 @@ void EnGeldB_Sidestep(EnGeldB* this, PlayState* play)
     {
         this->actor.world.rot.y = this->actor.shape.rot.y - 0x3E80;
     }
-    if (this->actor.xzDistToPlayer <= 45.0f)
-    {
-        Math_SmoothStepToF(&this->approachRate, -4.0f, 1.0f, 1.5f, 0.0f);
-    }
-    else if (this->actor.xzDistToPlayer > 40.0f)
-    {
-        Math_SmoothStepToF(&this->approachRate, 4.0f, 1.0f, 1.5f, 0.0f);
-    }
-    else
-    {
-        Math_SmoothStepToF(&this->approachRate, 0.0f, 1.0f, 6.65f, 0.0f);
-    }
-    if (this->approachRate != 0.0f)
-    {
-        this->actor.world.pos.x += Math_SinS(this->actor.shape.rot.y) * this->approachRate;
-        this->actor.world.pos.z += Math_CosS(this->actor.shape.rot.y) * this->approachRate;
-    }
-    if (ABS(this->approachRate) < ABS(this->actor.speed))
-    {
-        this->skelAnime.playSpeed = -this->actor.speed * 0.5f;
-    }
-    else
-    {
-        this->skelAnime.playSpeed = -this->approachRate * 0.5f;
-    }
-    this->skelAnime.playSpeed = CLAMP(this->skelAnime.playSpeed, -3.0f, 3.0f);
+    EnGeldB_UpdateSidestepMovement(this, &this->actor.shape.rot.y);
 
     prevFrame = (s32)this->skelAnime.curFrame;
     SkelAnime_Update(&this->skelAnime);

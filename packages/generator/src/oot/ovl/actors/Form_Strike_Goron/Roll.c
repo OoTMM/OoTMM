@@ -8,13 +8,6 @@
 #include "form_combat/movement_stick.h"
 #include "form_combat/combat.h"
 
-static void playFormSfx(Player* player, u16 source)
-{
-    u16 target;
-    if (comboEnemySfxId(source, &target))
-        Player_PlaySfx(player, target);
-}
-
 static s16 sRollStickYaw;
 
 static s16 stickWorldYaw(PlayState* play, Input* input, s16 neutral)
@@ -77,6 +70,11 @@ int Form_RunGoronRoll(FormCombatActor* combat, PlayState* play, Player* player)
 {
     if (!OotForm_GoronRolling() && !Form_GoronTransition(play))
         return 0;
+    if (combat->action == FORM_ACTION_GORON_POUND && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+    {
+        combat->action = FORM_ACTION_IDLE;
+        return 0;
+    }
     if (player->csAction || Play_InCsMode(play) || play->msgCtx.msgMode || play->transitionTrigger ||
         player->actionFunc == OverlayAddr(0x8084daa0) || OotForm_IsClimbing(player) ||
         (player->stateFlags1 & (PLAYER_STATE1_26 | PLAYER_STATE1_29 | PLAYER_STATE1_DEAD | PLAYER_STATE1_TALKING |
@@ -88,7 +86,8 @@ int Form_RunGoronRoll(FormCombatActor* combat, PlayState* play, Player* player)
         if ((player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && ABS((s32)sPendingState->velocity) > 0xfa0)
             player->stateFlags2 |= PLAYER_STATE2_3;
         advanceBall(combat, play, player, &sRollInput, sPendingState);
-        if (combat->action == FORM_ACTION_IDLE && sPendingState->rolling)
+        if (combat->action == FORM_ACTION_IDLE || (combat->action == FORM_ACTION_GORON_POUND &&
+            sPendingState->poundPhase == GORON_POUND_IMPACT))
             sRollHitFrame = play->gameplayFrames;
         sPendingState = NULL;
     }
@@ -160,7 +159,7 @@ static int rollWallHit(FormCombatActor* combat, PlayState* play, Player* player,
         player->fallStartHeight = actor->world.pos.y;
         ((void (*)(PlayState*, s32, s32, s32))OverlayAddr(0x80840a6c))(play, 33267, 3, 12);
         Rumble_Request(0.f, 255, 20, 150);
-        playFormSfx(player, 0x083e);
+        OotForm_PlaySfx(player, 0x083e);
         OotForm_PlayVoice(player, 0x6804);
     }
     else
@@ -172,7 +171,7 @@ static int rollWallHit(FormCombatActor* combat, PlayState* play, Player* player,
         state->slip += state->speed * 0.05f;
         state->steeringYaw = state->yaw;
         state->bounce = 4;
-        playFormSfx(player, 0x185e);
+        OotForm_PlaySfx(player, 0x185e);
     }
     return frontal;
 }
@@ -183,7 +182,7 @@ static void releaseBall(PlayState* play, Player* player, Input* input, FormGoron
 {
     updateShellSpring(state);
     state->squash = 0.f;
-    playFormSfx(player, 0x8e7);
+    OotForm_PlaySfx(player, 0x8e7);
     rollTransition(play, player, input, state, 1);
     sCurlFrame = 0.f;
     sRunningCurl = sChargedBonk = 0;
@@ -195,10 +194,11 @@ static void releaseBall(PlayState* play, Player* player, Input* input, FormGoron
 void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* player, Input* input, FormGoronRollState* state)
 {
     Actor* actor = &player->actor;
-    Collider* attack = &((FormStrike*)combat)->attack.base;
+    FormStrike* strike = (FormStrike*)combat;
     if (state->rolling)
-        player->goronShellHit = (attack->atFlags & AT_HIT) ? -1 : 1;
-    attack->atFlags &= ~AT_HIT;
+        player->goronShellHit = ((strike->attack.base.atFlags | strike->pound.base.atFlags) & AT_HIT) ? -1 : 1;
+    strike->attack.base.atFlags &= ~AT_HIT;
+    strike->pound.base.atFlags &= ~AT_HIT;
     combat->roll = state;
     sTransitionActive = 0;
     sReleaseRoll = 0;
@@ -264,7 +264,7 @@ void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* play
         Player_SetupActionOoT(play, player, Player_GetIdleActionOoT(), 0);
     }
     if (curl && !state->rolling && (input->press.button & A_BUTTON))
-        playFormSfx(player, 0x08e6);
+        OotForm_PlaySfx(player, 0x08e6);
     input->press.button &= ~A_BUTTON;
     input->cur.button &= ~A_BUTTON;
     input->rel.button &= ~A_BUTTON;
@@ -287,7 +287,7 @@ void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* play
             state->bank = 0;
             state->angle = state->bounce = 0;
             state->squash = state->poundTint = 0.f;
-            state->poundStart = state->poundHold = 0;
+            state->poundHold = 0;
             sChargedBonk = 0;
             sRunningCurl = state->speed > 0.f;
             sCurlFrame = 0.f;
@@ -348,7 +348,7 @@ static void rollGround(PlayState* play, Player* p, FormGoronRollState* state,
             state->speed = 18.f;
             state->spikes = 1;
             state->magicTimer = 0;
-            playFormSfx(p, 0x9a3);
+            OotForm_PlaySfx(p, 0x9a3);
         }
         else
             state->spikeCharge = 0;
@@ -451,7 +451,7 @@ static void rollGround(PlayState* play, Player* p, FormGoronRollState* state,
             s32 step = residual * 800.f;
             state->driftAngle += (s16)step;
             if (step && ((previous + step) * previous <= 0))
-                playFormSfx(p, 0x990 + (p->floorSfxOffset & 15));
+                OotForm_PlaySfx(p, 0x990 + (p->floorSfxOffset & 15));
         }
     }
     x += Math_SinS(state->steeringYaw) * forward;
@@ -476,6 +476,75 @@ static void updateShellSpring(FormGoronRollState* state)
             state->squash = squashTarget;
             state->squashVelocity = 0.f;
         }
+    }
+}
+
+static void goronPoundImpact(PlayState* play, Player* player)
+{
+    Actor* actor = &player->actor;
+    Vec3f zero = { 0.f, 0.f, 0.f };
+    ((void (*)(PlayState*, s32, s32, s32))OverlayAddr(0x80840a6c))(play, 27767, 7, 20);
+    Rumble_Request(0.f, 255, 20, 150);
+    play->actorCtx.unk_02 = 4;
+    comboEnemySfxActor(actor, 0x08e8);
+    Actor_PlaySfx(actor, NA_SE_PL_LAND + (player->floorSfxOffset & 15));
+    EffectSsBlast_SpawnWhiteShockwave(play, &actor->world.pos, &zero, &zero);
+    Actor_Spawn(&play->actorCtx, play, ACTOR_OOT_GORON_IMPACT,
+        actor->world.pos.x, actor->floorHeight, actor->world.pos.z, 0, 0, 0, 0);
+}
+
+static void updatePound(FormCombatActor* combat, PlayState* play, Player* player, FormGoronRollState* state)
+{
+    Actor* actor = &player->actor;
+    player->fallStartHeight = actor->world.pos.y;
+    if (state->poundPhase == GORON_POUND_START)
+    {
+        state->poundPhase = GORON_POUND_AIR;
+        state->bounce = state->spikeCharge = 0;
+        state->velocity = MAX(state->velocity, 0x1f40);
+        state->squashVelocity = 1.f;
+        actor->velocity.y = 14.f;
+        actor->gravity = REG(68) / 100.f;
+        player->stateFlags1 |= PLAYER_STATE1_18;
+        actor->bgCheckFlags &= ~(BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH);
+        return;
+    }
+    if (!(actor->bgCheckFlags & BGCHECKFLAG_GROUND))
+    {
+        state->driftAngle = 0;
+        Math_ScaledStepToS(&state->bank, 0, 400);
+        state->squashVelocity += actor->velocity.y * 0.005f;
+        if (state->poundPhase != GORON_POUND_AIR)
+            return;
+        if (actor->velocity.y <= 0.f)
+        {
+            state->poundHold = 10;
+            state->poundEcho = actor->velocity.y <= -1.f;
+            actor->gravity = state->poundEcho ? -10.f : -0.2f;
+        }
+        else if (actor->velocity.y + actor->gravity < 0.f)
+            actor->velocity.y = -actor->gravity;
+        return;
+    }
+    if (actor->bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
+    {
+        if (state->poundPhase == GORON_POUND_IMPACT)
+        {
+            combat->action = FORM_ACTION_IDLE;
+            return;
+        }
+        goronPoundImpact(play, player);
+        state->poundPhase = GORON_POUND_IMPACT;
+        state->velocity = 0;
+    }
+    /* MM tests the hold before decrementing, so 1 -> 0 is still a pound frame. */
+    if (!state->poundHold)
+        combat->action = FORM_ACTION_IDLE;
+    else
+    {
+        --state->poundHold;
+        state->squash = 0.f;
+        state->squashVelocity = 0.14f;
     }
 }
 
@@ -530,7 +599,7 @@ static void advanceBall(FormCombatActor* combat, PlayState* play, Player* player
             {
                 state->spikeCharge = state->magicTimer = 0;
                 Form_ResetGoronMagic(combat, play);
-                playFormSfx(player, 0x9a2);
+                OotForm_PlaySfx(player, 0x9a2);
             }
         }
         else if (state->spikes < 7)
@@ -542,46 +611,8 @@ static void advanceBall(FormCombatActor* combat, PlayState* play, Player* player
     if (combat->action == FORM_ACTION_GORON_POUND)
     {
         horizontalSpeed = state->speed = 0.f;
-        if (state->poundStart)
-        {
-            state->poundStart = 0;
-            state->bounce = state->spikeCharge = 0;
-            state->velocity = MAX(state->velocity, 0x1f40);
-            state->squashVelocity = 1.f;
-            actor->velocity.y = 14.f;
-            actor->gravity = REG(68) / 100.f;
-            player->fallStartHeight = actor->world.pos.y;
-            actor->bgCheckFlags &= ~(BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH);
-            grounded = 0;
-        }
-        else if (!grounded)
-        {
-            state->driftAngle = 0;
-            Math_ScaledStepToS(&state->bank, 0, 400);
-            state->squashVelocity += actor->velocity.y * 0.005f;
-            if (actor->velocity.y > 0.f)
-            {
-                if (actor->velocity.y + actor->gravity < 0.f)
-                    actor->velocity.y = -actor->gravity;
-            }
-            else
-            {
-                state->poundHold = 10;
-                state->poundEcho = actor->velocity.y <= -1.f;
-                actor->gravity = state->poundEcho ? -10.f : -0.2f;
-            }
-        }
-        else
-        {
-            if (actor->bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH)
-                state->velocity = 0;
-            if (state->poundHold)
-            {
-                --state->poundHold;
-                state->squash = 0.f;
-                state->squashVelocity = 0.14f;
-            }
-        }
+        updatePound(combat, play, player, state);
+        grounded = !!(actor->bgCheckFlags & BGCHECKFLAG_GROUND);
     }
     else if (grounded)
     {
@@ -631,7 +662,7 @@ static void advanceBall(FormCombatActor* combat, PlayState* play, Player* player
     if (state->velocity)
         Math_ScaledStepToS(&state->driftAngle, 0, ABS((s32)state->velocity));
     if (grounded && state->velocity && ((previous + state->velocity) * previous <= 0))
-        playFormSfx(player, (state->spikes ? 0x980 : 0x990) + (player->floorSfxOffset & 15));
+        OotForm_PlaySfx(player, (state->spikes ? 0x980 : 0x990) + (player->floorSfxOffset & 15));
     player->yaw = actor->world.rot.y = state->yaw;
     actor->shape.rot.y = state->shapeYaw;
     actor->shape.rot.z = state->bank;

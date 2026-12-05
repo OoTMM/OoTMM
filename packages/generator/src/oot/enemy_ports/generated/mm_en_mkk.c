@@ -41,10 +41,6 @@ typedef struct EnMkk
     ColliderSphere collider;
 } EnMkk;
 
-#undef ACTOR_EN_MKK
-#define ACTOR_EN_MKK 0x164
-#undef OBJECT_MKK
-#define OBJECT_MKK 0x117a
 #undef NA_SE_EN_PO_DEAD
 #define NA_SE_EN_PO_DEAD 0x3876
 #undef NA_SE_EN_EXTINCT

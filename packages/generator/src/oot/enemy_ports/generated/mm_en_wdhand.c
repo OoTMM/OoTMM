@@ -9,32 +9,11 @@
 
 #include <combo.h>
 
-#ifndef DEXIHAND_LIMB_01
-#define DEXIHAND_LIMB_01 1
-#endif
-#ifndef DEXIHAND_LIMB_02
-#define DEXIHAND_LIMB_02 2
-#endif
 #ifndef DEXIHAND_LIMB_03
 #define DEXIHAND_LIMB_03 3
 #endif
-#ifndef DEXIHAND_LIMB_04
-#define DEXIHAND_LIMB_04 4
-#endif
-#ifndef DEXIHAND_LIMB_05
-#define DEXIHAND_LIMB_05 5
-#endif
-#ifndef DEXIHAND_LIMB_06
-#define DEXIHAND_LIMB_06 6
-#endif
-#ifndef DEXIHAND_LIMB_07
-#define DEXIHAND_LIMB_07 7
-#endif
 #ifndef DEXIHAND_LIMB_MAX
 #define DEXIHAND_LIMB_MAX 8
-#endif
-#ifndef DEXIHAND_LIMB_NONE
-#define DEXIHAND_LIMB_NONE 0
 #endif
 #ifndef COMBO_ENEMY_ASSET_ENUM_DexihandLimb
 #define COMBO_ENEMY_ASSET_ENUM_DexihandLimb
@@ -73,10 +52,6 @@ typedef struct EnWdhand
     ColliderJntSphElement colliderElements[EN_WDHAND_NUM_COLLIDER_ELEMENTS];
 } EnWdhand;
 
-#undef ACTOR_EN_WDHAND
-#define ACTOR_EN_WDHAND 0x1d1
-#undef OBJECT_WDHAND
-#define OBJECT_WDHAND 0x11b5
 #undef NA_SE_EN_HANDW_GET
 #define NA_SE_EN_HANDW_GET 0x39fc
 #undef NA_SE_EN_HANDW_RELEASE

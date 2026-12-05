@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/enemy_oot_enemizer.h>
 #include <combo/actor_ovl.h>
 #include <combo/custom.h>
 #include <combo/mask.h>
@@ -38,6 +39,17 @@ ASSERT_SIZE(DancingRedead, 0x35c);
 ASSERT_OFFSET(DancingRedead, skelAnime, 0x178);
 ASSERT_OFFSET(DancingRedead, actionFunc, 0x2f8);
 ASSERT_OFFSET(DancingRedead, collider, 0x310);
+
+static void EnRd_EnterCorpseCategory(PlayState* play, ActorContext* ctx, Actor* actor, u8 category)
+{
+    s16 flag = ((DancingRedead*)actor)->rdFlags & 0x7f;
+    Actor_ChangeCategory(play, ctx, actor, category);
+    if (flag != 0x7f && !Flags_GetSwitch(play, flag))
+        Flags_SetSwitch(play, flag);
+    comboOotEnemizerCreditActor(play, actor);
+}
+
+PATCH_CALL(0x8093b37c, EnRd_EnterCorpseCategory);
 
 #define REDEAD_ID 0x90
 #define REDEAD_UPDATE 0x8093b9a0

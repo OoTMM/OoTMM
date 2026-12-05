@@ -26,10 +26,6 @@ typedef struct EnDha
     ColliderJntSphElement colliderElements[5];
 } EnDha;
 
-#undef ACTOR_EN_DH
-#define ACTOR_EN_DH 0x00a4
-#undef ACTOR_EN_DHA
-#define ACTOR_EN_DHA 0x00a5
 #undef OBJECT_DH
 #define OBJECT_DH 0x10a6
 #undef NA_SE_EN_DEADHAND_GRIP

@@ -20,13 +20,6 @@ static u8 sStartedSink;
 
 void Form_CancelZoraAction(FormCombatActor* combat, PlayState* play, Player* player);
 
-static void swimSfx(Player* player, u16 source)
-{
-    u16 target;
-    if (comboEnemySfxId(source, &target))
-        Player_PlaySfx(player, target);
-}
-
 static void setBoots(PlayState* play, Player* player, int boots)
 {
     if (player->currentBoots != boots)
@@ -213,7 +206,7 @@ static void startSwim(FormCombatActor* combat, PlayState* play, Player* player, 
     player->actor.velocity.y = 0.f;
     player->stateFlags2 |= PLAYER_STATE2_10;
     setPose(combat, play, player, &gPlayerAnim_pz_waterroll, 2.f / 3.f, 4.f, 0, -6.f);
-    swimSfx(player, 0x8ec);
+    OotForm_PlaySfx(player, 0x8ec);
 }
 
 static void buoyancy(Player* player)
@@ -852,7 +845,7 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
             state->bank += state->bankVelocity;
             if (ABS(state->bankVelocity) > 4000 &&
                 (previous - threshold) * (previous + state->bankVelocity - threshold) <= 0)
-                swimSfx(player, 0x8ee);
+                OotForm_PlaySfx(player, 0x8ee);
         }
         if (state->phase == FORM_SWIM_FAST)
             state->finScale = ABS(state->bankVelocity) * 0.00003f + 0.5f;
@@ -876,7 +869,7 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
         state->pitch += (s16)((-player->floorPitch - state->pitch) * 2);
         state->bounce = 15;
         floorWake(play, player);
-        swimSfx(player, 0x83b);
+        OotForm_PlaySfx(player, 0x83b);
     }
     Math_AsymStepToF(&state->speed, target, 1.f, fabsf(state->speed) * 0.01f + 0.4f);
     s16 turn = (s16)((x >= 0 ? 1 : -1) * (1.f - Math_CosS(x * 0x10e)) * -1100.f);

@@ -1,5 +1,7 @@
+import { align16 } from '../util';
 import { modelImageLoad } from '../image';
 import {
+  normalizeEquipmentName,
   equipmentTargetOptions,
   equipmentTargetOwners,
   type EquipmentRule,
@@ -320,10 +322,6 @@ function readCString(data: Uint8Array, offset: number, max = data.length) {
   return decoder.decode(data.subarray(offset, end)).trim();
 }
 
-function normalize(value: string) {
-  return value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
-}
-
 function componentKey(value: string) {
   return value.trim().toLowerCase().replace(/[ .-]+/g, '_');
 }
@@ -572,7 +570,7 @@ function parseDedicated(data: Uint8Array): Dedicated | null {
 }
 
 function dedicatedKind(eq: Dedicated) {
-  const text = `${normalize(eq.category)} ${[...eq.components.keys()].join(' ')}`;
+  const text = `${normalizeEquipmentName(eq.category)} ${[...eq.components.keys()].join(' ')}`;
   const tests: [RegExp, EquipmentFamily, string, string][] = [
     [/broken.*(biggoron|giant)|broken.*sword/, 'sword', 'biggoron-broken', 'Broken Biggoron Sword'],
     [/biggoron|giant.*knife|sword2/, 'sword', 'biggoron-sword', 'Biggoron Sword'],
@@ -792,13 +790,13 @@ export async function resolveEquipmentInput(data: Uint8Array, sourceName: string
   return out;
 }
 
-function align16(value: number) { return (value + 0x0f) & ~0x0f; }
 function writeCall(data: Uint8Array, offset: number, target: number, push = false) {
   if (offset < 0 || offset + 8 > data.length)
     throw new Error(`Equipment target offset out of range: 0x${offset.toString(16)}`);
   bufWriteU32BE(data, offset, push ? 0xde000000 : 0xde010000);
   bufWriteU32BE(data, offset + 4, target);
 }
+
 function preparedPlayerModel(data: Uint8Array) {
   return data.length > 0x500b &&
     (bufMatches(data, 0x5000, MODEL_MAGIC) || bufMatches(data, 0x5000, PREPARED_OOT_MAGIC));

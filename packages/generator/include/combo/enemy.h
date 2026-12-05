@@ -141,6 +141,7 @@ void comboEnemyEncounterBlock(const EnemyPlacement* placement);
 void comboEnemyEncounterRelease(Actor* actor);
 int comboEnemyEncounterPending(s32 room);
 int comboEnemyActiveInRoom(const Actor* actor, s32 room);
+int comboEnemyIsRedeadCorpse(const Actor* actor);
 void comboEnemyEncounterComplete(Actor* actor, PlayState* play);
 void comboEnemyEncounterReconcile(PlayState* play);
 void comboEnemyEncounterPostFrame(PlayState* play);

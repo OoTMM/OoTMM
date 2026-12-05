@@ -113,13 +113,19 @@ EXPORT_SYMBOL(ENEMY_OOT_ENEMIZER_REDEAD_SWITCH_V1, comboOotEnemizerReDeadSwitch)
 EXPORT_SYMBOL(ENEMY_OOT_ENEMIZER_SWITCHES_V1, comboOotEnemizerDefeated);
 EXPORT_SYMBOL(ENEMY_OOT_ENEMIZER_SWITCHES, sOotEnemizerSwitchVrom);
 
-void comboOotEnemizerActorKill(Actor* actor)
+void comboOotEnemizerCreditActor(PlayState* play, Actor* actor)
 {
     u32 key;
-    if (sOotEnemizerSwitchVrom && gPlay && actor &&
+    if (sOotEnemizerSwitchVrom && play && actor &&
         !(actor->id >= 0xc00 && actor->id < 0x1000) &&
-        comboEnemyActorPlacementKey(actor, gPlay, &key))
-        comboOotEnemizerDefeated(gPlay, key);
+        comboEnemyActorPlacementKey(actor, play, &key))
+        comboOotEnemizerDefeated(play, key);
+}
+
+void comboOotEnemizerActorKill(Actor* actor)
+{
+    if (actor->id != ACTOR_EN_RD || !comboEnemyIsRedeadCorpse(actor))
+        comboOotEnemizerCreditActor(gPlay, actor);
     actor->draw = NULL;
     actor->update = NULL;
     actor->flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;

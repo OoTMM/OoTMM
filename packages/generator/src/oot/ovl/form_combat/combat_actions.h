@@ -461,7 +461,6 @@ enum
     FORM_CAM_Z_AIM = 8,
     FORM_CAM_FIN_AIM = 10,
     FORM_CAM_DEKU_AIM = 11,
-    FORM_CAM_FIN_FOLLOW = 20,
 };
 
 static int bubbleFreeAim(PlayState* play)
@@ -507,7 +506,7 @@ static void applyAim(FormCombatActor* combat, Player* player)
 
 static void Form_UpdateAim(FormCombatActor* combat, Player* player, Input* input)
 {
-    int throwing = combat->action == FORM_ACTION_FIN_THROW;
+    int throwing = combat->action == FORM_ACTION_FIN_THROW && !(player->stateFlags1 & PLAYER_STATE1_BOOMERANG_THROWN);
     int aiming = throwing || (combat->action == FORM_ACTION_FIN_AIM &&
         combat->meleePose == &gPlayerAnim_pz_cutterwaitanim) ||
         combat->action == FORM_ACTION_BUBBLE;
@@ -609,21 +608,6 @@ static void prepareDekuCamera(Camera* camera)
     camera->rUpdateRateInv = 1.f;
 }
 
-static Actor* flyingFin(PlayState* play)
-{
-    Actor* fallback = NULL;
-    for (Actor* actor = play->actorCtx.actors[ACTORCAT_ITEMACTION].first; actor; actor = actor->next)
-    {
-        if (actor->id == ACTOR_OOT_ZORA_FIN && actor->update)
-        {
-            if (!actor->params)
-                return actor;
-            fallback = actor;
-        }
-    }
-    return fallback;
-}
-
 static s16 Form_AimCameraMode(FormCombatActor* combat, Camera* camera, s16 mode)
 {
     PlayState* play = camera->play;
@@ -636,17 +620,6 @@ static s16 Form_AimCameraMode(FormCombatActor* combat, Camera* camera, s16 mode)
         return mode;
     if (combat->aiming)
         applyAim(combat, player);
-
-    if (FORM_MASK == ITEM_OOT_FORM_ZORA && mode != FORM_CAM_BATTLE)
-    {
-        Actor* fin = flyingFin(play);
-        if (fin)
-        {
-            camera->target = player->focusActor ? player->focusActor : fin;
-            camera->viewFlags = (camera->viewFlags & ~(1 | 8 | 16)) | 8;
-            return FORM_CAM_FIN_FOLLOW;
-        }
-    }
 
     if (combat->aiming)
     {

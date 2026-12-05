@@ -217,6 +217,7 @@ void LoadEquipItemTexture(void)
 }
 
 static u8 sWaterEnabledButtons;
+static u8 sMaskDisabledButtons;
 
 static int waterItemsAllowed(PlayState* play, Player* p)
 {
@@ -238,15 +239,20 @@ void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
     u8 itemId;
     u8 buttons[3];
     u8 previousWaterButtons = sWaterEnabledButtons;
+    u8 previousMaskButtons = sMaskDisabledButtons;
 
     if (gFormUpdateHud)
         gFormUpdateHud(play, 0);
 
+    /* Undo our overrides before the native HUD checks for button changes. */
     sWaterEnabledButtons = 0;
+    sMaskDisabledButtons = 0;
     for (int i = 0; i < 3; ++i)
     {
         if (previousWaterButtons & (1 << i))
             gSaveContext.buttonStatus[i + 1] = BTN_DISABLED;
+        if (previousMaskButtons & (1 << i))
+            gSaveContext.buttonStatus[i + 1] = BTN_ENABLED;
         ptr = &gSave.info.equips.buttonItems[i + 1];
         itemId = *ptr;
         buttons[i] = itemId;
@@ -273,8 +279,19 @@ void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
     {
         ptr = &gSave.info.equips.buttonItems[i + 1];
         *ptr = buttons[i];
-        if (gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(*ptr) == AGE_CHILD)
+        if (gSaveContext.buttonStatus[i + 1] == BTN_ENABLED &&
+            ((gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(*ptr) == AGE_CHILD) ||
+             (*ptr == ITEM_OOT_FORM_FIERCE_DEITY && !comboFierceDeitySceneAllowed(play->sceneId))))
+        {
             gSaveContext.buttonStatus[i + 1] = BTN_DISABLED;
+            sMaskDisabledButtons |= 1 << i;
+        }
+    }
+
+    if (sMaskDisabledButtons != previousMaskButtons && gSaveContext.hudVisibilityMode == 50)
+    {
+        gSaveContext.hudVisibilityMode = 0;
+        Interface_ChangeHudVisibilityMode(50);
     }
 
     Player* p = GET_PLAYER(play);

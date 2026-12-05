@@ -21,7 +21,10 @@ typedef struct
 {
     FormCombatActor base;
     ColliderCylinder attack;
-    ColliderCylinder barrier;
+    union {
+        ColliderCylinder barrier;
+        ColliderCylinder pound;
+    };
     ColliderQuad blade[2];
     WeaponInfo sweep[3];
     Vec3f punchBase;

@@ -29,6 +29,7 @@ typedef struct
     u8 originalForm;
     s16 cameraId;
     s16 cameraYaw;
+    s16 originalPlayerYaw;
     u16 cameraUid;
     u16 hudMode;
     u16 letterbox;
@@ -176,8 +177,6 @@ static void updateCamera(FormTransformFx* this, PlayState* play, Player* player,
     f32 step = 0.1f;
     s16 facing = this->cameraYaw;
     f32 sn = Math_SinS(facing), cs = Math_CosS(facing);
-    player->actor.shape.rot.y = facing;
-
     focus.y -= (focus.y - pos.y) * 0.1f;
     int restoring = wearing ? frame >= 97 : frame >= 64;
     if (restoring)
@@ -411,6 +410,7 @@ static void Fx_Init(FormTransformFx* this, PlayState* play)
     EnvironmentContext* env = &play->envCtx;
     Player* player = GET_PLAYER(play);
     this->originalForm = OotPlayerForm();
+    this->originalPlayerYaw = player->actor.shape.rot.y;
     void (*detachHeld)(PlayState*, Player*) = OverlayAddr(0x80830380);
     detachHeld(play, player);
     void (*endMelee)(Player*) = OverlayAddr(0x808302e4);
@@ -483,8 +483,16 @@ static void Fx_Update(FormTransformFx* this, PlayState* play)
         this->frame = this->actor.params ? 97 : 64;
         stopTransformSfx(this);
     }
+    Player* player = GET_PLAYER(play);
+    updateCamera(this, play, player, this->frame);
+    if (frame > 0 && this->cameraId != CAM_ID_NONE)
+        player->actor.shape.rot.y = this->cameraYaw;
+    else if (frame < 0 && this->previousFormFrame > 0)
+    {
+        /* MM restores Link's heading when the flash reveals the new form. */
+        player->actor.shape.rot.y = player->yaw = player->actor.world.rot.y = this->originalPlayerYaw;
+    }
     this->previousFormFrame = frame;
-    updateCamera(this, play, GET_PLAYER(play), this->frame);
     distortion(this, &play->view, this->frame++);
     if (frame > 0)
         frame = lightingFrame(this, frame);
@@ -522,7 +530,7 @@ static void Fx_Update(FormTransformFx* this, PlayState* play)
         else if (frame >= 16)
             Math_StepToF(&this->lightPhase, 1.f, 0.2f);
     }
-    lighting(this, play, GET_PLAYER(play));
+    lighting(this, play, player);
 }
 
 static void Fx_Draw(FormTransformFx* this, PlayState* play)
@@ -601,7 +609,6 @@ static void Fx_Destroy(FormTransformFx* this, PlayState* play)
             LinkAnimation_Change(play, skel, idle, 1.f, 0.f, Animation_GetLastFrame(idle), ANIMMODE_ONCE, -6.f);
             if (this->displayedPose)
                 AnimTaskQueue_AddCopy(play, 22, skel->jointTable, skel->morphTable);
-            player->yaw = player->actor.shape.rot.y;
         }
     }
     Letterbox_SetSizeTarget(this->letterbox);

@@ -61,17 +61,11 @@
 #ifndef EYEGORE_LIMB_LEFT_SHOULDER
 #define EYEGORE_LIMB_LEFT_SHOULDER 4
 #endif
-#ifndef EYEGORE_LIMB_LEFT_THIGH
-#define EYEGORE_LIMB_LEFT_THIGH 17
-#endif
 #ifndef EYEGORE_LIMB_LOWER_EYELID
 #define EYEGORE_LIMB_LOWER_EYELID 11
 #endif
 #ifndef EYEGORE_LIMB_MAX
 #define EYEGORE_LIMB_MAX 24
-#endif
-#ifndef EYEGORE_LIMB_NONE
-#define EYEGORE_LIMB_NONE 0
 #endif
 #ifndef EYEGORE_LIMB_PUPIL
 #define EYEGORE_LIMB_PUPIL 12
@@ -90,15 +84,6 @@
 #endif
 #ifndef EYEGORE_LIMB_RIGHT_SHOULDER
 #define EYEGORE_LIMB_RIGHT_SHOULDER 7
-#endif
-#ifndef EYEGORE_LIMB_RIGHT_THIGH
-#define EYEGORE_LIMB_RIGHT_THIGH 20
-#endif
-#ifndef EYEGORE_LIMB_ROOT
-#define EYEGORE_LIMB_ROOT 1
-#endif
-#ifndef EYEGORE_LIMB_TORSO
-#define EYEGORE_LIMB_TORSO 2
 #endif
 #ifndef EYEGORE_LIMB_UPPER_EYELID
 #define EYEGORE_LIMB_UPPER_EYELID 10
@@ -214,16 +199,10 @@ typedef struct EnEgol
     s8 unk_1E4C[0x24];
 } EnEgol;
 
-#undef ACTOR_EN_ARROW
-#define ACTOR_EN_ARROW 0xf
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
-#undef ACTOR_EN_EGOL
-#define ACTOR_EN_EGOL 0x184
 #undef ACTOR_EN_ESTONE
 #define ACTOR_EN_ESTONE 0x18e
-#undef OBJECT_EG
-#define OBJECT_EG 0x118d
 #undef NA_SE_IT_SHIELD_BOUND
 #define NA_SE_IT_SHIELD_BOUND 0x1806
 #undef NA_SE_IT_BOMB_EXPLOSION
@@ -251,8 +230,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Actor_Kill ((void (*)(Actor* actor))(void*)FOREIGN_ENEMY_API_KILL)
 #undef Collider_InitAndSetJntSph
 #define Collider_InitAndSetJntSph ((s32 (*)(struct PlayState* play, ColliderJntSph* dest, struct Actor* actor, ColliderJntSphInit* src, ColliderJntSphElement* jntSphElements))(void*)FOREIGN_ENEMY_API_JOINT_INIT_SET)
-#undef Flags_GetSwitch
-#define Flags_GetSwitch ((s32 (*)(struct PlayState* play, s32 flag))(void*)FOREIGN_ENEMY_API_UNOWNED_MM_SWITCH)
 #undef Collider_DestroyJntSph
 #define Collider_DestroyJntSph ((s32 (*)(struct PlayState* play, ColliderJntSph* jntSph))(void*)FOREIGN_ENEMY_API_JOINT_DESTROY)
 #undef Collider_DestroyQuad
@@ -263,16 +240,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Actor_Spawn ((Actor* (*)(ActorContext* actorCtx, struct PlayState* play, s16 actorId, f32 posX, f32 posY, f32 posZ, s16 rotX, s16 rotY, s16 rotZ, s32 params))(void*)FOREIGN_ENEMY_API_SPAWN)
 #undef CollisionCheck_SetAT
 #define CollisionCheck_SetAT ((s32 (*)(struct PlayState* play, CollisionCheckContext* colChkCtx, Collider* col))(void*)FOREIGN_ENEMY_API_COLLISION_AT)
-#undef CutsceneManager_IsNext
-#define CutsceneManager_IsNext ((s16 (*)(s16 csId))(void*)FOREIGN_ENEMY_API_CUTSCENE_IS_NEXT_NONE)
-#undef CutsceneManager_Queue
-#define CutsceneManager_Queue ((void (*)(s16 csId))(void*)FOREIGN_ENEMY_API_CUTSCENE_QUEUE_NONE)
-#undef CutsceneManager_StartWithPlayerCs
-#define CutsceneManager_StartWithPlayerCs ((s16 (*)(s16 csId, struct Actor* actor))(void*)FOREIGN_ENEMY_API_CUTSCENE_START_PLAYER_NONE)
-#undef Flags_SetSwitch
-#define Flags_SetSwitch ((void (*)(struct PlayState* play, s32 flag))(void*)FOREIGN_ENEMY_API_UNOWNED_MM_SWITCH)
-#undef CutsceneManager_Stop
-#define CutsceneManager_Stop ((s16 (*)(s16 csId))(void*)FOREIGN_ENEMY_API_CUTSCENE_STOP_NONE)
 #undef Actor_SetColorFilter
 #define Actor_SetColorFilter ((void (*)(Actor* actor, u16 colorFlag, u16 colorIntensityMax, u16 bufFlag, u16 duration))(void*)FOREIGN_ENEMY_API_COLOR_FILTER)
 #undef CollisionCheck_SetAC

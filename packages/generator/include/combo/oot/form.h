@@ -11,12 +11,14 @@ typedef struct
 } OotFormWaterReturn;
 extern OotFormWaterReturn gOotFormWaterReturn;
 extern u8 gOotFormRemainingHops;
-f32 OotForm_DekuJumpVelocity(f32 speedXZ, u8 remainingHops);
 extern u8 gOotFormWaterHopActive;
 extern u8 gOotFormZoraSink;
+
+f32 OotForm_DekuJumpVelocity(f32 speedXZ, u8 remainingHops);
 u8 OotPlayerForm(void);
 int OotForm_CanUseMaskInWater(PlayState* play, u8 item);
 int OotForm_ItemBlocked(u8 item);
+void OotForm_PlaySfx(Player* player, u16 source);
 void OotForm_PlayVoice(Player* player, u16 sfx);
 int OotForm_DeitySwordInHand(Player* player);
 int OotForm_IsClimbing(Player* player);

@@ -101,7 +101,6 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
         else
             entry = CollisionCheck_GetDamageTableEntry(tbl, i);
         damage = entry & 0xf;
-        /* A standard Giant's Knife entry uses the beam's own power. */
         if (damage == 4 && beamDamage)
             damage = beamDamage;
         col->actor->colChkInfo.damageEffect = (entry >> 4) & 0xf;
@@ -129,6 +128,10 @@ u8 CollisionCheck_GetSwordDamageWrapper(u32 flags)
 
 u8 CollisionCheck_GetSwordHitDamage(const ColliderElement* elem, int isBoss)
 {
+    /* The pound also carries the swing flag for OoT hammer triggers. */
+    if (elem->acHit && elem->acHit->actor && elem->acHit->actor->id == ACTOR_OOT_FORM_STRIKE &&
+        elem->acHitElem->atDmgInfo.dmgFlags == DMG_HAMMER)
+        return elem->acHitElem->atDmgInfo.damage;
     u8 beamDamage = CollisionCheck_GetSwordBeamDamage(elem, isBoss);
     if (beamDamage)
         return beamDamage;

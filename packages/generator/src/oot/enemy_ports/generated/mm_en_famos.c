@@ -20,9 +20,6 @@
 #ifndef FAMOS_LIMB_MAX
 #define FAMOS_LIMB_MAX 6
 #endif
-#ifndef FAMOS_LIMB_NONE
-#define FAMOS_LIMB_NONE 0
-#endif
 #ifndef FAMOS_LIMB_SHIELD
 #define FAMOS_LIMB_SHIELD 4
 #endif
@@ -83,10 +80,6 @@ typedef struct EnFamos
 
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x9
-#undef ACTOR_EN_FAMOS
-#define ACTOR_EN_FAMOS 0x2d
-#undef OBJECT_FAMOS
-#define OBJECT_FAMOS 0x101d
 #undef NA_SE_EV_EXPLOSION
 #define NA_SE_EV_EXPLOSION 0x2802
 #undef NA_SE_EN_EYEGOLE_DEAD
@@ -121,8 +114,6 @@ typedef struct EnFamos
 #define Actor_PlaySfx_Flagged ((void (*)(Actor* actor, u16 sfxId))(void*)FOREIGN_ENEMY_API_SFX_FLAGGED)
 #undef Actor_PlaySfx
 #define Actor_PlaySfx ((void (*)(Actor* actor, u16 sfxId))(void*)FOREIGN_ENEMY_API_SFX_ACTOR)
-#undef Actor_SpawnAsChild
-#define Actor_SpawnAsChild ((Actor* (*)(ActorContext* actorCtx, Actor* parent, struct PlayState* play, s16 actorId, f32 posX, f32 posY, f32 posZ, s16 rotX, s16 rotY, s16 rotZ, s32 params))(void*)FOREIGN_ENEMY_API_SPAWN_CHILD)
 #undef Actor_SetColorFilter
 #define Actor_SetColorFilter ((void (*)(Actor* actor, u16 colorFlag, u16 colorIntensityMax, u16 bufFlag, u16 duration))(void*)FOREIGN_ENEMY_API_COLOR_FILTER)
 #undef Actor_Spawn
@@ -192,8 +183,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Camera_AddQuake ((s32 (*)(Camera* camera, s32 arg1, s16 y, s32 countdown))0x800497a4u)
 #undef Rumble_Request
 #define Rumble_Request ((void (*)(f32 distSq, u8 sourceIntensity, u8 decayTimer, u8 decayStep))0x800915ccu)
-#undef Actor_SetScale
-#define Actor_SetScale ((void (*)(Actor* actor, f32 scale))0x80020f88u)
 #undef Math_Vec3f_Sum
 #define Math_Vec3f_Sum ((void (*)(Vec3f* l, Vec3f* r, Vec3f* dest))0x80063d10u)
 #undef Actor_MoveWithoutGravity

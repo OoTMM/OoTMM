@@ -13,38 +13,14 @@
 #include <combo.h>
 #include "types/native_sphere.h"
 
-#ifndef REAL_BOMBCHU_LIMB_BACK_LEFT_LEG
-#define REAL_BOMBCHU_LIMB_BACK_LEFT_LEG 7
-#endif
-#ifndef REAL_BOMBCHU_LIMB_BACK_RIGHT_LEG
-#define REAL_BOMBCHU_LIMB_BACK_RIGHT_LEG 9
-#endif
 #ifndef REAL_BOMBCHU_LIMB_BODY
 #define REAL_BOMBCHU_LIMB_BODY 1
-#endif
-#ifndef REAL_BOMBCHU_LIMB_FRONT_LEFT_LEG
-#define REAL_BOMBCHU_LIMB_FRONT_LEFT_LEG 6
-#endif
-#ifndef REAL_BOMBCHU_LIMB_FRONT_RIGHT_LEG
-#define REAL_BOMBCHU_LIMB_FRONT_RIGHT_LEG 8
-#endif
-#ifndef REAL_BOMBCHU_LIMB_HEAD
-#define REAL_BOMBCHU_LIMB_HEAD 2
 #endif
 #ifndef REAL_BOMBCHU_LIMB_MAX
 #define REAL_BOMBCHU_LIMB_MAX 10
 #endif
-#ifndef REAL_BOMBCHU_LIMB_NONE
-#define REAL_BOMBCHU_LIMB_NONE 0
-#endif
-#ifndef REAL_BOMBCHU_LIMB_TAIL_BASE
-#define REAL_BOMBCHU_LIMB_TAIL_BASE 3
-#endif
 #ifndef REAL_BOMBCHU_LIMB_TAIL_END
 #define REAL_BOMBCHU_LIMB_TAIL_END 5
-#endif
-#ifndef REAL_BOMBCHU_LIMB_TAIL_MIDDLE
-#define REAL_BOMBCHU_LIMB_TAIL_MIDDLE 4
 #endif
 #ifndef COMBO_ENEMY_ASSET_ENUM_RealBombchuLimb
 #define COMBO_ENEMY_ASSET_ENUM_RealBombchuLimb
@@ -95,10 +71,6 @@ typedef struct EnRat
 
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x9
-#undef ACTOR_EN_RAT
-#define ACTOR_EN_RAT 0x16f
-#undef OBJECT_RAT
-#define OBJECT_RAT 0x1181
 #undef NA_SE_EN_BOMCHU_WALK
 #define NA_SE_EN_BOMCHU_WALK 0x3828
 #undef NA_SE_EN_BOMCHU_VOICE
@@ -111,8 +83,6 @@ typedef struct EnRat
 #define NA_SE_EN_COMMON_FREEZE 0x389e
 #undef Collider_InitAndSetSphere
 #define Collider_InitAndSetSphere ((s32 (*)(struct PlayState* play, ColliderSphere* dest, struct Actor* actor, ColliderSphereInit* src))(void*)FOREIGN_ENEMY_API_SPHERE_INIT_SET)
-#undef Lib_SegmentedToVirtual
-#define Lib_SegmentedToVirtual ((void* (*)(void* ptr))(void*)FOREIGN_ENEMY_API_SEGMENTED_TO_VIRTUAL)
 #undef Collider_DestroySphere
 #define Collider_DestroySphere ((s32 (*)(struct PlayState* play, ColliderSphere* sph))(void*)FOREIGN_ENEMY_API_SPHERE_DESTROY)
 #undef Matrix_RotateYS

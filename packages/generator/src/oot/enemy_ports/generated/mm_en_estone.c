@@ -6,8 +6,6 @@
 #include "types/en_estone.h"
 #undef KREG
 #define KREG(index) 0
-#define PLAYER_STATE2_80 PLAYER_STATE2_MM_80
-#define UPDBGCHECKINFO_FLAG_1 UPDBGCHECKINFO_FLAG_MM_1
 #define UPDBGCHECKINFO_FLAG_4 UPDBGCHECKINFO_FLAG_MM_4
 #define UPDBGCHECKINFO_FLAG_8 UPDBGCHECKINFO_FLAG_MM_8
 #define UPDBGCHECKINFO_FLAG_10 UPDBGCHECKINFO_FLAG_MM_10
@@ -77,10 +75,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define gEyegoreStoneDL (*((Gfx (*)[1])0x06010240))
 
 #include "types/en_estone.h"
-#undef ACTOR_EN_ESTONE
-#define ACTOR_EN_ESTONE 0x18e
-#undef OBJECT_EG
-#define OBJECT_EG 0x118d
 #undef NA_SE_EV_WALL_BROKEN
 #define NA_SE_EV_WALL_BROKEN 0x2810
 #undef Collider_InitAndSetCylinder

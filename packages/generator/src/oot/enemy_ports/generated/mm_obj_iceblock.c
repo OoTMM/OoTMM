@@ -87,10 +87,6 @@ typedef struct ObjIceblock
     f32 unk_2B4;
 } ObjIceblock;
 
-#undef ACTOR_OBJ_ICEBLOCK
-#define ACTOR_OBJ_ICEBLOCK 0x143
-#undef OBJECT_ICE_BLOCK
-#define OBJECT_ICE_BLOCK 0x1167
 #undef NA_SE_PL_SLIP_ICE_LEVEL
 #define NA_SE_PL_SLIP_ICE_LEVEL 0x8df
 #undef NA_SE_EV_BLOCK_BOUND

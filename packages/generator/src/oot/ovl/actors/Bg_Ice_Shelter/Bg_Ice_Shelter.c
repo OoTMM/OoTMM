@@ -97,8 +97,7 @@ void BgIceShelter_InitColliders(Actor_BgIceShelter* this, PlayState* play) {
     static s16 cylinderRadii[] = { 47, 33, 44, 41, 100 };
     static s16 cylinderHeights[] = { 80, 54, 90, 60, 200 };
 
-    if (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS))
-    {
+    if (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS)) {
         sCylinderInit2.elem.acDmgInfo.dmgFlags = 0x4fc1eff6;
         cylinderRadii[4] = 80;
         cylinderHeights[4] = 90;
@@ -203,8 +202,7 @@ void BgIceShelter_Init(Actor_BgIceShelter* this, PlayState* play) {
 
 void BgIceShelter_Destroy(Actor_BgIceShelter* this, PlayState* play) {
     Actor* parent = this->dyna.actor.parent;
-    if (BGICESHELTER_ENEMY(&this->dyna.actor) && parent && parent->child == &this->dyna.actor)
-    {
+    if (BGICESHELTER_ENEMY(&this->dyna.actor) && parent && parent->child == &this->dyna.actor) {
         parent->child = NULL;
         parent->freezeTimer = 0;
     }
@@ -314,8 +312,7 @@ void BgIceShelter_SetupIdle(Actor_BgIceShelter* this) {
 void BgIceShelter_Idle(Actor_BgIceShelter* this, PlayState* play) {
     s16 type = BGICESHELTER_GET_TYPE(&this->dyna.actor);
 
-    if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor))
-    {
+    if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor)) {
         if (this->dyna.actor.parent != NULL) {
             this->dyna.actor.parent->freezeTimer = BGICESHELTER_ENEMY(&this->dyna.actor) ? 40 : 10000;
         }
@@ -327,8 +324,7 @@ void BgIceShelter_Idle(Actor_BgIceShelter* this, PlayState* play) {
         if (this->cylinder1.base.ac != NULL && (this->cylinder1.base.ac->id == RED_ICE_BLUE_FLAME ||
                                                 (Config_Flag(CFG_OOT_BLUE_FIRE_ARROWS) && this->cylinder1.base.ac->id == ACTOR_EN_ARROW && this->cylinder1.base.ac->params == 4)))
         {
-            if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor))
-            {
+            if (type == RED_ICE_KING_ZORA || BGICESHELTER_ENEMY(&this->dyna.actor)) {
                 if (this->dyna.actor.parent != NULL) {
                     this->dyna.actor.parent->freezeTimer = 50;
                 }
@@ -457,8 +453,7 @@ void BgIceShelter_Draw(Actor_BgIceShelter* this, PlayState* play) {
 
     type = BgIceShelter_CsmcType(this, play);
     color = csmcTypeColor(type);
-    switch (type)
-    {
+    switch (type) {
         case CSMC_NORMAL:
             gDPSetEnvColor(POLY_XLU_DISP++, 128, 0, 0, 128);
             break;

@@ -1,3 +1,4 @@
+import { align16 } from '../util';
 import { classifyProcessedPlayerModel } from '@ootmm/core';
 import { bufInsert, bufReadU16BE, bufReadU32BE, bufWriteU16BE, bufWriteU32BE } from '../util/buffer';
 import {
@@ -7,6 +8,9 @@ import {
   OOT_LINK_CHILD_OFFSETS,
   patchBadPlayerRenderModes,
   PlayerModelGraphCompactor,
+  PLAYER_MODEL_LUT_END as LUT_END,
+  collectPlayerModelSkeleton,
+  writeCompactedPlayerModel,
   crossGamePieceDefaultLimb,
   isCrossGamePlayerPiece,
   readPlayerSkeletonMatrixSlotLimbs,
@@ -44,7 +48,6 @@ export type PreparedOotModel = {
 
 const BASE_OFFSET = 0x06000000;
 const LUT_START = 0x00005000;
-const LUT_END = 0x00005800;
 const PRE_CONSTANT_START = 0x0000500c;
 
 export const OOT_ADULT_MODEL_SIZE = 0x00037800;
@@ -653,65 +656,11 @@ function ootVanillaEquipmentPieces(age: OotModelAge): string[] {
   return Object.keys(pieces).filter((name) => !isCrossGamePlayerPiece(name));
 }
 
-function align16(value: number) {
-  return (value + 0x0f) & ~0x0f;
-}
-
-type CompactedPlayerSkeleton = {
-  limbs: Uint8Array[];
-  count: number;
-};
-function collectPlayerSkeletonForCompaction(
-  graph: PlayerModelGraphCompactor,
-  data: Uint8Array,
-  hierarchy: number,
-  age: OotModelAge,
-): CompactedPlayerSkeleton {
-  const hierarchyOffset = hierarchy - BASE_OFFSET;
-  if (hierarchyOffset < 0 || hierarchyOffset + 0x0c > data.length) {
-    throw new Error(`Invalid ${age} player hierarchy while compacting`);
-  }
-
-  const tableAddress = bufReadU32BE(data, hierarchyOffset);
-  const count = data[hierarchyOffset + 4];
-  if ((tableAddress >>> 24) !== 0x06 || count === 0 || count > 0x40) {
-    throw new Error(`Invalid ${age} player limb table while compacting`);
-  }
-
-  const tableOffset = tableAddress & 0x00ffffff;
-  if (tableOffset + count * 4 > data.length) {
-    throw new Error(`Out-of-range ${age} player limb table while compacting`);
-  }
-
-  const limbs: Uint8Array[] = [];
-  for (let i = 0; i < count; ++i) {
-    const limbAddress = bufReadU32BE(data, tableOffset + i * 4);
-    if ((limbAddress >>> 24) !== 0x06) {
-      throw new Error(`Invalid ${age} player limb ${i} while compacting`);
-    }
-
-    const limbOffset = limbAddress & 0x00ffffff;
-    if (limbOffset + 0x10 > data.length) {
-      throw new Error(`Out-of-range ${age} player limb ${i} while compacting`);
-    }
-
-    const limb = new Uint8Array(data.subarray(limbOffset, limbOffset + 0x10));
-
-    for (const pointerOffset of [0x08, 0x0c]) {
-      const address = bufReadU32BE(limb, pointerOffset);
-
-      if (address !== 0 && (address >>> 24) === 0x06) {
-        graph.addDisplayListRoot(address, {
-          preserveCi8: true,
-          preserveTextureDimensions: true,
-        });
-      }
-    }
-
-    limbs.push(limb);
-  }
-
-  return { limbs, count };
+function collectPlayerSkeletonForCompaction(graph: PlayerModelGraphCompactor, data: Uint8Array, hierarchy: number, age: OotModelAge) {
+  return collectPlayerModelSkeleton(graph, data, hierarchy - BASE_OFFSET, `${age} player`, () => ({
+    preserveCi8: true,
+    preserveTextureDimensions: true,
+  }));
 }
 
 type OotCompactionAttempt = {
@@ -810,27 +759,7 @@ function buildOotCompactionAttempt(
   const outputSize = usedSize <= maxSize ? maxSize : usedSize;
   const output = new Uint8Array(outputSize);
 
-  output.set(source.subarray(0, LUT_END), 0);
-  output.set(packed.data, LUT_END);
-  for (const patch of packed.fixedDataPatches) {
-    output.set(patch.data, patch.offset);
-  }
-  for (const patch of packed.fixedPointerPatches) {
-    bufWriteU32BE(output, patch.offset, patch.value);
-  }
-
-  for (let i = 0; i < skeleton.count; ++i) {
-    const limbOffset = skeletonStart + i * 0x10;
-    const limb = new Uint8Array(skeleton.limbs[i]);
-    for (const pointerOffset of [0x08, 0x0c]) {
-      const address = bufReadU32BE(limb, pointerOffset);
-      if (address !== 0 && (address >>> 24) === 0x06) {
-        bufWriteU32BE(limb, pointerOffset, packed.mapAddress(address));
-      }
-    }
-    output.set(limb, limbOffset);
-    bufWriteU32BE(output, tableStart + i * 4, BASE_OFFSET | limbOffset);
-  }
+  writeCompactedPlayerModel(output, source, packed, skeleton.limbs, skeletonStart, tableStart);
 
   output.set(vanillaCopied.data, afterSkeleton);
 

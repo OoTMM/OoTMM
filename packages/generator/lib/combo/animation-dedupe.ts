@@ -1,3 +1,4 @@
+import { align16 } from './util';
 import type { Game } from '@ootmm/data';
 import type { Patchfile } from './patch-build/patchfile';
 import type { RomBuilder } from './rom-builder';
@@ -11,8 +12,6 @@ const MAX_CANDIDATES = 8;
 const MAX_RANGES_PER_BANK = 511;
 const STORAGE_VROM = 0xee000000;
 const STORAGE_LIMIT = 0xf0000000;
-
-const align16 = (n: number) => (n + 15) & ~15;
 
 type Range = { logical: number; physical: number };
 type Bank = { size: number; ranges: Range[] };

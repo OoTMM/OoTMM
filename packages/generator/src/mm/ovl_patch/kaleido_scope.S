@@ -578,11 +578,11 @@ PATCH_END
 
 /*
 ==================================================================================================
- MM native icon age greying
+ MM native pause icon greying
 ==================================================================================================
 */
 
-KaleidoScope_NativeItemAgeAndFormCheck_Hook:
+KaleidoScope_NativeIconAllowed_Hook:
   addiu   sp, sp, -0x20
   sw      ra, 0x001c(sp)
   sw      a0, 0x0018(sp)
@@ -594,13 +594,14 @@ KaleidoScope_NativeItemAgeAndFormCheck_Hook:
   beqz    t9, .L_native_age_form_restore
    nop
 
-  jal     comboCheckItemAgeReqMm
+  jal     KaleidoScope_NativeIconAllowed
    andi   a0, a2, 0xffff
 
   move    t9, v0
 
 .L_native_age_form_restore:
   lw      v0, 0x0010(sp)
+  sll     t6, v0, 2       // Restore the native loop's item texture table offset.
   lw      a2, 0x0014(sp)
   lw      a0, 0x0018(sp)
   lw      ra, 0x001c(sp)
@@ -608,7 +609,7 @@ KaleidoScope_NativeItemAgeAndFormCheck_Hook:
    addiu  sp, sp, 0x20
 
 PATCH_START 0x80828b14
-  jal     KaleidoScope_NativeItemAgeAndFormCheck_Hook
+  jal     KaleidoScope_NativeIconAllowed_Hook
 PATCH_END
 
 /*

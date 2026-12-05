@@ -231,22 +231,6 @@ int Form_RunGoronPunch(FormCombatActor* combat, PlayState* play, Player* p)
 
 #include "form_combat/punch.h"
 
-static void goronPoundImpact(FormStrike* this, PlayState* play, Player* p)
-{
-    Actor* actor = &p->actor;
-    Vec3f zero = { 0.f, 0.f, 0.f };
-    ((void (*)(PlayState*, s32, s32, s32))OverlayAddr(0x80840a6c))(play, 27767, 7, 20);
-    Rumble_Request(0.f, 255, 20, 150);
-    play->actorCtx.unk_02 = 4;
-    comboEnemySfxActor(actor, 0x08e8);
-    Actor_PlaySfx(actor, NA_SE_PL_LAND + (p->floorSfxOffset & 15));
-    EffectSsBlast_SpawnWhiteShockwave(play, &actor->world.pos, &zero, &zero);
-    Actor_SpawnFloorDustRing(play, actor, &actor->world.pos, 20.f, 7, 2.f, 160, 20, 1);
-    Actor_Spawn(&play->actorCtx, play, ACTOR_OOT_GORON_IMPACT,
-        actor->world.pos.x, actor->floorHeight, actor->world.pos.z, 0, 0, 0, 0);
-    this->timer = this->base.roll->poundHold + 1;
-}
-
 static void setShellBody(Player* player, int curled)
 {
     player->cylinder.dim.radius = curled ? 25 : 12;
@@ -260,7 +244,7 @@ static int skipBodyCollision(FormCombatActor* combat, PlayState* play, Player* p
     setShellBody(p, curled);
     if (curled && combat->action == FORM_ACTION_GORON_POUND)
     {
-        return !overlap || (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND);
+        return !overlap || combat->roll->poundPhase == GORON_POUND_IMPACT;
     }
     return !overlap && combat->action == FORM_ACTION_WATER_FAIL;
 }
@@ -270,32 +254,11 @@ static int canAttackWithShell(Player* player)
     return player->invincibilityTimer <= 0 && !(player->stateFlags2 & PLAYER_STATE2_14);
 }
 
-static void afterPoundMove(Actor* actor, PlayState* play, Player* p)
-{
-    FormStrike* this = (FormStrike*)actor;
-    Actor* a = &p->actor;
-    if (!OotForm_GoronRolling() || p->csAction || (p->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_ACTOR_STATE_WATER)) ||
-        play->transitionTrigger)
-    {
-        finish(this, play, p);
-        return;
-    }
-    if (a->bgCheckFlags & BGCHECKFLAG_GROUND)
-    {
-        if (!this->timer)
-            goronPoundImpact(this, play, p);
-        p->meleeWeaponAnimation = PLAYER_MWA_HAMMER_FORWARD;
-        if (canAttackWithShell(p))
-            hit(this, play, p, DMG_HAMMER, FORM_MM_ATTACK_GORON_POUND, 60, 60, 0.f, 4);
-        if (!--this->timer)
-            finish(this, play, p);
-    }
-    else if (this->timer)
-    {
-        finish(this, play, p);
-    }
-    p->fallStartHeight = a->world.pos.y;
-}
+static ColliderCylinderInit sPoundHitbox = {
+    { COL_MATERIAL_NONE, AT_ON | AT_TYPE_PLAYER, AC_NONE, OC1_NONE, OC2_TYPE_PLAYER, COLSHAPE_CYLINDER },
+    { ELEM_MATERIAL_UNK2, { DMG_HAMMER, 0, 4 }, { 0, 0, 0 }, ATELEM_ON | ATELEM_NEAREST, ACELEM_NONE, OCELEM_NONE },
+    { 60, 34, 0, { 0, 0, 0 } },
+};
 
 static int goronRoll(FormStrike* this, PlayState* play, Player* p, Input* input)
 {
@@ -314,8 +277,7 @@ static int goronRoll(FormStrike* this, PlayState* play, Player* p, Input* input)
             return 1;
         }
         this->base.action = FORM_ACTION_GORON_POUND;
-        this->timer = 0;
-        this->base.roll->poundStart = 1;
+        this->base.roll->poundPhase = GORON_POUND_START;
         Actor_PlaySfx(a, NA_SE_PL_JUMP + (p->floorSfxOffset & 15));
         comboEnemySfxActor(a, 0x68c0);
         comboEnemySfxActor(a, 0x08e1);
@@ -478,7 +440,18 @@ static void afterFormMovement(FormStrike* this, PlayState* play, Player* p)
 {
     FormCombatActor* combat = &this->base;
     Form_AfterGoronRoll(combat, play, p);
-    if (combat->action == FORM_ACTION_IDLE && Form_GoronRollHitActive(play) && canAttackWithShell(p))
+    if (!Form_GoronRollHitActive(play) || !canAttackWithShell(p))
+        return;
+    if (combat->action == FORM_ACTION_GORON_POUND)
+    {
+        p->meleeWeaponAnimation = PLAYER_MWA_HAMMER_FORWARD;
+        combat->mmAttack = FORM_MM_ATTACK_GORON_POUND;
+        this->pound.dim.pos = p->cylinder.dim.pos;
+        this->pound.dim.height = p->cylinder.dim.height;
+        this->pound.dim.yShift = p->cylinder.dim.yShift;
+        CollisionCheck_SetAT(play, &play->colChkCtx, &this->pound.base);
+    }
+    else if (combat->action == FORM_ACTION_IDLE)
     {
         hit(this, play, p, DMG_SLASH_KOKIRI, OotForm_GoronSpikes() ? 14 : 26, 25, p->cylinder.dim.height, 0.f, 1);
         this->attack.dim.yShift = p->cylinder.dim.yShift;
@@ -571,7 +544,6 @@ static void initForm(FormStrike* this)
     Form_GroundEffectsInit();
     this->base.waterHop = waterHop;
     this->base.waterOwnsAction = waterOwnsAction;
-    this->base.afterPoundMove = afterPoundMove;
     this->base.skipBodyCollision = skipBodyCollision;
     this->base.drawGoronRoll = drawGoronRoll;
     this->base.updateGoronRoll = Form_UpdateGoronRoll;

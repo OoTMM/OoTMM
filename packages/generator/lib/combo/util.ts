@@ -13,6 +13,16 @@ export const align = (n: number, alignment: number) => {
   return n + missing;
 }
 
+export function align16(value: number) {
+  return (value + 0xf) & ~0xf;
+}
+
+export function objectValue(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return null;
+  return value as Record<string, unknown>;
+}
+
 export const toU8Buffer = (data: number[]) => {
   return new Uint8Array(data);
 };

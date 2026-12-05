@@ -47,6 +47,7 @@
 #endif
 
 u8 Player_MaskIdToItemId(s32 maskIdMinusOne);
+int comboFierceDeitySceneAllowed(s16 sceneId);
 
 typedef struct PlayState PlayState;
 

@@ -202,8 +202,7 @@ void EnItem00_DrawShield(PlayState* play)
 
 static s32 EnItem00_IsDekuSeedBlockedScene(s16 sceneId)
 {
-    switch (sceneId)
-    {
+    switch (sceneId) {
     case SCE_MM_ROMANI_RANCH:
     case SCE_MM_LAIR_TWINMOLD:
     case SCE_MM_LAIR_MAJORA:
@@ -218,10 +217,8 @@ void EnItem00_InitType(Actor_EnItem00* this, PlayState* play, f32* shadowOffset,
 {
     Actor* thisx = &this->actor;
 
-    if (thisx->params == ITEM00_SEEDS && EnItem00_IsDekuSeedBlockedScene(play->sceneId))
-    {
-        if (gSave.info.inventory.upgrades.quiver != 0)
-        {
+    if (thisx->params == ITEM00_SEEDS && EnItem00_IsDekuSeedBlockedScene(play->sceneId)) {
+        if (gSave.info.inventory.upgrades.quiver != 0) {
             thisx->params = ITEM00_ARROWS_10;
         }
         else
@@ -563,14 +560,12 @@ extern u8 gDropDekuNutTex[];
 extern u8 gDropDekuStickTex[];
 extern u8 gDropMagicLargeTex[];
 
-typedef enum
-{
+typedef enum {
     DROP_TEX_VANILLA,
     DROP_TEX_CUSTOM_KEEP,
 } DropTexSource;
 
-typedef struct
-{
+typedef struct {
     DropTexSource source;
     u32 ptr;
 } DropTex;

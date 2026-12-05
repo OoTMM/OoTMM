@@ -1023,6 +1023,12 @@ void MmSword_RefreshHudIcon(PlayState* play)
         EQUIP_SLOT_B);
 }
 
+int KaleidoScope_NativeIconAllowed(u8 item)
+{
+    return comboCheckItemAgeReqMm(item) &&
+        (item != ITEM_MM_MASK_FIERCE_DEITY || comboFierceDeitySceneAllowed(gPlay->sceneId));
+}
+
 static int KaleidoScope_CustomIconAllowed(u8 item)
 {
     u8 customItemIndex;

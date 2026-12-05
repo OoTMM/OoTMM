@@ -21,11 +21,15 @@ typedef struct
     Vec3f lastPos;
     u16 params;
     s16 yaw;
-    u8 hostSlot, type;
-    u8 room, slot, seen, done;
+    u8 hostSlot;
+    u8 room;
+    u8 slot;
+    u8 type : 6;
+    u8 seen : 1;
+    u8 done : 1;
 } EnemyDependencyState;
 
-_Static_assert(sizeof(EnemyDependencyState) == 24, "Compact runtime dependency state");
+_Static_assert(sizeof(EnemyDependencyState) == 20, "Compact runtime dependency state");
 static EnemyDependencyState sDependencies[64];
 static u32 sDependencyVrom __attribute__((section(".data"))) = 0;
 EXPORT_SYMBOL(ENEMY_MM_ROOM_DEPENDENCIES_V1, sDependencyVrom);

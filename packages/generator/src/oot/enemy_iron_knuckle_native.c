@@ -19,22 +19,12 @@ static void nativeIronKnuckleUpdate(Actor* actor, PlayState* play)
 
 static void nativeIronKnuckleInit(Actor* actor, PlayState* play)
 {
-    ActorOvl* overlay = actor->ovl;
     ActorProfile* profile;
     ActorFunc init;
     u16 encoded = (u16)actor->params | 0x80;
-    if (actor->id != 0x113 || (encoded != 0xff81 && encoded != 0xff82 && encoded != 0xff83) || !overlay || !overlay->data ||
-        overlay->vramEnd < overlay->vramStart || (u32)overlay->dataInit < overlay->vramStart ||
-        (u32)overlay->dataInit > overlay->vramEnd ||
-        overlay->vramEnd - (u32)overlay->dataInit < sizeof(*profile))
-    {
-        actor->init = NULL;
-        Actor_Kill(actor);
-        return;
-    }
-    profile = (ActorProfile*)((u8*)overlay->data + (u32)overlay->dataInit - overlay->vramStart);
-    init = profile->init;
-    if (profile->id != 0x113 || profile->objectId != 0x106 || !init || init == nativeIronKnuckleInit)
+    profile = (encoded == 0xff81 || encoded == 0xff82 || encoded == 0xff83) ? comboEnemyNativeProfile(actor, 0x113, 0x106) : NULL;
+    init = profile ? profile->init : NULL;
+    if (!init || init == nativeIronKnuckleInit)
     {
         actor->init = NULL;
         Actor_Kill(actor);

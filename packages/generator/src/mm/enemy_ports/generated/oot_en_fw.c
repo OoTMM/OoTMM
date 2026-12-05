@@ -49,8 +49,6 @@ typedef struct EnFw
 
 #undef ACTOR_EN_BOM
 #define ACTOR_EN_BOM 0x0010
-#undef ACTOR_EN_FW
-#define ACTOR_EN_FW 0x00ab
 #undef OBJECT_FW
 #define OBJECT_FW 0x109e
 #undef NA_SE_EN_STAL_JUMP

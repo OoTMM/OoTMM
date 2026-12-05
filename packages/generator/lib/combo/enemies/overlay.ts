@@ -13,7 +13,7 @@ import {
   animation_audit as animationFacts,
   defeat_respawn as respawnFacts,
 } from './enemy-rom-data';
-import { align, toU32Buffer } from '../util';
+import { align, align16, toU32Buffer } from '../util';
 import { debugEnemyForms } from './debug-catalog';
 import { matchesRomBytes, bufReadU32BE, bufReadU16BE, bufWriteU32BE, bufReadI16BE, bufWriteU16BE } from '../util/buffer';
 import CRC32 from 'crc-32';
@@ -27,6 +27,8 @@ import {
   ENEMY_SOUNDS_MM,
   ENEMY_SOUNDS_OOT,
   type Game,
+  type SoundSequenceNode,
+  type SoundSequenceReference,
 } from '@ootmm/data';
 import { GI } from '../data';
 import type { RomBuilder } from '../rom-builder';
@@ -127,6 +129,28 @@ function archiveEnemyObject(patch: Patchfile, sourceGame: Game, objectId: number
   return archiveEnemyImage(patch, `enemy/object/${sourceGame}/${objectId.toString(16)}`, source, false);
 }
 
+function sortedEnemyFiles(patch: Patchfile) {
+  return [...patch.newFiles].sort((a, b) => a.vrom - b.vrom);
+}
+
+function findEnemyFileSpace(
+  sortedFiles: Patchfile['newFiles'],
+  start: number,
+  size: number,
+  alignSize = (length: number) => align(length, 16),
+): number {
+  let vrom = start;
+  for (const file of sortedFiles) {
+    const end = file.vrom + alignSize(file.data.length);
+    if (end <= vrom)
+      continue;
+    if (file.vrom >= vrom + size)
+      break;
+    vrom = end;
+  }
+  return vrom;
+}
+
 function archiveEnemyImage(patch: Patchfile, name: string, source: Uint8Array, overlay = true): number {
   if (overlay)
     readOverlayLayout(source);
@@ -137,17 +161,8 @@ function archiveEnemyImage(patch: Patchfile, name: string, source: Uint8Array, o
       throw new Error(`Conflicting pristine enemy overlay: ${name}`);
     return existing.vrom;
   }
-  let vrom = ENEMY_ARCHIVE_START;
   const size = align(source.length, 16);
-  const files = [...patch.newFiles].sort((a, b) => a.vrom - b.vrom);
-  for (const file of files) {
-    const end = file.vrom + align(file.data.length, 16);
-    if (end <= vrom)
-      continue;
-    if (file.vrom >= vrom + size)
-      break;
-    vrom = end;
-  }
+  const vrom = findEnemyFileSpace(sortedEnemyFiles(patch), ENEMY_ARCHIVE_START, size);
   if (vrom + size > ENEMY_ARCHIVE_END)
     throw new Error('Pristine enemy overlay archive exhausted');
   patch.addNewFile({ name, vrom, data: new Uint8Array(source), compressed: source.length % 16 === 0 });
@@ -1394,16 +1409,9 @@ function installEnemyRomData(patch: Patchfile, target: Game, requested: readonly
   }
   const { data, offsets } = packEnemyRomData(target, requested, sourceRom);
   const size = align(data.length, 16);
-  let next = target === 'oot' ? 0xd5000000 : 0xd5800000;
-  const end = next + 0x800000;
-  for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
-    const after = file.vrom + align(file.data.length, 16);
-    if (after <= next)
-      continue;
-    if (file.vrom >= next + size)
-      break;
-    next = after;
-  }
+  const start = target === 'oot' ? 0xd5000000 : 0xd5800000;
+  const end = start + 0x800000;
+  const next = findEnemyFileSpace(sortedEnemyFiles(patch), start, size);
   if (next + size > end)
     throw new Error('Foreign enemy ROM data DMA space exhausted');
   for (const [symbol, block] of offsets) {
@@ -2372,17 +2380,11 @@ function installForeignEnemyRegistry(patch: Patchfile, targetGame: Game, registr
   const ids = new Set<number>();
   const files: { name: string; vrom: number; data: Uint8Array; compressed: boolean }[] = [];
   const start = targetGame === 'oot' ? 0xd1000000 : 0xd1800000, end = start + 0x800000;
+  const existingFiles = sortedEnemyFiles(patch);
   let next = start;
   const allocate = (name: string, data: Uint8Array) => {
     const size = align(data.length, 16);
-    for (const file of [...patch.newFiles, ...files].sort((a, b) => a.vrom - b.vrom)) {
-      const fileEnd = file.vrom + align(file.data.length, 16);
-      if (fileEnd <= next)
-        continue;
-      if (file.vrom >= next + size)
-        break;
-      next = fileEnd;
-    }
+    next = findEnemyFileSpace(existingFiles, next, size);
     if (next + size > end)
       throw new Error('Foreign enemy manifest DMA space exhausted');
     const vrom = next;
@@ -2598,16 +2600,9 @@ function installEnemyDamagePresets(patch: Patchfile, target: Game, roms: Decompr
   const data = compileEnemyDamagePresets(target, roms[target === 'oot' ? 'mm' : 'oot'].rom, policy);
   if (bufReadU32BE(data, 4) === 3 && !patch.symbols[target].has('FOREIGN_ENEMY_DAMAGE_POLICY_V3'))
     throw new Error('Rebuild the native payload to include hit-specific enemy damage policy support');
-  let next = target === 'oot' ? 0xd4000000 : 0xd4800000;
-  const end = next + 0x800000, size = (data.length + 15) & ~15;
-  for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
-    const fileEnd = file.vrom + ((file.data.length + 15) & ~15);
-    if (fileEnd <= next)
-      continue;
-    if (file.vrom >= next + size)
-      break;
-    next = fileEnd;
-  }
+  const start = target === 'oot' ? 0xd4000000 : 0xd4800000;
+  const end = start + 0x800000, size = align16(data.length);
+  const next = findEnemyFileSpace(sortedEnemyFiles(patch), start, size, align16);
   if (next + size > end)
     throw new Error('Enemy damage preset DMA space exhausted');
   const pointer = toU32Buffer([next]);
@@ -2984,16 +2979,9 @@ function installEnemySoundMap(patch: Patchfile, game: Game, bindings: readonly E
   if (!patch.symbols[game].has(symbol))
     throw new Error('Rebuild the native payload to include enemy sound namespace support');
   const data = serializeEnemySoundMap(game, bindings), size = align(data.length, 16);
-  let next = game === 'oot' ? 0xd3000000 : 0xd3800000;
-  const end = next + 0x800000;
-  for (const file of [...patch.newFiles].sort((a, b) => a.vrom - b.vrom)) {
-    const fileEnd = file.vrom + align(file.data.length, 16);
-    if (fileEnd <= next)
-      continue;
-    if (file.vrom >= next + size)
-      break;
-    next = fileEnd;
-  }
+  const start = game === 'oot' ? 0xd3000000 : 0xd3800000;
+  const end = start + 0x800000;
+  const next = findEnemyFileSpace(sortedEnemyFiles(patch), start, size);
   if (next + size > end)
     throw new Error('Foreign enemy sound namespace DMA space exhausted');
   const pointer = toU32Buffer([next]);
@@ -3110,7 +3098,7 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
     game, sequence,
     nativeSounds: nativeMetadata.sounds, nativeParameters: parameters(game),
     nativeVoiceParameters: foreignMetadata.sharedSounds.some(s => (s.id >>> 12) === 6 && enemyRequests.includes(s.name)) ? parameters(game, 6) : undefined,
-    foreignSequence: sourceSequence(foreign), foreignGraph: foreignMetadata as unknown as SoundSequenceGraph,
+    foreignSequence: sourceSequence(foreign), foreignGraph: foreignMetadata,
     foreignSounds: [...foreignMetadata.sounds, ...foreignMetadata.sharedSounds].map(sound =>
       game === 'mm' && OOT_MOBLIN_AUDIO.has(sound.name) ? { ...sound, fixed: true } : sound),
     foreignParameters: parameters(foreign), foreignSharedParameters, requested: enemyRequests,
@@ -3150,9 +3138,8 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   const foreignBanks = staged.newFiles.find(f => f.name === `${foreign}/bank_table`)?.data;
   if (!foreignBanks)
     throw new Error('Custom cross-game soundfont table is missing');
-  const align = (n: number) => (n + 15) & ~15;
-  const growth = align(result.sequence.length) - align(sequence.length) +
-    align(bufReadU32BE(foreignBanks, 4)) + align(bufReadU32BE(foreignBanks, 0x14));
+  const growth = align16(result.sequence.length) - align16(sequence.length) +
+    align16(bufReadU32BE(foreignBanks, 4)) + align16(bufReadU32BE(foreignBanks, 0x14));
   const heapFile = addresses[game].fileFromRAM(game === 'oot' ? 0x8010a1b4 : 0x801e1104);
   const heap = roms[game].rom.slice(heapFile.addr, heapFile.addr + 12);
   for (const previous of staged.patches[heapFile.name] ?? []) {
@@ -3161,21 +3148,15 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
       heap.set(previous.data.subarray(start - previous.addr, end - previous.addr), start - heapFile.offset);
   }
   for (const field of [4, 8])
-    bufWriteU32BE(heap, field, align(bufReadU32BE(heap, field) + growth));
+    bufWriteU32BE(heap, field, align16(bufReadU32BE(heap, field) + growth));
   if (bufReadU32BE(heap, 4) >= bufReadU32BE(heap, 0))
     throw new Error('Foreign SFX exhaust the native audio heap');
   staged.addPatch(heapFile.name, heapFile.offset, heap);
   const prefix = `enemy/audio/${game}/`, end = game === 'oot' ? 0xd2800000 : 0xd3000000;
   let next = game === 'oot' ? 0xd2000000 : 0xd2800000;
   const add = (name: string, data: Uint8Array) => {
-    const size = align(data.length);
-    for (const file of [...staged.newFiles].sort((a, b) => a.vrom - b.vrom)) {
-      if (file.vrom + align(file.data.length) <= next)
-        continue;
-      if (file.vrom >= next + size)
-        break;
-      next = file.vrom + align(file.data.length);
-    }
+    const size = align16(data.length);
+    next = findEnemyFileSpace(sortedEnemyFiles(staged), next, size, align16);
     if (next + size > end)
       throw new Error('Foreign sound DMA space exhausted');
     const vrom = next;
@@ -3199,19 +3180,6 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   patch.patches = staged.patches;
   patch.symPatches = staged.symPatches;
 }
-
-type SoundSequenceReference = { offset: number; width: 1 | 2; target: number; relative?: boolean };
-
-type SoundSequenceNode = {
-  offset: number;
-  size: number;
-  section: 'channel' | 'layer' | 'envelope' | 'array' | 'table' | 'filter';
-  next: boolean;
-  references: readonly SoundSequenceReference[];
-  fonts?: readonly number[];
-  targetPrefix?: number;
-  unsupportedOn?: readonly Game[];
-};
 
 type SoundSequenceAdapters = { mmLayerFlags?: boolean; mmSampleStartZero?: boolean; channelCalls?: ReadonlyMap<number, number> };
 

@@ -142,7 +142,10 @@ static void clearRoom(EnemyScriptedArena* arena, PlayState* play)
     for (int category = ACTORCAT_ENEMY; category <= ACTORCAT_BOSS; ++category)
         if (category == ACTORCAT_ENEMY || category == ACTORCAT_BOSS)
             for (Actor* actor = play->actorCtx.actors[category].first; actor; actor = actor->next)
-                if (actor->room == arena->binding.actor.room && actor->update && actor->id != 0x12e)
+                /* Igos's curtains and the Secret Shrine's ceiling drips use the boss category. */
+                if (actor->room == arena->binding.actor.room && actor->update &&
+                    actor->id != ACTOR_BOSS_06 && actor->id != ACTOR_EN_WATER_EFFECT &&
+                    !comboEnemyIsRedeadCorpse(actor))
                     return;
     Flags_SetClearTemp(play, arena->binding.actor.room);
     Flags_SetClear(play, arena->binding.actor.room);

@@ -1,7 +1,5 @@
 #include "oot_compat.h"
 #include "types/en_dh.h"
-#undef ACTOR_EN_DH
-#define ACTOR_EN_DH 0x00a4
 #undef OBJECT_DH
 #define OBJECT_DH 0x10a6
 #undef NA_SE_EN_RIZA_DOWN
@@ -117,8 +115,6 @@
 #define Matrix_Scale FOREIGN_ENEMY_API_MATRIX_SCALE
 #undef Matrix_Translate
 #define Matrix_Translate FOREIGN_ENEMY_API_MATRIX_TRANSLATE
-#undef Rand_CenteredFloat
-#define Rand_CenteredFloat ((f32 (*)(f32 f))0x801795c0)
 #undef Rand_ZeroOne
 #define Rand_ZeroOne ((f32 (*)(void))0x80086fdc)
 #undef SkelAnime_DrawFlex
@@ -127,8 +123,6 @@
 #define SkelAnime_InitFlex ((void (*)(PlayState* play, SkelAnime* skelAnime, FlexSkeletonHeader* skeletonHeaderSeg, AnimationHeader* animation, Vec3s* jointTable, Vec3s* morphTable, s32 limbCount))0x80136b30)
 #undef SkelAnime_Update
 #define SkelAnime_Update ((s32 (*)(SkelAnime* skelAnime))0x80136cd0)
-#undef func_800F5ACC
-#define func_800F5ACC FOREIGN_ENEMY_API_OOT_BGM_STORE
 
 #define FLAGS                                                                                 \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \

@@ -315,6 +315,7 @@ function areaMask(expr: ExprNode): number {
   default: return 0;
   }
 }
+
 function cachedEval(id: number, evaluate: ExprFunc): ExprFunc {
   return (state, deps) => {
     const cache = state.evalCache;

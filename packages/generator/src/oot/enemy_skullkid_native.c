@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/enemy_native.h>
 #include <combo/inventory.h>
 #include <combo/item.h>
 #include <combo/enemy_placement.h>
@@ -7,22 +8,12 @@
 
 static void nativeSkullKidInit(Actor* actor, PlayState* play)
 {
-    ActorOvl* overlay = actor->ovl;
     ActorProfile* profile;
     ActorFunc init;
     u8 original;
-    if (actor->id != 0x115 || (u16)actor->params != 0xffff || !overlay || !overlay->data ||
-        overlay->vramEnd < overlay->vramStart || (u32)overlay->dataInit < overlay->vramStart ||
-        (u32)overlay->dataInit > overlay->vramEnd ||
-        overlay->vramEnd - (u32)overlay->dataInit < sizeof(*profile))
-    {
-        actor->init = NULL;
-        Actor_Kill(actor);
-        return;
-    }
-    profile = (ActorProfile*)((u8*)overlay->data + (u32)overlay->dataInit - overlay->vramStart);
-    init = profile->init;
-    if (profile->id != 0x115 || profile->objectId != 0x10a || !init || init == nativeSkullKidInit)
+    profile = (u16)actor->params == 0xffff ? comboEnemyNativeProfile(actor, 0x115, 0x10a) : NULL;
+    init = profile ? profile->init : NULL;
+    if (!init || init == nativeSkullKidInit)
     {
         actor->init = NULL;
         Actor_Kill(actor);

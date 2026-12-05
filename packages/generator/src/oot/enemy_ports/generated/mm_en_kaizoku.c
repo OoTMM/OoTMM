@@ -16,6 +16,7 @@ static s32 FighterReactToMelee(PlayState* play, Actor* actor, f32 range, s16 fac
     s16 angle = actor->yawTowardsPlayer - yaw;
     return actor->xzDistToPlayer <= range && player->meleeWeaponState && playerFacing >= ABS(playerAngle) && facing >= ABS(angle);
 }
+
 static f32 FighterDistance(Actor* a, Actor* b)
 {
     Vec3f d = { a->world.pos.x-b->world.pos.x, a->world.pos.y-b->world.pos.y, a->world.pos.z-b->world.pos.z };
@@ -33,28 +34,18 @@ static int FighterCanAttack(Actor* actor, f32 range)
     return enemyFlightClear(gPlay, &from, &to);
 }
 #define Actor_WorldDistXYZToActor FighterDistance
-#undef NA_SE_EN_BOSU_SWORD
-#define NA_SE_EN_BOSU_SWORD 0x3a4d
 #undef NA_SE_EN_COMMON_FREEZE
 #define NA_SE_EN_COMMON_FREEZE 0x389e
-#undef NA_SE_EN_GERUDOFT_DOWN
-#define NA_SE_EN_GERUDOFT_DOWN 0x387a
 #undef NA_SE_EN_GERUDOFT_WALK
 #define NA_SE_EN_GERUDOFT_WALK 0x39a0
-#undef NA_SE_EN_LAST2_SHOUT
-#define NA_SE_EN_LAST2_SHOUT 0x39b9
 #undef NA_SE_EN_PIRATE_ATTACK
 #define NA_SE_EN_PIRATE_ATTACK 0x3998
 #undef NA_SE_EN_PIRATE_BREATH
 #define NA_SE_EN_PIRATE_BREATH 0x39b7
 #undef NA_SE_EN_PIRATE_DAMAGE
 #define NA_SE_EN_PIRATE_DAMAGE 0x3999
-#undef NA_SE_EN_PIRATE_DAMM_BREATH
-#define NA_SE_EN_PIRATE_DAMM_BREATH 0x3a73
 #undef NA_SE_EN_PIRATE_DEAD
 #define NA_SE_EN_PIRATE_DEAD 0x399a
-#undef NA_SE_EN_PIRATE_ONGND
-#define NA_SE_EN_PIRATE_ONGND 0x3a66
 #undef NA_SE_EN_PIRATE_SHOUT
 #define NA_SE_EN_PIRATE_SHOUT 0x3a74
 #undef NA_SE_EN_TEKU_JUMP
@@ -62,7 +53,6 @@ static int FighterCanAttack(Actor* actor, f32 range)
 #undef NA_SE_IT_SHIELD_BOUND
 #define NA_SE_IT_SHIELD_BOUND 0x1806
 
-#define ACTOR_EN_KAIZOKU 0x21d
 #define ACTOR_FLAG_FREEZE_EXCEPTION (1u << 20)
 #define SWITCH_FLAG_NONE -1
 #define ACTORCAT_EXPLOSIVES ACTORCAT_EXPLOSIVE
@@ -91,6 +81,7 @@ static void FighterBlureVertex(void* effect, Vec3f* tip, Vec3f* hilt)
     if (effect)
         EffectBlure_AddVertex(effect, tip, hilt);
 }
+
 static void FighterBlureSpace(void* effect)
 {
     if (effect)
@@ -108,46 +99,9 @@ static void FighterBlureSpace(void* effect)
 #define gFighterPirateDamageAnim (*(AnimationHeader*)0x06004860)
 #define gFighterPirateUnsheatheAnim (*(AnimationHeader*)0x06005644)
 #define gFighterPirateWalkAnim (*(AnimationHeader*)0x060058b8)
-#define gFighterPirate1TLUT ((u8*)0x060058d0)
-#define gFighterPirateSkin1Tex ((u8*)0x06005ad0)
-#define gFighterPirateShirtTopRedGradientTex ((u8*)0x06005b10)
-#define gFighterPirateArmor1Tex ((u8*)0x06005b50)
-#define gFighterPirateShirtBottomPatternAndVeilTex ((u8*)0x06005c50)
-#define gFighterPirateBellyButtonTex ((u8*)0x06005d50)
-#define gFighterPiratePantsTex ((u8*)0x06005e50)
-#define gFighterPirateZipper1Tex ((u8*)0x06005f50)
-#define gFighterPirateTorsoDL ((Gfx*)0x06007cb0)
-#define gFighterPirateRightUpperArmDL ((Gfx*)0x06008130)
-#define gFighterPirateRightForearmDL ((Gfx*)0x06008268)
-#define gFighterPirateLeftUpperArmDL ((Gfx*)0x06008490)
-#define gFighterPirateLeftForearmDL ((Gfx*)0x060085c8)
-#define gFighterPirateWaistDL ((Gfx*)0x060087f0)
-#define gFighterPirateRightThighDL ((Gfx*)0x06008a10)
-#define gFighterPirateRightShinDL ((Gfx*)0x06008b10)
-#define gFighterPirateLeftThighDL ((Gfx*)0x06008d80)
-#define gFighterPirateLeftShinDL ((Gfx*)0x06008e80)
-#define gFighterPirate2TLUT ((u8*)0x06009100)
-#define gFighterPirateSkin2Tex ((u8*)0x060092f8)
-#define gFighterPirateEarTex ((u8*)0x06009338)
 #define gFighterPirateEyeOpenTex ((u8*)0x060093b8)
-#define gFighterPirateShirtBottomPatternAndVeil2Tex ((u8*)0x060097b8)
-#define gFighterPirateShoesTex ((u8*)0x060098b8)
-#define gFighterPirateShoeBottomTex ((u8*)0x06009938)
 #define gFighterPirateEyeHalfTex ((u8*)0x06009978)
-#define gFighterPirateZipper2Tex ((u8*)0x06009d78)
-#define gFighterPirateHairTex ((u8*)0x06009df8)
-#define gFighterPirateFingersTex ((u8*)0x06009ef8)
-#define gFighterPirateYellowSwordGuardAndEmblemTex ((u8*)0x06009ff8)
 #define gFighterPirateEyeClosedTex ((u8*)0x0600a0f8)
-#define gFighterPirateLeftFootDL ((Gfx*)0x0600c318)
-#define gFighterPirateRightFootDL ((Gfx*)0x0600c4d8)
-#define gFighterPirateLeftHandDL ((Gfx*)0x0600c698)
-#define gFighterPirateLeftSwordDL ((Gfx*)0x0600c830)
-#define gFighterPirateRightHandDL ((Gfx*)0x0600ca08)
-#define gFighterPirateRightSwordDL ((Gfx*)0x0600cba0)
-#define gFighterPirateVeilDL ((Gfx*)0x0600cd78)
-#define gFighterPiratePonytailDL ((Gfx*)0x0600ce30)
-#define gFighterPirateHeadDL ((Gfx*)0x0600cf20)
 #define gFighterPirateSkel (*(FlexSkeletonHeader*)0x0600d828)
 #define gFighterPirateSidestepAnim (*(AnimationHeader*)0x0600dbe4)
 #define gFighterPirateUnusedJumpAnim (*(AnimationHeader*)0x0600e1c8)

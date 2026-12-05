@@ -1,3 +1,4 @@
+import { concatUint8Arrays } from 'uint8array-extras';
 import { DATA_ANIMATIONS, FILES, GAMES, type Game } from '@ootmm/data';
 import type { DecompressedRoms } from './decompress';
 import type { RomBuilder, RomFile } from './rom-builder';
@@ -82,13 +83,7 @@ class PlayerAnimationPool {
   }
 
   finish() {
-    const out = new Uint8Array(this.size);
-    let offset = 0;
-    for (const chunk of this.chunks) {
-      out.set(chunk, offset);
-      offset += chunk.length;
-    }
-    return out;
+    return concatUint8Arrays(this.chunks, this.size);
   }
 }
 

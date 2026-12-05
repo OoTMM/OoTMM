@@ -12,20 +12,8 @@
 
 #include <combo.h>
 
-#ifndef DRAGONFLY_LIMB_BACK_LEFT_FOOT
-#define DRAGONFLY_LIMB_BACK_LEFT_FOOT 12
-#endif
-#ifndef DRAGONFLY_LIMB_BACK_LEFT_LOWER_LEG
-#define DRAGONFLY_LIMB_BACK_LEFT_LOWER_LEG 11
-#endif
 #ifndef DRAGONFLY_LIMB_BACK_LEFT_UPPER_LEG
 #define DRAGONFLY_LIMB_BACK_LEFT_UPPER_LEG 10
-#endif
-#ifndef DRAGONFLY_LIMB_BACK_RIGHT_FOOT
-#define DRAGONFLY_LIMB_BACK_RIGHT_FOOT 15
-#endif
-#ifndef DRAGONFLY_LIMB_BACK_RIGHT_LOWER_LEG
-#define DRAGONFLY_LIMB_BACK_RIGHT_LOWER_LEG 14
 #endif
 #ifndef DRAGONFLY_LIMB_BACK_RIGHT_UPPER_LEG
 #define DRAGONFLY_LIMB_BACK_RIGHT_UPPER_LEG 13
@@ -33,17 +21,8 @@
 #ifndef DRAGONFLY_LIMB_FRONT_LEFT_FOOT
 #define DRAGONFLY_LIMB_FRONT_LEFT_FOOT 18
 #endif
-#ifndef DRAGONFLY_LIMB_FRONT_LEFT_LOWER_LEG
-#define DRAGONFLY_LIMB_FRONT_LEFT_LOWER_LEG 17
-#endif
 #ifndef DRAGONFLY_LIMB_FRONT_LEFT_UPPER_LEG
 #define DRAGONFLY_LIMB_FRONT_LEFT_UPPER_LEG 16
-#endif
-#ifndef DRAGONFLY_LIMB_FRONT_RIGHT_FOOT
-#define DRAGONFLY_LIMB_FRONT_RIGHT_FOOT 21
-#endif
-#ifndef DRAGONFLY_LIMB_FRONT_RIGHT_LOWER_LEG
-#define DRAGONFLY_LIMB_FRONT_RIGHT_LOWER_LEG 20
 #endif
 #ifndef DRAGONFLY_LIMB_FRONT_RIGHT_UPPER_LEG
 #define DRAGONFLY_LIMB_FRONT_RIGHT_UPPER_LEG 19
@@ -51,35 +30,14 @@
 #ifndef DRAGONFLY_LIMB_HEAD
 #define DRAGONFLY_LIMB_HEAD 22
 #endif
-#ifndef DRAGONFLY_LIMB_JAW
-#define DRAGONFLY_LIMB_JAW 23
-#endif
-#ifndef DRAGONFLY_LIMB_LEFT_WING
-#define DRAGONFLY_LIMB_LEFT_WING 8
-#endif
 #ifndef DRAGONFLY_LIMB_MAX
 #define DRAGONFLY_LIMB_MAX 24
-#endif
-#ifndef DRAGONFLY_LIMB_NONE
-#define DRAGONFLY_LIMB_NONE 0
-#endif
-#ifndef DRAGONFLY_LIMB_RIGHT_WING
-#define DRAGONFLY_LIMB_RIGHT_WING 9
 #endif
 #ifndef DRAGONFLY_LIMB_ROOT
 #define DRAGONFLY_LIMB_ROOT 1
 #endif
-#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_1
-#define DRAGONFLY_LIMB_TAIL_SEGMENT_1 2
-#endif
 #ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_2
 #define DRAGONFLY_LIMB_TAIL_SEGMENT_2 3
-#endif
-#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_3
-#define DRAGONFLY_LIMB_TAIL_SEGMENT_3 4
-#endif
-#ifndef DRAGONFLY_LIMB_TAIL_SEGMENT_4
-#define DRAGONFLY_LIMB_TAIL_SEGMENT_4 5
 #endif
 #ifndef DRAGONFLY_LIMB_TAIL_TIP
 #define DRAGONFLY_LIMB_TAIL_TIP 6
@@ -203,10 +161,6 @@ typedef struct EnGrasshopper
 
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
-#undef ACTOR_EN_GRASSHOPPER
-#define ACTOR_EN_GRASSHOPPER 0x109
-#undef OBJECT_GRASSHOPPER
-#define OBJECT_GRASSHOPPER 0x114e
 #undef NA_SE_EV_BOMB_DROP_WATER
 #define NA_SE_EV_BOMB_DROP_WATER 0x2817
 #undef NA_SE_EN_BATTA_FLY
@@ -270,8 +224,6 @@ extern u8 FOREIGN_ENEMY_API_SHADOW_DRAW[];
 #define SubS_DrawShadowTex ((void (*)(Actor* actor, struct GameState* gameState, u8* tex))(void*)FOREIGN_ENEMY_API_SHADOW_DRAW)
 #undef Actor_DrawDamageEffects
 #define Actor_DrawDamageEffects ((void (*)(struct PlayState* play, Actor* actor, Vec3f bodyPartsPos[], s16 bodyPartsCount, f32 effectScale, f32 frozenSteamScale, f32 effectAlpha, u8 type))(void*)FOREIGN_ENEMY_API_DAMAGE_EFFECTS)
-#undef Lib_SegmentedToVirtual
-#define Lib_SegmentedToVirtual ((void* (*)(void* ptr))(void*)FOREIGN_ENEMY_API_SEGMENTED_TO_VIRTUAL)
 #undef ActorShape_Init
 #define ActorShape_Init ((void (*)(ActorShape* actorShape, f32 yOffset, ActorShadowFunc shadowDraw, f32 shadowScale))0x8001ec20u)
 #undef Math_Vec3f_Copy

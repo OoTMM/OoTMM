@@ -38,7 +38,6 @@ void ZoraFin_Destroy(Actor* thisx, PlayState* play);
 void ZoraFin_Update(Actor* thisx, PlayState* play);
 void ZoraFin_Draw(Actor* thisx, PlayState* play);
 
-void ZoraFin_SetupAction(ZoraFin* this, ZoraFinActionFunc actionFunc);
 void ZoraFin_Fly(ZoraFin* this, PlayState* play);
 
 ActorProfile ZoraFin_Profile = {
@@ -78,12 +77,7 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_VEC3S(shape.rot, 0, ICHAIN_STOP),
 };
 
-void ZoraFin_SetupAction(ZoraFin* this, ZoraFinActionFunc actionFunc)
-{
-    this->actionFunc = actionFunc;
-}
-
-void ZoraFin_WaterEffects(ZoraFin* this, PlayState* play)
+static void ZoraFin_WaterEffects(ZoraFin* this, PlayState* play)
 {
     WaterBox* waterBox;
     f32 sp50 = this->actor.world.pos.y;
@@ -169,12 +163,20 @@ void ZoraFin_Init(Actor* thisx, PlayState* play)
 
     Collider_InitQuad(play, &this->collider);
     Collider_SetQuad(play, &this->collider, &this->actor, &sQuadInit);
-    ZoraFin_SetupAction(this, ZoraFin_Fly);
+    this->actionFunc = ZoraFin_Fly;
 }
 
 void ZoraFin_Destroy(Actor* thisx, PlayState* play)
 {
     ZoraFin* this = (ZoraFin*)thisx;
+    Player* player = GET_PLAYER(play);
+    if (player && player->boomerangActor == thisx)
+    {
+        Actor* otherFin = thisx->child ? thisx->child : thisx->parent;
+        player->boomerangActor = otherFin && otherFin->update ? otherFin : NULL;
+        if (!player->boomerangActor)
+            player->stateFlags1 &= ~PLAYER_STATE1_BOOMERANG_THROWN;
+    }
     Effect_Delete(play, this->effectIndex);
     Collider_DestroyQuad(play, &this->collider);
     if (this->actor.child)

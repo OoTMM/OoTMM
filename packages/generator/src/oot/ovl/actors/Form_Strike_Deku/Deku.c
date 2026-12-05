@@ -23,6 +23,9 @@ static void Form_DekuUpdateAirPose(FormCombatActor* combat, Player* player)
         { 0x04003170, &gPlayerAnim_form_deku_short_land },
     };
     combat->waterPose = NULL;
+    /* Backwalking streams its own joint frames and can leave the landing animation in skelAnime. */
+    if (player->actionFunc == OverlayAddr(0x8083f588))
+        return;
     for (unsigned i = 0; i < ARRAY_COUNT(poses); ++i)
     {
         if ((u32)player->skelAnime.animation == poses[i].native)
@@ -1312,6 +1315,7 @@ static void flowerLimb(FormStrike* this, Player* p, int limb, Gfx** dl, Vec3f* p
         rot->z -= this->tilt;
     }
 }
+
 static void skipOnWater(FormStrike* this, PlayState* play, Player* p, u8* hops)
 {
     Actor* link = &p->actor;

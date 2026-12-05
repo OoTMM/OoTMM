@@ -214,6 +214,9 @@ static void Strike_Init(FormStrike* this, PlayState* play)
 #if FORM_MASK == ITEM_OOT_FORM_ZORA
     Collider_InitCylinder(play, &this->barrier);
     Collider_SetCylinder(play, &this->barrier, &this->base.actor, &sBarrierHitbox);
+#elif FORM_MASK == ITEM_OOT_FORM_GORON
+    Collider_InitCylinder(play, &this->pound);
+    Collider_SetCylinder(play, &this->pound, &this->base.actor, &sPoundHitbox);
 #endif
 }
 
@@ -264,6 +267,13 @@ static void Strike_Destroy(FormStrike* this, PlayState* play)
 #if FORM_MASK == ITEM_OOT_FORM_DEKU || FORM_MASK == ITEM_OOT_FORM_GORON
     Form_GroundEffectsDestroy(play);
 #elif FORM_MASK == ITEM_OOT_FORM_ZORA
+    Player* player = GET_PLAYER(play);
+    if (player && (player->stateFlags1 & PLAYER_STATE1_BOOMERANG_THROWN) &&
+        player->boomerangActor && player->boomerangActor->id == ACTOR_OOT_ZORA_FIN)
+    {
+        player->boomerangActor = NULL;
+        player->stateFlags1 &= ~PLAYER_STATE1_BOOMERANG_THROWN;
+    }
     Form_ZoraEffectsDestroy(play);
 #endif
     Form_GuardDestroy(&this->base, play);
@@ -280,6 +290,8 @@ static void Strike_Destroy(FormStrike* this, PlayState* play)
     Collider_DestroyCylinder(play, &this->attack);
 #if FORM_MASK == ITEM_OOT_FORM_ZORA
     Collider_DestroyCylinder(play, &this->barrier);
+#elif FORM_MASK == ITEM_OOT_FORM_GORON
+    Collider_DestroyCylinder(play, &this->pound);
 #endif
 }
 

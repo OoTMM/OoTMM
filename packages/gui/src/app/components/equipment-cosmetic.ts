@@ -1,4 +1,4 @@
-import { classifyProcessedPlayerModel, equipmentFileRules, equipmentTargetOwners, EQUIPMENT_TARGETS, type EquipmentRule, type EquipmentGame, type EquipmentFamily } from '@ootmm/core';
+import { classifyProcessedPlayerModel, normalizeEquipmentName, equipmentFileRules, equipmentTargetOwners, EQUIPMENT_TARGETS, type EquipmentRule, type EquipmentGame, type EquipmentFamily } from '@ootmm/core';
 export { EQUIPMENT_TARGETS, type EquipmentGame, type EquipmentFamily, type EquipmentTargetInfo as EquipmentTarget } from '@ootmm/core';
 export { equipmentTargetOptions as targetsForItem, defaultEquipmentTarget as defaultTarget } from '@ootmm/core';
 export type { EquipmentRule } from '@ootmm/core';
@@ -24,12 +24,14 @@ const CONFIG_MAGIC = encoder.encode('OOTMMEQCFG1');
 function readU32(data: Uint8Array, off: number) {
   return (((data[off] << 24) >>> 0) | (data[off + 1] << 16) | (data[off + 2] << 8) | data[off + 3]) >>> 0;
 }
+
 function writeU32(data: Uint8Array, off: number, value: number) {
   data[off] = value >>> 24;
   data[off + 1] = value >>> 16;
   data[off + 2] = value >>> 8;
   data[off + 3] = value;
 }
+
 function bytesEqual(data: Uint8Array, off: number, value: Uint8Array) {
   if (off < 0 || off + value.length > data.length)
     return false;
@@ -38,19 +40,20 @@ function bytesEqual(data: Uint8Array, off: number, value: Uint8Array) {
       return false;
   return true;
 }
+
 function findBytes(data: Uint8Array, value: Uint8Array, start = 0) {
   for (let i = Math.max(0, start); i + value.length <= data.length; ++i)
     if (bytesEqual(data, i, value))
       return i;
   return -1;
 }
+
 function cstring(data: Uint8Array, off: number, max = data.length) {
   let end = off;
   while (end < max && data[end] !== 0 && data[end] !== 0xff)
     ++end;
   return decoder.decode(data.subarray(off, end)).trim();
 }
-function norm(value: string) { return value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' '); }
 
 function stripConfig(data: Uint8Array) {
   if (data.length < CONFIG_MAGIC.length + 4)
@@ -164,11 +167,13 @@ function inspectDedicated(data: Uint8Array, part: string) {
     let end = jsonStart;
     while (end < data.length && data[end] !== 0 && data[end] !== 0xff)
       ++end;
-    try { json = JSON.parse(decoder.decode(data.subarray(jsonStart, end))); } catch {   }
+    try {
+      json = JSON.parse(decoder.decode(data.subarray(jsonStart, end)));
+    } catch {}
   }
   const catOff = findBytes(data, EQUIP_CATEGORY_MAGIC, Math.max(off, jsonStart));
   const category = catOff === -1 ? '' : cstring(data, catOff + 0x10, Math.min(data.length, catOff + 0x100));
-  const text = norm(`${category} ${json ? JSON.stringify(json) : ''}`);
+  const text = normalizeEquipmentName(`${category} ${json ? JSON.stringify(json) : ''}`);
   const tests: [RegExp, EquipmentFamily, string, string][] = [
     [/broken.*(biggoron|giant)|broken.*sword/, 'sword', 'biggoron-broken', 'Broken Biggoron Sword'],
     [/biggoron|giant.*knife|sword2/, 'sword', 'biggoron-sword', 'Biggoron Sword'], [/master.*sword|sword1/, 'sword', 'master-sword', 'Master Sword'],

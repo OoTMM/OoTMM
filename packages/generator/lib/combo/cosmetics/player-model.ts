@@ -1,4 +1,5 @@
-import { isPak as isPlayerModelPak, readPakEntries, type PakEntry } from './pak';
+import { align16, objectValue } from '../util';
+import { isPak as isPlayerModelPak, decompressPakEntry, readPakEntries } from './pak';
 import { modelImageLoad } from '../image';
 import { classifyProcessedPlayerModel } from '@ootmm/core';
 import { RomBuilder } from '../rom-builder';
@@ -561,42 +562,6 @@ function dirname(value: string) {
   return index === -1 ? '' : normalized.slice(0, index);
 }
 
-async function decompress(entry: PakEntry, pak: Uint8Array, maxSize: number) {
-  const input = pak.subarray(entry.dataStart, entry.dataEnd);
-
-  if (entry.compression === 'DEFL') {
-    const blobInput = new Uint8Array(input);
-    const stream = new Blob([blobInput])
-      .stream()
-      .pipeThrough(new DecompressionStream('deflate'));
-
-    const output = new Uint8Array(await new Response(stream).arrayBuffer());
-
-    if (output.length > maxSize) {
-      throw new Error(`Pak file ${entry.name} is too large after decompression`);
-    }
-
-    return output;
-  }
-
-  if (
-    entry.compression === 'UNCO' ||
-    entry.compression === 'NONE' ||
-    entry.compression === 'RAW ' ||
-    entry.compression === '\0\0\0\0'
-  ) {
-    if (input.length > maxSize) {
-      throw new Error(`Pak file ${entry.name} is too large`);
-    }
-
-    return new Uint8Array(input);
-  }
-
-  throw new Error(
-    `Unsupported pak compression ${entry.compression} for ${entry.name}`
-  );
-}
-
 function readModelReference(value: unknown) {
   if (typeof value === 'string') {
     return value.toLowerCase().endsWith('.zobj') && value !== '' ? [value] : [];
@@ -645,27 +610,20 @@ function findProperty(value: Record<string, unknown>, names: string[]) {
   return undefined;
 }
 
-function getObject(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-  return value as Record<string, unknown>;
-}
-
 function packageHints(value: unknown) {
-  const root = getObject(value);
+  const root = objectValue(value);
   if (!root) {
     return [];
   }
 
-  const zzplayas = getObject(findProperty(root, ['zzplayas']));
+  const zzplayas = objectValue(findProperty(root, ['zzplayas']));
   if (!zzplayas) {
     return [];
   }
 
   const hints: Omit<ModelHint, 'order'>[] = [];
-  const oot = getObject(findProperty(zzplayas, ['OOT', 'OcarinaOfTime', 'OcarinaofTime']));
-  const mm = getObject(findProperty(zzplayas, ['MM', 'MajorasMask']));
+  const oot = objectValue(findProperty(zzplayas, ['OOT', 'OcarinaOfTime', 'OcarinaofTime']));
+  const mm = objectValue(findProperty(zzplayas, ['MM', 'MajorasMask']));
 
   if (oot) {
     for (const file of readModelReference(findProperty(oot, ['adult_model']))) {
@@ -773,7 +731,7 @@ export async function readPakPlayerModels(data: Uint8Array): Promise<PakPlayerMo
   let order = 0;
 
   for (const entry of jsonEntries) {
-    const jsonData = await decompress(entry, data, MAX_JSON_SIZE);
+    const jsonData = await decompressPakEntry(entry, data, MAX_JSON_SIZE, 'model');
     let json: unknown;
 
     try {
@@ -806,7 +764,7 @@ export async function readPakPlayerModels(data: Uint8Array): Promise<PakPlayerMo
   const models: PakPlayerModel[] = [];
 
   for (const { entry, hint } of orderedEntries) {
-    const model = await decompress(entry, data, MAX_MODEL_SIZE);
+    const model = await decompressPakEntry(entry, data, MAX_MODEL_SIZE, 'model');
     const classified = classifyPlayerModel(model);
 
     models.push({
@@ -837,7 +795,7 @@ export async function readPakZobjs(data: Uint8Array): Promise<PakZobj[]> {
   for (const entry of zobjEntries) {
     out.push({
       name: entry.name,
-      data: await decompress(entry, data, MAX_MODEL_SIZE),
+      data: await decompressPakEntry(entry, data, MAX_MODEL_SIZE, 'model'),
     });
   }
 
@@ -1610,22 +1568,93 @@ const G_IM_SIZ_4B = 0;
 const G_IM_SIZ_8B = 1;
 const G_IM_SIZ_16B = 2;
 
-function align16(value: number) {
-  return (value + 0x0f) & ~0x0f;
-}
-
-function readU16BE(data: Uint8Array, offset: number) {
-  return (data[offset] << 8) | data[offset + 1];
-}
-
-function writeU16BE(data: Uint8Array, offset: number, value: number) {
-  data[offset] = (value >>> 8) & 0xff;
-  data[offset + 1] = value & 0xff;
-}
-
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
+
+export const PLAYER_MODEL_LUT_END = 0x5800;
+
+export function collectPlayerModelSkeleton(
+  graph: PlayerModelGraphCompactor,
+  data: Uint8Array,
+  hierarchyOffset: number,
+  label: string,
+  limbOptions: (limb: number) => PlayerModelGraphRootOptions,
+) {
+  if (hierarchyOffset < 0 || hierarchyOffset + 0x0c > data.length) {
+    throw new Error(`Invalid ${label} hierarchy while compacting`);
+  }
+
+  const tableAddress = bufReadU32BE(data, hierarchyOffset);
+  const count = data[hierarchyOffset + 4];
+  if ((tableAddress >>> 24) !== 0x06 || count === 0 || count > 0x40) {
+    throw new Error(`Invalid ${label} limb table while compacting`);
+  }
+
+  const tableOffset = tableAddress & 0x00ffffff;
+  if (tableOffset + count * 4 > data.length) {
+    throw new Error(`Out-of-range ${label} limb table while compacting`);
+  }
+
+  const limbs: Uint8Array[] = [];
+  for (let i = 0; i < count; ++i) {
+    const limbAddress = bufReadU32BE(data, tableOffset + i * 4);
+    if ((limbAddress >>> 24) !== 0x06) {
+      throw new Error(`Invalid ${label} limb ${i} while compacting`);
+    }
+
+    const limbOffset = limbAddress & 0x00ffffff;
+    if (limbOffset + 0x10 > data.length) {
+      throw new Error(`Out-of-range ${label} limb ${i} while compacting`);
+    }
+
+    const limb = new Uint8Array(data.subarray(limbOffset, limbOffset + 0x10));
+
+    for (const pointerOffset of [0x08, 0x0c]) {
+      const address = bufReadU32BE(limb, pointerOffset);
+
+      if (address !== 0 && (address >>> 24) === 0x06) {
+        graph.addDisplayListRoot(address, limbOptions(i));
+      }
+    }
+
+    limbs.push(limb);
+  }
+
+  return { limbs, count };
+}
+
+export function writeCompactedPlayerModel(
+  output: Uint8Array,
+  source: Uint8Array,
+  packed: ReturnType<PlayerModelGraphCompactor['build']>,
+  limbs: Uint8Array[],
+  skeletonStart: number,
+  tableStart: number,
+) {
+  output.set(source.subarray(0, PLAYER_MODEL_LUT_END), 0);
+  output.set(packed.data, PLAYER_MODEL_LUT_END);
+  for (const patch of packed.fixedDataPatches) {
+    output.set(patch.data, patch.offset);
+  }
+  for (const patch of packed.fixedPointerPatches) {
+    bufWriteU32BE(output, patch.offset, patch.value);
+  }
+
+  for (let i = 0; i < limbs.length; ++i) {
+    const limbOffset = skeletonStart + i * 0x10;
+    output.set(limbs[i], limbOffset);
+    for (const pointerOffset of [0x08, 0x0c]) {
+      const offset = limbOffset + pointerOffset;
+      const address = bufReadU32BE(output, offset);
+      if ((address >>> 24) === 0x06) {
+        bufWriteU32BE(output, offset, packed.mapAddress(address));
+      }
+    }
+    bufWriteU32BE(output, tableStart + i * 4, 0x06000000 | limbOffset);
+  }
+}
+
 export class PlayerModelGraphCompactor {
   private readonly source: Uint8Array;
   private readonly preserveBefore: number;
@@ -2683,7 +2712,7 @@ export class PlayerModelGraphCompactor {
   }
 
   private readS16BE(offset: number) {
-    const value = readU16BE(this.source, offset);
+    const value = bufReadU16BE(this.source, offset);
     return (value & 0x8000) !== 0 ? value - 0x10000 : value;
   }
 
@@ -3027,7 +3056,7 @@ export class PlayerModelGraphCompactor {
 
         const sourcePalette = new Array<number>(256);
         for (let i = 0; i < 256; ++i) {
-          sourcePalette[i] = readU16BE(this.source, paletteOffset + i * 2);
+          sourcePalette[i] = bufReadU16BE(this.source, paletteOffset + i * 2);
         }
 
         const histogram = new Map<number, number>();
@@ -3069,7 +3098,7 @@ export class PlayerModelGraphCompactor {
         }
 
         for (let i = 0; i < 16; ++i) {
-          writeU16BE(this.source, paletteOffset + i * 2, newPalette[i]);
+          bufWriteU16BE(this.source, paletteOffset + i * 2, newPalette[i]);
         }
         paletteSizes.set(paletteAddress, 0x20);
         this.textureBytesSaved += 0x1e0;

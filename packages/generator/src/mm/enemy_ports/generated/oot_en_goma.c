@@ -78,8 +78,6 @@ typedef struct EnGoma
     ColliderCylinder colliderCylinder2;
 } EnGoma;
 
-#undef ACTOR_BOSS_GOMA
-#define ACTOR_BOSS_GOMA 0x0028
 #undef ACTOR_EN_GOMA
 #define ACTOR_EN_GOMA 0x002b
 #undef OBJECT_GOL
@@ -180,8 +178,6 @@ extern Actor* FOREIGN_ENEMY_API_EGG_DEBRIS(ActorContext* actorCtx, Actor* parent
 #define Animation_OnFrame ((s32 (*)(SkelAnime* skelAnime, f32 frame))0x801378b8)
 #undef Animation_PlayLoop
 #define Animation_PlayLoop ((void (*)(SkelAnime* skelAnime, AnimationHeader* animation))0x80137540)
-#undef Audio_PlaySfxGeneral
-#define Audio_PlaySfxGeneral FOREIGN_ENEMY_API_SFX_GENERAL
 #undef Collider_DestroyCylinder
 #define Collider_DestroyCylinder FOREIGN_ENEMY_API_CYLINDER_DESTROY
 #undef Collider_InitCylinder

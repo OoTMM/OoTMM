@@ -27,7 +27,7 @@ static u32 nativePeahatNight(PlayState* play)
     return gSave.isNight;
 }
 
-static void peahatLimitCeiling(Actor* actor, PlayState* play, Vec3f from)
+void comboEnemyPeahatLimitCeiling(Actor* actor, PlayState* play, Vec3f from)
 {
     Vec3f to = actor->world.pos;
     Vec3f start = from;
@@ -112,7 +112,7 @@ static void nativePeahatUpdate(Actor* actor, PlayState* play)
             Actor_UpdateBgCheckInfo(play, actor, 25.f, 30.f, 30.f,
                                     UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_CEILING);
         }
-        peahatLimitCeiling(actor, play, from);
+        comboEnemyPeahatLimitCeiling(actor, play, from);
         actor->update = nativePeahatUpdate;
     }
 }

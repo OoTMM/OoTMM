@@ -31,8 +31,6 @@ typedef struct EnNy
     Vec3f unk_1F8[16];
 } EnNy;
 
-#undef ACTOR_EN_NY
-#define ACTOR_EN_NY 0x00ec
 #undef OBJECT_NY
 #define OBJECT_NY 0x10e5
 #undef NA_SE_EN_DODO_M_GND

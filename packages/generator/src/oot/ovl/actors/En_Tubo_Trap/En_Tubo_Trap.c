@@ -226,8 +226,7 @@ void EnTuboTrap_WaitForProximity(EnTuboTrap* this, PlayState* play) {
     Player* player = GET_PLAYER(play);
     f32 targetHeight;
 
-    if (comboEnemyNativePlacementIsShuffled(&this->actor) ? comboEnemyFlyingAttackInRange(&this->actor, play, 200.f) : (this->actor.xzDistToPlayer < 200.0f && this->actor.world.pos.y <= player->actor.world.pos.y))
-    {
+    if (comboEnemyNativePlacementIsShuffled(&this->actor) ? comboEnemyFlyingAttackInRange(&this->actor, play, 200.f) : (this->actor.xzDistToPlayer < 200.0f && this->actor.world.pos.y <= player->actor.world.pos.y)) {
         Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_ENEMY);
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         targetHeight = 40.0f + -10.0f * gOotSave.age;
@@ -267,9 +266,7 @@ void EnTuboTrap_Fly(EnTuboTrap* this, PlayState* play) {
 
     if (240.0f < sqrtf(SQ(dx) + SQ(dy) + SQ(dz))) {
         Math_ApproachF(&this->actor.gravity, -3.0f, 0.2f, 0.5f);
-    }
-    else if (comboEnemyNativePlacementIsShuffled(&this->actor))
-    {
+    } else if (comboEnemyNativePlacementIsShuffled(&this->actor)) {
         comboEnemyFlyingAttackAim(&this->actor, play, 0);
     }
 

@@ -20,8 +20,6 @@ typedef struct EnWeiyer
     ColliderCylinder collider;
 } EnWeiyer;
 
-#undef ACTOR_EN_WEIYER
-#define ACTOR_EN_WEIYER 0x018c
 #undef OBJECT_EI
 #define OBJECT_EI 0x1026
 #undef NA_SE_EN_DODO_M_GND
@@ -121,8 +119,6 @@ typedef struct EnWeiyer
 #define SkelAnime_Init ((void (*)(PlayState* play, SkelAnime* skelAnime, SkeletonHeader* skeletonHeaderSeg, AnimationHeader* animation, Vec3s* jointTable, Vec3s* morphTable, s32 limbCount))0x80136a7c)
 #undef SkelAnime_Update
 #define SkelAnime_Update ((s32 (*)(SkelAnime* skelAnime))0x80136cd0)
-#undef WaterBox_GetSurfaceImpl
-#define WaterBox_GetSurfaceImpl ((s32 (*)(PlayState* play, CollisionContext* colCtx, f32 x, f32 z, f32* outWaterSurface, WaterBox** outWaterBox))0x800ca1e8)
 #undef cosf
 #define cosf ((f32 (*)(f32 x))0x80091f40)
 #undef sinf

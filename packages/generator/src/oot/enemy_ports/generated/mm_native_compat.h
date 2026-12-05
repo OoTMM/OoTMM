@@ -97,6 +97,7 @@ static inline void generatedMmCylinder(PlayState* p, ColliderCylinder* c, Actor*
     Collider_InitCylinder(p, c);
     Collider_SetCylinder(p, c, a, i);
 }
+
 static inline void generatedMmQuad(PlayState* p, ColliderQuad* c, Actor* a, ColliderQuadInit* i)
 {
     Collider_InitQuad(p, c);

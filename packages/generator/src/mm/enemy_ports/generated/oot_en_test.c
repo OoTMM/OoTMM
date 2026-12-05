@@ -130,7 +130,6 @@ typedef enum StalfosType
 
 #define StalfosNativeBodyParts ((void (*)(Actor*,PlayState*,s32,Gfx**))0x800bbcec)
 #define ActorShadow_DrawFeet ((void*)0x800b42f8)
-#define Actor_FindNearby ((Actor* (*)(PlayState*,Actor*,s16,u8,float))0x800be0b8)
 #define Actor_TestFloorInDirection ((s16 (*)(Actor*,PlayState*,float,s16))0x800bc4ec)
 #define Effect_Delete ((void (*)(PlayState*,s32))0x800afdcc)
 static void StalfosBlureSpace(void* effect)
@@ -1572,7 +1571,32 @@ void StalfosPort_func_80862154(EnTest* this)
     StalfosPort_EnTest_SetupAction(this, StalfosPort_func_808621D4);
 }
 
-void StalfosPort_func_808621D4(EnTest* this, PlayState* play)
+static int StalfosPort_EnTest_Cornered(EnTest* this)
+{
+    return (this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
+           ABS((s16)(this->actor.wallYaw - this->actor.shape.rot.y)) < 0x38A4 && this->actor.xzDistToPlayer < 80.0f;
+}
+
+static void StalfosPort_EnTest_RespondToMelee(EnTest* this, Player* player, int allowCeilingJump)
+{
+    if (StalfosPort_EnTest_Cornered(this))
+    {
+        StalfosPort_EnTest_SetupJumpUp(this);
+    }
+    else if ((Rand_ZeroOne() > 0.7f) && (allowCeilingJump || this->actor.params != STALFOS_TYPE_CEILING) &&
+             (player->meleeWeaponAnimation != PLAYER_MWA_JUMPSLASH_START))
+    {
+        StalfosPort_EnTest_SetupJumpBack(this);
+    }
+    else
+    {
+        StalfosPort_EnTest_SetupStopAndBlock(this);
+    }
+
+    this->unk_7C8 = 8;
+}
+
+static void StalfosPort_EnTest_UpdateDamaged(EnTest* this, PlayState* play, int checkWall)
 {
     Player* player = GET_PLAYER(play);
 
@@ -1582,9 +1606,7 @@ void StalfosPort_func_808621D4(EnTest* this, PlayState* play)
     {
         this->actor.speed = 0.0f;
 
-        if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
-            ((ABS((s16)(this->actor.wallYaw - this->actor.shape.rot.y)) < 0x38A4) &&
-             (this->actor.xzDistToPlayer < 80.0f)))
+        if (checkWall && StalfosPort_EnTest_Cornered(this))
         {
             StalfosPort_EnTest_SetupJumpUp(this);
         }
@@ -1599,25 +1621,12 @@ void StalfosPort_func_808621D4(EnTest* this, PlayState* play)
     }
 
     if (player->meleeWeaponState != 0)
-    {
-        if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
-            ((ABS((s16)(this->actor.wallYaw - this->actor.shape.rot.y)) < 0x38A4) &&
-             (this->actor.xzDistToPlayer < 80.0f)))
-        {
-            StalfosPort_EnTest_SetupJumpUp(this);
-        }
-        else if ((Rand_ZeroOne() > 0.7f) && (this->actor.params != STALFOS_TYPE_CEILING) &&
-                   (player->meleeWeaponAnimation != PLAYER_MWA_JUMPSLASH_START))
-        {
-            StalfosPort_EnTest_SetupJumpBack(this);
-        }
-        else
-        {
-            StalfosPort_EnTest_SetupStopAndBlock(this);
-        }
+        StalfosPort_EnTest_RespondToMelee(this, player, 0);
+}
 
-        this->unk_7C8 = 8;
-    }
+void StalfosPort_func_808621D4(EnTest* this, PlayState* play)
+{
+    StalfosPort_EnTest_UpdateDamaged(this, play, 1);
 }
 
 void StalfosPort_func_80862398(EnTest* this)
@@ -1632,44 +1641,7 @@ void StalfosPort_func_80862398(EnTest* this)
 
 void StalfosPort_func_80862418(EnTest* this, PlayState* play)
 {
-    Player* player = GET_PLAYER(play);
-
-    Math_SmoothStepToF(&this->actor.speed, 0.0f, 1.0f, 0.1f, 0.0f);
-
-    if (SkelAnime_Update(&this->skelAnime))
-    {
-        this->actor.speed = 0.0f;
-
-        if (!StalfosPort_EnTest_ReactToProjectile(play, this))
-        {
-            StalfosPort_EnTest_ChooseAction(this, play);
-        }
-        else
-        {
-            return;
-        }
-    }
-
-    if (player->meleeWeaponState != 0)
-    {
-        if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
-            ((ABS((s16)(this->actor.wallYaw - this->actor.shape.rot.y)) < 0x38A4) &&
-             (this->actor.xzDistToPlayer < 80.0f)))
-        {
-            StalfosPort_EnTest_SetupJumpUp(this);
-        }
-        else if ((Rand_ZeroOne() > 0.7f) && (this->actor.params != STALFOS_TYPE_CEILING) &&
-                   (player->meleeWeaponAnimation != PLAYER_MWA_JUMPSLASH_START))
-        {
-            StalfosPort_EnTest_SetupJumpBack(this);
-        }
-        else
-        {
-            StalfosPort_EnTest_SetupStopAndBlock(this);
-        }
-
-        this->unk_7C8 = 8;
-    }
+    StalfosPort_EnTest_UpdateDamaged(this, play, 0);
 }
 
 void StalfosPort_EnTest_SetupStunned(EnTest* this)
@@ -1716,22 +1688,7 @@ void StalfosPort_EnTest_Stunned(EnTest* this, PlayState* play)
         }
         else if (player->meleeWeaponState != 0)
         {
-            if ((this->actor.bgCheckFlags & BGCHECKFLAG_WALL) &&
-                ((ABS((s16)(this->actor.wallYaw - this->actor.shape.rot.y)) < 0x38A4) &&
-                 (this->actor.xzDistToPlayer < 80.0f)))
-            {
-                StalfosPort_EnTest_SetupJumpUp(this);
-            }
-            else if ((Rand_ZeroOne() > 0.7f) && (player->meleeWeaponAnimation != PLAYER_MWA_JUMPSLASH_START))
-            {
-                StalfosPort_EnTest_SetupJumpBack(this);
-            }
-            else
-            {
-                StalfosPort_EnTest_SetupStopAndBlock(this);
-            }
-
-            this->unk_7C8 = 8;
+            StalfosPort_EnTest_RespondToMelee(this, player, 1);
         }
         else
         {

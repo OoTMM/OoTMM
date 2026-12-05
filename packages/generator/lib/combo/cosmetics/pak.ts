@@ -86,3 +86,40 @@ export function readPakEntries(data: Uint8Array) {
 
   return entries;
 }
+
+export async function decompressPakEntry(entry: PakEntry, pak: Uint8Array, maxSize: number, kind: 'model' | 'voice') {
+  const input = pak.subarray(entry.dataStart, entry.dataEnd);
+
+  if (entry.compression === 'DEFL') {
+    const blobInput = new Uint8Array(input);
+    const stream = new Blob([blobInput])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate'));
+
+    const output = new Uint8Array(await new Response(stream).arrayBuffer());
+
+    if (output.length > maxSize) {
+      const suffix = kind === 'model' ? ' after decompression' : '';
+      throw new Error(`Pak file ${entry.name} is too large${suffix}`);
+    }
+
+    return output;
+  }
+
+  if (
+    (kind === 'model' && entry.compression === 'UNCO') ||
+    entry.compression === 'NONE' ||
+    entry.compression === 'RAW ' ||
+    entry.compression === '\0\0\0\0'
+  ) {
+    if (input.length > maxSize) {
+      throw new Error(`Pak file ${entry.name} is too large`);
+    }
+
+    return new Uint8Array(input);
+  }
+
+  throw new Error(
+    `Unsupported pak compression ${entry.compression} for ${entry.name}`
+  );
+}

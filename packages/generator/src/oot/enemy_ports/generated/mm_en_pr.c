@@ -9,12 +9,8 @@
 #include "types/en_pr.h"
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
-#undef ACTOR_EN_PR
-#define ACTOR_EN_PR 0x14b
 #undef ACTOR_EN_PRZ
 #define ACTOR_EN_PRZ 0x181
-#undef OBJECT_PR
-#define OBJECT_PR 0x116b
 #undef NA_SE_EN_BUBLEWALK_DAMAGE
 #define NA_SE_EN_BUBLEWALK_DAMAGE 0x3977
 #undef NA_SE_EN_BUBLEWALK_DEAD

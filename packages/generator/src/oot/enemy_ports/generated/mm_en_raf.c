@@ -191,8 +191,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #undef func_800B8D50
 #define func_800B8D50 ((void (*)(struct PlayState* play, Actor* actor, f32 arg2, s16 yaw, f32 arg4, u32 arg5))(void*)FOREIGN_ENEMY_API_KNOCKBACK_LARGE)
 
-#undef ACTOR_EN_RAF
-#define ACTOR_EN_RAF 0x13a
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
 #define CLEAR_TAG_SMALL_EXPLOSION 0

@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/enemy.h>
 #include <combo/enemy_native.h>
 #include <combo/enemy_placement.h>
 
@@ -333,6 +334,26 @@ void comboEnemyFamilySpawned(Actor* actor)
         familyBind(child);
 }
 
+static void familyRemoveChild(FamilyChild* child)
+{
+    FamilyVirtualFloor* floor = familyFloor(child->family, 0);
+    if (floor && floor->root == child->actor)
+        floor->root = NULL;
+    familyUnbind(child);
+    *child = (FamilyChild){ .actor = (Actor*)1 };
+}
+
+static void familyMemberFinished(EnemyFamily* family, PlayState* play)
+{
+    if (family->live && !--family->live)
+    {
+        if (family->complete)
+            family->complete(family, play);
+        if (!family->live && sFamily != family)
+            familyReleaseFloor(family);
+    }
+}
+
 static void familyRun(Actor* actor, PlayState* play, int action)
 {
     FamilyChild* child = familyChild(actor, 0);
@@ -349,6 +370,17 @@ static void familyRun(Actor* actor, PlayState* play, int action)
     if (action != 2 && actor->update)
         familyFloorClamp(actor, play);
     sFamily = previous;
+    /* Release the corpse to its normal update. Gold rewards, ambient spawners and
+     * standalone virtual floors already manage their own actor lifetimes. */
+    if (action == 0 && comboEnemyIsRedeadCorpse(actor) &&
+        !(child->family->flags & (ENEMY_FAMILY_GOLD | ENEMY_FAMILY_FIELD_STALCHILD |
+                                  ENEMY_FAMILY_DESERT_LEEVER | ENEMY_FAMILY_FLOOR_ONLY)))
+    {
+        EnemyFamily* family = child->family;
+        familyRemoveChild(child);
+        familyMemberFinished(family, play);
+        return;
+    }
     if (action == 1)
     {
         actor->init = NULL;
@@ -422,27 +454,17 @@ static void familyFini(Actor* actor, PlayState* play)
     if (!child)
         return;
     EnemyFamily* family = child->family;
-    FamilyVirtualFloor* floor = familyFloor(family, 0);
-    if (floor && floor->root == actor)
-        floor->root = NULL;
     ActorFunc fini = child->fini;
     if (actor->init || actor->update)
         family->blocked = 1;
-    familyUnbind(child);
-    *child = (FamilyChild){ .actor = (Actor*)1 };
+    familyRemoveChild(child);
     EnemyFamily* previous = sFamily;
     sFamily = family;
     actor->fini = fini;
     if (fini)
         fini(actor, play);
     sFamily = previous;
-    if (family->live && !--family->live)
-    {
-        if (family->complete)
-            family->complete(family, play);
-        if (!family->live && sFamily != family)
-            familyReleaseFloor(family);
-    }
+    familyMemberFinished(family, play);
 }
 
 void comboEnemyFamilyClear(EnemyFamily* family)
@@ -548,20 +570,10 @@ static void familyActorDestroy(Actor* actor, PlayState* play)
     if (!child)
         return;
     EnemyFamily* family = child->family;
-    FamilyVirtualFloor* floor = familyFloor(family, 0);
-    if (floor && floor->root == actor)
-        floor->root = NULL;
     family->blocked = 1;
-    familyUnbind(child);
-    *child = (FamilyChild){ .actor = (Actor*)1 };
+    familyRemoveChild(child);
     comboEnemyNativeCancelInit(actor, play);
-    if (family->live && !--family->live)
-    {
-        if (family->complete)
-            family->complete(family, play);
-        if (!family->live && sFamily != family)
-            familyReleaseFloor(family);
-    }
+    familyMemberFinished(family, play);
 }
 
 PATCH_FUNC(0x800b6948, familyActorDestroy);

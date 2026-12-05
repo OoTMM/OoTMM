@@ -93,6 +93,7 @@ struct Actor* comboEnemyNativeIronKnuckleSpawn(struct ActorContext*, struct Acto
 struct Actor* comboEnemyNativeLeeverSpawn(struct ActorContext*, struct ActorEntry*, struct PlayState*);
 struct Actor* comboEnemyNativeRenewableSpawn(struct ActorContext*, struct ActorEntry*, struct PlayState*);
 struct Actor* comboEnemyNativeLilySpawn(struct ActorContext* ctx, struct ActorEntry* entry, struct PlayState* play);
+void comboEnemyPeahatLimitCeiling(Actor* actor, PlayState* play, Vec3f from);
 struct Actor* comboEnemyNativePeahatSpawn(struct ActorContext*, struct ActorEntry*, struct PlayState*);
 struct Actor* comboEnemyNativePoeSisterSpawn(struct ActorContext*, struct ActorEntry*, struct PlayState*);
 struct Actor* comboEnemyNativeRenewableBabaSpawn(struct ActorContext*, struct ActorEntry*, struct PlayState*);

@@ -31759,11 +31759,18 @@ sharedPolicies:
           maximum: 4
   Water surface replacements:
     when:
-      all:
-        - true
-        - field: source.habitat
-          equals: water-surface
-    allow: water-surface
+      field: source.habitat
+      equals: water-surface
+    allow:
+      - water-surface
+      - all:
+          - field: location.game
+            equals: oot
+          - any:
+              - native-supports/ABOVE_WATER
+              - all:
+                  - game: mm
+                  - oot-restriction/ABOVE_WATER
   Eyegore bridge replacements:
     rooms:
       - game: mm

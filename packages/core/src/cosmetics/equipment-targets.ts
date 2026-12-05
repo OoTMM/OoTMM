@@ -71,6 +71,10 @@ export const EQUIPMENT_TARGETS: EquipmentTargetInfo[] = [
 export type EquipmentRule = { sourceId: string; targetId: string | null };
 type EquipmentItem = Pick<EquipmentTargetInfo, 'family' | 'semantic'>;
 
+export function normalizeEquipmentName(value: string) {
+  return value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+}
+
 export function equipmentTargetOptions(item: EquipmentItem, game: EquipmentGame) {
   return EQUIPMENT_TARGETS.filter(target => target.game === game && target.family === item.family &&
     (item.family !== 'equipment' || target.semantic === item.semantic));

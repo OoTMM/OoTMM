@@ -240,11 +240,9 @@ void EnTuboTrap_Idle(EnTuboTrap* this, PlayState* play) {
     f32 transformationHeight;
     s16 startingRotation;
 
-    if (comboEnemyNativePlacementIsShuffled(&this->actor) ? comboEnemyFlyingAttackInRange(&this->actor, play, 200.f) : ((this->actor.xzDistToPlayer < 200.0f) && (this->actor.world.pos.y <= player->actor.world.pos.y)))
-    {
+    if (comboEnemyNativePlacementIsShuffled(&this->actor) ? comboEnemyFlyingAttackInRange(&this->actor, play, 200.f) : ((this->actor.xzDistToPlayer < 200.0f) && (this->actor.world.pos.y <= player->actor.world.pos.y))) {
         startingRotation = this->actor.home.rot.z;
-        if (comboEnemyNativePlacementIsShuffled(&this->actor) || (startingRotation == 0) || (this->actor.yDistanceFromLink <= (startingRotation * 10.0f)))
-        {
+        if (comboEnemyNativePlacementIsShuffled(&this->actor) || (startingRotation == 0) || (this->actor.yDistanceFromLink <= (startingRotation * 10.0f))) {
             Actor_ChangeCategory(play, &play->actorCtx, &this->actor, ACTORCAT_ENEMY);
             currentHeight = this->actor.world.pos.y;
             this->actor.flags |=
@@ -288,9 +286,7 @@ void EnTuboTrap_FlyAtPlayer(EnTuboTrap* this, PlayState* play) {
 
     if ((SQ(dX) + SQ(dY) + SQ(dZ) > SQ(240.0f))) {
         Math_ApproachF(&this->actor.gravity, -3.0f, 0.2f, 0.5f);
-    }
-    else if (comboEnemyNativePlacementIsShuffled(&this->actor))
-    {
+    } else if (comboEnemyNativePlacementIsShuffled(&this->actor)) {
         comboEnemyFlyingAttackAim(&this->actor, play, 0);
     }
 

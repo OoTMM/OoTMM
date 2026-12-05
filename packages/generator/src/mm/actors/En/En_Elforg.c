@@ -123,6 +123,7 @@ static void EnElforg_TrappedByReplacement(Actor* this, PlayState* play)
     }
     play->actorCtx.flags |= 8;
 }
+
 static void EnElforg_BindReplacement(Actor* this, PlayState* play)
 {
     Vec3f pos;

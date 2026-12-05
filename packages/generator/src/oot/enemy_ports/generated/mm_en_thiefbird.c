@@ -10,35 +10,8 @@
 
 #include <combo.h>
 
-#ifndef TAKKURI_LIMB_BODY
-#define TAKKURI_LIMB_BODY 1
-#endif
-#ifndef TAKKURI_LIMB_EYES
-#define TAKKURI_LIMB_EYES 13
-#endif
-#ifndef TAKKURI_LIMB_FEET
-#define TAKKURI_LIMB_FEET 15
-#endif
-#ifndef TAKKURI_LIMB_HEAD
-#define TAKKURI_LIMB_HEAD 9
-#endif
 #ifndef TAKKURI_LIMB_LEFT_EAR
 #define TAKKURI_LIMB_LEFT_EAR 11
-#endif
-#ifndef TAKKURI_LIMB_LEFT_WING_BASE
-#define TAKKURI_LIMB_LEFT_WING_BASE 2
-#endif
-#ifndef TAKKURI_LIMB_LEFT_WING_MIDDLE
-#define TAKKURI_LIMB_LEFT_WING_MIDDLE 3
-#endif
-#ifndef TAKKURI_LIMB_LEFT_WING_TIP
-#define TAKKURI_LIMB_LEFT_WING_TIP 4
-#endif
-#ifndef TAKKURI_LIMB_LEGS
-#define TAKKURI_LIMB_LEGS 14
-#endif
-#ifndef TAKKURI_LIMB_LOWER_BEAK
-#define TAKKURI_LIMB_LOWER_BEAK 12
 #endif
 #ifndef TAKKURI_LIMB_MAX
 #define TAKKURI_LIMB_MAX 17
@@ -46,20 +19,8 @@
 #ifndef TAKKURI_LIMB_NECK
 #define TAKKURI_LIMB_NECK 8
 #endif
-#ifndef TAKKURI_LIMB_NONE
-#define TAKKURI_LIMB_NONE 0
-#endif
 #ifndef TAKKURI_LIMB_RIGHT_EAR
 #define TAKKURI_LIMB_RIGHT_EAR 10
-#endif
-#ifndef TAKKURI_LIMB_RIGHT_WING_BASE
-#define TAKKURI_LIMB_RIGHT_WING_BASE 5
-#endif
-#ifndef TAKKURI_LIMB_RIGHT_WING_MIDDLE
-#define TAKKURI_LIMB_RIGHT_WING_MIDDLE 6
-#endif
-#ifndef TAKKURI_LIMB_RIGHT_WING_TIP
-#define TAKKURI_LIMB_RIGHT_WING_TIP 7
 #endif
 #ifndef TAKKURI_LIMB_STOLEN_ITEM
 #define TAKKURI_LIMB_STOLEN_ITEM 16
@@ -133,10 +94,6 @@ typedef struct EnThiefbird
 #define ACTOR_EN_ITEM00 0x15
 #undef ACTOR_EN_CLEAR_TAG
 #define ACTOR_EN_CLEAR_TAG 0xa2
-#undef ACTOR_EN_THIEFBIRD
-#define ACTOR_EN_THIEFBIRD 0x291
-#undef OBJECT_THIEFBIRD
-#define OBJECT_THIEFBIRD 0x1022
 #undef NA_SE_EV_ICE_FREEZE
 #define NA_SE_EV_ICE_FREEZE 0x28b2
 #undef NA_SE_EN_EXTINCT
@@ -158,8 +115,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Actor_Kill ((void (*)(Actor* actor))(void*)FOREIGN_ENEMY_API_KILL)
 #undef Collider_DestroyJntSph
 #define Collider_DestroyJntSph ((s32 (*)(struct PlayState* play, ColliderJntSph* jntSph))(void*)FOREIGN_ENEMY_API_JOINT_DESTROY)
-#undef Item_DropCollectible
-#define Item_DropCollectible ((Actor* (*)(struct PlayState* play, Vec3f* spawnPos, u32 params))(void*)FOREIGN_ENEMY_API_DROP)
 #undef Actor_SetColorFilter
 #define Actor_SetColorFilter ((void (*)(Actor* actor, u16 colorFlag, u16 colorIntensityMax, u16 bufFlag, u16 duration))(void*)FOREIGN_ENEMY_API_COLOR_FILTER)
 #undef Actor_SpawnIceEffects
@@ -240,8 +195,6 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #define Math_SmoothStepToS ((s16 (*)(s16* pValue, s16 target, s16 scale, s16 step, s16 minStep))0x80064508u)
 #undef Rand_S16Offset
 #define Rand_S16Offset ((s16 (*)(s16 base, s16 range))0x80063bf0u)
-#undef Actor_WorldPitchTowardActor
-#define Actor_WorldPitchTowardActor ((s16 (*)(Actor* actorA, Actor* actorB))0x80021430u)
 #undef Actor_IsFacingPlayer
 #define Actor_IsFacingPlayer ((s32 (*)(Actor* actor, s16 angle))0x80021a28u)
 #undef Animation_PlayOnce
