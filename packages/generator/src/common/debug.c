@@ -39,7 +39,8 @@ static s16 sCursor[3];
 static s16 sScroll[3];
 #define sDebugPage gDebugMenuOpen
 static Input sInput;
-static const DebugMenuEntry* sMenuWarp;
+static u32 sDebugWarpVrom __attribute__((section(".data"))) = 0;
+EXPORT_SYMBOL(DEBUG_WARP_TABLE, sDebugWarpVrom);
 static const char* sEnemySpawnStatus;
 
 #if defined(GAME_MM)
@@ -553,11 +554,18 @@ static void DebugHandler_Warp(int trigger)
     switch (menu(kDebugMenuWarp, &sCursor[1], &sScroll[1], &data))
     {
     case OPTION_OK:
+    {
+        u32 size = kDebugMenuWarp[sCursor[1] + 1].data - data;
+        if (!sDebugWarpVrom || comboDmaLoadFilePartial(gDebugWarpEntries, sDebugWarpVrom, data, size) != size ||
+            !gDebugWarpEntries[0].name)
+            return;
+        for (DebugMenuEntry* row = gDebugWarpEntries; row->name; ++row)
+            row->name = (const char*)gDebugWarpEntries + (u32)row->name;
         sCursor[2] = 0;
         sScroll[2] = 0;
-        sMenuWarp = (const DebugMenuEntry*)data;
         setPage(DEBUGMENU_PAGE_WARP2);
         break;
+    }
     case OPTION_CANCEL:
         setPage(DEBUGMENU_PAGE_MAIN);
         break;
@@ -572,7 +580,7 @@ static void DebugHandler_Warp2(int trigger)
     if (trigger)
         return;
 
-    ret = menu(sMenuWarp, &sCursor[2], &sScroll[2], &entrance);
+    ret = menu(gDebugWarpEntries, &sCursor[2], &sScroll[2], &entrance);
     if (ret == OPTION_CANCEL)
     {
         setPage(DEBUGMENU_PAGE_WARP);

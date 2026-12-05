@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { ENTRANCES, NPC, SCENES } from '@ootmm/data';
 import { COSMETICS, Monitor, SETTINGS } from '@ootmm/core';
 import { PRICE_RANGES } from '@ootmm/logic';
@@ -166,25 +167,33 @@ async function genEntrances() {
   debug.include('combo/debug.h');
   debug.raw('');
   debug.raw('#if defined(DEBUG)');
-  for (const [name, _] of Object.entries(ENTRANCES_DEBUG_CATEGORIES)) {
-    debug.raw(`static const DebugMenuEntry kDebugMenuWarp_${name}[] = {`);
-    for (const [k, v] of Object.entries(ENTRANCES)) {
-      if (v.debug && v.debug[0] === name) {
-        debug.raw(`  { "${v.debug[1]}", ENTR_${k} ${v.game === 'mm' ? '| MASK_FOREIGN_ENTRANCE ' : ''}}, `);
-      }
-    }
-    debug.raw('  { NULL, 0 },');
-    debug.raw('};');
-    debug.raw('');
+  const groups: Buffer[] = [];
+  let offset = 0;
+  debug.raw('const DebugMenuEntry kDebugMenuWarp[] = {');
+  for (const [category, label] of Object.entries(ENTRANCES_DEBUG_CATEGORIES)) {
+    const warps = Object.values(ENTRANCES).filter(v => v.debug?.[0] === category);
+    const names = warps.map(v => Buffer.from(v.debug[1] + '\0', 'utf8'));
+    let nameOffset = (warps.length + 1) * 8; /* Rows of (name offset, entrance) and a zero terminator. */
+    const size = nameOffset + names.reduce((n, name) => n + name.length, 0);
+    const group = Buffer.alloc(Math.ceil(size / 16) * 16);
+    warps.forEach((warp, i) => {
+      group.writeUInt32BE(nameOffset, i * 8);
+      group.writeUInt32BE(warp.id + (warp.game === 'mm' ? 0x80000000 : 0), i * 8 + 4);
+      names[i].copy(group, nameOffset);
+      nameOffset += names[i].length;
+    });
+    debug.raw(`  { ${JSON.stringify(label)}, ${offset} },`);
+    groups.push(group);
+    offset += group.length;
   }
-  debug.raw(`const DebugMenuEntry kDebugMenuWarp[] = {`);
-  for (const [name, str] of Object.entries(ENTRANCES_DEBUG_CATEGORIES)) {
-    debug.raw(`  { "${str}", (u32)kDebugMenuWarp_${name} }, `);
-  }
-  debug.raw('  { NULL, 0 },');
+  debug.raw(`  { NULL, ${offset} },`);
   debug.raw('};');
+  const maxSize = Math.max(...groups.map(group => group.length));
+  debug.raw(`ALIGNED(16) DebugMenuEntry gDebugWarpEntries[${maxSize} / sizeof(DebugMenuEntry)];`);
   debug.raw('#endif');
   await debug.emit();
+  await mkdir('build/assets', { recursive: true });
+  await writeFile('build/assets/debug_warps.bin', Buffer.concat(groups));
 }
 
 async function genDefaultConfig() {

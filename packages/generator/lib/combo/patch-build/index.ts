@@ -401,6 +401,15 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
       }
     }
 
+    if (GAMES.some(game => p.symbols[game].has('DEBUG_WARP_TABLE'))) {
+      const vrom = 0xd9008000; /* After the two debug enemy catalogs. */
+      const data = await fileResolver.fetch('debug_warps.bin');
+      p.addNewFile({ name: 'debug/warps', vrom, data, compressed: false });
+      const pointer = new Uint8Array(4);
+      bufWriteU32BE(pointer, 0, vrom);
+      p.addSymbolPatch('DEBUG_WARP_TABLE', pointer);
+    }
+
     patchRandomizer(world, args.logic, args.settings, p);
     patchEnemies(args.logic.worlds[world].enemyPlan, args.roms, args.addresses, p, args.settings, args.monitor, args.mmModelReserve);
     patches.push(p);
