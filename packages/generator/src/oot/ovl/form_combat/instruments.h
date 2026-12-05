@@ -17,10 +17,10 @@ static unsigned instrumentLength(const ComboImportedPlayerAnimationHeader* anima
 static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* play, u8 item, FormInstrumentState* state, Vec3s* pose)
 {
     static const ComboImportedPlayerAnimationHeader* const start[] = {
-        &gPlayerAnim_pn_gakkistart, &gPlayerAnim_pg_gakkistart, &gPlayerAnim_pz_gakkistart, (void*)0x040030a0,
+        &gPlayerAnim_pn_gakkistart, &gPlayerAnim_pg_gakkistart, &gPlayerAnim_pz_gakkistart, OOT_ANIM_OCARINA_START,
     };
     static const ComboImportedPlayerAnimationHeader* const playing[] = {
-        &gPlayerAnim_pn_gakkiplay, &gPlayerAnim_pg_gakkiplay, &gPlayerAnim_pz_gakkiplay, (void*)0x040030a8,
+        &gPlayerAnim_pn_gakkiplay, &gPlayerAnim_pg_gakkiplay, &gPlayerAnim_pz_gakkiplay, OOT_ANIM_OCARINA_SWING,
     };
     static const u8 noteArms[] = { 1, 1, 1, 0, 0 };
     item = FORM_MASK;
@@ -28,8 +28,9 @@ static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* 
     const ComboImportedPlayerAnimationHeader* anim = start[index];
     unsigned length = instrumentLength(anim);
     unsigned frame;
-    SkelAnime* native = &GET_PLAYER(play)->skelAnime;
-    if (native->animation == (void*)0x04003098 && !state->closing)
+    Player* player = GET_PLAYER(play);
+    SkelAnime* native = &player->skelAnime;
+    if (native->animation == OOT_ANIM_OCARINA_END && !state->closing)
     {
         LinkAnimation_Change(play, native, (LinkAnimationHeader*)anim, -2.f / 3.f,
                              length - 1.f, 0.f, ANIMMODE_ONCE, 0.f);
@@ -48,7 +49,7 @@ static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* 
         memset(state, 0, sizeof(*state));
         state->armNotes[0] = state->armNotes[1] = -1;
         state->instrumentFrame = 1;
-        if (native->animation == (void*)0x040030a0 && item != ITEM_OOT_FORM_FIERCE_DEITY)
+        if (native->animation == OOT_ANIM_OCARINA_START && !player->csAction && item != ITEM_OOT_FORM_FIERCE_DEITY)
             LinkAnimation_Change(play, native, (LinkAnimationHeader*)anim, 2.f / 3.f, 0.f, length - 1.f, ANIMMODE_ONCE, 0.f);
     }
     if (state->instrumentFrame <= length + 3)
@@ -63,9 +64,14 @@ static const ComboImportedPlayerAnimationHeader* Form_InstrumentPose(PlayState* 
         return anim;
     }
 
-    int playback = play->msgCtx.msgMode >= MSGMODE_SONG_PLAYED &&
-        play->msgCtx.msgMode <= MSGMODE_DISPLAY_SONG_PLAYED;
-    OcarinaStaff* staff = play->msgCtx.ocarinaStaff;
+    MessageContext* msg = &play->msgCtx;
+    int playback = (player->csAction && native->animation == OOT_ANIM_OCARINA_SWING) ||
+        msg->msgMode == MSGMODE_OCARINA_CORRECT_PLAYBACK || msg->msgMode == MSGMODE_SONG_PLAYBACK_SUCCESS ||
+        (msg->msgMode >= MSGMODE_SONG_PLAYED && msg->msgMode <= MSGMODE_SONG_PLAYED_ACT) ||
+        (state->playback && (msg->ocarinaAction == OCARINA_ACTION_FREE_PLAY_DONE ||
+                             msg->ocarinaAction == OCARINA_ACTION_CHECK_NOWARP_DONE ||
+                             msg->ocarinaMode == OCARINA_MODE_03));
+    OcarinaStaff* staff = msg->ocarinaStaff;
     unsigned note = 0xff;
     if (!playback && staff && staff->pos != state->staffPosition)
     {
