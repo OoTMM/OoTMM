@@ -58,12 +58,9 @@ static void rollTransition(PlayState* play, Player* player, Input* input, FormGo
     player->yaw = player->actor.world.rot.y = sTransitionYaw;
     player->actor.shape.rot.y = sTransitionShapeYaw;
     input->cur.stick_x = input->cur.stick_y = input->rel.stick_x = input->rel.stick_y = 0;
-    input->cur.button &= ~(B_BUTTON | Z_TRIG);
-    input->press.button &= ~(B_BUTTON | Z_TRIG);
-    input->rel.button &= ~(B_BUTTON | Z_TRIG);
-    player->focusActor = NULL;
-    player->stateFlags1 &= ~(PLAYER_STATE1_HOSTILE_LOCK_ON | PLAYER_STATE1_FRIENDLY_ACTOR_FOCUS |
-                             PLAYER_STATE1_PARALLEL | PLAYER_STATE1_Z_TARGETING);
+    input->cur.button &= ~B_BUTTON;
+    input->press.button &= ~B_BUTTON;
+    input->rel.button &= ~B_BUTTON;
 }
 
 int Form_RunGoronRoll(FormCombatActor* combat, PlayState* play, Player* player)
@@ -222,15 +219,7 @@ void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* play
         return;
     }
     if (state->curlFrame || state->rolling)
-    {
         input->cur.stick_x = input->cur.stick_y = input->rel.stick_x = input->rel.stick_y = 0;
-        input->cur.button &= ~Z_TRIG;
-        input->press.button &= ~Z_TRIG;
-        input->rel.button &= ~Z_TRIG;
-        player->focusActor = NULL;
-        player->stateFlags1 &= ~(PLAYER_STATE1_HOSTILE_LOCK_ON | PLAYER_STATE1_FRIENDLY_ACTOR_FOCUS |
-                                 PLAYER_STATE1_PARALLEL | PLAYER_STATE1_Z_TARGETING);
-    }
     int grounded = !!(actor->bgCheckFlags & BGCHECKFLAG_GROUND);
     if (!state->curlFrame && !state->rolling && (input->press.button & A_BUTTON) &&
         (actor->bgCheckFlags & BGCHECKFLAG_PLAYER_WALL_INTERACT) &&
@@ -561,6 +550,9 @@ static void advanceBall(FormCombatActor* combat, PlayState* play, Player* player
     {
         magnitude = 0.f;
         targetYaw = actor->shape.rot.y;
+        if (!player->focusActor && (player->stateFlags1 & (PLAYER_STATE1_FRIENDLY_ACTOR_FOCUS |
+            PLAYER_STATE1_PARALLEL | PLAYER_STATE1_LOCK_ON_FORCED_TO_RELEASE)))
+            targetYaw = player->parallelYaw;
     }
     f32 pitch = Math_SinS(player->floorPitch);
     f32 cap = player->unk_880;
