@@ -53,6 +53,7 @@ All notable changes to this project will be documented in this file.
 - Fix logic for Dodongo MQ three-torch puzzle (vanilla bomb bag room) not accounting for a temp flag: you cannot return to this dungeon as a different age whilst keeping the puzzle in 'solved' state. 
 - Fix logic for Forest Temple MQ's burnable webs not accounting for a temp flag: if you return to this dungeon as a different age, the webs will be back.
 - Fix logic not accounting for some of the skulltulas in Shadow Temple MQ's scythe silver rupees room.
+- Fix logic not accounting for shuffling the initial Deku Stick Upgrade in Bottom of the Well's coffin room.
 
 ## [33.0] - 2026-10-13
 

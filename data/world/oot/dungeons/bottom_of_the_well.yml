@@ -26,7 +26,7 @@
     STICKS: "true"
     BOTW_WATER_DRAINED: "song_event(0x10)"
   locations:
-    "Bottom of the Well Coffin": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
+    "Bottom of the Well Coffin": "has_fire_or_sticks && (can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere))"
     "Bottom of the Well Compass": "has_lens"
     "Bottom of the Well Under Debris": "has_explosives"
     "Bottom of the Well Back West": "has_explosives && has_lens"
@@ -82,8 +82,8 @@
     "Bottom of the Well Grass 10": "can_cut_grass"
     "Bottom of the Well Grass 11": "can_cut_grass"
     "Bottom of the Well Grass 12": "can_cut_grass"
-    "Bottom of the Well Heart 1": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
-    "Bottom of the Well Heart 2": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
+    "Bottom of the Well Heart 1": "has_fire_or_sticks && (can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere))"
+    "Bottom of the Well Heart 2": "has_fire_or_sticks && (can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere))"
     "Bottom of the Well Basement Big Fairy": "can_play_sun"
     "Bottom of the Well Boulder Near Chest 1": "has_explosives_or_hammer" # TODO: Might be too restrictive
     "Bottom of the Well Boulder Near Chest 2": "has_explosives_or_hammer"
