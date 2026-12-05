@@ -79,6 +79,10 @@
 #define PLAYER_STATE3_RESTORE_NAYRUS_LOVE (1 << 6) // Set by ocarina effects actors when destroyed to signal Nayru's Love may be restored (see `ACTOROVL_ALLOC_ABSOLUTE`)
 #define PLAYER_STATE3_FLYING_WITH_HOOKSHOT (1 << 7) // Flying in the air with the hookshot as it pulls Player toward its destination
 
+#define PLAYER_ROT_HEAD_X  (1 << 3)
+#define PLAYER_ROT_UPPER_X (1 << 6)
+#define PLAYER_ROT_UPPER_Y (1 << 7)
+
 #define PLAYER_LIMB_NONE             0x00
 #define PLAYER_LIMB_ROOT             0x01
 #define PLAYER_LIMB_WAIST            0x02

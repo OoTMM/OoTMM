@@ -4,6 +4,9 @@
 #include <combo/custom_animations.h>
 
 #define FORM_DROPPED_NUT_IMPACT 1
+#define OOT_ANIM_OCARINA_END   ((void*)0x04003098)
+#define OOT_ANIM_OCARINA_START ((void*)0x040030a0)
+#define OOT_ANIM_OCARINA_SWING ((void*)0x040030a8)
 enum
 {
     FORM_MM_ATTACK_GORON_POUND = 10,
@@ -78,6 +81,7 @@ typedef struct
     f32 displayFrame;
     s16 handPhase[2];
     u8 strumTimer;
+    u8 guitarFace;
     u8 closing;
     s8 armNotes[2];
     u8 staffPosition;
@@ -172,6 +176,7 @@ enum
 };
 void Form_UpdateGoronRoll(FormCombatActor* combat, PlayState* play, Player* player, Input* input, FormGoronRollState* state);
 void Form_ResetGoronMagic(FormCombatActor* combat, PlayState* play);
+s16 Form_AdjustZoraStick(const Input* input, Input* adjusted);
 void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* player, Input* input, FormZoraSwimState* state);
 void Form_AfterZoraSwim(FormCombatActor* combat, PlayState* play, Player* player, FormZoraSwimState* state);
 int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player);

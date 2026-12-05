@@ -313,12 +313,17 @@ static const InstrumentScale sGuitarFins[] = {
 
 static void updateGuitarPose(PlayState* play, FormInstrumentState* state, int playback, unsigned note)
 {
+    /* MM appearance data uses one-based mouth and eye texture indices. */
+    enum { FACE_NEUTRAL = 0x11, FACE_OPENING = 0x22, FACE_HURT = 0x38 };
     Player* player = GET_PLAYER(play);
+    state->guitarFace = 0;
     if (!playback)
     {
-        Input* input = &play->state.input[0];
-        f32 stick = MIN(60.f, sqrtf(SQ((f32)input->rel.stick_x) + SQ((f32)input->rel.stick_y)));
-        s16 yaw = stick ? Math_Atan2S(input->cur.stick_y, -input->cur.stick_x) : 0;
+        Input adjusted;
+        s16 yaw = Form_AdjustZoraStick(&play->state.input[0], &adjusted);
+        f32 stick = MIN(60.f, sqrtf(SQ((f32)adjusted.rel.stick_x) + SQ((f32)adjusted.rel.stick_y)));
+        if (stick == 0.f)
+            yaw = 0;
         if ((s16)(yaw + 0x4000) < 0)
         {
             yaw -= 0x8000;
@@ -327,6 +332,9 @@ static void updateGuitarPose(PlayState* play, FormInstrumentState* state, int pl
         Math_SmoothStepToS(&player->upperLimbRot.x, MIN(4000.f, stick * -100.f), 4, 2000, 0);
         Math_SmoothStepToS(&player->upperLimbRot.y, CLAMP(yaw, -8000, 12000), 4, 2000, 0);
         player->headLimbRot.x = -player->upperLimbRot.x;
+        player->limbRotFlags |= PLAYER_ROT_HEAD_X | PLAYER_ROT_UPPER_X | PLAYER_ROT_UPPER_Y;
+        s16 bend = ABS(player->upperLimbRot.x);
+        state->guitarFace = bend < 2000 ? FACE_NEUTRAL : bend < 4000 ? FACE_OPENING : FACE_HURT;
     }
     if (playback || note != 0xff)
         state->strumTimer = 8;
