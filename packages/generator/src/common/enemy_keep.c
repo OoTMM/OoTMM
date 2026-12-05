@@ -562,7 +562,7 @@ int comboEnemyNativeResourceInit(EnemyNativeResource* state, const ActorEntry* o
 #if defined(GAME_OOT)
     baba = (original->id == 0xc7 && (original->params == 0 || original->params == 1 || (u16)original->params == 0xffff)) ||
            (original->id == 0x55 && (original->params == 0 || original->params == 1));
-    fighter = original->id == 0x197 &&
+    fighter = original->id == ACTOR_EN_GELDB &&
               ((room == 1 && original->params == 0x0a00 && original->rot.z == 16) ||
                (room == 2 && original->params == 0x0c00 && original->rot.z == 17) ||
                (room == 4 && original->params == 0x0e00 && original->rot.z == 18) ||
@@ -591,7 +591,7 @@ int comboEnemyNativeResourceInit(EnemyNativeResource* state, const ActorEntry* o
 EXPORT_SYMBOL(ENEMY_NATIVE_FIGHT_RESTORE_V1, comboEnemyNativeResourceInit);
 
 #if defined(GAME_OOT)
-static int enemyGerudoFightComplete(PlayState* play, const EnemyNativeResource* state)
+static u8 enemyGerudoResourceState(PlayState* play, const EnemyNativeResource* state)
 {
     u16 key = (u16)state->original.params >> 8;
     u16 rescued;
@@ -610,43 +610,54 @@ static int enemyGerudoFightComplete(PlayState* play, const EnemyNativeResource* 
         rescued = EV_OOT_CHK_CARPENTER_3;
         break;
     default:
-        return 0;
+        return ENEMY_RESOURCE_WAITING;
     }
-    return Config_Flag(CFG_OOT_CARPENTERS_NONE) ||
-           (Config_Flag(CFG_OOT_CARPENTERS_ONE) && key != 0x0c) ||
-           GetEventChk(rescued) || Flags_GetCollectible(play, key);
+    if (Config_Flag(CFG_OOT_CARPENTERS_NONE) ||
+        (Config_Flag(CFG_OOT_CARPENTERS_ONE) && key != 0x0c) || Flags_GetCollectible(play, key))
+        return ENEMY_RESOURCE_RESTORED;
+    if (Flags_GetClear(play, state->room))
+        return ENEMY_RESOURCE_PENDING;
+    return GetEventChk(rescued) ? ENEMY_RESOURCE_RESTORED : ENEMY_RESOURCE_WAITING;
 }
 #endif
 
-int comboEnemyNativeResourceAlreadyComplete(PlayState* play, const EnemyNativeResource* state)
+u8 comboEnemyNativeResourceInitialState(PlayState* play, const EnemyNativeResource* state)
 {
-    if (!play || !state)
-        return 0;
-    if (Flags_GetClear(play, state->room))
-        return 1;
 #if defined(GAME_OOT)
-    return state->original.id == ACTOR_EN_GELDB && enemyGerudoFightComplete(play, state);
-#else
+    if (state->original.id == ACTOR_EN_GELDB)
+        return enemyGerudoResourceState(play, state);
+#endif
+    if (Flags_GetClear(play, state->room))
+        return ENEMY_RESOURCE_RESTORED;
+#if defined(GAME_MM)
     s16 actorId = state->original.id & 0x1fff;
     u16 params = state->original.params;
     if (actorId == 0x21d)
     {
         s32 flag = (params >> 6) & 0x7f;
-        return flag != 0x7f && Flags_GetSwitch(play, flag);
+        if (flag != 0x7f && Flags_GetSwitch(play, flag))
+            return ENEMY_RESOURCE_RESTORED;
     }
     if (actorId == 0x208)
     {
         s32 flag = params >> 8;
-        return flag != 0xff && Flags_GetSwitch(play, flag);
+        if (flag != 0xff && Flags_GetSwitch(play, flag))
+            return ENEMY_RESOURCE_RESTORED;
     }
-    return 0;
 #endif
+    return ENEMY_RESOURCE_WAITING;
 }
 
-void comboEnemyNativeResourceDefeated(EnemyNativeResource* state)
+void comboEnemyNativeResourceDefeated(PlayState* play, EnemyNativeResource* state)
 {
     if (state && state->state == ENEMY_RESOURCE_WAITING)
+    {
+#if defined(GAME_OOT)
+        if (state->original.id == ACTOR_EN_GELDB)
+            Flags_SetClearPermanent(play, state->room);
+#endif
         state->state = ENEMY_RESOURCE_PENDING;
+    }
 }
 
 void comboEnemyNativeResourceUpdate(PlayState* play, EnemyNativeResource* state)
@@ -674,7 +685,7 @@ void comboEnemyNativeResourceUpdate(PlayState* play, EnemyNativeResource* state)
 #if defined(GAME_OOT)
     if (actorId == ACTOR_EN_GELDB)
     {
-        if (enemyGerudoFightComplete(play, state))
+        if (enemyGerudoResourceState(play, state) == ENEMY_RESOURCE_RESTORED)
         {
             state->state = ENEMY_RESOURCE_RESTORED;
             return;

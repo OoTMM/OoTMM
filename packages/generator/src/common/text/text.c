@@ -1309,7 +1309,9 @@ void comboTextAppendItemNameEx(char** b, s16 gi, int flags, int importance)
     start = *b;
     if (!itemName)
     {
-        comboDmaLoadFilePartial(storedName, COMBO_VROM_ITEM_NAMES, kItemNameOffsets[gi - 1], sizeof(storedName));
+        ALIGNED(16) u16 nameOffset;
+        comboDmaLoadFilePartial(&nameOffset, COMBO_VROM_ITEM_NAMES, (gi - 1) * sizeof(nameOffset), sizeof(nameOffset));
+        comboDmaLoadFilePartial(storedName, COMBO_VROM_ITEM_NAMES, nameOffset, sizeof(storedName));
         itemName = storedName;
     }
     comboTextAppendStr(b, itemName);

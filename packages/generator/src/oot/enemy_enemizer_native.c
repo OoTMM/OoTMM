@@ -58,7 +58,7 @@ void comboOotEnemizerResetLizalfos(void)
 }
 
 static u32 sOotEnemizerSwitchVrom __attribute__((section(".data"))) = 0;
-void comboOotEnemizerDefeated(PlayState* play, u32 key)
+static s32 ootEnemizerSwitch(PlayState* play, u32 key)
 {
     DmaEntry file;
     u32 header[4], row[3];
@@ -67,25 +67,46 @@ void comboOotEnemizerDefeated(PlayState* play, u32 key)
         comboDmaLoadFilePartial(header, sOotEnemizerSwitchVrom, 0, sizeof(header)) != sizeof(header) ||
         header[0] != 0x454e4f53 || header[1] != 1 || header[2] != 12 || header[3] > 2048 ||
         file.vend - file.vstart != 16 + header[3] * 12)
-        return;
+        return -1;
     for (u32 i = 0; i < header[3]; ++i)
     {
         if (comboDmaLoadFilePartial(row, sOotEnemizerSwitchVrom, 16 + i * 12, 12) != 12)
-            return;
+            return -1;
         if (row[0] == key && (row[1] >> 16) == play->sceneId && (row[2] & 0xff) < 64 && (row[2] >> 8) <= 2)
-        {
-            u32 flag = row[2] & 0xff;
-            u32 member = row[2] >> 8;
-            if (member)
-            {
-                sLizalfosDefeated[flag] |= 1u << (member - 1);
-                if (sLizalfosDefeated[flag] != 3)
-                    return;
-            }
-            Flags_SetSwitch(play, flag);
-            return;
-        }
+            return row[2];
     }
+    return -1;
+}
+
+int comboOotMeadowWolfosCleared(PlayState* play, u32 key)
+{
+    s32 flag = ootEnemizerSwitch(play, key);
+    if (flag < 0 || flag >= 64)
+        return 0;
+    if (Flags_GetSwitch(play, flag))
+        return 1;
+    if (Flags_GetClear(play, play->roomCtx.curRoom.num))
+    {
+        Flags_SetSwitch(play, flag);
+        return 1;
+    }
+    return 0;
+}
+
+void comboOotEnemizerDefeated(PlayState* play, u32 key)
+{
+    s32 rule = ootEnemizerSwitch(play, key);
+    if (rule < 0)
+        return;
+    u32 flag = rule & 0xff;
+    u32 member = rule >> 8;
+    if (member)
+    {
+        sLizalfosDefeated[flag] |= 1u << (member - 1);
+        if (sLizalfosDefeated[flag] != 3)
+            return;
+    }
+    Flags_SetSwitch(play, flag);
 }
 EXPORT_SYMBOL(ENEMY_OOT_ENEMIZER_FLOOR_ADMISSION_V1, comboOotEnemizerCanSpawn);
 EXPORT_SYMBOL(ENEMY_OOT_ENEMIZER_REDEAD_SWITCH_V1, comboOotEnemizerReDeadSwitch);

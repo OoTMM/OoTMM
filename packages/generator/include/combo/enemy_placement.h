@@ -32,6 +32,14 @@ int comboEnemyNativePlacementSpawn(ActorContext*, ActorEntry*, PlayState*);
 void comboEnemyNativePlacementUpdate(PlayState*);
 int comboEnemyNativePlacementPending(s32 room);
 #if defined(GAME_OOT)
+typedef enum
+{
+    HIDEOUT_GUARD_WAITING = -1,
+    HIDEOUT_GUARD_DEFEATED,
+    HIDEOUT_GUARD_FIGHTING,
+    HIDEOUT_GUARD_VANILLA,
+} HideoutGuardState;
+HideoutGuardState comboEnemyHideoutGuardState(PlayState*, Actor*);
 Actor* comboEnemyNativeDryAquaticOwner(PlayState*, f32*);
 #endif
 #if defined(GAME_MM)

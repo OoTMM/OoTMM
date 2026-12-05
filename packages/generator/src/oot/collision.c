@@ -23,6 +23,13 @@ static s32 CollisionCheck_CylNoSharedFlags(ColliderElement* at, ColliderElement*
 
 PATCH_CALL(0x8004df10, CollisionCheck_CylNoSharedFlags);
 
+static u8 CollisionCheck_GetSwordBeamDamage(const ColliderElement* elem, int isBoss)
+{
+    if (!elem->acHit || !elem->acHit->actor || elem->acHit->actor->id != ACTOR_OOT_SWORD_BEAM)
+        return 0;
+    return elem->acHitElem->atDmgInfo.damage * (isBoss ? 2 : 1);
+}
+
 static u8 CollisionCheck_GetDamageTableEntry(const DamageTable* tbl, s32 type)
 {
     u8 entry;
@@ -52,6 +59,7 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
 {
     DamageTable* tbl;
     f32 damage;
+    u8 beamDamage;
 
     if (comboEnemyApplySourceDamage(col, elem))
         return;
@@ -64,10 +72,12 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
     if (!(elem->acElemFlags & ACELEM_HIT) || (elem->acElemFlags & ACELEM_NO_DAMAGE))
         return;
 
+    beamDamage = CollisionCheck_GetSwordBeamDamage(elem, col->actor->category == ACTORCAT_BOSS);
     tbl = col->actor->colChkInfo.damageTable;
     if (tbl == NULL)
     {
-        damage = (f32)elem->acHitElem->atDmgInfo.damage - elem->acDmgInfo.defense;
+        damage = beamDamage ? beamDamage : elem->acHitElem->atDmgInfo.damage;
+        damage -= elem->acDmgInfo.defense;
         if (damage < 0)
             damage = 0;
     }
@@ -91,6 +101,9 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
         else
             entry = CollisionCheck_GetDamageTableEntry(tbl, i);
         damage = entry & 0xf;
+        /* A standard Giant's Knife entry uses the beam's own power. */
+        if (damage == 4 && beamDamage)
+            damage = beamDamage;
         col->actor->colChkInfo.damageEffect = (entry >> 4) & 0xf;
     }
 
@@ -114,11 +127,10 @@ u8 CollisionCheck_GetSwordDamageWrapper(u32 flags)
     return dmg;
 }
 
-PATCH_CALL(0x808a1b28, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x808ab9b4, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x808b5914, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x808f7910, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809693f4, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809ab998, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809d988c, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809f882c, CollisionCheck_GetSwordDamageWrapper);
+u8 CollisionCheck_GetSwordHitDamage(const ColliderElement* elem, int isBoss)
+{
+    u8 beamDamage = CollisionCheck_GetSwordBeamDamage(elem, isBoss);
+    if (beamDamage)
+        return beamDamage;
+    return CollisionCheck_GetSwordDamageWrapper(elem->acHitElem->atDmgInfo.dmgFlags);
+}

@@ -49,6 +49,7 @@ Audio_GetActiveSeqId = 0x800cab18;
 Actor_ProcessInitChain = 0x80063f7c;
 Actor_Angle = 0x800213b4;
 Flags_GetClear = 0x80020640;
+Flags_SetClearPermanent = 0x80020658;
 func_800F4C58 = 0x800c5998;
 func_800F4E30 = 0x800c5b70;
 Audio_PlaySariaBgm = 0x800c5fe0;

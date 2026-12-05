@@ -7,6 +7,7 @@
 
 int comboOotEnemizerCanSpawn(PlayState*, const ActorEntry*);
 int comboEnemyActorPlacementKey(Actor*, PlayState*, u32*);
+int comboOotMeadowWolfosCleared(PlayState*, u32 placementKey);
 void comboOotEnemizerResetLizalfos(void);
 void comboOotEnemizerDefeated(PlayState*, u32 placementKey);
 int comboEnemyOotCombatRoomTimer(PlayState*, s32 room);

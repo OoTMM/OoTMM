@@ -24,7 +24,6 @@ typedef struct PACKED ALIGNED(2)
 }
 GetItem;
 
-extern const u16 kItemNameOffsets[];
 extern const GetItem kExtendedGetItems[];
 extern const u8 kGetItemDrawGiParam[];
 

@@ -42,7 +42,7 @@ function validateSettingsStep(settings: Settings): Settings {
   s.junkLocations = sortUnique(s.junkLocations);
   s.enemyShuffleWeights = sortCopyObject(normalizeEnemyShuffleWeights(Object.fromEntries(Object.entries(s.enemyShuffleWeights ?? {}).filter(
     ([key, value]) => /^(oot|mm):[a-z0-9_-]+$/.test(key) &&
-      typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1000,
+      typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000,
   ))));
   s.enemyShuffleExcluded = sortUnique((s.enemyShuffleExcluded ?? []).filter(key => typeof key === 'string'));
 

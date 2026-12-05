@@ -59,6 +59,7 @@ typedef struct
 
 #if defined(GAME_OOT)
 static u32 sNativeArenaGeneration;
+static ActorEntry sHideoutGuardEntry;
 #endif
 
 #define NATIVE_PLACEMENT_STATE_CAPACITY 64
@@ -337,7 +338,10 @@ void comboEnemyNativePlacementBeginRoom(PlayState* play)
     for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
         if (!sNativeStates[i].actor && sNativeStates[i].resource.state &&
             (sNativeStates[i].room != room || sNativeStates[i].visit != sNativeVisits[room]))
+        {
+            comboEnemyFamilyClear(&sNativeFamilies[i]);
             memset(&sNativeStates[i], 0, sizeof(sNativeStates[i]));
+        }
 }
 
 #if defined(GAME_MM)
@@ -541,7 +545,7 @@ static void nativeFamilyComplete(EnemyFamily* family, PlayState* play)
     if (owner->operation == ENEMY_NATIVE_RESOURCE)
     {
         if (comboEnemyFamilyDone(family))
-            comboEnemyNativeResourceDefeated(&owner->resource);
+            comboEnemyNativeResourceDefeated(play, &owner->resource);
         else
             sNativeBlockedVisits[owner->room] = owner->visit;
     }
@@ -554,7 +558,51 @@ static void nativeFamilyComplete(EnemyFamily* family, PlayState* play)
 #endif
 }
 
+static void nativeSpawnResourceFamily(PlayState* play, NativePlacementState* state, ActorEntry* entry)
+{
+    EnemyFamily* family = &sNativeFamilies[state - sNativeStates];
+    family->complete = nativeFamilyComplete;
+    if ((state->virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, entry)) ||
+        !comboEnemyFamilySpawn(family, &play->actorCtx, entry, play, 0xffff))
+    {
+        family->blocked = 1;
+        sNativeBlockedVisits[state->room] = state->visit;
+        g.roomEnemyLackSoul = 1;
+    }
+}
+
 #if defined(GAME_OOT)
+HideoutGuardState comboEnemyHideoutGuardState(PlayState* play, Actor* carpenter)
+{
+    for (u32 i = 0; i < NATIVE_PLACEMENT_STATE_COUNT; ++i)
+    {
+        NativePlacementState* state = &sNativeStates[i];
+        if (state->operation != ENEMY_NATIVE_RESOURCE || state->resource.original.id != ACTOR_EN_GELDB ||
+            state->room != carpenter->room || !nativePlacementCurrent(state, play))
+            continue;
+        if (state->resource.state != ENEMY_RESOURCE_WAITING)
+            return HIDEOUT_GUARD_DEFEATED;
+
+        EnemyFamily* family = &sNativeFamilies[i];
+        if (!family->started && !family->blocked && Flags_GetSwitch(play, state->resource.original.rot.z))
+        {
+            const Vec3s* pos = &state->resource.original.pos;
+            const Vec3f* player = &GET_PLAYER(play)->actor.world.pos;
+            f32 dx = player->x - pos->x;
+            f32 dz = player->z - pos->z;
+            if (dx * dx + dz * dz <= 300.f * 300.f)
+            {
+                u8 previousIndex = gCurrentSpawnActorNum;
+                gCurrentSpawnActorNum = state->resource.actorIndex;
+                nativeSpawnResourceFamily(play, state, &sHideoutGuardEntry);
+                gCurrentSpawnActorNum = previousIndex;
+            }
+        }
+        return family->started ? HIDEOUT_GUARD_FIGHTING : HIDEOUT_GUARD_WAITING;
+    }
+    return HIDEOUT_GUARD_VANILLA;
+}
+
 Actor* comboEnemyNativeArenaSpawn(ActorContext* ctx, ActorEntry* entry, PlayState* play)
 {
     NativePlacementState* owner = sNativeScope;
@@ -688,7 +736,7 @@ static void nativePlacementInit(Actor* actor, PlayState* play)
     if (!actor->update)
     {
         if (state->operation == ENEMY_NATIVE_RESOURCE && state->resource.original.id != 0x197)
-            comboEnemyNativeResourceDefeated(&state->resource);
+            comboEnemyNativeResourceDefeated(play, &state->resource);
 #if defined(GAME_MM)
         else if (state->operation == ENEMY_NATIVE_GARAHNA || state->operation == 21 ||
                  (state->operation == ENEMY_NATIVE_DRY_MM_AQUATIC && actor->id == 0x23f))
@@ -1088,12 +1136,12 @@ static void nativeResourceCheckDefeat(Actor* actor, PlayState* play, NativePlace
                 pos.y = MAX(pos.y, actor->floorHeight);
             state->resource.original.pos = (Vec3s){ pos.x, pos.y, pos.z };
         }
-        comboEnemyNativeResourceDefeated(&state->resource);
+        comboEnemyNativeResourceDefeated(play, &state->resource);
         return;
     }
 #endif
     if (!actor->update)
-        comboEnemyNativeResourceDefeated(&state->resource);
+        comboEnemyNativeResourceDefeated(play, &state->resource);
 }
 
 #if defined(GAME_OOT)
@@ -1800,34 +1848,32 @@ retrySeed:;
             g.roomEnemyLackSoul = 1;
         return 1;
     }
-    if (record.operation == ENEMY_NATIVE_RESOURCE && !comboEnemyNativeResourceInit(&state->resource, &record.original, room))
-    {
-        g.roomEnemyLackSoul = 1;
-        return 1;
-    }
-    if (record.operation == ENEMY_NATIVE_RESOURCE && comboEnemyNativeResourceAlreadyComplete(play, &state->resource))
-    {
-        memset(state, 0, sizeof(*state));
-#if defined(GAME_OOT)
-        if (record.original.id == ACTOR_EN_GELDB)
-            return 1;
-#endif
-        NativePlacementSpawnEntry(ctx, &record.original, play);
-        return 1;
-    }
     if (record.operation == ENEMY_NATIVE_RESOURCE)
     {
+        if (!comboEnemyNativeResourceInit(&state->resource, &record.original, room))
+        {
+            g.roomEnemyLackSoul = 1;
+            return 1;
+        }
+        state->resource.state = comboEnemyNativeResourceInitialState(play, &state->resource);
         state->room = room;
         state->visit = sNativeVisits[room];
         state->operation = ENEMY_NATIVE_RESOURCE;
-        EnemyFamily* family = &sNativeFamilies[state - sNativeStates];
-        family->complete = nativeFamilyComplete;
-        if ((virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, entry)) ||
-            !comboEnemyFamilySpawn(family, ctx, entry, play, 0xffff))
+        state->virtualFloor = virtualFloor;
+#if defined(GAME_OOT)
+        if (record.original.id == ACTOR_EN_GELDB)
         {
-            sNativeBlockedVisits[room] = sNativeVisits[room];
-            g.roomEnemyLackSoul = 1;
+            sHideoutGuardEntry = *entry;
+            return 1;
         }
+#endif
+        if (state->resource.state == ENEMY_RESOURCE_RESTORED)
+        {
+            memset(state, 0, sizeof(*state));
+            NativePlacementSpawnEntry(ctx, &record.original, play);
+            return 1;
+        }
+        nativeSpawnResourceFamily(play, state, entry);
         return 1;
     }
     actor = NativePlacementSpawnEntry(ctx, entry, play);
@@ -1838,7 +1884,7 @@ retrySeed:;
             state->room = room;
             state->visit = sNativeVisits[room];
             state->operation = record.operation;
-            comboEnemyNativeResourceDefeated(&state->resource);
+            comboEnemyNativeResourceDefeated(play, &state->resource);
         }
         else
             memset(state, 0, sizeof(*state));
@@ -1915,8 +1961,16 @@ void comboEnemyNativePlacementUpdate(PlayState* play)
                 continue;
             }
             comboEnemyNativeResourceUpdate(play, &state->resource);
+#if defined(GAME_OOT)
+            /* The carpenter can still query this guard until the room unloads. */
+            if (state->resource.original.id == ACTOR_EN_GELDB)
+                continue;
+#endif
             if (!state->actor && state->resource.state == ENEMY_RESOURCE_RESTORED)
+            {
+                comboEnemyFamilyClear(&sNativeFamilies[i]);
                 memset(state, 0, sizeof(*state));
+            }
         }
     }
 }
@@ -2082,7 +2136,7 @@ extern u8 gCurrentSpawnActorNum;
 #define NativeEncounterSpawnEntry     Actor_SpawnEntry
 #define NativeEncounterDelete         ((Actor * (*)(ActorContext*, Actor*, PlayState*))0x80025648)
 #define NativeEncounterGetTemp        ((s32(*)(PlayState*, s32))0x80020694)
-#define NativeEncounterSetPermanent   ((void (*)(PlayState*, s32))0x80020658)
+#define NativeEncounterSetPermanent   Flags_SetClearPermanent
 #define NativeEncounterUnsetPermanent ((void (*)(PlayState*, s32))0x80020674)
 #define NativeEncounterUnsetTemp      ((void (*)(PlayState*, s32))0x800206c8)
 #else
@@ -2202,6 +2256,7 @@ typedef struct
 } OotEnemizerRoomKeys;
 
 static OotEnemizerRoomKeys sOotEnemizerRoomKeys[32];
+static const ActorEntry* sClearedMeadowWolfos;
 
 static void ootEnemizerCaptureKeys(PlayState* play, ActorEntry* list, u32 count)
 {
@@ -2392,6 +2447,7 @@ void comboEnemyEncounterReset(void)
     memset(sRooms, 0, sizeof(sRooms));
 #if defined(GAME_OOT)
     memset(sOotEnemizerRoomKeys, 0, sizeof(sOotEnemizerRoomKeys));
+    sClearedMeadowWolfos = NULL;
     memset(sOotHallwayWait, 0, sizeof(sOotHallwayWait));
 #endif
     sRoomList = NULL;
@@ -2423,6 +2479,13 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
 #endif
 #if defined(GAME_OOT)
     ootEnemizerCaptureKeys(play, list, count);
+    sClearedMeadowWolfos = NULL;
+    if (play->sceneId == SCE_OOT_SACRED_FOREST_MEADOW && play->roomCtx.curRoom.num == 0)
+    {
+        u32 key;
+        if (ootEnemizerPlacementKey(play, 0, 1, &key) && comboOotMeadowWolfosCleared(play, key))
+            sClearedMeadowWolfos = &list[1];
+    }
     ootHallwayBegin(play, list, count);
 #endif
 #if defined(GAME_OOT)
@@ -2467,6 +2530,18 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
     {
         if (!comboIsForeignEnemyActor(enemyRoomActorId(&list[i])))
             continue;
+#if defined(GAME_OOT)
+        if (&list[i] == sClearedMeadowWolfos)
+            continue;
+        if (play->sceneId == SCE_OOT_THIEVES_HIDEOUT)
+        {
+            NativePlacement record;
+            int instance;
+            /* The carpenter starts and tracks this family separately. */
+            if (nativeRoomRecord(play, &list[i], &record, &instance) && record.original.id == ACTOR_EN_GELDB)
+                continue;
+        }
+#endif
         state->hasForeign = 1;
         state->remaining[i >> 5] |= 1u << (i & 31);
 #if defined(GAME_MM)
@@ -2615,6 +2690,22 @@ void comboEnemySpawnRoomEntry(ActorContext* ctx, ActorEntry* entry, PlayState* p
     const u32 distance = (u32)entry - (u32)sRoomList;
     int defer = comboIsForeignEnemyActor(id);
 #if defined(GAME_OOT)
+    if (entry == sClearedMeadowWolfos)
+        return;
+    /* Skipped or unshuffled cells can still contain the original guard entry. */
+    if (play->sceneId == SCE_OOT_THIEVES_HIDEOUT && id == ACTOR_EN_GELDB)
+    {
+        EnemyNativeResource guard;
+        if (comboEnemyNativeResourceInit(&guard, entry, room))
+        {
+            guard.state = comboEnemyNativeResourceInitialState(play, &guard);
+            if (guard.state != ENEMY_RESOURCE_WAITING)
+            {
+                comboEnemyNativeResourceUpdate(play, &guard);
+                return;
+            }
+        }
+    }
     if (ootHallwayDefer(play, entry))
         return;
 #endif

@@ -97,6 +97,7 @@ async function genGI() {
   const names = [...new Set(Object.values(GI).map(gi => gi.name))];
   const nameIds = new Map(names.map((name, i) => [name, i]));
   cgSource.raw('typedef struct {');
+  cgSource.raw('    u16 offsets[GI_COUNT];');
   for (const [i, name] of names.entries()) {
     cgSource.raw(`    ALIGNED(2) char name${i}[sizeof(${textMacro(name)})];`);
   }
@@ -104,13 +105,13 @@ async function genGI() {
   cgSource.raw('} ItemNameBank;');
   cgSource.raw('_Static_assert(sizeof(ItemNameBank) <= 0x10000, "Item name offsets overflow");');
   cgSource.raw('const ItemNameBank kItemNames __attribute__((section(".item_names"))) = {');
+  cgSource.raw('    .offsets = {');
+  for (const gi of Object.values(GI)) {
+    cgSource.raw(`        offsetof(ItemNameBank, name${nameIds.get(gi.name)}),`);
+  }
+  cgSource.raw('    },');
   for (const name of names) {
     cgSource.raw(`    ${textMacro(name)},`);
-  }
-  cgSource.raw('};');
-  cgSource.raw('const u16 kItemNameOffsets[] = {');
-  for (const gi of Object.values(GI)) {
-    cgSource.raw(`    offsetof(ItemNameBank, name${nameIds.get(gi.name)}),`);
   }
   cgSource.raw('};');
   cgSource.raw('const u8 kAddItemFuncs[] = {');

@@ -27,3 +27,13 @@ PATCH_END
 PATCH_START 0x80a8c8c0 + 0xd64
   nop
 PATCH_END
+
+/* EnDaiku_Jailed checks for defeat (zero), then for a waiting guard (negative). */
+PATCH_START 0x80a8d150
+  jal EnDaiku_GuardState
+   move a1,s0
+PATCH_END
+
+PATCH_START 0x80a8d1a4
+  slt t4,v0,zero
+PATCH_END

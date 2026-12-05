@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/enemy_native.h>
 #include <combo/enemy_ground.h>
+#include <combo/enemy_placement.h>
 #if defined(GAME_MM)
 #include <combo/enemy_flight.h>
 #endif
@@ -34,6 +35,27 @@ typedef struct
 } NativeFighter;
 _Static_assert(__builtin_offsetof(NativeFighter, spin) == 0x302, "fighter spin");
 _Static_assert(__builtin_offsetof(NativeFighter, color) == 0x306, "fighter color");
+
+HideoutGuardState EnDaiku_GuardState(PlayState* play, Actor* carpenter)
+{
+    HideoutGuardState state = comboEnemyHideoutGuardState(play, carpenter);
+    if (state != HIDEOUT_GUARD_VANILLA)
+        return state;
+    NativeFighter* guard = (NativeFighter*)ActorFind(&play->actorCtx, ACTOR_EN_GELDB, ACTORCAT_ENEMY);
+    if (!guard)
+        return HIDEOUT_GUARD_DEFEATED;
+    return guard->invisible ? HIDEOUT_GUARD_WAITING : HIDEOUT_GUARD_FIGHTING;
+}
+
+static void hideoutGuardDefeated(NativeFighter* guard)
+{
+    if (gPlay->sceneId == SCE_OOT_THIEVES_HIDEOUT && guard->keyFlag && guard->actor.room == gPlay->roomCtx.curRoom.num)
+        Flags_SetClearPermanent(gPlay, guard->actor.room);
+    ((void (*)(NativeFighter*))actorAddr(FIGHTER_ID, 0x80b44eb4))(guard);
+}
+
+PATCH_CALL(0x80b452a8, hideoutGuardDefeated);
+PATCH_CALL(0x80b43e58, hideoutGuardDefeated);
 
 static const Color_RGBA8 kFighterColors[] = {
     { 140, 0, 0, 255 },

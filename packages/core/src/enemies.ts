@@ -4391,7 +4391,7 @@ function mmWeightedOrder(pool: readonly MmEnemy[], next: (max: number) => number
 }
 
 export function enemyShuffleExcluded(settings: Settings, target: EnemyShuffleIdentity, host: Game): boolean {
-  if (enemyNeverShuffled(target.game, target.actorId))
+  if (enemyNeverShuffled(target.game, target.actorId) || enemyWeight(settings, host, target) === 0)
     return true;
   const exclusions = settings.enemyShuffleExcluded;
   if (!exclusions?.length)

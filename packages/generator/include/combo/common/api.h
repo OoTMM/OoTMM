@@ -133,6 +133,7 @@ s32     Flags_GetClear(PlayState* play, s32 roomNumber);
 
 
 #if defined(GAME_OOT)
+void Flags_SetClearPermanent(PlayState* play, s32 roomNumber);
 void* func_80033684(PlayState*, Actor*);
 #endif
 
