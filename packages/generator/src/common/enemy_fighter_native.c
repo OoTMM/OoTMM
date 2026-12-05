@@ -54,8 +54,11 @@ static void hideoutGuardDefeated(NativeFighter* guard)
     ((void (*)(NativeFighter*))actorAddr(FIGHTER_ID, 0x80b44eb4))(guard);
 }
 
-PATCH_CALL(0x80b452a8, hideoutGuardDefeated);
 PATCH_CALL(0x80b43e58, hideoutGuardDefeated);
+PATCH_VROM_U32(0xec19ec, 0);
+PATCH_CALL(0x80b452a8, hideoutGuardDefeated);
+PATCH_VROM_U32(0xec1ac8, 0);
+EXPORT_SYMBOL(ENEMY_NATIVE_FIGHTER_HIDEOUT_DEFEAT_V1, hideoutGuardDefeated);
 
 static const Color_RGBA8 kFighterColors[] = {
     { 140, 0, 0, 255 },
