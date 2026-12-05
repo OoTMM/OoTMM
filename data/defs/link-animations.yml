@@ -39,7 +39,7 @@ animations:
     header_offset: 0xDCF8
     frame_data_offset: 0xF5520
 
-  - name: gPlayerAnim_form_goron_drown
+  - name: gPlayerAnim_form_water_drown
     home_game: mm
     header_offset: 0xDFE8
     frame_data_offset: 0x11EDF0

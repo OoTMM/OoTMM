@@ -102,8 +102,6 @@ static void beginWaterFailure(FormStrike* this, PlayState* play, Player* p)
 #if FORM_MASK == ITEM_OOT_FORM_GORON
     u8 pendingMovement = p->skelAnime.moveFlags & 8;
     Player_SetupActionOoT(play, p, Player_GetIdleActionOoT(), 0);
-    LinkAnimation_Change(play, &p->skelAnime, (void*)&gPlayerAnim_form_goron_drown,
-                         1.f, 0.f, 84.f, ANIMMODE_ONCE, -6.f);
     p->skelAnime.moveFlags = pendingMovement ? 0x10 : 0;
     p->stateFlags1 &= ~(PLAYER_ACTOR_STATE_WATER | PLAYER_STATE1_18 | PLAYER_STATE1_19);
     p->stateFlags2 &= ~PLAYER_STATE2_10;
@@ -111,6 +109,8 @@ static void beginWaterFailure(FormStrike* this, PlayState* play, Player* p)
     Player_SetupActionOoT(play, p, OverlayAddr(0x808421c8), 0);
     comboEnemySfxActor(&p->actor, 0x484d);
 #endif
+    LinkAnimation_Change(play, &p->skelAnime, (void*)&gPlayerAnim_form_water_drown,
+                         1.f, 0.f, 84.f, ANIMMODE_ONCE, -6.f);
     Form_GuardReset(&this->base);
     this->base.guardBlocked = 1;
 }

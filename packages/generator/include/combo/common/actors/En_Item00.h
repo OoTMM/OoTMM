@@ -111,6 +111,7 @@ void EnItem00_CollectedHandler(Actor_EnItem00* this, PlayState* play);
 void EnItem00_SetHandler(Actor_EnItem00* this, void* handler);
 void EnItem00_SetObject(Actor_EnItem00* this, PlayState* play, f32* shadowOffset, f32* shadowScale);
 int  EnItem00_FixDrop(int drop);
+int  Item_ResolveForeignFlexibleDrop(PlayState* play, Vec3f* pos, int* quantity);
 void EnItem00_AddXflag(Actor_EnItem00* this);
 
 #define XFDROP_NONE         0x00

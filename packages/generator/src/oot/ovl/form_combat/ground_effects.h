@@ -72,27 +72,23 @@ static int sharedEdge(CollisionPoly* a, CollisionPoly* b, u16* edge)
 
 static int edgePoint(Vec3s* dst, Vec3s* a, Vec3s* b, Vec3s* prev, Vec3s* next)
 {
-    Vec3f line = { b->x - a->x, b->y - a->y, b->z - a->z };
-    Vec3f travel = { next->x - prev->x, next->y - prev->y, next->z - prev->z };
-    Vec3f delta = { a->x - prev->x, a->y - prev->y, a->z - prev->z };
-    f32 mag = SQ(travel.x) + SQ(travel.y) + SQ(travel.z);
-    if (mag < 0.008f)
+    /* Intersect each side of the mark with the shared floor edge in the XZ plane. */
+    f32 edgeX = b->x - a->x;
+    f32 edgeZ = b->z - a->z;
+    f32 travelX = next->x - prev->x;
+    f32 travelZ = next->z - prev->z;
+    f32 deltaX = prev->x - a->x;
+    f32 deltaZ = prev->z - a->z;
+    f32 cross = edgeX * travelZ - edgeZ * travelX;
+    if (cross == 0.f)
         return 0;
-    f32 along = (line.x * travel.x + line.y * travel.y + line.z * travel.z) / mag;
-    f32 offset = (delta.x * travel.x + delta.y * travel.y + delta.z * travel.z) / mag;
-    line.x -= travel.x * along;
-    line.y -= travel.y * along;
-    line.z -= travel.z * along;
-    delta.x -= travel.x * offset;
-    delta.y -= travel.y * offset;
-    delta.z -= travel.z * offset;
-    mag = SQ(line.x) + SQ(line.y) + SQ(line.z);
-    if (mag < 0.008f)
+    f32 edgeT = (deltaX * travelZ - deltaZ * travelX) / cross;
+    f32 travelT = (deltaX * edgeZ - deltaZ * edgeX) / cross;
+    if (edgeT < 0.f || edgeT > 1.f || travelT < 0.f || travelT > 1.f)
         return 0;
-    f32 t = -(line.x * delta.x + line.y * delta.y + line.z * delta.z) / mag;
-    dst->x = a->x + (b->x - a->x) * t;
-    dst->y = a->y + (b->y - a->y) * t;
-    dst->z = a->z + (b->z - a->z) * t;
+    dst->x = a->x + edgeX * edgeT;
+    dst->z = a->z + edgeZ * edgeT;
+    dst->y = a->y + (b->y - a->y) * edgeT + 2.f;
     return 1;
 }
 
@@ -228,23 +224,24 @@ static void Form_GroundEffectsDraw(PlayState* play)
         }
     }
     OPEN_DISPS(play->state.gfxCtx);
-    gSPMatrix(POLY_OPA_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    POLY_OPA_DISP = Gfx_SetupDL(POLY_OPA_DISP, 44);
-    gDPSetRenderMode(POLY_OPA_DISP++, G_RM_PASS, G_RM_ZB_CLD_SURF2);
-    gDPLoadTextureBlock(POLY_OPA_DISP++, texture, G_IM_FMT_I, G_IM_SIZ_8b, 64, 32, 0,
+    /* Draw after the room's translucent floor layers, with the mark's own texture state. */
+    gSPMatrix(POLY_XLU_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    POLY_XLU_DISP = Gfx_SetupDL(POLY_XLU_DISP, 44);
+    gDPSetRenderMode(POLY_XLU_DISP++, G_RM_PASS, G_RM_ZB_CLD_SURF2);
+    gDPLoadTextureBlock(POLY_XLU_DISP++, texture, G_IM_FMT_I, G_IM_SIZ_8b, 64, 32, 0,
         G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_WRAP, 6, 5, G_TX_NOLOD, G_TX_NOLOD);
-    gDPSetCombineLERP(POLY_OPA_DISP++, 0, 0, 0, PRIMITIVE, TEXEL0, 0, PRIMITIVE, 0,
+    gDPSetCombineLERP(POLY_XLU_DISP++, 0, 0, 0, PRIMITIVE, TEXEL0, 0, PRIMITIVE, 0,
         0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
-    gSPSetGeometryMode(POLY_OPA_DISP++, G_SHADE | G_SHADING_SMOOTH);
-    gSPClearGeometryMode(POLY_OPA_DISP++, G_CULL_BACK | G_LIGHTING);
+    gSPSetGeometryMode(POLY_XLU_DISP++, G_SHADE | G_SHADING_SMOOTH);
+    gSPClearGeometryMode(POLY_XLU_DISP++, G_CULL_BACK | G_LIGHTING);
     int goron = FORM_MASK == ITEM_OOT_FORM_GORON;
     for (unsigned i = 1; i < sMarkCount; ++i)
     {
         if (!sMarks[i].connect)
             continue;
-        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, goron ? 15 : 0, sMarks[i].life * (goron ? 100 : 150) / 62);
-        gSPVertex(POLY_OPA_DISP++, &vtx[i * 2 - 2], 4, 0);
-        gSP2Triangles(POLY_OPA_DISP++, 0, 1, 3, 0, 0, 3, 2, 0);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 0, 0, goron ? 15 : 0, sMarks[i].life * (goron ? 100 : 150) / 62);
+        gSPVertex(POLY_XLU_DISP++, &vtx[i * 2 - 2], 4, 0);
+        gSP2Triangles(POLY_XLU_DISP++, 0, 1, 3, 0, 0, 3, 2, 0);
     }
     CLOSE_DISPS();
 }

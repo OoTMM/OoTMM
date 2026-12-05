@@ -25,7 +25,7 @@ EXPORT_SYMBOL(FOREIGN_ENEMY_RANDOM_DROPS_V2_MM, sRows);
 
 extern void EnemyPickupTossed(Actor_EnItem00*, PlayState*);
 
-static int enemyFlexible(PlayState* play, Vec3f* pos, int* quantity)
+int Item_ResolveForeignFlexibleDrop(PlayState* play, Vec3f* pos, int* quantity)
 {
     int hp = gSave.info.playerData.health;
     *quantity = 1;
@@ -111,7 +111,7 @@ void comboEnemyRandomDrop(PlayState* play, Actor* from, Vec3f* pos, s16 params)
         fivePack = item = ITEM00_NUT;
 #endif
     if (item == 0xfe)
-        item = enemyFlexible(play, pos, &quantity);
+        item = Item_ResolveForeignFlexibleDrop(play, pos, &quantity);
     while (quantity-- && item >= 0 && item != 0xff)
     {
         item = EnItem00_FixDrop(item);

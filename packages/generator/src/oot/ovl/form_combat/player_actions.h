@@ -297,8 +297,6 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
     if (combat->action == FORM_ACTION_WATER_FAIL)
     {
         LinkAnimation_Update(play, &player->skelAnime);
-        if (FORM_MASK == ITEM_OOT_FORM_DEKU)
-            ((s32 (*)(Player*, PlayState*))OverlayAddr(0x80834734))(player, play);
         return 1;
     }
     if (player->stateFlags1 & PLAYER_STATE1_DEAD)

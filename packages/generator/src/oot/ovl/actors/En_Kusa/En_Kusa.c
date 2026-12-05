@@ -1,4 +1,5 @@
 #include <actors/En_Kusa/En_Kusa.h>
+#include <combo/oot/form.h>
 #include <assets/oot/objects/gameplay_keep.h>
 #include <assets/oot/objects/gameplay_field_keep.h>
 #include <assets/oot/objects/object_kusa.h>
@@ -112,6 +113,73 @@ s32 EnKusa_SnapToFloor(EnKusa* this, PlayState* play, f32 yOffset) {
     }
 }
 
+enum {
+    GRASS_DROP_NONE = -1,
+    GRASS_DROP_FORM = -2,
+    GRASS_DROP_THREE_HEARTS = -3,
+};
+
+/* The MM random-drop rows with form slots that OoT grass can select. */
+static const s8 sFormDropTables[][16] = {
+    {
+        ITEM00_RUPEE_GREEN, ITEM00_RUPEE_GREEN, ITEM00_RUPEE_BLUE, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_FORM, GRASS_DROP_FORM, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, ITEM00_BOMB, ITEM00_MAGIC_SMALL, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_NONE, ITEM00_RECOVERY_HEART, ITEM00_FLEXIBLE,
+    }, {
+        ITEM00_RUPEE_GREEN, GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_FORM, GRASS_DROP_FORM, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_NONE, ITEM00_MAGIC_SMALL, GRASS_DROP_NONE,
+        ITEM00_RECOVERY_HEART, ITEM00_RECOVERY_HEART, ITEM00_RECOVERY_HEART, ITEM00_FLEXIBLE,
+    }, {
+        ITEM00_RUPEE_GREEN, ITEM00_RUPEE_GREEN, GRASS_DROP_NONE, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_FORM, GRASS_DROP_FORM, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, ITEM00_BOMB, ITEM00_MAGIC_SMALL, ITEM00_MAGIC_LARGE,
+        ITEM00_MAGIC_LARGE, ITEM00_RECOVERY_HEART, ITEM00_RECOVERY_HEART, ITEM00_FLEXIBLE,
+    }, {
+        ITEM00_RUPEE_GREEN, GRASS_DROP_NONE, ITEM00_RUPEE_BLUE, ITEM00_RUPEE_RED,
+        GRASS_DROP_NONE, GRASS_DROP_FORM, GRASS_DROP_FORM, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, ITEM00_BOMB, ITEM00_MAGIC_SMALL, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, ITEM00_RECOVERY_HEART, GRASS_DROP_THREE_HEARTS, ITEM00_FLEXIBLE,
+    }, {
+        GRASS_DROP_FORM, GRASS_DROP_FORM, GRASS_DROP_FORM, GRASS_DROP_FORM,
+        GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE,
+        GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE, GRASS_DROP_NONE,
+    },
+};
+
+static void EnKusa_DropRandom(PlayState* play, Vec3f* pos, u8 table) {
+    u8 form = OotPlayerForm();
+    int quantity = 1;
+    int drop;
+
+    if (form == ITEM_NONE || table >= ARRAY_COUNT(sFormDropTables)) {
+        Item_DropCollectibleRandom(play, NULL, pos, table << 4);
+        return;
+    }
+
+    drop = sFormDropTables[table][(int)(Rand_ZeroOne() * 16.f)];
+    if (drop == GRASS_DROP_FORM) {
+        switch (form) {
+            case ITEM_OOT_FORM_GORON: drop = ITEM00_MAGIC_SMALL; break;
+            case ITEM_OOT_FORM_ZORA: drop = ITEM00_RECOVERY_HEART; break;
+            default: drop = ITEM00_RUPEE_GREEN; break;
+        }
+    } else if (drop == ITEM00_FLEXIBLE) {
+        drop = Item_ResolveForeignFlexibleDrop(play, pos, &quantity);
+    } else if (drop == GRASS_DROP_THREE_HEARTS) {
+        drop = ITEM00_RECOVERY_HEART;
+        quantity = 3;
+    }
+
+    if (drop >= 0) {
+        for (int i = 0; i < quantity; ++i) {
+            Item_DropCollectible(play, pos, drop);
+        }
+    }
+}
+
 void EnKusa_DropCollectible(EnKusa* this, PlayState* play) {
     s16 dropParams;
 
@@ -129,7 +197,7 @@ void EnKusa_DropCollectible(EnKusa* this, PlayState* play) {
             if (dropParams >= 0xD) {
                 dropParams = 0;
             }
-            Item_DropCollectibleRandom(play, NULL, &this->actor.world.pos, dropParams << 4);
+            EnKusa_DropRandom(play, &this->actor.world.pos, dropParams);
             break;
         case ENKUSA_TYPE_1:
             if (Rand_ZeroOne() < 0.5f) {
