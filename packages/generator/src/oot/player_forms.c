@@ -441,6 +441,21 @@ int OotForm_ZoraSwimming(void)
     return sZoraSwim.phase;
 }
 
+static s32 formWaterBoxCameraIndex(Camera* camera, f32* waterY)
+{
+    s32 (*getWaterBoxCameraIndex)(Camera*, f32*) = (void*)0x80036660;
+    Player* player = GET_PLAYER(camera->play);
+    if (sZoraSwim.phase != FORM_SWIM_AIR || camera->focalActor != &player->actor ||
+        camera != GET_ACTIVE_CAM(camera->play) || player->csAction)
+        return getWaterBoxCameraIndex(camera, waterY);
+    u32 flags = player->stateFlags1;
+    player->stateFlags1 |= PLAYER_ACTOR_STATE_WATER;
+    s32 index = getWaterBoxCameraIndex(camera, waterY);
+    player->stateFlags1 = flags;
+    return index;
+}
+PATCH_CALL(0x80047f10, formWaterBoxCameraIndex);
+
 int OotForm_IsClimbing(Player* player)
 {
     return (player->stateFlags1 & (PLAYER_STATE1_13 | PLAYER_STATE1_14 | PLAYER_STATE1_21)) ||
@@ -644,9 +659,13 @@ void OotForm_AfterUpdate(PlayState* play, Player* player)
         return;
     }
     int instrument = player->stateFlags2 & PLAYER_STATE2_USING_OCARINA;
+    /* Scripted performances, including the Door of Time, use cutscene cues. */
+    if (player->csAction && (player->skelAnime.animation == OOT_ANIM_OCARINA_START ||
+                             player->skelAnime.animation == OOT_ANIM_OCARINA_SWING))
+        instrument = 1;
     if (!instrument && sInstrument.instrumentFrame)
     {
-        instrument = player->skelAnime.animation == (void*)0x04003098 ||
+        instrument = player->skelAnime.animation == OOT_ANIM_OCARINA_END ||
             (sInstrument.closing && player->skelAnime.animation == (void*)sAnimation);
         if (!instrument)
             sInstrument.closing = sInstrument.instrumentFrame = 0;
@@ -701,19 +720,6 @@ static int formLimb(PlayState* play, int limb, Gfx** dl, Vec3f* pos, Vec3s* rot,
         sDrawCombat->aimLimb(sDrawCombat, (Player*)actor, limb, dl, pos, rot);
     if (item == ITEM_OOT_FORM_ZORA && sInstrument.instrumentFrame)
     {
-        Player* player = (Player*)actor;
-        if (sAnimation == &gPlayerAnim_pz_gakkiplay)
-        {
-            if (limb == PLAYER_LIMB_UPPER)
-            {
-                Matrix_RotateYS(player->upperLimbRot.y, MTXMODE_APPLY);
-                Matrix_RotateXS(player->upperLimbRot.x, MTXMODE_APPLY);
-            }
-            else if (limb == PLAYER_LIMB_HEAD)
-            {
-                rot->z += player->headLimbRot.x;
-            }
-        }
         if (limb == PLAYER_LIMB_R_HAND)
             *dl = (Gfx*)0x0600fbb8;
         if (limb == PLAYER_LIMB_L_HAND)
@@ -857,6 +863,13 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
     unsigned face = pose[22].x & 0xff;
     unsigned eye = face & 15;
     unsigned mouth = face >> 4;
+    if (sAnimation == &gPlayerAnim_pz_gakkiplay)
+    {
+        if (!eye)
+            eye = sInstrument.guitarFace & 15;
+        if (!mouth)
+            mouth = sInstrument.guitarFace >> 4;
+    }
     if (!eye)
     {
         unsigned blink = play->gameplayFrames % 71;

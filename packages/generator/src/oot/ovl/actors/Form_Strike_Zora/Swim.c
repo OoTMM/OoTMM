@@ -10,6 +10,11 @@
 static Input sSwimInput;
 static s16 sStickYaw;
 
+s16 Form_AdjustZoraStick(const Input* input, Input* adjusted)
+{
+    return Form_AdjustMovementStick(input, adjusted);
+}
+
 static FormCombatActor* sInputOwner;
 static u32 sInputFrame;
 static u8 sReleasedBoots;
@@ -566,7 +571,7 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
             player->stateFlags2 &= ~PLAYER_STATE2_10;
     }
     player->stateFlags2 &= ~PLAYER_STATE2_11;
-    sStickYaw = Form_AdjustMovementStick(*(Input**)OverlayAddr(0x80856734), &sSwimInput);
+    sStickYaw = Form_AdjustZoraStick(*(Input**)OverlayAddr(0x80856734), &sSwimInput);
     if (state->phase != FORM_SWIM_TARGET && state->phase != FORM_SWIM_BONK)
         player->stateFlags2 |= PLAYER_STATE2_5;
     Math_ScaledStepToS(&state->pitch, 0, 0x190);
