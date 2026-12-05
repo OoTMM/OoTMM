@@ -96,7 +96,7 @@ static int combatInterrupted(FormStrike* this, PlayState* play, Player* p)
         (p->stateFlags1 & (PLAYER_STATE1_26 | PLAYER_STATE1_DEAD | PLAYER_STATE1_TALKING |
          PLAYER_ACTOR_STATE_HOLD_ITEM | PLAYER_ACTOR_STATE_TRANSITION | PLAYER_ACTOR_STATE_CLIMB |
          PLAYER_ACTOR_STATE_CLIMB2 | PLAYER_ACTOR_STATE_GET_ITEM | PLAYER_ACTOR_STATE_FROZEN)) ||
-        (p->stateFlags2 & (PLAYER_STATE2_CRAWLING | PLAYER_STATE2_USING_OCARINA));
+        (p->stateFlags2 & (PLAYER_STATE2_GRABBED | PLAYER_STATE2_CRAWLING | PLAYER_STATE2_USING_OCARINA));
 }
 
 static void finish(FormStrike* this, PlayState* play, Player* p)

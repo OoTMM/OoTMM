@@ -114,10 +114,26 @@ static void interruptCombat(FormCombatActor* combat, PlayState* play, Player* pl
         combat->input(&combat->actor, play, player, NULL);
 }
 
+static int formMovementBlocked(Player* player)
+{
+    return player->csAction || player->rideActor || OotForm_IsClimbing(player) ||
+        (player->stateFlags1 & (PLAYER_ACTOR_STATE_CUTSCENE_FROZEN | PLAYER_ACTOR_STATE_CLIMB |
+         PLAYER_STATE1_TALKING | PLAYER_STATE1_DEAD | PLAYER_STATE1_26 | PLAYER_ACTOR_STATE_GET_ITEM)) ||
+        (player->stateFlags2 & (PLAYER_STATE2_GRABBED | PLAYER_STATE2_USING_OCARINA | PLAYER_STATE2_CRAWLING));
+}
+
+int OotForm_DeitySwordInHand(Player* player)
+{
+    return !formMovementBlocked(player) && !sTransformFrame && !sRecovery && !sInstrument.instrumentFrame &&
+        !player->actor.parent && !(player->stateFlags1 & (PLAYER_STATE1_ACTOR_CARRY | PLAYER_ACTOR_STATE_TRANSITION |
+                                                         PLAYER_ACTOR_STATE_FROZEN)) &&
+        player->heldItemAction == PLAYER_IA_NONE;
+}
+
 void OotForm_SetNow(PlayState* play, Player* player, u8 item)
 {
     int refreshIdle = !sTransformFrame && !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
-        (item == ITEM_OOT_FORM_FIERCE_DEITY || (player->stateFlags2 & PLAYER_STATE2_IDLE_FIDGET) ||
+        ((player->stateFlags2 & PLAYER_STATE2_IDLE_FIDGET) ||
          player->skelAnime.animation == Player_GetIdleAnimOoT(player));
 
     if (gOotMovementCamera)
@@ -156,7 +172,7 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
     void (*resetUpperAction)(PlayState*, Player*) = OverlayAddr(0x808326a0);
     resetUpperAction(play, player);
     UpdateEquipment(play, player);
-    if (item == ITEM_OOT_FORM_FIERCE_DEITY)
+    if (item == ITEM_OOT_FORM_FIERCE_DEITY && OotForm_DeitySwordInHand(player))
         player->modelAnimType = 3;
     if (refreshIdle)
     {
@@ -284,7 +300,7 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
         PLAYER_STATE1_20 | PLAYER_STATE1_21 | PLAYER_STATE1_SHIELDING | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
     if (sTransformFrame || sFastHold || sFlash || sRecovery || !player->actor.draw ||
         player->rideActor || player->csAction || Player_InCsMode(play) || play->transitionTrigger ||
-        (player->stateFlags2 & (PLAYER_STATE2_CRAWLING | PLAYER_STATE2_USING_OCARINA)) ||
+        (player->stateFlags2 & (PLAYER_STATE2_GRABBED | PLAYER_STATE2_CRAWLING | PLAYER_STATE2_USING_OCARINA)) ||
         (player->stateFlags1 & ((blockedActions & ~(swimmingMask ?
             (PLAYER_STATE1_18 | PLAYER_STATE1_19) : 0u)) |
             PLAYER_STATE1_ACTOR_CARRY | PLAYER_ACTOR_STATE_GET_ITEM |
@@ -347,6 +363,16 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
 int OotForm_CutsceneFrame(void)
 {
     return sTransformFrame ? sTransformFrame : -(int)(sRecovery + sFastHold);
+}
+
+int OotForm_ActorMayUpdate(Actor* actor, Player* player, u32 ocarinaExceptionFlag)
+{
+    if (ocarinaExceptionFlag && !(actor->flags & ocarinaExceptionFlag))
+        return 0;
+    if (!sTransformFrame && !sRecovery)
+        return 1;
+    return !actor->update || actor == &player->actor || actor->id == ACTOR_OOT_FORM_TRANSFORM_FX ||
+        actor == player->naviActor || actor == player->heldActor || actor->parent == &player->actor;
 }
 
 static void maskMove(Actor* actor)
@@ -460,6 +486,8 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
     u8 item = OotPlayerForm();
     player->goronShellHit = 0;
     gOotFormAimCamera = NULL;
+    if (player->stateFlags2 & PLAYER_STATE2_GRABBED)
+        sFastHold = 0;
     if (item == ITEM_OOT_FORM_ZORA)
     {
         player->underwaterTimer = 0;
@@ -493,7 +521,7 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
             sRecovery = 0;
         return;
     }
-    if (useMovementMask(play, player, input))
+    if (!(player->stateFlags2 & PLAYER_STATE2_GRABBED) && useMovementMask(play, player, input))
     {
         memset(input, 0, sizeof(*input));
         return;
@@ -505,11 +533,10 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
         OotForm_SetNow(play, player, ITEM_NONE);
         return;
     }
-    if (player->csAction || player->rideActor || OotForm_IsClimbing(player) ||
-        player->stateFlags1 & (PLAYER_ACTOR_STATE_CUTSCENE_FROZEN | PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2 |
-                               PLAYER_STATE1_TALKING | PLAYER_STATE1_DEAD | PLAYER_STATE1_26 | PLAYER_ACTOR_STATE_GET_ITEM) ||
-        player->stateFlags2 & (PLAYER_STATE2_USING_OCARINA | PLAYER_STATE2_CRAWLING))
+    if (item == ITEM_OOT_FORM_FIERCE_DEITY ? !OotForm_DeitySwordInHand(player) : formMovementBlocked(player))
     {
+        if (item == ITEM_OOT_FORM_FIERCE_DEITY && player->modelAnimType == 3)
+            player->modelAnimType = 0;
         sGoronRoll.rolling = sGoronRoll.curlFrame = sGoronRoll.spikes = sGoronRoll.spikeCharge = sZoraSwim.phase = 0;
         interruptCombat(OotForm_CombatActor(play), play, player);
         return;
@@ -608,11 +635,18 @@ void OotForm_AfterUpdate(PlayState* play, Player* player)
         if ((player->stateFlags1 & PLAYER_STATE1_26) || (activeCombat && activeCombat->interrupted))
         {
             memset(&sGoronRoll, 0, sizeof(sGoronRoll));
-            player->actor.shape.rot.z = 0;
+            if (!(player->stateFlags2 & PLAYER_STATE2_GRABBED))
+                player->actor.shape.rot.z = 0;
             interruptCombat(activeCombat, play, player);
         }
         if (activeCombat && activeCombat->action == FORM_ACTION_GORON_POUND && activeCombat->afterPoundMove)
             activeCombat->afterPoundMove(&activeCombat->actor, play, player);
+    }
+    if (player->stateFlags2 & PLAYER_STATE2_GRABBED)
+    {
+        sInstrument.closing = sInstrument.instrumentFrame = 0;
+        sAnimation = NULL;
+        return;
     }
     int instrument = player->stateFlags2 & PLAYER_STATE2_USING_OCARINA;
     if (!instrument && sInstrument.instrumentFrame)
@@ -699,8 +733,7 @@ static int formLimb(PlayState* play, int limb, Gfx** dl, Vec3f* pos, Vec3s* rot,
             *dl = (Gfx*)0x0600fbb8;
     }
     if (item == ITEM_OOT_FORM_FIERCE_DEITY && limb == PLAYER_LIMB_L_HAND)
-        *dl = (sTransformFrame || sRecovery || sInstrument.instrumentFrame ||
-               (((Player*)actor)->stateFlags1 & PLAYER_ACTOR_STATE_CLIMB2)) ? (Gfx*)0x06006eb8 : (Gfx*)0x060080f0;
+        *dl = OotForm_DeitySwordInHand((Player*)actor) ? (Gfx*)0x060080f0 : (Gfx*)0x06006eb8;
     if (limb == PLAYER_LIMB_L_HAND && !sTransformFrame && !sRecovery &&
         ((Player*)actor)->leftHandType == PLAYER_MODELTYPE_LH_BOTTLE)
     {
@@ -807,7 +840,9 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
         return hideCrawlingModel;
     FlexSkeletonHeader* skel = (FlexSkeletonHeader*)(obj + model->skeleton);
     sHideCrawlingModel = hideCrawlingModel;
-    FormCombatActor* combat = hideCrawlingModel ? NULL : OotForm_CombatActor(play);
+    int grabbed = player->stateFlags2 & PLAYER_STATE2_GRABBED;
+    Vec3s* pose = sAnimation && !grabbed ? FORM_STATE->pose : joints;
+    FormCombatActor* combat = hideCrawlingModel || grabbed ? NULL : OotForm_CombatActor(play);
     if (combat && !combat->actor.update)
         combat = NULL;
     if (combat)
@@ -815,7 +850,7 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
         if (sAnimation && combat->poseUpperBody && !sTransformFrame && !sRecovery &&
             !(player->stateFlags2 & PLAYER_STATE2_USING_OCARINA))
             memcpy(FORM_STATE->pose, joints, PLAYER_LIMB_UPPER * sizeof(Vec3s));
-        combat->drawPose = sAnimation ? FORM_STATE->pose : joints;
+        combat->drawPose = pose;
     }
     sDrawAppendage = combat ? combat->drawAppendage : NULL;
     sDrawCombat = (sTransformFrame || sRecovery) ? NULL : combat;
@@ -824,7 +859,7 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
     OPEN_DISPS(play->state.gfxCtx);
     gSPSegment(POLY_OPA_DISP++, 6, obj);
     gSPSegment(POLY_XLU_DISP++, 6, obj);
-    unsigned face = ((sAnimation ? FORM_STATE->pose : joints)[22].x & 0xff);
+    unsigned face = pose[22].x & 0xff;
     unsigned eye = face & 15;
     unsigned mouth = face >> 4;
     if (!eye)
@@ -856,7 +891,7 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
         sDrawCombat->drawGoronRoll(sDrawCombat, play, player, &sGoronRoll);
     }
     else if (!(sDrawCombat && sDrawCombat->drawGuard && sDrawCombat->drawGuard(sDrawCombat, play, player)))
-        SkelAnime_DrawFlexLod(play, SEGMENTED_TO_VIRTUAL(skel->sh.segment), sAnimation ? FORM_STATE->pose : joints,
+        SkelAnime_DrawFlexLod(play, SEGMENTED_TO_VIRTUAL(skel->sh.segment), pose,
                           skel->dListCount, formLimb, formPostLimb, &player->actor, lod);
     gSegments[6] = old;
     OPEN_DISPS(play->state.gfxCtx);
@@ -909,41 +944,69 @@ int OotForm_GoronRolling(void)
     return OotPlayerForm() == ITEM_OOT_FORM_GORON && sGoronRoll.rolling;
 }
 
-static u16 formVoiceId(Player* player, u16 sfx)
+/* Native callers can request either age's voice, with or without the replay flag. */
+static u16 formVoiceId(u16 sfx)
 {
     static const u8 offsets[] = { 0x80, 0xc0, 0xa0, 0x00 };
+    if ((sfx & 0xf3c0) != 0x6000)
+        return sfx;
     unsigned i = OotPlayerForm() - ITEM_OOT_FORM_DEKU;
     u16 translated;
-    if (player->actor.id == ACTOR_PLAYER && i < ARRAY_COUNT(offsets) &&
-        comboEnemySfxId(sfx + offsets[i], &translated))
+    if (i < ARRAY_COUNT(offsets) && comboEnemySfxId((sfx & ~0x20) + offsets[i], &translated))
         return translated;
-    return sfx + *(u16*)((u8*)player->ageProperties + 0x92);
+    return sfx;
 }
+
+static void formPlayerSfx(Actor* source, u16 sfx)
+{
+    /* Wallmasters play their victim's voice at the hand's position. */
+    if (source->id == ACTOR_PLAYER || source->id == ACTOR_EN_WALLMAS)
+        sfx = formVoiceId(sfx);
+    Sfx_PlaySfxAtPos(&source->projectedPos, sfx);
+}
+PATCH_FUNC(0x80022f84, formPlayerSfx);
 
 void OotForm_PlayVoice(Player* player, u16 sfx)
 {
-    Player_PlaySfx(player, formVoiceId(player, sfx));
+    Player_PlaySfx(player, sfx + *(u16*)((u8*)player->ageProperties + 0x92));
 }
 
-static void formVoice(Player* player, u16 sfx)
+/* These actors play Link's voice directly, bypassing Player_PlaySfx. */
+static void formDirectVoice(u16 sfx, Vec3f* pos, u8 token, f32* freq, f32* volume, s8* reverb)
 {
-    OotForm_PlayVoice(player, sfx - *(u16*)((u8*)player->ageProperties + 0x92));
+    Audio_PlaySfxGeneral(formVoiceId(sfx), pos, token, freq, volume, reverb);
 }
-PATCH_CALL(0x808306a8, formVoice);
+PATCH_CALL(0x809a7da0, formDirectVoice); /* Morpha's initial catch */
+PATCH_CALL(0x80970940, formDirectVoice); /* Darunia */
+PATCH_CALL(0x809709c0, formDirectVoice);
+PATCH_CALL(0x80970a18, formDirectVoice);
+
+static void formVoiceAtPos(Vec3f* pos, u16 sfx)
+{
+    Sfx_PlaySfxAtPos(pos, formVoiceId(sfx));
+}
+PATCH_CALL(0x809d9b28, formVoiceAtPos); /* Twinrova's freeze */
+
+static void formCenteredVoice(u16 sfx)
+{
+    Sfx_PlaySfxCentered(formVoiceId(sfx));
+}
+PATCH_CALL(0x80b0a058, formCenteredVoice); /* Ganon finishing blow */
 
 static void formStopIdleVoices(Player* player)
 {
     static const u16 voices[] = { 0x680f, 0x680e, 0x6811, 0x6808 };
     for (unsigned i = 0; i < ARRAY_COUNT(voices); ++i)
-        Audio_StopSfxById(formVoiceId(player, voices[i]));
+    {
+        u16 sfx = voices[i] + *(u16*)((u8*)player->ageProperties + 0x92);
+        Audio_StopSfxById(player->actor.id == ACTOR_PLAYER ? formVoiceId(sfx) : sfx);
+    }
 }
 PATCH_FUNC(0x808306d0, formStopIdleVoices);
 
 static void formCarriedVoice(Actor* actor, u16 sfx)
 {
-    Player* player = (Player*)actor;
-    Actor_PlaySfx_Flagged2(actor, formVoiceId(player,
-        sfx - *(u16*)((u8*)player->ageProperties + 0x92)));
+    Actor_PlaySfx_Flagged2(actor, actor->id == ACTOR_PLAYER ? formVoiceId(sfx) : sfx);
 }
 PATCH_CALL(0x8084dd90, formCarriedVoice);
 

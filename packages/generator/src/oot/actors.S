@@ -12,6 +12,16 @@ PATCH_START 0x8001fa60
   j   Actor_AfterSetNaviToActor
 PATCH_END
 
+/* oot frozen-actor path during transformations */
+PATCH_START 0x80023f48
+  move a0,s0
+  move a1,s2
+  jal OotForm_ActorMayUpdate
+   move a2,s3
+  beqz v0,. + (0x80023f9c - 0x80023f58)
+   nop
+PATCH_END
+
 /* Hook actor run update */
 PATCH_START 0x800240d8
   jal Actor_RunUpdate

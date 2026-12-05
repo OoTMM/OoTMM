@@ -491,7 +491,7 @@ PATCH_FUNC(0x80079dd0, Player_FormEnvironmentalHazard);
 
 static void Player_FormAction(Player* player, PlayState* play)
 {
-    if (player == GET_PLAYER(play))
+    if (player == GET_PLAYER(play) && !(player->stateFlags2 & PLAYER_STATE2_GRABBED))
     {
         if (OotForm_CutsceneFrame())
         {
@@ -574,8 +574,8 @@ PATCH_FUNC(0x80079488, Player_FormShieldOnBack);
 static s32 Player_FormTwoHanded(Player* player)
 {
     if (player->actor.id == ACTOR_PLAYER && OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY &&
-        player->heldItemAction == PLAYER_IA_NONE)
-        return !(player->stateFlags1 & PLAYER_ACTOR_STATE_CLIMB2);
+        OotForm_DeitySwordInHand(player))
+        return 1;
 
     return player->heldItemAction == PLAYER_CUSTOM_IA_GREAT_FAIRY_SWORD ||
         (player->heldItemAction >= PLAYER_IA_SWORD_BIGGORON && player->heldItemAction <= PLAYER_IA_HAMMER);

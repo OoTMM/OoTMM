@@ -585,10 +585,11 @@ static void Fx_Destroy(FormTransformFx* this, PlayState* play)
     {
         Player_SetModels(player, player->modelGroup);
         if (!OotForm_CutsceneFrame() && !play->transitionTrigger && !player->csAction &&
+            !(player->stateFlags2 & PLAYER_STATE2_GRABBED) &&
             !(player->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_26)))
         {
             Player_SetupActionOoT(play, player, Player_GetIdleActionOoT(), 1);
-            if (OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY)
+            if (OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY && OotForm_DeitySwordInHand(player))
                 player->modelAnimType = 3;
             SkelAnime* skel = &player->skelAnime;
             LinkAnimationHeader* idle = Player_GetIdleAnimOoT(player);

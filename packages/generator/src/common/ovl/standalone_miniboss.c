@@ -5826,7 +5826,7 @@ static void Slime_GrabCombat(StandaloneSlime* slime, PlayState* play, Player* pl
 #if defined(GAME_MM)
     int held = player->stateFlags2 & PLAYER_STATE2_MM_80;
 #else
-    int held = player->stateFlags2 & (1 << 7);
+    int held = player->stateFlags2 & PLAYER_STATE2_GRABBED;
 #endif
     if (player->actor.parent != actor || !held)
     {

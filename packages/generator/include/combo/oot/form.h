@@ -18,6 +18,7 @@ u8 OotPlayerForm(void);
 int OotForm_CanUseMaskInWater(PlayState* play, u8 item);
 int OotForm_ItemBlocked(u8 item);
 void OotForm_PlayVoice(Player* player, u16 sfx);
+int OotForm_DeitySwordInHand(Player* player);
 int OotForm_IsClimbing(Player* player);
 Vec3s* OotForm_HumanPose(Vec3s* original);
 int OotForm_ControlsInput(void);
