@@ -421,7 +421,7 @@
     NIGHT3_AM_05_00: "false"
   locations:
     "Milk Bar Troupe Leader Mask": "soul_npc(SOUL_NPC_TOTO) && soul_gorman && can_play_minigame && has_mask_deku && has_mask_zora && has_mask_goron && (between(NIGHT1_PM_10_00, NIGHT1_AM_05_00) || between(NIGHT2_PM_10_00, NIGHT2_AM_05_00))"
-    "Milk Bar Madame Aroma Bottle": "soul_npc(SOUL_NPC_AROMA) && has_mask_kafei && has_letter_to_mama && (between(NIGHT3_PM_06_00, NIGHT3_PM_09_00) || after(NIGHT3_PM_10_00))"
+    "Milk Bar Madame Aroma Bottle": "soul_npc(SOUL_NPC_AROMA) && has_mask_kafei && has_letter_to_mama && mm_age_req_mask(mmAgeReqMaskKafei, mmAgeReqLetterToMama) && (between(NIGHT3_PM_06_00, NIGHT3_PM_09_00) || after(NIGHT3_PM_10_00))"
     "Milk Bar Purchase Milk": "soul_talon && has_mask_romani && can_use_wallet(1) && (between(NIGHT1_PM_10_00, DAY2_AM_06_00) || between(NIGHT2_PM_10_00, DAY3_AM_06_00) || between(NIGHT3_PM_06_00, NIGHT3_PM_09_00) || after(NIGHT3_PM_10_00))"
     "Milk Bar Purchase Chateau": "soul_talon && has_mask_romani && can_use_wallet(2) && (between(NIGHT1_PM_10_00, DAY2_AM_06_00) || between(NIGHT2_PM_10_00, DAY3_AM_06_00) || between(NIGHT3_PM_06_00, NIGHT3_PM_09_00) || after(NIGHT3_PM_10_00))"
 
