@@ -1,6 +1,9 @@
 #include <combo.h>
 #include <combo/age.h>
 #include <combo/inventory.h>
+#include <combo/item.h>
+#include <combo/player.h>
+#include <combo/config.h>
 
 int Age_GetStarting(void)
 {
@@ -91,6 +94,13 @@ static void Age_SwapEquipmentMm(void)
     curAge->boots = gMmSave.info.itemEquips.boots;
     curAge->tunic = gMmSave.info.itemEquips.tunic;
 
+    /* Validate new age logical equipment */
+    if (newAge->sword != MM_SWORD_NONE && !MmSword_IsOwned((MmSwordId)newAge->sword))
+        newAge->sword = MM_SWORD_NONE;
+
+    if (newAge->shield != MM_SHIELD_NONE && !MmShield_IsOwned((MmShieldId)newAge->shield))
+        newAge->shield = MM_SHIELD_NONE;
+
     /* Load new equips */
     for (int i = EQUIP_SLOT_C_LEFT; i <= EQUIP_SLOT_C_RIGHT; ++i)
     {
@@ -113,6 +123,13 @@ static void Age_OnChangeOot(void)
 {
     Age_SwapFaroreOot();
     Age_SwapEquipmentOot();
+#if defined(GAME_OOT)
+    if (Config_Flag(CFG_MM_CROSS_AGE))
+    {
+        gMmSave.equippedMask = 0;
+        gSharedCustomSave.mm.customMask = 0;
+    }
+#endif
 }
 
 #if defined(GAME_OOT)
@@ -149,6 +166,8 @@ void Age_SetRawMm(PlayState* play, int age)
 
     Age_OnChangeMm();
     gMmSave.linkAge = age;
+    MmSword_RefreshNativeEquip(NULL);
+    MmShield_RefreshNativeEquip(NULL);
 }
 
 void Age_SetOot(PlayState* play, int age)
@@ -174,3 +193,76 @@ void Age_SwapMm(PlayState* play)
 {
     Age_SetMm(play,  1 - gMmSave.linkAge);
 }
+
+int comboCheckAgeReq(ComboAgeReq req)
+{
+    switch (req)
+    {
+    case COMBO_AGE_REQ_ADULT:
+        return comboIsLinkAdult();
+
+    case COMBO_AGE_REQ_CHILD:
+        return !comboIsLinkAdult();
+
+    default:
+        return 1;
+    }
+}
+
+
+ComboAgeReq comboGetItemAgeReqMm(u8 item)
+{
+    u8 packed;
+
+    if (item == ITEM_NONE)
+        return COMBO_AGE_REQ_NONE;
+    packed = gComboConfig.mmAgeRequirements[item >> 2];
+    return (ComboAgeReq)((packed >> ((item & 3) * 2)) & 3);
+}
+
+int comboCheckStrengthAgeReqMm(void)
+{
+    return comboCheckAgeReq((ComboAgeReq)gComboConfig.mmStrengthAgeRequirement);
+}
+
+int comboCheckItemAgeReqMm(u8 item)
+{
+    return comboCheckAgeReq(
+        comboGetItemAgeReqMm(item));
+}
+
+
+ComboAgeReq comboGetItemAgeReqOot(u8 item)
+{
+    (void)item;
+    return COMBO_AGE_REQ_NONE;
+}
+
+
+int comboCheckItemAgeReqOot(u8 item)
+{
+    return comboCheckAgeReq(
+        comboGetItemAgeReqOot(item));
+}
+
+
+#if defined(GAME_MM)
+int comboCheckSlotAgeReqMm(u16 slot)
+{
+    u8* itemPtr;
+    u8 item;
+    u32 flags;
+    const u8* table;
+    u32 tableSize;
+
+    if (slot > ITS_MM_MASK_FIERCE_DEITY)
+        return 1;
+
+    if (comboGetSlotExtras(slot, &itemPtr, &flags, &table, &tableSize) >= 0)
+        item = *itemPtr;
+    else
+        item = gMmSave.info.inventory.items[slot];
+
+    return comboCheckItemAgeReqMm(item);
+}
+#endif

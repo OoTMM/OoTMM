@@ -22,11 +22,6 @@ PATCH_START 0x8083d2a0
   li v0,0xff
 PATCH_END
 
-/* Never decrement the razor blade health */
-PATCH_START 0x80840024
-  move t8,v0
-PATCH_END
-
 /* Disable first song of time cutscene */
 PATCH_START 0x808528c4
   li t8,0x1c00
@@ -254,7 +249,13 @@ kItemToGi:
 .short GI_MM_LENS
 .short GI_MM_TUNIC_GORON
 .short GI_MM_TUNIC_ZORA
-.short 0x00
+.short GI_MM_HAMMER
+.short GI_MM_BOOMERANG
+.short GI_MM_SLINGSHOT
+.short GI_MM_MASK_GERUDO
+.short GI_MM_MASK_SKULL
+.short GI_MM_MASK_SPOOKY
+.short GI_MM_MASK_ADULT
 
 /*
 Replaces:

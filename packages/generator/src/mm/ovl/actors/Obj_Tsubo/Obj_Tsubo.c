@@ -118,7 +118,7 @@ void ObjTsubo_SpawnCollectibleFlexible(Actor_ObjTsubo* this, PlayState* play)
 {
     if (this->xflag != XFLAGID_NONE)
     {
-        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag);
+        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag, XFDROP_NONE);
         return;
     }
 
@@ -134,7 +134,7 @@ void ObjTsubo_SpawnCollectible(Actor_ObjTsubo* this, PlayState* play)
 
     if (this->xflag != XFLAGID_NONE)
     {
-        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag);
+        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag, XFDROP_NONE);
         return;
     }
 
@@ -216,8 +216,8 @@ void ObjTsubo_Init(Actor_ObjTsubo* this, PlayState* play)
     }
 
     /* Set the extended properties */
-    this->xflag = Xflag_InitEx(&this->actor, play);
-    if (!Xflag_IsShuffledEx(this->xflag))
+    this->xflag = Xflag_Init(&this->actor, play);
+    if (!Xflag_IsShuffled(this->xflag))
         this->xflag = XFLAGID_NONE;
 
     type = OBJ_TSUBO_GET_TYPE(&this->actor);
@@ -642,6 +642,23 @@ void func_80928F18(Actor_ObjTsubo* this, PlayState* play)
         this->collider.base.atFlags &= ~AT_HIT;
     }
     func_8092788C(this, play);
+
+    if (this->actor.world.pos.y < this->actor.home.pos.y - 1000.0f) {
+        this->actor.world.pos = this->actor.home.pos;
+        if (this->xflag != XFLAGID_NONE)
+            EnItem00_DropCustomEx(play, &this->actor.home.pos, this->xflag, XFDROP_NO_INERTIA);
+        else if (type == OBJ_TSUBO_TYPE_3)
+            ObjTsubo_SpawnCollectibleFlexible(this, play);
+        else
+            ObjTsubo_SpawnCollectible(this, play);
+
+        if (ObjTsubo_IsSceneNotGohtOrTwinmold(this, play)) {
+            Actor_Kill(&this->actor);
+        } else {
+            func_809291DC(this);
+        }
+        return;
+    }
 
     if (this->unk_194 > 0) {
         this->unk_194--;

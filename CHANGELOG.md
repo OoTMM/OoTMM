@@ -6,8 +6,68 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Added MM Master Sword
+- Added MM Giants Knife and Biggoron Sword
+- Added MM Hylian Shield
+- Added OoT Hero's Shield
+- Added equipment swapping in MM
+- Added sword and shield cycling in OoT
+- Giants knife health settings
+- Giants Knife can now be repaired by medigoron like in vanilla
+- Giants knife in MM can now be repaired by medigoron at goron village
+- Add glitch: "Skulltula Elevator"
+- Add trick for jumping to the small slither of space in front of Forest MQ's first room skulltula (on the tree) and then getting past the skulltula using either hammer, bombchu or (if enabled) Skulltula Elevator.
+
+### Changed
+
+- Added Deku Stick Fighting to Captain Keeta logic for the logic trick.
+- Accounted for Boomerang logic for Odolwa.
+- Blitz settings adjustments:
+ - Added Master Sword to MM and shared it while adjusting the item specific hint to make sure Master Sword is still hinted.
+ - Added Goron Swords to MM and shared it.
+ - Added Hylian Shield to MM and shared it.
+ - Bottles are back to being shared due to the setting adjustment that was made.
+ - Kamaro Mask was mistakenly enabled, turned it back off.
+ - Added Adult Mask to MM and made it a starting item.
+ - Age restricted Master Sword and Goron Swords to Adult in MM.
+ - Age restricted Child Swords to Child in MM.
+ - Age restricted Deku Shield to Child in MM.
+ - Age restricted Mirror Shield to Adult in MM.
+ - Enabled the Minor Cutscene Skips for both OOT and MM.
+- Change item drop behavior to prevent dropped items from going out of bounds.
+- Names for Rusty Keys in the spoiler log now match those seen in-game.
+- Change age requirement backend to use enums instead of two booleans
+- Child swords are now independently ownable instead of being forced to progressive
+- Add stone mask as a way to get past the skulltulas at the top of Deku Tree.
+- Using climb anywhere pass the initial BotW skulltula is now logical
+- Add stone mask, blast mask and deku nuts as logical ways to get past the initial forest temple skulltula
+- Changed logic for Dodongo MQ mudwall at the end of the cooridor before the upper lizalfos fight. Logic now understands that this mudwall can be destroyed in one age and then returned to as the other.
+- Added sword/stick (using jumpslash) as a logical way to get past Forest MQ's first room skulltula.
+- Ice Arrow platforms are now logical to go to and from Ice Cavern in Zora Fountain.
+- The setting for MM Air Movement in OOT now has logic attached to it.
+
+### Fixed
+
+- Fix MM trade logic allowing masks and offered items with incompatible age requirements when using the Adult Mask.
+- Fix an issue where keaton grass would sometimes not respect CAMC.
+- Fix Twinmold logic expecting GFS when it shouldn't.
+- Fix logic not understanding that the Kokiri Forest (adult) Skulltula can block the player
+- Fix logic not accounting for the Skulltulas in the staircase room of Dodongo MQ. Climb anywhere is a way past these Skulltulas
+- Fix logic for Dodongo MQ three-torch puzzle (vanilla bomb bag room) not accounting for a temp flag: you cannot return to this dungeon as a different age whilst keeping the puzzle in 'solved' state. 
+- Fix logic for Forest Temple MQ's burnable webs not accounting for a temp flag: if you return to this dungeon as a different age, the webs will be back.
+- Fix logic not accounting for some of the skulltulas in Shadow Temple MQ's scythe silver rupees room.
+- Fix logic not accounting for shuffling the initial Deku Stick Upgrade in Bottom of the Well's coffin room.
+- The GS at the bottom of Jabu-Jabu's Belly now accounts for Bronze Scale.
+- Death Mountain Crater logic has been restructured, which fixes issues that could occur within ER seeds.
+
+## [33.0] - 2026-10-13
+
+### Added
+
+- Add a setting to add extra OoT bottles without having to share bottles.
 - Add gossip fairies / big fairies shuffle.
 - Added MM Adult Mask
+- Added MM item age requirements
 - Added MM Starting Age Selection
 - Add a qol setting to allow time selection when playing song of double time.
 - Add a setting to shuffle a shovel in the item pool, locking grottoes.
@@ -20,6 +80,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Prevent telescopes from being valid spawn locations and wallmaster destinations.
+- When more than 4 OoT bottles are found, you no longer gain extra trade slot bottle slots unless Extra OoT Bottles is on.
+- When bottle random bottle contents is on, random bottles can be added to plando or starting items.
 - Remove the mostly-unused 'cross' tokens setting.
 - Changed Starting Age to Starting Age OoT to differentiate from the new Starting Age MM setting.
 - Remove "Swordless Adult" as a setting - it's now always enabled.
@@ -36,14 +99,20 @@ All notable changes to this project will be documented in this file.
 - The pot on top of the Smithy in Mountain Village can now logically be reached with scarecrow and short hookshot in winter.
 - The grass item on the platform in Zora River can now be obtained with Boomerang from afar.
 - The Gerudo Fortress wonder item near the archery range can now be gotten logically as child without Gerudo Card.
+- Add Blast Mask to logic for Dodongo's Cavern's skull eyes.
+- Add Iron Boots to logic to access Pirate's Fortress Exterior without Bronze Scale.
 - Gerudo Fortress and Thieves' Hideout logic has been overhauled and is now entirely accurate for future settings.
-- Ice Arrow platforms are now logical to go to and from Ice Cavern in Zora Fountain.
-- The setting for MM Air Movement in OOT now has logic attached to it.
+- Make using Bombs for the underwater rocks in Gerudo Valley a trick.
+- Add Din's Fire and Sticks to logic for lighting the chandelier in Goron Shrine.
 
 ### Fixed
 
+- Fix Telescope ER not respecting polarity.
 - Fix a logic issue making MM access way too restrictive in some cases.
 - Fix traps sometimes triggering at unsafe times.
+- Plentiful item pool now properly has an extra shared bottle when bottles are shared.
+- Fix bottles not having a consistent amount in pool under certain combinations of settings.
+- Fix equip swapped items from reverting to bottles if they were equip swapped over bottles.
 - Fixed MM Hyper enemy crash during Majora boss fight phase 3 when he spawns tops.
 - Logic now accounts for Bronze Scale or Iron Boots when coming from Gerudo Valley in Lake Hylia.
 - Fix Deku Seeds pickups from shuffled locations having text in Majora's Mask when playing with slingshot in said game when they shouldn't.
@@ -56,9 +125,12 @@ All notable changes to this project will be documented in this file.
 - Fix logic for the pots in the jail with four torches considered as being in the room with three torches.
 - Fix MM great Bay Goast Gossip Stone and Fairy checks being in the wrong region.
 - Fix ER logic bug that could expect you to access the Great Fairy in DMC from the top when it doesn't actually lead to the Great Fairy.
-- The GS at the bottom of Jabu-Jabu's Belly now accounts for Bronze Scale.
-- Death Mountain Crater logic has been restructured, which fixes issues that could occur within ER seeds.
-
+- Fix logic for the MM Great Bay Temple Map Room not expecting swimming to be able to surface in some circumstances.
+- Fix the Powder Keg Trial item location being logically too strict outside ER.
+- Fix a logic issue where Dampe's Gravedigging Tour could expect Sun's Song instead of Song of Double Time or access to areas where time flows.
+- Fix logic in Snowhead Temple expecting access with only Silver Gauntlets and nothing to break the icicles.
+- Fix logic for the rocks on the wall in Ikana Graveyard expecting Blast Mask for the ones higher up.
+- Fix logic not accounting for Bronze Scale in Woodfall.
 
 ## [32.3] - 2026-08-23
 
@@ -1862,7 +1934,8 @@ All notable changes to this project will be documented in this file.
 
 - Initial stable release.
 
-[Unreleased]: https://github.com/OoTMM/OoTMM/compare/v32.3...HEAD
+[Unreleased]: https://github.com/OoTMM/OoTMM/compare/v33.0...HEAD
+[33.0]: https://github.com/OoTMM/OoTMM/compare/v32.2...v33.0
 [32.3]: https://github.com/OoTMM/OoTMM/compare/v32.2...v32.3
 [32.2]: https://github.com/OoTMM/OoTMM/compare/v32.1...v32.2
 [32.1]: https://github.com/OoTMM/OoTMM/compare/v32.0...v32.1

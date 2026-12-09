@@ -26,6 +26,8 @@ static u8 sNeedsScreenClear;
 
 PlayState* gPlay;
 
+void Picto_PrepareDraw(void);
+
 u32 Play_EntranceForOverride(u32 entrance)
 {
     u32 entranceKey;
@@ -84,7 +86,7 @@ static void sendSelfMajorasMask(void)
         return;
 
     Multi_SendSelfItem(gi, 0, Checks_MakeNpcOverrideKey(npc));
-    Multi_InfoItem(0, gi, 0x01);
+    Multi_InfoItem(gPlay, 0, gi, 0x01);
 
     /* Mark the NPC as obtained */
     BITMAP8_SET(gSharedCustomSave.mm.npc, npc);
@@ -418,6 +420,7 @@ static void Play_CheckItemRestrictions()
 
 static void Play_AfterInit(PlayState* play)
 {
+    Player* player;
     DrawGiSystem_Reset(play);
     gLastEntrance = gSave.entrance;
     g.inGrotto = (play->sceneId == SCE_MM_GROTTOS);
@@ -508,6 +511,29 @@ static void Play_AfterInit(PlayState* play)
         comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
         break;
     }
+    player = GET_PLAYER(play);
+
+    if (gSaveContext.save.playerForm == MM_PLAYER_FORM_HUMAN && player)
+    {
+        MmSword_RefreshNativeEquip(play);
+        MmShield_RefreshNativeEquip(play);
+    }
+    else
+    {
+        MmSword_RefreshNativeEquip(NULL);
+        MmShield_RefreshNativeEquip(NULL);
+    }
+}
+
+static void MmEquipment_PrimeNativeEquips(void)
+{
+    if (gSaveContext.save.playerForm != MM_PLAYER_FORM_HUMAN)
+        return;
+
+    MmSword_EnsureState();
+    MmShield_EnsureState();
+    MmSword_RefreshNativeEquip(NULL);
+    MmShield_RefreshNativeEquip(NULL);
 }
 
 u32 gGameEntrance;
@@ -618,7 +644,7 @@ void hookPlay_Init(PlayState* play)
         }
     }
 
-    if (gSave.entrance == ENTR_MM_DEKU_PALACE_THRONE && Config_Flag(CFG_ER_INDOORS) && gSave.info.inventory.items[ITS_MM_MASK_DEKU] == ITEM_MM_MASK_DEKU)
+    if (gSave.entrance == ENTR_MM_DEKU_PALACE_THRONE && Config_Flag(CFG_ER_INDOORS) && gSave.info.inventory.items[ITS_MM_MASK_DEKU] == ITEM_MM_MASK_DEKU  && comboCheckItemAgeReqMm(ITEM_MM_MASK_DEKU))
     {
         /* Force the player to spawn as deku */
         gSave.playerForm = MM_PLAYER_FORM_DEKU;
@@ -643,6 +669,7 @@ void hookPlay_Init(PlayState* play)
     MM_SET_EVENT_WEEK(EV_MM_WEEK_TINGLE_TALKED);
 
     Play_FixupSpawnTime();
+    MmEquipment_PrimeNativeEquips();
     Play_Init(play);
     Play_AfterInit(play);
 
@@ -676,6 +703,7 @@ void Play_DrawMainWrapper(PlayState* play)
         sNeedsScreenClear--;
         return;
     }
+    Picto_PrepareDraw();
 
     Play_DrawMain(play);
 }

@@ -182,9 +182,9 @@ void EnWood02_Init(Actor* thisx, PlayState* play2) {
     f32 floorY;
     s16 extraRot;
 
-    this->xflagSpawner = Xflag_InitEx(thisx, play);
+    this->xflagSpawner = Xflag_Init(thisx, play);
     this->xflag = this->xflagSpawner;
-    if (!Xflag_IsValidEx(this->xflag))
+    if (!Xflag_IsValid(this->xflag))
         this->xflag = XFLAGID_NONE;
 
     spawnType = WOOD_SPAWN_NORMAL;
@@ -335,7 +335,7 @@ static int EnWood02_DropCustom(EnWood02* this, PlayState* play)
 {
     if (this->xflag != XFLAGID_NONE && !Xflag_Get(this->xflag))
     {
-        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag);
+        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag, XFDROP_NONE);
         return true;
     }
     return false;

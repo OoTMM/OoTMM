@@ -318,7 +318,7 @@ int EnIshi_DropCustom(EnIshi* this, PlayState* play)
 {
     if (this->xflag != XFLAGID_NONE)
     {
-        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag);
+        EnItem00_DropCustomEx(play, &this->actor.world.pos, this->xflag, XFDROP_NONE);
         return true;
     }
 
@@ -326,8 +326,16 @@ int EnIshi_DropCustom(EnIshi* this, PlayState* play)
 }
 
 void EnIshi_DropItem(EnIshi* this, PlayState* play) {
-    if (EnIshi_DropCustom(this, play))
+    Vec3f pos = GET_PLAYER(play)->actor.world.pos;
+    pos.y += 20.0f;
+
+    if (this->xflag != XFLAGID_NONE) {
+        if (ENISHI_GET_SIZE_FLAG(&this->actor) == ISHI_SIZE_SILVER_BOULDER)
+            EnItem00_DropCustomEx(play, &pos, this->xflag, XFDROP_NO_INERTIA);
+        else
+            EnIshi_DropCustom(this, play);
         return;
+    }
 
     if ((ENISHI_GET_SIZE_FLAG(&this->actor) == ISHI_SIZE_SMALL_ROCK) &&
         !ENISHI_GET_IGNORE_DROP_TABLE_FLAG(&this->actor)) {
@@ -426,8 +434,8 @@ void EnIshi_Init(Actor* thisx, PlayState* play) {
         this->flags |= ISHI_FLAG_CUTSCENE_ROCK;
     }
 
-    this->xflag = Xflag_InitEx(&this->actor, play);
-    if (!Xflag_IsShuffledEx(this->xflag))
+    this->xflag = Xflag_Init(&this->actor, play);
+    if (!Xflag_IsShuffled(this->xflag))
         this->xflag = XFLAGID_NONE;
 
     Actor_ProcessInitChain(&this->actor, sInitChain[rockSize]);
@@ -630,6 +638,14 @@ void EnIshi_Thrown(EnIshi* this, PlayState* play) {
     s16 spashAngle;
     Vec3f pos;
     s32 colliderATHit = (this->collider.base.atFlags & AT_HIT) != 0;
+
+    /* Preserve items from throwable silver boulders that fall out of bounds. */
+    if (rockSize == ISHI_SIZE_SILVER_BOULDER &&
+        this->actor.world.pos.y < this->actor.home.pos.y - 1000.0f) {
+        EnIshi_DropItem(this, play);
+        Actor_Kill(&this->actor);
+        return;
+    }
 
     if (colliderATHit) {
         this->collider.base.atFlags &= ~AT_HIT;

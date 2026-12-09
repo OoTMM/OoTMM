@@ -66,6 +66,7 @@ const POLARITY_IN = new Set<string>([
   'indoors-pf',
   'indoors-extra',
   'indoors-special',
+  'indoors-telescope',
   'grotto',
   'grave',
 ]);
@@ -418,25 +419,6 @@ class WorldShuffler {
     throw new LogicEntranceError(`Unbalanced pool: ${name}`);
   }
 
-  private assumedFromPools(pools: EntrancePools, ignore: Set<Entrance>): Set<Entrance> {
-    const assumed = new Set<Entrance>();
-
-    for (const pool of Object.values(pools)) {
-      for (const dst of pool.dst) {
-        if (ignore.has(dst)) {
-          ignore.delete(dst);
-          continue;
-        }
-        const e = ENTRANCES[dst];
-        if (!(['dungeon-exit', 'grotto-exit', 'grave-exit'].includes(e.type)) || dst === 'OOT_DESERT_COLOSSUS_FROM_TEMPLE_SPIRIT' || this.settings.erNoPolarity) {
-          assumed.add(dst);
-        }
-      }
-    }
-
-    return assumed;
-  }
-
   private isSelfLoop(src: Entrance, dst: Entrance) {
     const dstEntrance = ENTRANCES[dst];
     const srcEntrance = ENTRANCES[src];
@@ -620,6 +602,7 @@ class WorldShuffler {
     /* Compute types */
     const types = new Set(this.poolsTypesDst());
     types.delete('boss');
+    types.delete('indoors-telescope');
     types.add('spawn');
     types.add('indoors');
     types.add('one-way-song');
@@ -641,6 +624,7 @@ class WorldShuffler {
     types.add('dungeon');
     types.add('dungeon-minor');
     types.add('dungeon-sh');
+    types.delete('indoors-telescope');
 
     if (this.settings.erBoss !== 'none') {
       types.add('boss');

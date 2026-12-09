@@ -3,7 +3,10 @@
 #include <combo/player.h>
 #include <combo/config.h>
 #include <combo/draw.h>
+
+#include "combo/age.h"
 #include "combo/custom.h"
+#include "combo/inventory.h"
 
 static void EnItem00_ItemQuery(ComboItemQuery* q, Actor_EnItem00* this, PlayState* play, s16 gi)
 {
@@ -39,7 +42,7 @@ void EnItem00_GiveItem(Actor_EnItem00* this, PlayState* play, s16 gi, float a, f
         if (Item_CheckObtainability(itemId) == 0xff)
             itemId = -1;
 
-        if (gi == GI_MM_SHIELD_HERO && gSharedCustomSave.mmShieldIsDeku)
+        if (gi == GI_MM_SHIELD_HERO && MmShield_GetLost() == MM_SHIELD_DEKU)
             q.gi = GI_MM_SHIELD_DEKU;
     }
 
@@ -126,14 +129,9 @@ static int fixDropArrowSeeds(int size)
     int isAllowedArrows;
     int isAllowedSeeds;
 
-    isAllowedArrows = TRUE;
-    isAllowedSeeds = TRUE;
+    isAllowedArrows = gSave.info.inventory.upgrades.quiver != 0 && (comboCheckItemAgeReqMm(ITEM_MM_BOW) || comboCheckItemAgeReqMm(ITEM_MM_ARROW_FIRE) || comboCheckItemAgeReqMm(ITEM_MM_ARROW_ICE) || comboCheckItemAgeReqMm(ITEM_MM_ARROW_LIGHT));
 
-    if (gSave.info.inventory.upgrades.quiver == 0)
-        isAllowedArrows = FALSE;
-
-    if (gSave.info.inventory.upgrades.bulletBag == 0)
-        isAllowedSeeds = FALSE;
+    isAllowedSeeds = gSave.info.inventory.upgrades.bulletBag != 0 && comboCheckItemAgeReqMm(ITEM_MM_SLINGSHOT);
 
     if (!isAllowedArrows && !isAllowedSeeds)
         return -1;
@@ -198,7 +196,7 @@ void EnItem00_DrawShield(PlayState* play)
 {
     s16 gi;
 
-    if (gSharedCustomSave.mmShieldIsDeku)
+    if (MmShield_GetLost() == MM_SHIELD_DEKU)
         gi = GI_MM_SHIELD_DEKU;
     else
         gi = GI_MM_SHIELD_HERO;

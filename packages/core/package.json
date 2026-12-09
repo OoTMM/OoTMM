@@ -4,6 +4,7 @@
   "description": "",
   "type": "module",
   "main": "src/index.ts",
+  "sideEffects": false,
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
@@ -13,15 +14,14 @@
   "dependencies": {
     "@ootmm/data": "workspace:*",
     "lodash-es": "catalog:",
-    "pako": "^2.1.0",
-    "uint8array-extras": "^1.5.0"
+    "pako": "catalog:",
+    "uint8array-extras": "catalog:"
   },
   "devDependencies": {
     "@types/lodash-es": "catalog:",
-    "@types/pako": "^2.0.4",
-    "csv": "^6.5.1",
+    "csv": "catalog:",
+    "fast-xml-parser": "catalog:",
     "type-fest": "catalog:",
-    "yaml": "catalog:",
-    "fast-xml-parser": "catalog:"
+    "yaml": "catalog:"
   }
 }

@@ -8,6 +8,7 @@
     ".": "./lib/index.ts",
     "./build": "./build/index.ts"
   },
+  "sideEffects": false,
   "scripts": {
     "build": "tsx ./build/run.ts",
     "typecheck": "tsc --noEmit"
@@ -20,10 +21,10 @@
   },
   "devDependencies": {
     "@types/lodash-es": "catalog:",
-    "csv": "^6.5.1",
+    "csv": "catalog:",
+    "fast-xml-parser": "catalog:",
     "type-fest": "catalog:",
-    "yaml": "catalog:",
-    "fast-xml-parser": "catalog:"
+    "yaml": "catalog:"
   },
   "nx": {
     "targets": {

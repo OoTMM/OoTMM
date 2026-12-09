@@ -66,6 +66,37 @@ _Interface_UpdateButtonsPart2 = 0x80110038;
 Schedule_CheckMiscS = 0x8013296c;
 
 AudioSeq_QueueSeqCmd = 0x801a89a8;
+Environment_IsFinalHours = 0x800fe590;
+func_800FE5D0 = 0x800fe5d0;
+
+Audio_SplitBgmChannels = 0x801a0cb0;
+Audio_StopSequenceAtPos = 0x801a1a10;
+Audio_StartSubBgmAtPos = 0x801a1a8c;
+
+Audio_PlaySceneSequence = 0x801a25e4;
+Audio_StartSceneSequence = 0x801a2670;
+Audio_PlayAmbience = 0x801a4a28;
+
+AudioSeq_StopSequence = 0x801a7d04;
+AudioSeq_GetActiveSeqId = 0x801a8a50;
+AudioSeq_IsSeqCmdNotQueued = 0x801a8abc;
+AudioSeq_SetVolumeScale = 0x801a8bd0;
+
+sAudioCutsceneFlag = 0x801d66b0;
+sPrevMainBgmSeqId = 0x801d66cc;
+gAudioSpecId = 0x801db4d4;
+
+sRequestedSceneSeqId = 0x801fd2a0;
+sAudioPauseState = 0x801fd3b0;
+sSpatialSeqIsActive = 0x801fd3b4;
+sSpatialSeqNoFilterPos = 0x801fd410;
+sSpatialSeqFilterPos = 0x801fd420;
+sSpatialSeqMaxDist = 0x801fd42c;
+sSpatialSeqSeqId = 0x801fd430;
+sSpatialSeqFlags = 0x801fd431;
+sSpatialSubBgmFadeTimer = 0x801fd433;
+sSpatialSeqPlayerIndex = 0x801fd435;
+sSpatialSeqFadeTimer = 0x801fd436;
 
 Sleep_Usec = 0x80087a1c;
 
@@ -224,6 +255,7 @@ Matrix_Translate = 0x8018029c;
 Matrix_SetTranslateRotateYXZ = 0x80181650;
 ModelViewUnkTransform = 0x801820a0;
 ModelViewMult = 0x80180244;
+guTranslate = 0x80093CC0;
 
 PrepareSave = 0x8014546c;
 AudioOcarina_SetInstrument = 0x8019C300;
@@ -337,6 +369,7 @@ Matrix_Push = 0x8018019c;
 Matrix_Pop = 0x801801cc;
 
 _AddRupees = 0x801159ec;
+Rupees_ChangeBy = 0x801159EC;
 Inventory_ChangeAmmo = 0x80115a14;
 
 PlayStoreFlags = 0x80169d40;
@@ -667,6 +700,7 @@ func_800B12F0 = 0x800b12f0;
 WaterBox_GetSurface1 = 0x800ca1ac;
 Rumble_Request = 0x8013ece0;
 func_800B0DE0 = 0x800b0de0;
+Matrix_ToMtx = 0x80181a18;
 Matrix_Finalize = 0x80181a40;
 Flags_GetClear = 0x800b5cc4;
 Actor_SpawnIceEffects = 0x800bf7cc;
@@ -778,6 +812,7 @@ Player_CheckRangedShieldDraw = 0x80830B88;
 Player_CheckRangedRestart = 0x80830F9C;
 Player_CheckRangedHoldRelease = 0x80830FD4;
 EffectSsStone1_Spawn = 0x800B25D8;
+EffectSsStick_Spawn = 0x800B23D8;
 Gfx_SetupDL25_Xlu2 = 0x8012C240;
 
 Player_MaskIdToItemId = 0x80122ED8;
@@ -819,7 +854,13 @@ func_8012F73C = 0x8012F73C;
 Message_StartTextbox = 0x801518b0;
 Math_Vec3f_StepTo = 0x80100448;
 Snap_ValidatePictograph = 0x8013a530;
+PreRender_FetchFbufCoverage = 0x801705ec;
+PreRender_CoverageRgba16ToI8 = 0x8017023c;
 EffectSsDtBubble_SpawnCustomColor = 0x800b210c;
 Actor_SetColorFilter = 0x800bcb70;
 Actor_DrawDamageEffects = 0x800be680;
 Matrix_MultVecX = 0x80181b78;
+
+Player_SetModelsForHoldingShield = 0x801239AC;
+Inventory_GetBtnBItem = 0x8012EC80;
+Inventory_UpdateDeitySwordEquip = 0x80114CA0;

@@ -24,21 +24,20 @@
   "dependencies": {
     "@ootmm/core": "workspace:*",
     "@ootmm/generator": "workspace:*",
-    "clsx": "^2.1.1",
-    "jszip": "^3.10.1",
+    "clsx": "catalog:",
+    "jszip": "catalog:",
     "lodash-es": "catalog:",
     "preact": "catalog:",
-    "react-ga4": "^3.0.1",
+    "react-ga4": "catalog:",
     "react-icons": "catalog:",
-    "tailwind-merge": "^3.5.0",
+    "tailwind-merge": "catalog:",
     "tailwindcss": "catalog:",
-    "zustand": "^5.0.12"
+    "zustand": "catalog:"
   },
   "devDependencies": {
     "@preact/preset-vite": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@types/lodash-es": "catalog:",
-    "rollup-plugin-visualizer": "^7.0.1"
+    "@types/lodash-es": "catalog:"
   },
   "nx": {
     "namedInputs": {
@@ -54,6 +53,9 @@
         },
         {
           "env": "STATIC_URL"
+        },
+        {
+          "env": "ENV_KEYS"
         }
       ]
     },

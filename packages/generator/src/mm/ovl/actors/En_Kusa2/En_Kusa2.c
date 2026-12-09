@@ -328,8 +328,8 @@ void func_80A5BD14(EnKusa2* this, PlayState* play, s32 arg2) {
             kusa2->unk_1BC = 8;
         }
 
-        if (Xflag_IsShuffledEx(sXflagCurrent)) {
-            EnItem00_DropCustomEx(play, &this->actor.world.pos, sXflagCurrent);
+        if (Xflag_IsShuffled(sXflagCurrent)) {
+            EnItem00_DropCustomEx(play, &this->actor.world.pos, sXflagCurrent, XFDROP_NONE);
         } else {
             Item_DropCollectible(play, &this->actor.world.pos, D_80A5EB24[kusa2->unk_1BC]);
         }
@@ -864,7 +864,7 @@ void EnKusa2_Init(Actor* thisx, PlayState* play) {
     if (!ENKUSA2_GET_1(&this->actor)) {
         sLastFrameCount = play->state.frameCount - 1;
         sDrawIndex = 0;
-        sXflagBase = Xflag_InitEx(thisx, play);
+        sXflagBase = Xflag_Init(thisx, play);
         EnKusa2_UpdateCurrentXflag(0);
         this->actor.update = func_80A5E604;
         this->actor.draw = NULL;
@@ -1364,6 +1364,11 @@ static void EnKusa2_DrawImpl(EnKusa2* this, PlayState* play)
         xflag = sXflagCurrent;
 
     Xflag_ItemOverride(&o, xflag, GI_NONE);
+    if (Xflag_Get(xflag))
+    {
+        o.gi = GI_NONE;
+        o.cloakGi = GI_NONE;
+    }
 
     /* Prepare */
     csmcGrassPreDraw(play, o.gi, o.cloakGi, CSMC_GRASS_NORMAL, 0, 0);

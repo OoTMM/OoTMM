@@ -4,7 +4,7 @@
     "GLOBAL": "true"
     "Ikana Canyon": "can_reset_time"
     "Beneath The Well North Section": "(setting(beneathWell, open) || (can_pass_gibdo && has_blue_potion)) && can_reset_time_dungeon"
-    "Beneath The Well East Section": "(setting(beneathWell, open) || (can_pass_gibdo && has_beans)) && can_reset_time_dungeon"
+    "Beneath The Well East Section": "(setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqMagicBean) && has_beans)) && can_reset_time_dungeon"
 
 "Beneath The Well Wallmaster Near Entrance":
   region: BUFFER_DELAYED
@@ -91,7 +91,7 @@
     "Beneath The Well Wallmaster Near Entrance": "soul_wallmaster"
     "Beneath The Well Entrance": "true"
     "Beneath The Well Middle Section": "setting(beneathWell, open) || (can_pass_gibdo && has_fish)"
-    "Beneath The Well Cow Hall": "setting(beneathWell, open) || (can_pass_gibdo && has_nuts)"
+    "Beneath The Well Cow Hall": "setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqDekuNuts) && has_nuts)"
   events:
     STICKS: "can_kill_baba_sticks"
     WATER: "true"
@@ -104,7 +104,7 @@
   exits:
     "Beneath The Well East Section": "true"
     "Beneath The Well Cow Room": "setting(beneathWell, open) || (can_pass_gibdo && (has_hot_water_well || (has_hot_water_distance && has(OWL_IKANA_CANYON)) || has_hot_water_er))"
-    "Beneath The Well Big Poe Room": "setting(beneathWell, open) || (can_pass_gibdo && has_bombs)"
+    "Beneath The Well Big Poe Room": "setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqBomb) && has_bombs)"
   locations:
     "Beneath The Well Grass Before Poe 1": "true"
     "Beneath The Well Grass Before Poe 2": "true"
