@@ -22,7 +22,7 @@
     "Water Temple Entrance": "event(WATER_LEVEL_HIGH) || has_hover_boots || hookshot_anywhere || can_longshot"
     "Water Temple Main Room Middle Floor": "(event(WATER_LEVEL_HIGH) && has_iron_boots && has_tunic_zora) || event(WATER_LEVEL_MID) || event(WATER_LEVEL_LOW)"
     "Water Temple Main Room Bottom Floor": "event(WATER_LEVEL_LOW) || (has_iron_boots && has_tunic_zora)"
-    "Water Temple High Water Level Ledge": "can_hookshot || (is_adult && has_hover_boots)"
+    "Water Temple High Water Level Ledge": "can_hookshot || (is_adult && (has_hover_boots || air_movement))"
     "Water Temple Hookshot Staircase from Main": "small_keys_water(1) && event(WATER_LEVEL_HIGH)"
     "Water Temple Main Room Antichamber Ledge": "((can_longshot || can_use_ice_arrow_platforms || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && can_swim)) && event(WATER_LEVEL_HIGH)) || climb_anywhere || longshot_anywhere"
     "Water Temple Storage Room": "((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)) && (can_hookshot || climb_anywhere)) || (event(WATER_LEVEL_HIGH) && has_iron_boots && can_hookshot && has_tunic_zora)"
@@ -38,7 +38,7 @@
     "Water Temple Storage Room": "(event(WATER_LEVEL_LOW) && (is_adult || has_hover_boots || hookshot_anywhere)) || ((event(WATER_LEVEL_MID) && (is_adult || can_swim || has_hover_boots || hookshot_anywhere || can_use_ice_arrow_platforms)) && (can_hookshot || climb_anywhere)) || (event(WATER_LEVEL_HIGH) && has_iron_boots && can_hookshot && has_tunic_zora)"
     "Water Temple Blue Switch Path": "event(WATER_LEVEL_MID) && (can_play_emptiness || hookshot_anywhere || (can_hookshot && event(WATER_MQ_CARRY_SMALL_CRATE) && (is_adult || has_hover_boots || can_use_ice_arrow_platforms)))"
     "Water Temple Central Tower Middle Door": "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && has_iron_boots && has_tunic_zora)"
-    "Water Temple Lizalfos Hallway": "((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)) && (hookshot_anywhere || has_hover_boots)) || (has_iron_boots && has_tunic_zora_strict && event(WATER_LEVEL_HIGH))"
+    "Water Temple Lizalfos Hallway": "((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)) && (hookshot_anywhere || has_hover_boots || (is_adult && air_movement))) || (has_iron_boots && has_tunic_zora_strict && event(WATER_LEVEL_HIGH))"
     "Water Temple Main Room Antichamber Ledge": "(event(WATER_LEVEL_HIGH) && can_longshot) || longshot_anywhere"
 
 "Water Temple Main Room Bottom Floor":
@@ -246,25 +246,31 @@
   dungeon: Water
   exits:
     "Water Temple Main Room Bottom Floor": "(has_iron_boots && has_tunic_zora_strict) || (longshot_anywhere && has_tunic_zora_strict)"
-    #"Water Temple Three Torch Room Gate Ledge": "scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere" #Incorporate later. Not needed at the moment.
+    "Water Temple Three Torch Room Behind Gate": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || (is_adult && air_movement) || hookshot_anywhere || climb_anywhere)"
   events:
     WATER_MQ_THREE_TORCH_ROOM_GATE: "has_fire_arrows"
   locations:
-    "MQ Water Temple GS Three Torch": "gs && event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Pot Skull Cage 1": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Pot Skull Cage 2": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Pot Skull Cage 3": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Pot Skull Cage 4": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Wonder Item Triple Torches": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere) && (can_hookshot || can_use_bow)"
     "MQ Water Temple Three Torch Room Large Crate 1": "true"
     "MQ Water Temple Three Torch Room Large Crate 2": "true"
     "MQ Water Temple Three Torch Room Large Crate 3": "true"
     "MQ Water Temple Three Torch Room Large Crate 4": "true"
     "MQ Water Temple Three Torch Room Large Crate 5": "true"
     "MQ Water Temple Three Torch Room Large Crate 6": "true"
-    "MQ Water Temple Three Torch Room Behind Gate Large Crate 1": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Three Torch Room Behind Gate Large Crate 2": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "MQ Water Temple Three Torch Room Behind Gate Large Crate 3": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || hookshot_anywhere || climb_anywhere)"
+
+"Water Temple Three Torch Room Behind Gate":
+  dungeon: Water
+  exits:
+    "Water Temple Three Torch Room": "event(WATER_MQ_THREE_TORCH_ROOM_GATE)"
+  locations:
+    "MQ Water Temple GS Three Torch": "gs"
+    "MQ Water Temple Pot Skull Cage 1": "true"
+    "MQ Water Temple Pot Skull Cage 2": "true"
+    "MQ Water Temple Pot Skull Cage 3": "true"
+    "MQ Water Temple Pot Skull Cage 4": "true"
+    "MQ Water Temple Wonder Item Triple Torches": "can_hookshot || can_use_bow"
+    "MQ Water Temple Three Torch Room Behind Gate Large Crate 1": "true"
+    "MQ Water Temple Three Torch Room Behind Gate Large Crate 2": "true"
+    "MQ Water Temple Three Torch Room Behind Gate Large Crate 3": "true"
 
 "Water Temple Leading To Side Loop Before Spikes":
   dungeon: Water
@@ -282,7 +288,7 @@
   dungeon: Water
   exits:
     "Water Temple Leading To Side Loop After Spikes": "true"
-    "Water Temple Side Loop Scarecrow Alcove": "scarecrow_hookshot || (has_hover_boots && is_adult) || hookshot_anywhere || climb_anywhere"
+    "Water Temple Side Loop Scarecrow Alcove": "scarecrow_hookshot || ((has_hover_boots || air_movement) && is_adult) || hookshot_anywhere || climb_anywhere"
     "Water Temple Side Loop Gate Room Past Gate": "(has_iron_boots && hookshot_anywhere) || (climb_anywhere && can_jump_slash)"
   locations:
     "MQ Water Temple Side Loop First Room At Door Large Crate 1": "true"

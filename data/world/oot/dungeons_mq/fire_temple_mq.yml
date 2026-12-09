@@ -386,8 +386,8 @@
   dungeon: Fire
   exits:
     "Fire Temple 3F Hallway Before Fire Walls": "true"
-    "Fire Temple Pre-Boss Room Entrance Side": "has_tunic_goron && event(FIRE_MQ_PRE_BOSS_PILLAR) && (is_adult || has_hover_boots || hookshot_anywhere || climb_anywhere)"
-    "Fire Temple Pre-Boss": "has_tunic_goron && event(FIRE_MQ_PRE_BOSS_PILLAR) && (is_adult || has_hover_boots || hookshot_anywhere || climb_anywhere)"
+    "Fire Temple Pre-Boss Room Entrance Side": "has_tunic_goron && event(FIRE_MQ_PRE_BOSS_PILLAR) && (is_adult || has_hover_boots || air_movement || hookshot_anywhere || climb_anywhere)"
+    "Fire Temple Pre-Boss": "has_tunic_goron && event(FIRE_MQ_PRE_BOSS_PILLAR) && (is_adult || has_hover_boots || air_movement || hookshot_anywhere || climb_anywhere)"
     "Fire Temple Pre-Boss Room Cell Corner": "has_tunic_goron && event(FIRE_MQ_PRE_BOSS_PILLAR) && (can_hookshot || climb_anywhere)"
     "Fire Temple Pre-Boss Room Tall Ledges Corner": "has_tunic_goron && event(FIRE_MQ_PRE_BOSS_PILLAR) && (can_longshot || hookshot_anywhere || climb_anywhere)"
     "Fire Temple Fire Walls Room Outside Side Room": "has_hover_boots || can_play_time || hookshot_anywhere || climb_anywhere"

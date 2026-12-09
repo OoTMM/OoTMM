@@ -46,7 +46,7 @@
     "Shadow Temple Boat": "(climb_anywhere && trick(OOT_SHADOW_BOAT_EARLY)) || event(SHADOW_SHORTCUT)"
   locations:
     "Shadow Temple SR Scythe 1": "true" # Floor, far side of scythe
-    "Shadow Temple SR Scythe 2": "can_hookshot || (is_adult && (has_hover_boots || air_movement)) || climb_anywhere" # You can get this with nothing as adult with a good jump
+    "Shadow Temple SR Scythe 2": "can_hookshot || (is_adult && (has_hover_boots || air_movement)) || climb_anywhere"
     "Shadow Temple SR Scythe 3": "true" # right alcove
     "Shadow Temple SR Scythe 4": "true" # left alcove
     "Shadow Temple SR Scythe 5": "true" # floor, near door
@@ -123,7 +123,7 @@
   dungeon: Shadow
   exits:
     "Shadow Temple Boat": "small_keys_shadow(4)"
-    "Shadow Temple Wind Back": "soul_redead_gibdo && (can_use_sword || can_use_din || can_use_sticks || can_hammer) && (has_hover_boots || hookshot_anywhere || air_movement)"
+    "Shadow Temple Wind Back": "soul_redead_gibdo && (can_use_sword || can_use_din || can_use_sticks || can_hammer) && (has_hover_boots || hookshot_anywhere || air_movement || climb_anywhere)" #Can use climb anywhere to climb onto the fan next to the alcove then jump to the center area.
   locations:
     "Shadow Temple After Wind": "soul_redead_gibdo && (can_use_sword || can_use_din || can_use_sticks || can_hammer)"
     "Shadow Temple After Wind Invisible": "has_explosives"
