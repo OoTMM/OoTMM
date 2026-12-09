@@ -46,6 +46,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Fix MM trade logic allowing masks and offered items with incompatible age requirements when using the Adult Mask.
 - Fix an issue where keaton grass would sometimes not respect CAMC.
 - Fix Twinmold logic expecting GFS when it shouldn't.
 - Fix logic not understanding that the Kokiri Forest (adult) Skulltula can block the player
