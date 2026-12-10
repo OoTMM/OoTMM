@@ -22,11 +22,12 @@
   exits:
     "Jabu-Jabu": "true"
     "Jabu-Jabu Vanilla Ruto Falling Room": "event(JABU_MQ_UNDERWATER_ALCOVE_SWITCH)"
-    "Jabu-Jabu Main Elevator Room Ledge Before Pre-Boss": "has_hover_boots || (can_use_slingshot && can_hookshot) || event(JABU_MQ_LOWER_BIG_OCTO_PLATFORM) || climb_anywhere" #Glitches need to be accounted for still.
+    "Jabu-Jabu Main Elevator Room Ledge Before Pre-Boss": "has_hover_boots || (event(JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH) && can_hookshot) || event(JABU_MQ_LOWER_BIG_OCTO_PLATFORM) || air_movement || glitch_megaflip || climb_anywhere"
     "Jabu-Jabu Main Elevator Room Lower": "true"
     "Jabu-Jabu Main Elevator Room High Ledge": "climb_anywhere"
   events:
     JABU_MQ_LOWER_BIG_OCTO_PLATFORM: "climb_anywhere || longshot_anywhere" #This lowering platform actually has solid collision to longshot to.
+    JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH: "can_use_slingshot"
   locations:
     "MQ Jabu-Jabu Heart 1": "true"
     "MQ Jabu-Jabu Heart 2": "true"
@@ -64,11 +65,13 @@
 "Jabu-Jabu Main Elevator Room Ledge Before Pre-Boss":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Main Elevator Room Upper": "has_hover_boots || event(JABU_MQ_LOWER_BIG_OCTO_PLATFORM) || climb_anywhere"
+    "Jabu-Jabu Main Elevator Room Upper": "has_hover_boots || event(JABU_MQ_LOWER_BIG_OCTO_PLATFORM) || air_movement || climb_anywhere"
     "Jabu-Jabu Main Elevator Room Lower": "true"
     "Jabu-Jabu Pre-Boss Room": "event(JABU_TENTACLE_RED)"
+  events:
+    JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH: "can_use_slingshot"
   locations:
-    "MQ Jabu-Jabu Second Room 1F Chest": "can_use_slingshot"
+    "MQ Jabu-Jabu Second Room 1F Chest": "event(JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH)"
 
 "Jabu-Jabu Vanilla Ruto Falling Room":
   dungeon: JJ

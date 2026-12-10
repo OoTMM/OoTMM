@@ -16,7 +16,7 @@
   exits:
     "Shadow Temple Entrance": "has_lens && (can_hookshot || has_hover_boots || glitch_megaflip || climb_anywhere)"
     "Shadow Temple Spinner Room Hallway to Textured Maze": "has_lens && has_explosives"
-    "Shadow Temple Spinner Room Platform Before First Beamos Fork": "event(SHADOW_MQ_SPINNER_ROOM_ICE_PLATFORM) || has_hover_boots || hookshot_anywhere || glitch_megaflip"
+    "Shadow Temple Spinner Room Platform Before First Beamos Fork": "event(SHADOW_MQ_SPINNER_ROOM_ICE_PLATFORM) || has_hover_boots || air_movement || hookshot_anywhere || glitch_megaflip"
   events:
     SHADOW_MQ_TRUTH_SPINNER: "has_lens"
     SHADOW_MQ_SPINNER_ROOM_ICE_PLATFORM: "has_fire_arrows"
@@ -146,7 +146,7 @@
     SHADOW_MQ_SCYTHE_ROOM_SKULLTULAS_CLEAR: "soul_skulltula && (can_use_din || (silver_rupees_shadow_scythe && (can_damage || has_ranged_weapon_adult || can_use_slingshot || can_hammer)))" # too restrictive? you can jumpslash through the gate, even with child kokiri sword. Fully charged child kokiri sword spin slash works too. MQ already expects you to know about this 'exploit' later in the dungeon, when you hit a switch through a gate.
   locations: # Adult Link can roll under these skulltulas with stone mask
     "MQ Shadow Temple SR Scythe 1": "get_past_skulltulas" #left alcove. You can get around the skulltula by getting repeatedly hit (child or adult).
-    "MQ Shadow Temple SR Scythe 2": "can_hookshot || (is_adult && has_hover_boots) || climb_anywhere" # You can get this with nothing as adult with a good jump
+    "MQ Shadow Temple SR Scythe 2": "can_hookshot || (is_adult && (has_hover_boots || air_movement)) || climb_anywhere"
     "MQ Shadow Temple SR Scythe 3": "true" # floor, far
     "MQ Shadow Temple SR Scythe 4": "true" # floor, near
     "MQ Shadow Temple SR Scythe 5": "get_past_skulltulas" # back right alcove.
@@ -310,7 +310,7 @@
   dungeon: Shadow
   exits:
     "Shadow Temple Invisible Spike Floors Room Upper Ledge Before Door": "small_keys_shadow(4)"
-    "Shadow Temple Wind Tunnel After Pit Before Drop": "(can_kill_skulltulas || has_nuts || can_boomerang || can_use_mask_stone || (trick(GLITCH_OOT_SKULLTULA_ELEVATOR) && has_iron_boots)) && (has_hover_boots || can_hookshot || climb_anywhere)" #Need to get past Skulltula and the pit. Skulltula Elevator needs to be combined with some way to stop being pushed too far away from the Skulltula such that it resets.
+    "Shadow Temple Wind Tunnel After Pit Before Drop": "(can_kill_skulltulas || has_nuts || can_boomerang || can_use_mask_stone || (trick(GLITCH_OOT_SKULLTULA_ELEVATOR) && has_iron_boots)) && (has_hover_boots || can_hookshot || air_movement || climb_anywhere)" #Need to get past Skulltula and the pit. Skulltula Elevator needs to be combined with some way to stop being pushed too far away from the Skulltula such that it resets.
 
 "Shadow Temple Wind Tunnel After Pit Before Drop":
   dungeon: Shadow
@@ -323,7 +323,7 @@
   exits:
     "Shadow Temple Wind Tunnel After Pit Before Drop": "can_hookshot || climb_anywhere"
     "Shadow Temple Wind Tunnel Hint Room": "true"
-    "Shadow Temple Wind Tunnel Lens Alcove": "has_lens" #Adult can just make it with a roll jump, and the fan pushes child.
+    "Shadow Temple Wind Tunnel Lens Alcove": "has_lens" #The fan pushes Link across the gap.
 
 "Shadow Temple Wind Tunnel Hint Room":
   dungeon: Shadow
@@ -339,7 +339,7 @@
 "Shadow Temple Wind Tunnel Lens Alcove":
   dungeon: Shadow
   exits:
-    "Shadow Temple Wind Tunnel After Drop": "has_lens && (is_adult || has_hover_boots || hookshot_anywhere || climb_anywhere)" #Can use climb anywhere to climb onto the fan next to the alcove then jump to the center area.
+    "Shadow Temple Wind Tunnel After Drop": "has_lens && (is_adult || has_hover_boots || air_movement || hookshot_anywhere || climb_anywhere)" #Can use climb anywhere to climb onto the fan next to the alcove then jump to the center area.
     "Shadow Temple After Wind Tunnel Gibdos Room": "true"
 
 "Shadow Temple After Wind Tunnel Gibdos Room":
@@ -437,6 +437,7 @@
   locations:
     "MQ Shadow Temple Heart Pre-Boss Upper 1": "true"
     "MQ Shadow Temple Heart Pre-Boss Upper 2": "true"
+    "MQ Shadow Temple Heart Pre-Boss Lower": "(is_adult && can_jump_slash) || has_hover_boots || air_movement"
 
 "Shadow Temple Invisible Wall Maze Corridor To After Boat":
   dungeon: Shadow
@@ -504,12 +505,12 @@
   dungeon: Shadow
   exits:
     "Shadow Temple Area After Boat After Bridge": "true"
-    "Shadow Temple Pre-Boss": "has_lens && (has_hover_boots || climb_anywhere || hookshot_anywhere || glitch_megaflip)"
+    "Shadow Temple Pre-Boss": "has_lens && (has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere || glitch_megaflip)"
   locations:
-    "MQ Shadow Temple GS Pre-Boss": "gs && has_lens && (hookshot_anywhere || glitch_megaflip || ((climb_anywhere || has_hover_boots) && (has_ranged_weapon || has_explosives || can_use_din)))" #Can fall down onto it after killing it.
+    "MQ Shadow Temple GS Pre-Boss": "gs && has_lens && (hookshot_anywhere || glitch_megaflip || ((climb_anywhere || air_movement || has_hover_boots) && (has_ranged_weapon || has_explosives || can_use_din)))" #Can fall down onto it after killing it.
 
 "Shadow Temple Pre-Boss":
   dungeon: Shadow
   exits:
-    "Shadow Temple Pre-Boss Room": "has_lens && (has_hover_boots || climb_anywhere || hookshot_anywhere || glitch_megaflip)"
+    "Shadow Temple Pre-Boss Room": "has_lens && (has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere || glitch_megaflip)"
     "Shadow Temple Boss": "boss_key(BOSS_KEY_SHADOW)"

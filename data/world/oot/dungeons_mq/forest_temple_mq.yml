@@ -106,7 +106,7 @@
   dungeon: Forest
   exits: #Separating floors now in preparation for action shuffle.
     "Forest Temple Hallway Before Climbing Block Puzzle Room": "true"
-    "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "((event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)) && (can_hookshot || climb_anywhere)) || (trick(OOT_FOREST_MQ_CLIMBING_BLOCK_ROOM_TWIST_SWITCH_EARLY) && can_hookshot)"
+    "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "((event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)) && (can_hookshot || climb_anywhere))"
     "Forest Temple Climbing Block Puzzle Room First Block Floor": "true"
     "Forest Temple Climbing Block Puzzle Room First Block Floor Outer Ledge": "climb_anywhere || hookshot_anywhere || (can_hookshot && event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT))"
     "Forest Temple Climbing Block Puzzle Room Second Block Floor": "climb_anywhere || longshot_anywhere"
@@ -149,7 +149,7 @@
 "Forest Temple Climbing Block Puzzle Room Second Block Floor":
   dungeon: Forest
   exits:
-    "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "(event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)) && has_hover_boots"
+    "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "(event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)) && (has_hover_boots || (air_movement && (is_adult || can_jump_slash)))"
     "Forest Temple Climbing Block Puzzle Room First Block Floor": "true"
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "(event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT) && can_hookshot) || hookshot_anywhere || climb_anywhere"
   events:

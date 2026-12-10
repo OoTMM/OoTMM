@@ -43,6 +43,8 @@ All notable changes to this project will be documented in this file.
 - Add stone mask, blast mask and deku nuts as logical ways to get past the initial forest temple skulltula
 - Changed logic for Dodongo MQ mudwall at the end of the cooridor before the upper lizalfos fight. Logic now understands that this mudwall can be destroyed in one age and then returned to as the other.
 - Added sword/stick (using jumpslash) as a logical way to get past Forest MQ's first room skulltula.
+- Ice Arrow platforms are now logical to go to and from Ice Cavern in Zora Fountain.
+- The setting for MM Air Movement in OOT now has logic attached to it.
 
 ### Fixed
 
@@ -55,6 +57,8 @@ All notable changes to this project will be documented in this file.
 - Fix logic for Forest Temple MQ's burnable webs not accounting for a temp flag: if you return to this dungeon as a different age, the webs will be back.
 - Fix logic not accounting for some of the skulltulas in Shadow Temple MQ's scythe silver rupees room.
 - Fix logic not accounting for shuffling the initial Deku Stick Upgrade in Bottom of the Well's coffin room.
+- The GS at the bottom of Jabu-Jabu's Belly now accounts for Bronze Scale.
+- Death Mountain Crater logic has been restructured, which fixes issues that could occur within ER seeds.
 
 ## [33.0] - 2026-10-13
 
