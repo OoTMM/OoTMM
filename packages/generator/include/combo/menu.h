@@ -8,18 +8,20 @@
 #define MENU_SONG_NOTES_OOT     2
 #define MENU_SONG_NOTES_MM      3
 #define MENU_SOULS_OOT_ENEMY    4
-#define MENU_SOULS_OOT_BOSS     5
-#define MENU_SOULS_OOT_NPC      6
-#define MENU_SOULS_OOT_ANIMAL   7
-#define MENU_SOULS_OOT_MISC     8
-#define MENU_SOULS_MM_ENEMY     9
-#define MENU_SOULS_MM_BOSS      10
-#define MENU_SOULS_MM_NPC       11
-#define MENU_SOULS_MM_ANIMAL    12
-#define MENU_SOULS_MM_MISC      13
-#define MENU_RUSTY_KEYS_OOT     14
-#define MENU_RUSTY_KEYS_MM      15
-#define MENU_MAX                16
+#define MENU_SOULS_OOT_FOREIGN  5
+#define MENU_SOULS_OOT_BOSS     6
+#define MENU_SOULS_OOT_NPC      7
+#define MENU_SOULS_OOT_ANIMAL   8
+#define MENU_SOULS_OOT_MISC     9
+#define MENU_SOULS_MM_ENEMY     10
+#define MENU_SOULS_MM_FOREIGN   11
+#define MENU_SOULS_MM_BOSS      12
+#define MENU_SOULS_MM_NPC       13
+#define MENU_SOULS_MM_ANIMAL    14
+#define MENU_SOULS_MM_MISC      15
+#define MENU_RUSTY_KEYS_OOT     16
+#define MENU_RUSTY_KEYS_MM      17
+#define MENU_MAX                18
 
 typedef struct PlayState PlayState;
 

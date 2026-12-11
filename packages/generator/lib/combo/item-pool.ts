@@ -2,11 +2,34 @@ import type { Settings } from '@ootmm/core';
 import type {Item, ItemsCount} from '@ootmm/logic';
 
 import { makeRandomSettings, makeCosmetics, Monitor } from '@ootmm/core';
-import { worldState, ItemGroups, ItemHelpers, Items, makePlayerItem } from '@ootmm/logic';
+import { settingsListData, ItemGroups, ItemHelpers, Items, makePlayerItem } from '@ootmm/logic';
 
 import { itemName } from './names';
 
 export type Items = {[k: string]: number};
+
+let cachedSettings = '';
+let cachedWorld: ReturnType<typeof settingsListData> | undefined;
+
+export function settingsWorld(settings: Settings): ReturnType<typeof settingsListData> {
+  const key = JSON.stringify(settings);
+  if (cachedWorld && cachedSettings === key) {
+    return cachedWorld;
+  }
+  const cosmetics = makeCosmetics({});
+  const monitor = new Monitor({ onLog: () => {}, onProgress: () => {} });
+  const random = makeRandomSettings({});
+  const pending = settingsListData(monitor, { settings: structuredClone(settings), cosmetics, seed: "--- INTERNAL ---", random, mode: 'create' });
+  cachedSettings = key;
+  cachedWorld = pending;
+  pending.catch(() => {
+    if (cachedWorld === pending) {
+      cachedWorld = undefined;
+      cachedSettings = '';
+    }
+  });
+  return pending;
+}
 
 function collapseBottleGroup(itemPool: Items, group: Set<Item>, replacement: Item, maxCount?: number) {
   let count = 0;
@@ -21,10 +44,8 @@ function collapseBottleGroup(itemPool: Items, group: Set<Item>, replacement: Ite
 }
 
 export async function itemPool(settings: Settings): Promise<Items> {
-  const cosmetics = makeCosmetics({});
-  const monitor = new Monitor({ onLog: () => {} });
-  const random = makeRandomSettings({});
-  const { pool, worlds, itemProperties } = await worldState(monitor, { settings, cosmetics, seed: "--- INTERNAL ---", random, mode: 'create' });
+  const { pool: worldPool, locations, checkItems, itemProperties } = await settingsWorld(settings);
+  const pool = new Map(worldPool);
 
   /* Extract relevant items from the pool */
   for (const pi of pool.keys()) {
@@ -36,8 +57,8 @@ export async function itemPool(settings: Settings): Promise<Items> {
   }
 
   /* Add unlimited consumables */
-  for (const loc of worlds[0].locations) {
-    const item = worlds[0].checkItems.get(loc)!;
+  for (const loc of locations) {
+    const item = checkItems.get(loc)!;
     const pi = makePlayerItem(item, 0);
     if (ItemHelpers.isItemUnlimitedStarting(item)) {
       pool.set(pi, 999);

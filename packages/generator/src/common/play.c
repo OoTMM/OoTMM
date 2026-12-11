@@ -12,6 +12,65 @@
 # define ENTR_INTERNAL_EXIT_GROTTO ENTR_MM_INTERNAL_EXIT_GROTTO
 #endif
 
+int Play_CanUseMaskCamera(PlayState* play)
+{
+    Camera* main = play->cameraPtrs[CAM_ID_MAIN];
+    if (!main || !play->roomCtx.curRoom.roomShape || !Play_CamIsNotFixed(play))
+        return 0;
+#if defined(GAME_MM)
+    if (play->activeCamId != CAM_ID_MAIN)
+    {
+        Camera* active = GET_ACTIVE_CAM(play);
+        if (!active || active->setting != CAM_SET_MASK_TRANSFORMATION)
+            return 0;
+    }
+#endif
+
+    switch (main->setting)
+    {
+    case CAM_SET_NONE:
+    case CAM_SET_PREREND_FIXED:
+    case CAM_SET_PREREND_PIVOT:
+#if defined(GAME_OOT)
+    case CAM_SET_PREREND_SIDE_SCROLL:
+    case CAM_SET_MARKET_BALCONY:
+    case CAM_SET_CHU_BOWLING:
+    case CAM_SET_PIVOT_CRAWLSPACE:
+    case CAM_SET_PIVOT_SHOP_BROWSING:
+    case CAM_SET_PIVOT_IN_FRONT:
+    case CAM_SET_PIVOT_CORNER:
+    case CAM_SET_PIVOT_VERTICAL:
+    case CAM_SET_PIVOT_FROM_SIDE:
+    case CAM_SET_FOREST_BIRDS_EYE:
+    case CAM_SET_MEADOW_BIRDS_EYE:
+    case CAM_SET_FIRE_BIRDS_EYE:
+#else
+    case CAM_SET_FIXED0:
+    case CAM_SET_FIXED1:
+    case CAM_SET_FIXED2:
+    case CAM_SET_FIXED3:
+    case CAM_SET_RFIXED1:
+    case CAM_SET_CIRCLE0:
+    case CAM_SET_CIRCLE1:
+    case CAM_SET_CIRCLE2:
+    case CAM_SET_CIRCLE3:
+    case CAM_SET_CIRCLE4:
+    case CAM_SET_CIRCLE6:
+    case CAM_SET_CIRCLE7:
+    case CAM_SET_CIRCLE8:
+    case CAM_SET_CIRCLE9:
+    case CAM_SET_CIRCLEA:
+    case CAM_SET_RCIRC0:
+    case CAM_SET_HONEY_AND_DARLING_1:
+    case CAM_SET_BIRDS_EYE_VIEW_0:
+    case CAM_SET_BIRDS_EYE_VIEW_1:
+#endif
+        return 0;
+    default:
+        return 1;
+    }
+}
+
 int Play_MergeMQ(int sceneId)
 {
     switch (sceneId)
@@ -164,6 +223,21 @@ void Play_TransitionDone(PlayState* play)
     age = play->linkAgeOnLoad;
 #endif
     Multi_InfoEntrance(infoOriginal, infoEntrance, age);
+
+    if (Config_Flag(CFG_ER_DOORS) &&
+        ((infoOriginal >> 20) == 1 || (infoOriginal >> 16) == 0x8002))
+    {
+        Player* player = GET_PLAYER(play);
+#if defined(GAME_OOT)
+        if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU)
+            gSharedCustomSave.storedRuto = player && player->heldActor && player->heldActor->id == ACTOR_EN_RU1;
+        gSharedCustomSave.heldStick = player && player->heldItemId == ITEM_OOT_STICK;
+        gSharedCustomSave.stickTimer = gSharedCustomSave.heldStick ? player->unk_860 : 0;
+#else
+        gSharedCustomSave.heldStick = player && player->heldItemId == ITEM_MM_STICK;
+        gSharedCustomSave.stickTimer = gSharedCustomSave.heldStick ? player->unk_B28 : 0;
+#endif
+    }
 
     entrance = Play_ApplyCustomEntrance(entrance);
 

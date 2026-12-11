@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/enemy.h>
 #include <combo/audio.h>
 #include <combo/checks.h>
 #include <combo/config.h>
@@ -407,6 +408,9 @@ static u32 applyGrottoExit(int id)
 
 u32 Play_ApplyCustomEntrance(u32 entrance)
 {
+    if (entrance >= 0x100000 && entrance <= 0x1fffff)
+        return Door_DecodeEntrance(entrance);
+
     if (entrance >= ENTR_OOT_GROTTO_GENERIC_KOKIRI_FOREST && entrance <= ENTR_OOT_GROTTO_GENERIC_HF_MARKET)
     {
         entrance -= ENTR_OOT_GROTTO_GENERIC_KOKIRI_FOREST;
@@ -500,6 +504,8 @@ static void Play_AfterInit(PlayState* play)
     /* Signs */
     ComboPlay_SpawnExtraSigns(play);
 
+    Play_SpawnDekuFlowers(play, -1);
+
     /* Adult kakariko gate */
     if (Config_Flag(CFG_OOT_ADULT_KAKARIKO_GATE) && play->sceneId == SCE_OOT_KAKARIKO_VILLAGE && gSave.age == AGE_ADULT)
     {
@@ -508,6 +514,15 @@ static void Play_AfterInit(PlayState* play)
 
     switch (play->sceneId)
     {
+    case SCE_OOT_RANCH_HOUSE_SILO:
+    case SCE_OOT_TREASURE_SHOP:
+    case SCE_OOT_TOMB_ROYAL:
+        if (!Config_Flag(CFG_ER_DOORS))
+        {
+            comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
+            break;
+        }
+        __attribute__((fallthrough));
     case SCE_OOT_DEKU_TREE:
     case SCE_OOT_DODONGO_CAVERN:
     case SCE_OOT_INSIDE_JABU_JABU:
@@ -566,6 +581,9 @@ static void Play_ApplyClock(void)
 void hookPlay_Init(PlayState* play)
 {
     gPlay = play;
+    comboEnemyOverlayReset();
+    comboEnemyCollisionReset();
+    comboEnemyEncounterReset();
 
     /* Init */
     gIsEntranceOverride = 0;
@@ -617,6 +635,13 @@ void Play_MainWrapper(PlayState* play)
         Multi_Disconnect();
 
     Play_Main(play);
+    if (play->state.running &&
+        play->gameOverCtx.state == GAMEOVER_INACTIVE &&
+        play->transitionTrigger == TRANS_TRIGGER_OFF &&
+        play->transitionMode == 0)
+    {
+        comboEnemyEncounterPostFrame(play);
+    }
     Message_UpdateBlocking(play);
     Dpad_Draw(play);
     Audio_DisplayMusicName(play);

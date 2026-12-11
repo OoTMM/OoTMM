@@ -4,7 +4,7 @@
   exits:
     "GLOBAL": "true"
     "Hyrule Field": "true"
-    "Zora River": "is_adult || has_explosives_or_hammer || has_hover_boots || can_use_ice_arrow_platforms || climb_anywhere || hookshot_anywhere"
+    "Zora River": "is_adult || has_explosives_or_hammer || has_hover_boots || can_use_ice_arrow_platforms || can_form_deku || can_form_zora || climb_anywhere || hookshot_anywhere"
   events:
     BOMBS_OR_BOMBCHU: "can_cut_grass"
     RUPEES: "can_cut_grass"
@@ -40,8 +40,8 @@
   time: flow
   exits:
     "GLOBAL": "true"
-    "Zora River Front": "is_adult || has_explosives_or_hammer || has_hover_boots || can_use_ice_arrow_platforms || climb_anywhere || hookshot_anywhere || soul_cucco"
-    "Zora River Upper": "is_adult || soul_cucco || has_hover_boots || can_use_ice_arrow_platforms || climb_anywhere || hookshot_anywhere || glitch_megaflip"
+    "Zora River Front": "is_tall || has_explosives_or_hammer || has_hover_boots || can_form_deku || can_use_ice_arrow_platforms || climb_anywhere || hookshot_anywhere || soul_cucco"
+    "Zora River Upper": "is_tall || soul_cucco || has_hover_boots || can_use_ice_arrow_platforms || can_form_deku || climb_anywhere || hookshot_anywhere || glitch_megaflip"
     "Zora River Behind Falls": "song_event(3) || (trick(OOT_ZR_FALLS_HOOK) && hookshot_anywhere) || (trick(OOT_DOMAIN_CUCCO) && soul_cucco && is_child) || (trick(OOT_DOMAIN_HOVER) && has_hover_boots)"
     "Zora River Lost Woods Shortcut": "can_dive_small || hookshot_anywhere"
     "Zora River Storms Grotto": "hidden_grotto_storms"
@@ -55,8 +55,8 @@
     MAGIC: "true"
   locations:
     "Zora River Bean Seller": "is_child && can_use_wallet(1) && soul_bean_salesman"
-    "Zora River HP Pillar": "(is_child && soul_cucco) || can_boomerang || has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere || glitch_megaflip"
-    "Zora River HP Platform": "(is_child && soul_cucco) || can_boomerang || has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere || glitch_megaflip"
+    "Zora River HP Pillar": "can_reach_zora_river_hp"
+    "Zora River HP Platform": "can_reach_zora_river_hp"
     "Zora River Frogs Storms": "is_child && can_play_storms"
     "Zora River Frogs Zeldas Lullaby": "is_child && can_play_zelda"
     "Zora River Frogs Eponas Song": "is_child && can_play_epona"
@@ -67,7 +67,7 @@
     "Zora River GS Ladder": "is_child && gs_night && can_damage"
     "Zora River GS Near Grotto": "is_adult && gs_night && (can_collect_distance || (climb_anywhere && can_damage))"
     "Zora River GS Near Bridge": "is_adult && gs_night && (can_hookshot || (climb_anywhere && (has_ranged_weapon || has_bombchu)))"
-    "Zora River Grass": "(((is_child && soul_cucco) || has_hover_boots || hookshot_anywhere || climb_anywhere) && can_cut_grass) || can_boomerang || glitch_megaflip"
+    "Zora River Grass": "(((is_child && soul_cucco) || has_hover_boots || can_use_deku_flower || hookshot_anywhere || climb_anywhere) && can_cut_grass) || can_boomerang || glitch_megaflip"
     "Zora River Rupee 1": "is_adult && can_swim_or_sink"
     "Zora River Rupee 2": "is_adult && can_swim_or_sink"
     "Zora River Rupee 3": "is_adult && can_swim_or_sink"
@@ -106,10 +106,10 @@
     "Zora River Butterfly Near Waterfall 3": "is_child && butterfly"
     "Zora River Rock Ground": "true"
     # TODO: Maybe smart explosives usage + bronze scale to survive the water allows this as child too?
-    "Zora River Rock Water 1": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
-    "Zora River Rock Water 2": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
-    "Zora River Rock Water 3": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
-    "Zora River Rock Water 4": "is_adult || has_iron_boots || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 1": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 2": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 3": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
+    "Zora River Rock Water 4": "is_adult || can_sink || ((has_bombchu || has_mask_blast) && can_swim)"
     "Zora River Rock Circle Lower Rock 1": "true"
     "Zora River Rock Circle Lower Rock 2": "true"
     "Zora River Rock Circle Lower Rock 3": "true"
@@ -160,7 +160,7 @@
   time: flow
   exits:
     "Zora River": "can_swim || (has_iron_boots && hookshot_anywhere)"
-    "Zora River Lost Woods Shortcut": "has_iron_boots"
+    "Zora River Lost Woods Shortcut": "can_sink"
 
 "Zora River Lost Woods Shortcut":
   region: ZORA_RIVER

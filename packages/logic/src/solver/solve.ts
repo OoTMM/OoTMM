@@ -338,7 +338,7 @@ class LogicPassSolver {
     this.makeItemPools();
   }
 
-  private retry(cb: () => void) {
+  private retry(cb: () => void, limit = this.attemptsMax) {
     const stateBackup = cloneState(this.state);
 
     for (;;) {
@@ -347,7 +347,7 @@ class LogicPassSolver {
         return;
       } catch (e) {
         this.monitor.debug((e as Error).stack!);
-        if ((e instanceof LogicError) && this.attempts < this.attemptsMax) {
+        if ((e instanceof LogicError) && this.attempts < limit) {
           this.attempts++;
           this.state = cloneState(stateBackup);
           this.pathfinder = new Pathfinder(this.worlds, this.input.settings, this.state.startingItems);
@@ -379,6 +379,11 @@ class LogicPassSolver {
     /* Fix vanilla items */
     this.fixItems();
 
+    const { settings } = this.input;
+    if (settings.logic !== 'none' && (settings.smallKeyShuffleOot === 'vanilla' || settings.smallKeyShuffleMm === 'vanilla') &&
+        !this.pathfinder.checkDoorProgression(this.state.items, this.input.pool))
+      throw new LogicError('Fixed small keys cannot guarantee progression for every door choice');
+
     /* Place dungeon rewards (when set to dungeon locs) */
     if (['dungeons', 'dungeonsLimited'].includes(this.input.settings.dungeonRewardShuffle)) {
       this.retry(() => {
@@ -393,10 +398,14 @@ class LogicPassSolver {
 
     /* Handle dungeon items */
     const allDungeons = new Set(this.worlds.map(x => Object.keys(x.dungeons)).flat());
-    for (const dungeon of allDungeons.values()) {
+    if (this.input.settings.erDoors !== 'none') {
       this.retry(() => {
-        this.fixDungeon(dungeon);
-      });
+        for (const dungeon of allDungeons)
+          this.fixDungeon(dungeon);
+      }, Math.min(this.attemptsMax, this.attempts + 4));
+    } else {
+      for (const dungeon of allDungeons)
+        this.retry(() => this.fixDungeon(dungeon));
     }
 
     /* Handle pre-completed dungeons */
@@ -438,6 +447,13 @@ class LogicPassSolver {
 
     /* At this point we have a beatable game */
     this.fillAll();
+
+    if (this.input.settings.logic !== 'none' && !this.modeValidate) {
+      const replay = this.pathfinder.run(null, { recursive: true, items: this.state.items });
+      const goal = this.input.settings.goal === 'triforce3' ? replay.ganonMajora : replay.goal;
+      if (!goal || (this.input.settings.logic === 'allLocations' && replay.locations.size !== this.locations.length))
+        throw new LogicSeedError('Door progression failed with the final item placements');
+    }
 
     return { items: this.state.items, startingItems: this.state.startingItems, worlds: this.worlds };
   }
@@ -658,6 +674,9 @@ class LogicPassSolver {
           this.randomAssumed(pool, { restrictedLocations: locations, forcedItem: playerItem });
           removeItemPools(this.state.pools, playerItem);
         }
+        if (count > 0 && settings.logic === 'allLocations' && ItemHelpers.isSmallKey(item) &&
+            !this.pathfinder.checkKeyPlacement(this.state.items, pool, player, item))
+          throw new LogicSeedError(`Spending ${item.id} could lock progression`);
       }
     }
   }
@@ -1131,40 +1150,49 @@ class LogicPassSolver {
     /* Remove the selected item from the required pool */
     countMapRemove(pool, requiredItem);
 
+    if (!this.tryPlaceAssumed(pool, requiredItem, options.restrictedLocations, true) &&
+        !this.tryPlaceAssumed(pool, requiredItem, options.restrictedLocations, false))
+      throw new LogicSeedError(`No reachable locations for item ${requiredItem.item.id}@${requiredItem.player}`);
+  }
+
+  private tryPlaceAssumed(pool: PlayerItems, requiredItem: PlayerItem, restrictedLocations: Set<Location> | undefined, deferDoorChoices: boolean) {
     let unplacedLocs: Location[] = [];
     if (this.input.settings.logic !== 'beatable') {
-      /* Get all assumed reachable locations */
-      //const prevNow = microtime.nowDouble();
-      const result = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: pool });
-      //console.log("NEG: " + (microtime.nowDouble() - prevNow));
+      const result = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: pool, deferDoorChoices });
+      const { item, player } = requiredItem;
+      let candidates = result.locations;
+      if (ItemHelpers.isSmallKey(item) && result.ws.some((ws, i) =>
+        (player === 'all' || player === i) && ws.pendingDoors.has(item) && (ws.items.get(item) ?? 0) > (ws.spentKeys.get(item) ?? 0)
+      )) {
+        const withKey = new Map(pool);
+        countMapAdd(withKey, requiredItem);
+        candidates = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: withKey, deferDoorChoices }).locations;
+      }
 
-      /* Get all assumed reachable locations that have not been placed */
-      unplacedLocs = Array.from(result.locations)
-        .filter(location => !this.state.items.has(location));
+      unplacedLocs = [...candidates].filter(loc => !this.state.items.has(loc) &&
+        (!restrictedLocations || restrictedLocations.has(loc)));
+      if (this.input.settings.logic === 'allLocations' && ItemHelpers.isItemCriticalRenewable(item) && !this.state.criticalRenewables.has(requiredItem)) {
+        unplacedLocs = unplacedLocs.filter(x => isLocationRenewable(x));
+      }
 
-        if (options.restrictedLocations) {
-          unplacedLocs = unplacedLocs.filter(x => options.restrictedLocations!.has(x));
+      while (unplacedLocs.length) {
+        const location = sample(this.input.random, unplacedLocs);
+        if (!result.locations.has(location)) {
+          const items = new Map(this.state.items);
+          items.set(location, requiredItem);
+          const trial = this.pathfinder.run(null, { recursive: true, items, assumedItems: pool });
+          if (!trial.locations.has(location)) {
+            unplacedLocs.splice(unplacedLocs.indexOf(location), 1);
+            continue;
+          }
         }
-
-        /* If the item is a critical renewable and it's all locations, ensure it lands correctly */
-        if (this.input.settings.logic === 'allLocations' && ItemHelpers.isItemCriticalRenewable(requiredItem.item) && !this.state.criticalRenewables.has(requiredItem)) {
-          unplacedLocs = unplacedLocs.filter(x => isLocationRenewable(x));
-        }
-
-        /* If there is nowhere to place an item, raise an error */
-        if (unplacedLocs.length === 0) {
-          throw new LogicSeedError(`No reachable locations for item ${requiredItem.item.id}@${requiredItem.player}`);
-        }
-
-      /* Select a random location from the assumed reachable locations */
-      const location = sample(this.input.random, unplacedLocs);
-
-      /* Place the selected item at the selected location */
-      this.place(location, requiredItem);
+        this.place(location, requiredItem);
+        return true;
+      }
+      return false;
     } else {
-      /* Get all remainig locations */
-      if (options.restrictedLocations) {
-        unplacedLocs = Array.from(options.restrictedLocations);
+      if (restrictedLocations) {
+        unplacedLocs = Array.from(restrictedLocations);
       } else {
         unplacedLocs = this.locations;
       }
@@ -1174,7 +1202,10 @@ class LogicPassSolver {
         const loc = unplacedLocs.pop()!;
         const newPlacement = new Map(this.state.items);
         newPlacement.set(loc, requiredItem);
-        const result = this.pathfinder.run(null, { recursive: true, items: newPlacement, assumedItems: pool });
+        const result = this.pathfinder.run(null, {
+          recursive: true, items: newPlacement, assumedItems: pool, deferDoorChoices,
+          stopAtGoal: this.input.settings.goal !== 'triforce3',
+        });
         let goal: boolean;
         if (this.input.settings.goal === 'triforce3') {
           goal = result.ganonMajora;
@@ -1183,11 +1214,11 @@ class LogicPassSolver {
         }
         if (goal) {
           this.place(loc, requiredItem);
-          return;
+          return true;
         }
       }
 
-      throw new LogicSeedError(`No reachable locations for item ${requiredItem.item.id}`);
+      return false;
     }
   }
 

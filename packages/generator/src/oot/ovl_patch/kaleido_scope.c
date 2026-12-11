@@ -2,12 +2,14 @@
 #include <combo/menu.h>
 #include <combo/dma.h>
 #include <combo/item.h>
+#include <combo/mask.h>
 #include <combo/player.h>
 #include <combo/math.h>
 #include <combo/config.h>
 #include <combo/global.h>
 #include <combo/dpad.h>
 #include <combo/inventory.h>
+#include <combo/oot/form.h>
 
 static void removeButtonItem(OotItemEquips* equips, u16 itemId)
 {
@@ -185,7 +187,13 @@ static int checkItemToggle(PlayState* play)
         ret = 1;
         if (press)
         {
-            if (((itemCursor == ITS_OOT_TRADE_CHILD && gSave.age != AGE_CHILD && !Config_Flag(CFG_OOT_AGELESS_CHILD_TRADE))
+            u8 form = OotPlayerForm();
+            if (form != ITEM_NONE && *itemPtr == form &&
+                isSlotEquippedOot(&gOotSave.info.equips, itemCursor))
+            {
+                PlaySound(0x4806);
+            }
+            else if (((itemCursor == ITS_OOT_TRADE_CHILD && gSave.age != AGE_CHILD && !Config_Flag(CFG_OOT_AGELESS_CHILD_TRADE))
                 || (itemCursor == ITS_OOT_TRADE_ADULT && gSave.age != AGE_ADULT))
                 && comboIsTradeBottleOot(*itemPtr) && isSlotEquippedOot(&gOotSave.info.equips, itemCursor))
             {
@@ -204,6 +212,9 @@ static int checkItemToggle(PlayState* play)
                 actionPerformed = 1;
 
                 newItem = *itemPtr;
+
+                if (wasEquipped && gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(newItem) == AGE_CHILD)
+                    removeButtonItem(&gOotSave.info.equips, newItem);
 
                 if (itemCursor == ITS_OOT_HAMMER && wasEquipped)
                 {
@@ -863,6 +874,9 @@ static s16 KaleidoScope_RepeatOwlWarpStick(s16 stick, s16* timer, s16* state)
     return 0;
 }
 
+static u8 sFormGreyIcons[ITEM_OOT_CUSTOM_MIN / 8 + 1];
+u8 gOotFormEquipLocked;
+
 void KaleidoScope_BeforeUpdate(PlayState* play)
 {
     u32 size;
@@ -874,6 +888,22 @@ void KaleidoScope_BeforeUpdate(PlayState* play)
     InterfaceContext* interfaceCtx = &play->interfaceCtx;
     MessageContext* msgCtx = &play->msgCtx;
     Input* input = &play->state.input[0];
+    u8 form = OotPlayerForm();
+    gOotFormEquipLocked = form != ITEM_NONE;
+    if (pauseCtx->state == PAUSE_STATE_INIT)
+        memset(sFormGreyIcons, 0, sizeof(sFormGreyIcons));
+    if (form != ITEM_NONE && pauseCtx->state == PAUSE_STATE_MAIN &&
+        pauseCtx->mainState == PAUSE_MAIN_STATE_IDLE && pauseCtx->pageIndex == PAUSE_ITEM &&
+        pauseCtx->cursorSpecialPos == 0)
+    {
+        int button = (input->press.button & L_CBUTTONS) ? 1 :
+            (input->press.button & D_CBUTTONS) ? 2 : (input->press.button & R_CBUTTONS) ? 3 : 0;
+        if (button && gSave.info.equips.buttonItems[button] == form)
+        {
+            input->press.button &= ~(L_CBUTTONS | D_CBUTTONS | R_CBUTTONS);
+            PlaySound(0x4806);
+        }
+    }
     KaleidoScope_HandleEquipShortcut(play);
     if (pauseCtx->state == PAUSE_STATE_MAIN && pauseCtx->mainState == PAUSE_MAIN_STATE_IDLE && pauseCtx->pageIndex == PAUSE_EQUIP && pauseCtx->cursorSpecialPos == 0 && (input->press.button & A_BUTTON))
     {
@@ -1850,6 +1880,12 @@ s32 KaleidoScope_BeforeDraw(PlayState* play)
         return pauseCtx->debugState;
     }
 
+    if (pauseCtx->state == PAUSE_STATE_OWLWARP_6 &&
+        pauseCtx->mapPageRoll >= 160.0f)
+    {
+        return 1;
+    }
+
     if (pauseCtx->state >= PAUSE_STATE_OWLWARP_2 && pauseCtx->state <= PAUSE_STATE_OWLWARP_6)
     {
         OPEN_DISPS(play->state.gfxCtx);
@@ -1885,7 +1921,7 @@ s32 KaleidoScope_BeforeDraw(PlayState* play)
     return 0;
 }
 
-#define CUSTOM_ICON_SLOT_MAX 8
+#define CUSTOM_ICON_SLOT_MAX 11
 
 u32 GetItemTexture(u32 slotId, u8 item, u32 index)
 {
@@ -1921,6 +1957,15 @@ u32 GetItemTexture(u32 slotId, u8 item, u32 index)
     case ITS_OOT_BOMBS:
         iconSlot = 6;
         break;
+    case ITS_OOT_SPELL_FIRE:
+        iconSlot = 8;
+        break;
+    case ITS_OOT_SPELL_WIND:
+        iconSlot = 9;
+        break;
+    case ITS_OOT_SPELL_LOVE:
+        iconSlot = 10;
+        break;
     case ITS_OOT_HAMMER:
         iconSlot = 7;
         break;
@@ -1943,7 +1988,7 @@ u32 GetItemTexture(u32 slotId, u8 item, u32 index)
         {
             s32 isBottle;
 
-            usable = 1;
+            usable = gSave.age == AGE_CHILD || OotFormMaskAgeRequirement(item) == 9;
             isBottle =
                 (item >= ITEM_OOT_BOTTLE_EMPTY && item <= ITEM_OOT_POE) ||
                 (item >= ITEM_OOT_MAGIC_MUSHROOM && item <= ITEM_OOT_ZORA_EGG);
@@ -1968,6 +2013,8 @@ u32 GetItemTexture(u32 slotId, u8 item, u32 index)
                 }
             }
 
+            usable = usable && !OotForm_ItemBlocked(item) &&
+                (item != ITEM_OOT_FORM_FIERCE_DEITY || comboFierceDeitySceneAllowed(gPlay->sceneId));
             if (sExtraIconTradeChildItem[iconSlot][index] != item ||
                 sExtraIconTradeChildAge[iconSlot][index] != gSave.age ||
                 sExtraIconTradeChildUsable[iconSlot][index] != usable)
@@ -1989,50 +2036,35 @@ u32 GetItemTexture(u32 slotId, u8 item, u32 index)
         }
     }
 
+    if (item < ITEM_OOT_CUSTOM_MIN && OotForm_ItemBlocked(item) &&
+        !(sFormGreyIcons[item >> 3] & (1 << (item & 7))))
+    {
+        const u8* ageRequirements = OverlayAddr(0x80829d9c);
+        if (ageRequirements[item] == 9 || ageRequirements[item] == gSave.age)
+            Grayscale(SEGMENTED_TO_VIRTUAL((void*)itemToIcon[item]), 0x400);
+        sFormGreyIcons[item >> 3] |= 1 << (item & 7);
+    }
     return itemToIcon[item];
 }
 
-static u8 GetNextItem(u32 slot, s32* outTableIndex)
+static u8 GetNextItem(u32 slot)
 {
     u32 flags;
     const u8* table;
     u32 tableSize;
     u8* itemPtr;
-    *outTableIndex = comboGetSlotExtras(slot, &itemPtr, &flags, &table, &tableSize);
-    if (*outTableIndex >= 0)
+    if (comboGetSlotExtras(slot, &itemPtr, &flags, &table, &tableSize) >= 0)
     {
         return comboGetNextTrade(*itemPtr, flags, table, tableSize);
     }
     return ITEM_NONE;
 }
 
-#define MAX_CUSTOM_VERTEX 6
-
-/* Vertex buffers. */
-static Vtx gVertexBufs[(4 * MAX_CUSTOM_VERTEX) * 2];
-
-/* Vertex buffer pointers. */
-static Vtx* gVertex[MAX_CUSTOM_VERTEX] = {
-    &gVertexBufs[(4 * 0) * 2],
-    &gVertexBufs[(4 * 1) * 2],
-    &gVertexBufs[(4 * 2) * 2],
-    &gVertexBufs[(4 * 3) * 2],
-    &gVertexBufs[(4 * 4) * 2],
-    &gVertexBufs[(4 * 5) * 2],
-};
-
-static Vtx* GetVtxBuffer(PlayState* play, u32 vertIdx, u32 slot) {
-    /* Get vertex of current icon drawing to Item Select screen */
+static Vtx* GetVtxBuffer(PlayState* play, u32 vertIdx)
+{
     const Vtx* srcVtx = play->pauseCtx.itemVtx + vertIdx;
-
-    /* Get dest Vtx (factor in frame counter) */
-    int framebufIdx = play->state.gfxCtx->displayListCounter & 1;
-    Vtx* dstVtx = gVertex[slot] + (framebufIdx * 4);
-
-    /* Copy source Vtx over to dest Vtx */
-    for (int i = 0; i < 4; i++) {
-        dstVtx[i] = srcVtx[i];
-    }
+    Vtx* dstVtx = GRAPH_ALLOC(play->state.gfxCtx, 4 * sizeof(Vtx));
+    memcpy(dstVtx, srcVtx, 4 * sizeof(Vtx));
 
     /* Adjust X position */
     dstVtx[0].v.ob[0] += 0x10;
@@ -2073,12 +2105,11 @@ void KaleidoScope_DrawItemHook(GraphicsContext* gfx, int slotId, int sizeX, int 
     if (icon)
         KaleidoScope_DrawItem(gfx, icon, sizeX, sizeY, 0);
 
-    s32 tableIndex;
-    u8 next = GetNextItem(slotId, &tableIndex);
+    u8 next = GetNextItem(slotId);
     if (next != ITEM_NONE && next != item)
     {
         icon = GetItemTexture(slotId, next, 1);
-        Vtx* vtx = GetVtxBuffer(gfx->play, vertIdx, tableIndex);
+        Vtx* vtx = GetVtxBuffer(gfx->play, vertIdx);
         DrawIcon(gfx, vtx, icon, sizeX, sizeY, 0);
     }
 }
@@ -2116,6 +2147,10 @@ void KaleidoScope_LoadItemName(void* dst, s16 id)
 
     switch (itemId)
     {
+    case ITEM_OOT_FORM_DEKU: mmItem = ITEM_MM_MASK_DEKU; break;
+    case ITEM_OOT_FORM_GORON: mmItem = ITEM_MM_MASK_GORON; break;
+    case ITEM_OOT_FORM_ZORA: mmItem = ITEM_MM_MASK_ZORA; break;
+    case ITEM_OOT_FORM_FIERCE_DEITY: mmItem = ITEM_MM_MASK_FIERCE_DEITY; break;
     case ITEM_OOT_MASK_BLAST:     mmItem = ITEM_MM_MASK_BLAST; break;
     case ITEM_OOT_MASK_STONE:     mmItem = ITEM_MM_MASK_STONE; break;
     case ITEM_OOT_MASK_KAMARO:    mmItem = ITEM_MM_MASK_KAMARO; break;
@@ -2372,6 +2407,8 @@ u8 KaleidoScope_GetSlotAgeRequirement(u16 item, u8 vanillaAgeRequirement)
     {
         return 0xff;
     }
+    if (item >= ITEM_OOT_FORM_DEKU && item <= ITEM_OOT_FORM_FIERCE_DEITY)
+        return OotFormMaskAgeRequirement(item);
     if (comboIsTradeBottleOot(item))
     {
         return 9; /* AGE_REQ_NONE */

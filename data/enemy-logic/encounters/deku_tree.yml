@@ -1,0 +1,23 @@
+OOT_DEKU_TREE_SLINGSHOT_SCRUB:
+  game: oot
+  layout: vanilla
+  areaSet: DT
+  vanilla: "soul_deku_scrub && (has_shield_for_scrubs || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DEKU_TREE_BEFORE_SLINGSHOT_HINT_SCRUB]
+
+OOT_DEKU_TREE_BOSS_SCRUBS:
+  game: oot
+  layout: vanilla
+  areaSet: DT
+  vanilla: "soul_deku_scrub && has_shield_for_scrubs"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DEKU_BEFORE_BOSS]

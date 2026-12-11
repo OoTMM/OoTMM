@@ -12,9 +12,10 @@
   exits:
     "GLOBAL": "true"
     "Ancient Castle of Ikana": "true"
-    "Ancient Castle of Ikana Interior North": "can_use_fire_short_range"
-    "Ancient Castle of Ikana Interior South": "can_use_fire_short_range"
     "Ancient Castle of Ikana Behind Block": "(has_mirror_shield && event(IKANA_CASTLE_LIGHT2)) || can_use_light_arrows || short_hook_anywhere"
+  doors:
+    "Ancient Castle of Ikana Entrance Room Door to Floor Master Room": "can_use_fire_short_range"
+    "Ancient Castle of Ikana Entrance Room Door to Fire Ceiling Room": "can_use_fire_short_range"
   locations:
     "Ancient Castle of Ikana Pot Entrance 1": "true"
     "Ancient Castle of Ikana Pot Entrance 2": "true"
@@ -23,8 +24,9 @@
   dungeon: ACoI
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana Interior": "true"
-    "Ancient Castle of Ikana Interior North 2": "has_mask_deku || short_hook_anywhere || (can_use_nayru && is_tall)"
+  doors:
+    "Ancient Castle of Ikana Fire Ceiling Room Door to Entrance Room": "true"
+    "Ancient Castle of Ikana Fire Ceiling Room Door to Pit Room": "has_mask_deku || short_hook_anywhere || (can_use_nayru && is_tall)"
   locations:
     "Ancient Castle of Ikana Pot Left First Room 1": "true"
     "Ancient Castle of Ikana Pot Left First Room 2": "true"
@@ -36,8 +38,9 @@
     FAIRY: "has_mask_deku || short_hook_anywhere"
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana Interior North": "true"
-    "Ancient Castle of Ikana Interior North 3": "can_use_lens || short_hook_anywhere || has_hover_boots"
+  doors:
+    "Ancient Castle of Ikana Pit Room Door to Fire Ceiling Room": "true"
+    "Ancient Castle of Ikana Pit Room Door to West Staircase Bottom": "can_use_lens || short_hook_anywhere || has_hover_boots"
   locations:
     "Ancient Castle of Ikana Pot Left Second Room 1": "has_mask_deku || short_hook_anywhere || has_hover_boots"
     "Ancient Castle of Ikana Pot Left Second Room 2": "has_mask_deku || short_hook_anywhere || has_hover_boots"
@@ -48,8 +51,9 @@
   dungeon: ACoI
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana Interior North 2": "true"
-    "Ancient Castle of Ikana Roof Exterior": "true"
+  doors:
+    "Ancient Castle of Ikana West Staircase Top Door to Roof": "true"
+    "Ancient Castle of Ikana West Staircase Bottom Door to Pit Room": "true"
   locations:
     "Ancient Castle of Ikana Pot Left Third Room 1": "true"
     "Ancient Castle of Ikana Pot Left Third Room 2": "true"
@@ -58,10 +62,11 @@
   dungeon: ACoI
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana Interior North 3": "true"
     "Ancient Castle of Ikana Roof Interior": "can_goron_bomb_jump || short_hook_anywhere"
     "Ikana Castle Exterior": "true"
     "Ikana Castle Entrance": "(trick(MM_IKANA_PILLAR_ENTRANCE_FLOAT) && (has_mask_deku || has_hover_boots)) || trick(MM_IKANA_PILLAR_ENTRANCE_JUMP)"
+  doors:
+    "Ancient Castle of Ikana Roof Door to West Staircase Top": "true"
   events:
     IKANA_CASTLE_LIGHT: "true" #Due to being able to save-warp in MM now, this is no longer an issue.
     IKANA_CASTLE_LIGHT2: "can_use_keg"
@@ -73,21 +78,23 @@
   dungeon: ACoI
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana Interior": "true"
-    "Ancient Castle of Ikana Wizzrobe": "can_reset_time && (((has_mirror_shield && event(IKANA_CASTLE_LIGHT)) || can_use_light_arrows) || short_hook_anywhere)"
+  doors:
+    "Ancient Castle of Ikana Floor Master Room Door to Entrance Room": "true"
+    "Ancient Castle of Ikana Floor Master Room Door to Wizzrobe Room": "can_reset_time && (((has_mirror_shield && event(IKANA_CASTLE_LIGHT)) || can_use_light_arrows) || short_hook_anywhere)"
 
 "Ancient Castle of Ikana Wizzrobe":
   dungeon: ACoI
-  exits:
-    "Ancient Castle of Ikana Interior South": "soul_enemy(SOUL_ENEMY_WIZZROBE) && (can_use_light_arrows || short_hook_anywhere) && (can_fight || has_arrows || deku_stick_fighting)"
-    "Ancient Castle of Ikana South Last": "soul_enemy(SOUL_ENEMY_WIZZROBE) && (can_fight || has_arrows || deku_stick_fighting)"
+  doors:
+    "Ancient Castle of Ikana Wizzrobe Room Door to Floor Master Room": "can_clear_encounter(MM_IKANA_CASTLE_WIZZROBE) && (can_use_light_arrows || short_hook_anywhere)"
+    "Ancient Castle of Ikana Wizzrobe Room Door to East Staircase Bottom": "can_clear_encounter(MM_IKANA_CASTLE_WIZZROBE)"
 
 "Ancient Castle of Ikana South Last":
   dungeon: ACoI
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana Wizzrobe": "true"
-    "Ancient Castle of Ikana Roof Interior": "true"
+  doors:
+    "Ancient Castle of Ikana East Staircase Top Door to Roof": "true"
+    "Ancient Castle of Ikana East Staircase Bottom Door to Wizzrobe Room": "true"
   locations:
     "Ancient Castle of Ikana Pot Right 1": "true"
     "Ancient Castle of Ikana Pot Right 2": "true"
@@ -97,8 +104,9 @@
   exits:
     "Ancient Castle of Ikana": "event(IKANA_CASTLE_LIGHT2)"
     "Ancient Castle of Ikana Interior South": "event(IKANA_CASTLE_LIGHT)"
-    "Ancient Castle of Ikana South Last": "true"
     "Ancient Castle of Ikana Roof Exterior": "trick(MM_IKANA_ROOF_PARKOUR) || short_hook_anywhere"
+  doors:
+    "Ancient Castle of Ikana Roof Door to East Staircase Top": "true"
   events:
     IKANA_CASTLE_LIGHT2: "can_use_keg"
 
@@ -117,7 +125,8 @@
   exits:
     "GLOBAL": "true"
     "Ancient Castle of Ikana Behind Block": "true"
-    "Ancient Castle of Ikana Throne Room": "true"
+  doors:
+    "Igos du Ikana's Lair Pre-Boss Door to Boss Room": "true"
   locations:
     "Ancient Castle of Ikana Boss Pot 1": "true"
     "Ancient Castle of Ikana Boss Pot 2": "true"
@@ -128,7 +137,9 @@
   dungeon: ACoI
   exits:
     "GLOBAL": "true"
-    "Ancient Castle of Ikana After Boss": "can_kill_igos"
+    "Ancient Castle of Ikana After Boss": "can_clear_encounter(MM_IKANA_THRONE_ROOM)"
+  doors:
+    "Igos du Ikana's Lair Boss Room Door to Pre-Boss": "can_clear_encounter(MM_IKANA_THRONE_ROOM)"
   locations:
     "Ancient Castle of Ikana Boss Pot 5": "true"
     "Ancient Castle of Ikana Boss Pot 6": "true"
@@ -138,6 +149,6 @@
 "Ancient Castle of Ikana After Boss":
   dungeon: ACoI
   exits:
-    "Ancient Castle of Ikana Pre-Boss": "true"
+    "Ancient Castle of Ikana Throne Room": "true"
   locations:
     "Ancient Castle of Ikana Song Emptiness": "true"

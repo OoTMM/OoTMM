@@ -23,6 +23,12 @@
 
 #define LINES 9
 
+static void drawMenuSoulsFrom(PlayState* play, const char* title,
+                              const char* const* names, int soulBase, int mm, int offset);
+
+#define OOT_ENEMY_SOULS_NATIVE (GI_OOT_SOUL_ENEMY_POE - GI_OOT_SOUL_ENEMY_STALFOS + 5)
+#define MM_ENEMY_SOULS_NATIVE  (GI_MM_SOUL_ENEMY_POE - GI_MM_SOUL_ENEMY_OCTOROK + 9)
+
 #define DD_OOT          0x00
 #define DD_MM           0x01
 #define DD_MISC         0x02
@@ -335,12 +341,12 @@ static const char* const kSoulsEnemyOot[] = {
     "Tektites",
     "Leevers",
     "Peahats",
-    "Lizalfos/Dinolfos",
+    "Lizalfos",
     "Gohma Larvae",
     "Shaboms",
     "Baby Dodongos",
     "Dark Link",
-    "Biris/Baris",
+    "Biris",
     "Tailpasarans",
     "Parasites",
     "Skulltulas",
@@ -370,6 +376,36 @@ static const char* const kSoulsEnemyOot[] = {
     "Guays",
     "Gerudo Fighters",
     "Poes",
+    "Dinolfos",
+    "Arwing",
+    "Baris",
+    "Jabu Big Octos",
+    "Bad Bats",
+    "Bio Babas",
+    "Boes",
+    "Captain Keeta",
+    "Chuchus",
+    "Dexihands",
+    "Dragonflies",
+    "Eenos",
+    "Eyegores",
+    "Garo",
+    "Gekkos",
+    "Giant Bees",
+    "Gomess",
+    "Hiploops",
+    "Nejirons",
+    "Real Bombchu",
+    "Skullfish",
+    "Snappers",
+    "Takkuri",
+    "Warts",
+    "Wizzrobes",
+    "Moths",
+    "Garahna",
+    "Boss Remains",
+    "Odolwa Bugs",
+    "Swamp Big Octos",
 };
 
 static const char* const kSoulsBossOot[] = {
@@ -439,7 +475,7 @@ static const char* const kSoulsEnemyMm[] = {
     "Keeses",
     "Tektites",
     "Peahats",
-    "Lizalfos/Dinolfos",
+    "Dinolfos",
     "Skulltulas",
     "Armos",
     "Deku Babas",
@@ -481,6 +517,31 @@ static const char* const kSoulsEnemyMm[] = {
     "Captain Keeta",
     "Pirate Fighters",
     "Poes",
+    "Arwing",
+    "Giant Bees",
+    "Moths",
+    "Garahna",
+    "Shaboms",
+    "Boss Remains",
+    "Odolwa Bugs",
+    "Swamp Big Octos",
+    "Anubis",
+    "Baby Dodongos",
+    "Biris",
+    "Baris",
+    "Dark Link",
+    "Dead Hands",
+    "Flare Dancers",
+    "Gohma Larvae",
+    "Lizalfos",
+    "Moblins",
+    "Skull Kids",
+    "Spikes",
+    "Stalfos",
+    "Stingers",
+    "Tailpasarans",
+    "Torch Slugs",
+    "Jabu Big Octos",
 };
 
 static const char* const kSoulsBossMm[] = {
@@ -967,6 +1028,11 @@ static void printSongNote(PlayState* play, int offset, u8 note)
     CLOSE_DISPS();
 }
 
+static void drawMenuSouls(PlayState* play, const char* title, const char* const* names, int soulBase, int mm)
+{
+    drawMenuSoulsFrom(play, title, names, soulBase, mm, 0);
+}
+
 
 static void printBitmap(PlayState* play, int index, const char* str, int bit)
 {
@@ -998,7 +1064,79 @@ static void printSoul(PlayState* play, const char* const* names, int soulBase, i
     int hasSoul;
 
     id = base + index;
-    hasSoul = mm ? comboHasSoulMm(soulBase + id) : comboHasSoulOot(soulBase + id);
+    int gi = soulBase + id;
+    if (names == kSoulsEnemyOot && id > GI_OOT_SOUL_ENEMY_POE - GI_OOT_SOUL_ENEMY_STALFOS)
+    {
+        static const s16 extra[] = {
+            GI_OOT_SOUL_ENEMY_DINOLFOS,
+            GI_OOT_SOUL_ENEMY_ARWING,
+            GI_OOT_SOUL_ENEMY_BARI,
+            GI_OOT_SOUL_ENEMY_JABU_BIG_OCTO,
+            GI_OOT_SOUL_ENEMY_BAD_BAT,
+            GI_OOT_SOUL_ENEMY_BIO_BABA,
+            GI_OOT_SOUL_ENEMY_BOE,
+            GI_OOT_SOUL_ENEMY_CAPTAIN_KEETA,
+            GI_OOT_SOUL_ENEMY_CHUCHU,
+            GI_OOT_SOUL_ENEMY_DEXIHAND,
+            GI_OOT_SOUL_ENEMY_DRAGONFLY,
+            GI_OOT_SOUL_ENEMY_EENO,
+            GI_OOT_SOUL_ENEMY_EYEGORE,
+            GI_OOT_SOUL_ENEMY_GARO,
+            GI_OOT_SOUL_ENEMY_GEKKO,
+            GI_OOT_SOUL_ENEMY_GIANT_BEE,
+            GI_OOT_SOUL_ENEMY_GOMESS,
+            GI_OOT_SOUL_ENEMY_HIPLOOP,
+            GI_OOT_SOUL_ENEMY_NEJIRON,
+            GI_OOT_SOUL_ENEMY_REAL_BOMBCHU,
+            GI_OOT_SOUL_ENEMY_SKULLFISH,
+            GI_OOT_SOUL_ENEMY_SNAPPER,
+            GI_OOT_SOUL_ENEMY_TAKKURI,
+            GI_OOT_SOUL_ENEMY_WART,
+            GI_OOT_SOUL_ENEMY_WIZZROBE,
+            GI_OOT_SOUL_ENEMY_MOTH,
+            GI_OOT_SOUL_ENEMY_GARAHNA,
+            GI_OOT_SOUL_ENEMY_BOSS_REMAINS,
+            GI_OOT_SOUL_ENEMY_ODOLWA_BUG,
+            GI_OOT_SOUL_ENEMY_SWAMP_BIG_OCTO,
+        };
+        enum { kOotSoulMenuCountOk = 1 / (ARRAY_COUNT(kSoulsEnemyOot) ==
+            (GI_OOT_SOUL_ENEMY_POE - GI_OOT_SOUL_ENEMY_STALFOS + 1) + ARRAY_COUNT(extra)) };
+        gi = extra[id - (GI_OOT_SOUL_ENEMY_POE - GI_OOT_SOUL_ENEMY_STALFOS + 1)];
+    }
+    else if (names == kSoulsEnemyMm && id > GI_MM_SOUL_ENEMY_POE - GI_MM_SOUL_ENEMY_OCTOROK)
+    {
+        static const s16 extra[] = {
+            GI_MM_SOUL_ENEMY_ARWING,
+            GI_MM_SOUL_ENEMY_GIANT_BEE,
+            GI_MM_SOUL_ENEMY_MOTH,
+            GI_MM_SOUL_ENEMY_GARAHNA,
+            GI_MM_SOUL_ENEMY_SHABOM,
+            GI_MM_SOUL_ENEMY_BOSS_REMAINS,
+            GI_MM_SOUL_ENEMY_ODOLWA_BUG,
+            GI_MM_SOUL_ENEMY_SWAMP_BIG_OCTO,
+            GI_MM_SOUL_ENEMY_ANUBIS,
+            GI_MM_SOUL_ENEMY_BABY_DODONGO,
+            GI_MM_SOUL_ENEMY_BIRI,
+            GI_MM_SOUL_ENEMY_BARI,
+            GI_MM_SOUL_ENEMY_DARK_LINK,
+            GI_MM_SOUL_ENEMY_DEAD_HAND,
+            GI_MM_SOUL_ENEMY_FLARE_DANCER,
+            GI_MM_SOUL_ENEMY_GOHMA_LARVA,
+            GI_MM_SOUL_ENEMY_LIZALFOS,
+            GI_MM_SOUL_ENEMY_MOBLIN,
+            GI_MM_SOUL_ENEMY_SKULL_KID,
+            GI_MM_SOUL_ENEMY_SPIKE,
+            GI_MM_SOUL_ENEMY_STALFOS,
+            GI_MM_SOUL_ENEMY_STINGER,
+            GI_MM_SOUL_ENEMY_TAILPASARN,
+            GI_MM_SOUL_ENEMY_TORCH_SLUG,
+            GI_MM_SOUL_ENEMY_JABU_BIG_OCTO,
+        };
+        enum { kMmSoulMenuCountOk = 1 / (ARRAY_COUNT(kSoulsEnemyMm) ==
+            (GI_MM_SOUL_ENEMY_POE - GI_MM_SOUL_ENEMY_OCTOROK + 1) + ARRAY_COUNT(extra)) };
+        gi = extra[id - (GI_MM_SOUL_ENEMY_POE - GI_MM_SOUL_ENEMY_OCTOROK + 1)];
+    }
+    hasSoul = mm ? comboHasSoulMm(gi) : comboHasSoulOot(gi);
     name = names[id];
     x = -110.f;
     y = 42.f - 12 * index;
@@ -1272,7 +1410,10 @@ void comboMenuUpdate(PlayState* play)
         g.menuCursorMax = gSongNotesCountMm;
         break;
     case MENU_SOULS_OOT_ENEMY:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsEnemyOot);
+        g.menuCursorMax = OOT_ENEMY_SOULS_NATIVE;
+        break;
+    case MENU_SOULS_OOT_FOREIGN:
+        g.menuCursorMax = ARRAY_COUNT(kSoulsEnemyOot) - OOT_ENEMY_SOULS_NATIVE;
         break;
     case MENU_SOULS_OOT_BOSS:
         g.menuCursorMax = ARRAY_COUNT(kSoulsBossOot);
@@ -1287,7 +1428,10 @@ void comboMenuUpdate(PlayState* play)
         g.menuCursorMax = ARRAY_COUNT(kSoulsMiscOot);
         break;
     case MENU_SOULS_MM_ENEMY:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsEnemyMm);
+        g.menuCursorMax = MM_ENEMY_SOULS_NATIVE;
+        break;
+    case MENU_SOULS_MM_FOREIGN:
+        g.menuCursorMax = ARRAY_COUNT(kSoulsEnemyMm) - MM_ENEMY_SOULS_NATIVE;
         break;
     case MENU_SOULS_MM_BOSS:
         g.menuCursorMax = ARRAY_COUNT(kSoulsBossMm);
@@ -1327,14 +1471,14 @@ static void drawMenuSongNotes(PlayState* play, const char* title, const u8* note
     CLOSE_DISPS();
 }
 
-static void drawMenuSouls(PlayState* play, const char* title, const char* const* names, int soulBase, int mm)
+static void drawMenuSoulsFrom(PlayState* play, const char* title, const char* const* names, int soulBase, int mm, int offset)
 {
     OPEN_DISPS(play->state.gfxCtx);
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 0, 255);
     printStr(play, title, -110.f, 54.f);
     for (int i = 0; i < min(LINES, g.menuCursorMax); ++i)
     {
-        printSoul(play, names, soulBase, g.menuCursor, i, mm);
+        printSoul(play, names, soulBase, offset + g.menuCursor, i, mm);
     }
     CLOSE_DISPS();
 }
@@ -1411,7 +1555,10 @@ void comboMenuDraw(PlayState* play)
         drawMenuSongNotes(play, "MM Song Notes", gSongNotesMm);
         break;
     case MENU_SOULS_OOT_ENEMY:
-        drawMenuSouls(play, "OoT Enemy Souls", kSoulsEnemyOot, GI_OOT_SOUL_ENEMY_STALFOS, 0);
+        drawMenuSouls(play, (Config_Flag(CFG_SHARED_SOULS_ENEMY) ? "OoT Shared Enemies" : "OoT Enemy Souls"), kSoulsEnemyOot, GI_OOT_SOUL_ENEMY_STALFOS, 0);
+        break;
+    case MENU_SOULS_OOT_FOREIGN:
+        drawMenuSoulsFrom(play, (Config_Flag(CFG_SHARED_SOULS_ENEMY) ? "OoT Shared Imports" : "OoT Imported Souls"), kSoulsEnemyOot, GI_OOT_SOUL_ENEMY_STALFOS, 0, OOT_ENEMY_SOULS_NATIVE);
         break;
     case MENU_SOULS_OOT_BOSS:
         drawMenuSouls(play, "OoT Boss Souls", kSoulsBossOot, GI_OOT_SOUL_BOSS_QUEEN_GOHMA, 0);
@@ -1426,7 +1573,10 @@ void comboMenuDraw(PlayState* play)
         drawMenuSouls(play, "OoT Misc. Souls", kSoulsMiscOot, GI_OOT_SOUL_MISC_GS, 0);
         break;
     case MENU_SOULS_MM_ENEMY:
-        drawMenuSouls(play, "MM Enemy Souls", kSoulsEnemyMm, GI_MM_SOUL_ENEMY_OCTOROK, 1);
+        drawMenuSouls(play, (Config_Flag(CFG_SHARED_SOULS_ENEMY) ? "MM Shared Enemies" : "MM Enemy Souls"), kSoulsEnemyMm, GI_MM_SOUL_ENEMY_OCTOROK, 1);
+        break;
+    case MENU_SOULS_MM_FOREIGN:
+        drawMenuSoulsFrom(play, (Config_Flag(CFG_SHARED_SOULS_ENEMY) ? "MM Shared Imports" : "MM Imported Souls"), kSoulsEnemyMm, GI_MM_SOUL_ENEMY_OCTOROK, 1, MM_ENEMY_SOULS_NATIVE);
         break;
     case MENU_SOULS_MM_BOSS:
         drawMenuSouls(play, "MM Boss Souls", kSoulsBossMm, GI_MM_SOUL_BOSS_ODOLWA, 1);
@@ -1466,25 +1616,41 @@ void comboMenuNext(void)
         g.menuScreen++;
     if (g.menuScreen == MENU_SONG_NOTES_MM && (!Config_Flag(CFG_SONG_NOTES) || Config_Flag(CFG_ONLY_OOT)))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_ENEMY && !Config_Flag(CFG_OOT_SOULS_ENEMY))
+    if (g.menuScreen == MENU_SOULS_OOT_ENEMY &&
+        !Config_Flag(CFG_OOT_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY))
+        g.menuScreen++;
+    if (g.menuScreen == MENU_SOULS_OOT_FOREIGN &&
+        ((!Config_Flag(CFG_OOT_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY)) ||
+         !Config_Flag(CFG_OOT_CROSS_GAME_ENEMIES)))
         g.menuScreen++;
     if (g.menuScreen == MENU_SOULS_OOT_BOSS && !Config_Flag(CFG_OOT_SOULS_BOSS))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_NPC && !Config_Flag(CFG_OOT_SOULS_NPC))
+    if (g.menuScreen == MENU_SOULS_OOT_NPC &&
+        !Config_Flag(CFG_OOT_SOULS_NPC) && !Config_Flag(CFG_SHARED_SOULS_NPC))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_ANIMAL && !Config_Flag(CFG_OOT_SOULS_ANIMAL))
+    if (g.menuScreen == MENU_SOULS_OOT_ANIMAL &&
+        !Config_Flag(CFG_OOT_SOULS_ANIMAL) && !Config_Flag(CFG_SHARED_SOULS_ANIMAL))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_MISC && !Config_Flag(CFG_OOT_SOULS_MISC))
+    if (g.menuScreen == MENU_SOULS_OOT_MISC &&
+        !Config_Flag(CFG_OOT_SOULS_MISC) && !Config_Flag(CFG_SHARED_SOULS_MISC))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_ENEMY && !Config_Flag(CFG_MM_SOULS_ENEMY))
+    if (g.menuScreen == MENU_SOULS_MM_ENEMY &&
+        !Config_Flag(CFG_MM_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY))
+        g.menuScreen++;
+    if (g.menuScreen == MENU_SOULS_MM_FOREIGN &&
+        ((!Config_Flag(CFG_MM_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY)) ||
+         !Config_Flag(CFG_MM_CROSS_GAME_ENEMIES)))
         g.menuScreen++;
     if (g.menuScreen == MENU_SOULS_MM_BOSS && !Config_Flag(CFG_MM_SOULS_BOSS))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_NPC && !Config_Flag(CFG_MM_SOULS_NPC))
+    if (g.menuScreen == MENU_SOULS_MM_NPC &&
+        !Config_Flag(CFG_MM_SOULS_NPC) && !Config_Flag(CFG_SHARED_SOULS_NPC))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_ANIMAL && !Config_Flag(CFG_MM_SOULS_ANIMAL))
+    if (g.menuScreen == MENU_SOULS_MM_ANIMAL &&
+        !Config_Flag(CFG_MM_SOULS_ANIMAL) && !Config_Flag(CFG_SHARED_SOULS_ANIMAL))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_MISC && !Config_Flag(CFG_MM_SOULS_MISC))
+    if (g.menuScreen == MENU_SOULS_MM_MISC &&
+        !Config_Flag(CFG_MM_SOULS_MISC) && !Config_Flag(CFG_SHARED_SOULS_MISC))
         g.menuScreen++;
     if (g.menuScreen == MENU_RUSTY_KEYS_OOT && !Config_Flag(CFG_OOT_RUSTY_KEYS))
         g.menuScreen++;

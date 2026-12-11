@@ -1,15 +1,16 @@
 import type { Options, OptionsInput, Settings, MonitorCallbacks } from '@ootmm/core';
 
-import { Monitor, Random, applyRandomSettings, options, resolveMmAgeRequirements } from '@ootmm/core';
+import { mmModelEnemyReserve, Monitor, Random, applyRandomSettings, options, resolveMmAgeRequirements } from '@ootmm/core';
 import { logic } from '@ootmm/logic';
-import { codegen } from './codegen';
+import { codegen } from '#generator-platform';
 import { custom } from './custom';
+import { measureMmModelGrowth } from './cosmetics';
 import { decompressGames } from './decompress';
 import { pack } from './pack';
 import { buildPatchfiles } from './patch-build';
 import { Patchfile } from './patch-build/patchfile';
 import { makeAddresses } from './addresses';
-import { makeSpoilerLog } from './spoiler';
+import { makeEnemySpoilerLog, makeEntranceSpoilerLog, makeSpoilerLog } from './spoiler';
 
 const env = process.env.NODE_ENV || 'development';
 const isDev = (env !== 'production');
@@ -127,7 +128,12 @@ export class Generator {
       await custom(this.monitor, roms, patchfile);
 
       /* Run logic */
-      const logicResult = await logic(this.monitor, this.opts);
+      const mmModelReserve = mmModelEnemyReserve(this.opts.cosmetics) && this.opts.settings.games !== 'oot'
+        && (this.opts.settings.enemyShuffleMm || this.opts.settings.enemyShuffleMmMinibossOnly || this.opts.settings.enemyShuffleGoldSkulltulas)
+        ? await measureMmModelGrowth(this.monitor, this.opts, roms, patchfile) : 0;
+      if (mmModelReserve)
+        this.monitor.log(`Reserving ${mmModelReserve} bytes for MM player cosmetics during enemy placement`);
+      const logicResult = await logic(this.monitor, { ...this.opts, mmModelReserve });
       patchfile.setHash(logicResult.hash);
       patchfiles = await buildPatchfiles({
         patch: patchfile,
@@ -136,15 +142,22 @@ export class Generator {
         addresses,
         logic: logicResult,
         settings: this.opts.settings,
+        mmModelReserve,
       });
 
       const hash = patchfiles[0].hash;
       const hashFileName = isDev ? undefined : hash;
 
-      /* Generate spoiler log */
+      /* Generate spoiler logs */
       if (this.opts.settings.generateSpoilerLog) {
         const log = makeSpoilerLog(logicResult, this.opts);
         files.push(makeFile({ name: 'Spoiler', hash: hashFileName, data: log, mime: 'text/plain', ext: 'txt' }));
+        const entranceLog = makeEntranceSpoilerLog(logicResult, this.opts);
+        if (entranceLog)
+          files.push(makeFile({ name: 'Entrance-Spoiler', hash: hashFileName, data: entranceLog, mime: 'text/plain', ext: 'txt' }));
+        const enemyLog = makeEnemySpoilerLog(logicResult, this.opts);
+        if (enemyLog)
+          files.push(makeFile({ name: 'Enemy-Spoiler', hash: hashFileName, data: enemyLog, mime: 'text/plain', ext: 'txt' }));
       }
 
       /* Prepare multi stuff */

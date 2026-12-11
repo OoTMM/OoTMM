@@ -78,6 +78,31 @@ PATCH_START 0x800132b0
    nop
 PATCH_END
 
+/* MM En_Item00 doubles the pickup cylinder for a curled Goron. Preserve
+ * the native delay, game-over, parent, award and randomized-drop checks. */
+PATCH_START 0x80012c14
+  jal   OotForm_GoronRolling
+   nop
+  lui   t0,0x41f0 /* 30 */
+  beqz  v0,.LGoronPickupBounds
+   lui  t1,0x4248 /* 50 */
+  lui   t0,0x4270 /* 60 */
+  lui   t1,0x42c8 /* 100 */
+.LGoronPickupBounds:
+  mtc1  t0,$f18
+  lwc1  $f4,0x90(s0)
+  mtc1  t1,$f8
+  c.le.s $f4,$f18
+  lwc1  $f0,0x94(s0)
+PATCH_END
+
+/* The horizontal check at 0x80012c44 branches to the parent fallback.
+ * The original upper-bound check at 0x80012c54 now tests absolute Y. */
+PATCH_START 0x80012c4c
+  abs.s $f0,$f0
+   nop
+PATCH_END
+
 /* Give chus */
 PATCH_START 0x800120be
 .short ITEM_OOT_BOMBCHU_5

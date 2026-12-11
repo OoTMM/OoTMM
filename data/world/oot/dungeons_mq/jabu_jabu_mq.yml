@@ -39,13 +39,13 @@
     "Jabu-Jabu Main Elevator Room Lower Switch Alcove Ledge": "can_swim && (is_child || (is_adult && can_dive_small))" #Adult cannot dive to the alcove without a scale. However, can hookshot through Jabu's flesh to the compass chest without bronze scale (only irons, and zora tunic?). Can be added as a glitch.
     "Jabu Jabu Basement Loop to Main Elevator West Side": "event(JABU_MQ_WATER_SPOUTS)"
   events:
-    JABU_MQ_MAIN_ELEVATOR_COMPASS_CHEST_COW_SWITCH: "can_hit_triggers_distance || has_bombchu || can_longshot || (has_iron_boots && can_hookshot)"
+    JABU_MQ_MAIN_ELEVATOR_COMPASS_CHEST_COW_SWITCH: "can_hit_triggers_distance || has_bombchu || can_longshot || can_hookshot_underwater"
   locations:
     "MQ Jabu-Jabu Second Room B1 Chest": "true"
     "MQ Jabu-Jabu Wonder Item Elevator Cow": "can_use_slingshot"
-    "MQ Jabu-Jabu Rupee Bottom": "has_iron_boots" #Any requirement with swimming is better suited for the other region where these checks are.
-    "MQ Jabu-Jabu Rupee Middle": "has_iron_boots" #Any requirement with swimming is better suited for the other region where these checks are.
-    "MQ Jabu-Jabu Rupee Top": "has_iron_boots" #Any requirement with swimming is better suited for the other region where these checks are.
+    "MQ Jabu-Jabu Rupee Bottom": "can_sink" #Any requirement with swimming is better suited for the other region where these checks are.
+    "MQ Jabu-Jabu Rupee Middle": "can_sink" #Any requirement with swimming is better suited for the other region where these checks are.
+    "MQ Jabu-Jabu Rupee Top": "can_sink" #Any requirement with swimming is better suited for the other region where these checks are.
 
 "Jabu-Jabu Main Elevator Room Lower Switch Alcove Ledge":
   dungeon: JJ
@@ -117,7 +117,7 @@
     "Jabu-Jabu Main Elevator Room Lower": "event(JABU_MQ_WATER_SPOUTS)" #We are going to need a buffer region here for behind the water spout. You can use Hover Boots with Bunny Hood or backwalking to get through the spout, or climb anywhere. There is not another one blocking the door on this side. It should also probably be a trick, even with climb anywhere.
     "Jabu Jabu Basement Loop to Main Elevator East Side": "can_swim || can_hookshot || climb_anywhere || has_hover_boots"
   events:
-    JABU_MQ_WATER_SPOUTS: "soul_lizalfos_dinolfos && soul_like_like && soul_enemy(SOUL_ENEMY_STINGER) && has_weapon"
+    JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
   locations:
     "MQ Jabu-Jabu Boomerang Chest": "event(JABU_MQ_WATER_SPOUTS)"
     "MQ Jabu-Jabu GS SoT Block": "gs && can_play_time && can_damage_skull"
@@ -128,7 +128,7 @@
     "Jabu Jabu Basement Loop to Main Elevator West Side": "true" #Can climb the vines on the wall from SoT block, and jump to west side as child, no items
     "Jabu-Jabu Ruto Section Bottom Floor": "true"
   events:
-    JABU_MQ_WATER_SPOUTS: "soul_lizalfos_dinolfos && soul_like_like && soul_enemy(SOUL_ENEMY_STINGER) && has_weapon"
+    JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
   locations:
     "MQ Jabu-Jabu SoT Room Lower Chest": "true"
     "MQ Jabu-Jabu Pot Boomerang Room 1": "true"
@@ -233,7 +233,7 @@
   exits:
     "Jabu-Jabu Back Forked Paths": "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
   events:
-    JABU_MQ_LIKE_LIKE_ROOM_CLEAR: "soul_like_like && can_use_slingshot"
+    JABU_MQ_LIKE_LIKE_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_JABU_FALLING_LIKE_LIKE)"
   locations:
     "MQ Jabu-Jabu Back Chest": "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
     "MQ Jabu-Jabu Pot Like-Like Room 1": "true"
@@ -284,7 +284,7 @@
     "Jabu-Jabu Ruto Section Bottom Floor": "(can_swim || (is_adult && event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && climb_anywhere)) && event(JABU_MQ_BASEMENT_SIDE_BUTTON)" #Button is temporary flag. Need to swim or climb hookshot platform (and get to other side again with climb anywhere) as adult to get out.
     "Jabu-Jabu Basement Side Room GS Side": "has_hover_boots || (event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && (can_hookshot || can_swim)) || climb_anywhere"
   events:
-    JABU_MQ_BASEMENT_SIDE_PLATFORM: "has_lens && soul_keese && soul_enemy(SOUL_ENEMY_STINGER) && has_ranged_weapon"
+    JABU_MQ_BASEMENT_SIDE_PLATFORM: "has_lens && can_clear_encounter(OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES)"
     JABU_MQ_BASEMENT_SIDE_BUTTON: "can_swim || can_dive_small" #Listed here for action shuffle
   locations:
     "MQ Jabu-Jabu GS Basement Side Room": "gs && has_fire_arrows && can_longshot"
@@ -294,7 +294,7 @@
   exits:
     "Jabu-Jabu Basement Side Room Entrance Side": "can_swim || climb_anywhere" #Hovers cannot make it back, it seems
   events:
-    JABU_MQ_BASEMENT_SIDE_PLATFORM: "has_lens && soul_keese && soul_enemy(SOUL_ENEMY_STINGER) && has_ranged_weapon"
+    JABU_MQ_BASEMENT_SIDE_PLATFORM: "has_lens && can_clear_encounter(OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES)"
     JABU_MQ_BASEMENT_SIDE_BUTTON: "can_swim || can_dive_small" #Listed here for action shuffle
   locations:
     "MQ Jabu-Jabu GS Basement Side Room": "gs && (can_collect_distance || (climb_anywhere && can_damage_skull))"

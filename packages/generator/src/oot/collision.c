@@ -1,5 +1,41 @@
 #include <combo.h>
+#include <combo/enemy.h>
+#include <combo/oot/form_combat.h>
 #include "combo/inventory.h"
+
+ASSERT_OFFSET(ColliderQuad, elem, offsetof(ColliderCylinder, elem));
+
+static s32 CollisionCheck_NoSharedFlagsVsCylinder(ColliderElement* at, ColliderElement* ac)
+{
+    Collider* atCol = (Collider*)((u8*)at - offsetof(ColliderCylinder, elem));
+    ColliderCylinder* acCyl = (ColliderCylinder*)((u8*)ac - offsetof(ColliderCylinder, elem));
+    Actor* attacker = atCol->actor;
+    Actor* target = acCyl->base.actor;
+    if (target && OotForm_IsAttack(attacker, FORM_MM_ATTACK_NORMAL_ROLL) &&
+        (target->id == ACTOR_EN_WOOD02 || target->id == ACTOR_EN_ISHI ||
+         target->id == ACTOR_OBJ_BOMBIWA || target->id == ACTOR_OBJ_HAMISHI))
+        return 1;
+    if (target && target->id == ACTOR_EN_WOOD02 && OotForm_IsAttack(attacker, FORM_MM_ATTACK_GORON_SPIKES))
+        return 1;
+    if (target && target->id == ACTOR_DOOR_ANA &&
+        (OotForm_IsAttack(attacker, FORM_MM_ATTACK_GORON_PUNCH) || OotForm_IsAttack(attacker, FORM_MM_ATTACK_GORON_POUND)))
+        return 1;
+    if (at->atDmgInfo.dmgFlags & ac->acDmgInfo.dmgFlags)
+        return 0;
+    if (at->atDmgInfo.dmgFlags != DMG_DEKU_STICK)
+        return 1;
+    return !(target && target->id == ACTOR_EN_KUSA && OotForm_IsAttack(attacker, FORM_MM_ATTACK_DEKU_SPIN));
+}
+
+PATCH_CALL(0x8004df10, CollisionCheck_NoSharedFlagsVsCylinder);
+PATCH_CALL(0x8004e6c4, CollisionCheck_NoSharedFlagsVsCylinder);
+
+static u8 CollisionCheck_GetSwordBeamDamage(const ColliderElement* elem, int isBoss)
+{
+    if (!elem->acHit || !elem->acHit->actor || elem->acHit->actor->id != ACTOR_OOT_SWORD_BEAM)
+        return 0;
+    return elem->acHitElem->atDmgInfo.damage * (isBoss ? 2 : 1);
+}
 
 static u8 CollisionCheck_GetDamageTableEntry(const DamageTable* tbl, s32 type)
 {
@@ -30,6 +66,10 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
 {
     DamageTable* tbl;
     f32 damage;
+    u8 beamDamage;
+
+    if (comboEnemyApplySourceDamage(col, elem))
+        return;
 
     (void)play;
     (void)colChkCtx;
@@ -39,10 +79,12 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
     if (!(elem->acElemFlags & ACELEM_HIT) || (elem->acElemFlags & ACELEM_NO_DAMAGE))
         return;
 
+    beamDamage = CollisionCheck_GetSwordBeamDamage(elem, col->actor->category == ACTORCAT_BOSS);
     tbl = col->actor->colChkInfo.damageTable;
     if (tbl == NULL)
     {
-        damage = (f32)elem->acHitElem->atDmgInfo.damage - elem->acDmgInfo.defense;
+        damage = beamDamage ? beamDamage : elem->acHitElem->atDmgInfo.damage;
+        damage -= elem->acDmgInfo.defense;
         if (damage < 0)
             damage = 0;
     }
@@ -59,8 +101,13 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
                 break;
         }
 
-        entry = CollisionCheck_GetDamageTableEntry(tbl, i);
+        if (i == 8 && elem->acHit && OotForm_IsAttack(elem->acHit->actor, FORM_MM_ATTACK_GORON_SPIKES))
+            entry = tbl->attack[i];
+        else
+            entry = CollisionCheck_GetDamageTableEntry(tbl, i);
         damage = entry & 0xf;
+        if (damage == 4 && beamDamage)
+            damage = beamDamage;
         col->actor->colChkInfo.damageEffect = (entry >> 4) & 0xf;
     }
 
@@ -84,11 +131,13 @@ u8 CollisionCheck_GetSwordDamageWrapper(u32 flags)
     return dmg;
 }
 
-PATCH_CALL(0x808a1b28, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x808ab9b4, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x808b5914, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x808f7910, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809693f4, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809ab998, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809d988c, CollisionCheck_GetSwordDamageWrapper);
-PATCH_CALL(0x809f882c, CollisionCheck_GetSwordDamageWrapper);
+u8 CollisionCheck_GetSwordHitDamage(const ColliderElement* elem, int isBoss)
+{
+    if (elem->acHit && elem->acHit->actor && elem->acHit->actor->id == ACTOR_OOT_FORM_STRIKE &&
+        elem->acHitElem->atDmgInfo.dmgFlags == DMG_HAMMER)
+        return elem->acHitElem->atDmgInfo.damage;
+    u8 beamDamage = CollisionCheck_GetSwordBeamDamage(elem, isBoss);
+    if (beamDamage)
+        return beamDamage;
+    return CollisionCheck_GetSwordDamageWrapper(elem->acHitElem->atDmgInfo.dmgFlags);
+}

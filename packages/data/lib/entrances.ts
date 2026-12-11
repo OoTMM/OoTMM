@@ -5,7 +5,8 @@ export type EntranceData = {
   game: 'oot' | 'mm';
   id: number;
   reverse?: Entrance;
-  type: 'none' | 'boss' | 'dungeon' | 'dungeon-exit' | 'region' | 'region-extra' | 'overworld' | 'one-way-statue' | 'wallmaster' | 'spawn';
+  locked?: boolean | 'always' | 'anywhere' | 'never';
+  type: 'none' | 'door' | 'boss' | 'dungeon' | 'dungeon-exit' | 'region' | 'region-extra' | 'overworld' | 'one-way-statue' | 'wallmaster' | 'spawn';
   from: string;
   to: string;
   flags: string[];
@@ -52,21 +53,18 @@ export const ENTRANCES = Object.fromEntries(Object.entries(DATA_ENTRANCES).map((
 })) as Record<Entrance, EntranceData>;
 
 /* Safety */
-for (const i1 of Object.keys(ENTRANCES) as Entrance[]) {
-  for (const i2 of Object.keys(ENTRANCES) as Entrance[]) {
-    if (i1 === i2) {
-      continue;
-    }
-    const e1 = ENTRANCES[i1];
-    const e2 = ENTRANCES[i2];
-    if (e1.game !== e2.game) {
-      continue;
-    }
-    if (e1.reverse === i2 && e2.reverse !== i1) {
-      throw new Error(`Entrance ${i2} reverse should be ${i1}`);
-    }
-    if (e1.id === e2.id) {
-      throw new Error(`Duplicate entrance id: ${i1} and ${i2} (${e1.id.toString(16)})`);
-    }
-  }
+const ids = new Map<string, Entrance>();
+for (const name of Object.keys(ENTRANCES) as Entrance[]) {
+  const e = ENTRANCES[name];
+  const key = e.game + '/' + e.id;
+  const previous = ids.get(key);
+  if (previous)
+    throw new Error('Duplicate entrance id: ' + previous + ' and ' + name + ' (' + e.id.toString(16) + ')');
+  ids.set(key, name);
+  const reverse = e.reverse && ENTRANCES[e.reverse];
+  if (e.reverse && (!reverse || reverse.reverse !== name))
+    throw new Error('Invalid reverse entrance for ' + name);
+  if (e.type === 'door' && (!reverse || reverse.game !== e.game || reverse.type !== 'door' ||
+      reverse.id !== (e.id ^ 1) || reverse.locked !== e.locked || reverse.from !== e.to || reverse.to !== e.from))
+    throw new Error('Inconsistent door pair for ' + name);
 }

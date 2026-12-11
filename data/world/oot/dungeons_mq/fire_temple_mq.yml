@@ -89,7 +89,7 @@
     "Fire Temple Lower Lobby": "small_keys_fire_mq(5)"
     "Fire Temple Hammer Loop Iron Knuckle Room": "event(FIRE_MQ_HAMMER_LOOP_FIRST_CLEAR)"
   events:
-    FIRE_MQ_HAMMER_LOOP_FIRST_CLEAR: "has_weapon && soul_keese && soul_enemy(SOUL_ENEMY_STALFOS)"
+    FIRE_MQ_HAMMER_LOOP_FIRST_CLEAR: "can_clear_encounter(OOT_MQ_FIRE_HAMMER_LOOP_FIRST_CLEAR)"
   locations:
     "MQ Fire Temple Hammer Loop Stalfos Big Fairy": "can_play_sun"
 
@@ -99,7 +99,7 @@
     "Fire Temple Hammer Loop Enemies Room": "true"
     "Fire Temple Hammer Loop Flare Dancer Room": "event(FIRE_MQ_HAMMER_LOOP_KNUCKLE_CLEAR)"
   events:
-    FIRE_MQ_HAMMER_LOOP_KNUCKLE_CLEAR: "soul_iron_knuckle && has_weapon"
+    FIRE_MQ_HAMMER_LOOP_KNUCKLE_CLEAR: "can_clear_encounter(OOT_MQ_FIRE_HAMMER_LOOP_KNUCKLE_CLEAR)"
   locations:
     "MQ Fire Temple Pot Hammer Loop 1": "true"
     "MQ Fire Temple Pot Hammer Loop 2": "true"
@@ -117,7 +117,7 @@
     "Fire Temple Hammer Loop Iron Knuckle Room": "true"
     "Fire Temple Hammer Loop Goron Cell Map Chest Side": "event(FIRE_MQ_HAMMER_LOOP_FLARE_DANCER_CLEAR)"
   events:
-    FIRE_MQ_HAMMER_LOOP_FLARE_DANCER_CLEAR: "soul_enemy(SOUL_ENEMY_FLARE_DANCER) && (has_bombs || has_bombchu || can_use_mask_blast || can_hammer || can_hookshot) && (has_weapon || has_sticks || can_hammer)"
+    FIRE_MQ_HAMMER_LOOP_FLARE_DANCER_CLEAR: "can_clear_encounter(OOT_MQ_FIRE_HAMMER_LOOP_FLARE_DANCER_CLEAR)"
   locations:
     "MQ Fire Temple Hammer Chest": "event(FIRE_MQ_HAMMER_LOOP_FLARE_DANCER_CLEAR) && (is_adult || can_hookshot || climb_anywhere)"
 
@@ -463,7 +463,7 @@
     "Fire Temple Fire Walls Room Area After Large Fire Wall": "event(FIRE_MQ_FLARE_DANCER_AFTER_FIRE_WALLS)"
     "Fire Temple Tower After Flare Dancer First Room": "event(FIRE_MQ_FLARE_DANCER_AFTER_FIRE_WALLS) || (longshot_anywhere && climb_anywhere)"
   events:
-    FIRE_MQ_FLARE_DANCER_AFTER_FIRE_WALLS: "soul_enemy(SOUL_ENEMY_FLARE_DANCER) && (has_bombs || has_bombchu || can_use_mask_blast || can_hammer || can_hookshot) && (has_weapon || has_sticks || can_hammer)"
+    FIRE_MQ_FLARE_DANCER_AFTER_FIRE_WALLS: "can_clear_encounter(OOT_MQ_FIRE_FLARE_DANCER_AFTER_FIRE_WALLS)"
   locations:
     "MQ Fire Temple Flare Dancer Key": "event(FIRE_MQ_FLARE_DANCER_AFTER_FIRE_WALLS)" #TODO: trick to get with boomerang
 

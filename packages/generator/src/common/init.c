@@ -12,6 +12,7 @@
 ComboGlobal g;
 
 void initHeap(void);
+void comboAnimationDmaInit(void);
 void AudioCustom_Init(void);
 void comboInitObjects(void);
 void Xflag_InitSystem(void);
@@ -21,6 +22,7 @@ void menuInit();
 void comboInit(void)
 {
     initHeap();
+    comboAnimationDmaInit();
     AudioCustom_Init();
     Context_Init();
     Config_Init();

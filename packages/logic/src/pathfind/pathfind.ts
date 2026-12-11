@@ -1,13 +1,13 @@
 import type { Settings } from '@ootmm/core';
 import type { ItemPlacement, Location } from '../types';
 import type { World } from '../world';
-import type { Expr, AreaData, ExprDependencies, ExprResult } from '../expr';
+import type { Expr, AreaData, ExprDependencies, ExprResult, ExprEvalCache } from '../expr';
 import type { Age } from '../age';
 import type { Item, ItemsCount, PlayerItems } from '../items';
 
 import { countMapAdd } from '@ootmm/core';
 import { ItemHelpers, Items } from '../items';
-import { MM_TIME_SLICES, OOT_TIME, OOT_TIME_ALL } from '../expr';
+import { exprEnemy, exprAnd, exprOr, MM_TIME_SLICES, OOT_TIME, OOT_TIME_ALL } from '../expr';
 import { AGE_ADULT, AGE_CHILD, AGES } from '../age';
 import { isLocationLicenseGranting, isLocationRenewable, locationData, makeLocation } from '../locations';
 import { ANALYSIS_EVENTS } from '../analysis';
@@ -53,6 +53,9 @@ type PathfinderAgeState = {
 };
 
 type PathfinderWorldState = {
+  openDoors: Set<number>;
+  spentKeys: ItemsCount;
+  pendingDoors: Map<Item, Map<number, { age: Age; area: string; exit: string }[]>>;
   ages: [PathfinderAgeState, PathfinderAgeState];
   uncollectedLocations: Set<string>;
   collectedLocations: Set<string>;
@@ -97,6 +100,9 @@ const defaultAgeState = (): PathfinderAgeState => ({
 });
 
 const defaultWorldState = (startingItems: ItemsCount): PathfinderWorldState => ({
+  openDoors: new Set(),
+  spentKeys: new Map(),
+  pendingDoors: new Map(),
   ages: [defaultAgeState(), defaultAgeState()],
   uncollectedLocations: new Set(),
   collectedLocations: new Set(),
@@ -178,7 +184,21 @@ const cloneAreaData = (a: AreaData): AreaData => ({
   flagsOff: a.flagsOff,
 });
 
+export type EnemyCompatibilityFailure = {
+  world: number;
+  name: string;
+  target: string;
+  allows: (candidate: Expr) => boolean;
+};
+
+type DoorCheck =
+  | { type: 'placement'; world: number; key: Item }
+  | { type: 'pending'; world: number; key: Item; doors: number[] };
+
 type PathfinderOptions = {
+  deferDoorChoices?: boolean;
+  canOpenDoor?: (world: number, key: Item, id: number, count: number) => boolean;
+  ignoreEnemyCombat?: boolean;
   assumedItems?: PlayerItems;
   items?: ItemPlacement;
   recursive?: boolean;
@@ -193,15 +213,36 @@ type PathfinderOptions = {
 export class Pathfinder {
   private opts!: PathfinderOptions;
   private state!: PathfinderState;
+  private readonly evalCaches: [ExprEvalCache, ExprEvalCache][] = [];
+  private doorPools?: Map<Item, Set<number>>[];
+  private readonly globalLocations: Map<string, Location>[] = [];
 
   constructor(
     private readonly worlds: World[],
     private readonly settings: Settings,
     private readonly startingItems: PlayerItems,
   ) {
+    const cache = (): ExprEvalCache => ({ run: 0, successes: [] });
+    for (const _ of worlds) {
+      this.evalCaches.push([cache(), cache()]);
+      this.globalLocations.push(new Map());
+    }
+  }
+
+  private globalLocation(worldId: number, location: string): Location {
+    const cache = this.globalLocations[worldId];
+    let value = cache.get(location);
+    if (value === undefined) {
+      value = makeLocation(location, worldId);
+      cache.set(location, value);
+    }
+    return value;
   }
 
   run(state: PathfinderState | null, opts?: PathfinderOptions) {
+    for (const caches of this.evalCaches)
+      for (const cache of caches)
+        ++cache.run;
     this.opts = opts || {};
     this.state = state ?? defaultState(this.startingItems, this.worlds.length);
 
@@ -246,7 +287,7 @@ export class Pathfinder {
         const world = this.worlds[worldId];
         const worldGossips = new Set(Object.values(world.areas).map(x => Object.keys(x.gossip || {})).flat());
         this.state.gossips.push(worldGossips);
-        const locs = [...world.locations].map(x => makeLocation(x, worldId));
+        const locs = [...world.locations].map(x => this.globalLocation(worldId, x));
         locations.push(locs);
       }
       this.state.locations = new Set(locations.flat());
@@ -385,12 +426,12 @@ export class Pathfinder {
     }
   }
 
-  private evalExpr(worldId: number, expr: Expr, age: Age, area: string) {
+  private evalExpr(worldId: number, expr: Expr, age: Age, area: string, ignoredEnemies?: ReadonlySet<string>) {
     const world = this.worlds[worldId];
     const ws = this.state.ws[worldId];
     const as = ws.ages[age];
     const areaData = as.areas.get(area)!;
-    const state = { settings: this.settings, world, areaData, items: ws.items, renewables: ws.renewables, licenses: ws.licenses, age, events: ws.events };
+    const state = { settings: this.settings, world, areaData, items: ws.items, renewables: ws.renewables, licenses: ws.licenses, age, events: ws.events, evalCache: ignoredEnemies ? undefined : this.evalCaches[worldId][age], ignoreEnemyCombat: ignoredEnemies ?? this.opts.ignoreEnemyCombat };
 
     const deps: ExprDependencies = {
       items: [],
@@ -398,6 +439,66 @@ export class Pathfinder {
     }
     const result = expr.eval(state, deps);
     return { result, deps };
+  }
+
+  enemyCompatibilityFailures(): EnemyCompatibilityFailure[] {
+    if (this.settings.logic !== 'allLocations')
+      return [];
+    const failures: EnemyCompatibilityFailure[] = [];
+    const empty = new Set<string>();
+    let actual: PathfinderState | undefined;
+    for (let world = 0; world < this.worlds.length; ++world) {
+      const ws = this.state.ws[world];
+      for (const [area, data] of Object.entries(this.worlds[world].areas)) {
+        for (const section of ['locations', 'events', 'exits'] as const)
+          for (const [key, rule] of Object.entries(data[section])) {
+            const enemies = new Map<string, string>();
+            const visit = (expr: Expr): void => {
+              if (expr.type === 'enemy')
+                enemies.set(expr.name, expr.target);
+              else if (expr.type === 'and' || expr.type === 'or')
+                expr.exprs.forEach(visit);
+            };
+            visit(rule);
+            if (!enemies.size)
+              continue;
+            const ignored = new Set(enemies.keys());
+            const ages = AGES.filter(age => ws.ages[age].areas.has(area) && this.evalExpr(world, rule, age, area, ignored).result.result);
+            if (!ages.length)
+              continue;
+            const possible = (expr: Expr, relaxed: ReadonlySet<string>) => ages.some(age => this.evalExpr(world, expr, age, area, relaxed).result.result);
+            if (possible(rule, empty))
+              continue;
+            if (section === 'locations' && ws.locations.has(key)) {
+              actual ??= new Pathfinder(this.worlds, this.settings, this.startingItems).run(null, {
+                assumedItems: this.opts.assumedItems, recursive: true,
+              });
+              if (actual.ws[world].locations.has(key))
+                continue;
+            }
+            for (const name of enemies.keys()) {
+              ignored.delete(name);
+              if (!possible(rule, ignored))
+                ignored.add(name);
+            }
+            for (const name of ignored) {
+              const relaxed = new Set(ignored);
+              relaxed.delete(name);
+              const replace = (expr: Expr, candidate: Expr): Expr => {
+                if (expr.type === 'enemy')
+                  return expr.name === name ? exprEnemy(name, expr.target, candidate) : expr;
+                if (expr.type === 'and')
+                  return exprAnd(expr.exprs.map(child => replace(child, candidate)));
+                if (expr.type === 'or')
+                  return exprOr(expr.exprs.map(child => replace(child, candidate)));
+                return expr;
+              };
+              failures.push({ world, name, target: enemies.get(name)!, allows: candidate => possible(replace(rule, candidate), relaxed) });
+            }
+          }
+      }
+    }
+    return failures;
   }
 
   private dependenciesLookup<T>(set: PathfinderDependencySet<T>, dependency: T, areaFrom: string) {
@@ -475,7 +576,7 @@ export class Pathfinder {
       this.addLocation(worldId, loc);
     } else {
       const ws = this.state.ws[worldId];
-      const globalLoc = makeLocation(loc, worldId);
+      const globalLoc = this.globalLocation(worldId, loc);
       this.state.locations.add(globalLoc);
       this.state.newLocations.add(globalLoc);
       ws.locations.add(loc);
@@ -489,7 +590,7 @@ export class Pathfinder {
       return;
     }
     const world = this.worlds[worldId];
-    const globalLoc = makeLocation(loc, worldId);
+    const globalLoc = this.globalLocation(worldId, loc);
     const playerItem = this.opts.items?.get(globalLoc);
     if (playerItem) {
       const otherWss = playerItem.player === 'all' ? this.state.ws : [this.state.ws[playerItem.player]];
@@ -527,7 +628,7 @@ export class Pathfinder {
 
   private addLocation(worldId: number, loc: string) {
     const ws = this.state.ws[worldId];
-    const globalLoc = makeLocation(loc, worldId);
+    const globalLoc = this.globalLocation(worldId, loc);
     this.state.locations.add(globalLoc);
     ws.locations.add(loc);
     this.collectLocation(worldId, loc);
@@ -581,6 +682,188 @@ export class Pathfinder {
     }
   }
 
+  checkDoorProgression(items: ItemPlacement, assumedItems?: PlayerItems) {
+    return this.verifyDoorChoices({ items, assumedItems });
+  }
+
+  checkKeyPlacement(items: ItemPlacement, assumedItems: PlayerItems, world: number, key: Item) {
+    return this.verifyDoorChoices({ items, assumedItems }, { type: 'placement', world, key });
+  }
+
+  private verifyDoorChoices(opts: PathfinderOptions, check?: DoorCheck) {
+    const target = check?.type === 'pending' ? check : undefined;
+    const pool = check?.type === 'placement' ? check : undefined;
+    const probe = new Pathfinder(this.worlds, this.settings, this.startingItems);
+    const initialState = target ? this.state : undefined;
+    const pools = this.doorPools ??= this.worlds.map(world => {
+      const keys = new Map<Item, Set<number>>();
+      for (const area of Object.values(world.areas)) {
+        const lock = area.doorLock;
+        if (!lock)
+          continue;
+        let doors = keys.get(lock.key);
+        if (!doors)
+          keys.set(lock.key, doors = new Set());
+        doors.add(lock.id);
+      }
+      return keys;
+    });
+    if (pool && !pools[pool.world].has(pool.key))
+      return true;
+    const locations = this.worlds.reduce((sum, world) => sum + world.locations.size, 0);
+    const complete = (state: PathfinderState) => state.goal &&
+      (this.settings.goal !== 'triforce3' || state.ganonMajora) &&
+      (this.settings.logic !== 'allLocations' || state.locations.size === locations);
+
+    const chosen = this.worlds.map((_, w) => new Set(initialState?.ws[w].openDoors));
+    const alternatives = new Map<string, number[]>();
+    const possibleChoices = (world: number, key: Item, selected: number[]) => {
+      const signature = [world, key.id, ...selected].join(',');
+      const cached = alternatives.get(signature);
+      if (cached)
+        return cached;
+
+      const result = probe.run(null, {
+        ...opts, recursive: true,
+        canOpenDoor: (w, k, id) => w !== world || k !== key || chosen[world].has(id),
+      });
+      const choices = [...(result.ws[world].pendingDoors.get(key)?.keys() ?? [])];
+      alternatives.set(signature, choices);
+      return choices;
+    };
+
+    const verified = new Set<string>();
+    const verifiedStates = new Set<string>();
+    let remainingReplays = 128 * this.worlds.length;
+    const verify = (initial?: PathfinderState): boolean => {
+      const signature = chosen.map(ids => [...ids].sort().join(',')).join('|');
+      if (verified.has(signature))
+        return true;
+      if (--remainingReplays < 0 || !verifyState(initial))
+        return false;
+      verified.add(signature);
+      return true;
+    };
+
+    const verifyState = (initial?: PathfinderState): boolean => {
+      const state = initial ?? probe.run(null, {
+        ...opts, recursive: true, stopAtGoal: false, assumedItems: initialState?.previousAssumedItems ?? opts.assumedItems,
+        canOpenDoor: (world, key, id, count) => (pool !== undefined && (world !== pool.world || key !== pool.key)) ||
+          chosen[world].has(id) || count >= pools[world].get(key)!.size,
+      });
+      if (pool && !state.ws[pool.world].pendingDoors.has(pool.key))
+        return true;
+      if (target && target.doors.every(id => state.ws[target.world].openDoors.has(id)))
+        return true;
+      if (!initial && complete(state))
+        return true;
+
+      const resolved = state.ws.map((ws, w) => [...new Set([...ws.openDoors, ...chosen[w]])].sort().join(',')).join('|');
+      if (verifiedStates.has(resolved))
+        return true;
+
+      const forced: [number, number][] = [];
+      const dependent: [number, number][] = [];
+      let branch: [number, number][] | undefined;
+      for (const [world, ws] of state.ws.entries()) {
+        for (const [key, pending] of ws.pendingDoors) {
+          if (initial && target && (world !== target.world || key !== target.key))
+            continue;
+          const doors = pools[world].get(key)!;
+          const selected = [...doors].filter(id => chosen[world].has(id));
+          if ((ws.items.get(key) ?? 0) <= selected.length)
+            continue;
+          const choices = [...pending.keys()];
+          if (!check && possibleChoices(world, key, selected).some(id => !pending.has(id))) {
+            for (const id of choices)
+              dependent.push([world, id]);
+          } else if (choices.length === 1) {
+            forced.push([world, choices[0]]);
+          } else if (!branch || choices.length < branch.length) {
+            branch = choices.map(id => [world, id]);
+          }
+        }
+      }
+      if (forced.length) {
+        for (const [world, id] of forced)
+          chosen[world].add(id);
+        const safe = verify();
+        for (const [world, id] of forced)
+          chosen[world].delete(id);
+        if (!safe)
+          return false;
+      } else if (branch || dependent.length) {
+        for (const [world, id] of branch ?? dependent) {
+          chosen[world].add(id);
+          const safe = verify();
+          chosen[world].delete(id);
+          if (!safe)
+            return false;
+        }
+      } else {
+        return false;
+      }
+      verifiedStates.add(resolved);
+      return true;
+    };
+    return verify(initialState);
+  }
+
+  private openDoors() {
+    while (!this.state.stopped) {
+      if (this.openAvailableDoors(false))
+        continue;
+      if (this.opts.canOpenDoor || this.opts.deferDoorChoices || !this.opts.items || !this.openAvailableDoors(true))
+        break;
+    }
+  }
+
+  private openAvailableDoors(tryChoices: boolean) {
+    let progressed = false;
+    for (const [worldId, ws] of this.state.ws.entries()) {
+      for (const [key, pending] of ws.pendingDoors) {
+        const [first] = pending.values();
+        const area = this.worlds[worldId].areas[first[0].area];
+        const skeleton = area.game === 'oot' ? Items.OOT_SKELETON_KEY : Items.MM_SKELETON_KEY;
+        const free = ws.items.has(area.doorLock!.ring) || ws.items.has(skeleton) || ws.items.has(Items.SHARED_SKELETON_KEY);
+        const spent = ws.spentKeys.get(key) ?? 0;
+        const count = free ? Infinity : ws.items.get(key) ?? 0;
+        const canOpen = this.opts.canOpenDoor;
+        let opening = pending;
+        if (canOpen) {
+          opening = new Map([...pending].filter(([id]) => canOpen(worldId, key, id, count)));
+        } else if (count < spent + pending.size) {
+          if (!tryChoices || count <= spent)
+            continue;
+          const doors = [...pending.keys()];
+          if (!this.verifyDoorChoices(this.opts, { type: 'pending', world: worldId, key, doors }))
+            continue;
+          opening = new Map([[doors[0], pending.get(doors[0])!]]);
+        }
+        if (!opening.size)
+          continue;
+
+        if (opening.size === pending.size) {
+          ws.pendingDoors.delete(key);
+        } else {
+          for (const id of opening.keys())
+            pending.delete(id);
+        }
+        if (!free)
+          ws.spentKeys.set(key, spent + opening.size);
+        for (const id of opening.keys())
+          ws.openDoors.add(id);
+        for (const exits of opening.values())
+          for (const { age, area, exit } of exits)
+            this.evalExit(worldId, age, area, exit);
+        if (tryChoices)
+          return true;
+        progressed = true;
+      }
+    }
+    return progressed;
+  }
+
   private evalExit(worldId: number, age: Age, area: string, exit: string) {
     if (this.state.stopped) return;
 
@@ -596,6 +879,18 @@ export class Pathfinder {
     this.trackDependencies('exits', as.dependencies, exit, area, exprResult);
 
     if (exprResult.result.result) {
+      const lock = a.doorLock;
+      if (lock && exit !== lock.room && !ws.openDoors.has(lock.id)) {
+        let pending = ws.pendingDoors.get(lock.key);
+        if (!pending)
+          ws.pendingDoors.set(lock.key, pending = new Map());
+        let exits = pending.get(lock.id);
+        if (!exits)
+          pending.set(lock.id, exits = []);
+        if (!exits.some(e => e.age === age && e.area === area && e.exit === exit))
+          exits.push({ age, area, exit });
+        return;
+      }
       const areaData = cloneAreaData(as.areas.get(area)!);
       const r = exprResult.result.restrictions;
       if (r) {
@@ -857,5 +1152,6 @@ export class Pathfinder {
         this.exploreArea(worldId, AGE_ADULT, 'OOT SPAWN', cloneAreaData(initAreaData), 'OOT SPAWN');
       }
     }
+    this.openDoors();
   }
 }

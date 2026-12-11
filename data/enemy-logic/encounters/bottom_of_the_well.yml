@@ -1,0 +1,11 @@
+OOT_DEAD_HAND:
+  game: oot
+  layout: vanilla
+  areaSet: [Shadow, BotW]
+  vanilla: "soul_enemy(SOUL_ENEMY_DEAD_HAND) && (can_use_sword || (can_use_sticks && trick(OOT_DEAD_HAND_STICKS)))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: oot-dead-hand-encounter

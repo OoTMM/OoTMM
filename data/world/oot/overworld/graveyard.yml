@@ -21,8 +21,8 @@
   locations:
     "Graveyard Dampe Game": "is_child && can_use_wallet(1) && is_dusk && soul_dampe"
     "Graveyard Sell Spooky Mask": "is_child && soul_bombers && (has(MASK_SPOOKY) || has(SHARED_MASK_SPOOKY))"
-    "Graveyard Crate HP": "can_ride_bean(BEAN_GRAVEYARD) || can_longshot || climb_anywhere || hookshot_anywhere"
-    "Graveyard Crate": "can_ride_bean(BEAN_GRAVEYARD) || can_longshot || climb_anywhere || hookshot_anywhere"
+    "Graveyard Crate HP": "can_reach_graveyard_crate"
+    "Graveyard Crate": "can_reach_graveyard_crate"
     "Graveyard GS Soil": "gs_soil && can_damage_skull"
     "Graveyard GS Wall": "is_child && gs_night && (can_collect_distance || (climb_anywhere && (has_ranged_weapon || has_explosives || can_use_din)))"
     "Graveyard Grass 01": "can_cut_grass"
@@ -67,10 +67,20 @@
   exits:
     "GLOBAL": "true"
     "Graveyard": "true"
+  doors:
+    "Graveyard Royal Tomb Entrance Room Door to Redead Room": "can_clear_encounter(OOT_ROYAL_TOMB_KEESE)"
   locations:
-    "Graveyard Royal Tomb Song": "soul_keese && (has_ranged_weapon || can_use_sword || has_explosives || can_hammer || can_use_sticks)"
     "Graveyard Royal Tomb Chest": "has_fire"
     "Graveyard Royal Tomb Big Fairy": "can_play_sun"
+
+"Graveyard Royal Tomb Redead Room":
+  region: ENTRANCE
+  exits:
+    "GLOBAL": "true"
+  doors:
+    "Graveyard Royal Tomb Redead Room Door to Entrance Room": "true"
+  locations:
+    "Graveyard Royal Tomb Song": "true"
 
 "Graveyard Shield Grave":
   region: ENTRANCE

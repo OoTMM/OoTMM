@@ -4,7 +4,7 @@ import type { ItemID, Item, PlayerItem, PlayerItems, ItemSharedDef, ItemProperti
 import type { Location } from '../types';
 import type { World } from './types';
 
-import { CHECKS, CHECKS_BY_LOCATION } from '@ootmm/data';
+import { CHECKS, CHECKS_BY_LOCATION, FOREIGN_ENEMY_SOULS } from '@ootmm/data';
 import { Monitor, sample, Random, randomInt, countMapAdd } from '@ootmm/core';
 import { TRAP_AMOUNTS } from '../data';
 import { SharedItemGroups, ItemGroups, ItemHelpers, Items, itemByID, makePlayerItem } from '../items';
@@ -970,6 +970,18 @@ class LogicPassWorldTransform {
       this.addItem(Items.MM_STRENGTH, 3);
     }
 
+    if (settings.sharedMaskDeku) {
+      this.replaceItem(Items.MM_MASK_DEKU, Items.SHARED_MASK_DEKU);
+    } else if (settings.dekuMaskOot !== 'off') {
+      this.addItem(Items.OOT_MASK_DEKU);
+    }
+
+    if (settings.sharedMaskFierceDeity) {
+      this.replaceItem(Items.MM_MASK_FIERCE_DEITY, Items.SHARED_MASK_FIERCE_DEITY);
+    } else if (settings.fierceDeityMaskOot) {
+      this.addItem(Items.OOT_MASK_FIERCE_DEITY);
+    }
+
     if (settings.sharedMaskBlast) {
       this.replaceItem(Items.MM_MASK_BLAST, Items.SHARED_MASK_BLAST);
     } else if (settings.blastMaskOot) {
@@ -1395,6 +1407,8 @@ class LogicPassWorldTransform {
   }
 
   private removeWorldLocations(worldId: number, locs: string[]) {
+    if (!locs.length)
+      return;
     const world = this.state.worlds[worldId];
     for (const loc of locs) {
       world.checkItems.delete(loc);
@@ -1402,11 +1416,12 @@ class LogicPassWorldTransform {
       world.locations.delete(loc);
       this.fixedLocations.delete(makeLocation(loc, worldId));
     }
+    const removed = new Set(locs);
     for (const areaName in world.areas) {
-      const area = world.areas[areaName];
-      const locations = area.locations;
-      for (const loc of locs) {
-        delete locations[loc];
+      const locations = world.areas[areaName].locations;
+      for (const loc in locations) {
+        if (removed.has(loc))
+          delete locations[loc];
       }
     }
     for (const dungeonId of Object.keys(world.dungeons)) {
@@ -1745,12 +1760,26 @@ class LogicPassWorldTransform {
     }
 
     /* Add souls */
-    if (settings.soulsEnemyOot) this.addItems(ItemGroups.OOT_SOULS_ENEMY);
+    if (settings.soulsEnemyOot) {
+      this.addItems(ItemGroups.OOT_SOULS_ENEMY);
+      if ((settings.enemyShuffleOot && settings.crossGameEnemies) || settings.enemyShuffleOotMinibossOnly) {
+        for (const { sourceGame, soul } of FOREIGN_ENEMY_SOULS)
+          if (sourceGame === 'mm')
+            this.addItem(Items[`OOT_${soul}`]);
+      }
+    }
     if (settings.soulsBossOot) this.addItems(ItemGroups.OOT_SOULS_BOSS);
     if (settings.soulsNpcOot) this.addItems(ItemGroups.OOT_SOULS_NPC);
     if (settings.soulsAnimalOot) this.addItems(ItemGroups.OOT_SOULS_ANIMAL);
     if (settings.soulsMiscOot) this.addItems(ItemGroups.OOT_SOULS_MISC);
-    if (settings.soulsEnemyMm) this.addItems(ItemGroups.MM_SOULS_ENEMY);
+    if (settings.soulsEnemyMm) {
+      this.addItems(ItemGroups.MM_SOULS_ENEMY);
+      if ((settings.enemyShuffleMm && settings.crossGameEnemies) || settings.enemyShuffleMmMinibossOnly) {
+        for (const { sourceGame, soul } of FOREIGN_ENEMY_SOULS)
+          if (sourceGame === 'oot')
+            this.addItem(Items[`MM_${soul}`]);
+      }
+    }
     if (settings.soulsBossMm) this.addItems(ItemGroups.MM_SOULS_BOSS);
     if (settings.soulsNpcMm) this.addItems(ItemGroups.MM_SOULS_NPC);
     if (settings.soulsAnimalMm) this.addItems(ItemGroups.MM_SOULS_ANIMAL);

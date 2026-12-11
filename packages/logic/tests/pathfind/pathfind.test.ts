@@ -48,6 +48,7 @@ function makeWorld(areas: World['areas'], locations: string[] = []): World {
     checkItems: new Map(locations.map(l => [l, Items.NOTHING])),
     songLocations: new Set(),
     warpLocations: new Set(),
+    enemyPlan: [],
     prices: [],
     songEventsOot: [],
     songEventsMm: [],
@@ -110,6 +111,132 @@ describe('Pathfinder', () => {
       const pf = new Pathfinder([world], SETTINGS, new Map());
       const state = pf.run(null);
       expect(state.locations.has(makeLocation(LOC_A, 0))).toBe(false);
+    });
+  });
+
+  describe('small key progression', () => {
+    const water = makePlayerItem(Items.OOT_SMALL_KEY_WATER, 0);
+    const forest = makePlayerItem(Items.OOT_SMALL_KEY_FOREST, 0);
+
+    function door(id: number, exit: string, key = water) {
+      const ring = key === water ? Items.OOT_KEY_RING_WATER : Items.OOT_KEY_RING_FOREST;
+      return makeArea({
+        doorLock: { id, room: 'OOT SPAWN', key: key.item, ring },
+        exits: { [exit]: exprTrue() },
+      });
+    }
+
+    it('rejects a key that can be stranded by spending both starting keys on one path', () => {
+      const world = makeWorld({
+        'OOT SPAWN': makeArea({ exits: { left: exprTrue(), right: exprTrue() } }),
+        left: door(1, 'hall'),
+        right: door(2, 'chest'),
+        hall: makeArea({ locations: { [LOC_A]: exprTrue() }, exits: { deeper: exprTrue() } }),
+        deeper: door(3, 'end'),
+        end: makeArea({ events: { OOT_GANON: exprTrue() } }),
+        chest: makeArea({ locations: { [LOC_B]: exprTrue() } }),
+      }, [LOC_A, LOC_B]);
+      const pf = new Pathfinder([world], SETTINGS, new Map([[water, 2]]));
+      const unsafe = new Map([[makeLocation(LOC_B, 0), water]]);
+      const safe = new Map([[makeLocation(LOC_A, 0), water]]);
+
+      expect(pf.run(null, { items: unsafe, recursive: true }).goal).toBe(true);
+      expect(pf.checkKeyPlacement(unsafe, new Map(), 0, water.item)).toBe(false);
+      expect(pf.checkDoorProgression(unsafe)).toBe(false);
+      expect(pf.checkKeyPlacement(safe, new Map(), 0, water.item)).toBe(true);
+      expect(pf.checkDoorProgression(safe)).toBe(true);
+    });
+
+    it.each(['allLocations', 'beatable'] as const)('checks both ways to spend a key found outside its dungeon (%s)', logic => {
+      const map = 'OOT Water Temple Map';
+      const river = 'OOT Water Temple River Chest';
+      const world = makeWorld({
+        'OOT SPAWN': makeArea({ locations: { [LOC_A]: exprTrue() }, exits: { left: exprTrue(), right: exprTrue() } }),
+        left: door(1, 'hall'),
+        right: door(2, 'chest'),
+        hall: makeArea({ dungeon: 'Water', locations: { [map]: exprTrue() } }),
+        chest: makeArea({ dungeon: 'Water', locations: { [river]: exprTrue() }, events: { OOT_GANON: exprTrue() } }),
+      }, [LOC_A, map, river]);
+      world.dungeons.Water = new Set([map, river]);
+      const settings = makeSettings({ games: 'oot', goal: 'ganon', logic, smallKeyShuffleOot: 'anywhere' });
+      const pf = new Pathfinder([world], settings, new Map());
+      const items = new Map([[makeLocation(LOC_A, 0), water], [makeLocation(river, 0), water]]);
+
+      expect(pf.checkDoorProgression(items)).toBe(false);
+      items.set(makeLocation(map, 0), water);
+      expect(pf.run(null, { items, recursive: true, deferDoorChoices: true }).locations).toEqual(new Set([makeLocation(LOC_A, 0)]));
+      expect(pf.run(null, { items, recursive: true }).locations.size).toBe(3);
+      expect(pf.checkDoorProgression(items)).toBe(true);
+    });
+
+    it('counts equivalent key orders once when two doors lead to the same key', () => {
+      const spawn = makeArea();
+      const world = makeWorld({
+        'OOT SPAWN': spawn,
+        keyRoom: makeArea({ locations: { [LOC_A]: exprTrue() } }),
+        goal: makeArea({ events: { OOT_GANON: exprTrue() } }),
+        empty: makeArea(),
+      }, [LOC_A]);
+      for (let i = 0; i < 7; ++i) {
+        spawn.exits[`door${i}`] = exprTrue();
+        world.areas[`door${i}`] = door(i, i < 2 ? 'keyRoom' : i === 2 ? 'goal' : 'empty');
+      }
+      const pf = new Pathfinder([world], SETTINGS, new Map([[water, 6]]));
+      const items = new Map([[makeLocation(LOC_A, 0), water]]);
+      expect(pf.checkDoorProgression(items)).toBe(true);
+    });
+
+    it('advances a forced door before enumerating unrelated key orders', () => {
+      const spawn = makeArea();
+      const world = makeWorld({
+        'OOT SPAWN': spawn,
+        forestEntry: door(20, 'forestHall', forest),
+        forestHall: makeArea({ locations: { [LOC_A]: exprTrue() }, exits: { forestEnd: exprTrue() } }),
+        forestEnd: door(21, 'goal', forest),
+        goal: makeArea({ events: { OOT_GANON: exprTrue() } }),
+      }, [LOC_A]);
+      for (let i = 0; i < 8; ++i) {
+        spawn.exits[`water${i}`] = exprTrue();
+        world.areas[`water${i}`] = door(i, `room${i}`);
+        world.areas[`room${i}`] = makeArea();
+      }
+      spawn.exits.forestEntry = exprTrue();
+      const pf = new Pathfinder([world], SETTINGS, new Map([[water, 7], [forest, 1]]));
+      expect(pf.checkDoorProgression(new Map([[makeLocation(LOC_A, 0), forest]]))).toBe(true);
+    });
+
+    it('waits for the Forest key before considering the Water door behind it', () => {
+      const world = makeWorld({
+        'OOT SPAWN': makeArea({ locations: { [LOC_A]: exprTrue() }, exits: { waterEntry: exprTrue(), forestEntry: exprTrue() } }),
+        waterEntry: door(1, 'forestKey'),
+        forestKey: makeArea({ locations: { [LOC_B]: exprTrue() } }),
+        forestEntry: door(2, 'hall', forest),
+        hall: makeArea({ locations: { [LOC_LOCKED]: exprTrue() }, exits: { waterEnd: exprTrue() } }),
+        waterEnd: door(3, 'goal'),
+        goal: makeArea({ events: { OOT_GANON: exprTrue() } }),
+      }, [LOC_A, LOC_B, LOC_LOCKED]);
+      const pf = new Pathfinder([world], SETTINGS, new Map());
+      const items = new Map([
+        [makeLocation(LOC_A, 0), water],
+        [makeLocation(LOC_B, 0), forest],
+        [makeLocation(LOC_LOCKED, 0), water],
+      ]);
+      expect(pf.checkDoorProgression(items)).toBe(true);
+    });
+
+    it('considers a competing door that only becomes reachable through another key pool', () => {
+      const world = makeWorld({
+        'OOT SPAWN': makeArea({ exits: { waterEntry: exprTrue(), forestEntry: exprTrue() } }),
+        waterEntry: door(1, 'goal'),
+        goal: makeArea({ events: { OOT_GANON: exprTrue() } }),
+        forestEntry: door(2, 'hall', forest),
+        hall: makeArea({ exits: { waterDetour: exprTrue(), forestEnd: exprTrue() } }),
+        waterDetour: door(3, 'empty'),
+        forestEnd: door(4, 'empty', forest),
+        empty: makeArea(),
+      });
+      const pf = new Pathfinder([world], SETTINGS, new Map([[water, 1], [forest, 1]]));
+      expect(pf.checkDoorProgression(new Map())).toBe(false);
     });
   });
 

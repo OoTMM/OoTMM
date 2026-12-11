@@ -1,0 +1,23 @@
+OOT_MQ_ICE_MAIN_ENEMIES_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: IC
+  vanilla: "soul_wolfos && soul_freezard && (has_weapon || can_use_sticks || has_explosives)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_ICE_CAVERN_CENTRAL]
+
+OOT_MQ_ICE_FINAL_ROOM_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: IC
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [ICE_CAVERN_MQ_STALFOS]

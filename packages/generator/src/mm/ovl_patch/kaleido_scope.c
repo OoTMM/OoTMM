@@ -23,7 +23,7 @@ static u32 comboResolvePauseSlot(PlayState* play, u32 slot)
 static int KaleidoScope_NormalizeMoonMaskSlot(u32 slot);
 static void KaleidoScope_ToggleMaskSlotSkipHidden(u32 slot);
 
-static u8 MmSword_GetItemId(MmSwordId sword)
+u8 MmSword_GetItemId(MmSwordId sword)
 {
     switch (sword)
     {
@@ -50,7 +50,7 @@ static u8 MmSword_GetItemId(MmSwordId sword)
     }
 }
 
-static u8 MmShield_GetItemId(MmShieldId shield)
+u8 MmShield_GetItemId(MmShieldId shield)
 {
     switch (shield)
     {
@@ -592,10 +592,7 @@ void KaleidoScope_LoadNamedItemCustom(void* segment, u32 texIndex)
 
     if (texIndex == ITEM_MM_MASK_ADULT)
     {
-        void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_TEXT_ADDR);
-        if (src)
-            memcpy(segment, src, 0x400);
-        else
+        if (LoadFile(segment, CUSTOM_ADULT_MASK_TEXT_ADDR, 0x400) != 0)
             bzero(segment, 0x400);
         return;
     }
@@ -1026,6 +1023,12 @@ void MmSword_RefreshHudIcon(PlayState* play)
         EQUIP_SLOT_B);
 }
 
+int KaleidoScope_NativeIconAllowed(u8 item)
+{
+    return comboCheckItemAgeReqMm(item) &&
+        (item != ITEM_MM_MASK_FIERCE_DEITY || comboFierceDeitySceneAllowed(gPlay->sceneId));
+}
+
 static int KaleidoScope_CustomIconAllowed(u8 item)
 {
     u8 customItemIndex;
@@ -1086,11 +1089,7 @@ void KaleidoScope_LoadIcons(u32 vrom, void* dst, size_t* size)
         customDestination = gCustomIconAddr + ((icon - ITEM_MM_CUSTOM_MIN) * customIconSize);
         if (icon == ITEM_MM_MASK_ADULT)
         {
-            void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_ICON_ADDR);
-
-            if (src)
-                memcpy((void*)customDestination, src, customIconSize);
-            else
+            if (LoadFile((void*)customDestination, CUSTOM_ADULT_MASK_ICON_ADDR, customIconSize) != 0)
                 bzero((void*)customDestination, customIconSize);
 
             if (!KaleidoScope_CustomIconAllowed(icon))

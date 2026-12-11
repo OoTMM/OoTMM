@@ -1,0 +1,66 @@
+# Use LAST SCENE, ROOM and the PINK or GOLD coordinates from the flower placer.
+# Room -1 makes a flower persist for the whole scene.
+
+# Inside the Deku Tree
+- { scene: 0, room: 3, x: -111, y: -845, z: -378, type: pink }
+- { scene: 0, room: 5, x: -534, y: -880, z: 968, type: pink }
+
+# Forest Temple
+- { scene: 3, room: 7, x: 1665, y: 203, z: -2290, type: gold }
+- { scene: 3, room: 8, x: -1159, y: 424, z: -1830, type: pink }
+
+# Ice Cavern
+- { scene: 9, room: 3, x: 604, y: 0, z: -529, type: gold }
+
+# Gerudo Training Ground
+- { scene: 11, room: 2, x: -1577, y: 160, z: -1702, type: pink }
+- { scene: 11, room: 2, x: -1587, y: -80, z: -1358, type: gold }
+
+# Kakariko Village
+- { scene: 82, room: 0, x: -193, y: 400, z: -1184, type: pink }
+
+# Graveyard
+- { scene: 83, room: 1, x: -715, y: 120, z: -468, type: pink }
+
+# Zora's River
+- { scene: 84, room: 0, x: 824, y: 293, z: -845, type: gold }
+- { scene: 84, room: 1, x: 3803, y: 880, z: -1415, type: pink }
+
+# Kokiri Forest
+- { scene: 85, room: -1, x: 370, y: 3, z: -180, type: pink }
+- { scene: 85, room: 0, x: 848, y: 185, z: -473, type: pink }
+- { scene: 85, room: 1, x: 4223, y: -185, z: -190, type: pink }
+
+# Sacred Forest Meadow
+- { scene: 86, room: 0, x: 0, y: 480, z: -2915, type: gold }
+
+# Lake Hylia
+- { scene: 87, room: 0, x: -2711, y: -1033, z: 3648, type: gold }
+
+# Zora's Fountain
+- { scene: 89, room: 0, x: -1291, y: 15, z: -1140, type: gold }
+
+# Gerudo Valley
+- { scene: 90, room: 0, x: 288, y: -555, z: 1311, type: pink }
+
+# Lost Woods
+- { scene: 91, room: 5, x: -1107, y: 0, z: 928, type: pink }
+- { scene: 91, room: 6, x: 473, y: -20, z: -1615, type: pink }
+
+# Gerudo Fortress
+- { scene: 93, room: 0, x: -1143, y: 136, z: -2830, type: gold }
+- { scene: 93, room: 0, x: -1329, y: 91, z: -3036, type: gold }
+
+# Haunted Wasteland
+- { scene: 94, room: 1, x: 3868, y: -349, z: 2724, type: gold }
+- { scene: 94, room: 1, x: 3211, y: -270, z: 2371, type: gold }
+
+# Hyrule Castle
+- { scene: 95, room: 0, x: 753, y: 1540, z: -476, type: pink }
+
+# Death Mountain Trail
+- { scene: 96, room: 0, x: -700, y: 1662, z: -60, type: gold }
+
+# Death Mountain Crater
+- { scene: 97, room: 1, x: 3, y: 421, z: 171, type: gold }
+- { scene: 97, room: 1, x: -396, y: 474, z: -247, type: gold }

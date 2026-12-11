@@ -18,7 +18,7 @@
     "Hyrule Field Southeast Grotto": "has_shovel && has_explosives_or_hammer"
     "Hyrule Field Grotto Near Market": "has_shovel && has_explosives_or_hammer"
     "Hyrule Field Tektite Grotto": "hidden_grotto_bomb"
-    "Hyrule Field Grotto Near GV": "(is_child && hidden_grotto_bomb) || (has_shovel && can_hammer_or_keg && stone_of_agony)"
+    "Hyrule Field Grotto Near GV": "(hidden_grotto_bomb && (is_child || can_hammer)) || (has_shovel && stone_of_agony && can_use_keg)"
     "Hyrule Field Grotto Near Kak": "hidden_grotto_bomb"
     "Hyrule Field Fairy Grotto": "has_shovel && has_explosives_or_hammer"
     "Hyrule Field Red Boulders": "is_adult && can_hammer_or_keg"

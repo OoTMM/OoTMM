@@ -4,6 +4,7 @@
 #include <combo/math.h>
 #include <combo/rand.h>
 #include <combo/player.h>
+#include <combo/oot/form_combat.h>
 #include <combo/effect.h>
 #include <combo/csmc.h>
 #include <combo/global.h>
@@ -252,6 +253,17 @@ void ObjTsubo_SetupIdle(Actor_ObjTsubo* this)
     this->actionFunc = ObjTsubo_Idle;
 }
 
+static int ObjTsubo_HitBreaksPot(const ColliderCylinder* collider)
+{
+    if (!(collider->base.acFlags & AC_HIT))
+        return false;
+
+    u32 flags = collider->elem.acHitElem->atDmgInfo.dmgFlags;
+    if (flags & (DMG_SWORD | DMG_RANGED | DMG_HAMMER | DMG_BOOMERANG | DMG_EXPLOSIVE))
+        return true;
+    return (flags & DMG_DEKU_STICK) && OotForm_IsAttack(collider->base.ac, FORM_MM_ATTACK_DEKU_SPIN);
+}
+
 void ObjTsubo_Idle(Actor_ObjTsubo* this, PlayState* play)
 {
     s16 temp_v0;
@@ -268,7 +280,7 @@ void ObjTsubo_Idle(Actor_ObjTsubo* this, PlayState* play)
         ObjTsubo_SpawnCollectible(this, play);
         Actor_Kill(&this->actor);
     }
-    else if ((this->collider.base.acFlags & AC_HIT) && (this->collider.elem.acHitElem->atDmgInfo.dmgFlags & (DMG_SWORD | DMG_RANGED | DMG_HAMMER | DMG_BOOMERANG | DMG_EXPLOSIVE)))
+    else if (ObjTsubo_HitBreaksPot(&this->collider))
     {
         ObjTsubo_AirBreak(this, play);
         ObjTsubo_SpawnCollectible(this, play);

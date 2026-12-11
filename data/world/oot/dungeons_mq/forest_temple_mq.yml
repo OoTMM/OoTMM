@@ -57,8 +57,8 @@
     "Forest Temple Main Lobby Upper East Ledge": "climb_anywhere || hookshot_anywhere"
   events:
     FOREST_MQ_MEG_CLEAR: "(event(FOREST_MQ_JOELLE_CLEAR) && event(FOREST_MQ_BETH_CLEAR) && event(FOREST_MQ_AMY_CLEAR)) && (can_use_bow || can_hookshot || has_explosives || can_use_mask_blast)"
-    FOREST_MQ_LOBBY_WEST_GARDEN_EYE: "can_hit_triggers_distance"
-    FOREST_MQ_LOBBY_EAST_GARDEN_EYE: "can_hit_triggers_distance"
+    FOREST_MQ_LOBBY_WEST_GARDEN_EYE: "can_hit_eye_switch"
+    FOREST_MQ_LOBBY_EAST_GARDEN_EYE: "can_hit_eye_switch"
   locations:
     "MQ Forest Temple Pot Main Room 1": "true"
     "MQ Forest Temple Pot Main Room 2": "true"
@@ -84,7 +84,7 @@
   exits:
     "Forest Temple Hallway Before Lower Section Of Stalfos Battle Room": "event(FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)" #Will need more handling for the SoT block when door rando logic is added.
   events:
-    FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR: "soul_wolfos && (has_weapon || can_use_slingshot || has_explosives || can_use_din || can_use_sticks)"
+    FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)"
   locations:
     "MQ Forest Temple Wolfos Chest": "event(FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)"
     "MQ Forest Temple Pot Bow Room Lower 1": "true"
@@ -100,7 +100,7 @@
     "Forest Temple Main Lobby": "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
     "Forest Temple Climbing Block Puzzle Room Ground Floor": "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
   events:
-    FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+    FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
 
 "Forest Temple Climbing Block Puzzle Room Ground Floor":
   dungeon: Forest
@@ -132,7 +132,7 @@
   exits:
     "Forest Temple Climbing Block Puzzle Room Ground Floor": "true"
     "Forest Temple Climbing Block Puzzle Room First Block Floor Outer Ledge": "event(FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR) || has_hover_boots || hookshot_anywhere || climb_anywhere"
-    "Forest Temple Climbing Block Puzzle Room Second Block Floor": "event(FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR) || hookshot_anywhere || climb_anywhere" #Also ground jump glitch.
+    "Forest Temple Climbing Block Puzzle Room Second Block Floor": "(event(FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR) && is_tall) || hookshot_anywhere || climb_anywhere" #Also ground jump glitch.
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "event(FOREST_MQ_SECOND_PUSH_BLOCK_PUZZLE_CLEAR)"
   events:
     FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR: "has_goron_bracelet"
@@ -143,7 +143,7 @@
     "Forest Temple Climbing Block Puzzle Room Ground Floor": "true"
     "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "(event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)) && has_hover_boots"
     "Forest Temple Climbing Block Puzzle Room First Block Floor": "event(FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR) || has_hover_boots || hookshot_anywhere || climb_anywhere"
-    "Forest Temple Climbing Block Puzzle Room Second Block Floor": "event(FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR) || hookshot_anywhere || (is_adult && event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT))"
+    "Forest Temple Climbing Block Puzzle Room Second Block Floor": "(event(FOREST_MQ_FIRST_PUSH_BLOCK_PUZZLE_CLEAR) && is_tall) || hookshot_anywhere || (is_adult && event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT))"
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "(event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT) && can_hookshot) || hookshot_anywhere"
 
 "Forest Temple Climbing Block Puzzle Room Second Block Floor":
@@ -176,7 +176,7 @@
   exits:
     "Forest Temple Climbing Block Puzzle Room Top Floor": "small_keys_forest(3)"
     "Forest Temple Wallmaster West": "soul_wallmaster"
-    "Forest Temple Floormaster Battle Room Below Hallway": "cond(hookshot_anywhere || climb_anywhere || trick(OOT_FOREST_MQ_CLIMBING_BLOCK_ROOM_TWIST_SWITCH_EARLY), event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR), true)"
+    "Forest Temple Floormaster Battle Room Below Hallway": "cond(setting(hookshotAnywhereOot, logical) || climb_anywhere || trick(OOT_FOREST_MQ_CLIMBING_BLOCK_ROOM_TWIST_SWITCH_EARLY), event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR), true)"
     "Forest Temple Western Twisting Hallway Red Poe Side": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)"
   locations:
     "MQ Forest Temple Boss Key Chest": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR)"
@@ -189,7 +189,7 @@
   locations:
     "MQ Forest Temple Boss Key Chest": "hookshot_anywhere && climb_anywhere" #This and an exit to the Block Push Side will need looked at again once door rando is being implemented.
   events:
-    FOREST_MQ_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR: "soul_floormaster && has_weapon" #Placeholder for now.
+    FOREST_MQ_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR)" #Placeholder for now.
 
 "Forest Temple West Garden Upper Ledge Hallway":
   dungeon: Forest
@@ -219,7 +219,7 @@
   exits:
     "Forest Temple West Garden Upper Ledge Hallway": "event(FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR)"
   events:
-    FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR: "soul_redead_gibdo && has_weapon" #Placeholder
+    FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_WEST_GARDEN_REDEAD_BATTLE_CLEAR)" #Placeholder
   locations:
     "MQ Forest Temple ReDead Chest": "event(FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR)"
 
@@ -227,7 +227,7 @@
   dungeon: Forest
   exits:
     "Forest Temple West Garden Ground Area": "true"
-    "Forest Temple West Garden Upper Ledge Hallway": "hookshot_anywhere"
+    "Forest Temple West Garden Upper Ledge Hallway": "can_use_deku_flower || hookshot_anywhere"
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows"
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
@@ -240,10 +240,10 @@
     "Forest Temple West Garden Upper Ledge Hallway": "hookshot_anywhere || climb_anywhere"
     "Forest Temple West Garden Pillar With Items": "hookshot_anywhere || climb_anywhere"
     "Forest Temple Main Lobby": "true"
-    "Forest Temple Gardens Well": "(has_tunic_zora && has_iron_boots) || event(FOREST_MQ_DRAIN_WELL)"
+    "Forest Temple Gardens Well": "underwater_walking || event(FOREST_MQ_DRAIN_WELL)"
     "Forest Temple West Garden Ledge Above Well": "true"
     "Forest Temple West Garden Webbed Alcove": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT) && (can_kill_skulltulas || (is_child && can_use_mask_stone))" # 5% of the time, adult link with stone mask gets knocked down. 95% of the time he gets knocked INTO the alcove.
-    "Forest Temple East Garden Ground Area": "(has_tunic_zora && can_dive_big) || event(FOREST_MQ_DRAIN_WELL)" #Not part of Well region because diving with scale can't get checks.
+    "Forest Temple East Garden Ground Area": "(can_breathe_underwater && can_dive_big) || event(FOREST_MQ_DRAIN_WELL)" #Not part of Well region because diving with scale can't get checks.
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows" #Maybe another way to destroy web with glitches?
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
@@ -335,16 +335,16 @@
     "Forest Temple Main Lobby": "true"
     "Forest Temple East Garden Top Balcony With Door": "climb_anywhere || hookshot_anywhere" #Time blocks in good position for short_hook_anywhere as any age.
     "Forest Temple East Garden Top Balcony With Chest": "climb_anywhere || can_longshot || (is_adult && can_hookshot && trick(OOT_FOREST_HOOK))"
-    "Forest Temple East Garden Hill With Chest": "climb_anywhere || can_longshot || hookshot_anywhere"
+    "Forest Temple East Garden Hill With Chest": "can_use_deku_flower || climb_anywhere || can_longshot || hookshot_anywhere"
     "Forest Temple East Garden Above GS Awning": "climb_anywhere || can_hookshot"
-    "Forest Temple Gardens Well": "(has_tunic_zora && has_iron_boots) || event(FOREST_MQ_DRAIN_WELL)"
-    "Forest Temple West Garden Ground Area": "has_tunic_zora && can_dive_big" #Not part of Well region because diving with scale can't get checks.
+    "Forest Temple Gardens Well": "underwater_walking || event(FOREST_MQ_DRAIN_WELL)"
+    "Forest Temple West Garden Ground Area": "can_breathe_underwater && can_dive_big" #Not part of Well region because diving with scale can't get checks.
   locations:
     "MQ Forest Temple GS East Garden": "gs && can_collect_distance"
   events:
     STICKS: "soul_deku_baba && (can_boomerang || (has_nuts && has_weapon))"
     NUTS: "soul_deku_baba && (has_weapon || can_hookshot || can_hammer || has_mask_blast || has_explosives || can_hit_triggers_distance)"
-    FOREST_MQ_DRAIN_WELL: "can_hit_triggers_distance"
+    FOREST_MQ_DRAIN_WELL: "can_hit_eye_switch"
 
 "Forest Temple Western Twisting Hallway Red Poe Side":
   dungeon: Forest
@@ -375,7 +375,7 @@
     "MQ Forest Temple Pot Bow Room Upper 4": "true"
   events:
     FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR: "event(FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR) && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
-    FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR: "soul_wolfos && (has_weapon || can_use_slingshot || has_explosives || can_use_din || can_use_sticks)"
+    FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)"
 
 "Forest Temple Blue Poe Paintings Room":
   dungeon: Forest
@@ -487,7 +487,7 @@
   exits:
     "Forest Temple Antichamber Center": "true"
   events:
-    FOREST_MQ_ANTICHAMBER_SOUTH_ALCOVE_EYE_SWITCH: "can_hit_triggers_distance"
+    FOREST_MQ_ANTICHAMBER_SOUTH_ALCOVE_EYE_SWITCH: "can_hit_eye_switch"
 
 "Forest Temple Antichamber Room Hallway Before Boss":
   dungeon: Forest

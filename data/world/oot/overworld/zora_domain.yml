@@ -49,7 +49,7 @@
   age_change: false
   exits:
     "Zora Domain": "can_swim_or_sink"
-    "Zora Domain Shortcut": "has_iron_boots"
+    "Zora Domain Shortcut": "can_sink"
 
 "Zora Domain Shortcut":
   region: ZORA_DOMAIN

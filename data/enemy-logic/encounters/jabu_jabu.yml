@@ -1,0 +1,23 @@
+OOT_JABU_BOOMERANG_STINGERS:
+  game: oot
+  layout: vanilla
+  areaSet: JJ
+  vanilla: can_kill_stingers
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [JABU_BOOMERANG]
+
+OOT_JABU_COMPASS_SHABOMS:
+  game: oot
+  layout: vanilla
+  areaSet: JJ
+  vanilla: "soul_enemy(SOUL_ENEMY_SHABOM)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [JABU_COMPASS]

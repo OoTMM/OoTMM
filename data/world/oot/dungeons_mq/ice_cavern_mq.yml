@@ -41,7 +41,7 @@
     "Ice Cavern Compass Room": "(has_blue_fire && is_adult) || climb_anywhere || hookshot_anywhere"
     "Ice Cavern Vanilla Push Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
   events:
-    ICE_MQ_MAIN_ENEMIES_CLEAR: "soul_wolfos && soul_freezard && (has_weapon || can_use_sticks || has_explosives)"
+    ICE_MQ_MAIN_ENEMIES_CLEAR: "can_clear_encounter(OOT_MQ_ICE_MAIN_ENEMIES_CLEAR)"
   locations:
     "MQ Ice Cavern Pot Main Room 1": "true"
     "MQ Ice Cavern Pot Main Room 2": "true"
@@ -136,7 +136,7 @@
     "Ice Cavern Past Red Ice Before Shiek": "event(ICE_MQ_FINAL_ROOM_CLEAR)"
     "Ice Cavern Serenade Room Inside Pit of Water": "event(ICE_MQ_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   events:
-    ICE_MQ_FINAL_ROOM_CLEAR: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+    ICE_MQ_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_ICE_FINAL_ROOM_CLEAR)"
   locations:
     "MQ Ice Cavern Iron Boots": "event(ICE_MQ_FINAL_ROOM_CLEAR)"
     "Ice Cavern Sheik Song": "event(ICE_MQ_FINAL_ROOM_CLEAR) && soul_npc(SOUL_NPC_SHEIK)"
@@ -145,12 +145,12 @@
   dungeon: IC
   exits:
     "Ice Cavern Serenade Room": "can_swim" #Might be able to use irons + hookshot anywhere too, rather than needing to float.
-    "Ice Cavern Ledge After Shiek Water Section": "has_iron_boots"
+    "Ice Cavern Ledge After Shiek Water Section": "can_sink"
 
 "Ice Cavern Ledge After Shiek Water Section":
   dungeon: IC
   exits:
-    "Ice Cavern Serenade Room Inside Pit of Water": "has_iron_boots"
+    "Ice Cavern Serenade Room Inside Pit of Water": "can_sink"
     "Ice Cavern Ledge After Shiek": "can_swim_or_sink"
 
 "Ice Cavern Ledge After Shiek":

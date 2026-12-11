@@ -1,0 +1,25 @@
+MM_IKANA_CASTLE_WIZZROBE:
+  game: mm
+  layout: mm
+  areaSet: ACoI
+  vanilla: "soul_enemy(SOUL_ENEMY_WIZZROBE) && (can_fight || has_arrows || deku_stick_fighting)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-wizrobe-scripted
+          room: {scene: 29, room: 5, setup: 0, slots: [0]}
+
+MM_IKANA_THRONE_ROOM:
+  game: mm
+  layout: mm
+  areaSet: ACoI
+  vanilla: can_kill_igos
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-ikana-throne-scripted
+          room: {scene: 86, room: 1, setup: 0, slots: [0]}

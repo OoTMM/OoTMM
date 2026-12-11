@@ -1,0 +1,422 @@
+# Encounter rules refer to these rooms by name. Copy scene and enemy names from spawn-encounters.yml.
+# A row includes all listed enemies in that room. Add slots only to select specific copies.
+# Setup defaults to 0. A different setup can have a different set of enemies.
+# For example, Deku Palace Main includes the Mad Scrubs from two rooms.
+
+# Overworld
+"mm/overworld/Astral Observatory Passage":
+  - { scene: MM_OBSERVATORY, room: 0, enemies: [Skulltula] }
+
+"mm/overworld/Deku Palace Front":
+  - { scene: MM_DEKU_PALACE, room: 0, enemies: [Mini Baba] }
+
+"mm/overworld/Deku Palace Main":
+  - { scene: MM_DEKU_PALACE, room: 1, enemies: [Mad Scrub] }
+  - { scene: MM_DEKU_PALACE, room: 2, enemies: [Mad Scrub] }
+
+"mm/overworld/Deku Palace Upper":
+  - { scene: MM_DEKU_PALACE, room: 1, enemies: [Mad Scrub] }
+
+"mm/overworld/Deku Shrine Main":
+  - { scene: MM_DEKU_SHRINE, room: 0, enemies: [Mad Scrub] }
+  - { scene: MM_DEKU_SHRINE, room: 2, enemies: [Mad Scrub] }
+  - { scene: MM_DEKU_SHRINE, room: 3, enemies: [Mad Scrub] }
+  - { scene: MM_DEKU_SHRINE, room: 4, enemies: [Mad Scrub] }
+
+"mm/overworld/Deku Shrine End":
+  - { scene: MM_DEKU_SHRINE, room: 8, enemies: [Mad Scrub] }
+
+"mm/overworld/Goron Village":
+  - { scene: MM_GORON_VILLAGE_WINTER, room: 0, enemies: [Tektite] }
+
+"mm/overworld/Lone Peak Shrine":
+  - { scene: MM_GROTTOS, room: 5, enemies: [Skulltula] }
+
+"mm/overworld/Ikana Graveyard":
+  - { scene: MM_IKANA_GRAVEYARD, room: 1, enemies: [Bad Bat] }
+  - { scene: MM_IKANA_GRAVEYARD, room: 1, setup: 1, enemies: [Stalchild] }
+  - { scene: MM_IKANA_GRAVEYARD, room: 0, enemies: [Stalchild, Bad Bat] }
+
+"mm/overworld/Beneath The Graveyard Night 1":
+  - { scene: MM_BENEATH_THE_GRAVEYARD, room: 1, enemies: [Bad Bat] }
+
+"mm/overworld/Beneath The Graveyard Heart Piece Room":
+  - { scene: MM_BENEATH_THE_GRAVEYARD, room: 4, enemies: [Iron Knuckle] }
+
+"mm/overworld/Beneath The Graveyard Invisible Room":
+  - { scene: MM_BENEATH_THE_GRAVEYARD, room: 3, enemies: [Keese, Skulltula] }
+
+"mm/overworld/Sakon Hideout":
+  - { scene: MM_SAKON_HIDEOUT, room: 1, enemies: [Wolfos, Deku Baba] }
+
+"mm/overworld/Ikana Castle Exterior":
+  - { scene: MM_CASTLE_IKANA, room: 0, enemies: [Guay] }
+
+"mm/overworld/Mountain Village":
+  - { scene: MM_MOUNTAIN_VILLAGE_SPRING, room: 0, enemies: [Guay, Hornet] }
+
+"mm/overworld/Mountain Village Cliff":
+  - { scene: MM_MOUNTAIN_VILLAGE_SPRING, room: 0, enemies: [Guay, Hornet] }
+
+"mm/overworld/Road to Ikana Front":
+  - { scene: MM_ROAD_IKANA, room: 0, enemies: [Blue Bubble, Real Bombchu, Nejiron] }
+
+"mm/overworld/Road to Southern Swamp":
+  - { scene: MM_ROAD_SOUTHERN_SWAMP, room: 0, enemies: [Wolfos, Bad Bat, ChuChu, Deku Baba] }
+
+"mm/overworld/Snowhead Near Fairy Fountain":
+  - { scene: MM_SNOWHEAD, room: 0, enemies: [Keese, Wolfos, Boe] }
+  - { scene: MM_SNOWHEAD, room: 0, setup: 1, enemies: [Wolfos, Guay] }
+
+"mm/overworld/Swamp Front":
+  - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Octorok, Deku Baba, Mini Baba] }
+
+"mm/overworld/Swamp Water Near Witch":
+  - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Octorok, Deku Baba, Mini Baba] }
+
+"mm/overworld/Swamp Near Frog":
+  - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Octorok, Deku Baba, Mini Baba] }
+
+"mm/overworld/Swamp Rupee Flowers":
+  - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Octorok, Deku Baba, Mini Baba] }
+
+"mm/overworld/Swamp Near Potion Shop":
+  - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Octorok, Deku Baba, Mini Baba] }
+
+"mm/overworld/Owl Swamp":
+  - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Octorok, Deku Baba, Mini Baba] }
+
+"mm/overworld/Termina Field":
+  - scene: MM_TERMINA_FIELD
+    room: 0
+    enemies: [Eeno, Bad Bat, ChuChu, Deku Baba, Dodongo, Blue Bubble, Real Bombchu]
+
+"mm/overworld/Peahat Grotto":
+  - { scene: MM_GROTTOS, room: 13, enemies: [Peahat] }
+
+"mm/overworld/Dodongo Grotto":
+  - { scene: MM_GROTTOS, room: 7, enemies: [Dodongo] }
+
+"mm/overworld/Twin Islands":
+  - { scene: MM_TWIN_ISLANDS_WINTER, room: 0, enemies: [Tektite, Wolfos] }
+
+"mm/overworld/Twin Islands Frozen Grotto":
+  - { scene: MM_GROTTOS, room: 14, enemies: [Mini Baba] }
+
+"mm/overworld/Woodfall":
+  - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly, Mad Scrub, Hiploop] }
+
+"mm/overworld/Woodfall Shrine":
+  - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly, Mad Scrub, Hiploop] }
+
+"mm/overworld/Woodfall Near Fairy Fountain":
+  - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly, Mad Scrub, Hiploop] }
+
+"mm/overworld/Owl Woodfall":
+  - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly, Mad Scrub, Hiploop] }
+
+"mm/overworld/Woods of Mystery":
+  - { scene: MM_WOODS_MYSTERY, room: 3, enemies: [Snapper] }
+  - { scene: MM_WOODS_MYSTERY, room: 4, enemies: [Snapper] }
+  - { scene: MM_WOODS_MYSTERY, room: 5, enemies: [Snapper] }
+  - { scene: MM_WOODS_MYSTERY, room: 7, enemies: [Snapper] }
+
+"mm/overworld/Zora Cape":
+  - { scene: MM_ZORA_CAPE, room: 0, enemies: [Guay] }
+  - { scene: MM_ZORA_CAPE, room: 0, setup: 1, enemies: [Guay] }
+
+"mm/overworld/Waterfall Cliffs":
+  - { scene: MM_ZORA_CAPE, room: 0, enemies: [Guay] }
+  - { scene: MM_ZORA_CAPE, room: 0, setup: 1, enemies: [Guay] }
+
+# Woodfall Temple
+"mm/WF/Woodfall Temple Entrance Front":
+  - { scene: MM_TEMPLE_WOODFALL, room: 2, enemies: [Skulltula, Boe] }
+
+"mm/WF/Woodfall Temple Entrance Back":
+  - { scene: MM_TEMPLE_WOODFALL, room: 2, enemies: [Skulltula, Boe] }
+
+"mm/WF/Woodfall Temple Main Entrance Ledge":
+  - { scene: MM_TEMPLE_WOODFALL, room: 1, enemies: [Mini Baba, Deku Baba] }
+
+"mm/WF/Woodfall Temple Main Water Room Ledge":
+  - { scene: MM_TEMPLE_WOODFALL, room: 1, enemies: [Mini Baba, Deku Baba] }
+
+"mm/WF/Woodfall Temple Main Pots":
+  - { scene: MM_TEMPLE_WOODFALL, room: 1, enemies: [Mini Baba, Deku Baba] }
+
+"mm/WF/Woodfall Temple Map Room":
+  - { scene: MM_TEMPLE_WOODFALL, room: 6, enemies: [Snapper] }
+
+"mm/WF/Woodfall Temple Maze":
+  - { scene: MM_TEMPLE_WOODFALL, room: 3, enemies: [Mini Baba, Skulltula, Deku Baba] }
+
+"mm/WF/Woodfall Temple Compass Room":
+  - { scene: MM_TEMPLE_WOODFALL, room: 4, enemies: [Dragonfly] }
+
+"mm/WF/Woodfall Temple Dark Room":
+  - { scene: MM_TEMPLE_WOODFALL, room: 9, enemies: [Boe] }
+
+"mm/WF/Woodfall Temple Pits Room":
+  - { scene: MM_TEMPLE_WOODFALL, room: 10, enemies: [Dragonfly] }
+
+"mm/WF/Woodfall Temple Main Upper Ledge":
+  - { scene: MM_TEMPLE_WOODFALL, room: 1, enemies: [Mini Baba, Deku Baba] }
+
+"mm/WF/Woodfall Temple Bow Room":
+  - { scene: MM_TEMPLE_WOODFALL, room: 7, enemies: [Dinolfos] }
+
+"mm/WF/Woodfall Temple Pre-Boss Main Ledge":
+  - { scene: MM_TEMPLE_WOODFALL, room: 0, enemies: [Skulltula, Dragonfly] }
+
+"mm/WF/Woodfall Temple Pre-Boss Far Ledge":
+  - { scene: MM_TEMPLE_WOODFALL, room: 0, enemies: [Skulltula, Dragonfly] }
+
+"mm/WF/Woodfall Temple Pre-Boss Rupee Platform":
+  - { scene: MM_TEMPLE_WOODFALL, room: 0, enemies: [Skulltula, Dragonfly] }
+
+# Snowhead Temple
+"mm/SH/Snowhead Temple Entrance":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 0, enemies: [Wolfos, Boe] }
+
+"mm/SH/Snowhead Temple Main":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 0, enemies: [Wolfos, Boe] }
+
+"mm/SH/Snowhead Temple Bridge Front":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 2, enemies: [Freezard] }
+
+"mm/SH/Snowhead Temple Bridge Back":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 2, enemies: [Freezard] }
+
+"mm/SH/Snowhead Temple Map Room":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 9, enemies: [Real Bombchu, Freezard] }
+
+"mm/SH/Snowhead Temple Map Room Upper":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 9, enemies: [Real Bombchu, Freezard] }
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Center Level 1":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Pillars Room Upper":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 5, enemies: [Freezard] }
+
+"mm/SH/Snowhead Temple Pillars Room Lower":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 5, enemies: [Freezard] }
+
+"mm/SH/Snowhead Temple Center Level 0":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Compass Room":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 1, enemies: [Wolfos] }
+
+"mm/SH/Snowhead Temple Dual Switches Locked":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 8, enemies: [Boe] }
+
+"mm/SH/Snowhead Temple Dual Switches Unlocked":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 8, enemies: [Boe] }
+
+"mm/SH/Snowhead Temple Center Level 2 Dual":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Center Level 2 Iced":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Fire Arrow":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Center Level 3 Snow":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Center Level 3 Iced":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Snow Room":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 10, enemies: [Eeno] }
+
+"mm/SH/Snowhead Temple Boss Key Room":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+"mm/SH/Snowhead Temple Center Level 4":
+  - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
+
+# Great Bay Temple
+"mm/GB/Great Bay Temple Water Wheel":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 8, enemies: [Skulltula] }
+
+"mm/GB/Great Bay Temple Baba Room Surface":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 3, enemies: [Bio Baba, Bio Baba (inert)] }
+
+"mm/GB/Great Bay Temple Red Pipe 1":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 6, enemies: [Octorok, Shell Blade, Real Bombchu] }
+
+"mm/GB/Great Bay Temple Ice Arrow Room":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 14, enemies: [ChuChu] }
+
+"mm/GB/Great Bay Temple Red Pipe 2":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 2, enemies: [ChuChu, Real Bombchu] }
+
+"mm/GB/Great Bay Temple After Boss Key":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 4, enemies: [Real Bombchu, Bio Baba] }
+
+"mm/GB/Great Bay Temple Green Pipe 1":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 12, enemies: [Desbreko, Tektite] }
+
+"mm/GB/Great Bay Temple Green Pipe 3":
+  - { scene: MM_TEMPLE_GREAT_BAY, room: 10, enemies: [ChuChu, Real Bombchu] }
+
+# Stone Tower Temple
+"mm/ST/Stone Tower Temple Entrance":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 0, enemies: [Dragonfly, Real Bombchu] }
+
+"mm/ST/Stone Tower Temple West":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 2, enemies: [Dragonfly, Real Bombchu, Guay] }
+
+"mm/ST/Stone Tower Temple West Garden":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 2, enemies: [Dragonfly, Real Bombchu, Guay] }
+
+"mm/ST/Stone Tower Temple Under West Garden":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 4, enemies: [Armos] }
+
+"mm/ST/Stone Tower Temple Under West Garden After Block":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 4, enemies: [Armos] }
+
+"mm/ST/Stone Tower Temple Center West":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 1, enemies: [Beamos] }
+
+"mm/ST/Stone Tower Temple Center East":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 1, enemies: [Beamos] }
+
+"mm/ST/Stone Tower Temple East":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 3, enemies: [Real Bombchu, Bio Baba] }
+
+"mm/ST/Stone Tower Temple East Water":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 3, enemies: [Real Bombchu, Bio Baba] }
+
+"mm/ST/Stone Tower Temple Mirrors Room":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 7, enemies: [Boe, Nejiron] }
+
+"mm/ST/Stone Tower Temple Wind Room":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 9, enemies: [Real Bombchu] }
+
+"mm/ST/Stone Tower Temple Before Water Bridge":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 8, enemies: [Hiploop] }
+
+"mm/ST/Stone Tower Temple Water Bridge":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 1, enemies: [Beamos] }
+
+# Stone Tower Temple Inverted
+"mm/IST/Stone Tower Temple Inverted Entrance":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 0, enemies: [Dragonfly, Real Bombchu] }
+
+"mm/IST/Stone Tower Temple Inverted East":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 3, enemies: [Real Bombchu, Bio Baba] }
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 3, enemies: [Blue Bubble, Hiploop] }
+
+"mm/IST/Stone Tower Temple Inverted East Bridge":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 3, enemies: [Real Bombchu, Bio Baba] }
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 3, enemies: [Blue Bubble, Hiploop] }
+
+"mm/IST/Stone Tower Temple Inverted East Ledge":
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 3, enemies: [Blue Bubble, Hiploop] }
+
+"mm/IST/Stone Tower Temple Inverted Wizzrobe Ledge":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 4, enemies: [Armos] }
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 2, enemies: [Poe] }
+
+"mm/IST/Stone Tower Temple Inverted Death Armos Maze":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 2, enemies: [Dragonfly, Real Bombchu, Guay] }
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 2, enemies: [Poe] }
+
+"mm/IST/Stone Tower Temple Inverted Gomess Corridor":
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 3, enemies: [Blue Bubble, Hiploop] }
+
+"mm/IST/Stone Tower Temple Inverted Center Bridge":
+  - { scene: MM_TEMPLE_STONE_TOWER, room: 1, enemies: [Beamos] }
+
+"mm/IST/Stone Tower Temple Inverted Pre Boss":
+  - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 8, enemies: [Beamos] }
+
+# Pirate Fortress
+"mm/PF/Pirate Fortress Hookshot Room Upper":
+  - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 3, enemies: [Shell Blade] }
+
+"mm/PF/Pirate Fortress Hookshot Room Lower":
+  - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 3, enemies: [Shell Blade] }
+
+"mm/PF/Pirate Fortress Barrel Maze Aquarium":
+  - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 8, enemies: [Shell Blade] }
+
+"mm/PF/Pirate Fortress Lone Guard Aquarium":
+  - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 6, enemies: [Desbreko] }
+
+"mm/PF/Pirate Fortress Treasure Room Aquarium":
+  - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 13, enemies: [Shell Blade] }
+
+# Ancient Castle of Ikana
+"mm/ACoI/Ancient Castle of Ikana Interior":
+  - { scene: MM_CASTLE_IKANA, room: 1, enemies: [ReDead] }
+
+"mm/ACoI/Ancient Castle of Ikana Interior North 2":
+  - { scene: MM_CASTLE_IKANA, room: 4, enemies: [Skulltula] }
+
+"mm/ACoI/Ancient Castle of Ikana Interior North 3":
+  - { scene: MM_CASTLE_IKANA, room: 6, enemies: [Blue Bubble] }
+
+"mm/ACoI/Ancient Castle of Ikana South Last":
+  - { scene: MM_CASTLE_IKANA, room: 7, enemies: [ReDead] }
+
+# Beneath the Well
+"mm/BtW/Beneath The Well Near Fountain":
+  - { scene: MM_BENEATH_THE_WELL, room: 5, enemies: [Wallmaster] }
+
+"mm/BtW/Beneath The Well Keese":
+  - { scene: MM_BENEATH_THE_WELL, room: 10, enemies: [Keese] }
+
+"mm/BtW/Beneath The Well East Section":
+  - { scene: MM_BENEATH_THE_WELL, room: 1, enemies: [Keese, Mini Baba, Wallmaster, Freezard] }
+
+"mm/BtW/Beneath The Well Cow Hall":
+  - { scene: MM_BENEATH_THE_WELL, room: 3, enemies: [Keese] }
+
+"mm/BtW/Beneath The Well Middle Section":
+  - { scene: MM_BENEATH_THE_WELL, room: 6, enemies: [Deku Baba, Mini Baba] }
+
+"mm/BtW/Beneath The Well Skulltulla Room":
+  - { scene: MM_BENEATH_THE_WELL, room: 8, enemies: [Skulltula] }
+
+"mm/BtW/Beneath The Well Final Hall":
+  - { scene: MM_BENEATH_THE_WELL, room: 7, enemies: [Skulltula, Wallmaster] }
+
+# Secret Shrine
+"mm/SS/Secret Shrine Boss Dinolfos":
+  - { scene: MM_SECRET_SHRINE, room: 2, enemies: [Dinolfos] }
+
+# Ocean Spider House
+"mm/OSH/Ocean Spider House Back":
+  - { scene: MM_SPIDER_HOUSE_OCEAN, room: 4, enemies: [Skulltula] }
+  - { scene: MM_SPIDER_HOUSE_OCEAN, room: 5, enemies: [Skulltula, Boe] }
+
+# Moon
+"mm/Moon/Moon Trial Link Iron Knuckle Fight":
+  - { scene: MM_MOON_LINK, room: 3, enemies: [Iron Knuckle] }
+
+# Deku Palace (regional layouts)
+"mm_us/DekuPalace/Deku Palace Near JP Grotto Climb Left":
+  - { scene: MM_DEKU_PALACE, room: 2, enemies: [Mad Scrub] }
+
+"mm_jp/DekuPalace/Deku Palace Corner Ledge Middle":
+  - { scene: MM_DEKU_PALACE, room: 2, enemies: [Mad Scrub] }
+
+# Rooms with a scripted fight and no regular enemies.
+"mm/WF/Woodfall Temple Boss Key Room": []
+"mm/GB/Great Bay Temple Boss Key Room": []
+"mm/ACoI/Ancient Castle of Ikana Throne Room": []
+"mm/ST/Stone Tower Temple Light Arrow Room": []
+"mm/Moon/Moon Trial Link Garo Fight": []
+"mm/SS/Secret Shrine Boss Garo Master": []
+"mm/SS/Secret Shrine Boss Wart": []
+"mm/IST/Stone Tower Temple Inverted Boss Key Room": []
+"mm/SS/Secret Shrine Boss Wizzrobe": []
+"mm/IST/Stone Tower Temple Inverted Wizzrobe": []
+"mm/ACoI/Ancient Castle of Ikana Wizzrobe": []

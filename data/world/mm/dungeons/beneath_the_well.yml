@@ -3,8 +3,9 @@
   exits:
     "GLOBAL": "true"
     "Ikana Canyon": "can_reset_time"
-    "Beneath The Well North Section": "(setting(beneathWell, open) || (can_pass_gibdo && has_blue_potion)) && can_reset_time_dungeon"
-    "Beneath The Well East Section": "(setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqMagicBean) && has_beans)) && can_reset_time_dungeon"
+  doors:
+    "Beneath The Well Entrance Room Door to Left Path Water Room": "(setting(beneathWell, open) || (can_pass_gibdo && has_blue_potion)) && can_reset_time_dungeon"
+    "Beneath The Well Entrance Room Door to Right Path Water Room": "(setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqMagicBean) && has_beans)) && can_reset_time_dungeon"
 
 "Beneath The Well Wallmaster Near Entrance":
   region: BUFFER_DELAYED
@@ -26,9 +27,10 @@
   events:
     WATER: "true"
     FISH: "true"
-  exits:
-    "Beneath The Well Hot Spring Water": "(setting(beneathWell, open) || (can_pass_gibdo && has_fish))"
-    "Beneath The Well Near Fountain": "(setting(beneathWell, open) || (can_pass_gibdo && has_water))"
+  doors:
+    "Beneath The Well Left Path Water Room Door to Entrance Room": "true"
+    "Beneath The Well Left Path Water Room Door to Bug and Bomb Room": "(setting(beneathWell, open) || (can_pass_gibdo && has_water))"
+    "Beneath The Well Left Path Water Room Door to Hot Spring Water Room": "(setting(beneathWell, open) || (can_pass_gibdo && has_fish))"
 
 "Beneath The Well Hot Spring Water":
   dungeon: BtW
@@ -37,8 +39,8 @@
     HOT_WATER_WELL_WINTER: "is_winter && (has_explosives || has_boomerang || has_mask_zora || trick_keg_explosives || trick(MM_WELL_HSW))"
     FISH: "true"
     WATER: "true"
-  exits:
-    "Beneath The Well North Section": "true"
+  doors:
+    "Beneath The Well Hot Spring Water Room Door to Left Path Water Room": "true"
 
 "Beneath The Well Near Fountain":
   dungeon: BtW
@@ -47,10 +49,11 @@
     BOMBS_OR_BOMBCHU: "has_fire_sticks" # No longer valid in door rando
     RUPEES: "(can_fight || has_weapon_range || has_explosives) && soul_wallmaster"
   exits:
-    "Beneath The Well North Section": "true"
     "Beneath The Well Wallmaster Near Fountain": "soul_wallmaster"
-    "Beneath The Well Fairy Fountain": "setting(beneathWell, open) || (can_pass_gibdo && has_bugs)"
-    "Beneath The Well Keese": "setting(beneathWell, open) || (can_pass_gibdo && has_bugs)"
+  doors:
+    "Beneath The Well Bug and Bomb Room Door to Left Path Water Room": "true"
+    "Beneath The Well Bug and Bomb Room Door to Fairy Fountain": "setting(beneathWell, open) || (can_pass_gibdo && has_bugs)"
+    "Beneath The Well Bug and Bomb Room Door to Left Path Chest Room": "setting(beneathWell, open) || (can_pass_gibdo && has_bugs)"
   locations:
     "Beneath The Well Pot Left Side 1": "has_fire_sticks"   # No longer valid in door rando
     "Beneath The Well Pot Left Side 2": "has_fire_sticks"   # No longer valid in door rando
@@ -64,8 +67,8 @@
   dungeon: BtW
   events:
     FAIRY: "true"
-  exits:
-    "Beneath The Well Near Fountain": "true"
+  doors:
+    "Beneath The Well Fairy Fountain Door to Bug and Bomb Room": "true"
   locations:
     "Beneath The Well Fairy Fountain Fairy 1": "true"
     "Beneath The Well Fairy Fountain Fairy 2": "true"
@@ -78,8 +81,8 @@
 
 "Beneath The Well Keese":
   dungeon: BtW
-  exits:
-    "Beneath The Well Near Fountain": "true"
+  doors:
+    "Beneath The Well Left Path Chest Room Door to Bug and Bomb Room": "true"
   events:
     RUPEES: "soul_keese && can_use_light_arrows"
   locations:
@@ -89,9 +92,10 @@
   dungeon: BtW
   exits:
     "Beneath The Well Wallmaster Near Entrance": "soul_wallmaster"
-    "Beneath The Well Entrance": "true"
-    "Beneath The Well Middle Section": "setting(beneathWell, open) || (can_pass_gibdo && has_fish)"
-    "Beneath The Well Cow Hall": "setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqDekuNuts) && has_nuts)"
+  doors:
+    "Beneath The Well Right Path Water Room Door to Mini Baba Room": "setting(beneathWell, open) || (can_pass_gibdo && has_fish)"
+    "Beneath The Well Right Path Water Room Door to Entrance Room": "true"
+    "Beneath The Well Right Path Water Room Door to Right Path Bug Room": "setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqDekuNuts) && has_nuts)"
   events:
     STICKS: "can_kill_baba_sticks"
     WATER: "true"
@@ -101,10 +105,10 @@
   dungeon: BtW
   events:
     BUGS: "true"
-  exits:
-    "Beneath The Well East Section": "true"
-    "Beneath The Well Cow Room": "setting(beneathWell, open) || (can_pass_gibdo && (has_hot_water_well || (has_hot_water_distance && has(OWL_IKANA_CANYON)) || has_hot_water_er))"
-    "Beneath The Well Big Poe Room": "setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqBomb) && has_bombs)"
+  doors:
+    "Beneath The Well Right Path Bug Room Door to Big Poe Room": "setting(beneathWell, open) || (can_pass_gibdo_with_item(mmAgeReqBomb) && has_bombs)"
+    "Beneath The Well Right Path Bug Room Door to Right Path Water Room": "true"
+    "Beneath The Well Right Path Bug Room Door to Cow Room": "setting(beneathWell, open) || (can_pass_gibdo && (has_hot_water_well || (has_hot_water_distance && has(OWL_IKANA_CANYON)) || has_hot_water_er))"
   locations:
     "Beneath The Well Grass Before Poe 1": "true"
     "Beneath The Well Grass Before Poe 2": "true"
@@ -113,8 +117,8 @@
 
 "Beneath The Well Cow Room":
   dungeon: BtW
-  exits:
-    "Beneath The Well Cow Hall": "true"
+  doors:
+    "Beneath The Well Cow Room Door to Right Path Bug Room": "true"
   locations:
     "Beneath The Well Cow": "cow"
     "Beneath The Well Grass Cow 1": "true"
@@ -128,8 +132,8 @@
   dungeon: BtW
   events:
     WELL_BIG_POE: "can_kill_big_poe && soul_poe"
-  exits:
-    "Beneath The Well Cow Hall": "true"
+  doors:
+    "Beneath The Well Big Poe Room Door to Right Path Bug Room": "true"
   locations:
     "Beneath The Well Pot Big Poe 1": "true"
     "Beneath The Well Pot Big Poe 2": "true"
@@ -138,10 +142,10 @@
 
 "Beneath The Well Middle Section":
   dungeon: BtW
-  exits:
-    "Beneath The Well East Section": "true"
-    "Beneath The Well Final Hall": "setting(beneathWell, open) || (can_pass_gibdo && has_big_poe)"
-    "Beneath The Well Skulltulla Room": "setting(beneathWell, open) || (can_pass_gibdo && has_bugs)"
+  doors:
+    "Beneath The Well Mini Baba Room Door to Spike Roller Room": "setting(beneathWell, open) || (can_pass_gibdo && has_big_poe)"
+    "Beneath The Well Mini Baba Room Door to Right Path Water Room": "true"
+    "Beneath The Well Mini Baba Room Door to Right Path Chest Room": "setting(beneathWell, open) || (can_pass_gibdo && has_bugs)"
   events:
     STICKS: "can_kill_baba_both_sticks"
     NUTS: "can_kill_baba_nuts"
@@ -159,8 +163,8 @@
 
 "Beneath The Well Skulltulla Room":
   dungeon: BtW
-  exits:
-    "Beneath The Well Middle Section": "true"
+  doors:
+    "Beneath The Well Right Path Chest Room Door to Mini Baba Room": "true"
   locations:
     "Beneath The Well Skulltulla Chest": "has_fire_sticks"
 
@@ -168,8 +172,9 @@
   dungeon: BtW
   exits:
     "Beneath The Well Wallmaster Near Exit": "soul_wallmaster"
-    "Beneath The Well Middle Section": "true"
-    "Beneath The Well Sun Block": "setting(beneathWell, open) || (can_pass_gibdo && has_milk)"
+  doors:
+    "Beneath The Well Spike Roller Room Door to Mini Baba Room": "true"
+    "Beneath The Well Spike Roller Room Door to Final Room": "setting(beneathWell, open) || (can_pass_gibdo && has_milk)"
   events:
     RUPEES: "(can_fight || has_weapon_range || has_explosives) && soul_wallmaster"
     BUGS: "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
@@ -183,8 +188,9 @@
 "Beneath The Well Sun Block":
   dungeon: BtW
   exits:
-    "Beneath The Well Final Hall": "true"
     "Beneath The Well End": "setting(beneathWell, open) || has_mirror_shield || can_use_light_arrows"
+  doors:
+    "Beneath The Well Final Room Door to Spike Roller Room": "true"
   locations:
     "Beneath The Well Mirror Shield": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && has_milk && can_pass_gibdo)))" # No longer valid in door rando
 

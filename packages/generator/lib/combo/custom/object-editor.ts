@@ -22,6 +22,7 @@ export class ObjectEditor {
 
   constructor(
     private readonly segOut: number,
+    private readonly outBase: number = 0,
   ) {
   }
 
@@ -117,7 +118,7 @@ export class ObjectEditor {
       }
     }
 
-    const outAddr = this.outSize | (this.segOut << 24);
+    const outAddr = (this.outBase + this.outSize) | (this.segOut << 24);
     this.outSize += size;
     this.out.push(list);
     if (this.outSize % 16) {
@@ -131,7 +132,7 @@ export class ObjectEditor {
   }
 
   private emitData(data: Uint8Array) {
-    const newAddr = this.outSize | (this.segOut << 24);
+    const newAddr = (this.outBase + this.outSize) | (this.segOut << 24);
     this.outSize += data.length;
     this.out.push(data);
     if (this.outSize % 16) {
@@ -248,7 +249,7 @@ export class ObjectEditor {
     if (!data)
       return addr;
     const newData = new Uint8Array(data);
-    const newLimbs = this.processSkeletonLimbsAddr(bufReadU32BE(data, 0), bufReadU8(data, 0x08));
+    const newLimbs = this.processSkeletonLimbsAddr(bufReadU32BE(data, 0), bufReadU8(data, 0x04));
     bufWriteU32BE(newData, 0, newLimbs);
     return this.emitData(newData);
   }
@@ -385,7 +386,7 @@ export class ObjectEditor {
     }
 
     let i = 0;
-    for (;;) {
+    while (i + 8 <= d.length) {
       const data = bufReadU32BE(d, i);
       const op = (data >>> 24);
       const op2 = (data >>> 16) & 0xff;
@@ -394,6 +395,7 @@ export class ObjectEditor {
         return i;
       }
     }
+    throw new Error('Unterminated object display list');
   }
 
   listData(addr: number) {
@@ -440,7 +442,7 @@ export class ObjectEditor {
     if (seenAddr !== undefined) {
       return seenAddr;
     }
-    const newAddr = this.outSize | (this.segOut << 24);
+    const newAddr = (this.outBase + this.outSize) | (this.segOut << 24);
     this.outSize += sub.length;
     this.out.push(sub);
     this.seen.set(addr, newAddr);

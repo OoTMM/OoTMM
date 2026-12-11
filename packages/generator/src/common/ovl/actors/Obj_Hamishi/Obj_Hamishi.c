@@ -8,6 +8,7 @@
 #include <combo/common/actor_init.h>
 
 #if defined(GAME_OOT)
+# include <combo/oot/form_combat.h>
 # include "assets/oot/objects/gameplay_field_keep.h"
 # include "actors/Custom_En_Bom/Custom_En_Bom.h"
 # define FLAGS 0
@@ -236,6 +237,9 @@ void ObjHamishi_Destroy(Actor_ObjHamishi* this, PlayState* play) {
 }
 
 void ObjHamishi_Update(Actor_ObjHamishi* this, PlayState* play) {
+#if defined(GAME_OOT)
+    OotForm_UpdateRockHit(&this->collider.base, &this->spikeHitTimer);
+#endif
     if (Xflag_Get(this->xflag))
         this->xflag = XFLAGID_NONE;
 
