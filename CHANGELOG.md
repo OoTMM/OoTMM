@@ -59,6 +59,7 @@ All notable changes to this project will be documented in this file.
 - Fix logic not accounting for shuffling the initial Deku Stick Upgrade in Bottom of the Well's coffin room.
 - The GS at the bottom of Jabu-Jabu's Belly now accounts for Bronze Scale.
 - Death Mountain Crater logic has been restructured, which fixes issues that could occur within ER seeds.
+- Fixed a logic issue where MM could expect Powder Keg usage without the ability to use it if it could be bought in OOT.
 
 ## [33.0] - 2026-10-13
 
