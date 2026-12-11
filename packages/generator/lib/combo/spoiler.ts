@@ -1,10 +1,11 @@
-import type { Options, TrickKey, Region, SongEventSongs } from '@ootmm/core';
+import type { Options, Settings, TrickKey, Region, SongEventSongs } from '@ootmm/core';
+import type { EntranceData } from '@ootmm/data';
 import type { PlayerItem, LogicResult, HintGossipFoolish, HintGossipPath, HintGossipItemExact, HintGossipItemRegion, AnalysisPath, SphereEntryEvent, Location } from '@ootmm/logic';
 
 import { sortBy } from 'lodash-es';
-import { ENTRANCES, hintLocations, SCENES } from '@ootmm/data';
+import { ENTRANCES, REGIONS, entranceRustyKeys, hintLocations, SCENES } from '@ootmm/data';
 import { SETTINGS, TRICKS, MM_GENERIC_GROTTOS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS, enemyDefinition, ENEMIES, ENEMY_SCRIPTED_ROOMS, ENEMY_GOLD_SKULLTULA_SOURCES, OOT_DESERT_LEEVER_SLOTS, OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_ENCOUNTER_MEMORY_ROOMS } from '@ootmm/core';
-import { DUNGEONS_BY_KEY, PATH_EVENT_DATA, BOSS_METADATA_BY_DUNGEON, ANALYSIS_EVENTS, WORLD_FLAGS, locationData, makeLocation } from '@ootmm/logic';
+import { DUNGEONS, DUNGEONS_BY_KEY, PATH_EVENT_DATA, BOSS_METADATA_BY_DUNGEON, ANALYSIS_EVENTS, WORLD_FLAGS, locationData, makeLocation } from '@ootmm/logic';
 
 import { itemName } from './names';
 import { regionName } from './regions';
@@ -225,54 +226,6 @@ class SpoilerWriter {
       }
     }
     this.writer.unindent('');
-  }
-
-  private writeEntranceRows(rows: [string, string][]) {
-    const width = this.getMaxKeyLength(rows);
-    for (const [from, to] of sortBy(rows, ([from]) => from)) {
-      this.writer.write(`${from.padEnd(width)}-> ${to}`);
-    }
-  }
-
-  runEntrances() {
-    const { worlds } = this.logic;
-    if (!worlds.some(world => world.entranceOverrides.size > 0)) {
-      return;
-    }
-
-    writeSeedHeader(this.writer, this.opts);
-    this.writer.write('');
-    this.writer.indent('Entrances');
-    for (let i = 0; i < worlds.length; ++i) {
-      const world = worlds[i];
-      if (worlds.length > 1) {
-        this.writer.indent(`World ${i + 1}`);
-      }
-
-      const entrances: [string, string][] = [];
-      const doors: [string, string][] = [];
-      for (const [src, dst] of world.entranceOverrides) {
-        const srcEntry = ENTRANCES[src as keyof typeof ENTRANCES];
-        const dstEntry = ENTRANCES[dst as keyof typeof ENTRANCES];
-        const from = srcEntry.type === 'door' ? srcEntry.from : `${srcEntry.from} to ${srcEntry.to}`;
-        const to = dstEntry.type === 'door' ? dstEntry.to.replace(' Door to ', ' Door from ') : `${dstEntry.to} from ${dstEntry.from}`;
-        const rows = srcEntry.type === 'door' || dstEntry.type === 'door' ? doors : entrances;
-        rows.push([`${from} (${src})`, `${to} (${dst})`]);
-      }
-      this.writeEntranceRows(entrances);
-      if (doors.length) {
-        if (entrances.length) this.writer.write('');
-        this.writer.indent(`Doors (${doors.length})`);
-        this.writeEntranceRows(doors);
-        this.writer.unindent();
-      }
-
-      if (worlds.length > 1) {
-        this.writer.unindent('');
-      }
-    }
-    this.writer.unindent('');
-    return this.writer.emit();
   }
 
   private writePlando() {
@@ -650,8 +603,164 @@ export function makeSpoilerLog(result: LogicResult, options: Options): string {
   return spoilerWriter.run();
 }
 
+const entranceAreas = [
+  ...DUNGEONS.map(d => d.name), ...Object.keys(REGIONS).map(regionName),
+  'Stone Tower Temple Inverted', 'Ganon Castle Tower',
+  'Beneath The Graveyard', 'Before the Portal to Termina', "Igos du Ikana's Lair",
+  "Mayor's Residence", 'Ranch House', "Sakon's Hideout", 'Stock Pot Inn',
+  'Moon Trial', 'Graveyard Royal Tomb', 'Treasure Chest Game', 'Hyrule Castle',
+  'Lon Lon Ranch', 'Clock Town', 'Market', 'Kakariko', 'Goron City', 'Zora Hall',
+  'Lost Woods', 'Hyrule Field', 'Termina Field', 'Great Bay Coast', 'Lake Hylia',
+].sort((a, b) => b.length - a.length);
+
+function areaName(area: string) {
+  if (area === 'MM Clock Town From Clock Tower' || area === 'MM Clock Town Near Clock Tower')
+    return 'South Clock Town Clock Tower entrance';
+  return area.replace(/^(OOT|MM) /, '')
+    .replace(/^Clock Town (South|East|West|North)\b/, '$1 Clock Town')
+    .replaceAll('_', ' ');
+}
+
+function entranceEndpoint(entry: EntranceData, arrival: boolean) {
+  const side = arrival ? entry.to : entry.from;
+  const other = areaName(arrival ? entry.from : entry.to);
+  const [roomName, doorway] = areaName(side).split(' Door to ');
+  const location = roomName.startsWith('SONG TP ') ? (entry.debug?.[1] as string | undefined) ?? roomName : roomName;
+  const lower = location.toLowerCase();
+  const area = entranceAreas.find(a => lower === a.toLowerCase() || lower.startsWith(a.toLowerCase() + ' ')) ?? location;
+  const room = location.slice(area.length).trim();
+  const nearby = other.startsWith(area + ' ') ? other.slice(area.length + 1) : other;
+  const via = entry.type === 'door' ? doorway + ' door' : arrival ? 'from ' + other : 'Exit toward ' + nearby;
+  return { game: entry.game === 'oot' ? 'OoT' : 'MM', area, room, via };
+}
+
+function openingItems(source: EntranceData, rustyKey: string | undefined, settings: Settings) {
+  const items: string[] = [];
+  const oot = source.game === 'oot';
+  const shuffle = oot ? settings.smallKeyShuffleOot : settings.smallKeyShuffleMm;
+  const locked = source.locked === 'always' || (source.locked === 'anywhere' && shuffle === 'anywhere') ||
+    (source.locked === true && shuffle !== 'removed');
+  if (source.type === 'door' && locked)
+    items.push('Small Key');
+  if (rustyKey && (oot ? settings.rustyKeysOot : settings.rustyKeysMm))
+    items.push(itemName(rustyKey));
+  if (source.type === 'grotto' && (oot ? settings.shovelOot : settings.shovelMm))
+    items.push(settings.sharedShovel ? 'Shared Shovel' : itemName(oot ? 'OOT_SHOVEL' : 'MM_SHOVEL'));
+  return items;
+}
+
+const entries: Readonly<Record<string, EntranceData>> = ENTRANCES;
+
+function returnExit(src: string, dst: string, overrides: ReadonlyMap<string, string>) {
+  const origin = entries[src], destination = entries[dst];
+  const back = destination.reverse, landing = origin.reverse;
+  if (!back || !landing || back === src || overrides.get(back) !== landing) return;
+  if (areaName(entries[back].from) === areaName(destination.to) && areaName(entries[back].to) === areaName(destination.from) &&
+      areaName(entries[landing].to) === areaName(origin.from) && areaName(entries[landing].from) === areaName(origin.to))
+    return back;
+}
+
+function worldListing(overrides: ReadonlyMap<string, string>, settings: Settings, keys: ReadonlyMap<string, string>, debug: string[]) {
+  const departures = sortBy(Array.from(overrides, ([src, dst]) => ({
+    src, dst, from: entranceEndpoint(entries[src], false), to: entranceEndpoint(entries[dst], true),
+    items: openingItems(entries[src], keys.get(src), settings),
+  })), r => r.from.game === 'OoT' ? 0 : 1, r => r.from.area, r => r.from.room, r => r.from.via, r => r.src);
+
+  const references = new Map<string, { ref: string; arrow: string }>();
+  let crossGame = 0;
+  const previousCount = debug.length;
+  for (const { src, dst, from, to } of departures) {
+    if (references.has(src)) continue;
+    const ref = '#' + String(debug.length + 1).padStart(3, '0');
+    const back = settings.erDecoupled ? undefined : returnExit(src, dst, overrides);
+    const reference = { ref, arrow: back ? '↔' : '→' };
+    references.set(src, reference);
+    let ids = `${ref}  ${src} -> ${dst}`;
+    if (back) {
+      references.set(back, reference);
+      ids += `\n      ${back} -> ${overrides.get(back)}`;
+    }
+    debug.push(ids);
+    if (from.game !== to.game) crossGame++;
+  }
+  const rows = departures.map(row => ({ ...row, ...references.get(row.src)! }));
+  return { rows, connections: debug.length - previousCount, crossGame };
+}
+
+type Row = ReturnType<typeof worldListing>['rows'][number];
+
+function place(side: Row['from']) {
+  return side.room ? side.area + ' / ' + side.room : side.area;
+}
+
+function writeRoomList(writer: LogWriter, rows: Row[], side: 'from' | 'to') {
+  let previous: Row['from'] | undefined;
+  for (const row of rows) {
+    const heading = row[side];
+    const newArea = previous?.game !== heading.game || previous.area !== heading.area;
+    if (newArea) {
+      writer.write('');
+      writer.write(`[${heading.game}] ${heading.area}`);
+    }
+    if (heading.room && (newArea || previous?.room !== heading.room))
+      writer.write('  ' + heading.room);
+
+    const { from, to, ref, arrow, items } = row;
+    const indent = heading.room ? '    ' : '  ';
+    if (side === 'from') {
+      const tag = from.game === to.game ? '' : `[${to.game}] `;
+      writer.write(`${indent}${from.via}  ${arrow} ${tag}${place(to)} (${to.via})  ${ref}`);
+    } else {
+      const tag = from.game === to.game ? '' : `[${from.game}] `;
+      writer.write(`${indent}From ${tag}${place(from)} — ${from.via}  ${ref}`);
+    }
+    if (items.length)
+      writer.write(`${indent}  Opens with ${items.join(' and ')}`);
+    previous = heading;
+  }
+}
+
 export function makeEntranceSpoilerLog(result: LogicResult, options: Options): string | undefined {
-  return new SpoilerWriter(result, options).runEntrances();
+  const { worlds } = result;
+  if (!worlds.some(world => world.entranceOverrides.size)) return;
+  const writer = new LogWriter();
+  writeSeedHeader(writer, options);
+  const { settings } = options;
+  const keys = settings.rustyKeysOot || settings.rustyKeysMm ? entranceRustyKeys() : new Map<string, string>();
+  const debug: string[] = [];
+  const listings = worlds.map(world => worldListing(world.entranceOverrides, settings, keys, debug));
+  writer.write('');
+  writer.writeSectionHeader();
+  writer.write('Departures');
+  for (const [i, { rows, connections, crossGame }] of listings.entries()) {
+    if (worlds.length > 1) {
+      writer.write('');
+      writer.write(`World ${i + 1}`);
+    }
+    writer.write(`${rows.length} ${rows.length === 1 ? 'exit' : 'exits'} · ${connections} ${connections === 1 ? 'connection' : 'connections'} · ${crossGame} cross-game`);
+    writeRoomList(writer, rows, 'from');
+  }
+  writer.write('');
+  writer.writeSectionHeader();
+  writer.write('Entrance IDs (debug)');
+  for (const line of debug) writer.write(line);
+
+  writer.write('');
+  writer.writeSectionHeader();
+  writer.write('Destination index');
+  writer.write('Find the room you want to enter. Each “From” line gives a starting room and the exit to take.');
+  writer.write('Search for the #number to find the same connection in Departures.');
+  for (const [i, { rows }] of listings.entries()) {
+    if (worlds.length > 1) {
+      writer.write('');
+      writer.write(`World ${i + 1}`);
+    }
+    if (!rows.length) writer.write('No shuffled entrances in this world.');
+    const arrivals = sortBy(rows, r => r.to.game === 'OoT' ? 0 : 1, r => r.to.area, r => r.to.room,
+      r => r.from.game, r => r.from.area, r => r.from.room, r => r.from.via, r => r.src);
+    writeRoomList(writer, arrivals, 'to');
+  }
+  return writer.emit();
 }
 
 const ENEMY_SCENE_NAMES = new Map(Object.entries(SCENES).map(([key, id]) => [
