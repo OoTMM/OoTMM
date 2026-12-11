@@ -3,7 +3,8 @@
   exits:
     "GLOBAL": "true"
     "Zora Fountain": "true"
-    "Jabu-Jabu Main Elevator Room Upper": "event(JABU_MQ_START)"
+  doors:
+    "MQ Jabu-Jabu Entrance Room Door to Tall Room": "event(JABU_MQ_START)"
   events:
     JABU_MQ_START: "can_use_slingshot && (soul_cow || trick(OOT_MQ_JABU_WITHOUT_COW_SOUL))"
   locations:
@@ -20,11 +21,12 @@
 "Jabu-Jabu Main Elevator Room Upper":
   dungeon: JJ
   exits:
-    "Jabu-Jabu": "true"
-    "Jabu-Jabu Vanilla Ruto Falling Room": "event(JABU_MQ_UNDERWATER_ALCOVE_SWITCH)"
     "Jabu-Jabu Main Elevator Room Ledge Before Pre-Boss": "has_hover_boots || (event(JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH) && can_hookshot) || event(JABU_MQ_LOWER_BIG_OCTO_PLATFORM) || air_movement || glitch_megaflip || climb_anywhere"
     "Jabu-Jabu Main Elevator Room Lower": "true"
     "Jabu-Jabu Main Elevator Room High Ledge": "climb_anywhere"
+  doors:
+    "MQ Jabu-Jabu Tall Room Door to Entrance Room": "true"
+    "MQ Jabu-Jabu Tall Room Door to Ruto Room": "event(JABU_MQ_UNDERWATER_ALCOVE_SWITCH)"
   events:
     JABU_MQ_LOWER_BIG_OCTO_PLATFORM: "climb_anywhere || longshot_anywhere" #This lowering platform actually has solid collision to longshot to.
     JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH: "can_use_slingshot"
@@ -37,7 +39,8 @@
   exits:
     "Jabu-Jabu Main Elevator Room Upper": "true"
     "Jabu-Jabu Main Elevator Room Lower Switch Alcove Ledge": "can_swim && (is_child || (is_adult && can_dive_small))" #Adult cannot dive to the alcove without a scale. However, can hookshot through Jabu's flesh to the compass chest without bronze scale (only irons, and zora tunic?). Can be added as a glitch.
-    "Jabu Jabu Basement Loop to Main Elevator West Side": "event(JABU_MQ_WATER_SPOUTS)"
+  doors:
+    "MQ Jabu-Jabu Tall Room Door to Water Level Room": "event(JABU_MQ_WATER_SPOUTS)"
   events:
     JABU_MQ_MAIN_ELEVATOR_COMPASS_CHEST_COW_SWITCH: "can_hit_triggers_distance || has_bombchu || can_longshot || can_hookshot_underwater"
   locations:
@@ -67,7 +70,8 @@
   exits:
     "Jabu-Jabu Main Elevator Room Upper": "has_hover_boots || event(JABU_MQ_LOWER_BIG_OCTO_PLATFORM) || air_movement || climb_anywhere"
     "Jabu-Jabu Main Elevator Room Lower": "true"
-    "Jabu-Jabu Pre-Boss Room": "event(JABU_TENTACLE_RED)"
+  doors:
+    "MQ Jabu-Jabu Tall Room Door to Pre-Boss Room": "event(JABU_TENTACLE_RED)"
   events:
     JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH: "can_use_slingshot"
   locations:
@@ -76,10 +80,11 @@
 "Jabu-Jabu Vanilla Ruto Falling Room":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Main Elevator Room Upper": "true"
     "Jabu-Jabu Vanilla Ruto Falling Room After Wiggling Thing": "can_boomerang" #This can block in door rando, so it needs its own region.
     "Jabu-Jabu Ruto Section Bottom Floor": "true"
     "Jabu-Jabu Basement Ledge Before Big Octo": "true"
+  doors:
+    "MQ Jabu-Jabu Ruto Room Door to Tall Room": "true"
   events:
     JABU_MQ_BACK_UNLOCK: "can_use_slingshot && (has_explosives || (climb_anywhere && (can_hammer || can_use_mask_blast)))"
   locations:
@@ -95,15 +100,17 @@
   dungeon: JJ
   exits:
     "Jabu-Jabu Vanilla Ruto Falling Room": "can_boomerang"
-    "Jabu-Jabu Back Forked Paths": "event(JABU_MQ_BACK_UNLOCK)"
+  doors:
+    "MQ Jabu-Jabu Ruto Room Door to Branching Room": "event(JABU_MQ_BACK_UNLOCK)"
 
 "Jabu-Jabu Ruto Section Bottom Floor":
   dungeon: JJ
   exits:
     "Jabu-Jabu Vanilla Ruto Falling Room": "true"
-    "Jabu-Jabu Basement Side Room Entrance Side": "event(JABU_TENTACLE_RED)"
-    "Jabu Jabu Basement Loop to Main Elevator East Side": "soul_ruto || can_play_emptiness"
     "Jabu-Jabu Basement Ledge Before Big Octo": "climb_anywhere"
+  doors:
+    "MQ Jabu-Jabu Basement Door to Water Level Room": "soul_ruto || can_play_emptiness"
+    "MQ Jabu-Jabu Basement Door to Basement Side Room": "event(JABU_TENTACLE_RED)"
   locations:
     "MQ Jabu-Jabu Third Room West Chest": "can_use_slingshot"
     "MQ Jabu-Jabu Third Room East Chest": "can_use_slingshot"
@@ -114,8 +121,9 @@
 "Jabu Jabu Basement Loop to Main Elevator West Side":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Main Elevator Room Lower": "event(JABU_MQ_WATER_SPOUTS)" #We are going to need a buffer region here for behind the water spout. You can use Hover Boots with Bunny Hood or backwalking to get through the spout, or climb anywhere. There is not another one blocking the door on this side. It should also probably be a trick, even with climb anywhere.
     "Jabu Jabu Basement Loop to Main Elevator East Side": "can_swim || can_hookshot || climb_anywhere || has_hover_boots"
+  doors:
+    "MQ Jabu-Jabu Water Level Room Door to Tall Room": "event(JABU_MQ_WATER_SPOUTS)" #We are going to need a buffer region here for behind the water spout. You can use Hover Boots with Bunny Hood or backwalking to get through the spout, or climb anywhere. There is not another one blocking the door on this side. It should also probably be a trick, even with climb anywhere.
   events:
     JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
   locations:
@@ -126,7 +134,8 @@
   dungeon: JJ
   exits:
     "Jabu Jabu Basement Loop to Main Elevator West Side": "true" #Can climb the vines on the wall from SoT block, and jump to west side as child, no items
-    "Jabu-Jabu Ruto Section Bottom Floor": "true"
+  doors:
+    "MQ Jabu-Jabu Water Level Room Door to Basement": "true"
   events:
     JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
   locations:
@@ -154,20 +163,22 @@
   dungeon: JJ
   exits:
     "Jabu-Jabu Basement Ledge Before Big Octo": "event(JABU_TENTACLE_GREEN)" #This tentacle can block in door rando, so it needs its own region.
-    "Jabu-Jabu Big Octo Room": "true"
+  doors:
+    "MQ Jabu-Jabu Basement Door to Octo Room": "true"
 
 "Jabu-Jabu Big Octo Room":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Basement Ledge Before Big Octo After Green Tentacle": "true"
     "Jabu-Jabu Above Big Octo Fight": "event(JABU_BIG_OCTO)"
+  doors:
+    "MQ Jabu-Jabu Octo Room Door to Basement": "true"
   events:
     JABU_BIG_OCTO: "soul_octorok && (can_use_sticks || has_weapon) && soul_ruto"
 
 "Jabu-Jabu Above Big Octo Fight":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Room After Above Big Octo": "can_use_slingshot"
+  doors:
+    "MQ Jabu-Jabu Octo Room Door to After Octo Room": "can_use_slingshot"
   locations:
     "MQ Jabu-Jabu Grass Big Octo Top 1": "can_cut_grass"
     "MQ Jabu-Jabu Grass Big Octo Top 2": "can_cut_grass"
@@ -175,9 +186,9 @@
 
 "Jabu-Jabu Room After Above Big Octo":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Above Big Octo Fight": "true"
-    "Jabu-Jabu Main Elevator Room High Ledge": "(can_play_emptiness && (climb_anywhere || longshot_anywhere || can_boomerang)) || (can_boomerang && event(MQ_JABU_AFTER_ABOVE_BIG_OCTO_SPAWN_COW_AND_CRATES))"
+  doors:
+    "MQ Jabu-Jabu After Octo Room Door to Octo Room": "true"
+    "MQ Jabu-Jabu After Octo Room Door to Tall Room": "(can_play_emptiness && (climb_anywhere || longshot_anywhere || can_boomerang)) || (can_boomerang && event(MQ_JABU_AFTER_ABOVE_BIG_OCTO_SPAWN_COW_AND_CRATES))"
   events:
     MQ_JABU_AFTER_ABOVE_BIG_OCTO_SPAWN_COW_AND_CRATES: "can_use_slingshot"
   locations:
@@ -190,21 +201,23 @@
 "Jabu-Jabu Main Elevator Room High Ledge":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Room After Above Big Octo": "true"
     "Jabu-Jabu Main Elevator Room Upper": "true"
     "Jabu-Jabu Main Elevator Room Lower": "true"
+  doors:
+    "MQ Jabu-Jabu Tall Room Door to After Octo Room": "true"
   events:
     JABU_MQ_LOWER_BIG_OCTO_PLATFORM: "true"
 
 "Jabu-Jabu Back Forked Paths":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Vanilla Ruto Falling Room After Wiggling Thing": "true"
-    "Jabu-Jabu Back Forked Paths Left 1": "event(JABU_TENTACLE_BLUE)" #We will need buffer regions for left 1 and left 2. You can stand behind them while the parasites are there. And you can also just have them hit you to take you into the main part.
-    "Jabu-Jabu Back Forked Paths Left 2": "event(JABU_TENTACLE_BLUE)" #We will need buffer regions for left 1 and left 2. You can stand behind them while the parasites are there. And you can also just have them hit you to take you into the main part.
     "Jabu-Jabu Back Forked Paths Center After Rocks": "has_explosives_or_hammer || climb_anywhere" #These rocks can block in door rando, so it needs its own region.
-    "Jabu-Jabu Back Forked Paths Right 1": "true"
     "Jabu-Jabu Back Forked Paths After Right 2 Web": "event(JABU_MQ_BACK_FIRE_WEB)"
+  doors:
+    "MQ Jabu-Jabu Branching Room Door to Ruto Room": "true"
+    "MQ Jabu-Jabu Branching Room Door to North West Branch Room": "event(JABU_TENTACLE_BLUE)" #We will need buffer regions for left 1 and left 2. You can stand behind them while the parasites are there. And you can also just have them hit you to take you into the main part.
+    "MQ Jabu-Jabu Branching Room Door to North East Branch Room": "true"
+    "MQ Jabu-Jabu Branching Room Door to West Branch Room": "event(JABU_TENTACLE_BLUE)" #We will need buffer regions for left 1 and left 2. You can stand behind them while the parasites are there. And you can also just have them hit you to take you into the main part.
   events:
     JABU_MQ_BACK_CENTER_SWITCH: "has_explosives_or_hammer" #Event is split up because of the rocks.
     JABU_MQ_BACK_FIRE_WEB: "has_fire || (can_use_sticks && event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR))" #Good for now, but can't use sticks method with door rando.
@@ -218,20 +231,22 @@
   dungeon: JJ
   exits:
     "Jabu-Jabu Back Forked Paths": "has_explosives_or_hammer || climb_anywhere"
-    "Jabu-Jabu Back Forked Paths Center Room": "event(JABU_MQ_BACK_CENTER_SWITCH)"
+  doors:
+    "MQ Jabu-Jabu Branching Room Door to North Branch Room": "event(JABU_MQ_BACK_CENTER_SWITCH)"
   events:
     JABU_MQ_BACK_CENTER_SWITCH: "can_play_emptiness" #Event is split up because of the rocks.
+
 "Jabu-Jabu Back Forked Paths Center Room":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Back Forked Paths Center After Rocks": "true"
+  doors:
+    "MQ Jabu-Jabu North Branch Room Door to Branching Room": "true"
   events:
     JABU_TENTACLE_RED: "can_boomerang && soul_enemy(SOUL_ENEMY_PARASITE)"
 
 "Jabu-Jabu Back Forked Paths Right 1":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Back Forked Paths": "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
+  doors:
+    "MQ Jabu-Jabu North East Branch Room Door to Branching Room": "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
   events:
     JABU_MQ_LIKE_LIKE_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_JABU_FALLING_LIKE_LIKE)"
   locations:
@@ -253,26 +268,27 @@
   dungeon: JJ
   exits:
     "Jabu-Jabu Back Forked Paths": "true" #One-sided collision on the web
-    "Jabu-Jabu Back Forked Paths Right 2": "true"
+  doors:
+    "MQ Jabu-Jabu Branching Room Door to East Branch Room": "true"
 
 "Jabu-Jabu Back Forked Paths Right 2":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Back Forked Paths After Right 2 Web": "true"
+  doors:
+    "MQ Jabu-Jabu East Branch Room Door to Branching Room": "true"
   events:
     JABU_TENTACLE_BLUE: "can_boomerang && soul_enemy(SOUL_ENEMY_PARASITE)"
 
 "Jabu-Jabu Back Forked Paths Left 1":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Back Forked Paths": "true"
+  doors:
+    "MQ Jabu-Jabu West Branch Room Door to Branching Room": "true"
   events:
     JABU_TENTACLE_GREEN: "can_boomerang && soul_enemy(SOUL_ENEMY_PARASITE)"
 
 "Jabu-Jabu Back Forked Paths Left 2":
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Back Forked Paths": "true"
+  doors:
+    "MQ Jabu-Jabu North West Branch Room Door to Branching Room": "true"
   locations:
     "MQ Jabu-Jabu GS Back": "gs && ((climb_anywhere && (can_hammer || can_use_mask_blast)) || (has_explosives && can_collect_distance))"
     "MQ Jabu-Jabu Room Boulder Side Room Wall": "has_explosives"
@@ -281,8 +297,9 @@
 "Jabu-Jabu Basement Side Room Entrance Side":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Ruto Section Bottom Floor": "(can_swim || (is_adult && event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && climb_anywhere)) && event(JABU_MQ_BASEMENT_SIDE_BUTTON)" #Button is temporary flag. Need to swim or climb hookshot platform (and get to other side again with climb anywhere) as adult to get out.
     "Jabu-Jabu Basement Side Room GS Side": "has_hover_boots || (event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && (can_hookshot || can_swim)) || climb_anywhere"
+  doors:
+    "MQ Jabu-Jabu Basement Side Room Door to Basement": "(can_swim || (is_adult && event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && climb_anywhere)) && event(JABU_MQ_BASEMENT_SIDE_BUTTON)" #Button is temporary flag. Need to swim or climb hookshot platform (and get to other side again with climb anywhere) as adult to get out.
   events:
     JABU_MQ_BASEMENT_SIDE_PLATFORM: "has_lens && can_clear_encounter(OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES)"
     JABU_MQ_BASEMENT_SIDE_BUTTON: "can_swim || can_dive_small" #Listed here for action shuffle
@@ -302,8 +319,9 @@
 "Jabu-Jabu Pre-Boss Room":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Main Elevator Room Ledge Before Pre-Boss": "true"
     "Jabu-Jabu Boss": "event(JABU_MQ_END)"
+  doors:
+    "MQ Jabu-Jabu Pre-Boss Room Door to Tall Room": "true"
   events:
     "JABU_MQ_END": "can_use_slingshot"
   locations:

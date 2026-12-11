@@ -338,7 +338,7 @@ class LogicPassSolver {
     this.makeItemPools();
   }
 
-  private retry(cb: () => void, limit = this.attemptsMax) {
+  private retry(cb: () => void, retries = this.attemptsMax) {
     const stateBackup = cloneState(this.state);
 
     for (;;) {
@@ -347,7 +347,8 @@ class LogicPassSolver {
         return;
       } catch (e) {
         this.monitor.debug((e as Error).stack!);
-        if ((e instanceof LogicError) && this.attempts < limit) {
+        if (e instanceof LogicError && retries > 0 && this.attempts < this.attemptsMax) {
+          retries--;
           this.attempts++;
           this.state = cloneState(stateBackup);
           this.pathfinder = new Pathfinder(this.worlds, this.input.settings, this.state.startingItems);
@@ -401,8 +402,8 @@ class LogicPassSolver {
     if (this.input.settings.erDoors !== 'none') {
       this.retry(() => {
         for (const dungeon of allDungeons)
-          this.fixDungeon(dungeon);
-      }, Math.min(this.attemptsMax, this.attempts + 4));
+          this.retry(() => this.fixDungeon(dungeon), 4);
+      }, 4);
     } else {
       for (const dungeon of allDungeons)
         this.retry(() => this.fixDungeon(dungeon));
@@ -410,6 +411,10 @@ class LogicPassSolver {
 
     /* Handle pre-completed dungeons */
     this.preCompleteDungeons();
+
+    if (settings.erDoors !== 'none' && settings.logic === 'allLocations' &&
+        (settings.smallKeyShuffleOot === 'anywhere' || settings.smallKeyShuffleMm === 'anywhere'))
+      this.retry(() => this.placeSmallKeysAnywhere(), 4);
 
     /* Place required items */
     if (this.input.settings.logic !== 'none') {
@@ -674,10 +679,31 @@ class LogicPassSolver {
           this.randomAssumed(pool, { restrictedLocations: locations, forcedItem: playerItem });
           removeItemPools(this.state.pools, playerItem);
         }
-        if (count > 0 && settings.logic === 'allLocations' && ItemHelpers.isSmallKey(item) &&
+        if (count > 0 && ItemHelpers.isSmallKey(item) &&
+            (settings.logic === 'allLocations' || (settings.logic === 'beatable' && settings.erDoors !== 'none')) &&
             !this.pathfinder.checkKeyPlacement(this.state.items, pool, player, item))
           throw new LogicSeedError(`Spending ${item.id} could lock progression`);
       }
+    }
+  }
+
+  private placeSmallKeysAnywhere() {
+    const { settings } = this.input;
+    for (const key of [...this.state.pools.required.keys()]) {
+      const { item, player } = key;
+      const anywhere = (ItemHelpers.isSmallKeyRegularOot(item) && settings.smallKeyShuffleOot === 'anywhere') ||
+        (ItemHelpers.isSmallKeyRegularMm(item) && settings.smallKeyShuffleMm === 'anywhere');
+      if (!anywhere || player === 'all')
+        continue;
+      this.retry(() => {
+        const pool = countMapCombine(this.state.pools.required, this.state.pools.nice);
+        while (pool.has(key)) {
+          this.randomAssumed(pool, { forcedItem: key });
+          removeItemPools(this.state.pools, key);
+        }
+        if (!this.pathfinder.checkKeyPlacement(this.state.items, pool, player, item))
+          throw new LogicSeedError(`Spending ${item.id} could lock progression`);
+      }, 4);
     }
   }
 
@@ -1197,6 +1223,10 @@ class LogicPassSolver {
         unplacedLocs = this.locations;
       }
       unplacedLocs = shuffle(this.input.random, unplacedLocs.filter(x => !this.state.items.has(x)));
+      if (this.input.settings.erDoors !== 'none' && ItemHelpers.isSmallKey(requiredItem.item)) {
+        const { locations } = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: pool, deferDoorChoices });
+        unplacedLocs.sort((a, b) => Number(locations.has(a)) - Number(locations.has(b)));
+      }
 
       while (unplacedLocs.length) {
         const loc = unplacedLocs.pop()!;

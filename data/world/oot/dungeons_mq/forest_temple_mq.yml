@@ -19,7 +19,8 @@
   dungeon: Forest
   exits: #Maybe make the upper branches where the event takes place its own region?
     "Forest Temple": "true"
-    "Forest Temple Initial Hallway Front": "true"
+  doors:
+    "MQ Forest Temple Entrance Room Door to Entrance Hall": "true"
   events: #longshot is for action shuffle and not being able to climb; redundant currently with can_hookshot within the has_ranged_weapon macro
     FOREST_MQ_ENTRANCE_ROOM_CHEST_SWITCH: "can_longshot || climb_anywhere || has_nuts || can_use_sword_or_sticks || has_ranged_weapon || can_use_din || has_bombs || can_use_mask_blast || can_use_mask_stone || has_hover_boots || (trick(OOT_FOREST_MQ_STAND_IN_FRONT_OF_LOBBY_SKULLTULA) && (has_bombchu || can_hammer || trick(GLITCH_OOT_SKULLTULA_ELEVATOR)))" #Many ways to deal with the Skulltula in the way.
   locations:
@@ -28,8 +29,9 @@
 "Forest Temple Initial Hallway Front":
   dungeon: Forest
   exits:
-    "Forest Temple Entrance Room": "true"
     "Forest Temple Initial Hallway Navigation": "get_past_skulltulas"
+  doors:
+    "MQ Forest Temple Entrance Hall Door to Entrance Room": "true"
 
 "Forest Temple Initial Hallway Navigation": #Region exists for enemy drops rando, and for ease of placing the door regions for door rando. Middle Skulltula sorta needs roll with adult+stone mask.
   dungeon: Forest
@@ -41,20 +43,22 @@
   dungeon: Forest
   exits:
     "Forest Temple Initial Hallway Navigation": "get_past_skulltulas"
-    "Forest Temple Main Lobby": "small_keys_forest(1)"
+  doors:
+    "MQ Forest Temple Entrance Hall Door to Main Room": "true"
   locations:
     "MQ Forest Temple GS Entryway": "gs && (can_collect_distance || ((has_ranged_weapon || has_explosives) && climb_anywhere))" #Blast mask too? Need to have separate macros for close vs far-range explosives...
 
 "Forest Temple Main Lobby":
   dungeon: Forest
   exits: #TODO: Regions for the pot ledges for Action Shuffle
-    "Forest Temple Initial Hallway Back": "small_keys_forest(1)"
     "Forest Temple Antichamber Center": "event(FOREST_MQ_MEG_CLEAR)"
-    "Forest Temple Hallway Before Climbing Block Puzzle Room": "true"
-    "Forest Temple West Garden Ground Area": "event(FOREST_MQ_LOBBY_WEST_GARDEN_EYE)"
-    "Forest Temple East Garden Ground Area": "event(FOREST_MQ_LOBBY_EAST_GARDEN_EYE)"
-    "Forest Temple Hallway Before Lower Section Of Stalfos Battle Room": "true"
     "Forest Temple Main Lobby Upper East Ledge": "climb_anywhere || hookshot_anywhere"
+  doors:
+    "MQ Forest Temple Main Room Door to Before Lower Mini Boss Room": "true"
+    "MQ Forest Temple Main Room Door to Before Maze Room": "true"
+    "MQ Forest Temple Main Room Door to West Garden": "event(FOREST_MQ_LOBBY_WEST_GARDEN_EYE)"
+    "MQ Forest Temple Main Room Door to East Garden": "event(FOREST_MQ_LOBBY_EAST_GARDEN_EYE)"
+    "MQ Forest Temple Main Room Door to Entrance Hall": "true"
   events:
     FOREST_MQ_MEG_CLEAR: "(event(FOREST_MQ_JOELLE_CLEAR) && event(FOREST_MQ_BETH_CLEAR) && event(FOREST_MQ_AMY_CLEAR)) && (can_use_bow || can_hookshot || has_explosives || can_use_mask_blast)"
     FOREST_MQ_LOBBY_WEST_GARDEN_EYE: "can_hit_eye_switch"
@@ -71,18 +75,19 @@
   dungeon: Forest
   exits:
     "Forest Temple Main Lobby": "true"
-    "Forest Temple Hallway Between Green Poe Room And Lobby": "true"
+  doors:
+    "MQ Forest Temple Main Room Door to After Green Poe Room": "true"
 
 "Forest Temple Hallway Before Lower Section Of Stalfos Battle Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Main Lobby": "true"
-    "Forest Temple Lower Section Of Stalfos Battle Room": "is_child || can_play_time" #Will need more handling for the SoT block when door rando logic is added.
+  doors:
+    "MQ Forest Temple Before Lower Mini Boss Room Door to Main Room": "true"
+    "MQ Forest Temple Before Lower Mini Boss Room Door to Mini Boss Room": "is_child || can_play_time" #Will need more handling for the SoT block when door rando logic is added.
 
 "Forest Temple Lower Section Of Stalfos Battle Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Hallway Before Lower Section Of Stalfos Battle Room": "event(FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)" #Will need more handling for the SoT block when door rando logic is added.
+  doors:
+    "MQ Forest Temple Mini Boss Room Door to Before Lower Mini Boss Room": "event(FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)" #Will need more handling for the SoT block when door rando logic is added.
   events:
     FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)"
   locations:
@@ -96,21 +101,22 @@
 
 "Forest Temple Hallway Before Climbing Block Puzzle Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Main Lobby": "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
-    "Forest Temple Climbing Block Puzzle Room Ground Floor": "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
+  doors:
+    "MQ Forest Temple Before Maze Room Door to Maze Room": "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
+    "MQ Forest Temple Before Maze Room Door to Main Room": "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
   events:
     FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
 
 "Forest Temple Climbing Block Puzzle Room Ground Floor":
   dungeon: Forest
   exits: #Separating floors now in preparation for action shuffle.
-    "Forest Temple Hallway Before Climbing Block Puzzle Room": "true"
     "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "((event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)) && (can_hookshot || climb_anywhere))"
     "Forest Temple Climbing Block Puzzle Room First Block Floor": "true"
     "Forest Temple Climbing Block Puzzle Room First Block Floor Outer Ledge": "climb_anywhere || hookshot_anywhere || (can_hookshot && event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT))"
     "Forest Temple Climbing Block Puzzle Room Second Block Floor": "climb_anywhere || longshot_anywhere"
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "climb_anywhere || longshot_anywhere || (can_hookshot && event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT))"
+  doors:
+    "MQ Forest Temple Maze Room Door to Before Maze Room": "true"
   events:
     FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY: "trick(OOT_FOREST_MQ_CLIMBING_BLOCK_ROOM_TWIST_SWITCH_EARLY) && (has_bombchu || can_boomerang || can_hookshot || (climb_anywhere && has_mask_blast))" #FILL THIS IN WITH MORE. only thing left to add is possible MM bomb bag and OOT Powder Keg being able to be used after testing
     FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR: "has_ranged_weapon || has_bombchu || (is_adult && has_bombs) || (event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) && event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR))" #Added due to possibility of the alcove being the only way into the room, rendering the initial hall unreachable; door rando will make this more complicated.
@@ -122,7 +128,8 @@
   dungeon: Forest
   exits:
     "Forest Temple Climbing Block Puzzle Room Ground Floor": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)"
-    "Forest Temple West Garden Upper Ledge Hallway": "true"
+  doors:
+    "MQ Forest Temple Maze Room Door to West Garden": "true"
   events:
     FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE: "can_hit_crystal_switch_close"
     FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR: "has_bombs"
@@ -169,23 +176,26 @@
   dungeon: Forest
   exits:
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "true"
-    "Forest Temple Western Twisting Hallway Block Push Side": "small_keys_forest(3)"
+  doors:
+    "MQ Forest Temple Maze Room Door to First Twistable Room": "true"
 
 "Forest Temple Western Twisting Hallway Block Push Side":
   dungeon: Forest
   exits:
-    "Forest Temple Climbing Block Puzzle Room Top Floor": "small_keys_forest(3)"
     "Forest Temple Wallmaster West": "soul_wallmaster"
     "Forest Temple Floormaster Battle Room Below Hallway": "cond(setting(hookshotAnywhereOot, logical) || climb_anywhere || trick(OOT_FOREST_MQ_CLIMBING_BLOCK_ROOM_TWIST_SWITCH_EARLY), event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR), true)"
     "Forest Temple Western Twisting Hallway Red Poe Side": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)"
+  doors:
+    "MQ Forest Temple First Twistable Room Door to Maze Room": "true"
   locations:
     "MQ Forest Temple Boss Key Chest": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR)"
 
 "Forest Temple Floormaster Battle Room Below Hallway":
   dungeon: Forest
   exits:
-    "Forest Temple West Garden Upper Ledge Hallway": "event(FOREST_MQ_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR)"
     "Forest Temple Wallmaster West": "hookshot_anywhere && climb_anywhere && soul_wallmaster"
+  doors:
+    "MQ Forest Temple Floormaster Room Door to West Garden": "event(FOREST_MQ_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR)"
   locations:
     "MQ Forest Temple Boss Key Chest": "hookshot_anywhere && climb_anywhere" #This and an exit to the Block Push Side will need looked at again once door rando is being implemented.
   events:
@@ -194,12 +204,13 @@
 "Forest Temple West Garden Upper Ledge Hallway":
   dungeon: Forest
   exits:
-    "Forest Temple Floormaster Battle Room Below Hallway": "true"
     "Forest Temple West Garden Pillar With Items": "true"
     "Forest Temple West Garden Ground Area": "true"
-    "Forest Temple West Garden Redead Battle Room": "true"
-    "Forest Temple Climbing Block Puzzle Room Crystal Switch Alcove": "true"
     "Forest Temple West Garden Ledge Above Well": "has_hover_boots || hookshot_anywhere || climb_anywhere"
+  doors:
+    "MQ Forest Temple West Garden Door to Maze Room": "true"
+    "MQ Forest Temple West Garden Door to Floormaster Room": "true"
+    "MQ Forest Temple West Garden Door to Redead Room": "true"
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows"
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
@@ -216,8 +227,8 @@
 
 "Forest Temple West Garden Redead Battle Room":
   dungeon: Forest
-  exits:
-    "Forest Temple West Garden Upper Ledge Hallway": "event(FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR)"
+  doors:
+    "MQ Forest Temple Redead Room Door to West Garden": "event(FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR)"
   events:
     FOREST_MQ_WEST_GARDEN_REDEAD_BATTLE_CLEAR: "can_clear_encounter(OOT_MQ_FOREST_WEST_GARDEN_REDEAD_BATTLE_CLEAR)" #Placeholder
   locations:
@@ -239,11 +250,12 @@
   exits:
     "Forest Temple West Garden Upper Ledge Hallway": "hookshot_anywhere || climb_anywhere"
     "Forest Temple West Garden Pillar With Items": "hookshot_anywhere || climb_anywhere"
-    "Forest Temple Main Lobby": "true"
     "Forest Temple Gardens Well": "underwater_walking || event(FOREST_MQ_DRAIN_WELL)"
     "Forest Temple West Garden Ledge Above Well": "true"
     "Forest Temple West Garden Webbed Alcove": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT) && (can_kill_skulltulas || (is_child && can_use_mask_stone))" # 5% of the time, adult link with stone mask gets knocked down. 95% of the time he gets knocked INTO the alcove.
     "Forest Temple East Garden Ground Area": "(can_breathe_underwater && can_dive_big) || event(FOREST_MQ_DRAIN_WELL)" #Not part of Well region because diving with scale can't get checks.
+  doors:
+    "MQ Forest Temple West Garden Door to Main Room": "true"
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows" #Maybe another way to destroy web with glitches?
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
@@ -252,7 +264,8 @@
   dungeon: Forest
   exits:
     "Forest Temple West Garden Ground Area": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT) || trick(OOT_PASS_COLLISION)"
-    "Forest Temple Linking Room Between Gardens": "true" # Failsafe: door rando might actually put you in "Linking Room Between Gardens Behind Web"
+  doors:
+    "MQ Forest Temple West Garden Door to Garden Link Room": "true"
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire" # These events will be a problem in door rando
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire" # since we have one event, one temp flag and two webs in two different rooms.
@@ -260,8 +273,9 @@
 "Forest Temple Linking Room Between Gardens Behind Web":
   dungeon: Forest
   exits:
-    "Forest Temple West Garden Webbed Alcove": "true"
     "Forest Temple Linking Room Between Gardens": "true" # Walk through INvisible one-way collision
+  doors:
+    "MQ Forest Temple Garden Link Room Door to West Garden": "true"
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire"
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire"
@@ -269,8 +283,9 @@
 "Forest Temple Linking Room Between Gardens":
   dungeon: Forest
   exits:
-    "Forest Temple East Garden Top Balcony With Door": "true"
     "Forest Temple Linking Room Between Gardens Behind Web": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT)"
+  doors:
+    "MQ Forest Temple Garden Link Room Door to East Garden": "true"
   events:
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && (can_use_din || has_arrows || has_sticks)"
     FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && (can_use_din || has_arrows || has_sticks)"
@@ -290,10 +305,11 @@
 "Forest Temple East Garden Top Balcony With Door":
   dungeon: Forest
   exits:
-    "Forest Temple Linking Room Between Gardens": "true"
     "Forest Temple East Garden Ground Area": "true"
     "Forest Temple East Garden Top Balcony With Chest": "true" #action rando will need a trick to do this with nothing.
     "Forest Temple East Garden Above GS Awning": "is_adult && can_play_time" #Child can do this but is inconsistent. Can be a trick later on, as well as "3-key Forest."
+  doors:
+    "MQ Forest Temple East Garden Door to Garden Link Room": "true"
 
 "Forest Temple East Garden Top Balcony With Chest":
   dungeon: Forest
@@ -318,8 +334,9 @@
 "Forest Temple East Garden Water Ledge With Door":
   dungeon: Forest
   exits:
-    "Forest Temple Checkerboard Room": "true"
     "Forest Temple East Garden Hill With Chest": "true"
+  doors:
+    "MQ Forest Temple East Garden Door to Checkerboard Room": "true"
 
 "Forest Temple East Garden Above GS Awning":
   dungeon: Forest
@@ -332,13 +349,14 @@
 "Forest Temple East Garden Ground Area":
   dungeon: Forest
   exits:
-    "Forest Temple Main Lobby": "true"
     "Forest Temple East Garden Top Balcony With Door": "climb_anywhere || hookshot_anywhere" #Time blocks in good position for short_hook_anywhere as any age.
     "Forest Temple East Garden Top Balcony With Chest": "climb_anywhere || can_longshot || (is_adult && can_hookshot && trick(OOT_FOREST_HOOK))"
     "Forest Temple East Garden Hill With Chest": "can_use_deku_flower || climb_anywhere || can_longshot || hookshot_anywhere"
     "Forest Temple East Garden Above GS Awning": "climb_anywhere || can_hookshot"
     "Forest Temple Gardens Well": "underwater_walking || event(FOREST_MQ_DRAIN_WELL)"
     "Forest Temple West Garden Ground Area": "can_breathe_underwater && can_dive_big" #Not part of Well region because diving with scale can't get checks.
+  doors:
+    "MQ Forest Temple East Garden Door to Main Room": "true"
   locations:
     "MQ Forest Temple GS East Garden": "gs && can_collect_distance"
   events:
@@ -350,13 +368,14 @@
   dungeon: Forest
   exits:
     "Forest Temple Western Twisting Hallway Block Push Side": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)"
-    "Forest Temple Red Poe Paintings Room": "small_keys_forest(4)"
+  doors:
+    "MQ Forest Temple First Twistable Room Door to Red Poe Room": "true"
 
 "Forest Temple Red Poe Paintings Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Western Twisting Hallway Red Poe Side": "small_keys_forest(4)"
-    "Forest Temple Upper Section Of Stalfos Battle Room": "true"
+  doors:
+    "MQ Forest Temple Red Poe Room Door to Mini Boss Room": "true"
+    "MQ Forest Temple Red Poe Room Door to First Twistable Room": "true"
   locations:
     "MQ Forest Temple Map Chest": "event(FOREST_MQ_JOELLE_CLEAR)"
   events:
@@ -364,9 +383,9 @@
 
 "Forest Temple Upper Section Of Stalfos Battle Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Red Poe Paintings Room": "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
-    "Forest Temple Blue Poe Paintings Room": "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
+  doors:
+    "MQ Forest Temple Mini Boss Room Door to Blue Poe Room": "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
+    "MQ Forest Temple Mini Boss Room Door to Red Poe Room": "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
   locations:
     "MQ Forest Temple Bow Chest": "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
     "MQ Forest Temple Pot Bow Room Upper 1": "true"
@@ -379,9 +398,9 @@
 
 "Forest Temple Blue Poe Paintings Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Upper Section Of Stalfos Battle Room": "true" #I think this is true?
-    "Forest Temple Eastern Twisting Hallway Blue Poe Side": "small_keys_forest(5)"
+  doors:
+    "MQ Forest Temple Blue Poe Room Door to Second Twistable Room": "true"
+    "MQ Forest Temple Blue Poe Room Door to Mini Boss Room": "true" #I think this is true?
   locations:
     "MQ Forest Temple Compass Chest": "event(FOREST_MQ_BETH_CLEAR)"
     "MQ Forest Temple Pot Blue Poe 1": "true"
@@ -393,23 +412,25 @@
 "Forest Temple Eastern Twisting Hallway Blue Poe Side":
   dungeon: Forest
   exits:
-    "Forest Temple Blue Poe Paintings Room": "small_keys_forest(5)"
     "Forest Temple Eastern Twisting Hallway Red Pool Side": "true"
     "Forest Temple Checkerboard Room": "event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE)"
     "Forest Temple Wallmaster East": "soul_wallmaster"
+  doors:
+    "MQ Forest Temple Second Twistable Room Door to Blue Poe Room": "true"
 
 "Forest Temple Eastern Twisting Hallway Red Pool Side":
   dungeon: Forest
   exits:
     "Forest Temple Eastern Twisting Hallway Blue Poe Side": "true"
-    "Forest Temple Spinning Red Pool Room": "small_keys_forest(6)"
     "Forest Temple Checkerboard Room": "event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE)"
     "Forest Temple Wallmaster East": "soul_wallmaster"
+  doors:
+    "MQ Forest Temple Second Twistable Room Door to Twist Switch Room": "true"
 
 "Forest Temple Spinning Red Pool Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Eastern Twisting Hallway Red Pool Side": "small_keys_forest(6)"
+  doors:
+    "MQ Forest Temple Twist Switch Room Door to Second Twistable Room": "true"
   locations:
     "MQ Forest Temple Spinning Red Pool Room Small Crate 1": "true"
     "MQ Forest Temple Spinning Red Pool Room Small Crate 2": "true"
@@ -421,8 +442,9 @@
   dungeon: Forest
   exits:
     "Forest Temple Eastern Twisting Hallway Red Pool Side": "event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE) && longshot_anywhere && climb_anywhere"
-    "Forest Temple East Garden Water Ledge With Door": "event(FOREST_MQ_CHECKERBOARD_SWITCH_GARDEN_DOOR)"
-    "Forest Temple Green Poe Painting Room": "small_keys_forest(6)"
+  doors:
+    "MQ Forest Temple Checkerboard Room Door to East Garden": "event(FOREST_MQ_CHECKERBOARD_SWITCH_GARDEN_DOOR)"
+    "MQ Forest Temple Checkerboard Room Door to Green Poe Room": "true"
   locations:
     "MQ Forest Temple Falling Ceiling Chest": "event(FOREST_MQ_CHECKERBOARD_SWITCH_CHEST)"
   events:
@@ -431,9 +453,9 @@
 
 "Forest Temple Green Poe Painting Room":
   dungeon: Forest
-  exits:
-    "Forest Temple Checkerboard Room": "small_keys_forest(6)"
-    "Forest Temple Hallway Between Green Poe Room And Lobby": "event(FOREST_MQ_AMY_CLEAR)"
+  doors:
+    "MQ Forest Temple Green Poe Room Door to After Green Poe Room": "event(FOREST_MQ_AMY_CLEAR)"
+    "MQ Forest Temple Green Poe Room Door to Checkerboard Room": "true"
   locations:
     "MQ Forest Temple Pot Green Poe 1": "true"
     "MQ Forest Temple Pot Green Poe 2": "true"
@@ -442,9 +464,9 @@
 
 "Forest Temple Hallway Between Green Poe Room And Lobby":
   dungeon: Forest
-  exits:
-    "Forest Temple Green Poe Painting Room": "true"
-    "Forest Temple Main Lobby Upper East Ledge": "true"
+  doors:
+    "MQ Forest Temple After Green Poe Room Door to Green Poe Room": "true"
+    "MQ Forest Temple After Green Poe Room Door to Main Room": "true"
 
 "Forest Temple Antichamber Center":
   dungeon: Forest

@@ -1,6 +1,6 @@
 import type { Game } from '../lib/game';
 
-import { GAMES, gameId } from '../lib/game';
+import { gameId } from '../lib/game';
 import { loadYaml } from './helpers';
 
 type GameWorldDefinition = {[k in string]: string};
@@ -78,12 +78,13 @@ type Room = {
 type GameWorld = Record<string, Record<string, Room>>;
 type Entrance = { type: string; areas: string[]; locked?: boolean | string };
 
-export function validateWorldDoors(world: Record<Game, GameWorld>, entrances: Record<string, Entrance>) {
+export function validateWorldDoors(world: Record<Game | 'mq', GameWorld>, entrances: Record<string, Entrance>) {
   const owners = new Map<string, { set: string; room: string }>();
   const doors = Object.values(entrances).filter(e => e.type === 'door');
   const names = new Set(doors.map(e => e.areas[0]));
-  for (const game of GAMES) {
-    for (const [set, rooms] of Object.entries(world[game])) {
+  for (const layout of ['oot', 'mq', 'mm'] as const) {
+    const game = layout === 'mq' ? 'oot' : layout;
+    for (const [set, rooms] of Object.entries(world[layout])) {
       for (const [room, area] of Object.entries(rooms)) {
         for (const [name, rule] of Object.entries(area.doors ?? {})) {
           const exit = gameId(game, name, ' ');
@@ -91,7 +92,7 @@ export function validateWorldDoors(world: Record<Game, GameWorld>, entrances: Re
             throw new Error('Invalid door exit: ' + room + '/' + name);
           if (owners.has(exit))
             throw new Error('Duplicate door exit: ' + exit);
-          owners.set(exit, { set, room });
+          owners.set(exit, { set: layout + '/' + set, room });
         }
       }
     }

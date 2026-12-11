@@ -22,30 +22,6 @@ OOT_MQ_SPIRIT_CHILD_START:
           kind: slots
           rooms: [MQ_SPIRIT_TEMPLE_CHILD_START]
 
-OOT_MQ_SPIRIT_CHILD_MAP_ROOM:
-  game: oot
-  layout: mq
-  areaSet: Spirit
-  vanilla: "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && soul_keese && soul_enemy(SOUL_ENEMY_ANUBIS) && has_weapon"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [MQ_SPIRIT_TEMPLE_CHILD_START, SPIRIT_TEMPLE_MQ_CHILD_GIBDO, SPIRIT_TEMPLE_MQ_CHILD_STALFOS_FIGHT_STALFOS, SPIRIT_TEMPLE_MQ_MAP]
-
-OOT_MQ_SPIRIT_CHILD_BACK:
-  game: oot
-  layout: mq
-  areaSet: Spirit
-  vanilla: "soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (!setting(restoreBrokenActors) || soul_keese) && soul_redead_gibdo && soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [MQ_SPIRIT_TEMPLE_CHILD_START, SPIRIT_TEMPLE_MQ_CHILD_GIBDO, SPIRIT_TEMPLE_MQ_CHILD_STALFOS_FIGHT_STALFOS]
-
 OOT_MQ_SPIRIT_CHILD_CLIMB:
   game: oot
   layout: mq
@@ -70,23 +46,6 @@ OOT_MQ_SPIRIT_WALLMASTERS:
           kind: slots
           rooms: [SPIRIT_TEMPLE_MQ_4_WALLMASTERS]
 
-OOT_MQ_SPIRIT_ADULT_SUN_BLOCK_ROUTE:
-  game: oot
-  layout: mq
-  areaSet: Spirit
-  vanilla: "soul_iron_knuckle && soul_floormaster"
-  cases:
-    - groups:
-        ADULT:
-          kind: slots
-          rooms: [SPIRIT_TEMPLE_MQ_ADULT_SIDE_IRON_KNUCKLE]
-          vanillaIfUnchanged: soul_iron_knuckle
-        FLOOR:
-          kind: slots
-          rooms: [SPIRIT_TEMPLE_MQ_BEFORE_ADULT_KNUCKLE_FLOORMASTER]
-          vanillaIfUnchanged: soul_floormaster
-      template: "$FLOOR && $ADULT"
-
 OOT_MQ_SPIRIT_BEAMOS:
   game: oot
   layout: mq
@@ -99,14 +58,62 @@ OOT_MQ_SPIRIT_BEAMOS:
           kind: slots
           rooms: [SPIRIT_TEMPLE_MQ_BEAMOS]
 
-OOT_MQ_SPIRIT_ADULT_HAND:
+OOT_MQ_SPIRIT_GIBDOS:
   game: oot
   layout: mq
   areaSet: Spirit
-  vanilla: "soul_iron_knuckle && soul_floormaster"
+  vanilla: "can_kill_redead_gibdo"
   cases:
     - template: "$ENEMY"
       groups:
         ENEMY:
           kind: slots
-          rooms: [SPIRIT_TEMPLE_MQ_ADULT_SIDE_IRON_KNUCKLE, SPIRIT_TEMPLE_MQ_BEFORE_ADULT_KNUCKLE_FLOORMASTER]
+          rooms: [SPIRIT_TEMPLE_MQ_CHILD_GIBDO]
+
+OOT_MQ_SPIRIT_STALFOS:
+  game: oot
+  layout: mq
+  areaSet: Spirit
+  vanilla: "can_kill_stalfos"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_MQ_CHILD_STALFOS_FIGHT_STALFOS]
+
+OOT_MQ_SPIRIT_MAP_ROOM:
+  game: oot
+  layout: mq
+  areaSet: Spirit
+  vanilla: "can_kill_keese && can_kill_anubis"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_MQ_MAP]
+
+OOT_MQ_SPIRIT_FLOORMASTER:
+  game: oot
+  layout: mq
+  areaSet: Spirit
+  vanilla: "has_lens && can_kill_floormasters"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_MQ_BEFORE_ADULT_KNUCKLE_FLOORMASTER]
+
+OOT_MQ_SPIRIT_ADULT_KNUCKLE:
+  game: oot
+  layout: mq
+  areaSet: Spirit
+  vanilla: "can_kill_iron_knuckles"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_MQ_ADULT_SIDE_IRON_KNUCKLE]

@@ -2,9 +2,10 @@
   dungeon: GTG
   exits:
     "Gerudo Fortress Exterior": "true"
-    "Gerudo Training Grounds Right Path First Room": "event(GTG_RIGHT_SIDE)"
-    "Gerudo Training Grounds Left Path First Room": "event(GTG_LEFT_SIDE)"
-    "Gerudo Training Grounds Maze Entrance Fork": "true"
+  doors:
+    "MQ Gerudo Training Grounds Entrance Room Door to Maze Entry Room": "true"
+    "MQ Gerudo Training Grounds Entrance Room Door to Lizalfos Room": "event(GTG_RIGHT_SIDE)"
+    "MQ Gerudo Training Grounds Entrance Room Door to Sand Room": "event(GTG_LEFT_SIDE)"
   events:
     GTG_RIGHT_SIDE: "can_hit_eye_switch"
     GTG_LEFT_SIDE: "has_fire"
@@ -23,17 +24,18 @@
 
 "Gerudo Training Grounds Maze Entrance Fork":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds": "true"
-    "Gerudo Training Grounds Maze Left Room 1": "true"
-    "Gerudo Training Grounds Maze Right Room 1": "event(GTG_MQ_LAVA_HAMMER_SWITCH)"
+  doors:
+    "MQ Gerudo Training Grounds Maze Entry Room Door to Entrance Room": "true"
+    "MQ Gerudo Training Grounds Maze Entry Room Door to Maze First Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze Entry Room Door to Maze First Right Cage": "event(GTG_MQ_LAVA_HAMMER_SWITCH)"
 
 "Gerudo Training Grounds Maze Left Room 1":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Maze Entrance Fork": "true"
-    "Gerudo Training Grounds Maze Left Room 2": "true"
     "Gerudo Training Grounds Maze Left Hidden Room": "has_lens"
+  doors:
+    "MQ Gerudo Training Grounds Maze First Left Cage Door to Maze Second Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze First Left Cage Door to Maze Entry Room": "true"
 
 "Gerudo Training Grounds Maze Left Hidden Room":
   dungeon: GTG
@@ -44,44 +46,44 @@
 
 "Gerudo Training Grounds Maze Left Room 2":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Left Room 1": "true"
-    "Gerudo Training Grounds Maze Left Room 3": "true"
+  doors:
+    "MQ Gerudo Training Grounds Maze Second Left Cage Door to Maze First Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze Second Left Cage Door to Maze Third Left Cage": "true"
   locations:
     "MQ Gerudo Training Grounds Maze Second Chest": "true"
 
 "Gerudo Training Grounds Maze Left Room 3":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Left Room 2": "true"
-    "Gerudo Training Grounds Maze Left Room 4": "true"
+  doors:
+    "MQ Gerudo Training Grounds Maze Third Left Cage Door to Maze Second Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze Third Left Cage Door to Maze Fourth Left Cage": "true"
 
 "Gerudo Training Grounds Maze Left Room 4":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Left Room 3": "true"
-    "Gerudo Training Grounds Maze Left Room 5": "small_keys_gtg(1)"
+  doors:
+    "MQ Gerudo Training Grounds Maze Fourth Left Cage Door to Maze Third Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze Fourth Left Cage Door to Maze Fifth Left Cage": "true"
   locations:
     "MQ Gerudo Training Grounds Maze Third Chest": "true"
 
 "Gerudo Training Grounds Maze Left Room 5":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Left Room 4": "small_keys_gtg(2)"
-    "Gerudo Training Grounds Maze Left Room 6": "small_keys_gtg(2)"
+  doors:
+    "MQ Gerudo Training Grounds Maze Fifth Left Cage Door to Maze Fourth Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze Fifth Left Cage Door to Maze Sixth Left Cage": "true"
   locations:
     "MQ Gerudo Training Grounds Maze Fourth Chest": "true"
 
 "Gerudo Training Grounds Maze Left Room 6":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Left Room 5": "small_keys_gtg(3)"
-    "Gerudo Training Grounds Maze Center Room": "small_keys_gtg(3)"
+  doors:
+    "MQ Gerudo Training Grounds Maze Sixth Left Cage Door to Maze Fifth Left Cage": "true"
+    "MQ Gerudo Training Grounds Maze Sixth Left Cage Door to Maze Central Cage": "true"
 
 "Gerudo Training Grounds Maze Center Room":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Left Room 6": "small_keys_gtg(3)"
+  doors:
+    "MQ Gerudo Training Grounds Maze Central Cage Door to Maze Sixth Left Cage": "true"
   events:
     GTG_ICE_ARROWS_SWITCH: "can_hammer"
   locations:
@@ -89,24 +91,25 @@
 
 "Gerudo Training Grounds Maze Right Room 1":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Maze Entrance Fork": "true"
-    "Gerudo Training Grounds Maze Right Room 2": "true"
+  doors:
+    "MQ Gerudo Training Grounds Maze First Right Cage Door to Maze Entry Room": "true"
+    "MQ Gerudo Training Grounds Maze First Right Cage Door to Maze Second Right Cage": "true"
 
 "Gerudo Training Grounds Maze Right Room 2":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Maze Right Room 1": "true"
     "Gerudo Training Grounds Lava Room Maze Ledge": "true"
+  doors:
+    "MQ Gerudo Training Grounds Maze Second Right Cage Door to Maze First Right Cage": "true"
   locations:
     "MQ Gerudo Training Grounds Maze Right Side Middle Chest": "true"
     "MQ Gerudo Training Grounds Maze Right Side Right Chest": "true"
 
 "Gerudo Training Grounds Right Path First Room":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds": "true"
-    "Gerudo Training Grounds Lava Room Near Beginning": "event(GTG_MQ_RIGHT_FIRST_CLEAR)"
+  doors:
+    "MQ Gerudo Training Grounds Lizalfos Room Door to Entrance Room": "true"
+    "MQ Gerudo Training Grounds Lizalfos Room Door to Lava Room": "event(GTG_MQ_RIGHT_FIRST_CLEAR)"
   events:
     GTG_MQ_RIGHT_FIRST_CLEAR: "can_clear_encounter(OOT_MQ_GTG_RIGHT_FIRST_CLEAR)"
   locations:
@@ -116,10 +119,11 @@
 "Gerudo Training Grounds Lava Room Near Beginning":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Right Path First Room": "true"
     "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || event(GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE) || (trick(OOT_MQ_GTG_FLAMES) && (can_hookshot || has_hover_boots)) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (event(GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE) && event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Deep Side Ledge": "(hookshot_anywhere && trick(OOT_MQ_GTG_FLAMES)) || (can_longshot && has_hover_boots && climb_anywhere && event(GTG_LAVA_HOOK_TARGETS))"
+  doors:
+    "MQ Gerudo Training Grounds Lava Room Door to Lizalfos Room": "true"
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
     GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE: "can_use_bow"
@@ -140,7 +144,8 @@
     "Gerudo Training Grounds Lava Room Near Beginning": "can_longshot || event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || can_hookshot)) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || hookshot_anywhere || (climb_anywhere && event(GTG_LAVA_HOOK_TARGETS) && event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE)) || (event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot && event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE))"
     "Gerudo Training Grounds Lava Room Deep Side Ledge": "(hookshot_anywhere && trick(OOT_MQ_GTG_FLAMES)) || climb_anywhere || longshot_anywhere"
-    "Gerudo Training Grounds Water Room": "silver_rupees_gtg_lava_mq"
+  doors:
+    "MQ Gerudo Training Grounds Lava Room Door to Water Room": "silver_rupees_gtg_lava_mq"
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
     GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE: "has_fire"
@@ -180,6 +185,8 @@
     "Gerudo Training Grounds Lava Room Near Beginning": "hookshot_anywhere || (event(GTG_MQ_LAVA_TORCH_FAR) && (is_adult || (climb_anywhere || has_hover_boots)))"
     "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (event(GTG_LAVA_HOOK_TARGETS) && event(GTG_MQ_LAVA_HAMMER_SWITCH) && trick(OOT_MQ_GTG_FLAMES) && can_hookshot) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || hookshot_anywhere || climb_anywhere || (event(GTG_MQ_LAVA_TORCH_FAR) && (can_hookshot || has_hover_boots)) || (event(GTG_LAVA_HOOK_TARGETS) && (is_adult || has_hover_boots) && can_hookshot)"
+  doors:
+    "MQ Gerudo Training Grounds Lava Room Door to After Statue Room": "true"
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
     GTG_MQ_LAVA_HAMMER_SWITCH: "can_hammer"
@@ -196,8 +203,8 @@
 
 "Gerudo Training Grounds Water Room":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "true"
+  doors:
+    "MQ Gerudo Training Grounds Water Room Door to Lava Room": "true"
   locations:
     "MQ Gerudo Training Grounds Water Room Chest": "silver_rupees_gtg_water_mq"
     "MQ Gerudo Training Grounds SR Water Top-Left": "underwater_walking && (can_swim || can_hookshot_underwater) && has_fire"
@@ -206,11 +213,11 @@
 
 "Gerudo Training Grounds Left Path First Room":
   dungeon: GTG
+  doors:
+    "MQ Gerudo Training Grounds Sand Room Door to Slope Rooms": "event(GTG_IRON_KNUCKLE)"
+    "MQ Gerudo Training Grounds Sand Room Door to Entrance Room": "true"
   events:
     GTG_IRON_KNUCKLE: "can_clear_encounter(OOT_MQ_GTG_IRON_KNUCKLE)" #Kid's size, the sand, and the time limit together make this fight unreasonable without shield, mountains of health, or Nayru's.
-  exits:
-    "Gerudo Training Grounds": "true"
-    "Gerudo Training Grounds Slopes": "event(GTG_IRON_KNUCKLE)"
   locations:
    "MQ Gerudo Training Grounds Left Side Iron Knuckle Chest": "event(GTG_IRON_KNUCKLE)"
 
@@ -218,8 +225,9 @@
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Wallmaster": "soul_wallmaster"
-    "Gerudo Training Grounds Left Path First Room": "true"
-    "Gerudo Training Grounds Stalfos Room": "silver_rupees_gtg_slopes"
+  doors:
+    "MQ Gerudo Training Grounds Slope Rooms Door to Sand Room": "true"
+    "MQ Gerudo Training Grounds Slope Rooms Door to Push Block Room": "silver_rupees_gtg_slopes"
   events:
     GTG_MQ_SLOPES_STALAGMITES: "break_icicle || climb_anywhere || hookshot_anywhere"
   locations:
@@ -237,9 +245,10 @@
 "Gerudo Training Grounds Stalfos Room":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Slopes": "true"
     "Gerudo Training Grounds Stalfos Room Ledge Before Red Ice": "has_lens && ((can_play_time && is_adult) || climb_anywhere || hookshot_anywhere)"
     "Gerudo Training Grounds Stalfos Room After Silver Block": "event(GTG_MQ_SILVER_BLOCK_PUSH)"
+  doors:
+    "MQ Gerudo Training Grounds Push Block Room Door to Slope Rooms": "true"
   events:
     BLUE_FIRE: "has_bottle"
     GTG_MQ_STALFOS_CLEAR: "can_clear_encounter(OOT_MQ_GTG_STALFOS_CLEAR)"
@@ -251,12 +260,13 @@
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Stalfos Room": "event(GTG_MQ_SILVER_BLOCK_PUSH)"
-    "Gerudo Training Grounds Stalfos Room Side Room": "event(GTG_MQ_STALFOS_CLEAR)"
+  doors:
+    "MQ Gerudo Training Grounds Push Block Room Door to Push Block Side Room": "event(GTG_MQ_STALFOS_CLEAR)"
 
 "Gerudo Training Grounds Stalfos Room Side Room":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Stalfos Room After Silver Block": "true"
+  doors:
+    "MQ Gerudo Training Grounds Push Block Side Room Door to Push Block Room": "true"
   events:
     GTG_MQ_STALFOS_SIDE_CLEAR: "can_clear_encounter(OOT_MQ_GTG_STALFOS_SIDE_CLEAR)" #Kokiri Sword is too weak against freezards
   locations:
@@ -272,20 +282,22 @@
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Stalfos Room Ledge Before Red Ice": "has_blue_fire || trick(OOT_PASS_COLLISION)" #Only solid on one side.
-    "Gerudo Training Grounds Spinning Statue Room Upper": "event(GTG_MQ_STALFOS_CLEAR)"
+  doors:
+    "MQ Gerudo Training Grounds Push Block Room Door to Statue Room": "event(GTG_MQ_STALFOS_CLEAR)"
 
 "Gerudo Training Grounds Spinning Statue Room Upper":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Stalfos Room Ledge After Red Ice": "true"
-    "Gerudo Training Grounds Spinning Statue Room Upper Side Door": "event(GTG_MQ_SPINNING_STATUE_CRYSTAL)"
     "Gerudo Training Grounds Spinning Statue Room Lower": "true"
     "Gerudo Training Grounds Spinning Statue Room Statue Middle": "has_hover_boots || can_longshot || air_movement || hookshot_anywhere"
+  doors:
+    "MQ Gerudo Training Grounds Statue Room Door to Push Block Room": "true"
+    "MQ Gerudo Training Grounds Statue Room Door to Above Maze Room": "event(GTG_MQ_SPINNING_STATUE_CRYSTAL)"
 
 "Gerudo Training Grounds Spinning Statue Room Upper Side Door":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Spinning Statue Room Upper": "true"
+  doors:
+    "MQ Gerudo Training Grounds Above Maze Room Door to Statue Room": "true"
   locations:
     "MQ Gerudo Training Grounds Ice Arrows Chest": "event(GTG_ICE_ARROWS_SWITCH)"
 
@@ -294,7 +306,8 @@
   exits:
     "Gerudo Training Grounds Spinning Statue Room Upper": "can_longshot || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Spinning Statue Room Statue Middle": "hookshot_anywhere || climb_anywhere"
-    "Gerudo Training Grounds Room After Spinning Statue": "true"
+  doors:
+    "MQ Gerudo Training Grounds Statue Room Door to After Statue Room": "true"
   events:
     GTG_MQ_SPINNING_STATUE_EYES: "can_use_bow"
     GTG_MQ_SPINNING_STATUE_CRYSTAL: "can_use_bow || can_use_slingshot || can_hookshot || has_explosives || can_boomerang"
@@ -311,9 +324,9 @@
 
 "Gerudo Training Grounds Room After Spinning Statue":
   dungeon: GTG
-  exits:
-    "Gerudo Training Grounds Spinning Statue Room Lower": "event(GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR)"
-    "Gerudo Training Grounds Lava Room Deep Side Ledge": "event(GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR)"
+  doors:
+    "MQ Gerudo Training Grounds After Statue Room Door to Statue Room": "event(GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR)"
+    "MQ Gerudo Training Grounds After Statue Room Door to Lava Room": "event(GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR)"
   events:
     GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR: "can_clear_encounter(OOT_MQ_GTG_KNUCKLE_AND_SLUGS_CLEAR)"
     GTG_MQ_KNUCKLE_AND_SLUGS_WALL_CRYSTAL: "has_ranged_weapon || has_explosives || (climb_anywhere && (can_use_mask_blast || can_jump_slash))"

@@ -408,7 +408,7 @@ static u32 applyGrottoExit(int id)
 
 u32 Play_ApplyCustomEntrance(u32 entrance)
 {
-    if (entrance >= 0x100000 && entrance <= 0x1fffff)
+    if ((entrance & ~0xfffffu) == ENTR_OOT_DOOR_BASE || (entrance & ~0xfffffu) == ENTR_OOT_MQ_DOOR_BASE)
         return Door_DecodeEntrance(entrance);
 
     if (entrance >= ENTR_OOT_GROTTO_GENERIC_KOKIRI_FOREST && entrance <= ENTR_OOT_GROTTO_GENERIC_HF_MARKET)

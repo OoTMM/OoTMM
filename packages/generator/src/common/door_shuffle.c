@@ -69,7 +69,8 @@ void Player_StartRoomTransition(PlayState* play, Actor* door, s32 direction)
 #if defined(GAME_MM)
     key = 0x20000 | (gSave.entrance & 0xfe00) | (index << 1) | side;
 #else
-    key = 0x100000 | (GetSceneEntranceForDoors(play->sceneId) << 8) | (index << 1) | side;
+    key = (Play_ExpandMQ(play, play->sceneId) != play->sceneId ? ENTR_OOT_MQ_DOOR_BASE : ENTR_OOT_DOOR_BASE) |
+          (GetSceneEntranceForDoors(play->sceneId) << 8) | (index << 1) | side;
 #endif
     override = comboEntranceOverride(key);
     if (override != ENTR_INVALID && override != key)
