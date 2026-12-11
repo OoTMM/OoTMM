@@ -312,7 +312,7 @@
 "can_use_fire_arrows": "age_arrow_fire && has_magic && has_arrows && (has(ARROW_FIRE) || has(SHARED_ARROW_FIRE))"
 "can_use_ice_arrows": "age_arrow_ice && has_magic && has_arrows && (has(ARROW_ICE) || has(SHARED_ARROW_ICE))"
 "can_use_light_arrows": "age_arrow_light && has_magic && has_arrows && (has(ARROW_LIGHT) || has(SHARED_ARROW_LIGHT))"
-"can_use_keg": "age_powder_keg && (event(BUY_KEG) || (setting(sharedPowderKeg) && event(OOT_BUY_KEG)))"
+"can_use_keg": "can_carry_keg && age_powder_keg && (event(BUY_KEG) || (setting(sharedPowderKeg) && event(OOT_BUY_KEG)))"
 "has_shield_deku_raw": "setting(dekuShieldMm) && (renewable(SHIELD_DEKU) || renewable(SHARED_SHIELD_DEKU) || has(SHIELD, 1) || has(SHARED_SHIELD, 1))"
 "has_shield_hero_raw": "renewable(SHIELD_HERO) || renewable(SHARED_SHIELD_DEKU) || cond(setting(dekuShieldMm), has(SHIELD, 2), has(SHIELD, 1)) || has(SHARED_SHIELD, 1)"
 "has_shield_hylian_raw": "renewable(SHIELD_HYLIAN) || renewable(SHARED_SHIELD_HYLIAN) || cond(setting(dekuShieldMm), has(SHIELD, 2), has(SHIELD, 1)) || has(SHARED_SHIELD, 1)"
