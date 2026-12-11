@@ -64,6 +64,25 @@ function makeWorld(areas: World['areas'], locations: string[] = []): World {
 
 describe('Pathfinder', () => {
   describe('basic reachability', () => {
+    it('follows a long cycle of entrances with age changes', () => {
+      const areas: World['areas'] = {
+        'OOT SPAWN': makeArea({ events: { OOT_TIME_TRAVEL_AT_WILL: exprTrue() }, exits: { 'room-0': exprTrue() } }),
+      };
+      const length = 5000;
+      for (let i = 0; i < length; ++i) {
+        areas[`room-${i}`] = makeArea({
+          ageChange: true,
+          exits: { [`room-${(i + 1) % length}`]: exprTrue() },
+        });
+      }
+      areas[`room-${length - 1}`].locations[LOC_A] = exprTrue();
+      const world = makeWorld(areas, [LOC_A]);
+      const state = new Pathfinder([world], SETTINGS, new Map()).run(null, { recursive: true });
+      expect(state.locations.has(makeLocation(LOC_A, 0))).toBe(true);
+      for (const age of state.ws[0].ages)
+        expect(age.areas.size).toBe(length + 1);
+    });
+
     it('finds no locations when the world has none', () => {
       const world = makeWorld({ 'OOT SPAWN': makeArea() });
       const pf = new Pathfinder([world], SETTINGS, new Map());

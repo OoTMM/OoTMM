@@ -1693,6 +1693,26 @@ type OotEncounterGroup = {
   pool: EnemyDefinition[];
 };
 
+const nonDebrisActors = (cost: EnemyMemoryCost) => cost.actors - (cost.debrisActors ?? 0);
+
+function minimumEnemyCost(costs: readonly EnemyMemoryCost[]): EnemyMemoryCost {
+  const actors = Math.min(...costs.map(c => c.actors));
+  return {
+    shared: {},
+    instances: Math.min(...costs.map(c => c.instances)),
+    actors,
+    debrisActors: actors - Math.min(...costs.map(nonDebrisActors)),
+    dynamicCollisions: Math.min(...costs.map(c => c.dynamicCollisions ?? 0)),
+  };
+}
+
+function fitsEnemyCost(cost: EnemyMemoryCost, limit: EnemyMemoryCost): boolean {
+  return cost.instances <= limit.instances && cost.actors <= limit.actors &&
+    nonDebrisActors(cost) <= nonDebrisActors(limit) &&
+    (cost.dynamicCollisions ?? 0) <= (limit.dynamicCollisions ?? 0) &&
+    Object.entries(cost.shared).every(([key, bytes]) => bytes <= (limit.shared[key] ?? 0));
+}
+
 function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random,
   scene: number, mq: boolean, locations: readonly OotEnemizerLocation[], supplemental: EnemyPlan,
   encounters: OotEncounterGroup[], onProgress?: (message: string) => void): EnemyPlan {
@@ -1782,8 +1802,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   ];
   const members = sceneUnits.flatMap((unit, index) => unit.rooms.map((room, offset) => {
     const costs = unit.choices.map(choice => choice.costs[offset]);
-    const minimum = { shared: {}, instances: Math.min(...costs.map(c => c.instances)), actors: Math.min(...costs.map(c => c.actors)),
-      dynamicCollisions: Math.min(...costs.map(c => c.dynamicCollisions ?? 0)) };
+    const minimum = minimumEnemyCost(costs);
     return { room, index, offset, minimum };
   }));
   const formBudgets = [ootFormMemory(settings, 1), ootFormMemory(settings, 2)];
@@ -1957,9 +1976,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       if (isMinibossEnemy(row.def.game, row.def.actorId, row.def.spawnParams) &&
         ootGroupedTargetForm(row.def, location) !== ootGroupedTargetForm(selected.def, location))
         return false;
-      const cost = actualCost(location, row);
-      return cost.instances <= baseCost.instances && cost.actors <= baseCost.actors &&
-        (cost.dynamicCollisions ?? 0) <= (baseCost.dynamicCollisions ?? 0) && Object.entries(cost.shared).every(([key, size]) => size <= (baseCost.shared[key] ?? 0));
+      return fitsEnemyCost(actualCost(location, row), baseCost);
     });
     const source = location.fieldSlot === undefined ? ootEnemizerSourceKey(defs, location) : OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key;
     const target = selected.def;
@@ -2611,7 +2628,7 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
       enemyDefinition(encounter.source).actorId, enemyDefinition(encounter.source).spawnParams, { ...target, spawnParams: target.variables[0] })))
       return { shared: {}, instances: 0, actors: 0 };
     const costs = pool.map(target => enemyMemoryCost('mm', target.game, target.actorId, target.variables[0], memoryOptions));
-    return { shared: {}, instances: Math.min(...costs.map(c => c.instances)), actors: Math.min(...costs.map(c => c.actors)) };
+    return minimumEnemyCost(costs);
   });
   const coexisting = slots.map(() => new Set<number>());
   for (const state of states)
@@ -2627,7 +2644,7 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
     let key = costSignatures.get(cost);
     if (key === undefined) {
       key = JSON.stringify([Object.entries(cost.shared).sort(([a], [b]) => a.localeCompare(b)),
-      cost.instances, cost.actors, cost.dynamicCollisions ?? 0,
+      cost.instances, cost.actors, cost.debrisActors ?? 0, cost.dynamicCollisions ?? 0,
       cost.preview ? [cost.preview.key, cost.preview.sharedBytes, cost.preview.instances] : null]);
       costSignatures.set(cost, key);
     }
@@ -4804,9 +4821,7 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
     };
     let candidates = available.filter(candidate => {
       const cost = enemyMemoryCost(host, candidate.game, candidate.actorId, candidate.spawnParams, settings);
-      return members.every(({ original }) => cost.instances <= original.instances && cost.actors <= original.actors &&
-        (cost.dynamicCollisions ?? 0) <= (original.dynamicCollisions ?? 0) &&
-        Object.entries(cost.shared).every(([key, bytes]) => bytes <= (original.shared[key] ?? 0)));
+      return members.every(({ original }) => fitsEnemyCost(cost, original));
     });
     if (!candidates.length) {
       candidates = available.filter(candidate => {

@@ -18,6 +18,7 @@ export type EnemyMemoryCost = {
   shared: Readonly<Record<string, number>>;
   instances: number;
   actors: number;
+  debrisActors?: number;
   dynamicCollisions?: number;
   preview?: { key: string; sharedBytes: number; instances: number };
 };
@@ -60,6 +61,7 @@ export const ENEMY_MEMORY_POLICY = {
   gameplayReserve: 0x18000,
   fragmentationReserve: 0x10000,
   actorLimit: 243,
+  debrisActorLimit: 24,
   dynamicCollisionLimit: 50,
   dynamicCollisionReserve: 8,
   playerObjectBound: 123472,
@@ -316,10 +318,11 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     instances += 3 * (Math.max(row.instance, align(port?.instance ?? 0) + 16) + (host === 'mm' ? 128 : 0));
     actors += 3;
   }
+  let debrisActors = 0;
   if (game === 'oot' && (actorId === 0x69 || actorId === 0x1b0)) {
-    const pieces = actorId === 0x69 ? 12 : 18;
-    add(7, pieces, [actorId]);
-    instances += align((pieces + 1) * 70) + 16;
+    debrisActors = actorId === 0x69 ? 12 : 18;
+    add(7, debrisActors, [actorId]);
+    instances += align((debrisActors + 1) * 70) + 16;
   }
   if (host === 'oot' && game === 'oot' && actorId === 0x90 && [5, 6, 7].includes(params & 255))
     shared.redeadDances = 0xd90;
@@ -333,7 +336,7 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     instances += 3 * Math.max(...children.map(([g, id, p]) => enemyMemoryTotal([enemyMemoryCost(host, g, id, p)]).bytes));
     actors += 3;
   }
-  return finish({ shared, instances, actors, dynamicCollisions });
+  return finish({ shared, instances, actors, debrisActors, dynamicCollisions });
 }
 
 const sharedEntryCache = new WeakMap<object, readonly (readonly [string, number, boolean])[]>();
@@ -349,13 +352,14 @@ function memorySharedEntries(shared: EnemyMemoryCost['shared']) {
 
 export function enemyMemoryTotal(costs: readonly EnemyMemoryCost[], prepaid: ReadonlySet<string> = new Set()) {
   const shared = new Map<string, number>();
-  let bytes = 0, actors = 0, dynamicCollisions = 0;
+  let bytes = 0, actors = 0, debrisActors = 0, dynamicCollisions = 0;
   const hasPreviews = costs.some(cost => !!cost.preview);
   const owners = new Map<string, string | null>();
   const previews = new Map<string, { size: number; count: number; sum: number; positive: number; positiveCount: number; min: number; max: number }>();
   for (const cost of costs) {
     bytes += cost.instances;
     actors += cost.actors;
+    debrisActors += cost.debrisActors ?? 0;
     dynamicCollisions += cost.dynamicCollisions ?? 0;
     const preview = cost.preview;
     if (preview) {
@@ -404,6 +408,7 @@ export function enemyMemoryTotal(costs: readonly EnemyMemoryCost[], prepaid: Rea
     bytes += Math.max(0, allMissing, mixed);
     largest = Math.max(largest, group.size);
   }
+  actors -= Math.max(0, debrisActors - ENEMY_MEMORY_POLICY.debrisActorLimit);
   return { bytes, actors, largest, shared, dynamicCollisions };
 }
 
@@ -450,12 +455,13 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
       previewSeen.length = 0;
       epoch = 1;
     }
-    let bytes = 0, actors = 0, dynamicCollisions = 0, largest = 0, foreign = 0, models = 0;
+    let bytes = 0, actors = 0, debrisActors = 0, dynamicCollisions = 0, largest = 0, foreign = 0, models = 0;
     let resourceCount = 0, previewCount = 0;
     for (const cost of costs) {
       const row = compile(cost), owner = row.preview;
       bytes += cost.instances;
       actors += cost.actors;
+      debrisActors += cost.debrisActors ?? 0;
       dynamicCollisions += cost.dynamicCollisions ?? 0;
       if (owner >= 0) {
         const preview = cost.preview!, delta = preview.instances - cost.instances;
@@ -518,6 +524,7 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
       bytes += Math.max(0, allMissing, mixed);
       largest = Math.max(largest, size);
     }
+    actors -= Math.max(0, debrisActors - ENEMY_MEMORY_POLICY.debrisActorLimit);
     return { bytes, actors, largest, dynamicCollisions, foreign, models };
   };
 }

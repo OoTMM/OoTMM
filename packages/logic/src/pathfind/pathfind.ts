@@ -210,7 +210,10 @@ type PathfinderOptions = {
   singleWorld?: number;
 };
 
+type AreaVisit = { worldId: number; age: Age; area: string; data: AreaData; from: string };
+
 export class Pathfinder {
+  private readonly pendingAreas: AreaVisit[] = [];
   private opts!: PathfinderOptions;
   private state!: PathfinderState;
   private readonly evalCaches: [ExprEvalCache, ExprEvalCache][] = [];
@@ -301,6 +304,21 @@ export class Pathfinder {
    * Explore an area, adding all locations and events to the queue
    */
   private exploreArea(worldId: number, age: Age, area: string, sourceAreaData: AreaData, fromArea: string) {
+    this.pendingAreas.push({ worldId, age, area, data: sourceAreaData, from: fromArea });
+    if (this.pendingAreas.length > 1)
+      return;
+    try {
+      for (const next of this.pendingAreas) {
+        if (this.state.stopped)
+          break;
+        this.visitArea(next.worldId, next.age, next.area, next.data, next.from);
+      }
+    } finally {
+      this.pendingAreas.length = 0;
+    }
+  }
+
+  private visitArea(worldId: number, age: Age, area: string, sourceAreaData: AreaData, fromArea: string) {
     /* Compute the previous area data and compare it to the old one */
     const world = this.worlds[worldId];
     const ws = this.state.ws[worldId];
