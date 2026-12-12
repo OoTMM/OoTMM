@@ -7,7 +7,7 @@
     "Lake Hylia Owl Flight": "is_child"
     "Lake Hylia Near Shortcut": "(is_child && (can_dive_small || longshot_anywhere || (trick(OOT_LAKE_SHORTCUT) && hookshot_anywhere))) || (time_travel_at_will && can_swim) || (is_adult && setting(openZdShortcut))"
     "Laboratory": "rusty_key(RUSTY_KEY_LABORATORY)"
-    "Water Temple": "(has_iron_boots && has_tunic_zora && (can_hookshot || setting(openDungeonsOot, Water))) || (trick(OOT_WATER_GOLD_SCALE) && is_adult && (can_longshot || setting(openDungeonsOot, Water)) && has_scale_gold) || trick(WATER_TEMPLE_ENTRY_WITH_ZORA_OR_SCALE_HOOK_ICE) && (can_form_zora || has_scale_gold)) && has_hookshot && can_use_ice_arrow_platforms"
+    "Water Temple": "(has_iron_boots && has_tunic_zora && (can_hookshot || setting(openDungeonsOot, Water))) || (trick(OOT_WATER_GOLD_SCALE) && is_adult && (can_longshot || setting(openDungeonsOot, Water)) && has_scale_gold) || (trick(WATER_TEMPLE_ENTRY_WITH_ZORA_OR_SCALE_HOOK_ICE) && (can_form_zora || has_scale_gold)) && has_hookshot && can_use_ice_arrow_platforms))"
     "Lake Hylia Near Pond": "((can_swim || can_use_ice_arrow_platforms) && (is_child || lake_water_control)) || (is_adult && (scarecrow_hookshot || hookshot_anywhere || climb_anywhere)) || can_ride_bean(BEAN_LAKE_HYLIA)"
     "Lake Hylia Grotto": "has_shovel"
     "Lake Hylia Soil Fairies": "soil_fairies(BEAN_LAKE_HYLIA)"
