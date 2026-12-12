@@ -1,0 +1,11 @@
+OOT_ROYAL_TOMB_KEESE:
+  game: oot
+  layout: vanilla
+  areaSet: overworld
+  vanilla: "soul_keese && (has_ranged_weapon || can_use_sword || has_explosives || can_hammer || can_use_sticks)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [ROYAL_FAMILY_TOMB_ENTRYWAY]

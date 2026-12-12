@@ -112,7 +112,8 @@
   exits:
     "GLOBAL": "true"
     "Death Mountain Crater Near Temple": "has_tunic_goron && (is_adult || setting(openDungeonsOot, fireChild) || has_hover_boots || climb_anywhere || hookshot_anywhere || can_lift_silver)"
-    "Death Mountain Crater Bridges Intersection": "can_hookshot || has_hover_boots || can_ride_bean(BEAN_DEATH_MOUNTAIN_CRATER)"
+    "Death Mountain Crater Bridges Intersection": "can_hookshot || has_hover_boots || can_ride_bean(BEAN_DEATH_MOUNTAIN_CRATER) || can_use_deku_flower"
+    "Death Mountain Crater Top": "can_use_deku_flower && has_tunic_goron_strict"
     "Death Mountain Crater Child Rupees": "is_child"
     "Death Mountain Crater Adult Rupees": "is_adult && scarecrow_longshot"
     "Death Mountain Crater Soil Fairies": "soil_fairies(BEAN_DEATH_MOUNTAIN_CRATER)"
@@ -120,7 +121,8 @@
   events:
     BEAN_DEATH_MOUNTAIN_CRATER: "can_use_beans"
   locations:
-    "Death Mountain Crater Volcano HP": "can_ride_bean(BEAN_DEATH_MOUNTAIN_CRATER) || climb_anywhere"
+    "Death Mountain Crater Alcove HP": "can_use_deku_flower"
+    "Death Mountain Crater Volcano HP": "can_ride_bean(BEAN_DEATH_MOUNTAIN_CRATER) || can_use_deku_flower || climb_anywhere"
     "Death Mountain Crater Sheik Song": "is_adult && soul_npc(SOUL_NPC_SHEIK)"
     "Death Mountain Crater GS Soil": "gs_soil && can_damage_skull"
     "Death Mountain Crater Rock Adult 1": "is_adult"

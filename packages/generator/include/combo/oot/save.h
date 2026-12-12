@@ -436,9 +436,7 @@ OotExtraItems;
 typedef struct
 {
     s8 kegAmmo;
-    s8 unused0;
-    s8 unused1;
-    s8 unused2;
+    u8 spellMaskSlots[3];
 }
 OotExtraAmmo;
 
@@ -485,6 +483,8 @@ typedef struct ALIGNED(16)
     u8  hasSongZora:1;
     u8  hasSongOrder:1;
     u8  waterBeaten:1;
+    u8  playerForm:3;
+    u8  transformationsSeen:4;
 }
 OotCustomSave;
 

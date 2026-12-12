@@ -338,7 +338,7 @@ class LogicPassSolver {
     this.makeItemPools();
   }
 
-  private retry(cb: () => void) {
+  private retry(cb: () => void, retries = this.attemptsMax) {
     const stateBackup = cloneState(this.state);
 
     for (;;) {
@@ -347,7 +347,8 @@ class LogicPassSolver {
         return;
       } catch (e) {
         this.monitor.debug((e as Error).stack!);
-        if ((e instanceof LogicError) && this.attempts < this.attemptsMax) {
+        if (e instanceof LogicError && retries > 0 && this.attempts < this.attemptsMax) {
+          retries--;
           this.attempts++;
           this.state = cloneState(stateBackup);
           this.pathfinder = new Pathfinder(this.worlds, this.input.settings, this.state.startingItems);
@@ -379,6 +380,17 @@ class LogicPassSolver {
     /* Fix vanilla items */
     this.fixItems();
 
+    const { settings } = this.input;
+    if (this.modeValidate && !settings.preCompletedDungeons) {
+      const start = this.pathfinder.run(this.pathfinderState, { recursive: true, items: this.state.items });
+      if (!start.goal && ![...start.locations].some(loc => !this.state.items.has(loc)))
+        throw new LogicSeedError('No reachable locations for the first progression item');
+    }
+
+    if (settings.logic !== 'none' && (settings.smallKeyShuffleOot === 'vanilla' || settings.smallKeyShuffleMm === 'vanilla') &&
+        !this.pathfinder.checkDoorProgression(this.state.items, this.input.pool))
+      throw new LogicError('Fixed small keys cannot guarantee progression for every door choice');
+
     /* Place dungeon rewards (when set to dungeon locs) */
     if (['dungeons', 'dungeonsLimited'].includes(this.input.settings.dungeonRewardShuffle)) {
       this.retry(() => {
@@ -393,14 +405,22 @@ class LogicPassSolver {
 
     /* Handle dungeon items */
     const allDungeons = new Set(this.worlds.map(x => Object.keys(x.dungeons)).flat());
-    for (const dungeon of allDungeons.values()) {
+    if (this.input.settings.erDoors !== 'none') {
       this.retry(() => {
-        this.fixDungeon(dungeon);
-      });
+        for (const dungeon of allDungeons)
+          this.retry(() => this.fixDungeon(dungeon), 4);
+      }, 4);
+    } else {
+      for (const dungeon of allDungeons)
+        this.retry(() => this.fixDungeon(dungeon));
     }
 
     /* Handle pre-completed dungeons */
     this.preCompleteDungeons();
+
+    if (settings.erDoors !== 'none' && settings.logic === 'allLocations' &&
+        (settings.smallKeyShuffleOot === 'anywhere' || settings.smallKeyShuffleMm === 'anywhere'))
+      this.retry(() => this.placeSmallKeysAnywhere(), 4);
 
     /* Place required items */
     if (this.input.settings.logic !== 'none') {
@@ -438,6 +458,13 @@ class LogicPassSolver {
 
     /* At this point we have a beatable game */
     this.fillAll();
+
+    if (this.input.settings.logic !== 'none' && !this.modeValidate) {
+      const replay = this.pathfinder.run(null, { recursive: true, items: this.state.items });
+      const goal = this.input.settings.goal === 'triforce3' ? replay.ganonMajora : replay.goal;
+      if (!goal || (this.input.settings.logic === 'allLocations' && replay.locations.size !== this.locations.length))
+        throw new LogicSeedError('Door progression failed with the final item placements');
+    }
 
     return { items: this.state.items, startingItems: this.state.startingItems, worlds: this.worlds };
   }
@@ -658,7 +685,31 @@ class LogicPassSolver {
           this.randomAssumed(pool, { restrictedLocations: locations, forcedItem: playerItem });
           removeItemPools(this.state.pools, playerItem);
         }
+        if (count > 0 && ItemHelpers.isSmallKey(item) &&
+            (settings.logic === 'allLocations' || (settings.logic === 'beatable' && settings.erDoors !== 'none')) &&
+            !this.pathfinder.checkKeyPlacement(this.state.items, pool, player, item))
+          throw new LogicSeedError(`Spending ${item.id} could lock progression`);
       }
+    }
+  }
+
+  private placeSmallKeysAnywhere() {
+    const { settings } = this.input;
+    for (const key of [...this.state.pools.required.keys()]) {
+      const { item, player } = key;
+      const anywhere = (ItemHelpers.isSmallKeyRegularOot(item) && settings.smallKeyShuffleOot === 'anywhere') ||
+        (ItemHelpers.isSmallKeyRegularMm(item) && settings.smallKeyShuffleMm === 'anywhere');
+      if (!anywhere || player === 'all')
+        continue;
+      this.retry(() => {
+        const pool = countMapCombine(this.state.pools.required, this.state.pools.nice);
+        while (pool.has(key)) {
+          this.randomAssumed(pool, { forcedItem: key });
+          removeItemPools(this.state.pools, key);
+        }
+        if (!this.pathfinder.checkKeyPlacement(this.state.items, pool, player, item))
+          throw new LogicSeedError(`Spending ${item.id} could lock progression`);
+      }, 4);
     }
   }
 
@@ -1056,13 +1107,16 @@ class LogicPassSolver {
       throw new LogicError(`Unreachable locations: ${unreachableLocs.join(', ')}`);
     }
 
+    const availableLocsCount = unplacedLocs.length;
+    if (availableLocsCount === 0)
+      throw new LogicSeedError('No locations left to place items');
+
     /* Try to find an item that unlocks at least two locations */
     let item: PlayerItem | null = null;
-    const availableLocsCount = [...this.pathfinderState.locations].filter(x => !this.state.items.has(x)).length;
 
     for (const candidate of VALIDATION_CRITICAL_ITEMS) {
       for (let playerId = 0; playerId < this.input.settings.players; ++playerId) {
-        const pi = makePlayerItem(candidate, 0);
+        const pi = makePlayerItem(candidate, playerId);
         if (pool.has(pi)) {
           item = pi;
           break;
@@ -1131,50 +1185,79 @@ class LogicPassSolver {
     /* Remove the selected item from the required pool */
     countMapRemove(pool, requiredItem);
 
+    if (!this.tryPlaceAssumed(pool, requiredItem, options.restrictedLocations, true) &&
+        !this.tryPlaceAssumed(pool, requiredItem, options.restrictedLocations, false))
+      throw new LogicSeedError(`No reachable locations for item ${requiredItem.item.id}@${requiredItem.player}`);
+  }
+
+  private independentWorld(player: PlayerItem['player'], locations?: Set<Location>) {
+    if (this.worlds.length === 1 || player === 'all' || !locations)
+      return;
+    for (const loc of locations)
+      if (locationData(loc).world !== player)
+        return;
+    for (const [loc, item] of this.state.items)
+      if ((item.player === player || item.player === 'all') && locationData(loc).world !== player)
+        return;
+    return player;
+  }
+
+  private tryPlaceAssumed(pool: PlayerItems, requiredItem: PlayerItem, restrictedLocations: Set<Location> | undefined, deferDoorChoices: boolean) {
     let unplacedLocs: Location[] = [];
     if (this.input.settings.logic !== 'beatable') {
-      /* Get all assumed reachable locations */
-      //const prevNow = microtime.nowDouble();
-      const result = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: pool });
-      //console.log("NEG: " + (microtime.nowDouble() - prevNow));
+      const { item, player } = requiredItem;
+      const singleWorld = deferDoorChoices ? this.independentWorld(player, restrictedLocations) : undefined;
+      const result = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: pool, deferDoorChoices, singleWorld });
+      let candidates = result.locations;
+      if (ItemHelpers.isSmallKey(item) && result.ws.some((ws, i) =>
+        (player === 'all' || player === i) && ws.pendingDoors.has(item) && (ws.items.get(item) ?? 0) > (ws.spentKeys.get(item) ?? 0)
+      )) {
+        const withKey = new Map(pool);
+        countMapAdd(withKey, requiredItem);
+        candidates = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: withKey, deferDoorChoices, singleWorld }).locations;
+      }
 
-      /* Get all assumed reachable locations that have not been placed */
-      unplacedLocs = Array.from(result.locations)
-        .filter(location => !this.state.items.has(location));
+      unplacedLocs = [...candidates].filter(loc => !this.state.items.has(loc) &&
+        (!restrictedLocations || restrictedLocations.has(loc)));
+      if (this.input.settings.logic === 'allLocations' && ItemHelpers.isItemCriticalRenewable(item) && !this.state.criticalRenewables.has(requiredItem)) {
+        unplacedLocs = unplacedLocs.filter(x => isLocationRenewable(x));
+      }
 
-        if (options.restrictedLocations) {
-          unplacedLocs = unplacedLocs.filter(x => options.restrictedLocations!.has(x));
+      while (unplacedLocs.length) {
+        const location = sample(this.input.random, unplacedLocs);
+        if (!result.locations.has(location)) {
+          const items = new Map(this.state.items);
+          items.set(location, requiredItem);
+          const trial = this.pathfinder.run(null, { recursive: true, items, assumedItems: pool });
+          if (!trial.locations.has(location)) {
+            unplacedLocs.splice(unplacedLocs.indexOf(location), 1);
+            continue;
+          }
         }
-
-        /* If the item is a critical renewable and it's all locations, ensure it lands correctly */
-        if (this.input.settings.logic === 'allLocations' && ItemHelpers.isItemCriticalRenewable(requiredItem.item) && !this.state.criticalRenewables.has(requiredItem)) {
-          unplacedLocs = unplacedLocs.filter(x => isLocationRenewable(x));
-        }
-
-        /* If there is nowhere to place an item, raise an error */
-        if (unplacedLocs.length === 0) {
-          throw new LogicSeedError(`No reachable locations for item ${requiredItem.item.id}@${requiredItem.player}`);
-        }
-
-      /* Select a random location from the assumed reachable locations */
-      const location = sample(this.input.random, unplacedLocs);
-
-      /* Place the selected item at the selected location */
-      this.place(location, requiredItem);
+        this.place(location, requiredItem);
+        return true;
+      }
+      return false;
     } else {
-      /* Get all remainig locations */
-      if (options.restrictedLocations) {
-        unplacedLocs = Array.from(options.restrictedLocations);
+      if (restrictedLocations) {
+        unplacedLocs = Array.from(restrictedLocations);
       } else {
         unplacedLocs = this.locations;
       }
       unplacedLocs = shuffle(this.input.random, unplacedLocs.filter(x => !this.state.items.has(x)));
+      if (this.input.settings.erDoors !== 'none' && ItemHelpers.isSmallKey(requiredItem.item)) {
+        const { locations } = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: pool, deferDoorChoices });
+        unplacedLocs.sort((a, b) => Number(locations.has(a)) - Number(locations.has(b)));
+      }
 
       while (unplacedLocs.length) {
         const loc = unplacedLocs.pop()!;
         const newPlacement = new Map(this.state.items);
         newPlacement.set(loc, requiredItem);
-        const result = this.pathfinder.run(null, { recursive: true, items: newPlacement, assumedItems: pool });
+        const result = this.pathfinder.run(null, {
+          recursive: true, items: newPlacement, assumedItems: pool, deferDoorChoices,
+          stopAtGoal: this.input.settings.goal !== 'triforce3',
+        });
         let goal: boolean;
         if (this.input.settings.goal === 'triforce3') {
           goal = result.ganonMajora;
@@ -1183,11 +1266,11 @@ class LogicPassSolver {
         }
         if (goal) {
           this.place(loc, requiredItem);
-          return;
+          return true;
         }
       }
 
-      throw new LogicSeedError(`No reachable locations for item ${requiredItem.item.id}`);
+      return false;
     }
   }
 

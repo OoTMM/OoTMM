@@ -3,7 +3,7 @@
   exits:
     "GLOBAL": "true"
     "Fortress Near Wasteland": "true"
-    "Haunted Wasteland Structure": "can_longshot || has_hover_boots || trick(OOT_SAND_RIVER_NOTHING)"
+    "Haunted Wasteland Structure": "can_longshot || has_hover_boots || trick(OOT_SAND_RIVER_NOTHING) || can_use_deku_flower || can_form_goron"
   locations:
     "Haunted Wasteland Crate Entrance": "true"
 
@@ -11,7 +11,7 @@
   region: HAUNTED_WASTELAND
   exits:
     "GLOBAL": "true"
-    "Haunted Wasteland Start": "can_longshot || has_hover_boots || trick(OOT_SAND_RIVER_NOTHING)"
+    "Haunted Wasteland Start": "can_longshot || has_hover_boots || can_form_goron || trick(OOT_SAND_RIVER_NOTHING) || can_use_deku_flower"
     "Haunted Wasteland End": "has_lens_strict || trick(OOT_BLIND_WASTELAND)"
   locations:
     "Haunted Wasteland Carpet Merchant": "soul_carpet_man && merchant_price(0x01)"

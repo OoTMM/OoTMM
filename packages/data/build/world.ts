@@ -1,3 +1,6 @@
+import type { Game } from '../lib/game';
+
+import { gameId } from '../lib/game';
 import { loadYaml } from './helpers';
 
 type GameWorldDefinition = {[k in string]: string};
@@ -66,6 +69,41 @@ async function parseDefinition(def: GameWorldDefinition) {
   const keys = Object.keys(def);
   const results = await Promise.all(keys.map(k => loadYaml(def[k])));
   return Object.fromEntries(keys.map((k, i) => [k, results[i]]));
+}
+
+type Room = {
+  doors?: Record<string, string>;
+  exits?: Record<string, string>;
+};
+type GameWorld = Record<string, Record<string, Room>>;
+type Entrance = { type: string; areas: string[]; locked?: boolean | string };
+
+export function validateWorldDoors(world: Record<Game | 'mq', GameWorld>, entrances: Record<string, Entrance>) {
+  const owners = new Map<string, { set: string; room: string }>();
+  const doors = Object.values(entrances).filter(e => e.type === 'door');
+  const names = new Set(doors.map(e => e.areas[0]));
+  for (const layout of ['oot', 'mq', 'mm'] as const) {
+    const game = layout === 'mq' ? 'oot' : layout;
+    for (const [set, rooms] of Object.entries(world[layout])) {
+      for (const [room, area] of Object.entries(rooms)) {
+        for (const [name, rule] of Object.entries(area.doors ?? {})) {
+          const exit = gameId(game, name, ' ');
+          if (!names.has(exit) || typeof rule !== 'string' || Object.hasOwn(area.exits ?? {}, name))
+            throw new Error('Invalid door exit: ' + room + '/' + name);
+          if (owners.has(exit))
+            throw new Error('Duplicate door exit: ' + exit);
+          owners.set(exit, { set: layout + '/' + set, room });
+        }
+      }
+    }
+  }
+  for (const { areas: [from, to], locked } of doors) {
+    const a = owners.get(from), b = owners.get(to);
+    if (!a || !b || a.set !== b.set || a.room === b.room)
+      throw new Error('Invalid or unmapped door: ' + from + ' / ' + to);
+    if (locked !== undefined && ![true, false, 'always', 'anywhere', 'never'].includes(locked))
+      throw new Error('Unknown door lock mode: ' + from);
+  }
 }
 
 export async function parseWorld() {

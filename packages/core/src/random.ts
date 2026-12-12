@@ -5,6 +5,15 @@ export class Random {
   constructor() {
   }
 
+  checkpoint() {
+    const state = this.state.slice();
+    const counter = this.counter;
+    return () => {
+      this.state = state.slice();
+      this.counter = counter;
+    };
+  }
+
   next() {
     let t = this.state[4];
     const s = this.state[0];

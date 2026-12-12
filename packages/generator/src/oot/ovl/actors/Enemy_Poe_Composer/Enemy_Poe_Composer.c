@@ -1,0 +1,5 @@
+#define COMPOSER_POE_ACTOR ACTOR_ENEMY_POE_COMPOSER
+#define COMPOSER_POE_OBJECT OBJECT_PO_COMPOSER
+#include "../../../../common/composer_poe.inc"
+
+OVL_INFO_ACTOR(ACTOR_ENEMY_POE_COMPOSER, En_Poh_Profile);

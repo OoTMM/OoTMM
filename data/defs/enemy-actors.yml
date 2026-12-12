@@ -1,0 +1,129 @@
+# Names used in enemy-logic/*.yml, grouped by game.
+# The ID identifies the actor. The source selects its original form for regular spawns.
+
+oot:
+  Anubis:                 { id: 246, source: oot-anubis-native }
+  Armos:                  { id: 84, source: oot-armos }
+  Baby Dodongo:           { id: 47, source: oot-baby-dodongo }
+  Bari:                   { id: 99, source: oot-bari }
+  Beamos:                 { id: 138, source: oot-beamos }
+  Big Octo:               { id: 198 }
+  Big Octo (ported):      { id: 242 }
+  Biri:                   { id: 52, source: oot-biri }
+  Bubble:                 { id: 105, source: oot-bubble }
+  Business Scrub:         { id: 405 }
+  Composer Poe:           { id: 6 }
+  Dark Link:              { id: 51 }
+  Dead Hand:              { id: 164 }
+  Deku Baba:              { id: 85, source: oot-deku-baba }
+  Deku Scrub:             { id: 96, source: oot-deku-scrub }
+  Dinolfos:               { id: 37, source: oot-dinolfos }
+  Dodongo:                { id: 18, source: oot-dodongo }
+  Field Poe:              { id: 373 }
+  Flare Dancer:           { id: 153, source: oot-flare-dancer-native }
+  Floormaster:            { id: 142, source: oot-floormaster }
+  Flying Floor Tile:      { id: 107, source: oot-flying-floor-tile-source }
+  Flying Pot:             { id: 285, source: oot-flying-pot-native-target }
+  Freezard:               { id: 289, source: oot-freezard }
+  Gerudo Fighter:         { id: 407 }
+  Gohma Larva:            { id: 43, source: oot-gohma-larva }
+  Gold Skulltula:         { id: 149 }
+  Ground Stinger:         { id: 58, source: oot-ground-stinger }
+  Guay:                   { id: 448, source: oot-guay }
+  Hint Scrub:             { id: 402, source: oot-hint-scrub }
+  Iron Knuckle:           { id: 275, source: oot-iron-knuckle }
+  Keese:                  { id: 19, source: oot-keese }
+  Leever:                 { id: 28 }
+  Like Like:              { id: 221, source: oot-like-like }
+  Lizalfos:               { id: 37, source: oot-lizalfos }
+  Moblin:                 { id: 75, source: oot-moblin }
+  Octorok:                { id: 14, source: oot-octorok }
+  Peahat:                 { id: 29, source: oot-peahat }
+  Poe:                    { id: 13, source: oot-graveyard-poe-0 }
+  Poe Sister:             { id: 145 }
+  ReDead:                 { id: 144, source: oot-redead }
+  Shabom:                 { id: 45, source: oot-shabom }
+  Shell Blade:            { id: 197, source: oot-shell-blade }
+  Skull Kid:              { id: 277, source: oot-skull-kid-combat-source }
+  Skulltula:              { id: 55, source: oot-skulltula }
+  Skullwalltula:          { id: 149, source: oot-skullwalltula }
+  Spike:                  { id: 236, source: oot-underwater-spike }
+  Stalchild:              { id: 432 }
+  Stalfos:                { id: 2, source: oot-stalfos }
+  Tailpasaran:            { id: 53, source: oot-tailpasaran }
+  Tektite:                { id: 27, source: oot-tektite }
+  Tentacle:               { id: 222 }
+  Torch Slug:             { id: 56, source: oot-torch-slug }
+  Wallmaster:             { id: 17, source: oot-wallmaster }
+  Water Stinger:          { id: 396, source: oot-water-stinger }
+  Withered Baba:          { id: 199, source: oot-withered-baba }
+  Wolfos:                 { id: 431, source: oot-wolfos }
+
+mm:
+  Armos:                  { id: 50, source: mm-placement-armos }
+  Arwing:                 { id: 86 }
+  Bad Bat:                { id: 347, source: mm-placement-badbat }
+  Beamos:                 { id: 71, source: mm-placement-beamos }
+  Big Octo:               { id: 424 }
+  Big Octo (ported):      { id: 242 }
+  Big Poe:                { id: 520 }
+  Bio Baba:               { id: 301, source: mm-placement-biobaba }
+  Bio Baba (inert):       { id: 301, source: mm-placement-biobaba-inert }
+  Blue Bubble:            { id: 62, source: mm-placement-bluebubble }
+  Boe:                    { id: 356, source: mm-placement-boe }
+  Captain Keeta:          { id: 655 }
+  Carnivorous Lily Pad:   { id: 314, source: mm-placement-carnivorouslily }
+  ChuChu:                 { id: 330, source: mm-placement-chuchu }
+  Death Armos:            { id: 45, source: mm-placement-deatharmos }
+  Deep Python:            { id: 518 }
+  Deku Baba:              { id: 51, source: mm-placement-dekubaba }
+  Desbreko:               { id: 331, source: mm-placement-desbreko }
+  Dexihand:               { id: 465, source: mm-placement-dexihand }
+  Dinolfos:               { id: 25, source: mm-placement-dinolfos }
+  Dodongo:                { id: 11, source: mm-placement-dodongo }
+  Dragonfly:              { id: 265, source: mm-placement-dragonfly }
+  Eeno:                   { id: 486, source: mm-placement-eeno }
+  Eyegore:                { id: 388 }
+  Floormaster:            { id: 74, source: mm-placement-floormaster }
+  Flying Pot:             { id: 141, source: mm-placement-flyingpot }
+  Freezard:               { id: 143, source: mm-placement-freezard }
+  Garahna:                { id: 575 }
+  Garo:                   { id: 275 }
+  Garo Master:            { id: 386 }
+  Gold Skulltula:         { id: 57 }
+  Gomess:                 { id: 67 }
+  Great Bay Gekko:        { id: 101 }
+  Guay:                   { id: 241, source: mm-placement-guay }
+  Hiploop:                { id: 489, source: mm-placement-hiploop }
+  Hornet:                 { id: 516, source: mm-placement-hornet }
+  Igos du Ikana:          { id: 277 }
+  Iron Knuckle:           { id: 132, source: mm-placement-ironknuckle }
+  Keese:                  { id: 12, source: mm-placement-keese }
+  Leever:                 { id: 534, source: mm-leever-native-target }
+  Like Like:              { id: 108, source: mm-like-like }
+  Mad Scrub:              { id: 59, source: mm-placement-madscrub }
+  Mini Baba:              { id: 102, source: mm-placement-minibaba }
+  Moths:                  { id: 573, source: mm-placement-moths }
+  Nejiron:                { id: 341, source: mm-placement-nejiron }
+  Octorok:                { id: 8, source: mm-placement-octorok }
+  Peahat:                 { id: 20, source: mm-placement-peahat }
+  Pirate Fighter:         { id: 541 }
+  Poe:                    { id: 499, source: mm-placement-poe }
+  Poe Sister:             { id: 488 }
+  ReDead:                 { id: 76, source: mm-placement-redead }
+  Real Bombchu:           { id: 367, source: mm-placement-realbombchu }
+  Red Bubble:             { id: 60, source: mm-placement-redbubble }
+  Shabom:                 { id: 29, source: mm-placement-shabom }
+  Shell Blade:            { id: 100, source: mm-placement-shellblade }
+  Skullfish:              { id: 384, source: mm-placement-skullfish }
+  Skulltula:              { id: 36, source: mm-placement-skulltula }
+  Skullwalltula:          { id: 80, source: mm-skullwalltula-native-target }
+  Snapper:                { id: 442, source: mm-placement-snapper }
+  Stalchild:              { id: 237, source: mm-placement-stalchild }
+  Takkuri:                { id: 657, source: mm-placement-takkuri }
+  Tektite:                { id: 18, source: mm-placement-tektite }
+  Wallmaster:             { id: 10, source: mm-placement-wallmaster }
+  Wart:                   { id: 300 }
+  Wizzrobe:               { id: 349 }
+  Wolfos:                 { id: 236, source: mm-placement-wolfos }
+  Woodfall Gekko:         { id: 7 }

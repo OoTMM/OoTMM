@@ -387,7 +387,7 @@
     "GLOBAL": "true"
     "Termina Field": "true"
   locations:
-    "Termina Field Peahat Grotto": "soul_peahat && (can_fight || has_arrows || deku_stick_fighting || has_mask_deku || can_use_slingshot) && is_day"
+    "Termina Field Peahat Grotto": "can_clear_encounter(MM_TERMINA_FIELD_PEAHAT) && (is_day || encounter_shuffled(MM_TERMINA_FIELD_PEAHAT))"
     "Peahat Grotto Grass 01": "true"
     "Peahat Grotto Grass 02": "true"
     "Peahat Grotto Grass 03": "true"
@@ -423,7 +423,7 @@
     "GLOBAL": "true"
     "Termina Field": "true"
   locations:
-    "Termina Field Dodongo Grotto": "soul_dodongo && (has_weapon || has_explosives || has_mask_goron || has_arrows || deku_stick_fighting)"
+    "Termina Field Dodongo Grotto": "can_clear_encounter(MM_TERMINA_FIELD_DODONGOS)"
 
 "Pillar Grotto":
   region: ENTRANCE

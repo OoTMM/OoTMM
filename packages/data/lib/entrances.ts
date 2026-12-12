@@ -1,11 +1,14 @@
 import { default as DATA_ENTRANCES } from '../dist/lib/data-entrances.json';
+import WORLD from '../dist/lib/data-world.json';
+import { gameId } from './game';
 
 /* TODO: Refactor this file */
 export type EntranceData = {
   game: 'oot' | 'mm';
   id: number;
   reverse?: Entrance;
-  type: 'none' | 'boss' | 'dungeon' | 'dungeon-exit' | 'region' | 'region-extra' | 'overworld' | 'one-way-statue' | 'wallmaster' | 'spawn';
+  locked?: boolean | 'always' | 'anywhere' | 'never';
+  type: 'none' | 'door' | 'boss' | 'dungeon' | 'dungeon-exit' | 'region' | 'region-extra' | 'overworld' | 'one-way-statue' | 'wallmaster' | 'spawn' | 'grotto' | 'grotto-exit';
   from: string;
   to: string;
   flags: string[];
@@ -51,22 +54,44 @@ export const ENTRANCES = Object.fromEntries(Object.entries(DATA_ENTRANCES).map((
   return [k, data];
 })) as Record<Entrance, EntranceData>;
 
-/* Safety */
-for (const i1 of Object.keys(ENTRANCES) as Entrance[]) {
-  for (const i2 of Object.keys(ENTRANCES) as Entrance[]) {
-    if (i1 === i2) {
-      continue;
-    }
-    const e1 = ENTRANCES[i1];
-    const e2 = ENTRANCES[i2];
-    if (e1.game !== e2.game) {
-      continue;
-    }
-    if (e1.reverse === i2 && e2.reverse !== i1) {
-      throw new Error(`Entrance ${i2} reverse should be ${i1}`);
-    }
-    if (e1.id === e2.id) {
-      throw new Error(`Duplicate entrance id: ${i1} and ${i2} (${e1.id.toString(16)})`);
+export function entranceRustyKeys() {
+  const sides = new Map<string, string>();
+  type Room = Record<string, unknown> & { exits?: Record<string, string>; doors?: Record<string, string> };
+  for (const [layout, sets] of Object.entries(WORLD)) {
+    const game = layout === 'oot' || layout === 'mq' ? 'oot' : 'mm';
+    for (const rooms of Object.values(sets)) {
+      for (const [room, { doors, exits }] of Object.entries<Room>(rooms)) {
+        for (const [target, rule] of Object.entries({ ...exits, ...doors })) {
+          const key = /\brusty_key\(\s*(RUSTY_KEY_\w+)\s*\)/.exec(rule)?.[1];
+          if (!key) continue;
+          const to = gameId(game, target, ' ');
+          const side = doors?.[target] === undefined ? gameId(game, room, ' ') + ' -> ' + to : to;
+          sides.set(side, gameId(game, key, '_'));
+        }
+      }
     }
   }
+  const keys = new Map<string, string>();
+  for (const [id, e] of Object.entries(ENTRANCES)) {
+    const key = sides.get(e.type === 'door' ? e.from : e.from + ' -> ' + e.to);
+    if (key) keys.set(id, key);
+  }
+  return keys;
+}
+
+/* Safety */
+const ids = new Map<string, Entrance>();
+for (const name of Object.keys(ENTRANCES) as Entrance[]) {
+  const e = ENTRANCES[name];
+  const key = e.game + '/' + e.id;
+  const previous = ids.get(key);
+  if (previous)
+    throw new Error('Duplicate entrance id: ' + previous + ' and ' + name + ' (' + e.id.toString(16) + ')');
+  ids.set(key, name);
+  const reverse = e.reverse && ENTRANCES[e.reverse];
+  if (e.reverse && (!reverse || reverse.reverse !== name))
+    throw new Error('Invalid reverse entrance for ' + name);
+  if (e.type === 'door' && (!reverse || reverse.game !== e.game || reverse.type !== 'door' ||
+      reverse.id !== (e.id ^ 1) || reverse.locked !== e.locked || reverse.from !== e.to || reverse.to !== e.from))
+    throw new Error('Inconsistent door pair for ' + name);
 }

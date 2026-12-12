@@ -4,12 +4,12 @@ import type { World } from '../world';
 import type { ItemPlacement, Location } from '../types';
 import type { ItemProperties } from '../items/properties';
 import type { Analysis } from './types';
-import type { PlayerItems } from '../items';
+import type { Item, PlayerItems } from '../items';
 
-import { Monitor, Random, sample } from '@ootmm/core';
+import { Monitor, Random, sample, shuffle } from '@ootmm/core';
 import { isLocationRenewable, locationData, makeLocation } from '../locations';
 import { Pathfinder } from '../pathfind';
-import { ItemHelpers } from '../items';
+import { ItemHelpers, Items } from '../items';
 
 type ZigZagState = {
   allowed: Set<Location>;
@@ -53,11 +53,24 @@ class LogicPassAnalysisFoolish {
     }
   }
 
+  private itemUses() {
+    return this.state.worlds.map(() => new Set<Item>());
+  }
+
+  private affectsSearch(loc: Location, uses: Set<Item>[]) {
+    const { item, player } = this.state.items.get(loc)!;
+    if (item === Items.MM_MASK_ADULT || ItemHelpers.isTriforcePiece(item) || ItemHelpers.isNamedTriforce(item))
+      return true;
+    return player === 'all' ? uses.some(set => set.has(item)) : uses[player].has(item);
+  }
+
   private monteCarloZigZagDown(zz: ZigZagState) {
     const locations = new Set(zz.allowed);
     let allowed = new Set(zz.allowed);
     const forbidden = new Set(zz.forbidden);
     let lastBanished: Location | null = null;
+    let witness: PathfinderState | null = null;
+    let witnessUses: Set<Item>[] | undefined;
 
     for (;;) {
       if (locations.size === 0) {
@@ -67,8 +80,21 @@ class LogicPassAnalysisFoolish {
       allowed.delete(loc);
       locations.delete(loc);
       forbidden.add(loc);
-      const pathfinderState = this.pathfinder.run(null, { recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true });
-      if (!pathfinderState.goal) {
+
+      if (witness && !witness.locations.has(loc)) {
+        witnessUses = undefined;
+        continue;
+      }
+      if (witnessUses && !this.affectsSearch(loc, witnessUses))
+        continue;
+      const itemUses = this.itemUses();
+      const pathfinderState = this.pathfinder.run(null, {
+        recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true, goalOnly: true, itemUses,
+      });
+      if (pathfinderState.goal) {
+        witness = pathfinderState;
+        witnessUses = itemUses;
+      } else {
         if (!this.conditionallyRequiredLocations.has(loc)) {
           this.markAsSometimesRequired(loc);
           lastBanished = loc;
@@ -93,6 +119,8 @@ class LogicPassAnalysisFoolish {
     const allowed = new Set(zz.allowed);
     let lastAdded: Location | null = null;
     let pathfinderState: PathfinderState | null = null;
+    const reachable = new Set<Location>();
+    const itemUses = this.itemUses();
 
     for (;;) {
       if (locations.size === 0) {
@@ -102,7 +130,13 @@ class LogicPassAnalysisFoolish {
       locations.delete(loc);
       forbidden.delete(loc);
       allowed.add(loc);
-      pathfinderState = this.pathfinder.run(pathfinderState, { recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true, includeForbiddenReachable: true });
+      if (pathfinderState && !reachable.has(loc))
+        continue;
+      const deferDoorChoices = !!pathfinderState && forbidden.size > 0 && !this.affectsSearch(loc, itemUses);
+      pathfinderState = this.pathfinder.run(pathfinderState, {
+        recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true,
+        includeForbiddenReachable: reachable, itemUses, deferDoorChoices,
+      });
       if (pathfinderState.goal) {
         if (!this.conditionallyRequiredLocations.has(loc)) {
           this.markAsSometimesRequired(loc);
@@ -111,6 +145,9 @@ class LogicPassAnalysisFoolish {
         allowed.delete(loc);
         forbidden.add(loc);
         pathfinderState = null;
+        reachable.clear();
+        for (const uses of itemUses)
+          uses.clear();
       }
     }
 
@@ -173,6 +210,95 @@ class LogicPassAnalysisFoolish {
     return result;
   }
 
+  private removeGroups(order: Location[], forbidden: Set<Location>, canFinish: () => boolean) {
+    const remove = (begin: number, end: number) => {
+      if (begin === end)
+        return;
+      for (let i = begin; i < end; ++i)
+        forbidden.add(order[i]);
+      if (canFinish())
+        return;
+      for (let i = begin; i < end; ++i)
+        forbidden.delete(order[i]);
+      if (end - begin === 1)
+        return;
+      const mid = (begin + end) >>> 1;
+      remove(begin, mid);
+      remove(mid, end);
+    };
+    remove(0, order.length);
+  }
+
+  private findAlternateRoute(locations: Location[], results: Map<string, boolean>) {
+    const known: Location[] = [];
+    const candidates: Location[] = [];
+    for (const loc of locations) {
+      if (this.conditionallyRequiredLocations.has(loc))
+        known.push(loc);
+      else
+        candidates.push(loc);
+    }
+    if (!candidates.length)
+      return false;
+
+    const forbidden = new Set<Location>();
+    const canFinish = () => {
+      const key = locations.map(loc => forbidden.has(loc) ? '1' : '0').join('');
+      const cached = results.get(key);
+      if (cached !== undefined)
+        return cached;
+      const { goal } = this.pathfinder.run(null, {
+        recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true, goalOnly: true,
+      });
+      results.set(key, goal);
+      return goal;
+    };
+
+    this.removeGroups(shuffle(this.state.random, known), forbidden, canFinish);
+    this.progress();
+    this.removeGroups(shuffle(this.state.random, candidates), forbidden, canFinish);
+    this.progress();
+    const needed = candidates.filter(loc => !forbidden.has(loc));
+    for (const loc of needed)
+      this.markAsSometimesRequired(loc);
+    return needed.length > 0;
+  }
+
+  private verifyFoolish(useless: Set<Location>) {
+    const { worlds, settings, startingItems, items } = this.state;
+    const verifier = new Pathfinder(worlds, { ...settings, logic: 'beatable' }, startingItems);
+    const canFinish = () => {
+      const result = this.pathfinder.run(null, {
+        recursive: true, items, forbiddenLocations: useless, stopAtGoal: true, goalOnly: true,
+      });
+      if (!result.goal)
+        return false;
+      const retained = new Map(items);
+      for (const loc of useless)
+        retained.delete(loc);
+      return verifier.checkDoorProgression(retained);
+    };
+    if (canFinish())
+      return;
+
+    const keys = [...useless].filter(loc => {
+      const { item } = items.get(loc)!;
+      return ItemHelpers.isSmallKey(item) || ItemHelpers.isKeyRing(item) ||
+        item === Items.OOT_SKELETON_KEY || item === Items.MM_SKELETON_KEY || item === Items.SHARED_SKELETON_KEY;
+    });
+    for (const loc of keys)
+      useless.delete(loc);
+    if (keys.length && canFinish())
+      return;
+
+    const remaining = [...useless].filter(loc => !this.state.analysis.useless.has(loc));
+    for (const loc of remaining)
+      useless.delete(loc);
+    if (useless.size && !canFinish())
+      useless.clear();
+    this.removeGroups(remaining, useless, canFinish);
+  }
+
   private uselessLocs() {
     const allLocs = this.state.worlds.map((x, i) => [...x.locations].map(y => makeLocation(y, i))).flat();
     const locs = new Set<Location>();
@@ -181,9 +307,6 @@ class LogicPassAnalysisFoolish {
       if (this.state.analysis.unreachable.has(loc)) continue;
       if (this.state.analysis.required.has(loc)) continue;
       if (this.conditionallyRequiredLocations.has(loc)) continue;
-      if (!this.state.analysis.useless.has(loc)) {
-        this.state.monitor.debug("Foolish Analysis - ZigZag Foolish: " + loc);
-      }
       locs.add(loc);
     }
 
@@ -222,22 +345,27 @@ class LogicPassAnalysisFoolish {
       locsSet.add(loc);
     }
 
-    /* Prune */
+    const candidates = this.state.worlds.length > 1 ? [...locsSet] : undefined;
+    const results = new Map<string, boolean>();
     let failures = 0;
     for (;;) {
-      if (this.monteCarloZigZag(locsSet)) {
+      const found = candidates ? this.findAlternateRoute(candidates, results) : this.monteCarloZigZag(locsSet);
+      if (found) {
         failures = 0;
       } else {
         failures++;
       }
-      if (failures >= 3) {
-        /* With the new system, a single pass seems to always gather all the items */
-        /* But just in case, we run 2 more */
+      if (failures >= 3)
         break;
-      }
     }
 
     const useless = this.uselessLocs();
+    if (candidates)
+      this.verifyFoolish(useless);
+    for (const loc of useless) {
+      if (!this.state.analysis.useless.has(loc))
+        this.state.monitor.debug("Foolish Analysis - ZigZag Foolish: " + loc);
+    }
 
     return { analysis: { ...this.state.analysis, useless } };
   }

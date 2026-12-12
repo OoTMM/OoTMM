@@ -124,7 +124,15 @@ PATCH_START 0x808555f4
   andi v0, v0, 0xcf0f
 PATCH_END
 
-PATCH_GROUP PG_MM_LENIENT_SPIKES
+/* The mask camera request and stop calls now target the resident patch. */
+PATCH_START 0x80861e3c
+  .int 0
+PATCH_END
+PATCH_START 0x80861e6c
+  .int 0
+PATCH_END
+
+PATCH_GROUP PG_LENIENT_SPIKES
 
 PATCH_START 0x8082da90 + 0x2a95e
 .half 0x1000
@@ -645,6 +653,15 @@ PATCH_START 0x80844798
   nop
 PATCH_END
 
+PATCH_START 0x8084492c
+  jal       Player_GetCoastingSfx
+PATCH_END
+
+/* Remove the relocation for the original call to Player_GetFloorSfx. */
+PATCH_START 0x808605a8
+  .int 0
+PATCH_END
+
 /*
 For checking how long should the player be on fire for.
 Replaces:
@@ -862,6 +879,21 @@ PATCH_START 0x8082daa4
 PATCH_END
 
 PATCH_GROUP_END
+
+Player_ClampRightHandPose:
+  sltiu   t9, v0, 2
+  bnez    t9, 1f
+   nop
+  move    v0, zero
+1:
+  sll     t9, v0, 2
+  jr      ra
+   lui    t1, 0x801c
+
+PATCH_START 0x80126148
+  jal     Player_ClampRightHandPose
+   nop
+PATCH_END
 
 /* Fix Adult Link arrow position */
 PATCH_START 0x80128CE4
@@ -1273,7 +1305,7 @@ PATCH_START 0x808336EC
   nop
   addiu     a2, sp, 0x0018
   jal       Player_SpecialMeleeWeaponAnim_Hook
-  sw	      v1, 0x0018 (sp)
+  sw        v1, 0x0018 (sp)
   lw        v1, 0x0018 (sp)
   jal       0x801241B4
 PATCH_END
@@ -1328,7 +1360,7 @@ PATCH_START 0x80861D88
 PATCH_END
 
 Player_HammerShockwaveCheck_Hook:
-  lw	      a0, 0x0044 (sp)
+  lw        a0, 0x0044 (sp)
   sw        ra, 0x0024 (sp)
   jal       Player_HammerShockwaveCheck
   lw        a1, 0x0020 (sp)
@@ -1355,6 +1387,21 @@ PATCH_END
 PATCH_START 0x80129e30
   b .+0x30
     nop
+PATCH_END
+
+/* Match the foreign composer soul to the regular Poe bottle-catch entry. */
+Player_BottleCatchActorId:
+  li     a1, 0x0c0d /* foreign En_Poh */
+  bne    a0, a1, 1f
+   nop
+  li     a0, 0x01f3 /* native En_Poh */
+1:
+  jr     ra
+   li    a1, 14 /* original table length */
+
+PATCH_START 0x80853690
+  jal    Player_BottleCatchActorId
+   lh    a0, 0(t1)
 PATCH_END
 
 /* Custom Blue Fire Drop */
@@ -1418,3 +1465,25 @@ PATCH_START Player_SetCsAction
   j Player_SetCsActionHook
    nop
 PATCH_END
+
+PATCH_START 0x808606d4
+.int 0
+PATCH_END
+
+PATCH_GROUP PG_ER_DOORS
+PATCH_START 0x808367CC
+  lb      a2, 0x037d (a3)
+  move    a0, t5
+  jal     Player_StartRoomTransition
+   move   a1, s0
+  .rept 22
+    nop
+  .endr
+PATCH_END
+PATCH_GROUP_END
+
+PATCH_GROUP PG_ER_DOORS
+PATCH_START 0x8016945c
+  jal Door_SetupFirstRoom
+PATCH_END
+PATCH_GROUP_END

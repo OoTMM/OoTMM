@@ -4,7 +4,8 @@
 
 #include "combo/inventory.h"
 
-#define CUSTOM_FILE_INFO_BUFFER_SIZE    0x40000
+#define EQUIP_BUFFER_SIZE 0x22000
+#define ITEM_BUFFER_SIZE  0x40000
 
 #define ICON_SIZE   12
 #define ICON_NONE   0xffff
@@ -38,8 +39,8 @@ static int FileSelect_CustomFileInfoPageAvailable(int page)
 
 void FileSelect_CustomFileInfoInit(FileSelectState* this)
 {
-    this->customFileInfoBufs[0] = malloc(CUSTOM_FILE_INFO_BUFFER_SIZE);
-    this->customFileInfoBufs[1] = malloc(CUSTOM_FILE_INFO_BUFFER_SIZE);
+    this->customFileInfoBufs[0] = malloc(EQUIP_BUFFER_SIZE);
+    this->customFileInfoBufs[1] = malloc(ITEM_BUFFER_SIZE);
     this->fileInfoPage = 0;
     this->fileInfoPageLoaded = 0;
     sSongNoteTex = NULL;
@@ -51,13 +52,9 @@ void FileSelect_CustomFileInfoFree(FileSelectState* this)
     free(this->customFileInfoBufs[1]);
 }
 
-static void FileSelect_CustomFileInfoSwap(FileSelectState* this)
+static int fileInfoItemPage(int page)
 {
-    void* tmp;
-
-    tmp = this->customFileInfoBufs[0];
-    this->customFileInfoBufs[0] = this->customFileInfoBufs[1];
-    this->customFileInfoBufs[1] = tmp;
+    return page == PAGE_OOT_ITEMS || page == PAGE_MM_ITEMS;
 }
 
 static char* allocBuf(void** end, u32 size)
@@ -896,7 +893,9 @@ static void FileSelect_CustomFileInfoPrepareOotInventory(FileSelectState* this, 
     x += drawItemIcon(list, end, x, y, ITEM_OOT_BOMB,            gOotSave.info.inventory.items[ITS_OOT_BOMBS] == ITEM_OOT_BOMB);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_BOW,             gOotSave.info.inventory.items[ITS_OOT_BOW] == ITEM_OOT_BOW);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_ARROW_FIRE,      gOotSave.info.inventory.items[ITS_OOT_ARROW_FIRE] == ITEM_OOT_ARROW_FIRE);
-    x += drawItemIcon(list, end, x, y, ITEM_OOT_SPELL_FIRE,      gOotSave.info.inventory.items[ITS_OOT_SPELL_FIRE] == ITEM_OOT_SPELL_FIRE);
+    x += drawItemIcon(list, end, x, y, ITEM_OOT_SPELL_FIRE,      (gOotExtraAmmo.spellMaskSlots[0] & 1) || gOotSave.info.inventory.items[ITS_OOT_SPELL_FIRE] == ITEM_OOT_SPELL_FIRE);
+    if (Config_Flag(CFG_OOT_TRANSFORM_DEKU))
+        x += drawItemIcon(list, end, x, y, ITEM_MM_MASK_DEKU | ICONF_MM, gOotExtraAmmo.spellMaskSlots[0] & 2);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_BOTTLE_EMPTY,    bottlesCount);
     if (bottlesCount > 1)
         drawDigit(list, x - 7, y, bottlesCount);
@@ -911,7 +910,9 @@ static void FileSelect_CustomFileInfoPrepareOotInventory(FileSelectState* this, 
     x += drawItemIcon(list, end, x, y, ITEM_OOT_BOMBCHU_10,  gOotSave.info.inventory.items[ITS_OOT_BOMBCHU] == ITEM_OOT_BOMBCHU_10);
     x += drawItemIcon(list, end, x, y, iconHookshot,         gOotExtraItems.hookshot);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_ARROW_ICE,   gOotSave.info.inventory.items[ITS_OOT_ARROW_ICE] == ITEM_OOT_ARROW_ICE);
-    x += drawItemIcon(list, end, x, y, ITEM_OOT_SPELL_WIND,  gOotSave.info.inventory.items[ITS_OOT_SPELL_WIND] == ITEM_OOT_SPELL_WIND);
+    x += drawItemIcon(list, end, x, y, ITEM_OOT_SPELL_WIND,  (gOotExtraAmmo.spellMaskSlots[1] & 1) || gOotSave.info.inventory.items[ITS_OOT_SPELL_WIND] == ITEM_OOT_SPELL_WIND);
+    if (Config_Flag(CFG_OOT_TRANSFORM_GORON))
+        x += drawItemIcon(list, end, x, y, ITEM_MM_MASK_GORON | ICONF_MM, gOotExtraAmmo.spellMaskSlots[1] & 2);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_RUTO_LETTER, gOotExtraItems.rutoLetter);
     if (Config_Flag(CFG_OOT_GREAT_FAIRY_SWORD))
         x += drawItemIcon(list, end, x, y, ITEM_OOT_GREAT_FAIRY_SWORD,gOotExtraItems.gfsHammer & 2);
@@ -924,7 +925,12 @@ static void FileSelect_CustomFileInfoPrepareOotInventory(FileSelectState* this, 
     x += drawItemIcon(list, end, x, y, ITEM_OOT_MAGIC_BEAN,  gOotSave.info.inventory.items[ITS_OOT_MAGIC_BEAN] == ITEM_OOT_MAGIC_BEAN);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_HAMMER,      gOotSave.info.inventory.items[ITS_OOT_HAMMER] == ITEM_OOT_HAMMER);
     x += drawItemIcon(list, end, x, y, ITEM_OOT_ARROW_LIGHT, gOotSave.info.inventory.items[ITS_OOT_ARROW_LIGHT] == ITEM_OOT_ARROW_LIGHT);
-    x += drawItemIcon(list, end, x, y, ITEM_OOT_SPELL_LOVE,  gOotSave.info.inventory.items[ITS_OOT_SPELL_LOVE] == ITEM_OOT_SPELL_LOVE);
+    x += drawItemIcon(list, end, x, y, ITEM_OOT_SPELL_LOVE,  (gOotExtraAmmo.spellMaskSlots[2] & 1) || gOotSave.info.inventory.items[ITS_OOT_SPELL_LOVE] == ITEM_OOT_SPELL_LOVE);
+    if (Config_Flag(CFG_OOT_TRANSFORM_ZORA))
+        x += drawItemIcon(list, end, x, y, ITEM_MM_MASK_ZORA | ICONF_MM, gOotExtraAmmo.spellMaskSlots[2] & 2);
+
+    if (Config_Flag(CFG_OOT_TRANSFORM_FIERCE_DEITY))
+        x += drawItemIcon(list, end, x, y, ITEM_MM_MASK_FIERCE_DEITY | ICONF_MM, gOotExtraAmmo.spellMaskSlots[2] & 4);
 
     /* Row 4 - Child Trade */
     x = startX;
@@ -937,8 +943,10 @@ static void FileSelect_CustomFileInfoPrepareOotInventory(FileSelectState* this, 
     x += drawItemIcon(list, end, x, y, ITEM_OOT_SKULL_MASK,               gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_SKULL_MASK));
     x += drawItemIcon(list, end, x, y, ITEM_OOT_SPOOKY_MASK,              gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_SPOOKY_MASK));
     x += drawItemIcon(list, end, x, y, ITEM_OOT_BUNNY_HOOD,               gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_BUNNY_HOOD));
-    x += drawItemIcon(list, end, x, y, ITEM_OOT_GORON_MASK,               gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_GORON_MASK));
-    x += drawItemIcon(list, end, x, y, ITEM_OOT_ZORA_MASK,                gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_ZORA_MASK));
+    if (!Config_Flag(CFG_OOT_TRANSFORM_GORON))
+        x += drawItemIcon(list, end, x, y, ITEM_OOT_GORON_MASK,               gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_GORON_MASK));
+    if (!Config_Flag(CFG_OOT_TRANSFORM_ZORA))
+        x += drawItemIcon(list, end, x, y, ITEM_OOT_ZORA_MASK,                gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_ZORA_MASK));
     x += drawItemIcon(list, end, x, y, ITEM_OOT_GERUDO_MASK,              gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_GERUDO_MASK));
     x += drawItemIcon(list, end, x, y, ITEM_OOT_MASK_OF_TRUTH,            gOotExtraTradeSave.child & (1 << XITEM_OOT_CHILD_MASK_OF_TRUTH));
     if (Config_Flag(CFG_OOT_MASK_BLAST))
@@ -1133,9 +1141,9 @@ static void FileSelect_CustomFileInfoLoad(FileSelectState* this)
     Save_ReadOwn();
     Save_ReadForeign();
 
-    FileSelect_CustomFileInfoSwap(this);
-    list = this->customFileInfoBufs[0];
-    end = (char*)list + CUSTOM_FILE_INFO_BUFFER_SIZE;
+    int items = fileInfoItemPage(this->fileInfoPage);
+    list = this->customFileInfoBufs[items];
+    end = (char*)list + (items ? ITEM_BUFFER_SIZE : EQUIP_BUFFER_SIZE);
 
     /* Init */
     gDPSetCombineMode(list++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
@@ -1194,6 +1202,6 @@ void FileSelect_CustomFileInfoDraw(FileSelectState* this)
 {
     FileSelect_CustomFileInfoLoad(this);
     OPEN_DISPS(this->state.gfxCtx);
-    gSPDisplayList(POLY_OPA_DISP++, this->customFileInfoBufs[0]);
+    gSPDisplayList(POLY_OPA_DISP++, this->customFileInfoBufs[fileInfoItemPage(this->fileInfoPage)]);
     CLOSE_DISPS();
 }

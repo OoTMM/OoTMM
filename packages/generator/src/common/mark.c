@@ -249,14 +249,14 @@ static void setStrayFairyMarkMm(PlayState* play, int sceneId, int id)
 
 static int getGsFlagOot(int id)
 {
-    if (id > 0xb0)
+    if (id >= 0xb0)
         id -= 0xb0;
     return BITMAP32_GET(gOotSave.info.gsFlags, id);
 }
 
 static void setGsFlagOot(int id)
 {
-    if (id > 0xb0)
+    if (id >= 0xb0)
         id -= 0xb0;
     BITMAP32_SET(gOotSave.info.gsFlags, id);
 }

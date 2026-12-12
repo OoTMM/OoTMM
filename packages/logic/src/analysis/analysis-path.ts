@@ -64,10 +64,15 @@ class LogicPassAnalysisPaths {
     this.state.monitor.log(`Analysis - Path`);
     let count = 0;
     const locations = this.state.analysis.required;
+    const paths = Object.values(this.states);
+    if (paths.length === 1) {
+      this.states.woth.path.locations = new Set(locations);
+      return;
+    }
     for (const loc of locations) {
       this.state.monitor.setProgress(count++, locations.size);
       const pathfinderState = this.pathfinder.run(null, { items: this.state.items, forbiddenLocations: new Set([loc]), recursive: true, stopAtGoal: true });
-      for (const state of Object.values(this.states)) {
+      for (const state of paths) {
         if (!state.pred(pathfinderState)) {
           state.path.locations.add(loc);
         }

@@ -1,0 +1,59 @@
+OOT_SHADOW_MAP_ROOM:
+  game: oot
+  layout: vanilla
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && soul_keese && (can_use_sword || can_use_sticks || can_use_din || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_MAP_CHEST]
+
+OOT_SHADOW_COMPASS_REDEADS:
+  game: oot
+  layout: vanilla
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (can_use_sword || can_use_sticks || can_use_din || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_COMPASS_CHEST]
+
+OOT_SHADOW_INVISIBLE_BLADES:
+  game: oot
+  layout: vanilla
+  areaSet: Shadow
+  vanilla: "soul_like_like && soul_keese && (has_ranged_weapon_adult || can_use_slingshot || can_use_sticks || has_explosives_or_hammer || can_use_sword)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_INVISIBLE_BLADES]
+
+OOT_SHADOW_INVISIBLE_SPIKES:
+  game: oot
+  layout: vanilla
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (can_use_sword || can_use_sticks || can_use_din || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_INVISIBLE_SPIKES]
+
+OOT_SHADOW_AFTER_WIND:
+  game: oot
+  layout: vanilla
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (can_use_sword || can_use_din || can_use_sticks || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_AFTER_WIND]

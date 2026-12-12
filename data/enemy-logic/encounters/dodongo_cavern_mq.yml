@@ -1,0 +1,47 @@
+OOT_MQ_DC_COMPASS_DODONGOS:
+  game: oot
+  layout: mq
+  areaSet: DC
+  vanilla: "soul_dodongo && can_damage"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DC_MQ_COMPASS_CHEST]
+
+OOT_MQ_DC_CLEAR_LARVAE_ROOM:
+  game: oot
+  layout: mq
+  areaSet: DC
+  vanilla: "soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && can_damage"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DC_MQ_LARVAE_ROOM]
+
+OOT_MQ_DC_UPPER_LIZALFOS:
+  game: oot
+  layout: mq
+  areaSet: DC
+  vanilla: "soul_lizalfos && (can_use_sticks || has_weapon || can_use_slingshot)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DODONGOS_CAVERN_MQ_UPPER_LIZALFOS_1, DODONGOS_CAVERN_MQ_UPPER_LIZALFOS_2]
+
+OOT_MQ_DC_LOWER_LIZALFOS:
+  game: oot
+  layout: mq
+  areaSet: DC
+  vanilla: "soul_lizalfos && (can_use_sticks || has_weapon || can_use_slingshot)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DODONGOS_CAVERN_MQ_LOWER_LIZALFOS_1, DODONGOS_CAVERN_MQ_LOWER_LIZALFOS_2]

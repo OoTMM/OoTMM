@@ -174,9 +174,13 @@ typedef enum {
 
 void Camera_SetFocalActor(Camera* camera, Actor* actor);
 void _Camera_SetFocalActor(Camera* camera, Actor* actor);
+struct Player;
+void MaskCamera_Request(struct Player* player, s16 csId);
+void MaskCamera_ChangeMode(Camera* camera, s16 mode);
 #endif
 
 s32 Camera_RequestSetting(Camera* camera, s16 setting);
+int Play_CanUseMaskCamera(PlayState* play);
 int Camera_CheckValidMode(Camera* camera, s16 mode);
 s32 Camera_ChangeMode(Camera* camera, s16 mode);
 void func_800E0348(Camera* camera);

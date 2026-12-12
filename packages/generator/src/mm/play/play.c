@@ -1,4 +1,6 @@
 #include <combo.h>
+#include <combo/enemy.h>
+#include <combo/enemy_room_models.h>
 #include <combo/audio.h>
 #include <combo/checks.h>
 #include <combo/config.h>
@@ -291,6 +293,9 @@ static const u8 kGrottoDataGeneric[] = { 0x1a, 0x1f, 0x1e, 0x1c, 0x1d, 0x1b, 0x1
 
 u32 Play_ApplyCustomEntrance(u32 entrance)
 {
+    if (entrance >= 0x20000 && entrance <= 0x2ffff)
+        return Door_DecodeEntrance(entrance);
+
     const GrottoExit* ge;
 
     if (entrance >= ENTR_MM_GROTTO_GENERIC_FIELD_PILLAR && entrance <= ENTR_MM_GROTTO_GENERIC_VALLEY)
@@ -468,6 +473,17 @@ static void Play_AfterInit(PlayState* play)
 
     switch (play->sceneId)
     {
+    case SCE_MM_MAYOR_HOUSE:
+    case SCE_MM_STOCK_POT_INN:
+    case SCE_MM_RANCH_HOUSE_BARN:
+    case SCE_MM_BENEATH_THE_GRAVEYARD:
+    case SCE_MM_SAKON_HIDEOUT:
+        if (!Config_Flag(CFG_ER_DOORS))
+        {
+            comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
+            break;
+        }
+        __attribute__((fallthrough));
     case SCE_MM_TEMPLE_WOODFALL:
     case SCE_MM_TEMPLE_SNOWHEAD:
     case SCE_MM_TEMPLE_GREAT_BAY:
@@ -543,6 +559,9 @@ void hookPlay_Init(PlayState* play)
     u32 entrance;
 
     gPlay = play;
+    comboEnemyOverlayReset();
+    comboEnemyCollisionReset();
+    comboEnemyEncounterReset();
     int isEndOfGame;
 
     /* Init */
@@ -653,6 +672,7 @@ void hookPlay_Init(PlayState* play)
 
     comboCacheClear();
     comboObjectsReset();
+    comboExObjectsReset();
 
     /* Force alt beaver race */
     MM_SET_EVENT_WEEK(EV_MM_WEEK_BEAVER_RACE_ALT);
@@ -731,6 +751,15 @@ void Play_MainWrapper(PlayState* play)
         Multi_Disconnect();
 
     Play_Main(play);
+    if (play->state.running &&
+        play->gameOverCtx.state == GAMEOVER_INACTIVE &&
+        play->transitionTrigger == TRANS_TRIGGER_OFF &&
+        play->transitionMode == 0)
+    {
+        comboEnemyEncounterPostFrame(play);
+        if (!(play->gameplayFrames & 7))
+            comboEnemyObjectReleaseUnloadedRooms(play);
+    }
     Message_UpdateBlocking(play);
     Play_CheckRoomChangeHook(play);
     Audio_DisplayMusicName(play);

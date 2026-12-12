@@ -1,5 +1,27 @@
 #include <combo.h>
 
+PATCH_GROUP PG_ER_DOORS
+
+/* Keep the field child and its existing free replay prompt after completion. */
+PATCH_START 0x8096898c
+  nop
+PATCH_END
+
+/* Keep partial payments when the trial child unloads. Remove the call's relocation. */
+PATCH_START 0x80968a44
+  nop
+PATCH_END
+PATCH_START 0x8096adcc
+  .int 0
+PATCH_END
+
+/* Select the room child's opening dialogue, including the return-only option. */
+PATCH_START 0x8096a0ec
+  jal EnJs_StartTrialDialogue
+PATCH_END
+
+PATCH_GROUP_END
+
 /* Do not remove fierce deity */
 PATCH_START 0x80968938
   nop

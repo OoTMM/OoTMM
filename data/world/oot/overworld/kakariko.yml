@@ -11,9 +11,9 @@
   exits:
     "GLOBAL": "true"
     "Hyrule Field": "true"
-    "Kakariko Trail Start": "setting(kakarikoGate, open) || event(KAKARIKO_GATE_OPEN) || (is_adult && !setting(kakarikoGate, closed)) || climb_anywhere || hookshot_anywhere"
+    "Kakariko Trail Start": "setting(kakarikoGate, open) || event(KAKARIKO_GATE_OPEN) || (is_adult && !setting(kakarikoGate, closed)) || climb_anywhere || hookshot_anywhere || can_use_deku_flower"
     "Graveyard": "true"
-    "Kakariko Well": "is_adult || has_iron_boots || longshot_anywhere || event(WELL_DRAIN) || setting(openDungeonsOot, BotW)"
+    "Kakariko Well": "is_adult || can_sink || longshot_anywhere || event(WELL_DRAIN) || setting(openDungeonsOot, BotW)"
     "Skulltula House": "rusty_key(RUSTY_KEY_SKULLTULA_HOUSE)"
     "Shooting Gallery Adult": "(is_adult && is_day && rusty_key(RUSTY_KEY_ADULT_SHOOTING_GALLERY)) || (time_travel_at_will && trick(OOT_ADULT_GALLERY_TT))"
     "Kakariko Balcony": "(is_child && is_day && soul_cucco) || (is_adult && trick(OOT_PASS_COLLISION)) || climb_anywhere"
@@ -248,7 +248,7 @@
     "GLOBAL": "true"
     "Kakariko": "true"
   locations:
-    "Kakariko Grotto Front": "soul_redead_gibdo && (can_use_sword || can_use_sticks || can_use_din || can_hammer)"
+    "Kakariko Grotto Front": "can_clear_encounter(OOT_KAKARIKO_GROTTO_REDEADS)"
 
 "Kakariko Generic Grotto":
   region: ENTRANCE

@@ -1,5 +1,29 @@
 export const CUSTOM_ADDR = 0x03f80000;
 
+export const OOT_AUDIO_RECLAIM = {
+  base: 0x8018ee60,
+  end: 0x801c6e60,
+  nodeOverhead: 0x60,
+  originalPayloadSize: 0x80000,
+} as const;
+
+export const PAYLOAD_LAYOUT = {
+  oot: {
+    vrom: 0xf0000000,
+    vram: 0x80400000,
+    maxSize: OOT_AUDIO_RECLAIM.originalPayloadSize + OOT_AUDIO_RECLAIM.end - OOT_AUDIO_RECLAIM.base - OOT_AUDIO_RECLAIM.nodeOverhead,
+    itemNamesVrom: 0xf00c0000,
+    itemNamesMaxSize: 0x40000,
+  },
+  mm: {
+    vrom: 0xf0100000,
+    vram: 0x80700000,
+    maxSize: 0x80000,
+    itemNamesVrom: 0xf0180000,
+    itemNamesMaxSize: 0x80000,
+  },
+} as const;
+
 type GameConfig = {
   crc32: readonly number[];
   dmaAddr: number;

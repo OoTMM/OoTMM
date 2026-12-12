@@ -59,6 +59,22 @@ PATCH_START 0x8006e450
   nop
 PATCH_END
 
+/* Interface_Update keeps the player at sp+0x34. Use the form's zero-based
+ * currentTunic for the hazard timer, leaving human Link's saved tunic alone. */
+.macro HAZARD_TUNIC addr, reg, tunic
+PATCH_START \addr
+  lw \reg,0x34(sp)
+  li at,\tunic
+  lb \reg,0x13c(\reg)
+  .rept 5
+    nop
+  .endr
+PATCH_END
+.endm
+
+HAZARD_TUNIC 0x8007862c, t3, 1 /* Goron, hot room */
+HAZARD_TUNIC 0x80078688, t8, 2 /* Zora, underwater */
+
 /* Don't use the default rupee delta code */
 PATCH_START 0x80078748
   b .+0x158

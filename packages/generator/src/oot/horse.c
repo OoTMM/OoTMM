@@ -1,5 +1,29 @@
 #include <combo.h>
 #include <combo/entrance.h>
+#include <combo/oot/form.h>
+
+u32 Actor_SetRideActor(PlayState* play, Actor* horse, s32 side);
+void Horse_SetupInGameplay(PlayState* play, Player* player);
+void Horse_SetupInCutscene(PlayState* play, Player* player);
+
+static u32 Horse_OfferMount(PlayState* play, Actor* horse, s32 side)
+{
+    if (OotPlayerForm() != ITEM_NONE)
+        return 0;
+    return Actor_SetRideActor(play, horse, side);
+}
+
+PATCH_CALL(0x8087ffd8, Horse_OfferMount);
+
+static void Horse_SetupAtCutsceneEntrance(PlayState* play, Player* player)
+{
+    if (OotPlayerForm() == ITEM_NONE)
+        Horse_SetupInCutscene(play, player);
+    else
+        Horse_SetupInGameplay(play, player);
+}
+
+PATCH_CALL(0x8005afe0, Horse_SetupAtCutsceneEntrance);
 
 static int Horse_IsValidEntrance(u32 entranceId)
 {
@@ -51,7 +75,7 @@ void Horse_ForceUnmount(PlayState* play)
 
 void Horse_SpawnWrapper(PlayState* play, Player* link)
 {
-    if (!Horse_IsValidEntrance(gSave.entrance))
+    if (OotPlayerForm() != ITEM_NONE || !Horse_IsValidEntrance(gSave.entrance))
         Horse_ForceUnmount(play);
     Horse_Spawn(play, link);
 }

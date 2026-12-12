@@ -1,0 +1,22 @@
+MM_SAKON_HIDEOUT:
+  game: mm
+  layout: mm
+  areaSet: overworld
+  vanilla: "(can_fight || has_explosives || has_arrows) && soul_deku_baba && soul_wolfos"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 79, room: 1, setup: 0, slots: [0, 36, 37, 38]}
+    - template: "(can_fight || has_explosives || has_arrows) && $P0 && $P1"
+      groups:
+        P0:
+          kind: mm-predicate
+          predicate: soul_deku_baba
+          rooms: ["mm/overworld/Sakon Hideout"]
+        P1:
+          kind: mm-predicate
+          predicate: soul_wolfos
+          rooms: ["mm/overworld/Sakon Hideout"]

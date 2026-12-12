@@ -368,7 +368,7 @@ typedef struct Room
     u8 lensMode;
     u8 enablePosLights;
     char unk_7;
-    char roomShape_pointer[0x4];
+    void* roomShape;
     void* segment;
     char unk_10[0x4];
 }
@@ -467,7 +467,10 @@ typedef struct PlayState
     char                unk_17104[0xc84];
     ObjectContext       objectCtx;
     RoomContext         roomCtx;
-    char                unk_18760[8];
+    struct {
+        u8 numActors;
+        TransitionActorEntry* list;
+    } transiActorCtx;
     /* 0x18768 */ void (*playerInit)(Player* player, struct PlayState* play, FlexSkeletonHeader* skelHeader);
     /* 0x1876C */ void (*playerUpdate)(Player* player, struct PlayState* play, Input* input);
     /* 0x18770 */ void (*unk_18770)(struct PlayState* play, Player* player);
@@ -527,6 +530,7 @@ ASSERT_OFFSET(PlayState, sramCtx,                  0x046b8);
 ASSERT_OFFSET(PlayState, msgCtx,                   0x04908);
 ASSERT_OFFSET(PlayState, interfaceCtx,             0x169e8);
 ASSERT_OFFSET(PlayState, envCtx,                   0x17004);
+ASSERT_OFFSET(PlayState, transiActorCtx,           0x18760);
 ASSERT_OFFSET(PlayState, roomCtx,                  0x186e0);
 ASSERT_OFFSET(PlayState, gameplayFrames,           0x18840);
 ASSERT_OFFSET(PlayState, setupExitList,            0x18860);

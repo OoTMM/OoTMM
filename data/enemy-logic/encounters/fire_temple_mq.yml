@@ -1,0 +1,47 @@
+OOT_MQ_FIRE_HAMMER_LOOP_FIRST_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Fire
+  vanilla: "has_weapon && soul_keese && soul_enemy(SOUL_ENEMY_STALFOS)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FIRE_TEMPLE_MQ_BEFORE_LOWER_FLARE_DANCER_KEESE, FIRE_TEMPLE_MQ_BEFORE_LOWER_FLARE_DANCER_STALFOS_1, FIRE_TEMPLE_MQ_BEFORE_LOWER_FLARE_DANCER_STALFOS_2]
+
+OOT_MQ_FIRE_HAMMER_LOOP_KNUCKLE_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Fire
+  vanilla: "soul_iron_knuckle && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FIRE_TEMPLE_MQ_IRON_KNUCKLE]
+
+OOT_MQ_FIRE_HAMMER_LOOP_FLARE_DANCER_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Fire
+  vanilla: "soul_enemy(SOUL_ENEMY_FLARE_DANCER) && (has_bombs || has_bombchu || can_use_mask_blast || can_hammer || can_hookshot) && (has_weapon || has_sticks || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FIRE_TEMPLE_MQ_LOWER_FLARE_DANCER]
+
+OOT_MQ_FIRE_FLARE_DANCER_AFTER_FIRE_WALLS:
+  game: oot
+  layout: mq
+  areaSet: Fire
+  vanilla: "soul_enemy(SOUL_ENEMY_FLARE_DANCER) && (has_bombs || has_bombchu || can_use_mask_blast || can_hammer || can_hookshot) && (has_weapon || has_sticks || can_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FIRE_TEMPLE_MQ_UPPER_FLARE_DANCER]

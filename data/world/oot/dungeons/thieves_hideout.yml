@@ -8,9 +8,9 @@
     RUPEES: "true"
     ARROWS: "is_adult"
     SEEDS: "is_child"
-    CARPENTER_1: "can_rescue_carpenter"
+    CARPENTER_1: "cond(encounter_shuffled(OOT_GERUDO_FIGHTER), small_keys_hideout_all && soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER), can_rescue_carpenter)"
   locations:
-    "Gerudo Fortress Jail 1": "(can_use_sword || can_hammer || can_use_bow || ((can_boomerang || has_nuts) && can_use_sticks)) && soul_carpenters && soul_thief_fighter"
+    "Gerudo Fortress Jail 1": "soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER)"
     "Gerudo Member Card": "carpenters_rescued"
     "Gerudo Fortress Pot Jail 1 1": "true"
     "Gerudo Fortress Pot Jail 1 2": "true"
@@ -34,9 +34,9 @@
     "Gerudo Fortress Carpenter 2 Top": "true"
   events:
     RUPEES: "true"
-    CARPENTER_2: "can_rescue_carpenter"
+    CARPENTER_2: "cond(encounter_shuffled(OOT_GERUDO_FIGHTER), small_keys_hideout_all && soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER), can_rescue_carpenter)"
   locations:
-    "Gerudo Fortress Jail 2": "(can_use_sword || can_hammer || can_use_bow || ((can_boomerang || has_nuts) && can_use_sticks)) && soul_carpenters && soul_thief_fighter"
+    "Gerudo Fortress Jail 2": "soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER)"
     "Gerudo Member Card": "carpenters_rescued"
     "Gerudo Fortress Pot Jail 2 1": "true"
     "Gerudo Fortress Pot Jail 2 2": "true"
@@ -72,9 +72,9 @@
     "Gerudo Fortress Carpenter 4 Bottom": "true"
   events:
     RUPEES: "true"
-    CARPENTER_4: "can_rescue_carpenter"
+    CARPENTER_4: "cond(encounter_shuffled(OOT_GERUDO_FIGHTER), small_keys_hideout_all && soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER), can_rescue_carpenter)"
   locations:
-    "Gerudo Fortress Jail 4": "(can_use_sword || can_hammer || can_use_bow || ((can_boomerang || has_nuts) && can_use_sticks)) && soul_carpenters && soul_thief_fighter"
+    "Gerudo Fortress Jail 4": "soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER)"
     "Gerudo Member Card": "carpenters_rescued"
     "Gerudo Fortress Pot Jail 4 1": "true"
     "Gerudo Fortress Pot Jail 4 2": "true"
@@ -138,9 +138,9 @@
     "GLOBAL": "true"
     "Gerudo Fortress Lower-Left Ledge": "true"
   events:
-    CARPENTER_3: "can_rescue_carpenter"
+    CARPENTER_3: "cond(encounter_shuffled(OOT_GERUDO_FIGHTER), small_keys_hideout_all && soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER), can_rescue_carpenter)"
   locations:
-    "Gerudo Fortress Jail 3": "(can_use_sword || can_hammer || can_use_bow || ((can_boomerang || has_nuts) && can_use_sticks)) && soul_carpenters && soul_thief_fighter"
+    "Gerudo Fortress Jail 3": "soul_carpenters && can_clear_encounter(OOT_GERUDO_FIGHTER)"
     "Gerudo Member Card": "carpenters_rescued"
     "Thieves Hideout Crate Jail 3": "true"
     "Gerudo Fortress Wonder Item Jail 3 1": "can_use_bow"

@@ -14,7 +14,8 @@
     ARROWS: "true"
   exits:
     "Ocean Spider House": "true"
-    "Ocean Spider House Back": "can_hookshot_short || can_goron_bomb_jump"
+  doors:
+    "Ocean Spider House Entrance Room Door to Main Room": "can_hookshot_short || can_goron_bomb_jump"
   locations:
     "Ocean Skulltula Entrance Right Wall": "gs && can_hookshot_short"
     "Ocean Skulltula Entrance Left Wall": "gs && can_hookshot_short"
@@ -26,6 +27,11 @@
 
 "Ocean Spider House Back":
   dungeon: OSH
+  doors:
+    "Ocean Spider House Main Room Door to Entrance Room": "can_hookshot_short || can_goron_bomb_jump"
+    "Ocean Spider House Main Room Door to Mask Room": "true"
+    "Ocean Spider House Main Room Door to Storage Room": "has_fire_sticks"
+    "Ocean Spider House Main Room Door to Library": "has_arrows || has_sticks"
   locations:
     "Ocean Skulltula 2nd Room Ceiling Edge": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
     "Ocean Skulltula 2nd Room Ceiling Plank": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
@@ -36,13 +42,16 @@
     "Ocean Skulltula 2nd Room Webbed Pot": "gs && has_fire_sticks"
     "Ocean Skulltula 2nd Room Upper Pot": "gs"
     "Ocean Skulltula 2nd Room Lower Pot": "gs"
-    "Ocean Skulltula Library Hole Behind Picture": "gs && (has_arrows || has_sticks) && (can_hookshot || short_hook_anywhere)"
-    "Ocean Skulltula Library Hole Behind Cabinet": "gs && (has_arrows || has_sticks) && can_hookshot_short"
-    "Ocean Skulltula Library On Corner Bookshelf": "gs && (has_arrows || has_sticks)"
-    "Ocean Skulltula Library Behind Picture": "gs && (has_arrows || has_sticks) && (can_hookshot_short || has_arrows || has_boomerang || has_mask_zora || can_use_deku_bubble)"
-    "Ocean Skulltula Library Behind Bookcase 1": "gs && (has_arrows || has_sticks)"
-    "Ocean Skulltula Library Behind Bookcase 2": "gs && (has_arrows || has_sticks)"
-    "Ocean Skulltula Library Ceiling Edge": "gs && (has_arrows || has_sticks) && (can_hookshot_short || has_boomerang || has_mask_zora)"
+    "Ocean Spider House Pot Main Room Web": "true"
+    "Ocean Spider House Pot Main Room Boe": "true"
+    "Ocean Spider House Pot Main Room 1": "true"
+    "Ocean Spider House Pot Main Room 2": "true"
+
+"Ocean Spider House Mask Room":
+  dungeon: OSH
+  doors:
+    "Ocean Spider House Mask Room Door to Main Room": "true"
+  locations:
     "Ocean Skulltula Colored Skulls Chandelier 1": "gs"
     "Ocean Skulltula Colored Skulls Chandelier 2": "gs"
     "Ocean Skulltula Colored Skulls Chandelier 3": "gs"
@@ -50,25 +59,8 @@
     "Ocean Skulltula Colored Skulls Pot": "gs"
     "Ocean Skulltula Colored Skulls Ceiling Edge": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
     "Ocean Spider House Chest HP": "has_arrows && ((has_mask_captain && soul_stalchild) || trick(MM_CAPTAIN_SKIP))"
-    "Ocean Skulltula Storage Room Behind Boat": "gs && has_fire_sticks"
-    "Ocean Skulltula Storage Room Ceiling Web": "gs && can_use_fire_short_range && (can_hookshot_short || has_boomerang || has_mask_zora)"
-    "Ocean Skulltula Storage Room Behind Crate": "gs && has_fire_sticks && is_short && (can_hookshot_short || has_boomerang || has_mask_zora || (has_mask_goron && (has_arrows || can_use_deku_bubble || has_explosives || trick_keg_explosives)))"
-    "Ocean Skulltula Storage Room Crate": "gs && has_fire_sticks"
-    "Ocean Skulltula Storage Room Jar": "gs && has_fire_sticks && can_hookshot_short"
-    "Ocean Spider House Pot Main Room Web": "true"
-    "Ocean Spider House Pot Main Room Boe": "true"
-    "Ocean Spider House Pot Main Room 1": "true"
-    "Ocean Spider House Pot Main Room 2": "true"
     "Ocean Spider House Pot Colored Skulls 1": "true"
     "Ocean Spider House Pot Colored Skulls 2": "true"
-    "Ocean Spider House Pot Storage 1": "has_fire_sticks"
-    "Ocean Spider House Pot Storage 2": "has_fire_sticks && is_short"
-    "Ocean Spider House Pot Storage 3": "has_fire_sticks && is_short"
-    "Ocean Spider House Pot Storage 4": "has_fire_sticks"
-    "Ocean Spider House Pot Storage Top 1": "has_fire_sticks && can_hookshot_short"
-    "Ocean Spider House Pot Storage Top 2": "has_fire_sticks && can_hookshot_short"
-    "Ocean Spider House Pot Storage Top 3": "has_fire_sticks && can_hookshot_short"
-    "Ocean Spider House Crate": "has_fire_sticks"
     "Ocean Spider House Wonder Item Masks 1": "hit_target_range_close"
     "Ocean Spider House Wonder Item Masks 2": "hit_target_range_close"
     "Ocean Spider House Wonder Item Masks 3": "hit_target_range_close"
@@ -78,3 +70,35 @@
     "Ocean Spider House Wonder Item Masks 7": "hit_target_range_close"
     "Ocean Spider House Wonder Item Masks 8": "hit_target_range_close"
     "Ocean Spider House Wonder Item Masks 9": "hit_target_range_close"
+
+"Ocean Spider House Storage Room":
+  dungeon: OSH
+  doors:
+    "Ocean Spider House Storage Room Door to Main Room": "true"
+  locations:
+    "Ocean Skulltula Storage Room Behind Boat": "gs"
+    "Ocean Skulltula Storage Room Ceiling Web": "gs && can_use_fire_short_range && (can_hookshot_short || has_boomerang || has_mask_zora)"
+    "Ocean Skulltula Storage Room Behind Crate": "gs && is_short && (can_hookshot_short || has_boomerang || has_mask_zora || (has_mask_goron && (has_arrows || can_use_deku_bubble || has_explosives || trick_keg_explosives)))"
+    "Ocean Skulltula Storage Room Crate": "gs"
+    "Ocean Skulltula Storage Room Jar": "gs && can_hookshot_short"
+    "Ocean Spider House Pot Storage 1": "true"
+    "Ocean Spider House Pot Storage 2": "is_short"
+    "Ocean Spider House Pot Storage 3": "is_short"
+    "Ocean Spider House Pot Storage 4": "true"
+    "Ocean Spider House Pot Storage Top 1": "can_hookshot_short"
+    "Ocean Spider House Pot Storage Top 2": "can_hookshot_short"
+    "Ocean Spider House Pot Storage Top 3": "can_hookshot_short"
+    "Ocean Spider House Crate": "true"
+
+"Ocean Spider House Library":
+  dungeon: OSH
+  doors:
+    "Ocean Spider House Library Door to Main Room": "true"
+  locations:
+    "Ocean Skulltula Library Hole Behind Picture": "gs && (can_hookshot || short_hook_anywhere)"
+    "Ocean Skulltula Library Hole Behind Cabinet": "gs && can_hookshot_short"
+    "Ocean Skulltula Library On Corner Bookshelf": "gs"
+    "Ocean Skulltula Library Behind Picture": "gs && (can_hookshot_short || has_arrows || has_boomerang || has_mask_zora || can_use_deku_bubble)"
+    "Ocean Skulltula Library Behind Bookcase 1": "gs"
+    "Ocean Skulltula Library Behind Bookcase 2": "gs"
+    "Ocean Skulltula Library Ceiling Edge": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"

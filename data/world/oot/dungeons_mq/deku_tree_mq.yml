@@ -26,7 +26,8 @@
   exits:
     "MQ Deku Tree Lobby": "true"
     "MQ Deku Tree 3rd Floor": "true"
-    "MQ Deku Tree Room Before Compass Room Entry Door": "has_fire || (can_use_sticks && event(DEKU_MQ_MAIN_TORCH)) || (event(DEKU_MQ_MAIN_TORCH) && can_use_bow)"
+  doors:
+    "MQ Deku Tree Main Room Door to Before Compass Room": "has_fire || (can_use_sticks && event(DEKU_MQ_MAIN_TORCH)) || (event(DEKU_MQ_MAIN_TORCH) && can_use_bow)"
   locations:
     "MQ Deku Tree Map Chest": "true"
     "MQ Deku Tree GS Lobby Crate": "gs && can_damage_skull" #Edit: Hookshot might have an issue without breaking crate. I did it before, but I can't replicate after being asked to test again.
@@ -35,27 +36,15 @@
     "MQ Deku Tree Grass Entrance Upper 2": "can_cut_grass"
     "MQ Deku Tree Main Room 2nd Floor Crate": "true"
 
-"MQ Deku Tree Room Before Compass Room Entry Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree 2nd Floor": "true"
-    "MQ Deku Tree Room Before Compass Room Door to 2nd Floor": "true"
-
-"MQ Deku Tree Room Before Compass Room Door to 2nd Floor":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Compass Room Entry Door": "true"
-    "MQ Deku Tree Room Before Compass Room": "true"
-
 "MQ Deku Tree Room Before Compass Room":
   dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Compass Room Door to 2nd Floor": "true"
-    "MQ Deku Tree Compass Room Entry Door": "true"
+  doors:
+    "MQ Deku Tree Before Compass Room Door to Main Room": "true"
+    "MQ Deku Tree Before Compass Room Door to Compass Room": "event(DEKU_MQ_BEFORE_COMPASS_EYE_SWITCH)"
   events:
     #STICKS: "can_kill_baba_sticks"  #Big Deku Baba here
     #NUTS: "can_kill_baba_nuts" #Big Deku Baba here
-    DEKU_MQ_BEFORE_COMPASS_EYE_SWITCH: "can_use_slingshot || can_use_bow"
+    DEKU_MQ_BEFORE_COMPASS_EYE_SWITCH: "can_hit_eye_switch"
   locations:
     "MQ Deku Tree Heart Before Compass": "true"
     "MQ Deku Tree Grass Room Before Compass 1": "can_cut_grass"
@@ -66,23 +55,12 @@
     "MQ Deku Tree Grass Room Before Compass 6": "can_cut_grass"
     "MQ Deku Tree Grass Room Before Compass 7": "can_cut_grass"
 
-"MQ Deku Tree Compass Room Entry Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Compass Room": "true"
-    "MQ Deku Tree Compass Room Exit Door": "event(DEKU_MQ_BEFORE_COMPASS_EYE_SWITCH)"
-
-"MQ Deku Tree Compass Room Exit Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Compass Room Entry Door": "true"
-    "MQ Deku Tree MQ Compass Room Entrance": "true"
-
 "MQ Deku Tree MQ Compass Room Entrance":
   dungeon: DT
   exits:
-    "MQ Deku Tree Compass Room Exit Door": "true"
     "MQ Deku Tree MQ Compass Room Chest Side": "true"
+  doors:
+    "MQ Deku Tree Compass Room Door to Before Compass Room": "true"
 
 "MQ Deku Tree MQ Compass Room Chest Side":
   dungeon: DT
@@ -113,28 +91,17 @@
     "MQ Deku Tree 2nd Floor": "true"
     "MQ Deku Tree Lobby": "true"
     "MQ Deku Tree Basement": "true"
-    "MQ Deku Tree Slingshot Room Entry Door": "has_fire || event(DEKU_MQ_MAIN_TORCH)"
+  doors:
+    "MQ Deku Tree Main Room Door to Slingshot Room": "has_fire || event(DEKU_MQ_MAIN_TORCH)"
   events:
     DEKU_MQ_MAIN_TORCH: "true"
 
-"MQ Deku Tree Slingshot Room Entry Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree 3rd Floor": "true"
-    "MQ Deku Tree Slingshot Room Exit Door": "true"
-
-"MQ Deku Tree Slingshot Room Exit Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Slingshot Room Entry Door": "event(DEKU_MQ_SLINGSHOT_ENEMIES)"
-    "MQ Deku Tree MQ Slingshot Room": "true"
-
 "MQ Deku Tree MQ Slingshot Room":
   dungeon: DT
-  exits:
-    "MQ Deku Tree Slingshot Room Exit Door": "true"
+  doors:
+    "MQ Deku Tree Slingshot Room Door to Main Room": "event(DEKU_MQ_SLINGSHOT_ENEMIES)"
   events:
-    DEKU_MQ_SLINGSHOT_ENEMIES: "soul_deku_baba && soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && (has_weapon || can_use_sticks || has_ranged_weapon_child)" #Bombs and Din's work, but it's horrible.
+    DEKU_MQ_SLINGSHOT_ENEMIES: "can_clear_encounter(OOT_MQ_DEKU_SLINGSHOT_ENEMIES)" #Bombs and Din's work, but it's horrible.
     DEKU_MQ_SLINGSHOT_TORCH: "has_fire || can_use_sticks"
   locations:
     "MQ Deku Tree Slingshot Chest": "event(DEKU_MQ_SLINGSHOT_ENEMIES)"
@@ -151,11 +118,12 @@
   dungeon: DT
   exits:
     "MQ Deku Tree Lobby": "true"
-    "MQ Deku Tree Basement Ledge": "is_adult || event(DEKU_BLOCK) || trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms ||  has_hover_boots || air_movement || hookshot_anywhere || climb_anywhere"
-    "MQ Deku Tree Room Before Water Room Entry Door": "true"
+    "MQ Deku Tree Basement Ledge": "is_tall || event(DEKU_BLOCK) || trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms ||  has_hover_boots || air_movement || can_use_deku_flower || hookshot_anywhere || climb_anywhere"
+  doors:
+    "MQ Deku Tree Basement Door to Before Water Room": "event(DEKU_MQ_BASEMENT_EYE_SWITCH)"
   events:
     DEKU_MQ_WATER_PATH_TORCH1: "has_fire || can_use_sticks" #You need to go through the next room with fire sticks for this event.
-    DEKU_MQ_BASEMENT_EYE_SWITCH: "can_use_bow || can_use_slingshot"
+    DEKU_MQ_BASEMENT_EYE_SWITCH: "can_hit_eye_switch"
   locations:
     "MQ Deku Tree Basement Chest": "can_use_sticks || has_fire"
     "MQ Deku Tree Grass Basement Lower 1": "can_cut_grass"
@@ -163,23 +131,11 @@
     "MQ Deku Tree Grass Basement Lower 3": "can_cut_grass"
     "MQ Deku Tree Grass Basement Lower 4": "can_cut_grass"
 
-"MQ Deku Tree Room Before Water Room Entry Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Basement": "true"
-    "MQ Deku Tree Room Before Water Room Door to Basement": "event(DEKU_MQ_BASEMENT_EYE_SWITCH)"
-
-"MQ Deku Tree Room Before Water Room Door to Basement":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Water Room Entry Door": "event(DEKU_MQ_ROOM_BEFORE_WATER_CLEAR)"
-    "MQ Deku Tree Room Before Water Room": "true"
-
 "MQ Deku Tree Room Before Water Room":
   dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Water Room Door to Basement": "true"
-    "MQ Deku Tree Room Before Water Room Door to Water Room": "true"
+  doors:
+    "MQ Deku Tree Before Water Room Door to Basement": "event(DEKU_MQ_ROOM_BEFORE_WATER_CLEAR)"
+    "MQ Deku Tree Before Water Room Door to Water Room": "event(DEKU_MQ_WATER_PATH_TORCH1)"
   events:
     DEKU_MQ_WATER_PATH_TORCH1: "has_fire" #From xeno: "cond(setting.doorShuffle !== none, has_fire, (roomClearEvent && has_sticks) || has_fire)"
     DEKU_MQ_ROOM_BEFORE_WATER_CLEAR: "soul_deku_scrub && soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && can_damage"
@@ -189,23 +145,12 @@
     "MQ Deku Tree Grass Room Before Spike 3": "can_cut_grass"
     "MQ Deku Tree Grass Room Before Spike 4": "can_cut_grass"
 
-"MQ Deku Tree Room Before Water Room Door to Water Room":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Water Room": "true"
-    "MQ Deku Tree Water Room Door to Room Before Water Room": "event(DEKU_MQ_WATER_PATH_TORCH1)"
-
-"MQ Deku Tree Water Room Door to Room Before Water Room":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room Before Water Room Door to Water Room": "true"
-    "MQ Deku Tree Water Room Front": "true"
-
 "MQ Deku Tree Water Room Front":
   dungeon: DT
   exits:
-    "MQ Deku Tree Water Room Door to Room Before Water Room": "true"
-    "MQ Deku Tree Water Room Back": "(is_child && has_shield) || can_longshot || (can_hookshot && has_iron_boots) || climb_anywhere || hookshot_anywhere || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
+    "MQ Deku Tree Water Room Back": "(is_child && has_shield) || can_longshot || can_hookshot_underwater || can_use_deku_flower || climb_anywhere || hookshot_anywhere || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
+  doors:
+    "MQ Deku Tree Water Room Door to Before Water Room": "true"
   events:
     MQ_DEKU_WATER_TORCHES: "(is_child && has_shield && can_use_sticks) || (can_use_bow && can_play_emptiness) || (can_use_sticks && trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING))"
   locations:
@@ -218,7 +163,8 @@
   dungeon: DT
   exits:
     "MQ Deku Tree Water Room Front": "can_swim || (is_child && has_shield) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING) || (is_adult && can_longshot) || hookshot_anywhere || climb_anywhere" #Can longshot the chest as both child and adult, but child cannot see the chest through the spike thing but can still longshot it. Adult can see it just fine. So for now, putting adult in as logic but can easily just make can_longshot if we want child to be able to cross without seeing the chest.
-    "MQ Deku Tree Water Room Door to Room After Water Room": "true" #Both ages can climb around it: Child on the SoT block; Adult can just jump up the wall.
+  doors:
+    "MQ Deku Tree Water Room Door to After Water Room": "event(MQ_DEKU_WATER_TORCHES)"
   events:
     MQ_DEKU_WATER_TORCHES: "has_fire"
   locations:
@@ -226,47 +172,24 @@
     "MQ Deku Tree Grass Spike Room Back 1": "can_cut_grass"
     "MQ Deku Tree Grass Spike Room Back 2": "can_cut_grass"
 
-"MQ Deku Tree Water Room Door to Room After Water Room":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Water Room Back": "true"
-    "MQ Deku Tree Room After Water Room Door to Water Room": "event(MQ_DEKU_WATER_TORCHES)"
-
-"MQ Deku Tree Room After Water Room Door to Water Room":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Water Room Door to Room After Water Room": "event(DEKU_MQ_ROOM_AFTER_WATER_CLEAR)"
-    "MQ Deku Tree Room After Water Room": "true"
-
 "MQ Deku Tree Room After Water Room":
   dungeon: DT
-  exits:
-    "MQ Deku Tree Room After Water Room Door to Water Room": "true"
-    "MQ Deku Tree Room After Water Room Door to Gravestone Room": "true"
+  doors:
+    "MQ Deku Tree After Water Room Door to Water Room": "event(DEKU_MQ_ROOM_AFTER_WATER_CLEAR)"
+    "MQ Deku Tree After Water Room Door to Back Room": "event(DEKU_MQ_ROOM_AFTER_WATER_CLEAR)"
   events:
-    DEKU_MQ_ROOM_AFTER_WATER_CLEAR: "soul_keese && soul_deku_scrub && soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && (has_weapon || has_ranged_weapon_child)" #Judgment call, this fight is way too big for sticks and nuts to be forced.
+    DEKU_MQ_ROOM_AFTER_WATER_CLEAR: "can_clear_encounter(OOT_MQ_DEKU_ROOM_AFTER_WATER_CLEAR)" #Judgment call, this fight is way too big for sticks and nuts to be forced.
   locations:
     "MQ Deku Tree Grass Larvae Room 1": "can_cut_grass"
     "MQ Deku Tree Grass Larvae Room 2": "can_cut_grass"
 
-"MQ Deku Tree Room After Water Room Door to Gravestone Room":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room After Water Room": "true"
-    "MQ Deku Tree Gravestone Room Door to Room After Water Room": "event(DEKU_MQ_ROOM_AFTER_WATER_CLEAR)"
-
-"MQ Deku Tree Gravestone Room Door to Room After Water Room":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Room After Water Room Door to Gravestone Room": "true"
-    "MQ Deku Tree MQ Grave Room": "true"
-
 "MQ Deku Tree MQ Grave Room":
   dungeon: DT
   exits:
-    "MQ Deku Tree Gravestone Room Door to Room After Water Room": "true"
-    "MQ Deku Tree Back Side Room Entry Door": "event(DEKU_MQ_GRAVE_ROOM_WEBS)"
-    "MQ Deku Tree Basement Ledge": "is_child && event(DEKU_MQ_GRAVE_ROOM_WEBS)"
+    "MQ Deku Tree Basement Ledge": "can_crawl && event(DEKU_MQ_GRAVE_ROOM_WEBS)"
+  doors:
+    "MQ Deku Tree Back Room Door to Back Side Room": "event(DEKU_MQ_GRAVE_ROOM_WEBS)"
+    "MQ Deku Tree Back Room Door to After Water Room": "true"
   events:
     STICKS: "can_kill_baba_sticks"
     NUTS: "can_kill_baba_nuts"
@@ -283,25 +206,14 @@
     "MQ Deku Tree Wonder Item 3": "can_use_sword_or_sticks"
     "MQ Deku Tree Wonder Item 4": "can_use_sword_or_sticks"
 
-"MQ Deku Tree Back Side Room Entry Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree MQ Grave Room": "true"
-    "MQ Deku Tree Back Side Room Exit Door": "true"
-
-"MQ Deku Tree Back Side Room Exit Door":
-  dungeon: DT
-  exits:
-    "MQ Deku Tree Back Side Room Entry Door": "true"
-    "MQ Deku Tree Back Side Room": "true"
-
 "MQ Deku Tree Back Side Room":
   dungeon: DT
   exits:
-    "MQ Deku Tree Back Side Room Exit Door": "true" #One-sided collision for webbing; might need to be changed for door rando.
   #events:
     #STICKS: "can_kill_baba_sticks"  #Big Deku Baba here
     #NUTS: "can_kill_baba_nuts" #Big Deku Baba here
+  doors:
+    "MQ Deku Tree Back Side Room Door to Back Room": "true"
   locations:
     "MQ Deku Tree GS Back Room": "gs && can_collect_distance"
     "MQ Deku Tree Grass Back Room 1": "can_cut_grass"
@@ -313,7 +225,7 @@
   exits:
     "MQ Deku Tree Basement": "true"
     "MQ Deku Tree Pre-Boss Room Water Section": "((can_use_sticks && (is_adult || (is_child && (has_hover_boots || event(DEKU_BLOCK))))) || has_fire) && can_swim_or_sink"
-    "MQ Deku Tree MQ Grave Room": "is_child"
+    "MQ Deku Tree MQ Grave Room": "can_crawl"
   events:
     DEKU_BLOCK: "true"
     #STICKS: "can_kill_baba_sticks"  #Big Deku Baba here
@@ -327,7 +239,7 @@
 "MQ Deku Tree Pre-Boss Room Water Section":
   dungeon: DT
   exits:
-    "MQ Deku Tree Basement Ledge": "can_swim || (has_iron_boots && can_hookshot)" #These vines are hookshot-able.
+    "MQ Deku Tree Basement Ledge": "can_swim || can_hookshot_underwater" #These vines are hookshot-able.
     "Deku Tree Before Boss": "can_swim_or_sink"
   locations:
     "MQ Deku Tree Heart Before Boss 1": "can_swim_or_sink"
@@ -341,7 +253,7 @@
     "MQ Deku Tree Pre-Boss Room Water Section": "can_swim_or_sink"
     "Deku Tree Boss": "event(DEKU_TREE_MQ_PRE_BOSS_SCRUB_PUZZLE)"
   events:
-    DEKU_TREE_MQ_PRE_BOSS_SCRUB_PUZZLE: "has_shield_for_scrubs && soul_deku_scrub"
+    DEKU_TREE_MQ_PRE_BOSS_SCRUB_PUZZLE: "can_clear_encounter(OOT_MQ_DEKU_BOSS_SCRUBS)"
   locations:
     "MQ Deku Tree Grass Room Before Boss 1": "can_cut_grass"
     "MQ Deku Tree Grass Room Before Boss 2": "can_cut_grass"

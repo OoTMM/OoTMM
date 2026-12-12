@@ -7,14 +7,14 @@
   exits:
     "Deku Tree After Boss": "event(BOSS_GOHMA)"
   locations:
-    "Deku Tree Boss Grass 1": "can_cut_grass"
-    "Deku Tree Boss Grass 2": "can_cut_grass"
-    "Deku Tree Boss Grass 3": "can_cut_grass"
-    "Deku Tree Boss Grass 4": "can_cut_grass"
-    "Deku Tree Boss Grass 5": "can_cut_grass"
-    "Deku Tree Boss Grass 6": "can_cut_grass"
-    "Deku Tree Boss Grass 7": "can_cut_grass"
-    "Deku Tree Boss Grass 8": "can_cut_grass"
+    "Deku Tree Boss Grass 1": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 2": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 3": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 4": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 5": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 6": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 7": "can_cut_boss_grass"
+    "Deku Tree Boss Grass 8": "can_cut_boss_grass"
 
 "Deku Tree After Boss":
   boss: true

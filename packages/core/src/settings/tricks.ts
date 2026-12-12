@@ -324,10 +324,10 @@ export const TRICKS: Tricks = {
     tooltip: 'Turning this on will enable Fire Arrows and Ageless Sticks to enter Shadow Temple in logic.',
     linkVideo: 'Link Needed',
   },
-  OOT_WATER_GOLD_SCALE: {
+  OOT_WATER_LONG_SHOT: {
     game: 'oot',
-    name: 'Enter Water Temple with Golden Scale and Longshot',
-    tooltip: 'It is possible to enter Water Temple without Iron Boots by using the Golden Scale.',
+    name: 'Open Water Temple with Longshot',
+    tooltip: 'It is possible to open Water Temple with only Longshot.',
   },
   OOT_COURTYARD_FROM_GANON: {
     game: 'oot',
