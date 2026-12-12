@@ -123,7 +123,7 @@ export const TRICKS: Tricks = {
     game: 'oot',
     name: 'Enter Water Temple with Zora or Gold Scale and hookshot and with the ability to create ice arrow platforms',
     tooltip: 'Create an Ice Arrow Platform from the Island to land on top and hookshot the crystal to gain entry into Water Temple as Zora or with Gold Scale .',
-    linkVideo: 'Link Needed',    
+    linkVideo: 'https://www.youtube.com/watch?v=vct8dav1JAw',    
   },
   OOT_SAND_RIVER_NOTHING: {
     game: 'oot',
