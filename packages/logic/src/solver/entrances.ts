@@ -510,6 +510,15 @@ class WorldShuffler {
     };
   }
 
+  private connectedAreas(world: World) {
+    const reached = new Set(['OOT SPAWN']);
+    for (const area of reached) {
+      for (const exit in world.areas[area].exits)
+        reached.add(exit);
+    }
+    return reached;
+  }
+
   private placePoolsRecursive(world: World, pools: EntrancePools, overrides: EntranceOverrides, batch = 0): PlacementResult {
     if (Object.keys(pools).length === 0) {
       return 'placed';
@@ -525,19 +534,28 @@ class WorldShuffler {
       }
     }
 
-    /* Select a pool */
-    const poolName = sample(this.random, Object.keys(pools));
+    const connectRooms = this.settings.logic === 'allLocations' && this.settings.erDoors !== 'none' && !this.settings.erDecoupled;
+    const names = Object.keys(pools);
+    const aliases = connectRooms ? names.filter(name => pools[name].opts.alias) : [];
+    const poolName = sample(this.random, aliases.length ? aliases : names);
     const pool = pools[poolName];
 
-    /* Select a source */
-    const src = sample(this.random, pool.src);
+    const reached = connectRooms && !pool.opts.alias ? this.connectedAreas(world) : undefined;
+    const isolated = reached && [...pool.src].filter(src => this.reverseEntrance(src) && !reached.has(ENTRANCES[src].from));
+    const src = sample(this.random, isolated?.length ? isolated : pool.src);
 
     /* Build the candidates list */
     const dstCandidates = new Set([...pool.dst].filter(x => this.isAssignableConstraints(src, x, !!pool.opts.ownGame)));
 
-    /* Try to find a match */
+    const preferred = reached && isolated?.length
+      ? new Set([...dstCandidates].filter(dst => {
+          const reverse = this.reverseEntrance(dst);
+          return reverse && reached.has(ENTRANCES[reverse].from);
+        }))
+      : undefined;
     while (dstCandidates.size > 0) {
-      const dst = sample(this.random, dstCandidates);
+      const dst = sample(this.random, preferred?.size ? preferred : dstCandidates);
+      preferred?.delete(dst);
       dstCandidates.delete(dst);
       const revSrc = this.reverseEntrance(src);
       const revDst = this.reverseEntrance(dst);
@@ -1130,7 +1148,8 @@ class LogicPassEntrances {
     this.worlds = [];
     let changed = false;
     const { settings, startingItems, worlds } = this.input;
-    let needsStart = settings.logic !== 'none' && settings.erDoors !== 'none' && settings.erDecoupled && !settings.preCompletedDungeons;
+    let needsStart = settings.logic !== 'none' && settings.erDoors !== 'none' && !settings.preCompletedDungeons &&
+      (settings.erDecoupled || settings.logic === 'allLocations');
 
     for (let i = 0; i < worlds.length; ++i) {
       const last = i === worlds.length - 1;
