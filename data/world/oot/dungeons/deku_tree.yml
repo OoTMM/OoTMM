@@ -7,8 +7,10 @@
 
 "Deku Tree Lobby":
   dungeon: DT
+  events:
+    DEKU_DESTROY_UPPER_WEB: "get_past_skulltulas || has_fire"
   exits:
-    "Deku Tree Basement": "get_past_skulltulas"
+    "Deku Tree Basement": "event(DEKU_DESTROY_UPPER_WEB)"
   doors:
     "Deku Tree Main Room Door to Before Slingshot Room": "true"
     "Deku Tree Main Room Door to Compass Room": "true"
@@ -59,7 +61,7 @@
   events:
     DEKU_BURN_WEB_BASEMENT: "has_fire_or_sticks"
   exits:
-    "Deku Tree Lobby": "true"
+    "Deku Tree Lobby": "trick(OOT_PASS_COLLISION) || event(DEKU_DESTROY_UPPER_WEB)"
     "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_tall || has_hover_boots || air_movement || can_use_deku_flower || climb_anywhere || hookshot_anywhere || event(DEKU_BASEMENT_LEDGE_BLOCK_PUSHED)"
   doors:
     "Deku Tree Basement Door to Before Water Room": "event(DEKU_BURN_WEB_BASEMENT)"
@@ -84,7 +86,7 @@
 "Deku Tree Basement Back Room":
   dungeon: DT
   events:
-    DEKU_MUD_WALL: "has_explosives_or_hammer || has_blue_fire_arrows_mudwall"
+    DEKU_MUD_WALL: "break_mudwall"
   exits:
     "Deku Tree Basement Ledge": "can_crawl && has_fire_or_sticks"
   doors:

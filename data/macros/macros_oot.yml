@@ -275,6 +275,7 @@
 "can_hit_crystal_switch_close": "has_weapon || has_bombs || can_use_mask_blast || has_bombchu || can_use_bow || can_use_slingshot || can_hookshot || can_melee_stick || can_hammer || can_boomerang"
 "break_icicle": "can_melee_sword_or_stick || has_explosives_or_hammer"
 "break_icicle_ice_cavern": "can_melee_sword_or_deku_spin || has_explosives_or_hammer || (can_use_sticks && (trick(OOT_ICE_CAVERN_ICICLES_STICKS) || glitch_broken_stick))"
+"break_mudwall": "has_explosives_or_hammer || has_blue_fire_arrows_mudwall"
 
 #Trick Macros
 "has_lens": "has_lens_strict || trick(OOT_LENS)"
