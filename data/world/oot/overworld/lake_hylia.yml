@@ -12,7 +12,7 @@
     "Lake Hylia Grotto": "has_shovel"
     "Lake Hylia Soil Fairies": "soil_fairies(BEAN_LAKE_HYLIA)"
   events:
-    WATER_TEMPLE_GATE_OPEN: "can_hookshot_underwater || (trick(OOT_WATER_LONG_SHOT) && can_longshot)"
+    WATER_TEMPLE_GATE_OPEN: "can_hookshot_underwater || (trick(OOT_WATER_LONG_SHOT) && can_longshot) || (trick(OOT_WATER_TEMPLE_ENTRY_WITH_HOOK_ICE) && has_hookshot && can_use_ice_arrow_platforms)"
     CLEAR_STATE_LAKE: "is_adult && (wisp_enabled(BOSS_MORPHA, MEDALLION_WATER) || event(WISP_CLEAR_STATE_LAKE))"
     SCARECROW_CHILD: "is_child && can_play_scarecrow"
     SCARECROW: "is_adult && event(SCARECROW_CHILD)"
