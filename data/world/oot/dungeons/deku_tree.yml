@@ -60,7 +60,7 @@
     DEKU_BURN_WEB_BASEMENT: "has_fire_or_sticks"
   exits:
     "Deku Tree Lobby": "true"
-    "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_tall || has_hover_boots || air_movement || can_use_deku_flower || climb_anywhere || hookshot_anywhere"
+    "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_tall || has_hover_boots || air_movement || can_use_deku_flower || climb_anywhere || hookshot_anywhere || event(DEKU_BASEMENT_LEDGE_BLOCK_PUSHED)"
   doors:
     "Deku Tree Basement Door to Before Water Room": "event(DEKU_BURN_WEB_BASEMENT)"
   locations:
@@ -76,7 +76,7 @@
     "Deku Tree Before Water Room Door to Basement": "true"
     "Deku Tree Before Water Room Door to Water Room": "can_hit_eye_switch"
   locations:
-    "Deku Tree Grass Eye Switch Room 1": "can_cut_grass" # I believe the event that was here is redundant with the webbed basement door condition
+    "Deku Tree Grass Eye Switch Room 1": "can_cut_grass"
     "Deku Tree Grass Eye Switch Room 2": "can_cut_grass"
     "Deku Tree Grass Eye Switch Room 3": "can_cut_grass"
     "Deku Tree Grass Eye Switch Room 4": "can_cut_grass"
@@ -99,7 +99,7 @@
   exits:
     "Deku Tree Water Room Back": "can_swim || can_use_deku_flower || longshot_anywhere || (has_iron_boots && hookshot_anywhere) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   doors:
-    "Deku Tree Water Room Door to Before Water Room": "true" # do I need to change the name of this door, or is it fine to leave like this?
+    "Deku Tree Water Room Door to Before Water Room": "true"
 
 "Deku Tree Water Room Back":
   dungeon: DT
@@ -108,7 +108,7 @@
   doors:
     "Deku Tree Water Room Door to After Water Room": "true"
   locations:
-    "Deku Tree Grass Water Room 1": "can_cut_grass" # I believe the event that was here is redundant with the webbed basement door condition
+    "Deku Tree Grass Water Room 1": "can_cut_grass"
     "Deku Tree Grass Water Room 2": "can_cut_grass"
 
 "Deku Tree After Water Room":
@@ -131,6 +131,7 @@
   dungeon: DT
   events:
     DEKU_BURN_WEB_BASEMENT_LEDGE: "has_fire_or_sticks"
+    DEKU_BASEMENT_LEDGE_BLOCK_PUSHED: "true"
   exits:
     "Deku Tree Basement": "true"
     "Deku Tree Basement Back Room": "can_crawl"
@@ -139,7 +140,7 @@
 "Deku Tree Before Boss":
   dungeon: DT
   exits:
-    "Deku Tree Basement Ledge": "(can_swim || can_hookshot) && (trick(OOT_PASS_COLLISION) || event(DEKU_BURN_WEB_BASEMENT_LEDGE))" # unsure how exactly climb anywhere works, so not gonna include it for now
+    "Deku Tree Basement Ledge": "(can_swim || can_hookshot) && (trick(OOT_PASS_COLLISION) || event(DEKU_BURN_WEB_BASEMENT_LEDGE))" # unsure how exactly climb anywhere works, so won't include it here yet
     "Deku Tree Boss": "can_clear_encounter(OOT_DEKU_TREE_BOSS_SCRUBS)"
   locations:
     "Deku Tree Grass Pre-Boss Room 1": "can_cut_grass"
@@ -147,4 +148,4 @@
     "Deku Tree Grass Pre-Boss Room 3": "can_cut_grass"
     "Deku Tree Heart Pre-Boss 1": "can_swim_or_sink || is_tall || can_form_goron || can_boomerang"
     "Deku Tree Heart Pre-Boss 2": "can_swim_or_sink || can_boomerang"
-    "Deku Tree Heart Pre-Boss 3": "can_swim_or_sink || is_tall || can_form_goron || can_boomerang" # you can also collect these hearts as Deku if you run out of water jumps, but I'm assuming that's not being considered for logic
+    "Deku Tree Heart Pre-Boss 3": "can_swim_or_sink || is_tall || can_form_goron || can_boomerang" # you can also collect these hearts as Deku if you run out of water jumps; might be good for a trick at some point
