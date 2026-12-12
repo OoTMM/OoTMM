@@ -119,9 +119,9 @@ export const TRICKS: Tricks = {
     tooltip: 'Using Longshot, Link can hookshot to the torches at the bottom in front of the room he meets Ruto.',
     linkVideo: 'Link Needed',
   },
-  OOT_WATER_TEMPLE_ENTRY_WITH_ZORA_OR_SCALE_HOOK_ICE: {
+  OOT_WATER_TEMPLE_ENTRY_WITH_HOOK_IC): {
     game: 'oot',
-    name: 'Enter Water Temple with Zora or Gold Scale and hookshot and with the ability to create ice arrow platforms',
+    name: 'Enter Water Temple withhookshot and with the ability to create ice arrow platforms',
     tooltip: 'Create an Ice Arrow Platform from the Island to land on top and hookshot the crystal to gain entry into Water Temple as Zora or with Gold Scale .',
     linkVideo: 'https://www.youtube.com/watch?v=vct8dav1JAw',    
   },
