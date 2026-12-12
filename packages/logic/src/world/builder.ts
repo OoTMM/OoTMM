@@ -1,5 +1,5 @@
 import type { Game } from '@ootmm/data';
-import type { Settings, SongEventSongs, EnemyPlanCompatibility } from '@ootmm/core';
+import type { Settings, SongEventSongs, EnemyPlan, EnemyPlanCompatibility } from '@ootmm/core';
 import type { World, WorldArea, ExprMap, ExprParsers } from './types';
 import type { Expr } from '../expr';
 
@@ -120,6 +120,7 @@ type LogicPassWorldState = {
   mmModelReserve?: number;
   settingsListsOnly?: boolean;
   enemyCompatibility?: readonly EnemyPlanCompatibility[];
+  preservedEnemyPlans?: readonly (EnemyPlan | undefined)[];
   resolvedWorldFlags?: readonly ResolvedWorldFlags[];
 };
 
@@ -178,21 +179,25 @@ class LogicPassWorld {
     const rolledFlags = resolveWorldFlags(this.state.settings, this.state.random);
     const resolvedFlags = this.state.resolvedWorldFlags?.[worldId] ?? rolledFlags;
 
-    const { settings, settingsListsOnly } = this.state;
+    const { settings, settingsListsOnly, monitor } = this.state;
+    const prefix = settings.players > 1 ? `World ${worldId + 1}/${settings.players} - ` : '';
+    const preserved = this.state.preservedEnemyPlans?.[worldId];
+    if (preserved)
+      monitor.log(prefix + 'Keeping compatible enemy placements');
     let lastMessage = '';
-    const enemyPlan = settingsListsOnly ? [] : makeEnemyPlan(settings, this.state.enemyRandom ?? this.state.random, {
+    const enemyPlan = settingsListsOnly ? [] : preserved ?? makeEnemyPlan(settings, this.state.enemyRandom ?? this.state.random, {
       mmModelReserve: this.state.mmModelReserve,
       compatibility: this.state.enemyCompatibility?.[worldId],
       mqDungeons: new Set(['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC', 'GTG', 'Ganon'].filter(key => resolvedFlags.mqDungeons.has(key)))
     }, (message, completed, total) => {
       if (message !== lastMessage) {
-        this.state.monitor.log(message);
+        monitor.log(prefix + message);
         lastMessage = message;
       }
       if (completed !== undefined && total !== undefined)
-        this.state.monitor.setProgress(completed, total);
+        monitor.setProgress(completed, total);
     });
-    this.state.monitor.log('Applying enemy requirements to logic');
+    monitor.log(prefix + 'Applying enemy requirements to logic');
 
     /* Create expr parsers */
     const exprParsers = {} as ExprParsers;

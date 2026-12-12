@@ -1807,8 +1807,11 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   }));
   const formBudgets = [ootFormMemory(settings, 1), ootFormMemory(settings, 2)];
   const states = rooms.flatMap((a, i) => rooms.slice(i).map(b => ({
-    a, b,
     slots: sceneUnits.flatMap((unit, index) => unit.rooms.includes(a) || unit.rooms.includes(b) ? [index] : []),
+    members: members.filter(m => m.room === a || m.room === b),
+    fixed: [...(fixedRoomCosts.get(a) ?? []), ...(a === b ? [] : fixedRoomCosts.get(b) ?? [])],
+    previous: [] as (OotSceneChoice | undefined)[],
+    excess: -1,
     roomCount: a === b ? 1 : 2,
     forms: formBudgets[Number(a !== b)],
     baseActors: (roomBase.get(a) ?? 0) + (a === b ? 0 : roomBase.get(b) ?? 0),
@@ -1817,41 +1820,47 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       (a === b ? 0 : enemyOriginalRoomDynamicCollisions('oot', mq, scene, b))),
   })));
 
-  const stateMembers = new Map(states.map(state => [state, members.filter(m => m.room === state.a || m.room === state.b)]));
   const evaluateMemory = makeEnemyMemoryEvaluator();
-  const stateTotals = new Map<typeof states[number], {
-    choices: (OotSceneChoice | undefined)[];
-    value: ReturnType<typeof evaluateMemory>;
-  }>();
-  const assessMemory = (selected: readonly (OotSceneChoice | undefined)[], stopEarly = false, affected?: ReadonlySet<number>, failures?: AdaptiveMemoryAssessment[]): AdaptiveMemoryAssessment => {
+  const fastStates = states.slice();
+  const costs: EnemyMemoryCost[] = [];
+  const scopeFor = (affected: ReadonlySet<number>) => states.filter(state => state.slots.some(i => affected.has(i)));
+  const assessMemory = (selected: readonly (OotSceneChoice | undefined)[], stopEarly = false, scope = stopEarly ? fastStates : states, failures?: AdaptiveMemoryAssessment[]): AdaptiveMemoryAssessment => {
     let worst: AdaptiveMemoryAssessment = { excess: 0, slots: [] };
-    for (const state of states) {
-      const { a, b, slots, roomCount, baseActors, dynamicCollisionAllowance } = state;
-      if (affected && !slots.some(i => affected.has(i)))
-        continue;
-      const previous = stateTotals.get(state);
-      let total: ReturnType<typeof evaluateMemory>;
-      if (previous && slots.every((slot, i) => selected[slot] === previous.choices[i])) {
-        total = previous.value;
-      } else {
-        const costs = [...(fixedRoomCosts.get(a) ?? []), ...(a === b ? [] : fixedRoomCosts.get(b) ?? [])];
-        for (const member of stateMembers.get(state)!) {
+    for (let i = 0; i < scope.length; ++i) {
+      const state = scope[i];
+      const { slots, roomCount, baseActors, dynamicCollisionAllowance, previous } = state;
+      let changed = state.excess < 0;
+      for (let j = 0; j < slots.length; ++j) {
+        const choice = selected[slots[j]];
+        if (previous[j] !== choice) {
+          previous[j] = choice;
+          changed = true;
+        }
+      }
+      if (changed) {
+        costs.length = 0;
+        for (const cost of state.fixed)
+          costs.push(cost);
+        for (const member of state.members) {
           const choice = selected[member.index];
           costs.push(choice ? choice.costs[member.offset] : member.minimum);
         }
-        total = evaluateMemory(costs);
-        stateTotals.set(state, { choices: slots.map(slot => selected[slot]), value: total });
+        const total = evaluateMemory(costs);
+        state.excess = Math.max(0, total.bytes / (OOT_SELECTED_ENEMY_RESOURCE_ENVELOPE - state.forms.bytes) - 1,
+          (total.dynamicCollisions - dynamicCollisionAllowance) / ENEMY_MEMORY_POLICY.dynamicCollisionLimit,
+          (total.actors + baseActors) / (OOT_GAMEPLAY_POLICY.actorLimit - state.forms.reservedSlots) - 1,
+          total.foreign / 30 - 1, total.models / 80 - 1);
       }
-      const excess = Math.max(0, total.bytes / (OOT_SELECTED_ENEMY_RESOURCE_ENVELOPE - state.forms.bytes) - 1,
-        (total.dynamicCollisions - dynamicCollisionAllowance) / ENEMY_MEMORY_POLICY.dynamicCollisionLimit,
-        (total.actors + baseActors) / (OOT_GAMEPLAY_POLICY.actorLimit - state.forms.reservedSlots) - 1,
-        total.foreign / 30 - 1, total.models / 80 - 1);
+      const { excess } = state;
       if (excess > 0)
         failures?.push({ excess, slots, roomCount });
       if (excess > worst.excess) {
         worst = { excess, slots, roomCount };
-        if (stopEarly)
+        if (stopEarly) {
+          scope[i] = scope[0];
+          scope[0] = state;
           return worst;
+        }
       }
     }
     return worst;
@@ -1859,15 +1868,14 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   const fixed = [...new Map(fixedRows.map(row => [row.source, row.target])).values()];
   const minibosses = minibossAllocation(sceneUnits.map(unit => unit.choices), value => value.target,
     sceneUnits.map(unit => unit.copies), selected => assessMemory(selected, true).excess === 0, fixed);
-  const assess: typeof assessMemory = (selected, stopEarly = false, affected, failures) => {
-    const repeated = minibosses.failures(selected, stopEarly);
+  const fits = (selected: readonly (OotSceneChoice | undefined)[], scope = fastStates) =>
+    assessMemory(selected, true, scope).excess === 0 && minibosses.fits(selected);
+  const assess = (selected: readonly OotSceneChoice[], failures?: AdaptiveMemoryAssessment[]) => {
+    const repeated = minibosses.failures(selected);
     failures?.push(...repeated);
-    if (stopEarly && repeated.length)
-      return repeated[0];
-    const memory = assessMemory(selected, stopEarly, affected, failures);
+    const memory = assessMemory(selected, false, states, failures);
     return memory.excess > 0 ? memory : repeated[0] ?? memory;
   };
-  const fits = (selected: readonly (OotSceneChoice | undefined)[]) => assess(selected, true).excess === 0;
   const solveWeighted = () => solveWeightedMemory(sceneUnits.map(unit => {
     const weights = enemyFormWeights(unit.choices, c => c.target, target => enemyWeight(settings, 'oot', target));
     return unit.choices.map((value, i) => ({ value, weight: weights[i], cost: enemyMemoryTotal(value.costs).bytes }));
@@ -1904,9 +1912,14 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
           });
         })), assessScopes: selected => {
           const failures: AdaptiveMemoryAssessment[] = [];
-          assess(selected, false, undefined, failures);
+          assess(selected, failures);
           return failures;
-        }, fitsScopes: (selected, affected) => assess(selected, true, affected).excess === 0
+        },
+        fitsScopes: (selected, affected) => fits(selected, scopeFor(affected)),
+        prepareFitsScopes: affected => {
+          const scope = scopeFor(affected);
+          return selected => fits(selected, scope);
+        },
       });
       selectedUnits = result.selected;
       for (const index of result.protectedSlots)

@@ -69,7 +69,7 @@ function pipeline<State>(state: State): LogicPipeline<State> {
 }
 
 async function buildWorldState(monitor: Monitor, opts: PlanningOptions, settingsListsOnly: boolean, compatibility: readonly EnemyPlanCompatibility[] = [],
-  attempt = 0, resolvedWorldFlags?: readonly ResolvedWorldFlags[]) {
+  attempt = 0, resolvedWorldFlags?: readonly ResolvedWorldFlags[], preservedEnemyPlans?: readonly (EnemyPlan | undefined)[]) {
   const random = new Random();
   const seedKey = [opts.seed.length.toString(16), opts.seed, opts.settings.generateSpoilerLog ? '1' : '0'].join('\0');
   const attemptSeed = attempt ? seedKey + '\0enemy-compatibility-' + attempt : seedKey;
@@ -86,7 +86,11 @@ async function buildWorldState(monitor: Monitor, opts: PlanningOptions, settings
   return pipeline(state)
     .apply(logicPassConfig)
     .apply(logicPassItemProperties)
-    .apply(state => logicPassWorld({ ...state, enemyRandom, settingsListsOnly, mmModelReserve: opts.mmModelReserve ?? mmModelEnemyReserve(opts.cosmetics), enemyCompatibility: compatibility, resolvedWorldFlags }))
+    .apply(state => logicPassWorld({
+      ...state, enemyRandom, settingsListsOnly, resolvedWorldFlags, preservedEnemyPlans,
+      mmModelReserve: opts.mmModelReserve ?? mmModelEnemyReserve(opts.cosmetics),
+      enemyCompatibility: compatibility,
+    }))
     .apply(logicPassFixer)
     .apply(logicPassWorldTransform)
     .exec();
@@ -149,8 +153,9 @@ export const solvedWorldState = async (monitor: Monitor, opts: PlanningOptions) 
   const compatibility = Array.from({ length: opts.settings.players }, () => new Map<string, (target: EnemyDefinition) => boolean>());
   let resolvedWorldFlags: ResolvedWorldFlags[] | undefined;
   let retryWorlds: World[] | undefined;
+  let preservedEnemyPlans: (EnemyPlan | undefined)[] | undefined;
   for (let attempt = 0; ; ++attempt) {
-    const state = await worldState(monitor, opts, compatibility, attempt, resolvedWorldFlags);
+    const state = await buildWorldState(monitor, opts, false, compatibility, attempt, resolvedWorldFlags, preservedEnemyPlans);
     resolvedWorldFlags ??= state.worlds.map(world => world.resolvedFlags);
     try {
       return pipeline(state)
@@ -191,13 +196,17 @@ export const solvedWorldState = async (monitor: Monitor, opts: PlanningOptions) 
       if (attempt >= 15)
         throw new Error('Could not find compatible enemy replacements after 16 attempts');
       retryWorlds = error.worlds;
+      const failedWorlds = new Set(error.failures.map(failure => failure.world));
+      preservedEnemyPlans = retryWorlds.map((world, i) => failedWorlds.has(i) ? undefined : world.enemyPlan);
       const rules = state.worlds.map(world => enemyCompatibilityRules(world, opts.settings));
       for (const failure of error.failures) {
         const previous = compatibility[failure.world].get(failure.name);
         const allowed = rules[failure.world](failure.name, failure.allows);
         compatibility[failure.world].set(failure.name, target => (!previous || previous(target)) && allowed(target));
       }
-      monitor.log(`Rerolling impossible enemy fights (${error.failures.length} checks, attempt ${attempt + 2})`);
+      const scope = opts.settings.players > 1 ? ` for ${failedWorlds.size} of ${opts.settings.players} worlds` : '';
+      const count = error.failures.length;
+      monitor.log(`Rerolling impossible enemy fights${scope} (${count} ${count === 1 ? 'check' : 'checks'}, attempt ${attempt + 2}/16)`);
     }
   }
 };
