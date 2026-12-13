@@ -43,3 +43,35 @@ void Door_DrawRustyLock(PlayState* play)
 
     CLOSE_DISPS();
 }
+
+void Door_DrawShutterLock(PlayState* play, int timer, float halfWidth, float halfHeight, float centerY, float depth)
+{
+    static const f32 angles[] = { 0.f, 2.f * M_PI / 3.f, M_PI, 5.f * M_PI / 3.f };
+#if defined(GAME_OOT)
+    const u32 chainDL = 0x050011f0;
+    const u32 lockDL = 0x05001100;
+#else
+    const u32 chainDL = 0x05000230;
+    const u32 lockDL = 0x05000140;
+#endif
+    MtxF center;
+    f32 closed = timer * 0.1f;
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Matrix_Translate(0.f, centerY, depth, MTXMODE_APPLY);
+    Matrix_Get(&center);
+    for (int i = 0; i < ARRAY_COUNT(angles); ++i)
+    {
+        Matrix_Put(&center);
+        Matrix_Scale(halfWidth / 2800.f, halfHeight / 4850.f, 1.f, MTXMODE_APPLY);
+        Matrix_RotateZ(angles[i], MTXMODE_APPLY);
+        Matrix_Translate(-2800.f * (1.f - closed), 4850.f * (1.f - closed), 0.f, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+        gSPDisplayList(POLY_OPA_DISP++, chainDL);
+    }
+    Matrix_Put(&center);
+    Matrix_Scale(closed, closed, closed, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPDisplayList(POLY_OPA_DISP++, lockDL);
+    CLOSE_DISPS();
+}

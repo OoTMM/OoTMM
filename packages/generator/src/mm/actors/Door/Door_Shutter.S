@@ -30,6 +30,10 @@ DoorShutter_HomeKeyCount:
    addiu sp,sp,0x20
 
 PATCH_GROUP PG_ER_DOORS_MIX_ROOMS
+PATCH_START 0x808a2140
+  jal DoorShutter_DrawLock
+PATCH_END
+
 PATCH_START 0x808a11f0
   sw a0,0x10(sp)
   sw a2,0x18(sp)

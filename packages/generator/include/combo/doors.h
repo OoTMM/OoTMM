@@ -77,6 +77,7 @@ enum
     DOORID_MM_MAX
 };
 
+void Door_DrawShutterLock(PlayState* play, int timer, float halfWidth, float halfHeight, float centerY, float depth);
 void Door_DrawRustyLock(PlayState* play);
 
 #endif
