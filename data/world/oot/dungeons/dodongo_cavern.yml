@@ -132,6 +132,9 @@
     "Dodongo Cavern Bomb Bag Room 1": "true"
   doors:
     "Dodongo Cavern Main Room Door to After Stairs Room": "true"
+  events:
+    SEEDS: "is_child && can_cut_grass"
+    ARROWS: "is_adult && can_cut_grass"
   locations:
     "Dodongo Cavern Grass Lobby": "can_cut_grass"
 
@@ -150,6 +153,9 @@
     "Dodongo Cavern One Pillar Room": "has_bombflowers || break_mudwall"
   doors:
     "Dodongo Cavern Bomb Bag Room Door to Bomb Bag Side Room": "break_mudwall"
+  events:
+    SEEDS: "is_child && can_cut_grass"
+    ARROWS: "is_adult && can_cut_grass"
   locations:
     "Dodongo Cavern Bomb Bag Side Chest": "true"
     "Dodongo Cavern Grass Bomb Bag Room": "can_cut_grass"
@@ -228,6 +234,9 @@
   doors:
     "Dodongo Cavern Skull Main Room Door to Main Room": "true"
     "Dodongo Cavern Skull Loop Door to Skull Side Room": "break_mudwall"
+  events:
+    SEEDS: "is_child && can_cut_grass"
+    ARROWS: "is_adult && can_cut_grass"
   locations:
     "Dodongo Cavern Pot Skull 1": "true"
     "Dodongo Cavern Pot Skull 2": "true"
