@@ -21,3 +21,15 @@ OOT_DODONGO_CAVERN_UPPER_LIZALFOS:
         ENEMY:
           kind: slots
           rooms: [DODONGOS_CAVERN_UPPER_LIZALFOS_1, DODONGOS_CAVERN_UPPER_LIZALFOS_2]
+
+OOT_DODONGO_CAVERN_COMPASS_ARMOS:
+  game: oot
+  layout: vanilla
+  areaSet: DC
+  vanilla: "soul_armos && ((((can_use_sword_kokiri || can_form_zora) || can_use_sword_goron) && has_nuts) || can_use_sword_razor || can_use_sword_master || can_use_sword_biggoron || can_melee_stick || can_hammer || can_use_mask_blast || has_bombflowers || (can_use_slingshot && (has_nuts || can_boomerang)))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DODONGOS_CAVERN_COMPASS_ARMOS]

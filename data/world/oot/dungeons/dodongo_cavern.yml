@@ -138,7 +138,7 @@
 "Dodongo Cavern Compass Room":
   dungeon: DC
   doors:
-    "Dodongo Cavern Stairs Side Room Door to Stairs Room": "soul_armos" ## This will need to be changed to an encounter for those that run enemy rando + decoupled entrance rando
+    "Dodongo Cavern Stairs Side Room Door to Stairs Room": "can_clear_encounter(OOT_DODONGO_CAVERN_COMPASS_ARMOS)"
   locations:
     "Dodongo Cavern Compass Chest": "true"
 
