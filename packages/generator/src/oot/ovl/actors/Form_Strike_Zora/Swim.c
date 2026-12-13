@@ -349,7 +349,7 @@ void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* playe
     if (!water && !state->phase && grounded && actor->depthInWater <= 0.f)
         gOotFormZoraSink = 0;
     else if (bootInput && gOotFormZoraSink && (sSwimInput.press.button & A_BUTTON) &&
-             !(sSwimInput.cur.button & R_TRIG) &&
+             !player->doorType && !(sSwimInput.cur.button & R_TRIG) &&
              (!grounded || (!chestOrBlock && !(sSwimInput.cur.button & Z_TRIG) && !player->focusActor)))
     {
         gOotFormZoraSink = 0;
