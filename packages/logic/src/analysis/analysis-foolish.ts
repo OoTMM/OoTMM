@@ -64,11 +64,17 @@ class LogicPassAnalysisFoolish {
     return player === 'all' ? uses.some(set => set.has(item)) : uses[player].has(item);
   }
 
+  private canFinish(forbiddenLocations: Set<Location>) {
+    return this.pathfinder.run(null, {
+      items: this.state.items, forbiddenLocations, recursive: true, stopAtGoal: true,
+    }).goal;
+  }
+
   private monteCarloZigZagDown(zz: ZigZagState) {
     const locations = new Set(zz.allowed);
-    let allowed = new Set(zz.allowed);
+    const allowed = new Set(zz.allowed);
     const forbidden = new Set(zz.forbidden);
-    let lastBanished: Location | null = null;
+    let next: ZigZagState | null = null;
     let witness: PathfinderState | null = null;
     let witnessUses: Set<Item>[] | undefined;
 
@@ -95,29 +101,25 @@ class LogicPassAnalysisFoolish {
         witness = pathfinderState;
         witnessUses = itemUses;
       } else {
+        forbidden.delete(loc);
         if (!this.conditionallyRequiredLocations.has(loc)) {
+          if (!this.canFinish(forbidden))
+            break;
           this.markAsSometimesRequired(loc);
-          lastBanished = loc;
+          next = { allowed: new Set(allowed), forbidden: new Set(forbidden).add(loc) };
         }
         allowed.add(loc);
-        forbidden.delete(loc);
       }
     }
 
-    if (!lastBanished) return null;
-
-    /* Re-forbid the last banished loc and merge allowed */
-    forbidden.add(lastBanished);
-    allowed.delete(lastBanished);
-
-    return { allowed, forbidden };
+    return next;
   }
 
   private monteCarloZigZagUp(zz: ZigZagState) {
     const locations = new Set(zz.forbidden);
-    let forbidden = new Set(zz.forbidden);
+    const forbidden = new Set(zz.forbidden);
     const allowed = new Set(zz.allowed);
-    let lastAdded: Location | null = null;
+    let next: ZigZagState | null = null;
     let pathfinderState: PathfinderState | null = null;
     const reachable = new Set<Location>();
     const itemUses = this.itemUses();
@@ -137,27 +139,25 @@ class LogicPassAnalysisFoolish {
         recursive: true, items: this.state.items, forbiddenLocations: forbidden, stopAtGoal: true,
         includeForbiddenReachable: reachable, itemUses, deferDoorChoices,
       });
-      if (pathfinderState.goal) {
-        if (!this.conditionallyRequiredLocations.has(loc)) {
-          this.markAsSometimesRequired(loc);
-          lastAdded = loc;
-        }
-        allowed.delete(loc);
-        forbidden.add(loc);
-        pathfinderState = null;
-        reachable.clear();
-        for (const uses of itemUses)
-          uses.clear();
+      if (!pathfinderState.goal)
+        continue;
+      pathfinderState = null;
+      reachable.clear();
+      for (const uses of itemUses)
+        uses.clear();
+      if (!this.canFinish(forbidden))
+        continue;
+      if (!this.conditionallyRequiredLocations.has(loc)) {
+        if (this.canFinish(new Set(forbidden).add(loc)))
+          break;
+        this.markAsSometimesRequired(loc);
+        next = { allowed: new Set(allowed), forbidden: new Set(forbidden) };
       }
+      allowed.delete(loc);
+      forbidden.add(loc);
     }
 
-    if (!lastAdded) return null;
-
-    /* Re-allow the last added loc and merge forbidden */
-    allowed.add(lastAdded);
-    forbidden.delete(lastAdded);
-
-    return { allowed, forbidden };
+    return next;
   }
 
   private monteCarloZigZag(locations: Set<Location>) {
