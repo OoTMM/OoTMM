@@ -2,6 +2,7 @@
 #include <combo/entrance.h>
 #include <combo/play.h>
 #include <combo/global.h>
+#include <combo/config.h>
 #include <combo/dungeon.h>
 
 static u32 sDoorEntrance;
@@ -54,6 +55,196 @@ static u32 GetSceneEntranceForDoors(u16 sceneId)
 }
 #endif
 
+static u32 Door_Id(PlayState* play, u32 index, u32 side)
+{
+#if defined(GAME_MM)
+    return 0x20000 | (gSave.entrance & 0xfe00) | (index << 1) | side;
+#else
+    return (Play_ExpandMQ(play, play->sceneId) != play->sceneId ? ENTR_OOT_MQ_DOOR_BASE : ENTR_OOT_DOOR_BASE) |
+          (GetSceneEntranceForDoors(play->sceneId) << 8) | (index << 1) | side;
+#endif
+}
+
+static int sHomeRoom = -1;
+static int sHomeDungeon;
+
+int Door_RoomHome(PlayState* play)
+{
+    int room = play->roomCtx.curRoom.num;
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) || room < 0 || !play->transiActorCtx.list)
+        return -1;
+    if (room == sHomeRoom)
+        return sHomeDungeon;
+
+    sHomeRoom = room;
+    sHomeDungeon = -1;
+    for (int i = 0; i < play->transiActorCtx.numActors; ++i)
+    {
+        TransitionActorEntry* door = &play->transiActorCtx.list[i];
+        u32 value;
+        if (door->sides[0].room != room && door->sides[1].room != room)
+            continue;
+        value = comboEntranceOverride(0x20000000 | Door_Id(play, i, door->sides[0].room == room));
+        if (value != ENTR_INVALID)
+        {
+            sHomeDungeon = Entrance_ToAbsolute(value);
+            break;
+        }
+    }
+    return sHomeDungeon;
+}
+
+int Door_BossRequirement(u32 entrance)
+{
+    static const u8 scenes[] = {
+        SCE_OOT_TEMPLE_FOREST, SCE_OOT_TEMPLE_FIRE, SCE_OOT_TEMPLE_WATER,
+        SCE_OOT_TEMPLE_SHADOW, SCE_OOT_TEMPLE_SPIRIT,
+    };
+    u32 value;
+    int home;
+
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        return -1;
+    value = comboEntranceOverride(0x20000000 | entrance);
+    if (value == ENTR_INVALID)
+        return -1;
+    home = Entrance_ToAbsolute(value);
+    if (home >= DUNGEONID_DEKU_TREE && home <= DUNGEONID_JABU_JABU)
+        return Config_Flag(CFG_OOT_NO_BOSS_KEY) || gOotSave.info.inventory.dungeonItems[home].bossKey;
+    if (home >= DUNGEONID_TEMPLE_FOREST && home <= DUNGEONID_TEMPLE_SPIRIT)
+        return Config_Flag(CFG_OOT_NO_BOSS_KEY) ||
+            gOotSave.info.inventory.dungeonItems[scenes[home - DUNGEONID_TEMPLE_FOREST]].bossKey;
+    if (home >= DUNGEONID_TEMPLE_WOODFALL && home <= DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
+        return Config_Flag(CFG_MM_NO_BOSS_KEY) ||
+            gMmSave.info.inventory.dungeonItems[home - DUNGEONID_TEMPLE_WOODFALL].bossKey;
+    return -1;
+}
+
+int Door_SceneBossRequirement(void)
+{
+    switch (gPlay->sceneId)
+    {
+#if defined(GAME_OOT)
+    case SCE_OOT_TEMPLE_FOREST: return Door_BossRequirement(ENTR_OOT_BOSS_TEMPLE_FOREST);
+    case SCE_OOT_TEMPLE_FIRE: return Door_BossRequirement(ENTR_OOT_BOSS_TEMPLE_FIRE);
+    case SCE_OOT_TEMPLE_WATER: return Door_BossRequirement(ENTR_OOT_BOSS_TEMPLE_WATER);
+    case SCE_OOT_TEMPLE_SPIRIT: return Door_BossRequirement(ENTR_OOT_BOSS_TEMPLE_SPIRIT);
+    case SCE_OOT_TEMPLE_SHADOW: return Door_BossRequirement(ENTR_OOT_BOSS_TEMPLE_SHADOW);
+#else
+    case SCE_MM_TEMPLE_WOODFALL: return Door_BossRequirement(ENTR_MM_BOSS_TEMPLE_WOODFALL);
+    case SCE_MM_TEMPLE_SNOWHEAD: return Door_BossRequirement(ENTR_MM_BOSS_TEMPLE_SNOWHEAD);
+    case SCE_MM_TEMPLE_GREAT_BAY: return Door_BossRequirement(ENTR_MM_BOSS_TEMPLE_GREAT_BAY);
+    case SCE_MM_TEMPLE_STONE_TOWER_INVERTED: return Door_BossRequirement(ENTR_MM_BOSS_TEMPLE_STONE_TOWER);
+#endif
+    default: return -1;
+    }
+}
+
+int Door_HomeBossKey(void)
+{
+    int required = Door_SceneBossRequirement();
+    if (required >= 0)
+        return required;
+#if defined(GAME_OOT)
+    return gOotSave.info.inventory.dungeonItems[gSaveContext.mapIndex].bossKey;
+#else
+    return gMmSave.info.inventory.dungeonItems[gSaveContext.dungeonId2].bossKey;
+#endif
+}
+
+#define DOOR_HOME_FREE 0xffff
+
+static u32 Door_LockParams(PlayState* play, u16 params)
+{
+    u32 index;
+    u32 side;
+    u32 value;
+
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        return ENTR_INVALID;
+    index = params >> 10;
+    if (index >= play->transiActorCtx.numActors || !play->transiActorCtx.list)
+        return ENTR_INVALID;
+    side = play->transiActorCtx.list[index].sides[0].room == play->roomCtx.curRoom.num;
+    value = comboEntranceOverride(0x40000000 | Door_Id(play, index, side));
+    if (value == ENTR_INVALID)
+        return ENTR_INVALID;
+    return Entrance_ToAbsolute(value);
+}
+
+static u32 Door_HomeLock(PlayState* play, Actor* actor)
+{
+    return Door_LockParams(play, actor->params);
+}
+
+u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
+{
+    u32 lock;
+    if (actorId != ACTOR_DOOR_SHUTTER
+#if defined(GAME_OOT)
+        && actorId != ACTOR_EN_DOOR
+#endif
+    )
+        return params;
+    lock = Door_LockParams(play, params);
+    if (lock == ENTR_INVALID || lock == DOOR_HOME_FREE)
+        return params;
+#if defined(GAME_OOT)
+    if (actorId == ACTOR_EN_DOOR)
+        return (params & ~0x380) | 0x80;
+    return (params & ~0x3c0) | 0x2c0;
+#else
+    return (params & ~0x380) | 0x200;
+#endif
+}
+
+int Door_HomeUnlocked(PlayState* play, Actor* actor)
+{
+    u32 lock = Door_HomeLock(play, actor);
+    if (lock == ENTR_INVALID)
+        return -1;
+    if (lock == DOOR_HOME_FREE)
+        return 1;
+    return !!BITMAP8_GET(gSharedCustomSave.homeLocks, (lock >> 8));
+}
+
+static s8* Door_KeyPool(u32 lock)
+{
+    if (lock != ENTR_INVALID)
+    {
+        if (lock & 0x80)
+            return &gMmSave.info.inventory.dungeonKeys[lock & 0x7f];
+        return &gOotSave.info.inventory.dungeonKeys[lock & 0x7f];
+    }
+#if defined(GAME_OOT)
+    return &gOotSave.info.inventory.dungeonKeys[gSaveContext.mapIndex];
+#else
+    return &gMmSave.info.inventory.dungeonKeys[gSaveContext.dungeonId2];
+#endif
+}
+
+int Door_KeyCount(Actor* actor)
+{
+    u32 lock = Door_HomeLock(gPlay, actor);
+    return lock == DOOR_HOME_FREE ? 1 : *Door_KeyPool(lock);
+}
+
+void Door_SpendKey(Actor* actor)
+{
+    u32 lock = Door_HomeLock(gPlay, actor);
+    if (lock == DOOR_HOME_FREE)
+        return;
+    if (lock != ENTR_INVALID)
+        BITMAP8_SET(gSharedCustomSave.homeLocks, (lock >> 8));
+    --*Door_KeyPool(lock);
+}
+
+void Door_ShutterSpendKey(Actor* actor)
+{
+    Door_SpendKey(actor);
+    Actor_PlaySfx(actor, 0x287c);
+}
+
 void Player_StartRoomTransition(PlayState* play, Actor* door, s32 direction)
 {
     u32 index;
@@ -67,11 +258,14 @@ void Player_StartRoomTransition(PlayState* play, Actor* door, s32 direction)
         return;
 
 #if defined(GAME_MM)
-    key = 0x20000 | (gSave.entrance & 0xfe00) | (index << 1) | side;
-#else
-    key = (Play_ExpandMQ(play, play->sceneId) != play->sceneId ? ENTR_OOT_MQ_DOOR_BASE : ENTR_OOT_DOOR_BASE) |
-          (GetSceneEntranceForDoors(play->sceneId) << 8) | (index << 1) | side;
+    if (door->id == ACTOR_EN_DOOR && Door_HomeUnlocked(play, door) == 0)
+    {
+        if (Door_KeyCount(door) <= 0)
+            return;
+        Door_SpendKey(door);
+    }
 #endif
+    key = Door_Id(play, index, side);
     override = comboEntranceOverride(key);
     if (override != ENTR_INVALID && override != key)
     {
@@ -222,6 +416,7 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
 {
     u32 id = sDoorEntrance;
     sDoorEntrance = 0;
+    sHomeRoom = -1;
 #if defined(GAME_OOT)
     if (gSaveContext.respawnFlag != RESPAWN_MODE_RETURN + 1 ||
         memcmp(&sLastDoor, &gSaveContext.respawn[RESPAWN_MODE_RETURN], sizeof(sLastDoor)) != 0)

@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/custom.h>
 #include <combo/dungeon.h>
+#include <combo/entrance.h>
 #include <combo/menu.h>
 #include <combo/sr.h>
 #include <combo/souls.h>
@@ -70,9 +71,9 @@ static u32 kFairyColors[] = {
 };
 
 static const DungeonDef kDungeonDefsOot[] = {
-    { "Deku",           SCE_OOT_DEKU_TREE,              DUNGEONID_DEKU_TREE, DD_OOT | DD_MAP_COMPASS },
-    { "Dodongo",        SCE_OOT_DODONGO_CAVERN,         DUNGEONID_DODONGOS_CAVERN, DD_OOT | DD_MAP_COMPASS },
-    { "Jabu",           SCE_OOT_INSIDE_JABU_JABU,       DUNGEONID_JABU_JABU, DD_OOT | DD_MAP_COMPASS },
+    { "Deku",           SCE_OOT_DEKU_TREE,              DUNGEONID_DEKU_TREE, DD_OOT | DD_MAP_COMPASS | DD_BOSS_KEY },
+    { "Dodongo",        SCE_OOT_DODONGO_CAVERN,         DUNGEONID_DODONGOS_CAVERN, DD_OOT | DD_MAP_COMPASS | DD_BOSS_KEY },
+    { "Jabu",           SCE_OOT_INSIDE_JABU_JABU,       DUNGEONID_JABU_JABU, DD_OOT | DD_MAP_COMPASS | DD_BOSS_KEY },
     { "Forest",         SCE_OOT_TEMPLE_FOREST,          DUNGEONID_TEMPLE_FOREST, DD_OOT | DD_MAP_COMPASS | DD_BOSS_KEY },
     { "Fire",           SCE_OOT_TEMPLE_FIRE,            DUNGEONID_TEMPLE_FIRE, DD_OOT | DD_MAP_COMPASS | DD_BOSS_KEY },
     { "Water",          SCE_OOT_TEMPLE_WATER,           DUNGEONID_TEMPLE_WATER, DD_OOT | DD_MAP_COMPASS | DD_BOSS_KEY },
@@ -93,6 +94,44 @@ static const DungeonDef kDungeonDefsMm[] = {
     { "Stone Tower",    3,                              DUNGEONID_TEMPLE_STONE_TOWER, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
     { "Clock Town",     0,                              -1, DD_MISC },
 };
+
+static const DungeonDef kSideDungeonsMm[] = {
+    { "Swamp House",   4, DUNGEONID_SPIDER_HOUSE_SWAMP, DD_MM },
+    { "Ocean House",   5, DUNGEONID_SPIDER_HOUSE_OCEAN, DD_MM },
+    { "Beneath Well",  6, DUNGEONID_BENEATH_THE_WELL, DD_MM },
+    { "Ikana Castle",  7, DUNGEONID_IKANA_CASTLE, DD_MM },
+    { "Secret Shrine", 8, DUNGEONID_SECRET_SHRINE, DD_MM },
+};
+
+static const DungeonDef* homeDefinition(int dungeon)
+{
+    if (dungeon == DUNGEONID_GANON_TOWER)
+        dungeon = DUNGEONID_GANON_CASTLE;
+    for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
+        if (kSideDungeonsMm[i].dungeonId == dungeon)
+            return &kSideDungeonsMm[i];
+    if (dungeon < 0)
+        return NULL;
+    if (dungeon == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
+        dungeon = DUNGEONID_TEMPLE_STONE_TOWER;
+    for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
+        if (kDungeonDefsOot[i].dungeonId == dungeon)
+            return &kDungeonDefsOot[i];
+    for (int i = 0; i < ARRAY_COUNT(kDungeonDefsMm); ++i)
+        if (kDungeonDefsMm[i].dungeonId == dungeon)
+            return &kDungeonDefsMm[i];
+    return NULL;
+}
+
+int Menu_HomeKeys(int dungeon)
+{
+    const DungeonDef* def = homeDefinition(dungeon);
+    if (!def)
+        return -1;
+    if (!(def->flags & DD_MM))
+        return g.maxKeysOot[def->id] ? gOotSave.info.inventory.dungeonKeys[def->id] : -1;
+    return g.maxKeysMm[def->id] ? gMmSave.info.inventory.dungeonKeys[def->id] : -1;
+}
 
 static const DungeonDef kDungeonDataTokens = { "Tokens", 1, -1, DD_MISC };
 static const DungeonDef kDungeonDataTriforce = { "Triforce", 2, -1, DD_MISC };
@@ -269,6 +308,10 @@ void menuInit()
 
     if (!Config_Flag(CFG_ONLY_MM)) addDefs(kDungeonDefsOot, ARRAY_COUNT(kDungeonDefsOot));
     if (!Config_Flag(CFG_ONLY_OOT)) addDefs(kDungeonDefsMm, ARRAY_COUNT(kDungeonDefsMm));
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && !Config_Flag(CFG_ONLY_OOT))
+        for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
+            if (g.maxKeysMm[kSideDungeonsMm[i].id])
+                addDefs(kSideDungeonsMm + i, 1);
     addDefs(&kDungeonDataTokens, 1);
 
     if (Config_Flag(CFG_MM_CLOCKS))
@@ -1347,7 +1390,7 @@ static void printDungeonData(PlayState* play, int base, int index)
         if (data.maxKeys)
         {
             drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_KEY), x + 144.f, y);
-            printNumColored(play, data.keys, data.maxKeys, 1, x + 156.f, y, 0);
+            printNumColored(play, data.keys, data.maxKeys, data.maxKeys >= 10 ? 2 : 1, x + 156.f, y, 0);
         }
         if (def->flags & DD_FAIRIES)
         {
@@ -1503,6 +1546,18 @@ static void drawMenuInfo(PlayState* play)
     OPEN_DISPS(play->state.gfxCtx);
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 0, 255);
     printStr(play, "Information", -110.f, 54.f);
+    int home = Door_RoomHome(play);
+    const DungeonDef* def = homeDefinition(home);
+    if (def)
+    {
+        int keys = Menu_HomeKeys(home);
+        printStr(play, def->name, -10.f, 54.f);
+        if (keys >= 0)
+        {
+            drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_KEY), 90.f, 54.f);
+            printNum(play, keys, 0, keys >= 10 ? 2 : 1, 104.f, 54.f, 0);
+        }
+    }
     for (int i = 0; i < min(LINES, g.menuCursorMax); ++i)
         printDungeonData(play, g.menuCursor, i);
     CLOSE_DISPS();

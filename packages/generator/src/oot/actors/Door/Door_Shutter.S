@@ -9,3 +9,44 @@ PATCH_START 0x808b86f4
   jal comboDoorIsUnlocked
    nop
 PATCH_END
+
+DoorShutter_HomeKeyCount:
+  addiu sp,sp,-0x20
+  sw ra,0x1c(sp)
+  sw v0,0x18(sp)
+  sw v1,0x14(sp)
+  jal Door_KeyCount
+   move a0,s0
+  move t3,v0
+  lw v1,0x14(sp)
+  lw v0,0x18(sp)
+  lw ra,0x1c(sp)
+  jr ra
+   addiu sp,sp,0x20
+
+PATCH_GROUP PG_ER_DOORS_MIX_ROOMS
+PATCH_START 0x808b8cdc
+  sw v1,0x10(sp)
+  jal Door_HomeBossKey
+   nop
+  lw v1,0x10(sp)
+  move t9,v0
+  li t0,-0x204
+  nop
+PATCH_END
+
+PATCH_START 0x808b8d08
+  jal DoorShutter_HomeKeyCount
+   nop
+  li t4,-0x203
+  nop
+PATCH_END
+
+PATCH_START 0x808b8c64
+  jal Door_ShutterSpendKey
+   move a0,s0
+  .rept 7
+    nop
+  .endr
+PATCH_END
+PATCH_GROUP_END

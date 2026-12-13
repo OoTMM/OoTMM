@@ -67,3 +67,18 @@ FormHudA:
 FormHudOriginalA:
   j     0x800739cc
    nop
+
+PATCH_GROUP PG_ER_DOORS_MIX_ROOMS
+PATCH_START 0x80075894
+  j 0x800758bc
+   nop
+PATCH_END
+PATCH_START 0x800758d0
+  lui t8,%hi(gHudKeyCount)
+  lb t8,%lo(gHudKeyCount)(t8)
+PATCH_END
+PATCH_START 0x800759f0
+  lui t7,%hi(gHudKeyCount)
+  lb t7,%lo(gHudKeyCount)(t7)
+PATCH_END
+PATCH_GROUP_END

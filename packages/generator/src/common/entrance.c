@@ -48,11 +48,28 @@ static Entrance sEntranceCache[16];
 static u16 sEntranceCount;
 static u8 sEntranceCacheCursor;
 
+static u32 comboEntranceOverrideRaw(u32 entranceId);
+
 void comboInitEntrances(void)
 {
     memset(sEntranceCache, 0xff, sizeof(sEntranceCache));
     sEntranceCacheCursor = 0;
     sEntranceCount = (u16)(comboDmaLoadFile(NULL, COMBO_VROM_ENTRANCES) / sizeof(Entrance));
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+    {
+        for (int i = 0; i <= SCE_OOT_INSIDE_GANON_CASTLE; ++i)
+        {
+            if (i == SCE_OOT_THIEVES_HIDEOUT || i == SCE_OOT_GANON_TOWER)
+                continue;
+            u32 count = comboEntranceOverrideRaw(0x30000000 | i);
+            g.maxKeysOot[i] = count == ENTR_INVALID ? 0 : count;
+        }
+        for (int i = 0; i < ARRAY_COUNT(g.maxKeysMm); ++i)
+        {
+            u32 count = comboEntranceOverrideRaw(0x30000080 | i);
+            g.maxKeysMm[i] = count == ENTR_INVALID ? 0 : count;
+        }
+    }
 }
 
 static u32 comboEntranceOverrideRaw(u32 entranceId)

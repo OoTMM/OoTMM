@@ -30,7 +30,20 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
     int flag;
 
     type = doorType(play, actor);
+    if (type == DOOR_SMALL_KEY)
+    {
+        int unlocked = Door_HomeUnlocked(play, actor);
+        if (unlocked >= 0)
+            return unlocked;
+    }
     flag = actor->params & 0x7f;
+
+    if (type == DOOR_BOSS_KEY && Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+    {
+        int requirement = Door_SceneBossRequirement();
+        if (requirement >= 0)
+            return requirement;
+    }
 
     if (type == DOOR_BOSS_KEY && Config_Flag(CFG_MM_NO_BOSS_KEY))
         return 1;

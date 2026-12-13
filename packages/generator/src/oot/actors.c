@@ -374,6 +374,7 @@ Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId
     int ret;
     Actor* actor;
 
+    variable = Door_ApplyLock(play, actorId, variable);
     if (comboIsForeignEnemyActor(actorId))
         return comboSpawnForeignEnemy(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable, 0x7f, 0x3ff, NULL);
 

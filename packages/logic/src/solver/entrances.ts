@@ -1,3 +1,5 @@
+import { homeKeyPlan, homeKeys } from '../world/home-keys';
+import { makePlayerItem } from '../items';
 import type { Settings, Region } from '@ootmm/core';
 import type { Location } from '../types';
 import type { World, WorldArea } from '../world';
@@ -12,7 +14,8 @@ import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
 import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError } from '../error';
 import { makeLocation } from '../locations';
-import { logicPassSolverValidate } from './solve';
+import { retryDoorLinks, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
+import { dungeonSpareSlots, logicPassSolverValidate } from './solve';
 
 type EntrancePolarity = 'in' | 'out' | 'any';
 type Entrance = keyof typeof ENTRANCES;
@@ -384,12 +387,22 @@ class WorldShuffler {
     startingItems: PlayerItems,
     private allItems: PlayerItems,
     private readonly needsStart: boolean,
+    private readonly slots: ReadonlySet<string>,
+    private readonly pool: PlayerItems,
   ) {
     this.backtrackCount = 0;
     this.world = worlds[worldId];
     this.worlds = [...worlds];
     if (worlds.length > 1)
       this.allItems = new Map([...allItems].filter(([item]) => item.player === worldId || item.player === 'all'));
+    if (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms) {
+      this.allItems = new Map(this.allItems);
+      for (const keys of homeKeys.values()) {
+        this.allItems.set(makePlayerItem(keys.key, worldId), 31);
+        if (keys.boss)
+          this.allItems.set(makePlayerItem(keys.boss, worldId), 1);
+      }
+    }
     this.pathfinder = new Pathfinder(this.worlds, settings, startingItems, { world: worldId, items: this.allItems });
     this.worldChanged = false;
     this.overrides = {};
@@ -488,13 +501,15 @@ class WorldShuffler {
     return entrances;
   }
 
-  private placeSingleExpr(world: World, original: Entrance, replacement: Entrance) {
-    const entranceOriginal = ENTRANCES[original];
+  private placeSingleExpr(world: World, original: Entrance, replacement: Entrance, physical = original) {
+    const entranceOriginal = ENTRANCES[physical];
     const entranceReplacement = ENTRANCES[replacement];
     const areaFrom = world.areas[entranceOriginal.from];
 
     /* Change the world */
-    let expr = this.getExpr(original);
+    let expr = this.getExpr(physical);
+    if (physical !== original)
+      expr = homeBossKey(expr, BOSS_METADATA_BY_ENTRANCE.get(physical)!.dungeon, BOSS_METADATA_BY_ENTRANCE.get(original)!.dungeon, this.settings);
 
     if (entranceReplacement.game === 'mm' && !(entranceReplacement.flags.includes('no-sot'))) {
       /* Add MM Access rule */
@@ -516,8 +531,8 @@ class WorldShuffler {
     areaFrom.exits[entranceReplacement.to] = expr;
   }
 
-  private connectEntrance(world: World, original: Entrance, replacement: Entrance) {
-    this.placeSingleExpr(world, original, replacement);
+  private connectEntrance(world: World, original: Entrance, replacement: Entrance, physical = original) {
+    this.placeSingleExpr(world, original, replacement, physical);
 
     if (this.settings.regionState === 'dungeonBeaten') {
       const eventClear = BOSS_METADATA_BY_ENTRANCE.get(original)?.eventClear;
@@ -527,8 +542,8 @@ class WorldShuffler {
     }
   }
 
-  private placeSingle(world: World, original: Entrance, replacement: Entrance) {
-    this.connectEntrance(world, original, replacement);
+  private placeSingle(world: World, original: Entrance, replacement: Entrance, physical = original) {
+    this.connectEntrance(world, original, replacement, physical);
 
     /* Mark the override */
     world.entranceOverrides.set(original, replacement);
@@ -641,8 +656,20 @@ class WorldShuffler {
     return world;
   }
 
-  private changedWorld(overrides: EntranceOverrides, pools?: EntrancePools): World {
+  private changedWorld(overrides: EntranceOverrides, pools?: EntrancePools, exchanges?: RoomExchange[]): World {
     const newWorld = cloneWorld(this.world);
+    const sources = new Map<Entrance, Entrance>();
+    if (exchanges) {
+      overrides = { ...overrides };
+      for (const [a, b] of exchanges) {
+        if (!a.boss || !b.boss)
+          continue;
+        sources.set(a.boss, b.boss);
+        sources.set(b.boss, a.boss);
+        overrides[a.boss] ??= a.boss;
+        overrides[b.boss] ??= b.boss;
+      }
+    }
 
     /* Delete the overriden entrances */
     for (const oldName of Object.keys(overrides) as Entrance[]) {
@@ -662,7 +689,25 @@ class WorldShuffler {
 
     /* Apply overrides */
     for (const [oldName, newName] of Object.entries(overrides)) {
-      this.placeSingle(newWorld, oldName as Entrance, newName as Entrance);
+      this.placeSingle(newWorld, oldName as Entrance, newName as Entrance, sources.get(oldName as Entrance));
+    }
+
+    for (const physical of sources.keys()) {
+      const boss = ENTRANCES[physical];
+      if (boss.game !== 'mm')
+        continue;
+      const target = ENTRANCES[overrides[physical]!].to;
+      for (const [name, area] of Object.entries(newWorld.areas)) {
+        const expr = area.exits[boss.from];
+        if (!expr)
+          continue;
+        if (isBossPad(name, boss.from)) {
+          delete area.exits[boss.from];
+          area.exits[target] = expr;
+        } else {
+          area.exits[boss.from] = withoutBossKey(expr);
+        }
+      }
     }
 
     /* Handle dungeons that aren't shuffled */
@@ -878,7 +923,8 @@ class WorldShuffler {
     return batchDepth > 1 ? 'retryBatch' : 'backtrack';
   }
 
-  private placePools(poolDescrs: EntrancePoolDescrs) {
+  private placePools(poolDescrs: EntrancePoolDescrs, plan?: ReturnType<typeof roomExchanges>) {
+    const exchanges = plan?.pairs;
     const pools: EntrancePools = {};
 
     /* Get entrances */
@@ -904,18 +950,44 @@ class WorldShuffler {
       const doors = pools.DOORS;
       delete pools.DOORS;
       this.placePoolSet(pools);
-      const groups: EntrancePools = {};
-      for (const side of ['src', 'dst'] as const) {
-        for (const entrance of doors[side]) {
-          const key = this.doorGroups.get(entrance)!;
-          groups[key] ??= { src: new Set(), dst: new Set(), opts: doors.opts };
-          groups[key][side].add(entrance);
+      const makeGroups = () => {
+        const homes = new Map(this.doorGroups);
+        for (const [a, b] of exchanges ?? []) {
+          for (const door of a.doors)
+            homes.set(door, b.dungeon);
+          for (const door of b.doors)
+            homes.set(door, a.dungeon);
+        }
+        const groups: EntrancePools = {};
+        for (const side of ['src', 'dst'] as const) {
+          for (const entrance of doors[side]) {
+            const key = homes.get(side === 'dst' && exchanges ? ENTRANCES[entrance].reverse! : entrance)!;
+            groups[key] ??= { src: new Set(), dst: new Set(), opts: doors.opts };
+            groups[key][side].add(entrance);
+          }
+        }
+        return groups;
+      };
+      let groups = makeGroups();
+      if (plan && this.settings.logic === 'allLocations') {
+        for (;;) {
+          const world = this.changedWorld(this.overrides, groups, plan.pairs);
+          applyRoomHomes(world, this.world, plan.pairs, this.settings);
+          if (this.isValidShuffle(world, groups, new EntranceTrial()))
+            break;
+          this.worlds[this.worldId] = this.changeWorldAssumePools(world, groups);
+          const reachable = this.pathfinder.run(null, { singleWorld: this.worldId, assumedItems: this.allItems, recursive: true });
+          const missing = new Set([...world.locations].filter(id => !reachable.locations.has(makeLocation(id, this.worldId))));
+          if (!plan.repair(missing))
+            throw new LogicEntranceError('Unreachable locations in mixed dungeon assignment');
+          groups = makeGroups();
         }
       }
-      for (const group of Object.values(groups)) {
+      for (const [key, group] of Object.entries(groups)) {
+        delete groups[key];
         for (let attempt = 0; ; attempt++) {
           try {
-            this.placePoolSet({ DOORS: group });
+            this.placePoolSet({ DOORS: group }, exchanges, groups);
             break;
           } catch (err) {
             if (!(err instanceof LogicEntranceError) || attempt >= 9)
@@ -928,10 +1000,15 @@ class WorldShuffler {
     this.placePoolSet(pools);
   }
 
-  private placePoolSet(pools: EntrancePools) {
+  private placePoolSet(pools: EntrancePools, exchanges?: RoomExchange[], pending?: EntrancePools) {
     this.backtrackCount = 0;
     const overrides: EntranceOverrides = {};
-    const world = this.changedWorld(this.overrides, pools);
+    let world = this.changedWorld(this.overrides, exchanges ? { ...pending, ...pools } : pools, exchanges);
+    if (exchanges) {
+      applyRoomHomes(world, this.world, exchanges, this.settings);
+      if (this.settings.logic !== 'none')
+        world = this.changeWorldAssumePools(world, pending!);
+    }
     if (this.settings.logic === 'allLocations' && this.settings.erDoors !== 'none' && !this.settings.erDecoupled)
       this.connectivity = new EntranceConnectivity(world);
     if (this.placePoolsRecursive(world, pools, overrides) !== 'placed') {
@@ -1259,9 +1336,14 @@ class WorldShuffler {
     this.worldChanged = false;
   }
 
-  run(fixed?: ReadonlyMap<string, string>, retry?: { world: World; dungeon: string }) {
-    if (fixed)
-      return { world: this.changedWorld(Object.fromEntries(fixed) as EntranceOverrides), changed: true };
+  run(fixed?: World, retry?: { world: World; dungeon: string }) {
+    if (fixed) {
+      const world = this.changedWorld(Object.fromEntries(fixed.entranceOverrides) as EntranceOverrides, undefined, fixed.roomExchanges);
+      if (fixed.roomExchanges) {
+        applyRoomHomes(world, this.world, fixed.roomExchanges, this.settings);
+      }
+      return { world, changed: true };
+    }
     this.overrides = {};
 
     /* Connect the games */
@@ -1286,6 +1368,26 @@ class WorldShuffler {
       }
     }
 
+    const mix = this.settings.erDoors === 'ownDungeon' && this.settings.erDoorsMixRooms;
+    const movable = mix && new Set([...this.doorGroups.keys()].filter(name =>
+      !this.usedEntrancesSrc.has(name) && !this.usedEntrancesDst.has(name)));
+
+    if (movable && retry?.world.roomExchanges) {
+      const previous = retry.world;
+      const pairs = previous.roomExchanges!;
+      const base = Object.fromEntries(previous.entranceOverrides) as EntranceOverrides;
+      for (let i = 0; i < 6; ++i) {
+        const changes = retryDoorLinks(previous, movable, DUNGEON_ENTRANCES, this.settings.erDecoupled, this.slots, retry.dungeon, this.random);
+        if (!changes.length)
+          break;
+        const world = this.changedWorld(Object.assign({}, base, ...changes), undefined, pairs);
+        applyRoomHomes(world, this.world, pairs, this.settings);
+        if (this.isValidShuffle(world, {}, new EntranceTrial()))
+          return { world, changed: true };
+      }
+      retry = undefined;
+    }
+
     if (retry) {
       for (const [name, target] of retry.world.entranceOverrides) {
         const src = name as Entrance;
@@ -1295,17 +1397,20 @@ class WorldShuffler {
           this.overrideEntrance(src, target as Entrance);
       }
     }
-    this.placePools(this.makePools());
-
-    let world = this.changedWorld(this.overrides);
-
+    const plan = movable ? roomExchanges(this.world, movable, this.random, this.settings.erDecoupled, this.slots,
+      this.settings, dungeonSpareSlots(this.world, this.slots, this.settings, this.pool, this.worldId)) : undefined;
+    this.placePools(this.makePools(), plan);
+    const exchanges = plan?.pairs;
+    const world = this.changedWorld(this.overrides, undefined, exchanges);
+    if (exchanges)
+      applyRoomHomes(world, this.world, exchanges, this.settings);
     return { world, changed: this.worldChanged };
   }
 };
 
 type LogicPassEntranceState = {
   worlds: World[];
-  enemyEntranceOverrides?: readonly ReadonlyMap<string, string>[];
+  enemyRetryWorlds?: readonly World[];
   settings: Settings;
   random: Random;
   monitor: Monitor;
@@ -1429,12 +1534,57 @@ class LogicPassEntrances {
     }
   }
 
-  private validate() {
+  private layoutItems() {
+    if (!this.worlds.some(w => w.roomExchanges)) {
+      const { pool, allItems, fixedLocations } = this.input;
+      return { worlds: this.worlds, pool, allItems, fixedLocations };
+    }
+    const pool = new Map(this.input.pool);
+    const allItems = new Map(this.input.allItems);
+    const fixedLocations = new Set(this.input.fixedLocations);
+    for (const [i, world] of this.worlds.entries()) {
+      if (!world.roomExchanges)
+        continue;
+      const { counts } = homeKeyPlan(this.input.worlds[i], world.roomExchanges, this.input.settings, world);
+      const remainingCounts = new Map(counts);
+      for (const planned of this.input.plandoLocations.values()) {
+        if (planned.player === i && counts.has(planned.item))
+          remainingCounts.set(planned.item, remainingCounts.get(planned.item)! - 1);
+      }
+      for (const [id, item] of world.checkItems) {
+        if (!counts.has(item))
+          continue;
+        const loc = makeLocation(id, i);
+        if (!fixedLocations.has(loc))
+          continue;
+        const remaining = remainingCounts.get(item)!;
+        if (remaining > 0)
+          remainingCounts.set(item, remaining - 1);
+        else
+          fixedLocations.delete(loc);
+      }
+      for (const [item, count] of counts) {
+        const pi = makePlayerItem(item, i);
+        if (count)
+          allItems.set(pi, count);
+        else
+          allItems.delete(pi);
+        const remaining = remainingCounts.get(item)!;
+        if (remaining > 0)
+          pool.set(pi, remaining);
+        else
+          pool.delete(pi);
+      }
+    }
+    return { worlds: this.worlds, pool, allItems, fixedLocations };
+  }
+
+  private validate(layout: ReturnType<LogicPassEntrances['layoutItems']>) {
     if (this.input.settings.logic === 'none')
       return;
 
     const pathfinder = new Pathfinder(this.worlds, this.input.settings, this.input.startingItems);
-    const pathfinderState = pathfinder.run(null, { assumedItems: this.input.allItems, recursive: true });
+    const pathfinderState = pathfinder.run(null, { assumedItems: layout.allItems, recursive: true });
 
     /* We want to make sure everything that needs to is reachable */
     if (!pathfinderState.goal) {
@@ -1451,7 +1601,9 @@ class LogicPassEntrances {
     }
 
     /* Validate using the solver */
-    logicPassSolverValidate({ ...this.input, worlds: this.worlds });
+    const replayDungeonItems = this.worlds.some(world => world.roomExchanges?.length) ? this.input.random.checkpoint() : undefined;
+    logicPassSolverValidate({ ...this.input, ...layout });
+    replayDungeonItems?.();
   }
 
   private retryDungeon?: string;
@@ -1468,9 +1620,21 @@ class LogicPassEntrances {
 
     for (let i = 0; i < worlds.length; ++i) {
       const last = i === worlds.length - 1;
+      const slots = new Set<string>();
+      if (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms) {
+        for (const id of worlds[i].locations) {
+          const loc = makeLocation(id, i);
+          if (this.input.fixedLocations.has(loc) || this.input.plandoLocations.has(loc) ||
+              settings.junkLocations.includes(id) ||
+              (settings.songs === 'songLocations' && worlds[i].songLocations.has(id)) ||
+              (settings.dungeonRewardShuffle === 'dungeonBlueWarps' && worlds[i].warpLocations.has(id)))
+            continue;
+          slots.add(id);
+        }
+      }
       const shuffle = () => {
-        const shuffler = new WorldShuffler(this.input.random, i, worlds, settings, startingItems, this.input.allItems, needsStart && last);
-        return shuffler.run(this.input.enemyEntranceOverrides?.[i], dungeon ? { world: previous[i], dungeon } : undefined);
+        const shuffler = new WorldShuffler(this.input.random, i, worlds, settings, startingItems, this.input.allItems, needsStart && last, slots, this.input.pool);
+        return shuffler.run(this.input.enemyRetryWorlds?.[i], dungeon ? { world: previous[i], dungeon } : undefined);
       };
       const independent = i > 0 && settings.erDoors !== 'none' && !(needsStart && last);
       const result = independent ? this.retry(shuffle) : shuffle();
@@ -1483,10 +1647,11 @@ class LogicPassEntrances {
       }
     }
 
+    const layout = this.layoutItems();
     if (this.input.settings.logic === 'allLocations' && this.worlds.some(world => world.enemyPlan.length)) {
       this.input.monitor.log('Checking enemy fight compatibility');
       const pathfinder = new Pathfinder(this.worlds, this.input.settings, this.input.startingItems);
-      pathfinder.run(null, { assumedItems: this.input.allItems, recursive: true, ignoreEnemyCombat: true });
+      pathfinder.run(null, { assumedItems: layout.allItems, recursive: true, ignoreEnemyCombat: true });
       const failures = pathfinder.enemyCompatibilityFailures();
       if (failures.length)
         throw new EnemyCompatibilityError(failures, this.worlds);
@@ -1495,7 +1660,7 @@ class LogicPassEntrances {
     /* Validate */
     if (changed) {
       try {
-        this.validate();
+        this.validate(layout);
       } catch (err) {
         if (err instanceof DungeonPlacementError && this.attempts % 10 !== 0)
           this.retryDungeon = err.dungeon;
@@ -1505,7 +1670,7 @@ class LogicPassEntrances {
 
     this.processRegions();
 
-    return { worlds: this.worlds };
+    return layout;
   }
 
   private retry<T>(generate: () => T): T {

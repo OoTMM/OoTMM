@@ -84,6 +84,7 @@ typedef struct ALIGNED(16)
     u8              heldStick;
     u8              storedRuto;
     s16             stickTimer;
+    u8              homeLocks[16];
 }
 SharedCustomSave;
 

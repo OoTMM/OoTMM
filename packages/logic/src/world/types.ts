@@ -62,6 +62,7 @@ export type World = {
   songEventsOot: number[];
   songEventsMm: number[];
   bossIds: number[];
+  roomExchanges?: import('./doors').RoomExchange[];
   entranceOverrides: Map<string, string>;
   entranceOverridesRev: Map<string, readonly string[]>;
   preCompleted: Set<string>;

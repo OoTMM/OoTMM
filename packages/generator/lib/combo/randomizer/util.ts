@@ -9,7 +9,7 @@ import { ITEMS_SUBSTITUTIONS, SHARED_ITEMS } from './checks';
 
 export function gi(settings: Settings, game: Game, item: Item, generic: boolean) {
   let itemId = item.id;
-  if (generic) {
+  if (generic && !(settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms)) {
     if (ItemHelpers.isSmallKeyHideout(item) && settings.smallKeyShuffleHideout !== 'anywhere') {
       itemId = gameId(game, 'SMALL_KEY', '_');
     } else if (ItemHelpers.isKeyRingHideout(item) && settings.smallKeyShuffleHideout !== 'anywhere') {

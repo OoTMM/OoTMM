@@ -103,6 +103,7 @@ export function cloneWorld(world: World): World {
     songEventsMm: [...world.songEventsMm],
     preCompleted: new Set(world.preCompleted),
     bossIds: [...world.bossIds],
+    roomExchanges: world.roomExchanges,
     entranceOverrides: new Map(world.entranceOverrides),
     entranceOverridesRev: new Map(world.entranceOverridesRev),
     resolvedFlags: world.resolvedFlags,

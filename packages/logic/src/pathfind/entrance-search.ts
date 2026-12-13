@@ -159,7 +159,7 @@ function canOpenAll(world: World, { items }: Inventory) {
   for (const area of Object.values(world.areas)) {
     const lock = area.doorLock;
     if (!lock) continue;
-    const skeleton = area.game === 'oot' ? Items.OOT_SKELETON_KEY : Items.MM_SKELETON_KEY;
+    const skeleton = lock.key.id.startsWith('OOT_') ? Items.OOT_SKELETON_KEY : Items.MM_SKELETON_KEY;
     if (items.has(skeleton) || items.has(Items.SHARED_SKELETON_KEY) || items.has(lock.ring))
       continue;
     let ids = locks.get(lock.key);

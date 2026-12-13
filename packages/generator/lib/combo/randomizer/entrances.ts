@@ -1,6 +1,7 @@
-import type { LogicResult, LogicResultWorld } from '@ootmm/logic';
+import { DUNGEONS_BY_KEY, type LogicResult, type LogicResultWorld } from '@ootmm/logic';
 
-import { ENTRANCES } from '@ootmm/data';
+import { GI } from '../data';
+import { ENTRANCES, SCENES } from '@ootmm/data';
 import { padBuffer16, toU32Buffer } from '../util';
 
 function entranceId(name: string) {
@@ -37,6 +38,49 @@ export class RandomizerPatcherEntrances {
       const srcId = entranceId(src);
       const dstId = entranceId(dst);
       data.push([srcId, dstId]);
+    }
+    for (const [name, target] of this.world.bossPads ?? [])
+      data.push([(entranceId(name) | 0x10000000) >>> 0, entranceId(target)]);
+    for (const [name, home] of this.world.doorHomes ?? []) {
+      const dungeon = DUNGEONS_BY_KEY.get(home);
+      if (!dungeon) throw new Error('Unknown room home: ' + home);
+      data.push([(entranceId(name) | 0x20000000) >>> 0, dungeon.id]);
+      const door = ENTRANCES[name as keyof typeof ENTRANCES];
+      if (door.type === 'door' && door.locked && !this.world.doorLocks?.has(door.from))
+        data.push([(entranceId(name) | 0x40000000) >>> 0, 0xffff]);
+    }
+    const locks = this.world.doorLocks;
+    if (locks) {
+      const slots = new Map<number, number>();
+      const totals = new Map<number, Set<number>>();
+      const doors = Object.entries(ENTRANCES).filter(([name, e]) => this.world.doorHomes?.has(name) && e.type === 'door' && locks.has(e.from));
+      for (const [, e] of doors) {
+        const { id } = locks.get(e.from)!;
+        if (!slots.has(id))
+          slots.set(id, slots.size);
+      }
+      if (slots.size > 128)
+        throw new Error('Too many mixed dungeon locks');
+      for (const [name, e] of doors) {
+        const lock = locks.get(e.from)!;
+        const slot = slots.get(lock.id);
+        if (slot === undefined) continue;
+        const param = GI[lock.key].addParam;
+        const mm = lock.key.startsWith('MM_');
+        const index = mm ? Number(param) : SCENES[param.replace(/^SCE_/, '') as keyof typeof SCENES];
+        if (!Number.isInteger(index) || index < 0 || index >= (mm ? 9 : 14))
+          throw new Error('Invalid home key: ' + lock.key);
+        const pool = (mm ? 0x80 : 0) | index;
+        const ids = totals.get(pool) ?? new Set<number>();
+        ids.add(slot);
+        totals.set(pool, ids);
+        data.push([(entranceId(name) | 0x40000000) >>> 0, (slot << 8) | pool]);
+      }
+      for (const [pool, ids] of totals) {
+        if (ids.size > 31)
+          throw new Error('Too many locks in dungeon ' + pool);
+        data.push([0x30000000 | pool, ids.size]);
+      }
     }
     /* Sort ascending */
     data.sort((a, b) => a[0] - b[0]);

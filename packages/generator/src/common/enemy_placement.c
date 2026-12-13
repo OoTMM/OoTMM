@@ -1266,6 +1266,7 @@ static void nativePlacementUpdate(Actor* actor, PlayState* play)
         *burrowAction == state->retreatAction && actor->xzDistToPlayer > 400.f)
         return;
 #endif
+    Vec3f before = actor->world.pos;
     EnemyGroundGuard guard;
     if (actor->colChkInfo.health)
         state->hadHealth |= 1;
@@ -1333,6 +1334,7 @@ static void nativePlacementUpdate(Actor* actor, PlayState* play)
         guard.steps[0].active = 0;
 #endif
     comboEnemyGroundGuardEnd(play, &guard);
+    comboEnemyCheckFloorCrossing(play, actor, before);
     if (actor->id == ACTOR_EN_IK)
     {
         actor->shape.rot.x = 0;
@@ -2039,6 +2041,52 @@ static int enemyGroundActive(Actor* actor)
 {
     return actor && actor->update && (actor->category == ACTORCAT_ENEMY || actor->category == ACTORCAT_BOSS ||
         (actor->category == ACTORCAT_NPC && comboEnemyFamilyIsGoldSkulltula(actor)));
+}
+
+int comboEnemyBurrows(s16 id)
+{
+#if defined(GAME_OOT)
+    const int oot = id < 0xc00;
+#else
+    const int oot = id >= 0xc00;
+#endif
+    if (id >= 0xc00)
+        id -= 0xc00;
+    if (oot)
+    {
+        return id == 0x1c || id == 0x2f || id == 0x3a || id == 0x60 || id == 0xa4 ||
+            id == 0xa5 || id == 0x192 || id == 0x195 || id == 0x1b0;
+    }
+    return id == 0x3b || id == 0xed || id == 0x155 || id == 0x1e6 || id == 0x216;
+}
+
+void comboEnemyCheckFloorCrossing(PlayState* play, Actor* actor, Vec3f before)
+{
+    if (!enemyGroundActive(actor) || !actor->colChkInfo.health || actor->world.pos.y >= before.y ||
+        actor->velocity.y > 0.f || comboEnemyBurrows(actor->id))
+        return;
+    Vec3f probe = actor->world.pos;
+    if (fabsf(probe.x - before.x) > 100.f || fabsf(probe.z - before.z) > 100.f)
+        return;
+    probe.y = before.y + 1.f;
+    CollisionPoly* floor = NULL;
+    s32 bgId;
+#if defined(GAME_MM)
+    f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, actor, &probe);
+#else
+    f32 y = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &probe);
+#endif
+    if (!floor || y <= actor->world.pos.y || y > before.y || y <= -30000.f)
+        return;
+    actor->world.pos.y = y;
+    actor->velocity.y = 0.f;
+    actor->floorHeight = y;
+    actor->floorPoly = floor;
+    actor->floorBgId = bgId;
+    if (!(actor->bgCheckFlags & BGCHECKFLAG_GROUND))
+        actor->bgCheckFlags |= BGCHECKFLAG_GROUND_TOUCH;
+    actor->bgCheckFlags &= ~BGCHECKFLAG_GROUND_LEAVE;
+    actor->bgCheckFlags |= BGCHECKFLAG_GROUND;
 }
 
 static int enemyGroundLive(Actor* actor)
@@ -2835,7 +2883,8 @@ Actor* comboEnemyScriptedSpawnTarget(Actor* monitor, PlayState* play, f32 x, f32
     ActorEntry entry = { .id = binding->targetId, .params = binding->targetParams,
         .pos = { x, y, z }, .rot = { 7, ((u16)(s16)(yaw * (360.f / 65536.f)) << 7) | 0x7f, 0x7f } };
     NativePlacementState* state = nativePlacementState(monitor);
-    if (state && state->virtualFloor && !comboEnemyFamilySetVirtualFloor(family, play, &entry))
+    if (state && state->virtualFloor && !comboEnemyBurrows(entry.id) &&
+        !comboEnemyFamilySetVirtualFloor(family, play, &entry))
         return NULL;
     return comboEnemyFamilySpawn(family, &play->actorCtx, &entry, play, 0xffff);
 }

@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/dungeon.h>
 #include <combo/config.h>
+#include <combo/entrance.h>
 #include <combo/actor.h>
 #include <combo/oot/actors/En_Door.h>
 
@@ -42,6 +43,12 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
 
     sceneId = play->sceneId;
     type = doorType(play, actor);
+    if (type == DOOR_SMALL_KEY)
+    {
+        int unlocked = Door_HomeUnlocked(play, actor);
+        if (unlocked >= 0)
+            return unlocked;
+    }
     flag = actor->params & 0x3f;
 
     /* Fire temple 1st door */
@@ -51,6 +58,13 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
     /* Water temple water raise door */
     if (sceneId == SCE_OOT_TEMPLE_WATER && flag == 0x15 && !(Config_IsMq(MQ_TEMPLE_WATER)))
         return 1;
+
+    if (type == DOOR_BOSS_KEY && Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+    {
+        int requirement = Door_SceneBossRequirement();
+        if (requirement >= 0)
+            return requirement;
+    }
 
     if (type == DOOR_BOSS_KEY)
     {

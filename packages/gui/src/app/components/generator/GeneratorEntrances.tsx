@@ -45,6 +45,7 @@ export function GeneratorEntrances() {
             <Setting setting="erDoors" label="Room doors" />
             <Setting setting="erGrottos" label="Grottos & graves" />
           </div>
+          <Setting setting="erDoorsMixRooms" label="Mix rooms between dungeons" />
           <SettingsSubgroup name="Include in the door shuffle">
             <Setting setting="erDoorsOverworld" label="Overworld" />
             <Setting setting="erDoorsMoon" label="Moon trials" />

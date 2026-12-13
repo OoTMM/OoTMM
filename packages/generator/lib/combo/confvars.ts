@@ -355,6 +355,7 @@ export const CONFVARS = [
   'OOT_AGELESS_TUNICS',
   'ER_DOORS',
   'ER_DOORS_OVERWORLD',
+  'ER_DOORS_MIX_ROOMS',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];
