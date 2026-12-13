@@ -1918,6 +1918,11 @@ function verifyScriptedMmNativeSource(rom: Uint8Array, actorId: number, addresse
   }
 }
 
+function moonTrialFloor(row: EnemyPlan[number], arena?: ScriptedMmArena): boolean {
+  return row.kind === 'scripted' && row.source === 'mm-garo-master-scripted' &&
+    (!arena || (arena.scene === 0x66 && arena.room === 2));
+}
+
 function verifyScriptedMmPlacements(plan: EnemyPlan, records: readonly NativePlacementRecord[],
   foreign: ReadonlyMap<string, ForeignEnemyPlacement>): void {
   for (const pair of plan.filter(row => row.kind === 'scripted')) {
@@ -3263,7 +3268,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   const supportedFloorKinds = new Set(['forest-bow', 'burial-spawner', 'field-spawner', 'desert-spawner', 'keeta-guards', 'gold', 'scripted', 'restore', 'arena']);
   const floorGames = new Set<Game>();
   for (const row of plan) {
-    if (!enemyPlanVirtualFloor(row))
+    if (!enemyPlanVirtualFloor(row) && !moonTrialFloor(row))
       continue;
     if (!row.ootr && !row.placement && (!row.kind || !supportedFloorKinds.has(row.kind)))
       throw Error('Unsupported virtual-floor controller: ' + enemyPlanEncounterId(row));
@@ -3468,7 +3473,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
 
             if (!imported && !nativeEnemyOnDemandObjects(game, target.actorId))
               continue;
-            records.push({ ...nativePlacementRecord(rom, offset, 128, [], imported?.actorId ?? target.actorId, target.spawnParams), virtualFloor: enemyPlanVirtualFloor(pair) });
+            const virtualFloor = enemyPlanVirtualFloor(pair) || aliases.some(arena => moonTrialFloor(pair, arena));
+            records.push({ ...nativePlacementRecord(rom, offset, 128, [], imported?.actorId ?? target.actorId, target.spawnParams), virtualFloor });
             supplementalEdits.add(`mm/${offset}`);
             if (imported || nativeEnemyOnDemandObjects(game, target.actorId))
               for (const alias of aliases)
