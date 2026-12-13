@@ -12,9 +12,16 @@
 "Before the Portal to Termina Pond Room":
   region: ENTRANCE
   exits:
-    "Clock Tower": "has_mask_deku || short_hook_anywhere"
+    "Clock Tower Interior": "!setting(erDoors, none) && (has_mask_deku || short_hook_anywhere)"
+  locations:
+    "Before the Portal to Termina Chest": "has_mask_deku || short_hook_anywhere"
   doors:
     "Before the Portal to Termina Pond Room Door to Void Area": "true"
+
+"Clock Tower Interior":
+  region: CLOCK_TOWN_SOUTH
+  exits:
+    "Clock Town From Clock Tower": "true"
 
 "Clock Town From Clock Tower":
   region: CLOCK_TOWN_SOUTH

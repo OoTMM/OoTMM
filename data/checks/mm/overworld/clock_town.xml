@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <checks game="mm">
+  <scene id="OPENING">
+    <chest location="Before the Portal to Termina Chest" flag="0x00" item="NUTS_10"/>
+  </scene>
   <scene id="CLOCK_TOWN_SOUTH">
     <chest location="Clock Town South Chest Lower" flag="0x00" item="RUPEE_RED"/>
     <chest location="Clock Town South Chest Upper" flag="0x01" item="RUPEE_PURPLE"/>
