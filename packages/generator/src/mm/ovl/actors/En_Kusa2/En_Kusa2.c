@@ -87,11 +87,6 @@ Vec3s D_80A5EAF4 = { 0, 0, 0 };
 Vec3s D_80A5EAFC = { 0, 0, 0 };
 Vec3s D_80A5EB04 = { 0, 0, 0 };
 
-static XflagID sXflagBase;
-static XflagID sXflagCurrent;
-static u32 sLastFrameCount;
-static u32 sDrawIndex;
-static u8 sDisturbed;
 
 static EnKusa2* EnKusa2_SpawnBush(EnKusa2* this, PlayState* play, float dx, float dz) {
     EnKusa2* actor;
@@ -309,11 +304,6 @@ void func_80A5BB40(EnKusa2* this, PlayState* play, s32 arg2) {
     }
 }
 
-static void EnKusa2_UpdateCurrentXflag(u8 sliceId)
-{
-    sXflagCurrent = Xflag_LookupSlice(sXflagBase, sliceId);
-}
-
 void func_80A5BD14(EnKusa2* this, PlayState* play, s32 arg2) {
     static s32 D_80A5EB24[] = {
         ITEM00_RUPEE_GREEN, ITEM00_RUPEE_GREEN, ITEM00_RUPEE_GREEN, ITEM00_RUPEE_GREEN, ITEM00_RUPEE_GREEN,
@@ -322,19 +312,19 @@ void func_80A5BD14(EnKusa2* this, PlayState* play, s32 arg2) {
     EnKusa2* kusa2 = this->unk_1C0;
 
     if (kusa2 != NULL) {
-        sDisturbed = 1;
+        kusa2->disturbed = 1;
 
         if (kusa2->unk_1BC > 8) {
             kusa2->unk_1BC = 8;
         }
 
-        if (Xflag_IsShuffled(sXflagCurrent)) {
-            EnItem00_DropCustomEx(play, &this->actor.world.pos, sXflagCurrent, XFDROP_NONE);
+        if (Xflag_IsShuffled(kusa2->xflagCurrent)) {
+            EnItem00_DropCustomEx(play, &this->actor.world.pos, kusa2->xflagCurrent, XFDROP_NONE);
         } else {
             Item_DropCollectible(play, &this->actor.world.pos, D_80A5EB24[kusa2->unk_1BC]);
         }
         kusa2->unk_1BC += arg2;
-        EnKusa2_UpdateCurrentXflag((u8)kusa2->unk_1BC);
+        kusa2->xflagCurrent = Xflag_LookupSlice(kusa2->xflagBase, kusa2->unk_1BC);
     }
 }
 
@@ -862,10 +852,9 @@ void EnKusa2_Init(Actor* thisx, PlayState* play) {
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
     if (!ENKUSA2_GET_1(&this->actor)) {
-        sLastFrameCount = play->state.frameCount - 1;
-        sDrawIndex = 0;
-        sXflagBase = Xflag_Init(thisx, play);
-        EnKusa2_UpdateCurrentXflag(0);
+        this->lastFrameCount = play->state.frameCount - 1;
+        this->xflagBase = Xflag_Init(thisx, play);
+        this->xflagCurrent = this->xflagBase;
         this->actor.update = func_80A5E604;
         this->actor.draw = NULL;
         this->actor.flags |= ACTOR_FLAG_MM_20;
@@ -1342,26 +1331,27 @@ void func_80A5E6F0(Actor* thisx, PlayState* play) {
 
 static void EnKusa2_DrawImpl(EnKusa2* this, PlayState* play)
 {
-    XflagID xflag;
+    EnKusa2* patch = this->unk_1C0;
+    XflagID xflag = XFLAGID_NONE;
     ComboItemOverride o;
     int id;
 
     /* Compute a nice ID */
-    if (sLastFrameCount != play->state.frameCount)
+    if (patch && patch->lastFrameCount != play->state.frameCount)
     {
-        sLastFrameCount = play->state.frameCount;
-        sDrawIndex = 0;
+        patch->lastFrameCount = play->state.frameCount;
+        patch->drawIndex = 0;
     }
 
-    if (!sDisturbed)
+    if (patch && !patch->disturbed)
     {
-        id = sDrawIndex++;
+        id = patch->drawIndex++;
         id += (play->state.frameCount / 5) % 9;
         id %= 9;
-        xflag = Xflag_LookupSlice(sXflagBase, id);
+        xflag = Xflag_LookupSlice(patch->xflagBase, id);
     }
-    else
-        xflag = sXflagCurrent;
+    else if (patch)
+        xflag = patch->xflagCurrent;
 
     Xflag_ItemOverride(&o, xflag, GI_NONE);
     if (Xflag_Get(xflag))

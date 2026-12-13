@@ -4,19 +4,29 @@
   exits:
     "Clock Town From Clock Tower": "true"
 
-"Before the Portal to Termina Void Area":
-  region: ENTRANCE
-  doors:
-    "Before the Portal to Termina Void Area Door to Pond Room": "true"
-
 "Before the Portal to Termina Pond Room":
+  region: ENTRANCE
+  locations:
+    "Before the Portal to Termina Keaton Grass Reward 1": "true"
+    "Before the Portal to Termina Keaton Grass Reward 2": "keaton_grass_easy"
+    "Before the Portal to Termina Keaton Grass Reward 3": "keaton_grass_easy"
+    "Before the Portal to Termina Keaton Grass Reward 4": "keaton_grass_easy"
+    "Before the Portal to Termina Keaton Grass Reward 5": "keaton_grass_easy"
+    "Before the Portal to Termina Keaton Grass Reward 6": "keaton_grass_hard"
+    "Before the Portal to Termina Keaton Grass Reward 7": "keaton_grass_hard"
+    "Before the Portal to Termina Keaton Grass Reward 8": "keaton_grass_hard"
+    "Before the Portal to Termina Keaton Grass Reward 9": "keaton_grass_hard"
+  doors:
+    "Before the Portal to Termina Pond Room Door to Void Area": "true"
+
+"Before the Portal to Termina Void Area":
   region: ENTRANCE
   exits:
     "Clock Tower Interior": "!setting(erDoors, none) && (has_mask_deku || short_hook_anywhere)"
   locations:
     "Before the Portal to Termina Chest": "has_mask_deku || short_hook_anywhere"
   doors:
-    "Before the Portal to Termina Pond Room Door to Void Area": "true"
+    "Before the Portal to Termina Void Area Door to Pond Room": "true"
 
 "Clock Tower Interior":
   region: CLOCK_TOWN_SOUTH

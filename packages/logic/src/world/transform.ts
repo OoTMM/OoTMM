@@ -1688,7 +1688,7 @@ class LogicPassWorldTransform {
     }
 
     if (!settings.erDoorsOverworld || settings.erDoors === 'ownDungeon' || settings.erDoors === 'none') {
-      this.removeLocations(['MM Before the Portal to Termina Chest']);
+      this.removeLocations(CHECKS.filter(x => x.scene === 'MM_OPENING').map(x => x.location));
     }
 
     this.filterChecksPond();
