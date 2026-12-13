@@ -575,6 +575,47 @@ describe('Pathfinder', () => {
       });
     }
 
+    it('does not credit unrelated hints when removing a competing door changes the key route', async () => {
+      const settings = makeSettings({ games: 'oot', goal: 'ganon', probabilisticFoolish: true });
+      const world = makeWorld({
+        'OOT SPAWN': makeArea({
+          locations: { [LOC_A]: exprTrue(), [LOC_B]: exprTrue(), [LOC_LOCKED]: exprTrue(), [LOC_REWARD]: exprTrue() },
+          exits: { left: exprTrue(), right: exprHas(Items.OOT_BOW, 1) },
+        }),
+        left: door(1, 'goal'),
+        right: door(2, 'empty'),
+        goal: makeArea({ events: { OOT_GANON: exprTrue() } }),
+        empty: makeArea(),
+      }, [LOC_A, LOC_B, LOC_LOCKED, LOC_REWARD]);
+      const key = makeLocation(LOC_A, 0);
+      const bow = makeLocation(LOC_B, 0);
+      const mask = makeLocation(LOC_LOCKED, 0);
+      const song = makeLocation(LOC_REWARD, 0);
+      const items: ItemPlacement = new Map([
+        [key, water], [bow, makePlayerItem(Items.OOT_BOW, 0)],
+        [mask, makePlayerItem(Items.MM_MASK_KAMARO, 0)], [song, makePlayerItem(Items.SHARED_SONG_ZELDA, 0)],
+      ]);
+      const startingItems = new Map([[water, 1]]);
+      const finder = new Pathfinder([world], settings, startingItems);
+      const canFinish = (...excluded: Location[]) => finder.run(null, {
+        recursive: true, items, forbiddenLocations: new Set(excluded),
+      }).goal;
+      expect(canFinish()).toBe(true);
+      expect(canFinish(key)).toBe(false);
+      expect(canFinish(key, bow, mask, song)).toBe(true);
+
+      const random = new Random();
+      await random.seed('foolish 0');
+      const { analysis } = logicPassAnalysisFoolish({
+        settings, worlds: [world], items, startingItems, random, monitor: new Monitor({ onLog: () => {} }),
+        fixedLocations: new Set(), ...logicPassItemProperties({ settings }),
+        analysis: { spheres: [], paths: [], required: new Set(), unreachable: new Set(), useless: new Set() },
+      });
+      expect(analysis.useless.has(key)).toBe(false);
+      expect(analysis.useless.has(mask)).toBe(true);
+      expect(analysis.useless.has(song)).toBe(true);
+    });
+
     it('counts checks once after a door opens a second route with different flags', () => {
       const flag = 'MM_REGION_SWAMP_CURSED';
       const world = makeWorld({
