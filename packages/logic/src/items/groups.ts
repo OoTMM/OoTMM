@@ -122,6 +122,10 @@ export const OWLS = new Set([
 ]);
 
 export const SMALL_KEYS_OOT = new Set([
+  Items.OOT_SMALL_KEY_DT,
+  Items.OOT_SMALL_KEY_DC,
+  Items.OOT_SMALL_KEY_JJ,
+  Items.OOT_SMALL_KEY_IC,
   Items.OOT_SMALL_KEY_FOREST,
   Items.OOT_SMALL_KEY_FIRE,
   Items.OOT_SMALL_KEY_WATER,
@@ -133,6 +137,10 @@ export const SMALL_KEYS_OOT = new Set([
 ]);
 
 export const KEY_RINGS_OOT = new Set([
+  Items.OOT_KEY_RING_DT,
+  Items.OOT_KEY_RING_DC,
+  Items.OOT_KEY_RING_JJ,
+  Items.OOT_KEY_RING_IC,
   Items.OOT_KEY_RING_FOREST,
   Items.OOT_KEY_RING_FIRE,
   Items.OOT_KEY_RING_WATER,
@@ -144,6 +152,11 @@ export const KEY_RINGS_OOT = new Set([
 ]);
 
 export const SMALL_KEYS_MM = new Set([
+  Items.MM_SMALL_KEY_SSH,
+  Items.MM_SMALL_KEY_OSH,
+  Items.MM_SMALL_KEY_BTW,
+  Items.MM_SMALL_KEY_ACOI,
+  Items.MM_SMALL_KEY_SS,
   Items.MM_SMALL_KEY_WF,
   Items.MM_SMALL_KEY_SH,
   Items.MM_SMALL_KEY_GB,
@@ -151,6 +164,11 @@ export const SMALL_KEYS_MM = new Set([
 ]);
 
 export const KEY_RINGS_MM = new Set([
+  Items.MM_KEY_RING_SSH,
+  Items.MM_KEY_RING_OSH,
+  Items.MM_KEY_RING_BTW,
+  Items.MM_KEY_RING_ACOI,
+  Items.MM_KEY_RING_SS,
   Items.MM_KEY_RING_WF,
   Items.MM_KEY_RING_SH,
   Items.MM_KEY_RING_GB,
@@ -158,6 +176,9 @@ export const KEY_RINGS_MM = new Set([
 ]);
 
 export const BOSS_KEYS_OOT = new Set([
+  Items.OOT_BOSS_KEY_DT,
+  Items.OOT_BOSS_KEY_DC,
+  Items.OOT_BOSS_KEY_JJ,
   Items.OOT_BOSS_KEY_FOREST,
   Items.OOT_BOSS_KEY_FIRE,
   Items.OOT_BOSS_KEY_WATER,

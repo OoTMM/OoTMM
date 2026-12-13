@@ -1,5 +1,7 @@
 #include <combo.h>
 #include <combo/item.h>
+#include <combo/entrance.h>
+#include <combo/config.h>
 #include <combo/player.h>
 #include <combo/draw.h>
 
@@ -197,6 +199,16 @@ static void DoorWarp1_TriggerBossWarpPad(Actor* this, PlayState* play)
         break;
     }
 
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+    {
+        u32 target = comboEntranceOverride(0x10000000 | entrance);
+        if (target != ENTR_INVALID)
+        {
+            gIsEntranceOverride = 0;
+            comboTransition(play, target);
+            return;
+        }
+    }
     play->nextEntrance = entrance;
     play->transitionTrigger = TRANS_TRIGGER_START;
     play->transitionType = TRANS_TYPE_FADE_BLACK;

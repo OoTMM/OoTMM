@@ -532,6 +532,7 @@ static void enemyActorCallback(Actor* actor, PlayState* play, u32 callback)
     comboEnemyHintEnter(actor, instance->hint);
     comboEnemyCollisionEnter(actor);
     inDefeatAction = callback == 2 && comboEnemyDefeatState(actor, &instance->defeat, entry->data, instance->defeat.from);
+    Vec3f before = actor->world.pos;
     EnemyGroundGuard ground;
     if (callback == 0 && (flags & FOREIGN_ENEMY_AIR_BOUND))
         comboEnemyAirPlacement(play, actor, 40.f);
@@ -561,7 +562,10 @@ static void enemyActorCallback(Actor* actor, PlayState* play, u32 callback)
         g.roomEnemyLackSoul = previousLackSoul;
 #endif
     if (callback == 2)
+    {
         comboEnemyGroundGuardEnd(play, &ground);
+        comboEnemyCheckFloorCrossing(play, actor, before);
+    }
     comboEnemyCollisionLeave(actor);
     instance->hint = comboEnemyHintLeave(actor);
 #if defined(GAME_MM)

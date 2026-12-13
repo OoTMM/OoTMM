@@ -47,7 +47,13 @@ function resolveWorldFlag<T extends WorldFlag>(settings: Settings, random: Rando
   let wf: ResolvedWorldFlag;
   if (v.type === 'random-mixed' || v.type === 'random') {
     const setting = SETTINGS.find(x => x.key === flag)!;
-    const values = ((setting as any).values as any[]).map(x => x.value) as string[];
+    let values = ((setting as any).values as any[]).map(x => x.value) as string[];
+    if (settings.erDoors !== 'ownDungeon' || !settings.erDoorsMixRooms) {
+      if (flag === 'smallKeyRingOot')
+        values = values.filter(d => !['DT', 'DC', 'JJ', 'IC'].includes(d));
+      if (flag === 'smallKeyRingMm')
+        values = values.filter(d => !['SSH', 'OSH', 'BtW', 'ACoI', 'SS'].includes(d));
+    }
     let set: string[] = [];
     let unset: string[] = [];
     if (v.type === 'random-mixed') {

@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/enemy.h>
+#include <combo/enemy_ground.h>
 #include <combo/enemy_native.h>
 #include <combo/enemy_placement.h>
 
@@ -373,8 +374,11 @@ static void familyRun(Actor* actor, PlayState* play, int action)
     sFamily = child->family;
     if (action != 2)
         familyFloorClamp(actor, play);
+    Vec3f before = actor->world.pos;
     if (callback)
         callback(actor, play);
+    if (action == 0 && !comboIsForeignEnemyActor(actor->id))
+        comboEnemyCheckFloorCrossing(play, actor, before);
     if (action != 2 && actor->update)
         familyFloorClamp(actor, play);
     sFamily = previous;

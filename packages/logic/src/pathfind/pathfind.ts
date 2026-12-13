@@ -1050,7 +1050,7 @@ export class Pathfinder {
       for (const [key, pending] of ws.pendingDoors) {
         const [first] = pending.values();
         const area = this.worlds[worldId].areas[first[0].area];
-        const skeleton = area.game === 'oot' ? Items.OOT_SKELETON_KEY : Items.MM_SKELETON_KEY;
+        const skeleton = key.id.startsWith('OOT_') ? Items.OOT_SKELETON_KEY : Items.MM_SKELETON_KEY;
         this.opts.itemUses?.[worldId].add(key).add(area.doorLock!.ring).add(skeleton).add(Items.SHARED_SKELETON_KEY);
         const free = ws.items.has(area.doorLock!.ring) || ws.items.has(skeleton) || ws.items.has(Items.SHARED_SKELETON_KEY);
         const spent = ws.spentKeys.get(key) ?? 0;

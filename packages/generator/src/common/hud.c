@@ -1,5 +1,33 @@
 #include <combo.h>
 #include <combo/item.h>
+#include <combo/config.h>
+#include <combo/entrance.h>
+#include <combo/menu.h>
+
+s8 gHudKeyCount;
+
+static int hudKeys(PlayState* play)
+{
+    int home = Door_RoomHome(play);
+    if (home >= 0)
+        return Menu_HomeKeys(home);
+
+#if defined(GAME_OOT)
+    if (play->sceneId >= SCE_OOT_TEMPLE_FOREST && play->sceneId <= SCE_OOT_TREASURE_SHOP)
+        return gOotSave.info.inventory.dungeonKeys[gSaveContext.mapIndex];
+#else
+    switch (play->sceneId)
+    {
+    case SCE_MM_TEMPLE_WOODFALL:
+    case SCE_MM_TEMPLE_SNOWHEAD:
+    case SCE_MM_TEMPLE_GREAT_BAY:
+    case SCE_MM_TEMPLE_STONE_TOWER:
+    case SCE_MM_TEMPLE_STONE_TOWER_INVERTED:
+        return gMmSave.info.inventory.dungeonKeys[gSaveContext.dungeonId2];
+    }
+#endif
+    return -1;
+}
 
 char gHudRupeesBuffer[4];
 static const int kDivisors[] = { 1000, 100, 10, 1 };
@@ -38,6 +66,8 @@ void DrawHUDWrapper(PlayState* play)
     if (Picto_IsCapturing())
         return;
 #endif
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        gHudKeyCount = hudKeys(play);
     rupeesText();
     DrawHUD(play);
 }

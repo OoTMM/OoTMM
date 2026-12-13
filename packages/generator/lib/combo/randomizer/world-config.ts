@@ -47,6 +47,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     ER_MAJOR_DUNGEONS: settings.erMajorDungeons,
     ER_BOSS: settings.erBoss !== 'none',
     ER_DOORS: settings.erDoors !== 'none',
+    ER_DOORS_MIX_ROOMS: settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms,
     ER_DOORS_OVERWORLD: settings.erDoors !== 'none' && settings.erDoorsOverworld,
     ER_ANY: isEntranceShuffle(settings),
     SHARED_BOWS: settings.sharedBows,

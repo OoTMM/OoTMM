@@ -1006,4 +1006,25 @@
 - { id: MM_SOUL_ENEMY_SWAMP_BIG_OCTO, type: SOUL, add: [MM_SOUL, 0x0052], flags: 0xa0, draw: [GS_SOUL, 3], object: [mm, 0x0125], name: "the <C1>Soul of Swamp Big Octos" }
 - { id: OOT_SOUL_ENEMY_JABU_BIG_OCTO, type: SOUL, add: [OOT_SOUL, 0x005b], flags: 0x80, draw: [GS_SOUL, 3], object: [oot, 0x015c], name: "the <C1>Soul of Jabu Big Octos" }
 - { id: MM_SOUL_ENEMY_JABU_BIG_OCTO, type: SOUL, add: [MM_SOUL, 0x0053], flags: 0xa0, draw: [GS_SOUL, 3], object: [mm, 0x0125], name: "the <C1>Soul of Jabu Big Octos" }
+- { id: OOT_SMALL_KEY_DT, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_DEKU_TREE], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Deku Tree)" }
+- { id: OOT_KEY_RING_DT, type: KEY, add: [OOT_KEY_RING, SCE_OOT_DEKU_TREE], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Deku Tree)" }
+- { id: OOT_BOSS_KEY_DT, type: BOSS_KEY, add: [OOT_BOSS_KEY, SCE_OOT_DEKU_TREE], flags: 0x80, draw: BOSS_KEY, object: [oot, 0x00b9], name: "the <C0>Boss Key (Deku Tree)" }
+- { id: OOT_SMALL_KEY_DC, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_DODONGO_CAVERN], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Dodongo's Cavern)" }
+- { id: OOT_KEY_RING_DC, type: KEY, add: [OOT_KEY_RING, SCE_OOT_DODONGO_CAVERN], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Dodongo's Cavern)" }
+- { id: OOT_BOSS_KEY_DC, type: BOSS_KEY, add: [OOT_BOSS_KEY, SCE_OOT_DODONGO_CAVERN], flags: 0x80, draw: BOSS_KEY, object: [oot, 0x00b9], name: "the <C0>Boss Key (Dodongo's Cavern)" }
+- { id: OOT_SMALL_KEY_JJ, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_INSIDE_JABU_JABU], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Jabu-Jabu)" }
+- { id: OOT_KEY_RING_JJ, type: KEY, add: [OOT_KEY_RING, SCE_OOT_INSIDE_JABU_JABU], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Jabu-Jabu)" }
+- { id: OOT_BOSS_KEY_JJ, type: BOSS_KEY, add: [OOT_BOSS_KEY, SCE_OOT_INSIDE_JABU_JABU], flags: 0x80, draw: BOSS_KEY, object: [oot, 0x00b9], name: "the <C0>Boss Key (Jabu-Jabu)" }
+- { id: OOT_SMALL_KEY_IC, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_ICE_CAVERN], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Ice Cavern)" }
+- { id: OOT_KEY_RING_IC, type: KEY, add: [OOT_KEY_RING, SCE_OOT_ICE_CAVERN], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Ice Cavern)" }
+- { id: MM_SMALL_KEY_SSH, type: KEY, add: [MM_SMALL_KEY, 4], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Swamp Spider House)" }
+- { id: MM_KEY_RING_SSH, type: KEY, add: [MM_KEY_RING, 4], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Swamp Spider House)" }
+- { id: MM_SMALL_KEY_OSH, type: KEY, add: [MM_SMALL_KEY, 5], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Oceanside Spider House)" }
+- { id: MM_KEY_RING_OSH, type: KEY, add: [MM_KEY_RING, 5], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Oceanside Spider House)" }
+- { id: MM_SMALL_KEY_BTW, type: KEY, add: [MM_SMALL_KEY, 6], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Beneath the Well)" }
+- { id: MM_KEY_RING_BTW, type: KEY, add: [MM_KEY_RING, 6], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Beneath the Well)" }
+- { id: MM_SMALL_KEY_ACOI, type: KEY, add: [MM_SMALL_KEY, 7], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Ikana Castle)" }
+- { id: MM_KEY_RING_ACOI, type: KEY, add: [MM_KEY_RING, 7], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Ikana Castle)" }
+- { id: MM_SMALL_KEY_SS, type: KEY, add: [MM_SMALL_KEY, 8], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Secret Shrine)" }
+- { id: MM_KEY_RING_SS, type: KEY, add: [MM_KEY_RING, 8], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Secret Shrine)" }
 - { id: MM_SCOOP, flags: 0x00 } # Scoop, MUST be the last entry

@@ -171,6 +171,12 @@ void comboSpawnItemGiver(PlayState* play, u16 npcId);
 /* libc */
 int toupper(int c);
 
+int Door_BossRequirement(u32 entrance);
+int Door_SceneBossRequirement(void);
+u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params);
+int Door_HomeUnlocked(PlayState* play, Actor* actor);
+int Door_KeyCount(Actor* actor);
+void Door_SpendKey(Actor* actor);
 int comboDoorIsUnlocked(PlayState* play, Actor* actor);
 
 /* Entrance */

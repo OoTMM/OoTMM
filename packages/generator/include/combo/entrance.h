@@ -14,6 +14,7 @@
 
 typedef struct PlayState PlayState;
 
+int Door_RoomHome(PlayState* play);
 u32 Door_DecodeEntrance(u32 entrance);
 #if defined(GAME_OOT)
 int Door_Respawn(PlayState* play);

@@ -1,3 +1,4 @@
+import { homeKeys } from '../world/home-keys';
 import type { Settings } from '@ootmm/core';
 import type { World } from '../world';
 import type { Location, ItemPlacement } from '../types';
@@ -5,7 +6,7 @@ import type { PlayerItem, PlayerItems, Item, ItemProperties } from '../items';
 import type { PathfinderState } from '../pathfind';
 
 import { Monitor, Random, sample, shuffle, countMapAdd, countMapArray, countMapCombine, countMapRemove } from '@ootmm/core';
-import { ItemHelpers, ItemGroups, Items, makePlayerItem } from '../items';
+import { ItemHelpers, ItemGroups, Items, itemByID, makePlayerItem } from '../items';
 import { cloneWorld } from '../world';
 import { mustStartWithMasterSword } from '../helpers';
 import { DungeonPlacementError, LogicError, LogicSeedError } from '../error';
@@ -47,16 +48,25 @@ const NORMAL_DUNGEONS_MM = ['WF', 'SH', 'GB', 'ST'];
 
 const DUNGEON_ITEMS = {
   DT: [
+    Items.OOT_SMALL_KEY_DT,
+    Items.OOT_KEY_RING_DT,
+    Items.OOT_BOSS_KEY_DT,
     Items.OOT_MAP_DT,
     Items.OOT_COMPASS_DT
   ],
   DC: [
+    Items.OOT_SMALL_KEY_DC,
+    Items.OOT_KEY_RING_DC,
+    Items.OOT_BOSS_KEY_DC,
     Items.OOT_RUPEE_SILVER_DC,
     Items.OOT_POUCH_SILVER_DC,
     Items.OOT_MAP_DC,
     Items.OOT_COMPASS_DC
   ],
   JJ: [
+    Items.OOT_SMALL_KEY_JJ,
+    Items.OOT_KEY_RING_JJ,
+    Items.OOT_BOSS_KEY_JJ,
     Items.OOT_MAP_JJ,
     Items.OOT_COMPASS_JJ
   ],
@@ -122,6 +132,8 @@ const DUNGEON_ITEMS = {
     Items.OOT_COMPASS_BOTW
   ],
   IC: [
+    Items.OOT_SMALL_KEY_IC,
+    Items.OOT_KEY_RING_IC,
     Items.OOT_RUPEE_SILVER_IC_BLOCK,
     Items.OOT_RUPEE_SILVER_IC_SCYTHE,
     Items.OOT_POUCH_SILVER_IC_BLOCK,
@@ -196,13 +208,28 @@ const DUNGEON_ITEMS = {
     Items.MM_MAP_ST,
     Items.MM_COMPASS_ST
   ],
-  SSH: [],
-  OSH: [],
+  SSH: [
+    Items.MM_SMALL_KEY_SSH,
+    Items.MM_KEY_RING_SSH,
+  ],
+  OSH: [
+    Items.MM_SMALL_KEY_OSH,
+    Items.MM_KEY_RING_OSH,
+  ],
   PF: [],
-  BtW: [],
+  BtW: [
+    Items.MM_SMALL_KEY_BTW,
+    Items.MM_KEY_RING_BTW,
+  ],
   BtWE: [],
-  ACoI: [],
-  SS: [],
+  ACoI: [
+    Items.MM_SMALL_KEY_ACOI,
+    Items.MM_KEY_RING_ACOI,
+  ],
+  SS: [
+    Items.MM_SMALL_KEY_SS,
+    Items.MM_KEY_RING_SS,
+  ],
   Moon: [],
 }
 
@@ -251,6 +278,91 @@ type ItemPools = {
   junk: PlayerItems,
   nothing: PlayerItems,
 };
+
+function staysInDungeon(item: Item, settings: Settings) {
+  return !(
+    ((ItemHelpers.isSmallKeyHideout(item) || ItemHelpers.isKeyRingHideout(item)) && settings.smallKeyShuffleHideout === 'anywhere') ||
+    ((ItemHelpers.isSmallKeyTCG(item) || ItemHelpers.isKeyRingTCG(item)) && settings.smallKeyShuffleChestGame === 'anywhere') ||
+    ((ItemHelpers.isSmallKeyRegularOot(item) || ItemHelpers.isKeyRingRegularOot(item)) && settings.smallKeyShuffleOot === 'anywhere') ||
+    ((ItemHelpers.isSmallKeyRegularMm(item) || ItemHelpers.isKeyRingRegularMm(item)) && settings.smallKeyShuffleMm === 'anywhere') ||
+    (ItemHelpers.isGanonBossKey(item) && settings.ganonBossKey === 'anywhere') ||
+    (ItemHelpers.isRegularBossKeyOot(item) && settings.bossKeyShuffleOot === 'anywhere') ||
+    (ItemHelpers.isRegularBossKeyMm(item) && settings.bossKeyShuffleMm === 'anywhere') ||
+    (ItemHelpers.isMapCompass(item) && settings.mapCompassShuffle === 'anywhere') ||
+    (ItemHelpers.isSilverRupee(item) && settings.silverRupeeShuffle === 'anywhere')
+  );
+}
+
+function silverPuzzles(world: World) {
+  const puzzles = new Map<Item, string>();
+  for (const [id, item] of world.checkItems) {
+    if (world.locations.has(id) && ItemHelpers.isSilverRupee(item) && !puzzles.has(item))
+      puzzles.set(item, id);
+  }
+  return [...puzzles].map(([rupee, location]) => ({
+    location, rupee, pouch: itemByID(rupee.id.replace('RUPEE_SILVER_', 'POUCH_SILVER_')),
+  }));
+}
+
+function dungeonItemsForWorld(world: World, settings: Settings): Record<string, Item[]> {
+  if (settings.silverRupeeShuffle !== 'ownDungeon' || !world.roomExchanges?.length)
+    return DUNGEON_ITEMS;
+
+  const homes = new Map<string, string>();
+  for (const [dungeon, locations] of Object.entries(world.dungeons)) {
+    const home = dungeon === 'IST' ? 'ST' : dungeon === 'Tower' ? 'Ganon' : dungeon;
+    for (const id of locations)
+      homes.set(id, home);
+  }
+  const targets = new Map<Item, string>();
+  for (const { location, rupee, pouch } of silverPuzzles(world)) {
+    const home = homes.get(location);
+    if (home) {
+      targets.set(rupee, home);
+      targets.set(pouch, home);
+    }
+  }
+  const result: Record<string, Item[]> = {};
+  for (const [dungeon, items] of Object.entries(DUNGEON_ITEMS)) {
+    result[dungeon] ??= [];
+    for (const item of items)
+      (result[targets.get(item) ?? dungeon] ??= []).push(item);
+  }
+  return result;
+}
+
+export function dungeonSpareSlots(world: World, slots: ReadonlySet<string>, settings: Settings, pool: PlayerItems, player: number) {
+  const allowance = new Map<Item, number>();
+  for (const keys of homeKeys.values()) {
+    for (const item of [keys.key, keys.ring, keys.boss])
+      if (item)
+        allowance.set(item, staysInDungeon(item, settings) ? 0 : Infinity);
+  }
+  for (const [id, item] of world.checkItems)
+    if (allowance.has(item) && world.locations.has(id) && !slots.has(id))
+      allowance.set(item, allowance.get(item)! + 1);
+  const spare = new Map<string, number>();
+  for (const [dungeon, items] of Object.entries(DUNGEON_ITEMS)) {
+    const locations = new Set(world.dungeons[dungeon]);
+    const extra = dungeon === 'ST' ? 'IST' : dungeon === 'Ganon' ? 'Tower' : undefined;
+    if (extra)
+      for (const id of world.dungeons[extra] ?? [])
+        locations.add(id);
+    let count = [...locations].filter(id => slots.has(id)).length;
+    for (const item of items)
+      if (!allowance.has(item) && staysInDungeon(item, settings))
+        count -= pool.get(makePlayerItem(item, player)) ?? 0;
+    spare.set(dungeon, Math.max(0, count));
+  }
+  const puzzleCosts = new Map<string, number>();
+  if (settings.silverRupeeShuffle === 'ownDungeon') {
+    for (const { location, rupee, pouch } of silverPuzzles(world)) {
+      const count = (pool.get(makePlayerItem(rupee, player)) ?? 0) + (pool.get(makePlayerItem(pouch, player)) ?? 0);
+      puzzleCosts.set(location, count);
+    }
+  }
+  return { spare, puzzleCosts, allowance };
+}
 
 function normalDungeons(settings: Settings) {
   const dungeons: string[] = [];
@@ -313,6 +425,7 @@ type LogicPassSolverState = {
 
 class LogicPassSolver {
   private worlds: World[];
+  private readonly dungeonItems: Record<string, Item[]>[];
   private monitor: Monitor;
   private pathfinder!: Pathfinder;
   private junkDistribution!: PlayerItems;
@@ -328,6 +441,7 @@ class LogicPassSolver {
   ) {
     this.monitor = this.input.monitor;
     this.worlds = this.input.worlds.map(x => cloneWorld(x));
+    this.dungeonItems = this.worlds.map(world => dungeonItemsForWorld(world, input.settings));
     this.locations = this.worlds.map((x, i) => [...x.locations].map(l => makeLocation(l, i))).flat();
     this.state = {
       startingItems: new Map(this.input.startingItems),
@@ -645,30 +759,13 @@ class LogicPassSolver {
       if (dungeon === 'Ganon') {
         locationIds = new Set([...locationIds, ...world.dungeons['Tower']]);
       }
-      const items = DUNGEON_ITEMS[dungeon as keyof typeof DUNGEON_ITEMS];
+      const items = this.dungeonItems[player][dungeon];
       for (const item of items) {
         const playerItem = makePlayerItem(item, player);
         const locations = new Set([...locationIds].map(x => makeLocation(x, player)));
 
-        if ((ItemHelpers.isSmallKeyHideout(item) || ItemHelpers.isKeyRingHideout(item)) && settings.smallKeyShuffleHideout === 'anywhere') {
+        if (!staysInDungeon(item, settings))
           continue;
-        } else if ((ItemHelpers.isSmallKeyTCG(item) || ItemHelpers.isKeyRingTCG(item)) && settings.smallKeyShuffleChestGame === 'anywhere') {
-          continue;
-        } else if ((ItemHelpers.isSmallKeyRegularOot(item) || ItemHelpers.isKeyRingRegularOot(item)) && settings.smallKeyShuffleOot === 'anywhere') {
-          continue;
-        } else if ((ItemHelpers.isSmallKeyRegularMm(item) || ItemHelpers.isKeyRingRegularMm(item)) && settings.smallKeyShuffleMm === 'anywhere') {
-          continue;
-        } else if (ItemHelpers.isGanonBossKey(item) && settings.ganonBossKey === 'anywhere') {
-          continue;
-        } else if (ItemHelpers.isRegularBossKeyOot(item) && settings.bossKeyShuffleOot === 'anywhere') {
-          continue;
-        } else if (ItemHelpers.isRegularBossKeyMm(item) && settings.bossKeyShuffleMm === 'anywhere') {
-          continue;
-        } else if (ItemHelpers.isMapCompass(item) && settings.mapCompassShuffle === 'anywhere') {
-          continue;
-        } else if (ItemHelpers.isSilverRupee(item) && settings.silverRupeeShuffle === 'anywhere') {
-          continue;
-        }
 
         /* How much of each type of items do we need to place */
         let count = pool.get(playerItem) || 0;
@@ -900,7 +997,9 @@ class LogicPassSolver {
 
       /* Handle small keys and silver rupees */
       const KEYS_SILVER_RUPEES = [
-        ['DC', [Items.OOT_RUPEE_SILVER_DC, Items.OOT_POUCH_SILVER_DC]],
+        ['DT', [Items.OOT_SMALL_KEY_DT, Items.OOT_KEY_RING_DT, Items.OOT_BOSS_KEY_DT]],
+        ['DC', [Items.OOT_SMALL_KEY_DC, Items.OOT_KEY_RING_DC, Items.OOT_BOSS_KEY_DC, Items.OOT_RUPEE_SILVER_DC, Items.OOT_POUCH_SILVER_DC]],
+        ['JJ', [Items.OOT_SMALL_KEY_JJ, Items.OOT_KEY_RING_JJ, Items.OOT_BOSS_KEY_JJ]],
         ['Forest', [Items.OOT_SMALL_KEY_FOREST, Items.OOT_KEY_RING_FOREST, Items.OOT_BOSS_KEY_FOREST]],
         ['Fire', [Items.OOT_SMALL_KEY_FIRE, Items.OOT_KEY_RING_FIRE, Items.OOT_BOSS_KEY_FIRE]],
         ['Water', [Items.OOT_SMALL_KEY_WATER, Items.OOT_KEY_RING_WATER, Items.OOT_BOSS_KEY_WATER]],
@@ -1223,6 +1322,15 @@ class LogicPassSolver {
         const withKey = new Map(pool);
         countMapAdd(withKey, requiredItem);
         candidates = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: withKey, deferDoorChoices, singleWorld }).locations;
+      }
+
+      if (this.attempts > 0 && this.input.settings.erDoors === 'ownDungeon' && this.input.settings.erDoorsMixRooms &&
+          restrictedLocations && ItemHelpers.isSmallKey(item) && pool.has(requiredItem)) {
+        const earlyPool = new Map(pool);
+        earlyPool.delete(requiredItem);
+        const early = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: earlyPool, deferDoorChoices, singleWorld });
+        if ([...restrictedLocations].some(loc => !this.state.items.has(loc) && early.locations.has(loc)))
+          candidates = early.locations;
       }
 
       unplacedLocs = [...candidates].filter(loc => !this.state.items.has(loc) &&

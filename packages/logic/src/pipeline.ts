@@ -7,7 +7,9 @@ import type { DungeonEntrance, ResolvedWorldFlags, World } from './world';
 import type { Location } from './types';
 
 import { mmModelEnemyReserve, Monitor, Random, enemyDefinition, enemyWeight, enemyPlacementLogicName, enemyLogicMacros } from '@ootmm/core';
-import { MACROS } from '@ootmm/data';
+import { physicalRoom } from './world/door-rooms';
+import { physicalEntrances } from './world/doors';
+import { ENTRANCES, MACROS } from '@ootmm/data';
 import { ExprParser, exprAnd, exprOr, exprTrue, type Expr } from './expr';
 import { ItemGroups } from './items';
 import { EnemyCompatibilityError, LogicError, LogicSeedError } from './error';
@@ -40,6 +42,9 @@ export type LogicResultWorld = {
   resolvedFlags: ResolvedWorldFlags;
   enemyPlan: EnemyPlan;
   prices: number[];
+  bossPads?: Map<string, string>;
+  doorHomes?: Map<string, string>;
+  doorLocks?: Map<string, { id: number; key: string }>;
   entranceOverrides: Map<string, string>;
   bossIds: number[];
   songEventsOot: number[];
@@ -169,21 +174,30 @@ export const solvedWorldState = async (monitor: Monitor, opts: PlanningOptions) 
               world.songEventsMm = [...retryWorlds![i].songEventsMm];
             });
           const shuffleDoors = state.settings.erDoors !== 'none' && !retryWorlds;
-          let entrances = logicPassEntrances({ ...state, enemyEntranceOverrides: retryWorlds?.map(world => world.entranceOverrides) });
-          for (let attempt = 0; ; ++attempt) {
+          let entrances = logicPassEntrances({ ...state, enemyRetryWorlds: retryWorlds });
+          const mixed = entrances.worlds.some(world => world.roomExchanges);
+          let itemRetry = 0;
+          for (let attempt = 0; ; ) {
             try {
               const solved = logicPassSolver({ ...state, ...entrances });
-              const minimized = logicPassMinimize({ ...state, ...solved });
+              const minimized = logicPassMinimize({ ...state, ...entrances, ...solved });
               if (state.settings.logic !== 'none') {
                 const pathfinder = new Pathfinder(solved.worlds, state.settings, solved.startingItems);
                 if (!pathfinder.checkDoorProgression(solved.items))
                   throw new LogicSeedError('Spending small keys could lock progression');
               }
-              return { ...solved, ...minimized };
+              return { ...entrances, ...solved, ...minimized };
             } catch (error) {
               if (!(error instanceof LogicError) || attempt >= 9 || (!shuffleDoors && !(error instanceof LogicSeedError)))
                 throw error;
-              monitor.log(`Retrying ${shuffleDoors ? 'door layout' : 'item placement'} (${attempt + 2}/10)`);
+              if (mixed && shuffleDoors && itemRetry < 2) {
+                ++itemRetry;
+                monitor.log('Retrying mixed dungeon item placement');
+                continue;
+              }
+              itemRetry = 0;
+              ++attempt;
+              monitor.log(`Retrying ${shuffleDoors ? 'door layout' : 'item placement'} (${attempt + 1}/10)`);
               if (shuffleDoors)
                 entrances = logicPassEntrances(state);
             }
@@ -225,9 +239,20 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
 
     const worlds: LogicResultWorld[] = data.worlds.map(w => ({
       resolvedFlags: w.resolvedFlags,
-    enemyPlan: w.enemyPlan,
+      enemyPlan: w.enemyPlan,
       prices: w.prices,
-      entranceOverrides: w.entranceOverrides,
+      bossPads: w.roomExchanges && new Map(w.roomExchanges.flat().flatMap(({ boss }) =>
+        boss?.startsWith('MM_') ? [[boss, w.entranceOverrides.get(boss) ?? boss] as const] : [])),
+      doorHomes: w.roomExchanges && new Map([
+        ...Object.entries(ENTRANCES).flatMap(([name, e]) => {
+          const home = w.areas[e.from]?.dungeon;
+          return home && e.type === 'door' && physicalRoom(e.id) !== undefined ? [[name, home] as const] : [];
+        }),
+        ...w.roomExchanges.flatMap(([a, b]) => a.boss && b.boss ? [[a.boss, b.dungeon] as const, [b.boss, a.dungeon] as const] : []),
+      ]),
+      doorLocks: w.roomExchanges && new Map(Object.entries(w.areas).flatMap(([area, { doorLock }]) =>
+        doorLock ? [[area, { id: doorLock.id, key: doorLock.key.id }] as const] : [])),
+      entranceOverrides: physicalEntrances(w),
       bossIds: w.bossIds,
       songEventsOot: w.songEventsOot,
       songEventsMm: w.songEventsMm,

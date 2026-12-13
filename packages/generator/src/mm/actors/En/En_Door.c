@@ -168,7 +168,8 @@ int EnDoor_IsOpenInhibited(Actor* this)
     PlayState* play;
 
     play = gPlay;
-    return Player_InCsMode(play) || EnDoor_IsRustyLocked(play, this);
+    return Player_InCsMode(play) || EnDoor_IsRustyLocked(play, this) ||
+        (Door_HomeUnlocked(play, this) == 0 && Door_KeyCount(this) <= 0);
 }
 
 void EnDoor_DrawLock(PlayState* play, Actor* this)
@@ -183,6 +184,8 @@ void EnDoor_DrawLock(PlayState* play, Actor* this)
     }
 
     timer = *(u8*)((char*)this + 0x1a6);
+    if (!timer && Door_HomeUnlocked(play, this) == 0)
+        timer = 10;
     if (timer) {
         Actor_DrawDoorLock(play, timer, 0);
     } else if (EnDoor_IsRustyLocked(play, this)) {
