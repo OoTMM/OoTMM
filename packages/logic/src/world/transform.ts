@@ -1687,6 +1687,10 @@ class LogicPassWorldTransform {
       this.removeLocations(SELL_MASKS_CHECKS);
     }
 
+    if (settings.erDoors === 'none') {
+      this.removeLocations(['MM Before the Portal to Termina Chest']);
+    }
+
     this.filterChecksPond();
     this.filterChecksPots();
     this.filterChecksCrates();
