@@ -176,7 +176,6 @@ export const KEY_RINGS_MM = new Set([
 ]);
 
 export const BOSS_KEYS_OOT = new Set([
-  Items.OOT_BOSS_KEY_DT,
   Items.OOT_BOSS_KEY_DC,
   Items.OOT_BOSS_KEY_JJ,
   Items.OOT_BOSS_KEY_FOREST,

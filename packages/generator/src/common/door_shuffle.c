@@ -109,7 +109,7 @@ int Door_BossRequirement(u32 entrance)
     if (value == ENTR_INVALID)
         return -1;
     home = Entrance_ToAbsolute(value);
-    if (home >= DUNGEONID_DEKU_TREE && home <= DUNGEONID_JABU_JABU)
+    if (home == DUNGEONID_DODONGOS_CAVERN || home == DUNGEONID_JABU_JABU)
         return Config_Flag(CFG_OOT_NO_BOSS_KEY) || gOotSave.info.inventory.dungeonItems[home].bossKey;
     if (home >= DUNGEONID_TEMPLE_FOREST && home <= DUNGEONID_TEMPLE_SPIRIT)
         return Config_Flag(CFG_OOT_NO_BOSS_KEY) ||

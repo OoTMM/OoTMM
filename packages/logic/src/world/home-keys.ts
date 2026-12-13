@@ -8,7 +8,7 @@ import type { World, WorldArea } from './types';
 export const keyHome = (d: string) => d === 'IST' ? 'ST' : d === 'Tower' ? 'Ganon' : d;
 const oot = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC', 'GTG', 'Ganon'];
 const mm = ['WF', 'SH', 'GB', 'ST', 'SSH', 'OSH', 'BtW', 'ACoI', 'SS'];
-const bossHomes = new Set([...oot.slice(0, 8), ...mm.slice(0, 4)]);
+const bossHomes = new Set([...oot.slice(1, 8), ...mm.slice(0, 4)]);
 const keyless = new Set(['DT', 'DC', 'JJ']);
 
 export const homeKeys = new Map([...oot, ...mm].map(home => {

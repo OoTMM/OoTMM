@@ -1008,7 +1008,6 @@
 - { id: MM_SOUL_ENEMY_JABU_BIG_OCTO, type: SOUL, add: [MM_SOUL, 0x0053], flags: 0xa0, draw: [GS_SOUL, 3], object: [mm, 0x0125], name: "the <C1>Soul of Jabu Big Octos" }
 - { id: OOT_SMALL_KEY_DT, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_DEKU_TREE], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Deku Tree)" }
 - { id: OOT_KEY_RING_DT, type: KEY, add: [OOT_KEY_RING, SCE_OOT_DEKU_TREE], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Deku Tree)" }
-- { id: OOT_BOSS_KEY_DT, type: BOSS_KEY, add: [OOT_BOSS_KEY, SCE_OOT_DEKU_TREE], flags: 0x80, draw: BOSS_KEY, object: [oot, 0x00b9], name: "the <C0>Boss Key (Deku Tree)" }
 - { id: OOT_SMALL_KEY_DC, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_DODONGO_CAVERN], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Dodongo's Cavern)" }
 - { id: OOT_KEY_RING_DC, type: KEY, add: [OOT_KEY_RING, SCE_OOT_DODONGO_CAVERN], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Dodongo's Cavern)" }
 - { id: OOT_BOSS_KEY_DC, type: BOSS_KEY, add: [OOT_BOSS_KEY, SCE_OOT_DODONGO_CAVERN], flags: 0x80, draw: BOSS_KEY, object: [oot, 0x00b9], name: "the <C0>Boss Key (Dodongo's Cavern)" }
