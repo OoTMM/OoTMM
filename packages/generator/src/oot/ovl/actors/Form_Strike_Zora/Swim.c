@@ -303,8 +303,24 @@ static int waterHandlers(PlayState* play, Player* player, int upperBody)
     native->cur.button = (held & ~A_BUTTON) | (sSwimInput.cur.button & A_BUTTON);
     native->press.button = (press & ~A_BUTTON) | (sSwimInput.press.button & A_BUTTON);
     native->rel.button = (release & ~A_BUTTON) | (sSwimInput.rel.button & A_BUTTON);
+    int adjustClimb = upperBody && !gOotFormZoraSink && player->ledgeClimbType >= 2 &&
+                      (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER);
+    f32* age = player->ageProperties;
+    f32 depth = player->actor.depthInWater;
+    f32 reach = age[0x10 / 4];
+    if (adjustClimb)
+    {
+        f32 offset = age[0x28 / 4] - 44.8f;
+        player->actor.depthInWater = depth - offset;
+        age[0x10 / 4] = reach + offset;
+    }
     int handled = ((int (*)(PlayState*, Player*, s8*, int))OverlayAddr(0x80835418))(
         play, player, OverlayAddr(0x80852304), upperBody);
+    if (adjustClimb)
+    {
+        age[0x10 / 4] = reach;
+        player->actor.depthInWater = depth;
+    }
     native->cur.button = held;
     native->press.button = press;
     native->rel.button = release;
