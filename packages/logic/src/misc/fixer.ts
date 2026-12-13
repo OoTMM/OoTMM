@@ -143,7 +143,7 @@ class LogicPassFixer {
       return true;
     }
 
-    if (ItemHelpers.isGoldToken(item)) {
+    if (ItemHelpers.isGoldSkulltulaToken(item)) {
       switch (this.state.settings.goldSkulltulaTokens) {
       case 'none': return true;
       case 'overworld': return this.dungeonLocations.has(loc);

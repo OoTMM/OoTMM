@@ -1,0 +1,59 @@
+OOT_MQ_SHADOW_TEXTURED_MAZE_SIDE_ROOM_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (can_use_din || (can_play_sun && (has_weapon || can_use_sticks)))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_MQ_COMPASS_CHEST]
+
+OOT_MQ_SHADOW_FIRST_BEAMOS_FORK_GIBDOS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (has_weapon || can_use_sticks || can_use_din)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_MQ_EARLY_GIBDO_1, SHADOW_TEMPLE_MQ_EARLY_GIBDO_2]
+
+OOT_MQ_SHADOW_INVISIBLE_SPIKE_FLOORS_REDEADS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (has_weapon || can_use_sticks || can_use_din)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_SHADOW_TEMPLE_INVISIBLE_SPIKES]
+
+OOT_MQ_SHADOW_DUAL_STAIRCASE_STALFOS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Shadow
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SHADOW_TEMPLE_MQ_STALFOS]
+
+OOT_MQ_SHADOW_AFTER_WIND_TUNNEL_GIBDOS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Shadow
+  vanilla: "soul_redead_gibdo && (has_weapon || can_use_sticks || can_use_din)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_SHADOW_TEMPLE_AFTER_WIND]

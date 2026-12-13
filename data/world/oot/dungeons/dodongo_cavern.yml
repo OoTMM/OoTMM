@@ -10,9 +10,11 @@
   exits:
     "Dodongo Cavern": "true"
     "Dodongo Cavern Right Corridor": "has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall || has_mask_blast" ## Blast mask entry will need to be adjusted later when Macros are updated.
-    "Dodongo Cavern Main Ledge": "is_adult || climb_anywhere || hookshot_anywhere"
-    "Dodongo Cavern Stairs": "event(DC_MAIN_SWITCH)"
-    "Dodongo Cavern Pre-Boss Lobby": "event(DC_BOMB_EYES)"
+    "Dodongo Cavern Main Ledge": "is_tall || climb_anywhere || hookshot_anywhere"
+    "Dodongo Cavern Main Bridge": "event(DC_SHORTCUT) || climb_anywhere || hookshot_anywhere"
+  doors:
+    "Dodongo Cavern Main Room Door to Skull Main Room": "event(DC_BOMB_EYES)"
+    "Dodongo Cavern Main Room Door to Stairs Room": "event(DC_MAIN_SWITCH)"
   locations:
     "Dodongo Cavern Map Chest": "true"
     "Dodongo Cavern Lobby Scrub": "business_scrub(0x1f)"
@@ -25,21 +27,29 @@
   dungeon: DC
   exits:
     "Dodongo Cavern Main": "true"
-    "Dodongo Cavern Side Room": "(soul_enemy(SOUL_ENEMY_BABY_DODONGO) && (can_use_sword || can_use_sticks)) || has_explosives_or_hammer || has_blue_fire_arrows_mudwall || has_mask_blast" ## Blast mask entry will need to be adjusted later when Macros are updated.
-    "Dodongo Cavern Miniboss 1": "true"
+  doors:
+    "Dodongo Cavern Lower Tunnel Door to Lower Tunnel Side Room": "(soul_enemy(SOUL_ENEMY_BABY_DODONGO) && (can_use_sword || can_use_sticks)) || has_explosives_or_hammer || has_blue_fire_arrows_mudwall || has_mask_blast"
+    "Dodongo Cavern Lower Tunnel Door to Pre-Fight Corridor": "true"
   locations:
     "Dodongo Cavern GS Scarecrow": "gs && ((is_adult && scarecrow_hookshot) || (climb_anywhere && can_damage_skull) || hookshot_anywhere)"
     "Dodongo Cavern Pot Right Corridor Pot 1": "true"
     "Dodongo Cavern Pot Right Corridor Pot 2": "true"
     "Dodongo Cavern Pot Right Corridor Pot 3": "true"
     "Dodongo Cavern Pot Right Corridor Pot 4": "true"
+
+"Dodongo Cavern Pre-Fight Corridor":
+  dungeon: DC
+  doors:
+    "Dodongo Cavern Pre-Fight Corridor Door to Miniboss Room": "true"
+    "Dodongo Cavern Pre-Fight Corridor Door to Lower Tunnel": "true"
+  locations:
     "Dodongo Cavern Pot Right Corridor Pot 5": "true"
     "Dodongo Cavern Pot Right Corridor Pot 6": "true"
 
 "Dodongo Cavern Side Room":
   dungeon: DC
-  exits:
-    "Dodongo Cavern Right Corridor": "true"
+  doors:
+    "Dodongo Cavern Lower Tunnel Side Room Door to Lower Tunnel": "true"
   locations:
     "Dodongo Cavern GS Side Room": "gs && can_damage_skull"
     # Normally fails to load
@@ -48,9 +58,10 @@
 "Dodongo Cavern Miniboss 1":
   dungeon: DC
   exits:
-    "Dodongo Cavern Right Corridor": "soul_lizalfos_dinolfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
-    "Dodongo Cavern Green Room": "soul_lizalfos_dinolfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
     "Dodongo Cavern Miniboss 2": "time_travel_at_will && (climb_anywhere || (is_adult && hookshot_anywhere) || longshot_anywhere)"
+  doors:
+    "Dodongo Cavern Miniboss Room Door to Green Room": "can_clear_encounter(OOT_DODONGO_CAVERN_LOWER_LIZALFOS)"
+    "Dodongo Cavern Miniboss Room Door to Pre-Fight Corridor": "can_clear_encounter(OOT_DODONGO_CAVERN_LOWER_LIZALFOS)"
   locations:
     "Dodongo Cavern Pot Miniboss 1": "true"
     "Dodongo Cavern Pot Miniboss 2": "true"
@@ -60,10 +71,10 @@
 
 "Dodongo Cavern Green Room":
   dungeon: DC
-  exits:
-    "Dodongo Cavern Miniboss 1": "true"
-    "Dodongo Cavern Green Side Room": "true"
-    "Dodongo Cavern Main Ledge": "has_fire_or_sticks"
+  doors:
+    "Dodongo Cavern Green Room Door to Miniboss Room": "true"
+    "Dodongo Cavern Green Room Door to Green Side Room": "true"
+    "Dodongo Cavern Green Room Door to Main Room": "has_fire_or_sticks"
   locations:
     "Dodongo Cavern Pot Green Room Pot 1": "true"
     "Dodongo Cavern Pot Green Room Pot 2": "true"
@@ -72,8 +83,8 @@
 
 "Dodongo Cavern Green Side Room":
   dungeon: DC
-  exits:
-    "Dodongo Cavern Green Room": "true"
+  doors:
+    "Dodongo Cavern Green Side Room Door to Green Room": "true"
   locations:
     "Dodongo Cavern Green Side Room Scrub": "business_scrub(0x1d)"
 
@@ -81,22 +92,26 @@
   dungeon: DC
   exits:
     "Dodongo Cavern Main": "true"
-    "Dodongo Cavern Green Room": "true"
+  doors:
+    "Dodongo Cavern Main Room Door to Green Room": "true"
   events:
     DC_MAIN_SWITCH: "true"
 
 "Dodongo Cavern Stairs":
   dungeon: DC
   exits:
-    "Dodongo Cavern Main": "true"
-    "Dodongo Cavern Compass Room": "has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall || has_mask_blast" ## Blast mask entry will need to be adjusted later when Macros are updated.
     "Dodongo Cavern Stairs Top": "has_bombflowers || can_use_din || climb_anywhere || hookshot_anywhere"
+  doors:
+    "Dodongo Cavern Stairs Room Door to Stairs Side Room": "has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall || has_mask_blast"
+    "Dodongo Cavern Stairs Room Door to Main Room": "true"
 
 "Dodongo Cavern Stairs Top":
   dungeon: DC
   exits:
     "Dodongo Cavern Stairs": "true"
     "Dodongo Cavern Bomb Bag Room 1": "true"
+  doors:
+    "Dodongo Cavern Stairs Room Door to After Stairs Room": "true"
   locations:
     "Dodongo Cavern GS Stairs Vines": "gs" ## Needs to be changed when Action Rando is enabled
     "Dodongo Cavern GS Stairs Top": "gs && ((can_collect_distance && event(DC_SHORTCUT)) || hookshot_anywhere || (climb_anywhere && (has_explosives || has_ranged_weapon || can_use_din)))"
@@ -104,12 +119,27 @@
     "Dodongo Cavern Pot Stairs Pot 2": "true"
     "Dodongo Cavern Pot Stairs Pot 3": "true"
     "Dodongo Cavern Pot Stairs Pot 4": "true"
+
+"Dodongo Cavern After Stairs Room":
+  dungeon: DC
+  doors:
+    "Dodongo Cavern After Stairs Room Door to Stairs Room": "true"
+    "Dodongo Cavern After Stairs Room Door to Main Room": "true"
+
+"Dodongo Cavern Main Room Upper Crossing":
+  dungeon: DC
+  exits:
+    "Dodongo Cavern Main": "true"
+    "Dodongo Cavern Bomb Bag Room 1": "true"
+  doors:
+    "Dodongo Cavern Main Room Door to After Stairs Room": "true"
+  locations:
     "Dodongo Cavern Grass Lobby": "can_cut_grass"
 
 "Dodongo Cavern Compass Room":
   dungeon: DC
-  exits:
-    "Dodongo Cavern Stairs": "soul_armos"
+  doors:
+    "Dodongo Cavern Stairs Side Room Door to Stairs Room": "soul_armos"
   locations:
     "Dodongo Cavern Compass Chest": "true"
 
@@ -118,8 +148,10 @@
   exits:
     "Dodongo Cavern Stairs Top": "true"
     "Dodongo Cavern Bomb Bag Room 2": "can_longshot || has_hover_boots || ((is_adult || air_movement) && trick(OOT_DC_JUMP)) || climb_anywhere || hookshot_anywhere"
-    "Dodongo Cavern Miniboss 2": "can_hit_triggers_distance || climb_anywhere || hookshot_anywhere"
-    "Dodongo Cavern Bomb Bag Side Room": "has_explosives_or_hammer || has_blue_fire_arrows_mudwall || has_mask_blast" ## Blast mask entry will need to be adjusted later when Macros are updated. "
+    "Dodongo Cavern Main Room Upper Crossing": "true"
+  doors:
+    "Dodongo Cavern One Pillar Room Door to Miniboss Room": "can_hit_eye_switch || climb_anywhere || hookshot_anywhere"
+    "Dodongo Cavern Bomb Bag Room Door to Bomb Bag Side Room": "has_explosives_or_hammer || has_blue_fire_arrows_mudwall || has_mask_blast"
   locations:
     "Dodongo Cavern Bomb Bag Side Chest": "true"
     "Dodongo Cavern Pot Room Before Miniboss 1": "true"
@@ -130,8 +162,8 @@
 
 "Dodongo Cavern Bomb Bag Side Room":
   dungeon: DC
-  exits:
-    "Dodongo Cavern Bomb Bag Room 1": "true"
+  doors:
+    "Dodongo Cavern Bomb Bag Side Room Door to Bomb Bag Room": "true"
   locations:
     "Dodongo Cavern Bomb Bag Side Room Left Scrub": "business_scrub(0x1e)"
     "Dodongo Cavern Bomb Bag Side Room Right Scrub": "business_scrub(0x1c)"
@@ -139,9 +171,10 @@
 "Dodongo Cavern Miniboss 2":
   dungeon: DC
   exits:
-    "Dodongo Cavern Bomb Bag Room 1": "soul_lizalfos_dinolfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
-    "Dodongo Cavern Bomb Bag Room 2": "soul_lizalfos_dinolfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
     "Dodongo Cavern Miniboss 1": "time_travel_at_will"
+  doors:
+    "Dodongo Cavern Miniboss Room Door to One Pillar Room": "can_clear_encounter(OOT_DODONGO_CAVERN_UPPER_LIZALFOS)"
+    "Dodongo Cavern Miniboss Room Door to Two Pillar Room": "can_clear_encounter(OOT_DODONGO_CAVERN_UPPER_LIZALFOS)"
   locations:
     "Dodongo Cavern Pot Miniboss 1": "true"
     "Dodongo Cavern Pot Miniboss 2": "true"
@@ -153,9 +186,10 @@
 "Dodongo Cavern Bomb Bag Room 2":
   dungeon: DC
   exits:
-    "Dodongo Cavern Miniboss 2": "true"
     "Dodongo Cavern Bomb Bag Room 1": "true"
     "Dodongo Cavern Main Bridge": "true"
+  doors:
+    "Dodongo Cavern Two Pillar Room Door to Miniboss Room": "true"
   locations:
     "Dodongo Cavern Bomb Bag Chest": "true"
     "Dodongo Cavern Pot Bomb Bag Room 1": "true"
@@ -167,6 +201,7 @@
   dungeon: DC
   exits:
     "Dodongo Cavern Bomb Bag Room 2": "true"
+    "Dodongo Cavern Main": "true"
   events:
     DC_SHORTCUT: "true"
     DC_BOMB_EYES: "has_explosives || can_use_mask_blast"
@@ -176,9 +211,10 @@
 "Dodongo Cavern Pre-Boss Lobby":
   dungeon: DC
   exits:
-    "Dodongo Cavern Main": "true"
     "Dodongo Cavern Boss": "true"
-    "Dodongo Cavern GS Near Boss": "has_explosives_or_hammer || has_blue_fire_arrows_mudwall || has_mask_blast" ## Blast mask entry will need to be adjusted later when Macros are updated.
+  doors:
+    "Dodongo Cavern Skull Main Room Door to Main Room": "true"
+    "Dodongo Cavern Skull Loop Door to Skull Side Room": "has_explosives_or_hammer || has_blue_fire_arrows_mudwall || has_mask_blast"
   locations:
     "Dodongo Cavern Pot Skull 1": "true"
     "Dodongo Cavern Pot Skull 2": "true"
@@ -188,7 +224,7 @@
 
 "Dodongo Cavern GS Near Boss":
     dungeon: DC
-    exits:
-      "Dodongo Cavern Pre-Boss Lobby": "true"
+    doors:
+      "Dodongo Cavern Skull Side Room Door to Skull Loop": "true"
     locations:
       "Dodongo Cavern GS Near Boss": "gs && can_damage_skull" ## Blast mask entry will need to be adjusted later when Macros are updated.

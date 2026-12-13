@@ -3,6 +3,7 @@
 #include <combo/inventory.h>
 #include <combo/player.h>
 #include <combo/oot/actor.h>
+#include <combo/oot/form.h>
 
 #include "combo/draw.h"
 
@@ -39,15 +40,16 @@ static Actor* EnRr_FindOwner(PlayState* play, const Vec3f* dropPos)
 {
     Actor* actor;
 
-    for (actor = play->actorCtx.actors[ACTORCAT_ENEMY].first;
-         actor;
-         actor = actor->next)
+    for (s32 category = 0; category < ACTORCAT_MAX; ++category)
     {
-        if (actor->id == ACTOR_EN_RR &&
-            actor->world.pos.x == dropPos->x &&
-            actor->world.pos.y == dropPos->y &&
-            actor->world.pos.z == dropPos->z)
-            return actor;
+        for (actor = play->actorCtx.actors[category].first; actor; actor = actor->next)
+        {
+            if (actor->id == ACTOR_EN_RR &&
+                actor->world.pos.x == dropPos->x &&
+                actor->world.pos.y == dropPos->y &&
+                actor->world.pos.z == dropPos->z)
+                return actor;
+        }
     }
     return NULL;
 }
@@ -68,7 +70,7 @@ static u8 EnRr_DeleteShield(PlayState* play, s16 equipment)
     Actor* owner;
     MmShieldId shield;
     u8 nativeShield;
-    if (equipment != 1)
+    if (equipment != 1 || OotPlayerForm() != ITEM_NONE)
         return 0;
 
     nativeShield = gOotSave.info.equips.equipment.shields;
@@ -136,8 +138,6 @@ static void EnRr_UpdateShieldDrop(Actor* actor, PlayState* play)
     comboGiveItem(actor, play, &q, 50.f, 80.f);
 }
 
-
-
 static void EnRr_DrawShieldDrop(Actor* actor, PlayState* play)
 {
     Actor_EnItem00* item = (Actor_EnItem00*)actor;
@@ -146,7 +146,6 @@ static void EnRr_DrawShieldDrop(Actor* actor, PlayState* play)
         return;
     Draw_Gi(play, NULL, item->xflagGi, DRAW_RAW);
 }
-
 
 static Actor* EnRr_DropShield(
     PlayState* play,

@@ -7,8 +7,7 @@ import type { PathfinderState } from '../pathfind';
 
 import { Monitor, Random, shuffle } from '@ootmm/core';
 import { ItemHelpers } from '../items';
-import { cloneWorld } from '../world';
-import { isLocationRenewable, makeLocation, locationData } from '../locations';
+import { isLocationRenewable, makeLocation } from '../locations';
 import { ANALYSIS_EVENTS } from './events';
 import { Pathfinder } from '../pathfind';
 
@@ -38,51 +37,16 @@ class LogicPassAnalysis {
     this.locations = this.state.worlds.map((x, i) => [...x.locations].map(l => makeLocation(l, i))).flat();
   }
 
-  private worldFromEntries(worlds: World[], entries: SphereEntry[]) {
-    const newWorlds = worlds.map(x => cloneWorld(x));
-
-    for (let i = 0; i < newWorlds.length; ++i) {
-      const world = newWorlds[i];
-      const events = new Set(entries.filter(x => x.type === 'event').filter(x => x.playerId === i).map(x => x.event));
-      const locationNames = new Set(entries.filter(x => x.type === 'location').filter(x => locationData(x.location).world === i).map(x => locationData(x.location).id));
-
-      for (const area of Object.values(world.areas)) {
-        for (const location of Object.keys(area.locations)) {
-          if (!locationNames.has(location)) {
-            delete area.locations[location];
-          }
-        }
-
-        for (const event of Object.keys(area.events)) {
-          if (ANALYSIS_EVENTS.has(event) && !events.has(event)) {
-            delete area.events[event];
-          }
-        }
-      }
-    }
-
-    return newWorlds;
-  }
-
-  private makeSpheresRaw(entries?: SphereEntry[]) {
-    let worlds: World[];
-    let pathfinder: Pathfinder;
-
-    if (entries) {
-      worlds = this.worldFromEntries(this.state.worlds, entries);
-      pathfinder = new Pathfinder(worlds, this.state.settings, this.state.startingItems);
-    } else {
-      worlds = this.state.worlds;
-      pathfinder = this.pathfinder;
-    }
-
+  private makeSpheresRaw(restrictedLocations?: Set<Location>, restrictedAnalysisEvents?: Set<string>[]) {
     const spheres: SphereEntry[][] = [];
     let pathfinderState: PathfinderState | null = null;
     let count = 0;
 
     do {
       this.progress(count++, 10);
-      pathfinderState = pathfinder.run(pathfinderState, { items: this.state.items, stopAtGoal: true });
+      pathfinderState = this.pathfinder.run(pathfinderState, {
+        items: this.state.items, stopAtGoal: true, restrictedLocations, restrictedAnalysisEvents,
+      });
       const sphere: SphereEntry[] = [];
       const locs = Array.from(pathfinderState.newLocations).filter(x => this.state.itemProperties.important.has(this.state.items.get(x)!.item));
       for (const loc of locs) {
@@ -109,25 +73,50 @@ class LogicPassAnalysis {
     this.state.monitor.log('Analysis - Spheres (Raw)');
 
     const entries = this.makeSpheresRaw().reverse().flat();
-    const entriesCopy = [...entries];
+    const restrictedLocations = new Set<Location>();
+    const restrictedAnalysisEvents = this.state.worlds.map(() => new Set<string>());
+    const restore = (entry: SphereEntry) => {
+      if (entry.type === 'location')
+        restrictedLocations.add(entry.location);
+      else
+        restrictedAnalysisEvents[entry.playerId].add(entry.event);
+    };
+    for (const entry of entries)
+      restore(entry);
 
     this.state.monitor.log('Analysis - Spheres (Playthrough)');
-    let count = 0;
-    for (const e of entriesCopy) {
-      this.state.monitor.setProgress(count++, entriesCopy.length);
-      const entriesIndex = entries.indexOf(e);
-      entries.splice(entriesIndex, 1);
-      const worlds = this.worldFromEntries(this.state.worlds, entries);
-      const pathfinder = new Pathfinder(worlds, this.state.settings, this.state.startingItems);
-      const pathfinderState = pathfinder.run(null, { recursive: true, items: this.state.items, stopAtGoal: true });
-      if (!pathfinderState.goal) {
-        entries.push(e);
+    const prune = (start: number, end: number, knownFailure = false): boolean => {
+      if (!knownFailure) {
+        for (let i = start; i < end; ++i) {
+          const entry = entries[i];
+          if (entry.type === 'location')
+            restrictedLocations.delete(entry.location);
+          else
+            restrictedAnalysisEvents[entry.playerId].delete(entry.event);
+        }
+        const state = this.pathfinder.run(null, {
+          recursive: true, items: this.state.items, stopAtGoal: true, goalOnly: true, restrictedLocations, restrictedAnalysisEvents,
+        });
+        if (state.goal)
+          return true;
+        for (let i = start; i < end; ++i)
+          restore(entries[i]);
       }
+      if (end - start > 1) {
+        const mid = (start + end) >>> 1;
+        const removedLeft = prune(start, mid);
+        prune(mid, end, removedLeft);
+      }
+      return false;
+    };
+    const batchSize = 16;
+    for (let i = 0; i < entries.length; i += batchSize) {
+      this.state.monitor.setProgress(i, entries.length);
+      prune(i, Math.min(entries.length, i + batchSize));
     }
 
-    /* Recompute spheres to ensure correct order */
     this.state.monitor.log('Analysis - Spheres (Reorder)');
-    this.spheres = this.makeSpheresRaw(entries);
+    this.spheres = this.makeSpheresRaw(restrictedLocations, restrictedAnalysisEvents);
   }
 
   private makeRequiredLocs() {
@@ -136,7 +125,7 @@ class LogicPassAnalysis {
     const locations = new Set(this.spheres.flat().filter(x => x.type === 'location').map(x => x.location));
     for (const loc of locations) {
       this.state.monitor.setProgress(count++, locations.size);
-      const pathfinderState = this.pathfinder.run(null, { items: this.state.items, forbiddenLocations: new Set([loc]), recursive: true, stopAtGoal: true });
+      const pathfinderState = this.pathfinder.run(null, { items: this.state.items, forbiddenLocations: new Set([loc]), recursive: true, stopAtGoal: true, goalOnly: true });
       if (!pathfinderState.goal) {
         this.requiredLocs.add(loc);
         const item = this.state.items.get(loc)!;

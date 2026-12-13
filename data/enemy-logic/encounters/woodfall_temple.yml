@@ -1,0 +1,106 @@
+MM_WFT_MAIN_DEKU_BABA:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_baba_nuts
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms:
+            - {scene: 27, room: 1, setup: 0, slots: [4]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: can_kill_baba_nuts
+          rooms: ["mm/WF/Woodfall Temple Main Entrance Ledge"]
+
+MM_WFT_MAP_ROOM_ENEMIES:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_snappers_flowers
+  cases:
+    - template: "$CLEAR"
+      groups:
+        CLEAR:
+          kind: slots
+          rooms:
+            - {scene: 27, room: 6, setup: 0, slots: [0, 1, 2]}
+          eventVanilla: can_kill_snappers_flowers
+
+MM_WFT_COMPASS_ROOM_ENEMIES:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_dragonflies
+  cases:
+    - template: "$CLEAR"
+      groups:
+        CLEAR:
+          kind: slots
+          rooms:
+            - {scene: 27, room: 4, setup: 0, slots: [3, 4]}
+          eventVanilla: can_kill_dragonflies
+
+MM_WFT_DARK_ROOM_ENEMIES:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_boes
+  cases:
+    - template: "$CLEAR"
+      groups:
+        CLEAR:
+          kind: slots
+          rooms:
+            - {scene: 27, room: 9, setup: 0, slots: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]}
+          eventVanilla: can_kill_boes
+
+MM_WFT_BOW_ROOM_ENEMIES:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_dinolfos
+  cases:
+    - template: "$CLEAR"
+      groups:
+        CLEAR:
+          kind: slots
+          rooms:
+            - {scene: 27, room: 7, setup: 0, slots: [0]}
+          eventVanilla: can_kill_dinolfos
+
+MM_WFT_MAZE_SKULLTULA:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_skulltulas
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms:
+            - {scene: 27, room: 3, setup: 0, slots: [3]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: can_kill_skulltulas
+          rooms: ["mm/WF/Woodfall Temple Maze"]
+
+MM_WFT_GEKKO:
+  game: mm
+  layout: mm
+  areaSet: WF
+  vanilla: can_kill_gekko_wft
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-snapper-gekko-scripted
+          room: {scene: 27, room: 8, setup: 0, slots: [0]}

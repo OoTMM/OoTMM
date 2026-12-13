@@ -75,6 +75,8 @@ void Save_OnLoad(void)
 
 #if defined(GAME_MM)
     gracePeriod();
+    if (Config_Flag(CFG_ER_DOORS))
+        memcpy(gSaveContext.masksGivenOnMoon, gSharedCustomSave.masksGivenOnMoon, sizeof(gSaveContext.masksGivenOnMoon));
 #endif
 }
 
@@ -154,6 +156,56 @@ void Save_ReadOwn(void)
 #endif
 }
 
+static void restoreFierceDeitySpellSlot(void)
+{
+    const u16 oldBit = 1u << 15;
+    u8* items = gOotSave.info.inventory.items;
+    u8* love = &items[ITS_OOT_SPELL_LOVE];
+    u8* child = &items[ITS_OOT_TRADE_CHILD];
+    if (!(gOotExtraTradeSave.child & oldBit) && *child != ITEM_OOT_FORM_FIERCE_DEITY)
+        return;
+
+    gOotExtraTradeSave.child &= ~oldBit;
+    gOotExtraTrade.child &= ~oldBit;
+    u8* flags = &gOotExtraAmmo.spellMaskSlots[XITEM_OOT_NAYRU_FIERCE >> 2];
+    if (*love == ITEM_OOT_SPELL_LOVE)
+        *flags |= 1;
+    *flags |= 1 << (XITEM_OOT_NAYRU_FIERCE & 3);
+    if (*love == ITEM_NONE || (*child == ITEM_OOT_FORM_FIERCE_DEITY && !isSlotEquippedAnyOot(ITS_OOT_SPELL_LOVE)))
+        *love = ITEM_OOT_FORM_FIERCE_DEITY;
+
+    if (*child == ITEM_OOT_FORM_FIERCE_DEITY)
+    {
+        *child = ITEM_NONE;
+        for (int i = 0; i <= XITEM_OOT_CHILD_BOTTLE; ++i)
+        {
+            if (gOotExtraTrade.child & (1 << i))
+            {
+                *child = i == XITEM_OOT_CHILD_BOTTLE ? gOotExtraItems.bottleChildSlot : kOotTradeChild[i];
+                break;
+            }
+        }
+    }
+
+    OotItemEquips* loadouts[] = { &gOotSave.info.equips, &gOotSave.info.childEquips, &gOotSave.info.adultEquips };
+    for (int i = 0; i < ARRAY_COUNT(loadouts); ++i)
+    {
+        OotItemEquips* equips = loadouts[i];
+        for (int j = 0; j < ARRAY_COUNT(equips->cButtonSlots); ++j)
+        {
+            if (equips->cButtonSlots[j] != ITS_OOT_TRADE_CHILD || equips->buttonItems[j + 1] != ITEM_OOT_FORM_FIERCE_DEITY)
+                continue;
+            if (*love == ITEM_OOT_FORM_FIERCE_DEITY && !isSlotEquippedOot(equips, ITS_OOT_SPELL_LOVE))
+                equips->cButtonSlots[j] = ITS_OOT_SPELL_LOVE;
+            else
+            {
+                equips->cButtonSlots[j] = ITEM_NONE;
+                equips->buttonItems[j + 1] = ITEM_NONE;
+            }
+        }
+    }
+}
+
 void Save_ReadForeign(void)
 {
     u32 fileIndex = gSaveContext.fileNum;
@@ -167,6 +219,7 @@ void Save_ReadForeign(void)
 #endif
 
     Flash_ReadWrite(0x18000 + 0x4000 * fileIndex, &gSharedCustomSave, sizeof(gSharedCustomSave), OS_READ);
+    restoreFierceDeitySpellSlot();
 }
 
 static void saveFixup(void)
@@ -174,6 +227,10 @@ static void saveFixup(void)
     /* Instantly fill the magic bar */
     if (gSaveContext.magicState == MAGIC_STATE_FILL)
         gSave.info.playerData.magic = gSaveContext.magicFillTarget;
+#if defined(GAME_MM)
+    if (Config_Flag(CFG_ER_DOORS))
+        memcpy(gSharedCustomSave.masksGivenOnMoon, gSaveContext.masksGivenOnMoon, sizeof(gSaveContext.masksGivenOnMoon));
+#endif
 }
 
 void Save_Write(void)

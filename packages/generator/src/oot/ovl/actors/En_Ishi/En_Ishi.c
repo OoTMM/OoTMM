@@ -1,4 +1,5 @@
 #include "En_Ishi.h"
+#include <combo/oot/form_combat.h>
 #include <combo/quake.h>
 #include <combo/custom.h>
 #include <assets/oot/objects/gameplay_field_keep.h>
@@ -349,6 +350,7 @@ void EnIshi_Wait(EnIshi* this, PlayState* play) {
     static u16 liftSfxIds[] = { NA_SE_PL_PULL_UP_ROCK, NA_SE_PL_PULL_UP_BIGROCK };
     s16 type = PARAMS_GET_U(this->actor.params, 0, 1);
 
+    OotForm_UpdateRockHit(&this->collider.base, &this->spikeHitTimer);
     if (Actor_HasParent(&this->actor, play)) {
         EnIshi_SetupLiftedUp(this);
         SfxSource_PlaySfxAtFixedWorldPos(play, &this->actor.world.pos, 20, liftSfxIds[type]);

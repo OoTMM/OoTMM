@@ -16,23 +16,23 @@
     BUGS: "is_child && has_bottle"
     BEAN_GERUDO_VALLEY: "can_use_beans"
   locations:
-    "Gerudo Valley Crate HP": "(is_child && soul_cucco) || can_longshot || climb_anywhere"
-    "Gerudo Valley Waterfall HP": "(is_child && soul_cucco) || can_swim || can_longshot || climb_anywhere || (has_iron_boots && can_hookshot)" ##Grab the PoH with Cucco as child. The Hookshot can attach to the ladder.
+    "Gerudo Valley Crate HP": "can_reach_gerudo_valley_crate"
+    "Gerudo Valley Waterfall HP": "(is_child && soul_cucco) || can_swim || can_longshot || climb_anywhere || can_hookshot_underwater" ##Grab the PoH with Cucco as child. The Hookshot can attach to the ladder.
     "Gerudo Valley GS Soil": "gs_soil && can_damage_skull"
     "Gerudo Valley GS Wall": "is_child && gs_night && (can_collect_distance || (climb_anywhere && (can_use_sword_master || (age_sword_adult && has(SWORD_BIGGORON)) || has_explosives || can_use_din || can_use_sticks || can_use_slingshot)))"
     "Gerudo Valley Cow": "is_child && cow"
-    "Gerudo Valley Crate Ledge": "(is_child && soul_cucco) || can_longshot || climb_anywhere"
+    "Gerudo Valley Crate Ledge": "can_reach_gerudo_valley_crate"
     "Gerudo Valley Crate Child Bottom": "is_child"
     "Gerudo Valley Wonder Item Lower": "is_adult"
-    "Gerudo Valley Wonder Item Upper": "(is_adult && (can_swim || can_longshot || climb_anywhere || can_use_ice_arrow_platforms || (has_iron_boots && can_hookshot))) || (time_travel_at_will && soul_cucco) || can_ride_bean(BEAN_GERUDO_VALLEY)"
+    "Gerudo Valley Wonder Item Upper": "(is_adult && (can_swim || can_longshot || climb_anywhere || can_use_ice_arrow_platforms || can_hookshot_underwater)) || (time_travel_at_will && soul_cucco) || can_ride_bean(BEAN_GERUDO_VALLEY)"
     "Gerudo Valley Red Boulder Before Bridge 1": "is_adult && can_hammer_or_keg"
     "Gerudo Valley Red Boulder Before Bridge 2": "is_adult && can_hammer_or_keg"
     "Gerudo Valley Rock Entrance Ground 1": "true"
     "Gerudo Valley Rock Entrance Ground 2": "true"
     "Gerudo Valley Rock Entrance Ground 3": "true"
-    "Gerudo Valley Rock Entrance Water 1": "is_adult || has_iron_boots || ((has_bombchu || can_use_mask_blast || (has_bombs && trick(OOT_GV_ROCKS_WATER_BOMB_DROP))) && can_swim)"
-    "Gerudo Valley Rock Entrance Water 2": "is_adult || has_iron_boots || ((has_bombchu || can_use_mask_blast || (has_bombs && trick(OOT_GV_ROCKS_WATER_BOMB_DROP))) && can_swim)"
-    "Gerudo Valley Rock Entrance Water 3": "is_adult || has_iron_boots || ((has_bombchu || can_use_mask_blast || (has_bombs && trick(OOT_GV_ROCKS_WATER_BOMB_DROP))) && can_swim)"
+    "Gerudo Valley Rock Entrance Water 1": "is_adult || can_sink || ((has_bombchu || can_use_mask_blast || (has_bombs && trick(OOT_GV_ROCKS_WATER_BOMB_DROP))) && can_swim)"
+    "Gerudo Valley Rock Entrance Water 2": "is_adult || can_sink || ((has_bombchu || can_use_mask_blast || (has_bombs && trick(OOT_GV_ROCKS_WATER_BOMB_DROP))) && can_swim)"
+    "Gerudo Valley Rock Entrance Water 3": "is_adult || can_sink || ((has_bombchu || can_use_mask_blast || (has_bombs && trick(OOT_GV_ROCKS_WATER_BOMB_DROP))) && can_swim)"
     "Gerudo Valley Boulder Before Bridge 1": "is_adult && has_explosives_or_hammer"
     "Gerudo Valley Boulder Before Bridge 2": "is_adult && has_explosives_or_hammer"
     "Gerudo Valley Gossip Fairy": "gossip_fairy"
@@ -90,7 +90,8 @@
     "Gerudo Valley": "climb_anywhere"
     "Octorok Grotto": "can_lift_silver"
   locations:
-    "Gerudo Valley Crate HP": "can_longshot"
+    "Gerudo Valley Crate HP": "can_longshot || can_use_deku_flower"
+    "Gerudo Valley Crate Ledge": "can_longshot || can_use_deku_flower"
     "Gerudo Valley Silver Boulder": "can_lift_silver"
 
 "Octorok Grotto":

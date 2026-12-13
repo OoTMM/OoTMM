@@ -1,0 +1,69 @@
+MM_GBT_WATER_WHEEL_SKULLTULA:
+  game: mm
+  layout: mm
+  areaSet: GB
+  vanilla: "soul_skulltula && (can_fight || has_weapon_range || has_explosives || deku_stick_fighting)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms:
+            - {scene: 73, room: 8, setup: 0, slots: [7]}
+    - template: "$ENEMY && (can_fight || has_weapon_range || has_explosives || deku_stick_fighting)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: soul_skulltula
+          rooms: ["mm/GB/Great Bay Temple Water Wheel"]
+
+MM_GBT_BABA_ROOM:
+  game: mm
+  layout: mm
+  areaSet: GB
+  vanilla: "soul_enemy(SOUL_ENEMY_BIO_BABA) && (has_mask_zora || has_arrows || (has_mask_blast && can_hookshot_short))"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 73, room: 3, setup: 0, slots: [1, 2, 3, 4]}
+    - template: "$ENEMY && (has_mask_zora || has_arrows || (has_mask_blast && can_hookshot_short))"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: "soul_enemy(SOUL_ENEMY_BIO_BABA)"
+          rooms: ["mm/GB/Great Bay Temple Baba Room Surface"]
+
+MM_GBT_WART:
+  game: mm
+  layout: mm
+  areaSet: GB
+  vanilla: can_kill_warts
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-wart-scripted
+          room: {scene: 73, room: 7, setup: 0, slots: [8]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: can_kill_warts
+          rooms: ["mm/GB/Great Bay Temple Ice Arrow Room"]
+
+MM_GBT_GEKKO:
+  game: mm
+  layout: mm
+  areaSet: GB
+  vanilla: can_kill_gekko_gbt
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-big-slime-scripted
+          room: {scene: 73, room: 5, setup: 0, slots: [0]}

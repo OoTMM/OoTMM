@@ -1,0 +1,66 @@
+OOT_FOREST_TEMPLE_FLOORMASTER:
+  game: oot
+  layout: vanilla
+  areaSet: Forest
+  vanilla: "soul_floormaster && (can_use_sword || can_use_sticks)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_FLOORMASTER]
+
+OOT_FOREST_MAP_BUBBLE:
+  game: oot
+  layout: vanilla
+  areaSet: Forest
+  vanilla: "soul_bubble && (can_use_bow || has_explosives || ((can_hookshot || has_nuts || can_boomerang || has_shield) && (can_use_sword || can_use_slingshot || can_use_sticks)))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_MAP_CHEST_BLUE_BUBBLE]
+
+OOT_FOREST_GARDEN_BUBBLE:
+  game: oot
+  layout: vanilla
+  areaSet: Forest
+  vanilla: "soul_bubble && (can_use_bow || can_hammer || has_explosives || has_nuts || can_collect_distance || has_shield)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_BEFORE_LEDGE]
+
+OOT_FOREST_BOW:
+  game: oot
+  layout: vanilla
+  areaSet: Forest
+  vanilla: "can_use_sword && soul_enemy(SOUL_ENEMY_STALFOS)"
+  cases:
+    - template: "$LOWER && $FIRST && $LEFT && $RIGHT"
+      groups:
+        LOWER:
+          kind: slots
+          rooms: [FOREST_TEMPLE_LOWER_STALFOS]
+        FIRST:
+          kind: scripted
+          source: oot-forest-bow-0
+          vanilla: base_can_kill_stalfos
+          encounterKind: forest-bow
+        LEFT:
+          kind: scripted
+          source: oot-forest-bow-1
+          vanilla: base_can_kill_stalfos
+          encounterKind: forest-bow
+        RIGHT:
+          kind: scripted
+          source: oot-forest-bow-2
+          vanilla: base_can_kill_stalfos
+          encounterKind: forest-bow
+  waves:
+    1: [LOWER]
+    2: [FIRST]
+    3: [LEFT, RIGHT]

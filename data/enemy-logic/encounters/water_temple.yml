@@ -1,0 +1,47 @@
+OOT_WATER_MAP_SPIKES:
+  game: oot
+  layout: vanilla
+  areaSet: Water
+  vanilla: can_kill_spike_enemies
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [WATER_TEMPLE_MAP_CHEST]
+
+OOT_WATER_TORCHES_SHELL_BLADES:
+  game: oot
+  layout: vanilla
+  areaSet: Water
+  vanilla: soul_shell_blade
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [WATER_TEMPLE_TORCHES_CHEST]
+
+OOT_WATER_CENTRAL_PILLAR:
+  game: oot
+  layout: vanilla
+  areaSet: Water
+  vanilla: "soul_enemy(SOUL_ENEMY_SPIKE) && soul_shell_blade"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [WATER_TEMPLE_CENTRAL_PILLAR]
+
+OOT_WATER_DARK_LINK:
+  game: oot
+  layout: vanilla
+  areaSet: Water
+  vanilla: "soul_enemy(SOUL_ENEMY_DARK_LINK) && can_use_sword"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: oot-dark-link-encounter

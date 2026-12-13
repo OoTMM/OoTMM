@@ -24,6 +24,7 @@ typedef struct EnIshi {
     EnIshiActionFunc    actionFunc;
     ColliderCylinder    collider;
     XflagID             xflag;
+    u8                  spikeHitTimer;
 } EnIshi; // size = 0x019C
 
 #endif

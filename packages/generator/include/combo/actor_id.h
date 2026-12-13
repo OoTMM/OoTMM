@@ -1,12 +1,18 @@
 #ifndef COMBO_ACTOR_ID_H
 #define COMBO_ACTOR_ID_H
 
+#define ACTOR_ENEMY_BOSS_REMAINS     0x0ea
+#define ACTOR_ENEMY_ODOLWA_BUG       0x0eb
+#define ACTOR_ENEMY_BIG_OCTO         0x0f2
+
 #if defined(GAME_OOT)
 # define ACTOR_PLAYER                  0x000
 # define ACTOR_BG_ICEFLOE              0x001
 # define ACTOR_EN_TEST                 0x002
+# define ACTOR_ENEMY_POE_ENCOUNTER     0x003
 # define ACTOR_EN_GIRLA                0x004
 # define ACTOR_CUSTOM_WARP             0x005
+# define ACTOR_ENEMY_POE_COMPOSER      0x006
 # define ACTOR_EN_PART                 0x007
 # define ACTOR_EN_LIGHT                0x008
 # define ACTOR_EN_DOOR                 0x009
@@ -115,12 +121,19 @@
 # define ACTOR_DOOR_TOKI               0x070
 # define ACTOR_BG_HIDAN_HAMSTEP        0x071
 # define ACTOR_EN_BIRD                 0x072
+# define ACTOR_OOT_DEKU_BUBBLE         0x079
+# define ACTOR_OOT_ZORA_FIN            0x07a
+# define ACTOR_OOT_DEKU_FLOWER         0x07b
+# define ACTOR_OOT_FORM_STRIKE         0x07e
 # define ACTOR_EN_WOOD02               0x077
+# define ACTOR_OOT_GORON_IMPACT        0x0a0
+# define ACTOR_OOT_SWORD_BEAM          0x07f
 # define ACTOR_EN_LIGHTBOX             0x07c
 # define ACTOR_EN_PU_BOX               0x07d
 # define ACTOR_EN_TRAP                 0x080
 # define ACTOR_EN_AROW_TRAP            0x081
 # define ACTOR_EN_VASE                 0x082
+# define ACTOR_OOT_FORM_TRANSFORM_FX   0x083
 # define ACTOR_EN_TA                   0x084
 # define ACTOR_EN_TK                   0x085
 # define ACTOR_BG_MORI_BIGST           0x086
@@ -480,6 +493,7 @@
 # define ACTOR_EN_MINIFROG          0x022
 # define ACTOR_CUSTOM_WARP          0x023
 # define ACTOR_EN_ST                0x024
+# define ACTOR_ENEMY_POE_ENCOUNTER  0x025
 # define ACTOR_EN_A_OBJ             0x026
 # define ACTOR_OBJ_WTURN            0x027
 # define ACTOR_EN_RIVER_SOUND       0x028
@@ -497,6 +511,7 @@
 # define ACTOR_EN_M_FIRE1           0x034
 # define ACTOR_EN_M_THUNDER         0x035
 # define ACTOR_BG_BREAKWALL         0x036
+# define ACTOR_CUSTOM_ENEMY_ARENA   0x037
 # define ACTOR_DOOR_WARP1           0x038
 # define ACTOR_OBJ_SYOKUDAI         0x039
 # define ACTOR_ITEM_B_HEART         0x03a
@@ -509,6 +524,7 @@
 # define ACTOR_CUSTOM_SLINGSHOT_PROJECTILE 0x042
 # define ACTOR_EN_DEATH             0x043
 # define ACTOR_EN_MINIDEATH         0x044
+# define ACTOR_BG_ICE_SHELTER       0x045
 # define ACTOR_EN_VM                0x047
 # define ACTOR_DEMO_EFFECT          0x048
 # define ACTOR_DEMO_KANKYO          0x049

@@ -1,0 +1,35 @@
+OOT_GANON_LIGHT_TRIAL_INVISIBLE_ENEMIES:
+  game: oot
+  layout: vanilla
+  areaSet: Ganon
+  vanilla: "soul_keese && soul_skulltula && has_lens && (can_use_sword || has_explosives_or_hammer || can_use_slingshot || can_use_sticks)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GANONS_CASTLE_LIGHT_TRIAL_INVISIBLE_ENEMIES]
+
+OOT_GANON_FOREST_TRIAL_WOLFOS:
+  game: oot
+  layout: vanilla
+  areaSet: Ganon
+  vanilla: "soul_wolfos && (can_use_sword || has_explosives_or_hammer || can_hit_triggers_distance || can_use_sticks || can_use_din)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GANONS_CASTLE_FOREST_TRIAL_WOLFOS]
+
+OOT_GANON_WATER_TRIAL_FREEZARDS:
+  game: oot
+  layout: vanilla
+  areaSet: Ganon
+  vanilla: "soul_freezard && (can_use_sword_master || can_use_sword_goron || can_use_sticks || has_explosives_or_hammer || can_use_din)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GANONS_CASTLE_WATER_TRIAL_ENTRY]

@@ -121,6 +121,7 @@ static void Age_SwapEquipmentMm(void)
 
 static void Age_OnChangeOot(void)
 {
+    gSharedCustomSave.oot.playerForm = 0;
     Age_SwapFaroreOot();
     Age_SwapEquipmentOot();
 #if defined(GAME_OOT)

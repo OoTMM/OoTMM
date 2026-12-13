@@ -2,6 +2,62 @@
 #include <combo/item.h>
 #include <combo/config.h>
 #include <combo/actor.h>
+#include <combo/mask.h>
+
+int Mask_IsMoonTradeHidden(PlayState* play, u8 item)
+{
+    if (item < ITEM_MM_MASK_TRUTH || item > ITEM_MM_MASK_GIANT)
+        return 0;
+    unsigned bit = item - ITEM_MM_MASK_TRUTH;
+    if (!(gSaveContext.masksGivenOnMoon[bit >> 3] & (1 << (bit & 7))))
+        return 0;
+
+    if (!Config_Flag(CFG_ER_DOORS))
+        return 1;
+    switch (play->sceneId)
+    {
+    case SCE_MM_MOON:
+    case SCE_MM_MOON_DEKU:
+    case SCE_MM_MOON_GORON:
+    case SCE_MM_MOON_ZORA:
+    case SCE_MM_MOON_LINK:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static s32 EnJs_CountGivenMasks(s32 child)
+{
+    s32 (*countMasks)(s32) = actorAddr(ACTOR_EN_JS, 0x80968e38);
+    return countMasks(child);
+}
+
+void EnJs_StartTrialDialogue(PlayState* play, u16 textId, Actor* this)
+{
+    s32 trial = this->params & 0xf;
+    s32 field = trial - 4;
+    s32 remaining = field - EnJs_CountGivenMasks(field);
+
+    if (remaining > 0)
+    {
+        char* b;
+
+        PlayerDisplayTextBox(play, 0x2219, this);
+        b = play->msgCtx.font.textBuffer.schar;
+        comboTextAppendHeader(&b);
+        comboTextAppendStr(&b, "You found me... already?" TEXT_NL "But... I still need " TEXT_COLOR_RED);
+        comboTextAppendNum(&b, remaining);
+        comboTextAppendStr(&b, remaining == 1 ? " mask" : " masks");
+        comboTextAppendClearColor(&b);
+        comboTextAppendStr(&b, TEXT_NL "out in the field..." TEXT_BB
+            "Shall we go back?" TEXT_NL TEXT_NL TEXT_COLOR_GREEN TEXT_CHOICE2 "Yes" TEXT_NL "No" TEXT_END);
+        return;
+    }
+    if (EnJs_CountGivenMasks(trial) >= field)
+        textId = 0x2219;
+    PlayerDisplayTextBox(play, textId, this);
+}
 
 static void EnJs_ItemQuery(ComboItemQuery* q)
 {
@@ -188,7 +244,7 @@ static s32 EnJs_GetRemainingMasksFixed(void)
 
     if (gSave.info.inventory.items[ITS_MM_MASK_GIANT] == ITEM_MM_MASK_GIANT)
         count++;
-    count -= ((s32 (*)(s32))actorAddr(0xbf, 0x80968e38))(0);
+    count -= EnJs_CountGivenMasks(0);
 
     return count;
 }

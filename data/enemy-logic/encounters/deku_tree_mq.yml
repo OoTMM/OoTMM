@@ -1,0 +1,35 @@
+OOT_MQ_DEKU_SLINGSHOT_ENEMIES:
+  game: oot
+  layout: mq
+  areaSet: DT
+  vanilla: "soul_deku_baba && soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && (has_weapon || can_use_sticks || has_ranged_weapon_child)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DEKU_MQ_SLINGSHOT_ROOM]
+
+OOT_MQ_DEKU_ROOM_AFTER_WATER_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: DT
+  vanilla: "soul_keese && soul_deku_scrub && soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && (has_weapon || has_ranged_weapon_child)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DEKU_MQ_BASEMENT_LARVA_ROOM]
+
+OOT_MQ_DEKU_BOSS_SCRUBS:
+  game: oot
+  layout: mq
+  areaSet: DT
+  vanilla: "has_shield_for_scrubs && soul_deku_scrub"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_DEKU_BEFORE_BOSS]

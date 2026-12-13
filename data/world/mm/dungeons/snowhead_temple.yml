@@ -27,10 +27,11 @@
     RUPEES: "true"
   exits:
     "Snowhead Temple Entrance": "true"
-    "Snowhead Temple Compass Room": "small_keys_sh(3) || ((has_explosives || trick_keg_explosives) && small_keys_sh(2))"
-    "Snowhead Temple Bridge Front": "true"
-    "Snowhead Temple Center Level 1": "can_use_fire_short_range || trick_sht_hot_water"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Entrance Room Door to Compass Room": "true"
+    "Snowhead Temple Entrance Room Door to Main Room": "can_use_fire_short_range || trick_sht_hot_water"
+    "Snowhead Temple Entrance Room Door to Bridge Room": "true"
   locations:
     "Snowhead Temple Pot Entrance 1": "true"
     "Snowhead Temple Pot Entrance 2": "true"
@@ -44,11 +45,12 @@
     BOMBS_OR_BOMBCHU: "true"
     RUPEES: "true"
   exits:
-    "Snowhead Temple Main": "true"
     "Snowhead Temple Bridge Back": "goron_fast_roll || can_hookshot || short_hook_anywhere || has_hover_boots"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Bridge Room Door to Entrance Room": "true"
   locations:
-    "Snowhead Temple Bridge Room": "soul_freezard && (can_hookshot_short || (has_hover_boots && can_kill_freezard_short_range))"
+    "Snowhead Temple Bridge Room": "can_clear_encounter(MM_SNOWHEAD_BRIDGE_FREEZARDS) && (encounter_shuffled(MM_SNOWHEAD_BRIDGE_FREEZARDS) || can_hookshot_short || (has_hover_boots && can_kill_freezard_short_range))"
     "Snowhead Temple SF Bridge Under Platform": "(has_arrows || can_hookshot) && has_mask_great_fairy"
     "Snowhead Temple SF Bridge Pillar": "can_use_lens && (has_arrows || can_hookshot_short) && has_mask_great_fairy"
     "Snowhead Temple Pot Bridge Room 1": "true"
@@ -64,10 +66,11 @@
   exits:
     "Snowhead Temple Map Room": "true"
     "Snowhead Temple Bridge Front": "true"
-    "Snowhead Temple Center Level 1": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Bridge Room Door to Main Room": "true"
   locations:
-    "Snowhead Temple Bridge Room": "soul_freezard && (can_use_fire_short_range || (has_hover_boots && can_kill_freezard_short_range))"
+    "Snowhead Temple Bridge Room": "can_clear_encounter(MM_SNOWHEAD_BRIDGE_FREEZARDS) && (encounter_shuffled(MM_SNOWHEAD_BRIDGE_FREEZARDS) || can_use_fire_short_range || (has_hover_boots && can_kill_freezard_short_range))"
     "Snowhead Temple SF Bridge Under Platform": "has_weapon_range && has_mask_great_fairy"
     "Snowhead Temple Pot Bridge Room After 1": "true"
     "Snowhead Temple Pot Bridge Room After 2": "true"
@@ -77,8 +80,8 @@
   dungeon: SH
   exits:
     "Snowhead Temple Bridge Back": "true"
-    "Snowhead Temple Map Room Upper": "can_use_fire_arrows || short_hook_anywhere"
     "WARP_SONGS": "true"
+    "Snowhead Temple Map Room Balcony": "can_use_fire_arrows || short_hook_anywhere"
   locations:
     "Snowhead Temple Map": "true"
     "Snowhead Temple SF Map Room": "true"
@@ -91,29 +94,42 @@
 "Snowhead Temple Map Room Upper":
   dungeon: SH
   exits:
-    "Snowhead Temple Map Room": "true"
     "Snowhead Temple Center Level 1": "true"
     "Snowhead Temple Fire Arrow": "goron_fast_roll || (can_use_lens && scarecrow_hookshot && has_mask_deku) || short_hook_anywhere || has_hover_boots"
     "Snowhead Temple Center Level 2 Iced": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Main Room Door to Map Room": "true"
   events:
     SHT_FARORE_MAP: "can_use_farore"
   locations:
-    "Snowhead Temple Map Alcove": "can_use_lens || can_hookshot || short_hook_anywhere"
     "Snowhead Temple Pot Central Room Scarecrow 1": "true"
     "Snowhead Temple Pot Central Room Scarecrow 2": "true"
     "Snowhead Temple Pot Central Room Level 2 1": "true"
     "Snowhead Temple Pot Central Room Level 2 2": "true"
 
+"Snowhead Temple Map Room Balcony":
+  dungeon: SH
+  exits:
+    "WARP_SONGS": "true"
+    "Snowhead Temple Map Room": "true"
+  doors:
+    "Snowhead Temple Map Room Door to Main Room": "true"
+  locations:
+    "Snowhead Temple Map Alcove": "can_use_lens || can_hookshot || short_hook_anywhere"
+
 "Snowhead Temple Center Level 1":
   dungeon: SH
   exits:
-    "Snowhead Temple Bridge Back": "true"
     "Snowhead Temple Center Level 0": "true"
-    "Snowhead Temple Block Room": "true"
-    "Snowhead Temple Pillars Room Upper": "can_use_fire_short_range || trick_sht_hot_water"
     "Snowhead Temple Map Room Upper": "scarecrow_hookshot || short_hook_anywhere"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Main Room North Door to Pillars Room": "can_use_fire_short_range || trick_sht_hot_water"
+    "Snowhead Temple Main Room West Door to Pillars Room": "can_use_fire_short_range || trick_sht_hot_water"
+    "Snowhead Temple Main Room Door to Twin Block Room": "true"
+    "Snowhead Temple Main Room Door to Entrance Room": "can_use_fire_short_range || trick_sht_hot_water"
+    "Snowhead Temple Main Room Door to Bridge Room": "true"
   locations:
     "Snowhead Temple Pot Central Room Scarecrow 1": "scarecrow_hookshot || short_hook_anywhere"
     "Snowhead Temple Pot Central Room Scarecrow 2": "scarecrow_hookshot || short_hook_anywhere"
@@ -121,13 +137,14 @@
 "Snowhead Temple Pillars Room Upper":
   dungeon: SH
   exits:
-    "Snowhead Temple Center Level 1": "true"
     "Snowhead Temple Pillars Room Lower": "true"
     "WARP_SONGS": "true"
-  events:
-    SNOWHEAD_RAISE_PILLAR: "((has_mask_goron || can_hammer) && (can_use_fire_short_range || (event(SHT_STICK_RUN) && trick(MM_SHT_STICKS_RUN) && trick_sht_hot_water_er))) && (can_use_fire_arrows || scarecrow_hookshot || (has_explosives && can_hookshot && small_keys_sh(3)) || (event(SHT_FARORE_MAP) && (has_mask_goron || can_hookshot || short_hook_anywhere || has_hover_boots)))" #This is very strict right now until the flags for the event are implemented
+  doors:
+    "Snowhead Temple Pillars Room Door to Switch Cage": "can_use_fire_short_range || trick_sht_hot_water_er"
+    "Snowhead Temple Pillars Room North Door to Main Room": "true"
+    "Snowhead Temple Pillars Room West Door to Main Room": "true"
   locations:
-    "Snowhead Temple Pillars Room": "soul_freezard && can_kill_freezard_short_range"
+    "Snowhead Temple Pillars Room": "can_clear_encounter(MM_SNOWHEAD_PILLAR_FREEZARDS)"
     "Snowhead Temple Pot Pillars Room Upper 1": "true"
     "Snowhead Temple Pot Pillars Room Upper 2": "true"
     "Snowhead Temple Pot Pillars Room Upper 3": "true"
@@ -135,11 +152,21 @@
     "Snowhead Temple Pot Pillars Room Upper 5": "true"
     "Snowhead Temple Pot Pillars Room Upper 6": "true"
 
+"Snowhead Temple Switch Cage":
+  dungeon: SH
+  exits:
+    "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Switch Cage Door to Pillars Room": "true"
+  events:
+    SNOWHEAD_RAISE_PILLAR: "((has_mask_goron || can_hammer) && (can_use_fire_short_range || (event(SHT_STICK_RUN) && trick(MM_SHT_STICKS_RUN) && trick_sht_hot_water_er))) && (can_use_fire_arrows || scarecrow_hookshot || (has_explosives && can_hookshot) || (event(SHT_FARORE_MAP) && (has_mask_goron || can_hookshot || short_hook_anywhere || has_hover_boots)))" #This is very strict right now until the flags for the event are implemented
+
 "Snowhead Temple Pillars Room Lower":
   dungeon: SH
   exits:
-    "Snowhead Temple Center Level 0": "true"
     "Snowhead Temple Pillars Room Upper": "((can_use_fire_short_range || trick_sht_hot_water_er) && has_mask_deku) || short_hook_anywhere || (soul_freezard && can_hookshot && trick(MM_SHT_PILLAR_ROOM_HOOKSHOT))" # + climb anywhere
+  doors:
+    "Snowhead Temple Pillars Room Basement Door to Main Room": "true"
   locations:
     "Snowhead Temple Pot Pillars Room Lower 1": "true"
     "Snowhead Temple Pot Pillars Room Lower 2": "true"
@@ -153,8 +180,9 @@
   dungeon: SH
   exits:
     "Snowhead Temple Center Level 1": "true"
-    "Snowhead Temple Pillars Room Lower": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Main Room Basement Door to Pillars Room": "true"
   events:
     FAIRY: "true"
   locations:
@@ -175,9 +203,10 @@
 "Snowhead Temple Block Room":
   dungeon: SH
   exits:
-    "Snowhead Temple Center Level 1": "true"
     "Snowhead Temple Block Room Upper": "can_hookshot_short || (event(SNOWHEAD_PUSH_BLOCK) && is_tall)"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Twin Block Room Door to Main Room": "true"
   events:
     SNOWHEAD_PUSH_BLOCK: "true"
   locations:
@@ -189,8 +218,9 @@
   dungeon: SH
   exits:
     "Snowhead Temple Block Room": "true"
-    "Snowhead Temple Compass Room": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Twin Block Room Door to Compass Room": "true"
   locations:
     "Snowhead Temple Block Room Ledge": "event(SNOWHEAD_PUSH_BLOCK)"
     "Snowhead Temple Flying Pot 1": "soul_flying_pot"
@@ -199,10 +229,11 @@
 "Snowhead Temple Compass Room":
   dungeon: SH
   exits:
-    "Snowhead Temple Main": "small_keys_sh(3) || ((has_explosives || trick_keg_explosives) && small_keys_sh(2))"
-    "Snowhead Temple Block Room Upper": "can_use_fire_short_range || trick_sht_hot_water || can_hookshot_short || can_goron_bomb_jump"
     "Snowhead Temple Icicles": "has_explosives || trick_keg_explosives"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Compass Room Door to Twin Block Room": "can_use_fire_short_range || trick_sht_hot_water || can_hookshot_short || can_goron_bomb_jump"
+    "Snowhead Temple Compass Room Door to Entrance Room": "true"
   locations:
     "Snowhead Temple Compass": "true"
     "Snowhead Temple Compass Room Ledge": "can_use_fire_short_range || trick_sht_hot_water"
@@ -217,8 +248,9 @@
   dungeon: SH
   exits:
     "Snowhead Temple Compass Room": "has_explosives || trick_keg_explosives"
-    "Snowhead Temple Dual Switches Locked": "small_keys_sh(3) || ((has_explosives || trick_keg_explosives) && small_keys_sh(2))"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Icicle Room Door to Goron Switch Room": "true"
   locations:
     "Snowhead Temple Icicle Room Alcove": "can_use_lens"
     "Snowhead Temple Icicle Room": "((has_arrows || is_tall || can_use_lens) && (can_break_boulders || can_use_fire_short_range)) || (can_hookshot_short && (has_explosives || trick_keg_explosives || can_use_fire_short_range))"
@@ -235,9 +267,10 @@
 "Snowhead Temple Dual Switches Locked":
   dungeon: SH
   exits:
-    "Snowhead Temple Icicles": "small_keys_sh(3) || ((has_explosives || trick_keg_explosives) && small_keys_sh(2))"
     "Snowhead Temple Dual Switches Unlocked": "has_mask_goron || can_hammer || is_tall || short_hook_anywhere || can_hookshot || has_hover_boots || can_use_fire_short_range || trick_sht_hot_water_er"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Goron Switch Room Door to Icicle Room": "true"
   locations:
     "Snowhead Temple SF Dual Switches": "can_use_lens && (((has_arrows || can_hookshot) && has_mask_great_fairy) || hookshot_anywhere)"
     "Snowhead Temple Pot Dual Switches 1": "true"
@@ -247,8 +280,9 @@
   dungeon: SH
   exits:
     "Snowhead Temple Dual Switches Locked": "true"
-    "Snowhead Temple Center Level 2 Dual": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Goron Switch Room Door to Main Room": "true"
   locations:
     "Snowhead Temple SF Dual Switches": "can_use_lens && ((has_arrows || can_hookshot) && has_mask_great_fairy)"
     "Snowhead Temple Crate Dual Switches 1": "true"
@@ -257,11 +291,12 @@
 "Snowhead Temple Center Level 2 Dual":
   dungeon: SH
   exits:
-    "Snowhead Temple Dual Switches Unlocked": "true"
     "Snowhead Temple Center Level 2 Iced": "goron_fast_roll"
     "Snowhead Temple Map Room Upper": "can_hookshot || short_hook_anywhere || has_hover_boots"
     "Snowhead Temple Center Level 1": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Main Room Door to Goron Switch Room": "true"
   locations:
     "Snowhead Temple Pot Central Room Scarecrow 1": "true"
     "Snowhead Temple Pot Central Room Scarecrow 2": "true"
@@ -287,9 +322,19 @@
     "Snowhead Temple Center Level 3 Snow": "can_hookshot"
     "Snowhead Temple Center Level 1": "true"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Main Room Door to Lower Wizzrobe Room": "true"
   locations:
-    "Snowhead Temple Fire Arrow": "soul_enemy(SOUL_ENEMY_WIZZROBE)"
     "Snowhead Temple Central Room Alcove": "(scarecrow_hookshot || (short_hook_anywhere && has_weapon) || hookshot_anywhere) && can_use_lens"
+
+"Snowhead Temple Lower Wizzrobe Room":
+  dungeon: SH
+  exits:
+    "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Lower Wizzrobe Room Door to Main Room": "can_clear_encounter(MM_SNOWHEAD_FIRE_ARROW_WIZZROBE)"
+  locations:
+    "Snowhead Temple Fire Arrow": "can_clear_encounter(MM_SNOWHEAD_FIRE_ARROW_WIZZROBE)"
 
 "Snowhead Temple Center Level 3 Snow":
   dungeon: SH
@@ -297,11 +342,12 @@
     "Snowhead Temple Center Level 2 Iced": "true"
     "Snowhead Temple Center Level 2 Dual": "true"
     "Snowhead Temple Center Level 3 Iced": "has_mask_goron || can_hookshot || short_hook_anywhere || has_hover_boots" # Hovers trick not necessary until other settings call for it
-    "Snowhead Temple Snow Room": "small_keys_sh(3)"
     "Snowhead Temple Fire Arrow": "true"
     "Snowhead Temple Center Level 4": "short_hook_anywhere && (can_use_fire_arrows || has_mask_blast || has_bombchu)"
-    "Snowhead Temple Dinolfos Room": "hookshot_anywhere"
     "WARP_SONGS": "true"
+    "Snowhead Temple Main Room Dinolfos Ledge": "hookshot_anywhere"
+  doors:
+    "Snowhead Temple Main Room Door to Snow Room": "true"
   events:
     SHT_PILLAR_UPPER: "event(SNOWHEAD_RAISE_PILLAR)"
   locations:
@@ -309,6 +355,17 @@
     "Snowhead Temple Small Snowball Central Room 1": "true"
     "Snowhead Temple Small Snowball Central Room 2": "true"
     "Snowhead Temple Small Snowball Central Room 3": "true"
+
+"Snowhead Temple Main Room Dinolfos Ledge":
+  dungeon: SH
+  exits:
+    "WARP_SONGS": "true"
+    "Snowhead Temple Center Level 3 Iced": "true"
+    "Snowhead Temple Center Level 3 Snow": "true"
+    "Snowhead Temple Center Level 4": "(trick(MM_SHT_PILLARLESS) && (can_use_fire_arrows || has_bombs)) || (short_hook_anywhere && (has_bombs || can_use_fire_arrows)) || hookshot_anywhere"
+    "Snowhead Temple Boss Key Room": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
+  doors:
+    "Snowhead Temple Main Room Door to Dinolfos Room": "true"
 
 "Snowhead Temple Center Level 3 Iced":
   dungeon: SH
@@ -331,9 +388,10 @@
 "Snowhead Temple Snow Room":
   dungeon: SH
   exits:
-    "Snowhead Temple Center Level 3 Snow": "true"
     "Snowhead Temple Dinolfos Room": "can_use_fire_short_range || trick_sht_hot_water_er || (trick_sht_hot_water && can_use_farore)"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Snow Room Door to Main Room": "true"
   locations:
     "Snowhead Temple SF Snow Room": "can_use_lens && (((has_arrows || can_hookshot_short) && has_mask_great_fairy) || short_hook_anywhere)"
     "Snowhead Temple Small Snowball Snow Room 1": "true"
@@ -352,34 +410,55 @@
   dungeon: SH
   exits:
     "Snowhead Temple Snow Room": "can_use_fire_short_range || trick_sht_hot_water_er"
-    "Snowhead Temple Boss Key Room": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
-    "Snowhead Temple Center Level 3 Iced": "true"
-    "Snowhead Temple Center Level 3 Snow": "true"
-    "Snowhead Temple Center Level 4": "(trick(MM_SHT_PILLARLESS) && (can_use_fire_arrows || has_bombs)) || (short_hook_anywhere && (has_bombs || can_use_fire_arrows)) || hookshot_anywhere"
     "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Dinolfos Room Door to Main Room": "soul_dinolfos && (can_fight || has_arrows)"
   locations:
-    "Snowhead Temple SF Dinolfos 1": "soul_lizalfos_dinolfos && (can_fight || has_arrows)"
-    "Snowhead Temple SF Dinolfos 2": "soul_lizalfos_dinolfos && (can_fight || has_arrows)"
+    "Snowhead Temple SF Dinolfos 1": "soul_dinolfos && (can_fight || has_arrows)"
+    "Snowhead Temple SF Dinolfos 2": "soul_dinolfos && (can_fight || has_arrows)"
 
 "Snowhead Temple Boss Key Room":
   dungeon: SH
   exits:
-    "Snowhead Temple Dinolfos Room": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
     "Snowhead Temple Center Level 3 Iced": "true"
     "Snowhead Temple Center Level 3 Snow": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
     "Snowhead Temple Center Level 4": "(trick(MM_SHT_PILLARLESS) && (can_use_fire_arrows || has_bombs)) || (short_hook_anywhere && (has_bombs || can_use_fire_arrows)) || hookshot_anywhere"
     "WARP_SONGS": "true"
+    "Snowhead Temple Main Room Dinolfos Ledge": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
+  doors:
+    "Snowhead Temple Main Room Door to Upper Wizzrobe Room": "true"
+    "Snowhead Temple Main Room Door to Boss Key Enclosure": "event(SHT_WIZZROBE_CLEAR)"
   locations:
-    "Snowhead Temple Boss Key": "soul_enemy(SOUL_ENEMY_WIZZROBE)"
     "Snowhead Temple Pot Central Room Near Boss Key 1": "true"
     "Snowhead Temple Pot Central Room Near Boss Key 2": "true"
+    "Snowhead Temple Icicle Central Room Near Boss Key 1": "break_icicle"
+    "Snowhead Temple Icicle Central Room Near Boss Key 2": "break_icicle"
+
+"Snowhead Temple Upper Wizzrobe Room":
+  dungeon: SH
+  exits:
+    "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Upper Wizzrobe Room Barred Door to Main Room": "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
+    "Snowhead Temple Upper Wizzrobe Room Door to Boss Key Enclosure": "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
+  events:
+    SHT_WIZZROBE_CLEAR: "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
+  locations:
     "Snowhead Temple Pot Wizzrobe 1": "true"
     "Snowhead Temple Pot Wizzrobe 2": "true"
     "Snowhead Temple Pot Wizzrobe 3": "true"
     "Snowhead Temple Pot Wizzrobe 4": "true"
     "Snowhead Temple Pot Wizzrobe 5": "true"
-    "Snowhead Temple Icicle Central Room Near Boss Key 1": "break_icicle"
-    "Snowhead Temple Icicle Central Room Near Boss Key 2": "break_icicle"
+
+"Snowhead Temple Boss Key Enclosure":
+  dungeon: SH
+  exits:
+    "WARP_SONGS": "true"
+  doors:
+    "Snowhead Temple Boss Key Enclosure Door to Upper Wizzrobe Room": "true"
+    "Snowhead Temple Boss Key Enclosure Door to Main Room": "true"
+  locations:
+    "Snowhead Temple Boss Key": "true"
 
 "Snowhead Temple Center Level 4":
   dungeon: SH
@@ -388,8 +467,8 @@
     "Snowhead Temple Center Level 3 Snow": "true"
     "Snowhead Temple Boss Access": "(goron_fast_roll || hookshot_anywhere) && boss_key(BOSS_KEY_SH)"
     "Snowhead Temple Boss Key Room": "has_mask_goron || short_hook_anywhere"
-    "Snowhead Temple Dinolfos Room": "has_mask_goron || short_hook_anywhere"
     "WARP_SONGS": "true"
+    "Snowhead Temple Main Room Dinolfos Ledge": "has_mask_goron || short_hook_anywhere"
   locations:
     "Snowhead Temple Big Snowball Central Room 1": "can_break_snowballs"
     "Snowhead Temple Big Snowball Central Room 2": "can_break_snowballs"

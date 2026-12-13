@@ -2,6 +2,7 @@
 #include <assets/oot/objects/gameplay_keep.h>
 #include <combo/magic.h>
 #include "combo/inventory.h"
+#include <combo/oot/form.h>
 
 #define FLAGS 0
 
@@ -37,6 +38,77 @@ static ColliderCylinderInit D_80AA0420 = {
 static u32 D_80AA044C[] = { DMG_SPIN_MASTER, DMG_SPIN_KOKIRI, DMG_SPIN_GIANT };
 static u32 D_80AA0458[] = { DMG_JUMP_MASTER, DMG_JUMP_KOKIRI, DMG_JUMP_GIANT };
 
+static void EnMThunder_DeityRelease(EnMThunder* this, PlayState* play, int great)
+{
+    Player* player = GET_PLAYER(play);
+    this->unk_1C6 = great ? 0 : 1;
+    this->unk_1C9 = great ? 8 : 4;
+    this->collider.elem.atDmgInfo.dmgFlags = great ? DMG_JUMP_GIANT : DMG_SPIN_GIANT;
+    this->unk_1C4 = 8;
+    this->unk_1AC = 1.f;
+    this->actionFunc = func_80A9F9B4;
+    Audio_PlaySfxGeneral(great ? NA_SE_IT_ROLLING_CUT_LV2 : NA_SE_IT_ROLLING_CUT_LV1,
+        &player->actor.projectedPos, 4, &gSfxDefaultFreqAndVolScale,
+        &gSfxDefaultFreqAndVolScale, &gSfxDefaultReverb);
+}
+
+static void EnMThunder_DeityCharge(EnMThunder* this, PlayState* play)
+{
+    Player* player = GET_PLAYER(play);
+    f32 charge;
+    int spinState = OotForm_DeitySpinState(play, &this->actor, &charge);
+    if (spinState == FORM_DEITY_SPIN_NONE || Play_InCsMode(play))
+    {
+        Actor_Kill(&this->actor);
+        return;
+    }
+
+    this->unk_1B8 = charge;
+    this->actor.world.pos = player->bodyPartsPos[PLAYER_BODYPART_WAIST];
+    this->actor.shape.rot.y = player->actor.shape.rot.y + 0x8000;
+
+    if (!this->unk_1CA && charge >= 0.1f)
+    {
+        if (!gSave.info.playerData.isMagicAcquired || gSaveContext.magicState != MAGIC_STATE_IDLE ||
+            !Magic_RequestChange(play, 2, MAGIC_CONSUME_WAIT_PREVIEW))
+        {
+            Actor_Kill(&this->actor);
+            return;
+        }
+        this->unk_1CA = 1;
+    }
+
+    if (spinState == FORM_DEITY_SPIN_RELEASED)
+    {
+        OotForm_DeitySpinDetach(play, &this->actor);
+        if (!this->unk_1CA || charge <= 0.15f)
+            Actor_Kill(&this->actor);
+        else
+        {
+            gSaveContext.magicState = MAGIC_STATE_CONSUME_SETUP;
+            EnMThunder_DeityRelease(this, play, charge >= 0.85f);
+        }
+        return;
+    }
+
+    if (charge >= 0.1f)
+        Rumble_Request(0.f, (s32)(charge * 150.f), 2, (s32)(charge * 150.f));
+    if (charge > 0.15f)
+    {
+        this->unk_1C8 = 255;
+        this->unk_1BC += (((charge - 0.15f) * 1.5f) - this->unk_1BC) * 0.5f;
+        func_800C4F94(&player->actor.projectedPos, charge > 0.85f ? 2 : 1);
+    }
+    else if (charge > 0.1f)
+    {
+        this->unk_1C8 = (s32)((charge - 0.1f) * 255.f * 20.f);
+        this->unk_1AC = (charge - 0.1f) * 10.f;
+        func_800C4F94(&player->actor.projectedPos, 0);
+    }
+    else
+        this->unk_1C8 = 0;
+}
+
 // Setup action
 void func_808FF0C0(EnMThunder* this, EnMThunderActionFunc actionFunc) {
     this->actionFunc = actionFunc;
@@ -64,7 +136,17 @@ void EnMThunder_Init(EnMThunder* this, PlayState* play) {
     Actor_SetScale(&this->actor, 0.1f);
     this->unk_1CA = 0;
 
-    if (player->stateFlags2 & PLAYER_STATE2_17) {
+    if (this->actor.params == FORM_DEITY_SPIN_CHARGE) {
+        this->actionFunc = EnMThunder_DeityCharge;
+    } else if (this->actor.params == FORM_DEITY_SPIN_QUICK) {
+        if (OotPlayerForm() != ITEM_OOT_FORM_FIERCE_DEITY ||
+            !gSave.info.playerData.isMagicAcquired || gSaveContext.magicState != MAGIC_STATE_IDLE) {
+            Actor_Kill(&this->actor);
+            return;
+        }
+        this->unk_1B8 = gOotExtraFlags.spinUpgrade ? 1.f : 0.5f;
+        EnMThunder_DeityRelease(this, play, gOotExtraFlags.spinUpgrade);
+    } else if (player->stateFlags2 & PLAYER_STATE2_17) {
         if (!gSaveContext.save.info.playerData.isMagicAcquired || (gSaveContext.magicState != MAGIC_STATE_IDLE) ||
             (PARAMS_GET_S(this->actor.params, 8, 8) &&
              !(Magic_RequestChangeCustom(play, PARAMS_GET_S(this->actor.params, 8, 8), MAGIC_CONSUME_NOW)))) {
@@ -104,6 +186,8 @@ void EnMThunder_Init(EnMThunder* this, PlayState* play) {
 }
 
 void EnMThunder_Destroy(EnMThunder* this, PlayState* play) {
+    if (this->actor.params == FORM_DEITY_SPIN_CHARGE)
+        OotForm_DeitySpinDetach(play, &this->actor);
     if (this->unk_1CA != 0) {
         Magic_Reset(play);
     }

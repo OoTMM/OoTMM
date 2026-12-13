@@ -1,0 +1,23 @@
+OOT_MQ_WATER_BEFORE_DARK_LINK:
+  game: oot
+  layout: mq
+  areaSet: Water
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [WATER_TEMPLE_MQ_BEFORE_DARK_LINK]
+
+OOT_MQ_WATER_SIDE_LOOP_DODONGO:
+  game: oot
+  layout: mq
+  areaSet: Water
+  vanilla: "soul_dodongo && (has_explosives_or_hammer || has_weapon)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [WATER_TEMPLE_MQ_DODONGO]

@@ -38,6 +38,9 @@ void Sram_SaveEndOfCycle(PlayState* play)
     Save_DoSave(play, SF_NOCOMMIT);
     _Sram_SaveEndOfCycle(play);
 
+    if (Config_Flag(CFG_ER_DOORS))
+        bzero(gSharedCustomSave.masksGivenOnMoon, sizeof(gSharedCustomSave.masksGivenOnMoon));
+
     /* Not an Owl save */
     gSave.isOwlSave = 0;
 

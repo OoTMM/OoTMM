@@ -5,12 +5,12 @@ import type { PlayerItem, PlayerItems, ItemProperties } from '../items';
 import type { Expr } from '../expr';
 
 import { ENTRANCES } from '@ootmm/data';
-import { Monitor, Random, sample } from '@ootmm/core';
+import { Monitor, Random, randomInt, sample } from '@ootmm/core';
 import { exprAnd, exprEvent, exprOr, exprTrue } from '../expr';
 import { BOSS_INDEX_BY_DUNGEON, cloneWorld, DUNGEONS_REGIONS } from '../world';
 import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
-import { LogicEntranceError, LogicError } from '../error';
+import { EnemyCompatibilityError, LogicEntranceError, LogicError } from '../error';
 import { makeLocation } from '../locations';
 import { logicPassSolverValidate } from './solve';
 
@@ -28,9 +28,12 @@ type EntrancePoolDescr = {
   opts: PlaceOpts;
 };
 
-type EntrancePool = {
+type EntrancePoolSets = {
   src: Set<Entrance>;
   dst: Set<Entrance>;
+};
+
+type EntrancePool = EntrancePoolSets & {
   opts: PlaceOpts;
 };
 
@@ -38,6 +41,10 @@ type EntrancePoolDescrs = {[k: string]: EntrancePoolDescr};
 type EntrancePools = {[k: string]: EntrancePool};
 
 type EntranceOverrides = {[k in Entrance]?: Entrance};
+type PlacementResult = 'placed' | 'backtrack' | 'retryBatch';
+
+const MAX_PLACEMENT_BATCH = 32;
+const ENTRANCE_NAMES = Object.keys(ENTRANCES) as Entrance[];
 
 const POLARITY_ANY_OVERWORLD = new Set<string>([
   'region',
@@ -108,6 +115,252 @@ export const DUNGEON_ENTRANCES: readonly Entrance[] = [
   'MM_MOON',
 ];
 
+type Area = {
+  incoming: Area[];
+  exits: Area[];
+  reachable: number;
+  seen: number;
+  open: number;
+  required: boolean;
+};
+
+type Endpoint = { from: Area; to: Area; reverse?: Entrance | null; split: boolean };
+
+export class EntranceConnectivity {
+  private readonly areas: Record<string, Area> = {};
+  private readonly endpoints: Record<string, Endpoint> = {};
+  private readonly sharedLocations: Area[][] = [];
+  private requiredAreas = 0;
+  private readonly queue: Area[] = [];
+  private pass = 0;
+
+  constructor(world: World) {
+    this.groupRooms(world);
+    const locations = new Map<string, Area[]>();
+    for (const [name, area] of Object.entries(world.areas)) {
+      for (const exit in area.exits) {
+        if (area.exits[exit].type === 'false' || this.areas[name] === this.areas[exit])
+          continue;
+        this.areas[exit].incoming.push(this.areas[name]);
+        this.areas[name].exits.push(this.areas[exit]);
+      }
+      for (const loc in area.locations) {
+        if (!world.locations.has(loc))
+          continue;
+        if (!locations.has(loc))
+          locations.set(loc, []);
+        locations.get(loc)!.push(this.areas[name]);
+      }
+    }
+    for (const name of ENTRANCE_NAMES) {
+      const { from, to, reverse } = ENTRANCES[name];
+      this.endpoints[name] = {
+        from: this.areas[from], to: this.areas[to], reverse,
+        split: !!reverse && ENTRANCES[reverse].to !== from,
+      };
+    }
+    for (const owners of locations.values()) {
+      if (owners.length > 1) {
+        this.sharedLocations.push(owners);
+      } else if (!owners[0].required) {
+        owners[0].required = true;
+        this.requiredAreas++;
+      }
+    }
+  }
+
+  private groupRooms(world: World) {
+    const stack: string[] = [];
+    for (const name in world.areas) {
+      if (this.areas[name])
+        continue;
+      const group: Area = { incoming: [], exits: [], seen: 0, open: 0, reachable: 0, required: false };
+      this.areas[name] = group;
+      stack.push(name);
+      while (stack.length) {
+        const from = stack.pop()!;
+        const exits = world.areas[from].exits;
+        for (const to in exits) {
+          if (this.areas[to] || exits[to].type === 'false')
+            continue;
+          const back = world.areas[to].exits[from];
+          if (back && back.type !== 'false') {
+            this.areas[to] = group;
+            stack.push(to);
+          }
+        }
+      }
+    }
+  }
+
+  connect(src: Entrance, dst: Entrance) {
+    const from = this.endpoints[src].from;
+    const to = this.endpoints[dst].to;
+    to.incoming.push(from);
+    from.exits.push(to);
+    return () => {
+      to.incoming.pop();
+      from.exits.pop();
+    };
+  }
+
+  canComplete(pools: Record<string, EntrancePoolSets>) {
+    const active = Object.values(pools).filter(pool => pool.src.size);
+    if (this.canConnect(active))
+      return true;
+    for (const { src, dst } of active) {
+      for (const name of src) {
+        const reverse = this.endpoints[name].reverse;
+        if (reverse && !dst.has(reverse))
+          return true;
+      }
+      for (const name of dst) {
+        const reverse = this.endpoints[name].reverse;
+        if (reverse && !src.has(reverse))
+          return true;
+      }
+    }
+    return false;
+  }
+
+  private canConnect(pools: EntrancePoolSets[]) {
+    const pass = ++this.pass;
+    const queue = this.queue;
+    queue.length = 0;
+    let missing = this.requiredAreas;
+    const add = (area: Area) => {
+      if (area.reachable !== pass) {
+        area.reachable = pass;
+        if (area.required)
+          --missing;
+        queue.push(area);
+      }
+    };
+    add(this.areas['OOT SPAWN']);
+    if (this.areas['MM ACCESS'])
+      add(this.areas['MM ACCESS']);
+    let cursor = 0;
+    const flood = () => {
+      while (cursor < queue.length)
+        for (const exit of queue[cursor++].exits)
+          add(exit);
+    };
+    flood();
+    const connected = queue.length;
+    const pending = new Set(pools);
+    while (pending.size) {
+      const before = queue.length;
+      for (const pool of pending) {
+        if (!this.hasSource(pool))
+          continue;
+        pending.delete(pool);
+        for (const dst of pool.dst)
+          add(this.endpoints[dst].to);
+      }
+      if (before === queue.length)
+        break;
+      flood();
+    }
+    if (missing)
+      return false;
+    for (const owners of this.sharedLocations)
+      if (!owners.some(a => a.reachable === pass))
+        return false;
+    if (connected === queue.length)
+      return true;
+    return this.enoughDoors(connected, pools);
+  }
+
+  private hasSource(pool: EntrancePoolSets) {
+    for (const src of pool.src)
+      if (this.endpoints[src].from.reachable === this.pass)
+        return true;
+    return false;
+  }
+
+  private enoughDoors(connected: number, pools: EntrancePoolSets[]) {
+    const { queue, pass } = this;
+    for (let i = 0; i < queue.length; ++i) {
+      queue[i].open = 0;
+      if (i < connected)
+        queue[i].seen = pass;
+    }
+    let balance = 0;
+    for (const pool of pools) {
+      for (const src of pool.src) {
+        const { reverse, from: area, split } = this.endpoints[src];
+        if (!reverse || !pool.dst.has(reverse))
+          return true;
+        if (split)
+          balance += 2;
+        if (area.seen === pass)
+          balance++;
+        else if (area.reachable === pass)
+          area.open++;
+      }
+    }
+    const stack: Area[] = [];
+    const visit = (a: Area) => {
+      if (a.reachable === pass && a.seen !== pass) {
+        a.seen = pass;
+        stack.push(a);
+      }
+    };
+    for (let i = connected; i < queue.length; ++i) {
+      const root = queue[i];
+      if (root.seen === pass)
+        continue;
+      root.seen = pass;
+      stack.push(root);
+      let doors = 0;
+      let required = false;
+      while (stack.length) {
+        const area = stack.pop()!;
+        doors += area.open;
+        required ||= area.required;
+        for (const exit of area.exits)
+          visit(exit);
+        for (const entry of area.incoming)
+          visit(entry);
+      }
+      if (required || doors > 2)
+        balance += doors - 2;
+    }
+    return balance >= 0;
+  }
+}
+
+type Reachability = { goal: boolean; locations: number };
+
+export class EntranceTrial {
+  private children?: Map<string, EntranceTrial>;
+  private connected?: boolean;
+  private reachable?: Reachability | false;
+
+  child(pool: string, src: Entrance, dst: Entrance) {
+    const key = pool + '\0' + src + '\0' + dst;
+    const children = this.children ??= new Map<string, EntranceTrial>();
+    let child = children.get(key);
+    if (!child) {
+      child = new EntranceTrial();
+      children.set(key, child);
+    }
+    return child;
+  }
+
+  structural(check: () => boolean) {
+    return this.connected ??= check();
+  }
+
+  allItems(check: () => Reachability | false) {
+    if (this.reachable === undefined) {
+      const result = check();
+      this.reachable = result && { goal: result.goal, locations: result.locations };
+    }
+    return this.reachable;
+  }
+}
+
 class WorldShuffler {
   private world: World;
   private worldChanged: boolean;
@@ -117,17 +370,27 @@ class WorldShuffler {
   private usedEntrancesSrc: Set<Entrance>;
   private usedEntrancesDst: Set<Entrance>;
   private sotExpr: Expr;
+  private connectivity?: EntranceConnectivity;
+  private readonly worlds: World[];
+  private readonly pathfinder: Pathfinder;
+  private readonly withReset = new Map<Expr, Expr>();
+  private assumed?: { base: World; world: World; changed: string[] };
 
   constructor(
     private random: Random,
     private worldId: number,
-    private worlds: World[],
+    worlds: World[],
     private settings: Settings,
-    private startingItems: PlayerItems,
+    startingItems: PlayerItems,
     private allItems: PlayerItems,
+    private readonly needsStart: boolean,
   ) {
     this.backtrackCount = 0;
     this.world = worlds[worldId];
+    this.worlds = [...worlds];
+    if (worlds.length > 1)
+      this.allItems = new Map([...allItems].filter(([item]) => item.player === worldId || item.player === 'all'));
+    this.pathfinder = new Pathfinder(this.worlds, settings, startingItems, { world: worldId, items: this.allItems });
     this.worldChanged = false;
     this.overrides = {};
     this.allEntrances = this.computeAllEntrances();
@@ -173,16 +436,24 @@ class WorldShuffler {
   }
 
   private songOfTime(e: Expr): Expr {
-    return exprAnd([e, this.sotExpr]);
+    let result = this.withReset.get(e);
+    if (!result) {
+      result = exprAnd([e, this.sotExpr]);
+      this.withReset.set(e, result);
+    }
+    return result;
   }
 
   private computeAllEntrances() {
     let entrances: Entrance[] = [];
-    for (const key in ENTRANCES) {
-      const name = key as Entrance;
+    for (const name of ENTRANCE_NAMES) {
       const e = ENTRANCES[name];
 
       if (this.settings.games !== 'ootmm' && e.game !== this.settings.games) {
+        continue;
+      }
+
+      if (e.type === 'door' && (this.settings.erDoors === 'none' || !this.world.areas[e.from]?.exits[e.to] || !this.world.areas[e.to]?.exits[e.from])) {
         continue;
       }
 
@@ -212,7 +483,7 @@ class WorldShuffler {
       /* Add MM Access rule */
       let mmAccessExpr = expr;
       const existing = areaFrom.exits['MM ACCESS'];
-      if (existing) {
+      if (existing && existing !== expr) {
         mmAccessExpr = exprOr([expr, existing]);
       }
       areaFrom.exits['MM ACCESS'] = mmAccessExpr;
@@ -221,14 +492,26 @@ class WorldShuffler {
       expr = this.songOfTime(expr);
     }
 
-    if (areaFrom.exits[entranceReplacement.to]) {
-      expr = exprOr([expr, areaFrom.exits[entranceReplacement.to]]);
+    const previous = areaFrom.exits[entranceReplacement.to];
+    if (previous && previous !== expr) {
+      expr = exprOr([expr, previous]);
     }
     areaFrom.exits[entranceReplacement.to] = expr;
   }
 
-  private placeSingle(world: World, original: Entrance, replacement: Entrance) {
+  private connectEntrance(world: World, original: Entrance, replacement: Entrance) {
     this.placeSingleExpr(world, original, replacement);
+
+    if (this.settings.regionState === 'dungeonBeaten') {
+      const eventClear = BOSS_METADATA_BY_ENTRANCE.get(original)?.eventClear;
+      const bossDst = BOSS_METADATA_BY_ENTRANCE.get(replacement);
+      if (eventClear && bossDst)
+        world.areas['OOT SPAWN'].events[eventClear] = exprEvent(bossDst.event);
+    }
+  }
+
+  private placeSingle(world: World, original: Entrance, replacement: Entrance) {
+    this.connectEntrance(world, original, replacement);
 
     /* Mark the override */
     world.entranceOverrides.set(original, replacement);
@@ -248,14 +531,6 @@ class WorldShuffler {
       const bossIndexDst = BOSS_INDEX_BY_DUNGEON[bossDst.dungeon];
       world.bossIds[bossIndexDst] = bossIndexSrc;
 
-      /* Set the boss event */
-      if (this.settings.regionState === 'dungeonBeaten') {
-        const eventClear = bossSrc.eventClear;
-        if (eventClear) {
-          world.areas['OOT SPAWN'].events[eventClear] = exprEvent(bossDst.event);
-        }
-      }
-
       /* Collect areas */
       const areas = this.world.dungeonsBossAreas[bossDst.dungeon];
       for (const a of areas) {
@@ -273,7 +548,16 @@ class WorldShuffler {
     }
   }
 
-  private changeWorldAssumePools(world: World, pools: EntrancePools) {
+  private changeWorldAssumePools(base: World, pools: EntrancePools) {
+    if (this.assumed?.base !== base)
+      this.assumed = { base, world: { ...base, areas: { ...base.areas } }, changed: [] };
+    const { world, changed } = this.assumed;
+    for (const name of changed)
+      world.areas[name] = base.areas[name];
+    changed.length = 0;
+    delete world.areas['ASSUMED'];
+    const spawn = base.areas['OOT SPAWN'];
+    world.areas['OOT SPAWN'] = { ...spawn, exits: { ...spawn.exits }, events: { ...spawn.events } };
     const assumedSets: Set<Entrance>[] = [];
 
     for (const pool of Object.values(pools)) {
@@ -282,6 +566,12 @@ class WorldShuffler {
         assumedSets.push(pool.dst);
       } else {
         for (const oldName of pool.src) {
+          const from = ENTRANCES[oldName].from;
+          const area = base.areas[from];
+          if (world.areas[from] === area) {
+            changed.push(from);
+            world.areas[from] = { ...area, exits: { ...area.exits } };
+          }
           for (const newName of pool.dst) {
             if (this.isAssignableConstraints(oldName, newName, !!pool.opts.ownGame)) {
               this.placeSingleExpr(world, oldName, newName);
@@ -291,7 +581,7 @@ class WorldShuffler {
       }
     }
 
-    if (assumedSets) {
+    if (assumedSets.length) {
       const assumedExits: {[k: string]: Expr} = {};
       for (const s of assumedSets) {
         for (const e of s) {
@@ -331,6 +621,7 @@ class WorldShuffler {
         }
       }
     }
+    return world;
   }
 
   private changedWorld(overrides: EntranceOverrides, pools?: EntrancePools): World {
@@ -357,11 +648,6 @@ class WorldShuffler {
       this.placeSingle(newWorld, oldName as Entrance, newName as Entrance);
     }
 
-    /* Assume pools */
-    if (pools) {
-      this.changeWorldAssumePools(newWorld, pools);
-    }
-
     /* Handle dungeons that aren't shuffled */
     for (const dungeonEntrance of DUNGEON_ENTRANCES) {
       if (!overrides.hasOwnProperty(dungeonEntrance)) {
@@ -372,25 +658,40 @@ class WorldShuffler {
     return newWorld;
   }
 
-  private isValidShuffle(overrides: EntranceOverrides, pools: EntrancePools) {
+  private isValidShuffle(newWorld: World, pools: EntrancePools, trial: EntranceTrial) {
     if (this.settings.logic === 'none') {
       return true;
     }
 
-    /* Build the new world list */
-    const newWorld = this.changedWorld(overrides, pools);
-    const worlds = [...this.worlds];
-    worlds[this.worldId] = newWorld;
+    if (this.needsStart && !(pools.BOSS && this.settings.regionState === 'dungeonBeaten')) {
+      this.worlds[this.worldId] = newWorld;
+      const start = this.pathfinder.checkEntrances(this.worldId);
+      if (!start.locations && !start.goal) {
+        const ages = start.ages;
+        const canExpand = Object.values(pools).some(pool => {
+          for (const entrance of pool.src) {
+            const from = ENTRANCES[entrance].from;
+            if (ages.some(age => age.areas.has(from)))
+              return true;
+          }
+          return false;
+        });
+        if (!canExpand)
+          return false;
+      }
+    }
 
-    /* Run the pathfinder */
-    const pathfinder = new Pathfinder(worlds, this.settings, this.startingItems);
-    const pathfinderState = pathfinder.run(null, { singleWorld: this.worldId, assumedItems: this.allItems, recursive: true });
+    const pathfinderState = trial.allItems(() => {
+      this.worlds[this.worldId] = this.changeWorldAssumePools(newWorld, pools);
+      const required = this.settings.logic === 'allLocations' ? newWorld.locations.size : undefined;
+      return this.pathfinder.checkEntranceLayout(this.worldId, this.allItems, required);
+    });
 
-    if (!pathfinderState.goal) {
+    if (!pathfinderState || !pathfinderState.goal) {
       return false;
     }
 
-    if (this.settings.logic === 'allLocations' && pathfinderState.locations.size < newWorld.locations.size) {
+    if (this.settings.logic === 'allLocations' && pathfinderState.locations < newWorld.locations.size) {
       return false;
     }
 
@@ -422,6 +723,8 @@ class WorldShuffler {
   private isSelfLoop(src: Entrance, dst: Entrance) {
     const dstEntrance = ENTRANCES[dst];
     const srcEntrance = ENTRANCES[src];
+    if (srcEntrance.type === 'door' && srcEntrance.from === dstEntrance.to)
+      return true;
     const map = srcEntrance.fromMap;
     if (map !== 'NONE') {
       if (dstEntrance.toMap !== map) {
@@ -449,51 +752,61 @@ class WorldShuffler {
       return false;
     }
 
-    if (!this.entrancePolarityMatch(src, dst)) {
-      return false;
-    }
-
-    if (!this.settings.erSelfLoops && this.isSelfLoop(src, dst)) {
-      return false;
-    }
-
-    return true;
+    return this.entrancePolarityMatch(src, dst) && (this.settings.erSelfLoops || !this.isSelfLoop(src, dst));
   }
 
-  private placePoolsRecursive(pools: EntrancePools, overrides: EntranceOverrides): EntranceOverrides | null {
-    if (Object.keys(pools).length === 0) {
-      return overrides;
-    }
+  private tryEntrance(world: World, src: Entrance, dst: Entrance) {
+    const area = world.areas[ENTRANCES[src].from];
+    const spawn = world.areas['OOT SPAWN'];
+    const exits = area.exits;
+    const events = spawn.events;
+    area.exits = { ...exits };
+    if (this.settings.regionState === 'dungeonBeaten' && BOSS_METADATA_BY_ENTRANCE.has(src))
+      spawn.events = { ...events };
+    this.connectEntrance(world, src, dst);
+    const undoConnection = this.connectivity?.connect(src, dst);
+    return () => {
+      undoConnection?.();
+      area.exits = exits;
+      spawn.events = events;
+    };
+  }
 
-    /* Select a pool */
-    const poolName = sample(this.random, Object.keys(pools));
+  private placePoolsRecursive(world: World, pools: EntrancePools, overrides: EntranceOverrides, batchDepth = 0, parent?: EntranceTrial): PlacementResult {
+    const names = Object.keys(pools);
+    if (names.length === 0) {
+      return 'placed';
+    }
+    if (!batchDepth && this.settings.logic !== 'none' && this.settings.erDoors !== 'none' &&
+        Object.values(pools).some(pool => pool.src.size > 80))
+      batchDepth = 1;
+
+    const aliases = this.connectivity ? names.filter(name => pools[name].opts.alias) : [];
+    const poolName = sample(this.random, aliases.length ? aliases : names);
     const pool = pools[poolName];
 
-    /* Select a source */
     const src = sample(this.random, pool.src);
 
     /* Build the candidates list */
-    let dstCandidates = new Set([...pool.dst].filter(x => this.isAssignableConstraints(src, x, !!pool.opts.ownGame)));
+    const dstCandidates = [...pool.dst].filter(x => this.isAssignableConstraints(src, x, !!pool.opts.ownGame));
 
-    /* Try to find a match */
-    let newPools: EntrancePools;
-
-    while (dstCandidates.size > 0) {
-      const dst = sample(this.random, dstCandidates);
-      dstCandidates.delete(dst);
+    while (dstCandidates.length > 0) {
+      const [dst] = dstCandidates.splice(randomInt(this.random, dstCandidates.length), 1);
       const revSrc = this.reverseEntrance(src);
       const revDst = this.reverseEntrance(dst);
-      const newOverrides = { ...overrides };
-      newOverrides[src] = dst;
+      overrides[src] = dst;
+      const undo = this.tryEntrance(world, src, dst);
+      let undoReverse: (() => void) | undefined;
       if (revSrc && revDst) {
-        newOverrides[revDst] = revSrc;
+        overrides[revDst] = revSrc;
+        undoReverse = this.tryEntrance(world, revDst, revSrc);
       }
 
       /* Build the new pool */
       const newSrc = new Set(pool.src);
       const newDst = new Set(pool.dst);
       const newPool = { ...pool, src: newSrc, dst: newDst };
-      newPools = { ...pools, [poolName]: newPool };
+      const newPools = { ...pools, [poolName]: newPool };
 
       newSrc.delete(src);
       newDst.delete(dst);
@@ -502,21 +815,42 @@ class WorldShuffler {
         newDst.delete(revSrc);
       }
 
-      if (!this.isValidShuffle({ ...this.overrides, ...newOverrides }, newPools)) {
-        continue;
-      }
-
-      /* The match is valid */
+      const trial = parent ? parent.child(poolName, src, dst) : new EntranceTrial();
+      const possible = !this.connectivity || pool.opts.alias || trial.structural(() => this.connectivity!.canComplete(newPools));
+      let remaining = newPools;
       if (newSrc.size === 0) {
         if (newDst.size !== 0 && !pool.opts.alias) {
           this.unbalancedPool(poolName);
         }
-        delete newPools[poolName];
+        remaining = { ...newPools };
+        delete remaining[poolName];
       }
-      const finalOverrides = this.placePoolsRecursive(newPools, newOverrides);
-      if (finalOverrides) {
-        return finalOverrides;
-      } else {
+      let result: PlacementResult = 'retryBatch';
+      if (possible) {
+        const extend = batchDepth > 0 && batchDepth < MAX_PLACEMENT_BATCH;
+        const checkpoint = (batchDepth & (batchDepth - 1)) === 0;
+        if (extend) {
+          const rewind = checkpoint ? this.random.checkpoint() : undefined;
+          result = this.placePoolsRecursive(world, remaining, overrides, batchDepth + 1, trial);
+          if (result === 'retryBatch' && rewind)
+            rewind();
+        }
+        if (result === 'retryBatch' && (!extend || checkpoint) && this.isValidShuffle(world, newPools, trial))
+          result = this.placePoolsRecursive(world, remaining, overrides, 0, extend || parent ? trial : undefined);
+        if (batchDepth === 1)
+          batchDepth = 0;
+      }
+      if (result === 'placed')
+        return result;
+      delete overrides[src];
+      if (revSrc && revDst)
+        delete overrides[revDst];
+      undoReverse?.();
+      undo();
+      if (possible && batchDepth && result === 'retryBatch')
+        return result;
+      if (result === 'backtrack') {
+        batchDepth = 0;
         this.backtrackCount++;
         if (this.backtrackCount >= 10) {
           throw new LogicEntranceError('Too many backtracks');
@@ -524,7 +858,7 @@ class WorldShuffler {
       }
     }
 
-    return null;
+    return batchDepth > 1 ? 'retryBatch' : 'backtrack';
   }
 
   private placePools(poolDescrs: EntrancePoolDescrs) {
@@ -551,12 +885,14 @@ class WorldShuffler {
       }
     }
 
-    const finalOverrides = this.placePoolsRecursive(pools, overrides);
-    if (!finalOverrides) {
+    const world = this.changedWorld(this.overrides, pools);
+    if (this.settings.logic === 'allLocations' && this.settings.erDoors !== 'none' && !this.settings.erDecoupled)
+      this.connectivity = new EntranceConnectivity(world);
+    if (this.placePoolsRecursive(world, pools, overrides) !== 'placed') {
       throw new LogicEntranceError('Unable to place pools');
     }
 
-    for (const [src, dst] of Object.entries(finalOverrides)) {
+    for (const [src, dst] of Object.entries(overrides)) {
       this.overrideEntrance(src as Entrance, dst!);
     }
   }
@@ -776,6 +1112,10 @@ class WorldShuffler {
       pools.OVERWORLD = this.poolOverworld();
     }
 
+    if (this.settings.erDoors !== 'none') {
+      pools.DOORS = { src: ['door'], dst: ['door'], opts: { ownGame: this.settings.erDoors === 'ownGame' } };
+    }
+
     if (this.settings.erIndoors !== 'none') {
       pools.INDOORS = this.poolIndoors();
     }
@@ -805,6 +1145,12 @@ class WorldShuffler {
         pools.MIXED.src = [...pools.MIXED.src, ...pools.OVERWORLD.src];
         pools.MIXED.dst = [...pools.MIXED.dst, ...pools.OVERWORLD.dst];
         delete pools.OVERWORLD;
+      }
+
+      if (this.settings.erMixedDoors && pools.DOORS) {
+        pools.MIXED.src.push(...pools.DOORS.src);
+        pools.MIXED.dst.push(...pools.DOORS.dst);
+        delete pools.DOORS;
       }
 
       if (this.settings.erMixedIndoors) {
@@ -846,7 +1192,7 @@ class WorldShuffler {
   private poolsTypesDst(): string[] {
     const pools = this.makePoolsSimple();
     const poolValues = Object.values(pools);
-    const types = poolValues.map(x => x.dst).flat();
+    const types = poolValues.flatMap(x => x.dst).filter(type => type !== 'door');
     return [...new Set(types)];
   }
 
@@ -867,7 +1213,9 @@ class WorldShuffler {
     this.worldChanged = false;
   }
 
-  run() {
+  run(fixed?: ReadonlyMap<string, string>) {
+    if (fixed)
+      return { world: this.changedWorld(Object.fromEntries(fixed) as EntranceOverrides), changed: true };
     this.overrides = {};
 
     /* Connect the games */
@@ -901,6 +1249,7 @@ class WorldShuffler {
 
 type LogicPassEntranceState = {
   worlds: World[];
+  enemyEntranceOverrides?: readonly ReadonlyMap<string, string>[];
   settings: Settings;
   random: Random;
   monitor: Monitor;
@@ -915,6 +1264,7 @@ type LogicPassEntranceState = {
 
 class LogicPassEntrances {
   private worlds: World[];
+  private attempts = 1;
 
   constructor(
     private readonly input: LogicPassEntranceState,
@@ -1051,12 +1401,34 @@ class LogicPassEntrances {
   private runAttempt() {
     this.worlds = [];
     let changed = false;
+    const { settings, startingItems, worlds } = this.input;
+    let needsStart = settings.logic !== 'none' && settings.erDoors !== 'none' && !settings.preCompletedDungeons &&
+      (settings.erDecoupled || settings.logic === 'allLocations');
 
-    for (let i = 0; i < this.input.worlds.length; ++i) {
-      const shuffler = new WorldShuffler(this.input.random, i, this.input.worlds, this.input.settings, this.input.startingItems, this.input.allItems);
-      const result = shuffler.run();
+    for (let i = 0; i < worlds.length; ++i) {
+      const last = i === worlds.length - 1;
+      const shuffle = () => {
+        const shuffler = new WorldShuffler(this.input.random, i, worlds, settings, startingItems, this.input.allItems, needsStart && last);
+        return shuffler.run(this.input.enemyEntranceOverrides?.[i]);
+      };
+      const independent = i > 0 && settings.erDoors !== 'none' && !(needsStart && last);
+      const result = independent ? this.retry(shuffle) : shuffle();
       this.worlds.push(result.world);
       changed = changed || result.changed;
+      if (needsStart && !last) {
+        const pathfinder = new Pathfinder(this.worlds, settings, startingItems);
+        const start = pathfinder.run(null, { singleWorld: i, recursive: true, ignoreEnemyCombat: settings.logic === 'allLocations' });
+        needsStart = start.locations.size === 0;
+      }
+    }
+
+    if (this.input.settings.logic === 'allLocations' && this.worlds.some(world => world.enemyPlan.length)) {
+      this.input.monitor.log('Checking enemy fight compatibility');
+      const pathfinder = new Pathfinder(this.worlds, this.input.settings, this.input.startingItems);
+      pathfinder.run(null, { assumedItems: this.input.allItems, recursive: true, ignoreEnemyCombat: true });
+      const failures = pathfinder.enemyCompatibilityFailures();
+      if (failures.length)
+        throw new EnemyCompatibilityError(failures, this.worlds);
     }
 
     /* Validate */
@@ -1069,22 +1441,24 @@ class LogicPassEntrances {
     return { worlds: this.worlds };
   }
 
-  run() {
-    let attempts = 1;
-
+  private retry<T>(generate: () => T): T {
     for (;;) {
       try {
-        this.input.monitor.log(`Logic: Entrances (attempt ${attempts})`);
-        return this.runAttempt();
+        return generate();
       } catch (e) {
-        if (!(e instanceof LogicError) || attempts >= 1000)
+        if (!(e instanceof LogicError) || this.attempts >= 1000)
           throw e;
         if (e.stack) {
           this.input.monitor.debug(e.stack);
         }
-        attempts++;
+        this.input.monitor.log(`Logic: Entrances (attempt ${++this.attempts})`);
       }
     }
+  }
+
+  run() {
+    this.input.monitor.log(`Logic: Entrances (attempt ${this.attempts})`);
+    return this.retry(() => this.runAttempt());
   }
 };
 

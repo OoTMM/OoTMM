@@ -6,8 +6,10 @@
     "GLOBAL": "true"
     "Market Castle Entry": "true"
     "Near Fairy Fountain Din": "has_explosives_or_hammer"
-    "Hyrule Castle Courtyard": "woke_talon_child || (has_hover_boots && (soul_talon || setting(skipZelda))) || climb_anywhere || hookshot_anywhere"
+    "Hyrule Castle Courtyard": "woke_talon_child || (has_hover_boots && (soul_talon || setting(skipZelda))) || climb_anywhere || hookshot_anywhere || can_use_deku_flower"
     "Hyrule Castle Near Grotto": "true"
+    "Hyrule Castle Gate": "true"
+    "Hyrule Castle Ladder": "true"
   events:
     MALON: "soul_malon"
     TALON_CHILD: "has(CHICKEN) && soul_talon"
@@ -68,6 +70,26 @@
   gossip:
     "Hyrule Castle Gossip After Climb": "true"
     "Hyrule Castle Gossip Before Moat": "true"
+
+"Hyrule Castle Gate":
+  region: HYRULE_CASTLE
+  age_change: false
+  time: flow
+  exits:
+    "GLOBAL": "true"
+    "Hyrule Castle": "true"
+  doors:
+    "Hyrule Castle Gate Door to Ladder": "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
+
+"Hyrule Castle Ladder":
+  region: HYRULE_CASTLE
+  age_change: false
+  time: flow
+  exits:
+    "GLOBAL": "true"
+    "Hyrule Castle": "true"
+  doors:
+    "Hyrule Castle Ladder Door to Gate": "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
 
 "Hyrule Castle Near Grotto":
   region: HYRULE_CASTLE

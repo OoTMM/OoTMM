@@ -65,7 +65,7 @@ export const CONFIGS: Record<string, PartialDeep<Settings>> = {
   },
 };
 
-export const DEFAULT_CONFIG_NAMES = ['default', 'allsanity', 'fuller'];
+export const DEFAULT_CONFIG_NAMES = ['default', 'allsanity', 'full-er'];
 
 export function resolveConfigs(names: string[]): [string, PartialDeep<Settings>][] {
   return names.map((name) => {

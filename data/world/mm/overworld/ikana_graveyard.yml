@@ -13,7 +13,7 @@
     "Beneath The Graveyard Night 2": "soul_stalchild && has_mask_captain && is_night2"
     "Beneath The Graveyard Night 3": "soul_stalchild && has_mask_captain && is_night3"
   locations:
-    "Ikana Graveyard Captain Mask": "soul_enemy(SOUL_ENEMY_CAPTAIN_KEETA) && event(KEETA_WOKEN) && ((has_arrows || can_use_slingshot) && (can_fight || deku_stick_fighting))"
+    "Ikana Graveyard Captain Mask": "event(KEETA_WOKEN) && can_kill_keeta && can_kill_keeta_guards"
     "Ikana Graveyard Grass 1": "true"
     "Ikana Graveyard Grass 2": "true"
     "Ikana Graveyard Grass 3": "true"
@@ -93,14 +93,24 @@
     "GLOBAL": "true"
     "Ikana Graveyard": "true"
     "Beneath The Graveyard Night 1/2 Exchange": "short_hook_anywhere || has_hover_boots"
+  doors:
+    "Beneath The Graveyard Night 1 Door to Flats Room": "has_fire_sticks"
   locations:
-    "Beneath The Graveyard Chest": "soul_enemy(SOUL_ENEMY_BAD_BAT) && (can_fight || has_explosives || has_arrows || can_hookshot_short || can_use_din || has_mask_deku)"
-    "Beneath The Graveyard Song of Storms": "soul_composer_bros && soul_iron_knuckle && (has_weapon || has_mask_goron || has_explosives) && has_fire_sticks"
+    "Beneath The Graveyard Chest": "can_clear_encounter(MM_GRAVEYARD_BAD_BAT)"
     "Beneath The Graveyard Pot Night 1 Early 1": "true"
     "Beneath The Graveyard Pot Night 1 Early 2": "true"
     "Beneath The Graveyard Pot Night 1 Bats 1": "true"
     "Beneath The Graveyard Pot Night 1 Bats 2": "true"
     "Beneath The Graveyard Pot Night 1 Bats 3": "true"
+
+"Beneath The Graveyard Flats Room":
+  region: ENTRANCE
+  exits:
+    "GLOBAL": "true"
+  doors:
+    "Beneath The Graveyard Flats Room Door to Night 1": "can_kill_iron_knuckle"
+  locations:
+    "Beneath The Graveyard Song of Storms": "soul_composer_bros && soul_iron_knuckle && (has_weapon || has_mask_goron || has_explosives)"
 
 "Beneath The Graveyard Night 1/2 Exchange":
   region: NONE
@@ -114,7 +124,8 @@
     "GLOBAL": "true"
     "Ikana Graveyard": "true"
     "Beneath The Graveyard Night 1/2 Exchange": "short_hook_anywhere || has_hover_boots"
-    "Beneath The Graveyard Night 2 After Door": "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
+  doors:
+    "Beneath The Graveyard Main Area Door to Invisible Room": "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
   locations:
     "Beneath The Graveyard Pot Night 2 Early": "true"
     "Beneath The Graveyard Rupee 1": "true"
@@ -125,22 +136,32 @@
     "Beneath The Graveyard Rupee 6": "true"
     "Beneath The Graveyard Rupee 7": "true"
 
-"Beneath The Graveyard Night 2 After Door":
+"Beneath The Graveyard Invisible Room":
   region: ENTRANCE
   events:
     MAGIC: "true"
     ARROWS: "true"
   exits:
     "GLOBAL": "true"
-    "Beneath The Graveyard Night 2": "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
+  doors:
+    "Beneath The Graveyard Invisible Room Door to Main Area": "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
+    "Beneath The Graveyard Invisible Room Door to Heart Piece Room": "(has_explosives || trick_keg_explosives) && (can_use_lens || short_hook_anywhere)"
   locations:
-    "Beneath The Graveyard HP": "soul_iron_knuckle && (has_explosives || trick_keg_explosives) && (can_use_lens || short_hook_anywhere) && (has_weapon || has_mask_goron || has_explosives)"
     "Beneath The Graveyard Pot Night 2 Before Pit 1": "can_use_lens"
     "Beneath The Graveyard Pot Night 2 Before Pit 2": "can_use_lens"
     "Beneath The Graveyard Pot Night 2 After Pit 1": "can_use_lens || short_hook_anywhere"
     "Beneath The Graveyard Pot Night 2 After Pit 2": "can_use_lens || short_hook_anywhere"
     "Beneath The Graveyard Pot Night 2 After Pit 3": "can_use_lens || short_hook_anywhere"
     "Beneath The Graveyard Pot Night 2 After Pit 4": "can_use_lens || short_hook_anywhere"
+
+"Beneath The Graveyard Heart Piece Room":
+  region: ENTRANCE
+  exits:
+    "GLOBAL": "true"
+  doors:
+    "Beneath The Graveyard Heart Piece Room Door to Invisible Room": "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
+  locations:
+    "Beneath The Graveyard HP": "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
 
 "Beneath The Graveyard Night 3 Fake Exit":
   region: NONE

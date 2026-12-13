@@ -10,6 +10,7 @@ typedef struct ObjBombiwa {
     /* 0x0000 */ Actor actor;
     /* 0x014C */ ColliderCylinder collider;
     XflagID xflag;
+    u8 spikeHitTimer;
 } ObjBombiwa; // size = 0x0198
 
 #endif

@@ -1,0 +1,339 @@
+# Encounter rules refer to these rooms by name. Copy scene and enemy names from spawn-encounters.yml.
+# A row includes all listed enemies in that room. Add slots only to select specific copies.
+# Setup defaults to 0. Use the _MQ scene for Master Quest.
+# The vanilla rule applies when the enemy is unchanged. Give different rules separate rows.
+# For example, the MQ basement below has different requirements for Keese, Scrubs and Larvae.
+
+# Deku Tree
+DEKU_TREE_BEFORE_SLINGSHOT_HINT_SCRUB:
+  - { scene: OOT_DEKU_TREE, room: 1, enemies: [Hint Scrub], vanilla: base_can_kill_yellow_scrubs }
+
+DEKU_BEFORE_BOSS:
+  - { scene: OOT_DEKU_TREE, room: 9, enemies: [Hint Scrub], vanilla: base_can_kill_yellow_scrubs }
+
+DEKU_MQ_BASEMENT_LARVA_ROOM:
+  - { scene: OOT_DEKU_TREE_MQ, room: 6, enemies: [Keese], vanilla: base_can_kill_keese }
+  - { scene: OOT_DEKU_TREE_MQ, room: 6, enemies: [Deku Scrub], vanilla: base_can_kill_mad_scrubs }
+  - { scene: OOT_DEKU_TREE_MQ, room: 6, enemies: [Gohma Larva], vanilla: base_can_kill_larvae_hatched }
+
+MQ_DEKU_BEFORE_BOSS:
+  - { scene: OOT_DEKU_TREE_MQ, room: 9, enemies: [Hint Scrub], vanilla: base_can_kill_yellow_scrubs }
+
+DEKU_MQ_SLINGSHOT_ROOM:
+  - { scene: OOT_DEKU_TREE_MQ, room: 10, enemies: [Deku Baba], vanilla: base_can_kill_baba_nuts }
+  - { scene: OOT_DEKU_TREE_MQ, room: 10, enemies: [Gohma Larva], vanilla: base_can_kill_larvae_hatched }
+
+# Dodongo Cavern
+DODONGOS_CAVERN_LOWER_LIZALFOS_1:
+  - { scene: OOT_DODONGO_CAVERN, room: 3, enemies: [Lizalfos], slots: [1], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_LOWER_LIZALFOS_2:
+  - { scene: OOT_DODONGO_CAVERN, room: 3, enemies: [Lizalfos], slots: [2], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_UPPER_LIZALFOS_1:
+  - { scene: OOT_DODONGO_CAVERN, room: 3, enemies: [Lizalfos], slots: [3], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_UPPER_LIZALFOS_2:
+  - { scene: OOT_DODONGO_CAVERN, room: 3, enemies: [Lizalfos], slots: [4], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_MQ_LOWER_LIZALFOS_1:
+  - { scene: OOT_DODONGO_CAVERN_MQ, room: 3, enemies: [Lizalfos], slots: [1], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_MQ_LOWER_LIZALFOS_2:
+  - { scene: OOT_DODONGO_CAVERN_MQ, room: 3, enemies: [Lizalfos], slots: [2], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_MQ_UPPER_LIZALFOS_1:
+  - { scene: OOT_DODONGO_CAVERN_MQ, room: 3, enemies: [Lizalfos], slots: [3], vanilla: base_can_kill_lizalfos }
+
+DODONGOS_CAVERN_MQ_UPPER_LIZALFOS_2:
+  - { scene: OOT_DODONGO_CAVERN_MQ, room: 3, enemies: [Lizalfos], slots: [4], vanilla: base_can_kill_lizalfos }
+
+DC_MQ_COMPASS_CHEST:
+  - { scene: OOT_DODONGO_CAVERN_MQ, room: 5, enemies: [Dodongo], vanilla: base_can_kill_dodongos }
+
+DC_MQ_LARVAE_ROOM:
+  - { scene: OOT_DODONGO_CAVERN_MQ, room: 6, enemies: [Gohma Larva], vanilla: base_can_kill_larvae_hatched }
+
+# Inside Jabu Jabu
+JABU_BOOMERANG:
+  - { scene: OOT_INSIDE_JABU_JABU, room: 9, enemies: [Ground Stinger], vanilla: base_can_kill_stingers }
+
+JABU_COMPASS:
+  - { scene: OOT_INSIDE_JABU_JABU, room: 12, enemies: [Shabom], vanilla: base_can_kill_shaboms }
+
+JABU_MQ_FALLING_LIKELIKE:
+  - { scene: OOT_INSIDE_JABU_JABU_MQ, room: 11, enemies: [Like Like], vanilla: base_can_kill_like_like }
+
+JABU_MQ_INVISIBLE_ENEMIES:
+  - { scene: OOT_INSIDE_JABU_JABU_MQ, room: 13, enemies: [Keese], vanilla: base_can_kill_invisible_keese }
+  - { scene: OOT_INSIDE_JABU_JABU_MQ, room: 13, enemies: [Water Stinger], vanilla: base_can_kill_stingers_underwater }
+
+# Forest Temple
+FOREST_TEMPLE_LOWER_STALFOS:
+  - { scene: OOT_TEMPLE_FOREST, room: 6, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+FOREST_TEMPLE_MAP_CHEST_BLUE_BUBBLE:
+  - { scene: OOT_TEMPLE_FOREST, room: 10, enemies: [Bubble], vanilla: base_can_kill_bubbles }
+
+FOREST_TEMPLE_FLOORMASTER:
+  - { scene: OOT_TEMPLE_FOREST, room: 18, enemies: [Floormaster], vanilla: base_can_kill_floormasters }
+
+FOREST_TEMPLE_BEFORE_LEDGE:
+  - { scene: OOT_TEMPLE_FOREST, room: 21, enemies: [Bubble], vanilla: base_can_kill_bubbles }
+
+FOREST_TEMPLE_MQ_HALLWAY_STALFOS:
+  - { scene: OOT_TEMPLE_FOREST_MQ, room: 5, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+FOREST_TEMPLE_MQ_WOLFOS_ROOM_WOLFOS_1:
+  - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, enemies: [Wolfos], slots: [0], vanilla: base_can_kill_wolfos }
+
+FOREST_TEMPLE_MQ_WOLFOS_ROOM_WOLFOS_2:
+  - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, enemies: [Wolfos], slots: [1], vanilla: base_can_kill_wolfos }
+
+FOREST_TEMPLE_MQ_REDEAD_ROOM_REDEAD:
+  - { scene: OOT_TEMPLE_FOREST_MQ, room: 18, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+FOREST_TEMPLE_MQ_FLOORMASTER:
+  - { scene: OOT_TEMPLE_FOREST_MQ, room: 21, enemies: [Floormaster], vanilla: base_can_kill_floormasters }
+
+# Fire Temple
+FIRE_TEMPLE_LOWER_FLARE_DANCER:
+  - { scene: OOT_TEMPLE_FIRE, room: 3, enemies: [Flare Dancer], vanilla: base_can_kill_flare_dancer }
+
+FIRE_TEMPLE_LOWER_LOCKED_DOOR:
+  - { scene: OOT_TEMPLE_FIRE, room: 15, enemies: [Keese], slots: [0], vanilla: base_can_kill_keese }
+  - { scene: OOT_TEMPLE_FIRE, room: 15, enemies: [Torch Slug], slots: [1], vanilla: base_can_kill_torch_slugs }
+  - { scene: OOT_TEMPLE_FIRE, room: 15, enemies: [Keese], slots: [2], vanilla: base_can_kill_keese }
+  - { scene: OOT_TEMPLE_FIRE, room: 15, enemies: [Torch Slug], slots: [3, 5], vanilla: base_can_kill_torch_slugs }
+  - { scene: OOT_TEMPLE_FIRE, room: 15, enemies: [Keese], slots: [6], vanilla: base_can_kill_keese }
+  - { scene: OOT_TEMPLE_FIRE, room: 15, enemies: [Torch Slug], slots: [7], vanilla: base_can_kill_torch_slugs }
+
+FIRE_TEMPLE_UPPER_FLARE_DANCER:
+  - { scene: OOT_TEMPLE_FIRE, room: 24, enemies: [Flare Dancer], vanilla: base_can_kill_flare_dancer }
+
+FIRE_TEMPLE_MQ_LOWER_FLARE_DANCER:
+  - { scene: OOT_TEMPLE_FIRE_MQ, room: 3, enemies: [Flare Dancer], vanilla: base_can_kill_flare_dancer }
+
+FIRE_TEMPLE_MQ_BEFORE_LOWER_FLARE_DANCER_KEESE:
+  - { scene: OOT_TEMPLE_FIRE_MQ, room: 15, enemies: [Keese], vanilla: base_can_kill_keese }
+
+FIRE_TEMPLE_MQ_BEFORE_LOWER_FLARE_DANCER_STALFOS_1:
+  - { scene: OOT_TEMPLE_FIRE_MQ, room: 15, enemies: [Stalfos], slots: [2], vanilla: base_can_kill_stalfos }
+
+FIRE_TEMPLE_MQ_BEFORE_LOWER_FLARE_DANCER_STALFOS_2:
+  - { scene: OOT_TEMPLE_FIRE_MQ, room: 15, enemies: [Stalfos], slots: [3], vanilla: base_can_kill_stalfos }
+
+FIRE_TEMPLE_MQ_IRON_KNUCKLE:
+  - { scene: OOT_TEMPLE_FIRE_MQ, room: 18, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+
+FIRE_TEMPLE_MQ_UPPER_FLARE_DANCER:
+  - { scene: OOT_TEMPLE_FIRE_MQ, room: 24, enemies: [Flare Dancer], vanilla: base_can_kill_flare_dancer }
+
+# Water Temple
+WATER_TEMPLE_CENTRAL_PILLAR:
+  - { scene: OOT_TEMPLE_WATER, room: 2, enemies: [Shell Blade], vanilla: base_can_kill_shell_blades_underwater }
+  - { scene: OOT_TEMPLE_WATER, room: 2, enemies: [Spike], vanilla: base_can_kill_spike_enemies_underwater }
+
+WATER_TEMPLE_TORCHES_CHEST:
+  - { scene: OOT_TEMPLE_WATER, room: 18, enemies: [Shell Blade], vanilla: base_can_kill_shell_blades_underwater }
+
+WATER_TEMPLE_MAP_CHEST:
+  - { scene: OOT_TEMPLE_WATER, room: 19, enemies: [Spike], vanilla: base_can_kill_spike_enemies_underwater }
+
+WATER_TEMPLE_MQ_BEFORE_DARK_LINK:
+  - { scene: OOT_TEMPLE_WATER_MQ, room: 6, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+WATER_TEMPLE_MQ_DODONGO:
+  - { scene: OOT_TEMPLE_WATER_MQ, room: 14, enemies: [Dodongo], vanilla: base_can_kill_dodongos }
+
+# Spirit Temple
+SPIRIT_TEMPLE_CHILD_START:
+  - { scene: OOT_TEMPLE_SPIRIT, room: 1, enemies: [Armos], vanilla: base_can_kill_armos }
+  - { scene: OOT_TEMPLE_SPIRIT, room: 1, enemies: [Keese], vanilla: base_can_kill_keese }
+
+SPIRIT_TEMPLE_CHILD_SIDE_IRON_KNUCKLE:
+  - { scene: OOT_TEMPLE_SPIRIT, room: 10, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+
+SPIRIT_TEMPLE_ADULT_ANUBIS_ROOM:
+  - { scene: OOT_TEMPLE_SPIRIT, room: 17, enemies: [Anubis], vanilla: base_soul_enemy(SOUL_ENEMY_ANUBIS) }
+  - { scene: OOT_TEMPLE_SPIRIT, room: 17, enemies: [Beamos], vanilla: base_can_kill_beamos }
+
+SPIRIT_TEMPLE_CHILD_ANUBIS:
+  - { scene: OOT_TEMPLE_SPIRIT, room: 27, enemies: [Anubis], vanilla: base_soul_enemy(SOUL_ENEMY_ANUBIS) }
+
+MQ_SPIRIT_TEMPLE_CHILD_START:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 1, enemies: [Torch Slug], vanilla: base_can_kill_torch_slugs }
+
+SPIRIT_TEMPLE_MQ_CHILD_GIBDO:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 2, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SPIRIT_TEMPLE_MQ_MAP:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 3, enemies: [Keese], vanilla: base_can_kill_keese }
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 3, enemies: [Anubis], vanilla: base_can_kill_anubis }
+
+MQ_SPIRIT_TEMPLE_CHILD_CLIMB:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 4, enemies: [Baby Dodongo], vanilla: base_can_kill_baby_dodongos }
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 4, enemies: [Like Like], vanilla: base_can_kill_like_like }
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 4, enemies: [Beamos], vanilla: base_can_kill_beamos }
+
+SPIRIT_TEMPLE_MQ_CHILD_SIDE_IRON_KNUCKLE:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 10, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+
+SPIRIT_TEMPLE_MQ_4_WALLMASTERS:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 15, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 15, enemies: [Wallmaster], vanilla: base_can_kill_wallmasters }
+
+SPIRIT_TEMPLE_MQ_BEAMOS:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 17, enemies: [Beamos], vanilla: base_can_kill_beamos }
+
+SPIRIT_TEMPLE_MQ_BEFORE_ADULT_KNUCKLE_FLOORMASTER:
+  - scene: OOT_TEMPLE_SPIRIT_MQ
+    room: 19
+    enemies: [Floormaster]
+    vanilla: base_has_lens && base_can_kill_floormasters
+
+SPIRIT_TEMPLE_MQ_ADULT_SIDE_IRON_KNUCKLE:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 20, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+
+SPIRIT_TEMPLE_MQ_CHILD_STALFOS_FIGHT_STALFOS:
+  - { scene: OOT_TEMPLE_SPIRIT_MQ, room: 27, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+# Shadow Temple
+SHADOW_TEMPLE_MAP_CHEST:
+  - { scene: OOT_TEMPLE_SHADOW, room: 1, enemies: [Keese], vanilla: base_can_kill_keese }
+  - { scene: OOT_TEMPLE_SHADOW, room: 1, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_COMPASS_CHEST:
+  - { scene: OOT_TEMPLE_SHADOW, room: 7, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_INVISIBLE_SPIKES:
+  - { scene: OOT_TEMPLE_SHADOW, room: 11, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_INVISIBLE_BLADES:
+  - { scene: OOT_TEMPLE_SHADOW, room: 16, enemies: [Keese], vanilla: base_can_kill_keese }
+  - { scene: OOT_TEMPLE_SHADOW, room: 16, enemies: [Like Like], vanilla: base_can_kill_like_like }
+
+SHADOW_TEMPLE_AFTER_WIND:
+  - { scene: OOT_TEMPLE_SHADOW, room: 20, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_MQ_COMPASS_CHEST:
+  - { scene: OOT_TEMPLE_SHADOW_MQ, room: 1, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_MQ_EARLY_GIBDO_1:
+  - { scene: OOT_TEMPLE_SHADOW_MQ, room: 7, enemies: [ReDead], slots: [0], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_MQ_EARLY_GIBDO_2:
+  - { scene: OOT_TEMPLE_SHADOW_MQ, room: 7, enemies: [ReDead], slots: [1], vanilla: base_can_kill_redead_gibdo }
+
+MQ_SHADOW_TEMPLE_INVISIBLE_SPIKES:
+  - { scene: OOT_TEMPLE_SHADOW_MQ, room: 11, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SHADOW_TEMPLE_MQ_STALFOS:
+  - { scene: OOT_TEMPLE_SHADOW_MQ, room: 14, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+MQ_SHADOW_TEMPLE_AFTER_WIND:
+  - { scene: OOT_TEMPLE_SHADOW_MQ, room: 20, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+# Ice Cavern
+ICE_CAVERN_ENTRYWAY:
+  - { scene: OOT_ICE_CAVERN, room: 1, enemies: [Freezard], vanilla: base_can_kill_freezards }
+
+ICE_CAVERN_WOLFOS:
+  - { scene: OOT_ICE_CAVERN, room: 7, enemies: [Wolfos], vanilla: base_can_kill_wolfos }
+
+MQ_ICE_CAVERN_CENTRAL:
+  - { scene: OOT_ICE_CAVERN_MQ, room: 3, enemies: [Wolfos], vanilla: base_can_kill_wolfos }
+  - { scene: OOT_ICE_CAVERN_MQ, room: 3, enemies: [Freezard], vanilla: base_can_kill_freezards }
+
+ICE_CAVERN_MQ_STALFOS:
+  - { scene: OOT_ICE_CAVERN_MQ, room: 7, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+# Ganon Tower
+GANONS_TOWER_LIZALFOS:
+  - { scene: OOT_GANON_TOWER, room: 0, enemies: [Dinolfos], vanilla: base_can_kill_dinolfos }
+
+GANONS_TOWER_STALFOS:
+  - { scene: OOT_GANON_TOWER, room: 2, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+GANONS_TOWER_KNUCKLES:
+  - { scene: OOT_GANON_TOWER, room: 4, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+
+# Gerudo Training Ground
+GTG_STALFOS_ROOM:
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 1, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+GTG_BEFORE_HEAVY_BLOCK:
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 3, enemies: [Wolfos], vanilla: base_can_kill_wolfos }
+
+GTG_HAMMER_ROOM:
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 5, enemies: [Torch Slug], vanilla: base_can_kill_torch_slugs }
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 5, enemies: [Keese], vanilla: base_can_kill_keese }
+
+GTG_BEAMOS_ROOM:
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 7, enemies: [Dinolfos], vanilla: base_can_kill_dinolfos }
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 7, enemies: [Beamos], vanilla: base_can_kill_beamos }
+
+GTG_HEAVY_BLOCK:
+  - { scene: OOT_GERUDO_TRAINING_GROUND, room: 10, enemies: [Like Like], vanilla: base_can_kill_like_like }
+
+GERUDO_TRAINING_GROUND_MQ_FIRST_IRON_KNUCKLE:
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 1, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+
+MQ_GTG_BEFORE_HEAVY_BLOCK:
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 3, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 3, enemies: [Skulltula], vanilla: base_can_kill_skulltulas }
+
+MQ_GTG_HAMMER_ROOM:
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 5, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 5, enemies: [Torch Slug], vanilla: base_can_kill_torch_slugs }
+
+MQ_GTG_RIGHT_SIDE_ROOM:
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 7, enemies: [Dinolfos], vanilla: base_can_kill_dinolfos }
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 7, enemies: [Lizalfos], vanilla: base_can_kill_lizalfos }
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 7, enemies: [Dodongo], vanilla: base_can_kill_dodongos }
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 7, enemies: [Armos], vanilla: base_can_kill_armos }
+
+MQ_GTG_HEAVY_BLOCK:
+  - { scene: OOT_GERUDO_TRAINING_GROUND_MQ, room: 10, enemies: [Freezard], vanilla: base_can_kill_freezards }
+  - scene: OOT_GERUDO_TRAINING_GROUND_MQ
+    room: 10
+    enemies: [Spike]
+    vanilla: base_can_kill_spike_enemies_underwater
+
+# Ganon Castle
+GANONS_CASTLE_WATER_TRIAL_ENTRY:
+  - { scene: OOT_INSIDE_GANON_CASTLE, room: 2, enemies: [Freezard], vanilla: base_can_kill_freezards }
+
+GANONS_CASTLE_FOREST_TRIAL_WOLFOS:
+  - { scene: OOT_INSIDE_GANON_CASTLE, room: 5, enemies: [Wolfos], vanilla: base_can_kill_wolfos }
+
+GANONS_CASTLE_LIGHT_TRIAL_INVISIBLE_ENEMIES:
+  - { scene: OOT_INSIDE_GANON_CASTLE, room: 9, enemies: [Keese], vanilla: base_can_kill_invisible_keese }
+  - { scene: OOT_INSIDE_GANON_CASTLE, room: 9, enemies: [Skulltula], vanilla: base_can_kill_invisible_skulltulas }
+
+GANONS_CASTLE_MQ_ENTRYWAY:
+  - { scene: OOT_INSIDE_GANON_CASTLE_MQ, room: 0, enemies: [Armos], vanilla: base_can_kill_armos }
+  - { scene: OOT_INSIDE_GANON_CASTLE_MQ, room: 0, enemies: [Iron Knuckle], vanilla: base_can_kill_iron_knuckles }
+  - { scene: OOT_INSIDE_GANON_CASTLE_MQ, room: 0, enemies: [Bubble], vanilla: base_can_kill_bubbles }
+
+MQ_GANONS_CASTLE_FOREST_TRIAL_BEGINNING:
+  - { scene: OOT_INSIDE_GANON_CASTLE_MQ, room: 5, enemies: [Stalfos], vanilla: base_can_kill_stalfos }
+
+MQ_GANONS_CASTLE_LIGHT_TRIAL_BEGINNING:
+  - { scene: OOT_INSIDE_GANON_CASTLE_MQ, room: 9, enemies: [Torch Slug], vanilla: base_can_kill_torch_slugs }
+  - { scene: OOT_INSIDE_GANON_CASTLE_MQ, room: 9, enemies: [Dinolfos], vanilla: base_can_kill_dinolfos }
+
+# Grottos
+KAK_REDEAD_GROTTO:
+  - { scene: OOT_GROTTOS, room: 2, enemies: [ReDead], vanilla: base_can_kill_redead_gibdo }
+
+SFM_WOLFOS_GROTTO:
+  - { scene: OOT_GROTTOS, room: 7, enemies: [Wolfos], vanilla: base_can_kill_wolfos }
+
+# Royal Family Tomb
+ROYAL_FAMILY_TOMB_ENTRYWAY:
+  - { scene: OOT_TOMB_ROYAL, room: 0, enemies: [Keese], vanilla: base_can_kill_keese }
+
+# Sacred Forest Meadow
+SFM_CHILD_WOLFOS:
+  - { scene: OOT_SACRED_FOREST_MEADOW, room: 0, enemies: [Wolfos], vanilla: base_can_kill_wolfos }

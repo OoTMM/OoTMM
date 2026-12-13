@@ -1,5 +1,12 @@
+#include <combo/enemy_placement.h>
+#include <combo/enemy_oot_enemizer.h>
+#include <combo/enemy_soul_preview.h>
+#include <combo/enemy_gold_skulltula.h>
+#include <combo/enemy.h>
 #include <combo.h>
+#include <combo/oot_gameplay_memory.h>
 #include <combo/dungeon.h>
+#include <combo/entrance.h>
 #include <combo/souls.h>
 #include <combo/player.h>
 #include <combo/mask.h>
@@ -8,6 +15,11 @@
 #include <combo/actor.h>
 #include <combo/multi.h>
 #include <combo/actors.h>
+#include <combo/enemy_debris.h>
+#include <combo/oot/actors/Obj_Switch.h>
+
+void comboEnemyGohmaHatchedWrap(Actor*, PlayState*);
+int comboEnemyGohmaSpawnAllowed(PlayState*, u16);
 
 static s16 sActorIdToSpawn;
 
@@ -16,13 +28,27 @@ static int opt(int x)
     return x > 0 ? 1 : -1;
 }
 
-static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
+#if defined(DEBUG)
+extern int gDebugEnemySpawn;
+#endif
+
+int gOotBariChildSpawn;
+
+int comboEnemyNativeSoulCheck(PlayState* play, s16 actorId, u16 variable)
 {
     if (g.isCredits)
         return 1;
 
     switch (actorId)
     {
+    case ACTOR_ENEMY_BOSS_REMAINS:
+        return variable == 4 || comboHasSoulOot(GI_OOT_SOUL_ENEMY_BOSS_REMAINS);
+    case ACTOR_ENEMY_ODOLWA_BUG:
+        return comboHasSoulOot(GI_OOT_SOUL_ENEMY_ODOLWA_BUG);
+    case ACTOR_ENEMY_BIG_OCTO:
+        return comboHasSoulOot(variable ? GI_OOT_SOUL_ENEMY_JABU_BIG_OCTO : GI_OOT_SOUL_ENEMY_SWAMP_BIG_OCTO);
+    case 0x073:
+        return variable ? 1 : comboHasSoulOot(GI_OOT_SOUL_ENEMY_ARWING);
     case ACTOR_EN_DS:
         return opt(comboHasSoulOot(GI_OOT_SOUL_NPC_OLD_HAG));
     case ACTOR_EN_JS:
@@ -51,18 +77,22 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
         }
     case ACTOR_EN_PO_SISTERS:
     case ACTOR_EN_PO_FIELD:
+    case ACTOR_ENEMY_POE_COMPOSER:
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_POE);
-    case ACTOR_EN_DNS:
     case ACTOR_EN_SHOPNUTS:
+        if (variable == OOT_SHOPNUTS_COMBAT_PARAMS)
+            return comboHasSoulOot(GI_OOT_SOUL_ENEMY_DEKU_SCRUB);
+        __attribute__((fallthrough));
+    case ACTOR_EN_DNS:
         return opt(comboHasSoulOot(GI_OOT_SOUL_MISC_BUSINESS_SCRUB));
     case ACTOR_EN_TEST:
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_STALFOS);
     case ACTOR_BG_MORI_BIGST:
-        return opt(comboHasSoulOot(GI_OOT_SOUL_ENEMY_STALFOS));
+        return 1;
     case ACTOR_BG_BDAN_OBJECTS:
         if (variable & 0xff)
             return 1;
-        /* Fallthrough */
+        __attribute__((fallthrough));
     case ACTOR_EN_OKUTA:
     case ACTOR_EN_BIGOKUTA:
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_OCTOROK);
@@ -77,7 +107,7 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_EN_PEEHAT:
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_PEAHAT);
     case ACTOR_EN_ZF:
-        return comboHasSoulOot(GI_OOT_SOUL_ENEMY_LIZALFOS_DINOLFOS);
+        return comboHasSoulOot((u16)variable == 0xfffe ? GI_OOT_SOUL_ENEMY_DINOLFOS : GI_OOT_SOUL_ENEMY_LIZALFOS);
     case ACTOR_EN_GOMA:
         if (play->sceneId == SCE_OOT_LAIR_GOHMA)
             return 1;
@@ -89,8 +119,9 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_EN_TORCH2:
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_DARK_LINK);
     case ACTOR_EN_BILI:
+        return gOotBariChildSpawn || comboHasSoulOot(GI_OOT_SOUL_ENEMY_BIRI);
     case ACTOR_EN_VALI:
-        return comboHasSoulOot(GI_OOT_SOUL_ENEMY_BIRI_BARI);
+        return comboHasSoulOot(GI_OOT_SOUL_ENEMY_BARI);
     case ACTOR_EN_TP:
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_TAILPASARN);
     case ACTOR_EN_ST:
@@ -245,7 +276,7 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_BG_SPOT15_RRBOX:
         if (play->sceneId != SCE_OOT_HYRULE_CASTLE)
             return 1;
-        /* Fallthrough */
+        __attribute__((fallthrough));
     case ACTOR_EN_TA:
         return opt(comboHasSoulOot(GI_OOT_SOUL_NPC_TALON));
     case ACTOR_EN_FISHING:
@@ -305,10 +336,12 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     }
 }
 
-static int canSpawnActor(PlayState *play, s16 actorId, u16 param)
+static int canSpawnActor(PlayState* play, s16 actorId, u16 param)
 {
     switch (actorId)
     {
+    case ACTOR_BG_HIDAN_DALM:
+        return !Door_SkipHammerTotem(play, param);
     case ACTOR_EN_SYATEKI_MAN:
         if (gSave.entrance == ENTR_OOT_CHILD_ARCHERY && gSave.age == AGE_CHILD)
             return 1;
@@ -336,16 +369,44 @@ static int canSpawnActor(PlayState *play, s16 actorId, u16 param)
     }
 }
 
-Actor *Actor_SpawnWrapper(ActorContext *actorCtx, PlayState *play, short actorId, float x, float y, float z, s16 rx, s16 ry, s16 rz, u16 variable)
+Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId, float x, float y, float z, s16 rx, s16 ry, s16 rz, u16 variable)
 {
     int ret;
-    Actor *actor;
+    Actor* actor;
 
-    if (actorId < 0 || !canSpawnActor(play, actorId, variable))
+    if (comboIsForeignEnemyActor(actorId))
+        return comboSpawnForeignEnemy(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable, 0x7f, 0x3ff, NULL);
+
+    if (actorId == ACTOR_EN_GOMA && !comboEnemyGohmaSpawnAllowed(play, variable))
         return NULL;
 
-    ret = canSpawnSoul(play, actorId, variable);
+    if (!comboEnemyDebrisActorAllowed(actorCtx, actorId, variable))
+        return NULL;
 
+    if (actorId < 0 || !canSpawnActor(play, actorId, variable) || !OotForm_CanSpawn(play, actorId, variable))
+        return NULL;
+
+    if (actorId == ACTOR_OBJ_ROOMTIMER && comboEnemyOotCombatRoomTimer(play, play->roomCtx.curRoom.num))
+        variable |= 0x3ff;
+
+    if (actorId == ACTOR_EN_TEST && play->sceneId == 3 && play->roomCtx.curRoom.num == 6 &&
+        Flags_GetClear(play, 6) && !comboEnemyFamilySpawning() && !comboEnemyGoldSkulltulaSpawning())
+    {
+#if defined(DEBUG)
+        if (!gDebugEnemySpawn)
+#endif
+            return NULL;
+    }
+
+    comboEnemySoulPreviewGateBegin();
+#if defined(DEBUG)
+    if (gDebugEnemySpawn)
+        ret = 1;
+    else
+#endif
+        ret = comboEnemyNativeSoulCheck(play, actorId, variable);
+
+    ret = comboEnemySoulPreviewGate(play, 0, actorId, variable, x, y, z, ry, ret);
     if (ret <= 0)
     {
         if (ret == 0)
@@ -365,7 +426,6 @@ Actor *Actor_SpawnWrapper(ActorContext *actorCtx, PlayState *play, short actorId
         return NULL;
     }
 
-    /* Inert grass & rocks */
     if (actorId == ACTOR_OBJ_HANA)
     {
         switch (variable & 3)
@@ -394,17 +454,32 @@ Actor *Actor_SpawnWrapper(ActorContext *actorCtx, PlayState *play, short actorId
         if (((variable >> 8) & 0xff) == 3)
             return NULL;
 
+    int hatchedGohma = actorId == ACTOR_EN_GOMA && variable == 0x4006;
+    if (hatchedGohma)
+        variable = 6;
     sActorIdToSpawn = actorId;
     actor = _Actor_Spawn(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable);
+    if (hatchedGohma)
+        comboEnemyGohmaHatchedWrap(actor, play);
+    if (actorId == ACTOR_EN_SW)
+        comboEnemyGoldSkulltulaWrap(actor, play, variable);
+    comboEnemyFamilySpawned(actor);
     if (actorId == ACTOR_ARMS_HOOK && gSave.age == AGE_ADULT)
         actor->objectSlot = Object_GetSlot(&play->objectCtx, 0x14);
     return actor;
 }
 
-static int GetRoomClearFlagForActor(PlayState *play, int flag)
+static int GetRoomClearFlagForActor(PlayState* play, int flag)
 {
     int res;
 
+#if defined(DEBUG)
+    if (gDebugEnemySpawn)
+        return 0;
+#endif
+
+    if (comboEnemyGoldSkulltulaSpawning() || comboEnemyFamilySpawning())
+        return 0;
     res = Flags_GetClear(play, flag);
     if (Config_Flag(CFG_ER_WALLMASTERS) && sActorIdToSpawn == ACTOR_EN_WALLMAS)
         res = 0;
@@ -413,7 +488,7 @@ static int GetRoomClearFlagForActor(PlayState *play, int flag)
 
 PATCH_CALL(0x80025284, GetRoomClearFlagForActor);
 
-static int shouldActorIgnorePlayer(Actor *this, Player *link)
+static int shouldActorIgnorePlayer(Actor* this, Player* link)
 {
     u16 variable;
 
@@ -468,13 +543,41 @@ static int shouldActorIgnorePlayer(Actor *this, Player *link)
     }
 }
 
-void Actor_RunUpdate(Actor *this, PlayState *play, ActorFunc update)
+static s32 (*sDeadHandGrabPlayer)(PlayState*, Player*);
+
+static s32 shuffledDeadHandGrabPlayer(PlayState* play, Player* player)
+{
+    return (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && player->actor.velocity.y <= 0.f &&
+        sDeadHandGrabPlayer(play, player);
+}
+
+static void Actor_FilterDekuBubbleEyeSwitchHit(Actor* actor)
+{
+    Collider* collider;
+    if (actor->id != ACTOR_OBJ_SWITCH || (actor->params & 7) != 2)
+        return;
+
+    collider = &((ObjSwitch*)actor)->tris.collider.base;
+    if ((collider->acFlags & AC_HIT) && collider->ac &&
+        collider->ac->id == ACTOR_OOT_DEKU_BUBBLE)
+        collider->acFlags &= ~AC_HIT;
+}
+
+void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
     int ignorePlayer;
     s16 yawTowardsPlayer;
     f32 xyzDistToPlayerSq;
     f32 xzDistToPlayer;
     f32 yDistanceFromLink;
+
+    int shuffledHand = this->id == ACTOR_EN_DHA && play->grabPlayer &&
+        comboEnemyShuffledDeadHand(this->parent, play);
+    if (shuffledHand)
+    {
+        sDeadHandGrabPlayer = play->grabPlayer;
+        play->grabPlayer = shuffledDeadHandGrabPlayer;
+    }
 
     ignorePlayer = shouldActorIgnorePlayer(this, GET_PLAYER(play));
     if (ignorePlayer)
@@ -489,6 +592,7 @@ void Actor_RunUpdate(Actor *this, PlayState *play, ActorFunc update)
         this->xzDistToPlayer = 10000.f;
         this->yDistanceFromLink = 10000.f;
     }
+    Actor_FilterDekuBubbleEyeSwitchHit(this);
     update(this, play);
     if (ignorePlayer)
     {
@@ -501,9 +605,12 @@ void Actor_RunUpdate(Actor *this, PlayState *play, ActorFunc update)
     {
         Actor_Hyper(this, play, update);
     }
+    if (shuffledHand)
+        play->grabPlayer = sDeadHandGrabPlayer;
 }
 
 void Actor_AfterDrawAll(void)
 {
+    comboEnemySoulPreviewDraw(gPlay);
     Multi_DrawWisps(gPlay);
 }

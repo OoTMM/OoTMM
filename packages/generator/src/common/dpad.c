@@ -1,256 +1,252 @@
 #include <combo.h>
-#include <combo/dma.h>
-#include <combo/player.h>
-#include <combo/mask.h>
-#include <combo/config.h>
+#include <combo/age.h>
 #include <combo/dpad.h>
-#include <combo/global.h>
 #include <combo/draw.h>
-#include <combo/inventory.h>
+#include <combo/global.h>
+#include <combo/mask.h>
+#include <combo/player.h>
+#if defined(GAME_OOT)
+#include <combo/oot/form.h>
+#endif
 
-#include "combo/age.h"
-
-#define DPAD_DOWN   0
-#define DPAD_UP     1
-#define DPAD_LEFT   2
-#define DPAD_RIGHT  3
-
-static void* sDpadIconBuffer;
-static u8 sDpadItems[] = { ITEM_NONE, ITEM_NONE, ITEM_NONE, ITEM_NONE };
-static u8 sDpadItemsOld[] = { ITEM_NONE, ITEM_NONE, ITEM_NONE, ITEM_NONE };
+static DpadItems sItems;
+static int sPage;
+static int sHasItems;
 
 static const int kDpadPosX = 275;
 static const int kDpadPosY = 75;
-
-static const int kDpadOffX[] = { 0, 0, -1, 1 };
-static const int kDpadOffY[] = { 1, -1, 0, 0 };
-
-static float kDpadItemScale = 0.4f;
-
 static Color_RGB8 sDpadColor = { 0x60, 0x60, 0x60 };
 EXPORT_SYMBOL(DPAD_COLOR, sDpadColor);
+static u8 sDpadEquipment;
+EXPORT_SYMBOL(DPAD_EQUIPMENT, sDpadEquipment);
+
+#define ICON_SIZE 0x1000
+static void* sIconBuffer;
+static u16 sIconKeys[6] = { ITEM_NONE, ITEM_NONE, ITEM_NONE, ITEM_NONE, ITEM_NONE, ITEM_NONE };
+
+static int hasPage(int page)
+{
+    return sItems.pages[page][0] != ITEM_NONE || sItems.pages[page][1] != ITEM_NONE;
+}
+
+static int nextPage(int page, int step)
+{
+    for (page += step; page >= 0 && page < DPAD_PAGE_COUNT; page += step)
+    {
+        if (hasPage(page))
+            break;
+    }
+    return page;
+}
+
+void Dpad_Update(PlayState* play)
+{
+    memset(&sItems, ITEM_NONE, sizeof(sItems));
+    Dpad_FillItems(&sItems);
+    if (sDpadEquipment)
+        Dpad_FillExtraEquipment(&sItems);
+    if (!hasPage(sPage))
+    {
+        int page = nextPage(sPage, 1);
+        if (page == DPAD_PAGE_COUNT)
+            page = nextPage(sPage, -1);
+        sPage = page < 0 ? DPAD_MASKS : page;
+    }
+    sHasItems = hasPage(sPage) || sItems.up != ITEM_NONE || sItems.down != ITEM_NONE;
+}
+
+int Dpad_NextEquipment(u32 owned, int equipped, int count, int shield)
+{
+    for (int id = equipped + 1; id < count; ++id)
+    {
+        if (owned & (1u << id))
+            return id;
+    }
+    if (shield && equipped && (owned & (1u << equipped)))
+        return equipped;
+    for (int id = 1; id <= equipped; ++id)
+    {
+        if (owned & (1u << id))
+            return id;
+    }
+    return 0;
+}
 
 static int canShowDpad(void)
 {
-    if (sDpadItems[DPAD_DOWN] == ITEM_NONE && sDpadItems[DPAD_UP] == ITEM_NONE && sDpadItems[DPAD_LEFT] == ITEM_NONE && sDpadItems[DPAD_RIGHT] == ITEM_NONE)
-        return 0;
-
-    if (gSaveContext.gameMode || (gSaveContext.minigameState == 1))
-        return 0;
-    return 1;
+    return sHasItems && !gSaveContext.gameMode && gSaveContext.minigameState != 1;
 }
 
 static int canUseDpad(PlayState* play)
 {
-    Player* link;
-
-    link = GET_PLAYER(play);
-    if (!canShowDpad())
-        return 0;
-    if (link->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2 | PLAYER_ACTOR_STATE_EPONA | PLAYER_ACTOR_STATE_USE_ITEM | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN | PLAYER_ACTOR_STATE_GET_ITEM | PLAYER_ACTOR_STATE_DEATH | PLAYER_ACTOR_STATE_TRANSITION | PLAYER_ACTOR_STATE_TRANSFORM))
-        return 0;
-    return 1;
+    Player* link = GET_PLAYER(play);
+    return link && canShowDpad() && !(link->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2 |
+        PLAYER_ACTOR_STATE_EPONA | PLAYER_ACTOR_STATE_USE_ITEM | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN |
+        PLAYER_ACTOR_STATE_GET_ITEM | PLAYER_ACTOR_STATE_DEATH | PLAYER_ACTOR_STATE_TRANSITION | PLAYER_ACTOR_STATE_TRANSFORM));
 }
 
-static int canUseDpadItem(PlayState* play, s16 itemId, int flags)
+static int canUseItem(PlayState* play, u8 item, int page)
 {
-    Player* link;
-    int isEquip;
-
-    link = GET_PLAYER(play);
-    isEquip = 0;
-
-    /* No item == no use */
-    if (itemId == ITEM_NONE)
+    Player* link = GET_PLAYER(play);
+    if (!link || item == ITEM_NONE)
         return 0;
-
-    /* Boots */
 #if defined(GAME_OOT)
-    if (itemId == ITEM_OOT_BOOTS_IRON || itemId == ITEM_OOT_BOOTS_HOVER)
-        isEquip = 1;
-    if ((itemId == ITEM_OOT_OCARINA_FAIRY || itemId == ITEM_OOT_OCARINA_TIME) && play->interfaceCtx.restrictions.ocarina)
+    if (OotForm_ItemBlocked(item))
         return 0;
-#endif
-
-    if (isEquip)
-    {
-        return !!(flags & DPF_EQUIP);
-    }
-
-    if (!(flags & DPF_ITEMS))
+    if (page == DPAD_WEAPONS && (play->shootingGalleryStatus || play->bombchuBowlingStatus ||
+        gSave.info.equips.buttonItems[0] == ITEM_OOT_FISHING_POLE))
         return 0;
-
-#if defined(GAME_MM)
-
-    /* Respect MM age locks on dpad items/masks */
-    if (!comboCheckItemAgeReqMm((u8)itemId))
+    if (page == DPAD_MASKS && !OotForm_MaskAllowed(play, item))
         return 0;
-
-    /* Giant mask can't use any item */
-    if (gSave.equippedMask == MASK_GIANT)
+    if (page == DPAD_TRADE && play->interfaceCtx.restrictions.tradeItems)
         return 0;
-
-    /* These states seem to handle minigames - and everything should be disabled during these */
-    if(link->stateFlags3 & (1 << 22) || link->stateFlags1 & (1 << 5))
+    if ((item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME) && play->interfaceCtx.restrictions.ocarina)
         return 0;
-#endif
-
-    /* Underwater - disable everything except zora mask */
-    if (link->stateFlags1 & PLAYER_ACTOR_STATE_WATER)
-    {
-#if defined(GAME_MM)
-        if (itemId != ITEM_MM_MASK_ZORA && !(gSave.playerForm == MM_PLAYER_FORM_ZORA && (itemId == ITEM_MM_OCARINA_FAIRY || itemId == ITEM_MM_OCARINA_OF_TIME)))
-#endif
-            return 0;
-    }
-
-    return 1;
-}
-
-static void reloadIcons(PlayState* play)
-{
-    if (!sDpadIconBuffer)
-    {
-        sDpadIconBuffer = malloc(32 * 32 * 4 * 4);
-    }
-
-    for (int i = 0; i < 4; ++i)
-    {
-        if (sDpadItems[i] != sDpadItemsOld[i] && sDpadItems[i] != ITEM_NONE)
-        {
-#if defined(GAME_OOT)
-            comboItemIcon(sDpadIconBuffer + (i * 32 * 32 * 4), sDpadItems[i]);
 #else
-            LoadIcon(0xa36c10, sDpadItems[i], sDpadIconBuffer + (i * 32 * 32 * 4), 0x1000);
+    if (item != ITEM_MM_SHIELD_HYLIAN && !comboCheckItemAgeReqMm(item))
+        return 0;
+    if (gSave.equippedMask == MASK_GIANT || (link->stateFlags3 & (1 << 22)) || (link->stateFlags1 & (1 << 5)))
+        return 0;
+    if (page == DPAD_ADULT_MASK && (link->transformation != MM_PLAYER_FORM_HUMAN || link->underwaterTimer))
+        return 0;
+    if ((page == DPAD_WEAPONS || page == DPAD_BOOTS || page == DPAD_TUNICS) && link->transformation != MM_PLAYER_FORM_HUMAN)
+        return 0;
+    if (page == DPAD_WEAPONS && play->bButtonAmmoPlusOne)
+        return 0;
 #endif
-            sDpadItemsOld[i] = sDpadItems[i];
-        }
+    int inWater = (link->stateFlags1 & PLAYER_ACTOR_STATE_WATER) || (page == DPAD_MASKS && link->underwaterTimer);
+    if (page == DPAD_BOOTS || page == DPAD_TUNICS || !inWater)
+        return 1;
+#if defined(GAME_OOT)
+    return item == ITEM_OOT_FORM_ZORA || (OotPlayerForm() == ITEM_OOT_FORM_ZORA &&
+        (item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME));
+#else
+    return item == ITEM_MM_MASK_ZORA || (gSave.playerForm == MM_PLAYER_FORM_ZORA &&
+        (item == ITEM_MM_OCARINA_FAIRY || item == ITEM_MM_OCARINA_OF_TIME));
+#endif
+}
+
+static void drawItem(PlayState* play, Gfx** gfx, int slot, u8 item, int page, float dx, float dy, int preview)
+{
+    if (item == ITEM_NONE)
+        return;
+    u16 key = Dpad_IconKey(item);
+    if (key != sIconKeys[slot])
+    {
+        void* dst = (char*)sIconBuffer + slot * ICON_SIZE;
+#if defined(GAME_OOT)
+        if (key & 0x100)
+            LoadMmItemIcon(dst, key & 0xff);
+        else
+#endif
+            comboItemIcon(dst, item);
+        sIconKeys[slot] = key;
     }
+
+    u8 alpha = play->interfaceCtx.healthAlpha;
+    u8 brightness = 0xff;
+    if (!canUseItem(play, item, page))
+    {
+        brightness = 0x80;
+        alpha /= 2;
+    }
+    if (page == DPAD_WEAPONS && dx < 0 && sItems.unequipShield)
+        brightness = 0x60;
+    if (preview)
+        alpha /= 2;
+    float scale = preview ? 0.3f : 0.4f;
+    float x = kDpadPosX + 8.f + dx * 12.8f - 16.f * scale;
+    float y = kDpadPosY + 8.f + dy * 12.8f - 16.f * scale;
+    gDPSetPrimColor((*gfx)++, 0, 0x80, brightness, brightness, brightness, alpha);
+    Draw_Blit2D_RGBA32(gfx, 0x07000000 | (slot * ICON_SIZE), 32, 32, x, y, scale);
 }
 
 void Dpad_Draw(PlayState* play)
 {
-    s16 itemId;
-    u8 alpha;
-    float x;
-    float y;
-
     if (!canShowDpad())
         return;
+    if (!sIconBuffer)
+        sIconBuffer = malloc(ARRAY_COUNT(sIconKeys) * ICON_SIZE);
+    if (!sIconBuffer)
+        return;
 
-    reloadIcons(play);
-
-    alpha = (u8)play->interfaceCtx.healthAlpha;
-
-    /* Init */
     OPEN_DISPS(play->state.gfxCtx);
     gDPPipeSync(OVERLAY_DISP++);
     gSPSegment(OVERLAY_DISP++, 0x06, g.customKeep);
-    gSPSegment(OVERLAY_DISP++, 0x07, sDpadIconBuffer);
-    gDPSetPrimColor(OVERLAY_DISP++, 0, 0x80, sDpadColor.r, sDpadColor.g, sDpadColor.b, alpha);
-
-    /* Draw */
+    gSPSegment(OVERLAY_DISP++, 0x07, sIconBuffer);
+    gDPSetPrimColor(OVERLAY_DISP++, 0, 0x80, sDpadColor.r, sDpadColor.g, sDpadColor.b, play->interfaceCtx.healthAlpha);
     Draw_Init2D(&OVERLAY_DISP);
     Draw_Blit2D_RGBA16(&OVERLAY_DISP, 0x06000000, 32, 32, kDpadPosX, kDpadPosY, 0.5f);
 
-    for (int i = 0; i < 4; ++i)
+    for (int step = -1; step <= 1; ++step)
     {
-        itemId = sDpadItems[i];
-        if (itemId != ITEM_NONE)
+        int page = step ? nextPage(sPage, step) : sPage;
+        int slot = 2 * (step + 1);
+        if (page < 0)
+            drawItem(play, &OVERLAY_DISP, slot, sItems.up, DPAD_MASKS, 0, -1, 0);
+        else if (page == DPAD_PAGE_COUNT)
+            drawItem(play, &OVERLAY_DISP, slot, sItems.down, -1, 0, 1, 0);
+        else
         {
-            if (canUseDpadItem(play, itemId, DPF_ITEMS | DPF_EQUIP))
-            {
-                gDPSetPrimColor(OVERLAY_DISP++, 0, 0x80, 0xff, 0xff, 0xff, alpha);
-            }
-            else
-            {
-                gDPSetPrimColor(OVERLAY_DISP++, 0, 0x80, 0x80, 0x80, 0x80, alpha * 0.5f);
-            }
-            x = kDpadPosX + kDpadOffX[i] * 32 * kDpadItemScale + 1.5f;
-            y = kDpadPosY + kDpadOffY[i] * 32 * kDpadItemScale + 1;
-            Draw_Blit2D_RGBA32(&OVERLAY_DISP, 0x07000000 | (i * 32 * 32 * 4), 32, 32, x, y, kDpadItemScale);
+            float dx = step ? 0.5f : 1.f;
+            drawItem(play, &OVERLAY_DISP, slot, sItems.pages[page][0], page, -dx, step, step != 0);
+            drawItem(play, &OVERLAY_DISP, slot + 1, sItems.pages[page][1], page, dx, step, step != 0);
         }
     }
     CLOSE_DISPS();
 }
 
-static void dpadUseItem(PlayState* play, int index, int flags)
+static u8 pressedItem(u16 press, int* page, int* right, int* destination)
 {
-    s16 itemId;
-
-    itemId = sDpadItems[index];
-    if (!canUseDpadItem(play, itemId, flags))
-        return;
-    Player_UseItem(play, GET_PLAYER(play), itemId);
+    *page = sPage;
+    *destination = sPage;
+    *right = 0;
+    if (press & (U_JPAD | D_JPAD))
+    {
+        int up = !!(press & U_JPAD);
+        int next = nextPage(sPage, up ? -1 : 1);
+        if (next >= 0 && next < DPAD_PAGE_COUNT)
+        {
+            *destination = next;
+            return ITEM_NONE;
+        }
+        *page = up ? DPAD_MASKS : -1;
+        return up ? sItems.up : sItems.down;
+    }
+    *right = !(press & L_JPAD);
+    return sItems.pages[sPage][*right];
 }
 
 #if defined(GAME_OOT)
-void Dpad_Update(PlayState* play)
+u8 Dpad_GetPressedFormMask(PlayState* play, u16 press)
 {
-    /* Update the items */
-    sDpadItems[DPAD_DOWN] = gSave.info.inventory.items[ITS_OOT_OCARINA];
-    sDpadItems[DPAD_LEFT] = (gSave.info.inventory.equipment.boots & EQ_OOT_BOOTS_IRON) ? ITEM_OOT_BOOTS_IRON : ITEM_NONE;
-    sDpadItems[DPAD_RIGHT] = (gSave.info.inventory.equipment.boots & EQ_OOT_BOOTS_HOVER) ? ITEM_OOT_BOOTS_HOVER : ITEM_NONE;
-    sDpadItems[DPAD_UP] = gSave.info.inventory.items[ITS_OOT_TRADE_ADULT];
-    if (gSave.age == AGE_CHILD)
-    {
-        sDpadItems[DPAD_UP] = gSave.info.inventory.items[ITS_OOT_TRADE_CHILD];
-        if (!Config_Flag(CFG_OOT_AGELESS_BOOTS))
-        {
-            sDpadItems[DPAD_LEFT] = ITEM_NONE;
-            sDpadItems[DPAD_RIGHT] = ITEM_NONE;
-        }
-    }
-    else if(Config_Flag(CFG_OOT_AGELESS_CHILD_TRADE))
-        sDpadItems[DPAD_UP] = gSave.info.inventory.items[ITS_OOT_TRADE_CHILD];
-
-    /* Ban bottles */
-    for (int i = 0; i < 4; ++i)
-    {
-        if (comboIsTradeBottleOot(sDpadItems[i]))
-            sDpadItems[i] = ITEM_NONE;
-    }
-}
-#endif
-
-#if defined(GAME_MM)
-void Dpad_Update(PlayState* play)
-{
-    /* Update the items */
-    sDpadItems[DPAD_DOWN] = gSave.info.inventory.items[ITS_MM_OCARINA];
-    sDpadItems[DPAD_UP] = gSave.info.inventory.items[ITS_MM_MASK_DEKU];
-    sDpadItems[DPAD_LEFT] = gSave.info.inventory.items[ITS_MM_MASK_GORON];
-    sDpadItems[DPAD_RIGHT] = gSave.info.inventory.items[ITS_MM_MASK_ZORA];
+    int page, right, destination;
+    if (!(press & (U_JPAD | D_JPAD | L_JPAD | R_JPAD)) || !canUseDpad(play))
+        return ITEM_NONE;
+    u8 item = pressedItem(press, &page, &right, &destination);
+    return page == DPAD_MASKS && canUseItem(play, item, page) ? item : ITEM_NONE;
 }
 #endif
 
 int Dpad_Use(PlayState* play, int flags)
 {
-    u32 buttons;
-    if (!canUseDpad(play))
+    u16 press = play->state.input[0].press.button;
+    if (!(press & (U_JPAD | D_JPAD | L_JPAD | R_JPAD)) || !canUseDpad(play))
         return 0;
-
-    /* Detect button press */
-    buttons = play->state.input[0].press.button;
-    if (buttons & U_JPAD)
+    int page, right, destination;
+    u8 item = pressedItem(press, &page, &right, &destination);
+    if (flags & DPF_EQUIP)
+        sPage = destination;
+    int required = (page == DPAD_BOOTS || page == DPAD_TUNICS) ? DPF_EQUIP : DPF_ITEMS;
+    if ((flags & required) && canUseItem(play, item, page))
     {
-        dpadUseItem(play, DPAD_UP, flags);
-        return 1;
+        if (page == DPAD_WEAPONS)
+        {
+            Dpad_EquipWeapon(play, right);
+            Dpad_Update(play);
+        }
+        else
+            Player_UseItem(play, GET_PLAYER(play), item);
     }
-    if (buttons & D_JPAD)
-    {
-        dpadUseItem(play, DPAD_DOWN, flags);
-        return 1;
-    }
-    if (buttons & L_JPAD)
-    {
-        dpadUseItem(play, DPAD_LEFT, flags);
-        return 1;
-    }
-    if (buttons & R_JPAD)
-    {
-        dpadUseItem(play, DPAD_RIGHT, flags);
-        return 1;
-    }
-    return 0;
+    return 1;
 }

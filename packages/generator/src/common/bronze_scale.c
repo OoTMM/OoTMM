@@ -3,6 +3,7 @@
 #include <combo/config.h>
 
 #if defined(GAME_OOT)
+# include <combo/oot/form.h>
 # define HAS_BRONZE_SCALE() (!!(gSharedCustomSave.bronzeScaleOot))
 #endif
 
@@ -19,6 +20,13 @@ static void BronzeScale_CopyPos(Player* this, PlayState* play)
     sBronzeScaleGroundPos = this->actor.world.pos;
     sBronzeScaleGroundRot = this->actor.world.rot.y;
     sBronzeScaleGroundRoom = play->roomCtx.curRoom.num;
+}
+
+void Player_RespawnAtLand(PlayState* play, Vec3f* pos, s16 yaw, s32 room)
+{
+    Play_SetRespawnData(play, RESPAWN_MODE_DOWN, gSave.entrance, room, 0xdff, pos, yaw);
+    gSaveContext.respawnFlag = 1;
+    comboTransition(play, gSave.entrance);
 }
 
 void Player_HandleBronzeScale(Player* this, PlayState* play)
@@ -56,7 +64,9 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
 #endif
 
 #if defined(GAME_OOT)
-    if (this->currentBoots == 1)
+    u8 form = OotPlayerForm();
+    if (this->currentBoots == 1 || form == ITEM_OOT_FORM_ZORA ||
+        form == ITEM_OOT_FORM_GORON || form == ITEM_OOT_FORM_DEKU)
         return;
 #endif
 
@@ -77,7 +87,5 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
 
     /* Player is in deep water with no bronze scale */
     PlaySound(NA_SE_EV_WATER_CONVECTION);
-    Play_SetRespawnData(play, RESPAWN_MODE_DOWN, gSave.entrance, sBronzeScaleGroundRoom, 0xdff, &sBronzeScaleGroundPos, sBronzeScaleGroundRot);
-    gSaveContext.respawnFlag = 1;
-    comboTransition(gPlay, gSave.entrance);
+    Player_RespawnAtLand(play, &sBronzeScaleGroundPos, sBronzeScaleGroundRot, sBronzeScaleGroundRoom);
 }

@@ -12,7 +12,7 @@
     "Cucco Shack": "(between(DAY1_AM_06_00, NIGHT1_PM_08_00) || between(DAY2_AM_06_00, NIGHT2_PM_08_00) || between(DAY3_AM_06_00, NIGHT3_PM_08_00)) && rusty_key(RUSTY_KEY_CUCCO_SHACK)"
     "Doggy Racetrack": "(between(DAY1_AM_06_00, NIGHT1_PM_08_00) || between(DAY2_AM_06_00, NIGHT2_PM_08_00) || between(DAY3_AM_06_00, NIGHT3_PM_08_00)) && rusty_key(RUSTY_KEY_DOG_RACETRACK)"
     "Stables": "(between(DAY1_AM_06_00, NIGHT1_AM_02_30) || second_day || between(DAY3_AM_06_00, NIGHT3_PM_08_00)) && rusty_key(RUSTY_KEY_RANCH_BARN)"
-    "Ranch House": "(between(DAY1_AM_06_00, NIGHT1_PM_08_00) || between(DAY2_AM_06_00, NIGHT2_PM_08_00) || between(DAY3_AM_06_00, NIGHT3_PM_08_00)) && rusty_key(RUSTY_KEY_RANCH_HOUSE)"
+    "Ranch House Kitchen": "(between(DAY1_AM_06_00, NIGHT1_PM_08_00) || between(DAY2_AM_06_00, NIGHT2_PM_08_00) || between(DAY3_AM_06_00, NIGHT3_PM_08_00)) && rusty_key(RUSTY_KEY_RANCH_HOUSE)"
   locations:
     "Romani Ranch Epona Song": "soul_malon && age_bow && (before(NIGHT1_PM_06_00) || (trick(MM_RANCH_FARORE) && can_use_farore && clock_day1))"
     "Romani Ranch Aliens": "event(ALIENS)"
@@ -175,15 +175,17 @@
     "Romani Ranch Barn Wonder Item 1": "true"
     "Romani Ranch Barn Wonder Item 2": "true"
 
-"Ranch House":
+"Ranch House Kitchen":
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
     "Romani Ranch": "rusty_key(RUSTY_KEY_RANCH_HOUSE)"
-    "Ranch House Room": "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
+  doors:
+    "Ranch House Kitchen Door to Bedroom": "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
 
-"Ranch House Room":
+"Ranch House Bedroom":
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
-    "Ranch House": "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
+  doors:
+    "Ranch House Bedroom Door to Kitchen": "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"

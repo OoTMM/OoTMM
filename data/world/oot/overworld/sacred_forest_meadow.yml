@@ -3,7 +3,7 @@
   exits:
     "GLOBAL": "true"
     "Lost Woods Deep": "true"
-    "Sacred Meadow": "(is_child && can_kill_wolfos) || is_adult || climb_anywhere || hookshot_anywhere"
+    "Sacred Meadow": "(is_child && can_clear_encounter(OOT_SACRED_MEADOW_CHILD_WOLFOS)) || is_adult || climb_anywhere || hookshot_anywhere"
     "Wolfos Grotto": "hidden_grotto_bomb"
   events:
     RUPEES: "true"
@@ -17,14 +17,14 @@
     "GLOBAL": "true"
     "Sacred Meadow Entryway": "true"
   locations:
-    "Sacred Meadow Grotto": "can_kill_wolfos"
+    "Sacred Meadow Grotto": "can_clear_encounter(OOT_SACRED_MEADOW_GROTTO_WOLFOS)"
 
 "Sacred Meadow":
   region: SACRED_MEADOW
   exits:
     "GLOBAL": "true"
     "Sacred Meadow Entryway": "true"
-    "Sacred Meadow Forest Platform": "can_hookshot || (has_hookshot(1) && time_travel_at_will) || climb_anywhere"
+    "Sacred Meadow Forest Platform": "can_hookshot || (has_hookshot(1) && time_travel_at_will) || climb_anywhere || can_use_deku_flower"
     "Sacred Meadow Storms Grotto": "hidden_grotto_storms"
     "Sacred Meadow Fairy Grotto": "has_shovel"
   locations:

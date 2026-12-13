@@ -1,0 +1,11 @@
+OOT_GERUDO_FIGHTER:
+  game: oot
+  layout: vanilla
+  areaSet: Gerudo
+  vanilla: "(can_use_sword || can_hammer || can_use_bow || ((can_boomerang || has_nuts) && can_use_sticks)) && soul_thief_fighter"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: oot-gerudo-fighter-restored

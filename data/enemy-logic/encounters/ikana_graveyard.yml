@@ -1,0 +1,37 @@
+MM_GRAVEYARD_BAD_BAT:
+  game: mm
+  layout: mm
+  areaSet: overworld
+  vanilla: "soul_enemy(SOUL_ENEMY_BAD_BAT) && (can_fight || has_explosives || has_arrows || can_hookshot_short || can_use_din || has_mask_deku)"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 12, room: 1, setup: 0, slots: [0]}
+    - template: "$ENEMY && (can_fight || has_explosives || has_arrows || can_hookshot_short || can_use_din || has_mask_deku)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: "soul_enemy(SOUL_ENEMY_BAD_BAT)"
+          rooms: ["mm/overworld/Beneath The Graveyard Night 1"]
+
+MM_GRAVEYARD_IRON_KNUCKLE:
+  game: mm
+  layout: mm
+  areaSet: overworld
+  vanilla: "soul_iron_knuckle && (has_weapon || has_mask_goron || has_explosives)"
+  cases:
+    - template: "$ENEMY0"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 12, room: 4, setup: 0, slots: [0]}
+    - template: "$ENEMY && (has_weapon || has_mask_goron || has_explosives)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: soul_iron_knuckle
+          rooms: ["mm/overworld/Beneath The Graveyard Heart Piece Room"]

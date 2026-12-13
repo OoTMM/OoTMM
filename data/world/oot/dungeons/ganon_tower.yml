@@ -8,57 +8,58 @@
   dungeon: Tower
   exits:
     "Ganon Castle Tower": "true"
-    "Ganon Castle Tower Dinolfos Room": "true"
+  doors:
+    "Ganon Castle Tower Entrance Stairs Door to Lizalfos Room": "true"
 
 "Ganon Castle Tower Dinolfos Room":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower Lobby": "event(GANON_TOWER_LIZALFOS_CLEAR)"
-    "Ganon Castle Tower First Transitional Staircase": "event(GANON_TOWER_LIZALFOS_CLEAR)"
+  doors:
+    "Ganon Castle Tower Lizalfos Room Door to Second Stairs": "event(GANON_TOWER_LIZALFOS_CLEAR)"
+    "Ganon Castle Tower Lizalfos Room Door to Entrance Stairs": "event(GANON_TOWER_LIZALFOS_CLEAR)"
   events:
-    GANON_TOWER_LIZALFOS_CLEAR: "soul_lizalfos_dinolfos && (can_use_sticks || has_weapon || can_use_slingshot)"
+    GANON_TOWER_LIZALFOS_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_LIZALFOS_CLEAR)"
 
 "Ganon Castle Tower First Transitional Staircase":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower Dinolfos Room": "true"
-    "Ganon Castle Tower Stalfos Room": "true"
+  doors:
+    "Ganon Castle Tower Second Stairs Door to Lizalfos Room": "true"
+    "Ganon Castle Tower Second Stairs Door to Stalfos Room": "true"
 
 "Ganon Castle Tower Stalfos Room":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower First Transitional Staircase": "event(GANON_TOWER_STALFOS_CLEAR)"
-    "Ganon Castle Tower Second Transitional Staircase": "event(GANON_TOWER_STALFOS_CLEAR)"
+  doors:
+    "Ganon Castle Tower Stalfos Room Door to Third Stairs": "event(GANON_TOWER_STALFOS_CLEAR)"
+    "Ganon Castle Tower Stalfos Room Door to Second Stairs": "event(GANON_TOWER_STALFOS_CLEAR)"
   events:
-    GANON_TOWER_STALFOS_CLEAR: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+    GANON_TOWER_STALFOS_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_STALFOS_CLEAR)"
   locations:
     "Ganon Castle Boss Key": "event(GANON_TOWER_STALFOS_CLEAR)"
 
 "Ganon Castle Tower Second Transitional Staircase":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower Stalfos Room": "true"
-    "Ganon Castle Tower Iron Knuckle Room": "true"
+  doors:
+    "Ganon Castle Tower Third Stairs Door to Stalfos Room": "true"
+    "Ganon Castle Tower Third Stairs Door to Iron Knuckle": "true"
 
 "Ganon Castle Tower Iron Knuckle Room":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower Second Transitional Staircase": "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
-    "Ganon Castle Tower Staircase Before Boss Door": "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
+  doors:
+    "Ganon Castle Tower Iron Knuckle Door to Fourth Stairs": "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
+    "Ganon Castle Tower Iron Knuckle Door to Third Stairs": "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
   events:
-    GANON_TOWER_IRON_KNUCKLE_CLEAR: "soul_iron_knuckle && has_weapon"
+    GANON_TOWER_IRON_KNUCKLE_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_IRON_KNUCKLE_CLEAR)"
 
 "Ganon Castle Tower Staircase Before Boss Door":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower Iron Knuckle Room": "true"
-    "Ganon Castle Tower Lower Arena": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
+  doors:
+    "Ganon Castle Tower Fourth Stairs Door to Iron Knuckle": "true"
+    "Ganon Castle Tower Fourth Stairs Door to Pot Room": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
 
 "Ganon Castle Tower Lower Arena":
   dungeon: Tower
-  exits:
-    "Ganon Castle Tower Staircase Before Boss Door": "false"
-    "Ganon Castle Tower Final Staircase": "true"
+  doors:
+    "Ganon Castle Tower Pot Room Door to Fourth Stairs": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
+    "Ganon Castle Tower Pot Room Door to Boss Stairs": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
   events:
     GANON_PRE_BOSS: "true"
   locations:
@@ -84,8 +85,9 @@
 "Ganon Castle Tower Final Staircase":
   dungeon: Tower
   exits:
-    "Ganon Castle Tower Lower Arena": "false"
-    "Ganon Castle Tower Boss": "true"
+    "Ganon Castle Tower Boss": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
+  doors:
+    "Ganon Castle Tower Boss Stairs Door to Pot Room": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
 
 "Ganon Castle Tower Boss":
   dungeon: Tower

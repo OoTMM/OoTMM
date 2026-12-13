@@ -71,11 +71,21 @@
   exits:
     "GLOBAL": "true"
     "Ikana Valley": "true"
-  events:
-    SUN_MASK: "(can_fight || has_explosives || has_arrows) && soul_deku_baba && soul_wolfos"
+  doors:
+    "Sakon's Hideout Entrance Room Door to Puzzle Room": "true"
   locations:
     "Sakon Hideout Pot First Room 1": "true"
     "Sakon Hideout Pot First Room 2": "true"
+
+"Sakon's Hideout Puzzle Room":
+  region: ENTRANCE
+  exits:
+    "GLOBAL": "true"
+  doors:
+    "Sakon's Hideout Puzzle Room Door to Entrance Room": "true"
+  events:
+    SUN_MASK: "can_clear_encounter(MM_SAKON_HIDEOUT) && event(MEET_KAFEI) && at(NIGHT3_PM_06_00)"
+  locations:
     "Sakon Hideout Pot Second Room 1": "soul_deku_baba"
     "Sakon Hideout Pot Second Room 2": "soul_deku_baba"
     "Sakon Hideout Pot Third Room": "soul_deku_baba"

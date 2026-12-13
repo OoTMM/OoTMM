@@ -286,5 +286,7 @@ typedef struct FileSelectState {
 FileSelectState;
 
 int Play_InCsMode(PlayState* this);
+void Play_TriggerVoidOut(PlayState* play);
+void Play_SpawnDekuFlowers(PlayState* play, s8 room);
 
 #endif

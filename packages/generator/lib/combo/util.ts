@@ -1,19 +1,4 @@
-import fs from 'node:fs';
-
 import { bufWriteI8, bufWriteU16BE, bufWriteU32BE, bufWriteU32LE } from './util/buffer';
-
-export const fileExists = async (path: string) => {
-  if (!process.env.__IS_BROWSER__) {
-    try {
-      await fs.promises.access(path, fs.constants.F_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  } else {
-    return false;
-  }
-}
 
 export const arrayToIndexMap = (arr: string[]) => {
   const map: {[k: string]: number} = {};
@@ -26,6 +11,16 @@ export const arrayToIndexMap = (arr: string[]) => {
 export const align = (n: number, alignment: number) => {
   const missing = (alignment - (n % alignment)) % alignment;
   return n + missing;
+}
+
+export function align16(value: number) {
+  return (value + 0xf) & ~0xf;
+}
+
+export function objectValue(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return null;
+  return value as Record<string, unknown>;
 }
 
 export const toU8Buffer = (data: number[]) => {

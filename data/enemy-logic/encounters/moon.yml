@@ -1,0 +1,31 @@
+MM_MOON_GARO_MASTER:
+  game: mm
+  layout: mm
+  areaSet: Moon
+  vanilla: can_kill_garo_master_world
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-garo-master-scripted
+          room: {scene: 102, room: 2, setup: 0, slots: [0]}
+
+MM_MOON_IRON_KNUCKLE:
+  game: mm
+  layout: mm
+  areaSet: Moon
+  vanilla: "soul_iron_knuckle && (has_weapon || has_mask_goron || has_bombs || has_bombchu || (has_mask_blast && masks(5)))"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 102, room: 3, setup: 0, slots: [1]}
+    - template: "$ENEMY && (has_weapon || has_mask_goron || has_bombs || has_bombchu || (has_mask_blast && masks(5)))"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: soul_iron_knuckle
+          rooms: ["mm/Moon/Moon Trial Link Iron Knuckle Fight"]

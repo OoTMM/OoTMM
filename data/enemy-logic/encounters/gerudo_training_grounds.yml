@@ -1,0 +1,59 @@
+OOT_GTG_STALFOS:
+  game: oot
+  layout: vanilla
+  areaSet: GTG
+  vanilla: "can_use_sword && soul_enemy(SOUL_ENEMY_STALFOS)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GTG_STALFOS_ROOM]
+
+OOT_GTG_BEAMOS_ROOM:
+  game: oot
+  layout: vanilla
+  areaSet: GTG
+  vanilla: "has_explosives && can_use_sword && soul_beamos && soul_dinolfos"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GTG_BEAMOS_ROOM]
+
+OOT_GTG_WOLFOS:
+  game: oot
+  layout: vanilla
+  areaSet: GTG
+  vanilla: "soul_wolfos && (can_use_sword || can_use_sticks || has_explosives_or_hammer || can_hit_triggers_distance || can_use_din)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GTG_BEFORE_HEAVY_BLOCK]
+
+OOT_GTG_LIKE_LIKES:
+  game: oot
+  layout: vanilla
+  areaSet: GTG
+  vanilla: "soul_like_like && (can_use_sword || can_use_sticks || has_explosives_or_hammer || can_hit_triggers_distance)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GTG_HEAVY_BLOCK]
+
+OOT_GTG_HAMMER_ROOM:
+  game: oot
+  layout: vanilla
+  areaSet: GTG
+  vanilla: "soul_keese && soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (can_use_sword || can_use_sticks || can_hammer || can_use_bow)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GTG_HAMMER_ROOM]

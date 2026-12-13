@@ -3,8 +3,8 @@
   exits:
     "GLOBAL": "true"
     "Zora Fountain Frozen": "true"
-    "Ice Cavern Scythe": "soul_freezard && (can_use_sword_master || can_use_sword_biggoron || can_hammer || can_use_sticks || has_fire || has_explosives)"
-    "Ice Cavern End": "has_iron_boots && (climb_anywhere || hookshot_anywhere)"
+    "Ice Cavern Scythe": "can_clear_encounter(OOT_ICE_ENTRY_FREEZARDS)"
+    "Ice Cavern After Boss Corridor": "can_sink && (climb_anywhere || hookshot_anywhere)"
   locations:
     "Ice Cavern Rupee Ice": "has_blue_fire"
     "Ice Cavern Entrance Big Fairy": "can_play_storms"
@@ -18,19 +18,26 @@
     "Ice Cavern Red Ice Freezard 1": "has_blue_fire"
     "Ice Cavern Red Ice Freezard 2": "has_blue_fire"
 
+"Ice Cavern After Boss Corridor":
+  dungeon: IC
+  exits:
+    "Ice Cavern": "can_sink"
+  doors:
+    "Ice Cavern After Boss Corridor Door to Boss Room": "can_sink"
+
 "Ice Cavern Scythe":
   dungeon: IC
   exits:
     "Ice Cavern HP Room": "has_blue_fire"
     "Ice Cavern Block Room": "has_blue_fire"
-    "Ice Cavern First Fire Room": "(is_adult || climb_anywhere || hookshot_anywhere) && silver_rupees_ic_scythe"
+    "Ice Cavern First Fire Room": "(is_adult || can_use_deku_flower || climb_anywhere || hookshot_anywhere) && silver_rupees_ic_scythe"
   locations:
     "Ice Cavern GS Scythe Room": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword || can_use_sticks || has_ranged_weapon || has_explosives || can_use_din)))"
     "Ice Cavern SR Scythe Left": "break_icicle_ice_cavern"
     "Ice Cavern SR Scythe Center Left": "true"
     "Ice Cavern SR Scythe Back": "true"
     "Ice Cavern SR Scythe Center Right": "true"
-    "Ice Cavern SR Scythe Midair": "is_adult || climb_anywhere || hookshot_anywhere"
+    "Ice Cavern SR Scythe Midair": "is_adult || can_use_deku_flower || climb_anywhere || hookshot_anywhere"
     "Ice Cavern Pot First Corridor 1": "true"
     "Ice Cavern Pot First Corridor 2": "true"
     "Ice Cavern Pot Scythe Room 1": "true"
@@ -89,7 +96,7 @@
   dungeon: IC
   exits:
     "Ice Cavern Scythe": "true"
-    "Ice Cavern End": "silver_rupees_ic_block"
+    "Ice Cavern Pre-Boss Corridor": "silver_rupees_ic_block"
   events:
     BLUE_FIRE: "has_bottle"
   locations:
@@ -99,8 +106,6 @@
     "Ice Cavern SR Blocks Center": "true"
     "Ice Cavern SR Blocks Alcove": "has_blue_fire"
     "Ice Cavern SR Blocks Front Left": "true"
-    "Ice Cavern Pot Red Ice 1": "silver_rupees_ic_block"
-    "Ice Cavern Pot Red Ice 2": "silver_rupees_ic_block"
     "Ice Cavern Rupee Midair 1": "can_play_time"
     "Ice Cavern Rupee Midair 2": "can_play_time"
     "Ice Cavern Rupee Midair 3": "can_play_time"
@@ -113,13 +118,22 @@
 
 "Ice Cavern End":
   dungeon: IC
-  exits:
-    "Ice Cavern Block Room": "(climb_anywhere || hookshot_anywhere || has_blue_fire) && soul_wolfos && (can_use_sword || can_hit_triggers_distance || has_explosives_or_hammer || can_use_din || can_use_sticks)"
+  doors:
+    "Ice Cavern Boss Room Door to After Boss Corridor": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
+    "Ice Cavern Boss Room Door to Pre-Boss Corridor": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
   locations:
-    "Ice Cavern Iron Boots": "soul_wolfos && (can_use_sword || can_hit_triggers_distance || has_explosives_or_hammer || can_use_din || can_use_sticks)"
-    "Ice Cavern Sheik Song": "soul_wolfos && soul_npc(SOUL_NPC_SHEIK) && (can_use_sword || can_hit_triggers_distance || has_explosives_or_hammer || can_use_din || can_use_sticks)"
-    "Ice Cavern Pot Red Ice 1": "soul_wolfos && has_blue_fire && (can_use_sword || can_hit_triggers_distance || has_explosives_or_hammer || can_use_din || can_use_sticks)"
-    "Ice Cavern Pot Red Ice 2": "soul_wolfos && has_blue_fire && (can_use_sword || can_hit_triggers_distance || has_explosives_or_hammer || can_use_din || can_use_sticks)"
+    "Ice Cavern Iron Boots": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
+    "Ice Cavern Sheik Song": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS) && soul_npc(SOUL_NPC_SHEIK)"
+
+"Ice Cavern Pre-Boss Corridor":
+  dungeon: IC
+  exits:
+    "Ice Cavern Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
+  doors:
+    "Ice Cavern Pre-Boss Corridor Door to Boss Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
+  locations:
+    "Ice Cavern Pot Red Ice 1": "true"
+    "Ice Cavern Pot Red Ice 2": "true"
     "Ice Cavern Icicle After Block 1": "break_icicle_ice_cavern"
     "Ice Cavern Icicle After Block 2": "break_icicle_ice_cavern"
     "Ice Cavern Icicle After Block 3": "break_icicle_ice_cavern"

@@ -82,10 +82,16 @@ typedef struct ALIGNED(4) Actor_EnItem00
 #if defined(GAME_MM)
     s8      rupeeCollected;
 #endif
-    XflagID xflag;
+    union
+    {
+        XflagID xflag;
+        u16 goldSkulltulaReward;
+    };
     u8      isExtended:1;
     u8      isExtendedCollected:1;
     u8      isExtendedMajor:1;
+    u8      enemySourceQuantity:1;
+    u8      isGoldSkulltulaReward:1;
     s16     xflagGi;
 }
 Actor_EnItem00;
@@ -105,6 +111,7 @@ void EnItem00_CollectedHandler(Actor_EnItem00* this, PlayState* play);
 void EnItem00_SetHandler(Actor_EnItem00* this, void* handler);
 void EnItem00_SetObject(Actor_EnItem00* this, PlayState* play, f32* shadowOffset, f32* shadowScale);
 int  EnItem00_FixDrop(int drop);
+int  Item_ResolveForeignFlexibleDrop(PlayState* play, Vec3f* pos, int* quantity);
 void EnItem00_AddXflag(Actor_EnItem00* this);
 
 #define XFDROP_NONE         0x00
@@ -112,5 +119,6 @@ void EnItem00_AddXflag(Actor_EnItem00* this);
 
 Actor_EnItem00* EnItem00_DropCustomEx(PlayState* play, const Vec3f* pos, XflagID id, int flags);
 Actor_EnItem00* EnItem00_DropCustomPlayerEx(PlayState* play, XflagID id);
+Actor_EnItem00* EnItem00_DropGoldSkulltulaReward(PlayState* play, const Vec3f* pos, u8 scene, u8 reward);
 
 #endif

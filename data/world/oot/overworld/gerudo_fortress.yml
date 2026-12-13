@@ -6,7 +6,7 @@
     "Gerudo Fortress Behind Crates": "evade_gerudo || is_child"
     "Gerudo Fortress Break Room Ledge": "hookshot_anywhere || climb_anywhere"
     "Gerudo Valley After Bridge": "true"
-    "Fortress Near Wasteland": "event(OPEN_FORTRESS_GATE) || climb_anywhere || hookshot_anywhere"
+    "Fortress Near Wasteland": "event(OPEN_FORTRESS_GATE) || climb_anywhere || hookshot_anywhere || can_use_deku_flower"
     "Gerudo Training Grounds": "soul_thief_guard && has(GERUDO_CARD) && can_use_wallet(1) && (is_adult || (time_travel_at_will && trick(OOT_GTG_CHILD_TT)))"
     "Gerudo Fortress Lower-Right Ledge": "evade_gerudo || is_child"
     "Gerudo Fortress Archery Range": "has(GERUDO_CARD) || is_child"
@@ -136,7 +136,7 @@
     "GLOBAL": "true"
     "Gerudo Fortress Lower-Center Ledge": "true"
     "Gerudo Fortress Lower-Left Ledge": "true"
-    "Gerudo Fortress Upper-Right Ledge": "is_adult || trick(OOT_FORTRESS_JUMPS) || climb_anywhere || hookshot_anywhere" #Kid is too short to climb the ledge normally.
+    "Gerudo Fortress Upper-Right Ledge": "is_tall || trick(OOT_FORTRESS_JUMPS) || climb_anywhere || hookshot_anywhere" #Kid is too short to climb the ledge normally.
     "Gerudo Fortress Right Roof": "hookshot_anywhere || climb_anywhere"
     "Gerudo Fortress Left Roof": "can_longshot || hookshot_anywhere || climb_anywhere"
     "Gerudo Fortress Kitchen Ledge Away from Tunnel": "true"
@@ -176,7 +176,7 @@
   region: GERUDO_FORTRESS
   exits:
     "GLOBAL": "true"
-    "Gerudo Fortress Exterior": "event(OPEN_FORTRESS_GATE) || (is_adult && soul_thief_guard) || climb_anywhere || hookshot_anywhere"
+    "Gerudo Fortress Exterior": "event(OPEN_FORTRESS_GATE) || (is_adult && soul_thief_guard) || climb_anywhere || hookshot_anywhere || can_use_deku_flower"
     "Haunted Wasteland Start": "true"
   events:
     OPEN_FORTRESS_GATE: "soul_thief_guard && has(GERUDO_CARD) && is_adult"

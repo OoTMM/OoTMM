@@ -1,0 +1,47 @@
+OOT_SPIRIT_CHILD_ENTRANCE:
+  game: oot
+  layout: vanilla
+  areaSet: Spirit
+  vanilla: "soul_keese && soul_armos && (can_use_sticks || has_explosives_or_hammer || ((can_boomerang || has_nuts) && (can_use_sword || can_use_slingshot)) || time_travel_at_will)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_CHILD_START]
+
+OOT_SPIRIT_CHILD_ANUBIS:
+  game: oot
+  layout: vanilla
+  areaSet: Spirit
+  vanilla: "soul_enemy(SOUL_ENEMY_ANUBIS)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_CHILD_ANUBIS]
+
+OOT_SPIRIT_CHILD_IRON_KNUCKLE:
+  game: oot
+  layout: vanilla
+  areaSet: Spirit
+  vanilla: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_CHILD_SIDE_IRON_KNUCKLE]
+
+OOT_SPIRIT_ADULT_ANUBIS:
+  game: oot
+  layout: vanilla
+  areaSet: Spirit
+  vanilla: "has_explosives && soul_beamos && soul_enemy(SOUL_ENEMY_ANUBIS)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [SPIRIT_TEMPLE_ADULT_ANUBIS_ROOM]

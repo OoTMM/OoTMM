@@ -1,0 +1,23 @@
+OOT_ICE_ENTRY_FREEZARDS:
+  game: oot
+  layout: vanilla
+  areaSet: IC
+  vanilla: "soul_freezard && (can_use_sword_master || can_use_sword_biggoron || can_hammer || can_use_sticks || has_fire || has_explosives)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [ICE_CAVERN_ENTRYWAY]
+
+OOT_ICE_CAVERN_WOLFOS:
+  game: oot
+  layout: vanilla
+  areaSet: IC
+  vanilla: "soul_wolfos && (can_use_sword || can_hit_triggers_distance || has_explosives_or_hammer || can_use_din || can_use_sticks)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [ICE_CAVERN_WOLFOS]

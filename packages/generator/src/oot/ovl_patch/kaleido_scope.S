@@ -60,6 +60,16 @@ EquipsPreventEmpty:
   /* Load the equip mask at the cursor in t3 */
   addu  t7,v0
   addiu t7,-1
+
+  /* Reject equipment on transformations */
+  sltiu t3,t7,8
+  bnez  t3,.LEquipsOwned
+   nop
+  lui   t3,%hi(gOotFormEquipLocked)
+  lbu   t3,%lo(gOotFormEquipLocked)(t3)
+  bnezl t3,.LEquipsRet
+   li   v1,0xff
+.LEquipsOwned:
   li    t3,1
   sll   t3,t7
 
@@ -347,4 +357,46 @@ PATCH_END
 PATCH_START 0x8009a0a0
   jal   KaleidoScope_UpdateWrapper
    move a1, t9
+PATCH_END
+
+/* Avoid the native game-over prompt cursor DLs near a full screen fade */
+KaleidoScope_GameOverPromptCursorFix:
+  lui     t8, 0x0001
+  ori     t8, t8, 0x04f0
+  lw      t6, 0x00a0(sp)
+  addu    t8, t8, t6
+  lhu     t6, 0x0244(t8)
+  sltiu   t8, t6, 0x00eb
+  beqz    t8, .LGameOverPromptCursorReturn
+   lw     v1, 0x02c0(s0)
+
+  lui     t8, 0xde00
+  bnez    t7, .LGameOverPromptCursorRight
+   lui    t6, 0xde00
+  lui     t9, 0x0809
+  addiu   t9, t9, -0x7808
+  addiu   t6, v1, 8
+  sw      t6, 0x02c0(s0)
+  sw      t9, 0x0004(v1)
+  b       .LGameOverPromptCursorReturn
+   sw     t8, 0x0000(v1)
+
+.LGameOverPromptCursorRight:
+  lui     t8, 0x0809
+  addiu   t8, t8, -0x77b8
+  addiu   t7, v1, 8
+  sw      t7, 0x02c0(s0)
+  sw      t8, 0x0004(v1)
+  sw      t6, 0x0000(v1)
+
+.LGameOverPromptCursorReturn:
+  jr      ra
+   lw     v1, 0x02c0(s0)
+
+PATCH_START 0x808213dc
+  jal     KaleidoScope_GameOverPromptCursorFix
+   addiu  a3, zero, 0x0010
+  .rept 19
+    nop
+  .endr
 PATCH_END

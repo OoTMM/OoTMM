@@ -4,9 +4,9 @@
     "GLOBAL": "true"
     "Zora Domain Back": "true"
     "Jabu-Jabu": "is_child && (setting(openDungeonsOot, JJ) || has_fish || (trick(OOT_ENTER_JABU) && (climb_anywhere || hookshot_anywhere || can_use_sword || can_use_sticks || time_travel_at_will)))"
-    "Zora Fountain Frozen": "is_adult || can_use_ice_arrow_platforms || climb_anywhere || longshot_anywhere"
+    "Zora Fountain Frozen": "is_adult || can_use_ice_arrow_platforms || can_use_deku_flower || climb_anywhere || longshot_anywhere"
     "Fairy Fountain Farore": "has_explosives"
-    "Zora Fountain Deep": "is_adult && has_tunic_zora && has_iron_boots"
+    "Zora Fountain Deep": "is_adult && underwater_walking"
     "Zora Fountain Butterflies": "is_child && is_day && butterfly"
   events:
     SEEDS: "is_child"
