@@ -469,6 +469,26 @@ Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId
     return actor;
 }
 
+static int ForestPoeRoomClear(PlayState* play, int room, int clear)
+{
+    if (play->sceneId == SCE_OOT_TEMPLE_FOREST && (room == 12 || room == 13) && Config_Flag(CFG_ER_DOORS))
+        return Flags_GetSwitch(play, room == 12 ? 0x1d : 0x1e);
+    return clear;
+}
+
+static int EnBox_RoomClear(PlayState* play, int room)
+{
+    return ForestPoeRoomClear(play, room, Flags_GetClear(play, room));
+}
+
+static int EnBox_TempRoomClear(PlayState* play, int room)
+{
+    return ForestPoeRoomClear(play, room, play->actorCtx.flags.tempClear & (1u << room));
+}
+
+PATCH_CALL(0x808689cc, EnBox_RoomClear);
+PATCH_CALL(0x808692e8, EnBox_TempRoomClear);
+
 static int GetRoomClearFlagForActor(PlayState* play, int flag)
 {
     int res;
@@ -481,6 +501,8 @@ static int GetRoomClearFlagForActor(PlayState* play, int flag)
     if (comboEnemyGoldSkulltulaSpawning() || comboEnemyFamilySpawning())
         return 0;
     res = Flags_GetClear(play, flag);
+    if (sActorIdToSpawn == ACTOR_EN_PO_SISTERS)
+        return ForestPoeRoomClear(play, flag, res);
     if (Config_Flag(CFG_ER_WALLMASTERS) && sActorIdToSpawn == ACTOR_EN_WALLMAS)
         res = 0;
     return res;
