@@ -1700,6 +1700,9 @@ static s32 Player_UsesChildHylianShield(Player* player)
 
 static int (*sPlayerOverrideLimb)(PlayState*, s32, Gfx**, Vec3f*, Vec3s*, void*);
 
+static u8 sCustomAdultMirrorShield __attribute__((section(".data"))) = 0;
+EXPORT_SYMBOL(MM_CUSTOM_ADULT_MIRROR_SHIELD, sCustomAdultMirrorShield);
+
 extern void* kLinkHumanShieldsDLs[];
 
 void Player_DrawShield(PlayState* play, Player* player)
@@ -1747,7 +1750,7 @@ void Player_DrawShield(PlayState* play, Player* player)
     }
 
     OPEN_DISPS(play->state.gfxCtx);
-    if (comboIsLinkAdult() && player->currentShield == 2)
+    if (comboIsLinkAdult() && player->currentShield == 2 && !sCustomAdultMirrorShield)
     {
         Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, sizeof(Mtx));
         if (mtx)
