@@ -77,7 +77,10 @@ NORETURN void comboGameSwitch(PlayState* play, u32 entrance)
     gComboCtx.saveIndex = gSaveContext.fileNum;
 
     if (play)
+    {
+        gSharedCustomSave.oot.playerForm = 0;
         Save_DoSave(play, SF_OWL);
+    }
     System_DisableInterrupts();
     waitSubsystems();
     comboGameSwitch2();

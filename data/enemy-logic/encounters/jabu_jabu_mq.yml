@@ -1,0 +1,23 @@
+OOT_MQ_JABU_FALLING_LIKE_LIKE:
+  game: oot
+  layout: mq
+  areaSet: JJ
+  vanilla: "soul_like_like && can_use_slingshot"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [JABU_MQ_FALLING_LIKELIKE]
+
+OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES:
+  game: oot
+  layout: mq
+  areaSet: JJ
+  vanilla: "soul_keese && can_kill_stingers && has_ranged_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [JABU_MQ_INVISIBLE_ENEMIES]

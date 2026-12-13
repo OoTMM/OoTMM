@@ -115,6 +115,31 @@ u32 comboEntranceOverride(u32 entranceId)
 }
 
 
+static int isFierceDeityArena(s16 sceneId)
+{
+#if defined(GAME_OOT)
+    return (sceneId >= SCE_OOT_LAIR_GOHMA && sceneId <= SCE_OOT_LAIR_GANONDORF) ||
+        sceneId == SCE_OOT_GANON_BATTLE_ARENA;
+#else
+    switch (sceneId)
+    {
+    case SCE_MM_LAIR_ODOLWA:
+    case SCE_MM_LAIR_GOHT:
+    case SCE_MM_LAIR_GYORG:
+    case SCE_MM_LAIR_TWINMOLD:
+    case SCE_MM_LAIR_MAJORA:
+        return 1;
+    default:
+        return 0;
+    }
+#endif
+}
+
+int comboFierceDeitySceneAllowed(s16 sceneId)
+{
+    return Config_Flag(CFG_MM_FD_ANYWHERE) || isFierceDeityArena(sceneId);
+}
+
 void comboTransitionOverride(PlayState* play, u32 entrance)
 {
 #if defined(GAME_OOT)
@@ -123,19 +148,11 @@ void comboTransitionOverride(PlayState* play, u32 entrance)
 #endif
 
 #if defined(GAME_MM)
-    if (gSave.playerForm == MM_PLAYER_FORM_FIERCE_DEITY && !Config_Flag(CFG_MM_FD_ANYWHERE))
+    if (gSave.playerForm == MM_PLAYER_FORM_FIERCE_DEITY && !Config_Flag(CFG_MM_FD_ANYWHERE) &&
+        isFierceDeityArena(play->sceneId))
     {
-        switch (play->sceneId)
-        {
-        case SCE_MM_LAIR_ODOLWA:
-        case SCE_MM_LAIR_GOHT:
-        case SCE_MM_LAIR_GYORG:
-        case SCE_MM_LAIR_TWINMOLD:
-        case SCE_MM_LAIR_MAJORA:
-            gSave.playerForm = MM_PLAYER_FORM_HUMAN;
-            gSave.equippedMask = MASK_NONE;
-            break;
-        }
+        gSave.playerForm = MM_PLAYER_FORM_HUMAN;
+        gSave.equippedMask = MASK_NONE;
     }
 
     g.nextEntrance = entrance;

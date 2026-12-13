@@ -1,0 +1,319 @@
+"mm/Ocean Spider House Library":
+  "Ocean Skulltula Library Behind Picture": "gs"
+
+"mm/Swamp Spider House Main":
+  "Swamp Skulltula Main Room Near Ceiling": "gs && (can_hookshot_short || has_boomerang || has_mask_zora || has_mask_deku)"
+
+"mm/Swamp Spider House Stone Pillar Room Lower":
+  "Swamp Skulltula Monument Room Lower Wall": "gs && (can_hookshot_short || has_boomerang || has_mask_zora || (can_use_beans && can_break_boulders) || has_hover_boots)"
+
+"mq/Bottom of the Well Basement":
+  "MQ Bottom of the Well GS Basement": "gs"
+
+"mq/Bottom of the Well Coffin Room":
+  "MQ Bottom of the Well GS Coffin Room": "gs"
+
+"mq/Bottom of the Well West Center Room":
+  "MQ Bottom of the Well GS West Middle Room": "gs"
+
+"mq/Dodongo Cavern Boss Loop After Fire Wall":
+  "MQ Dodongo Cavern GS Near Boss": "gs"
+
+"mq/Dodongo Cavern Lower Lizalfos":
+  "MQ Dodongo Cavern GS Upper Lizalfos": "gs && (climb_anywhere || longshot_anywhere)"
+
+"mq/Dodongo Cavern MQ Larvae Room":
+  "MQ Dodongo Cavern GS Larve Room": "gs"
+
+"mq/Dodongo Cavern MQ Song of Time Block Room":
+  "MQ Dodongo Cavern GS Time Blocks": "gs && can_play_time"
+
+"mq/Dodongo Cavern Upper Lizalfos":
+  "MQ Dodongo Cavern GS Upper Lizalfos": "gs && (has_explosives_or_hammer || climb_anywhere || longshot_anywhere)"
+
+"mq/Fire Temple Fire Walls Room High Area After Staircase":
+  "MQ Fire Temple GS Topmost": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"mq/Fire Temple Fire Walls Room Side Room":
+  "MQ Fire Temple GS Fire Walls Side Room": "gs"
+
+"mq/Forest Temple Climbing Block Puzzle Room Ground Floor":
+  "MQ Forest Temple GS Climb Room": "gs"
+
+"mq/Forest Temple East Garden Above GS Awning":
+  "MQ Forest Temple GS East Garden": "gs"
+
+"mq/Forest Temple Gardens Well":
+  "MQ Forest Temple GS Well": "gs && (can_hookshot || event(FOREST_MQ_DRAIN_WELL))"
+
+"mq/Forest Temple Initial Hallway Back":
+  "MQ Forest Temple GS Entryway": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"mq/Forest Temple West Garden Ledge Above Well":
+  "MQ Forest Temple GS West Garden": "gs"
+
+"mq/Ice Cavern Compass Room":
+  "MQ Ice Cavern GS Compass Room": "gs && ((can_play_time && has_blue_fire) || has_blue_fire_arrows || can_boomerang)"
+
+"mq/Ice Cavern Vanilla Push Block Room":
+  "MQ Ice Cavern GS Clear Blocks": "gs && event(ICE_MQ_SECOND_CRYSTAL)"
+
+"mq/Ice Cavern Vanilla Push Block Room Scarecrow Ledge":
+  "MQ Ice Cavern GS Scarecrow": "gs"
+
+"mq/Jabu Jabu Basement Loop to Main Elevator East Side":
+  "MQ Jabu-Jabu GS SoT Block": "gs && can_play_time"
+
+"mq/Jabu Jabu Basement Loop to Main Elevator West Side":
+  "MQ Jabu-Jabu GS SoT Block": "gs && can_play_time"
+
+"mq/Jabu-Jabu Basement Side Room GS Side":
+  "MQ Jabu-Jabu GS Basement Side Room": "gs && (can_collect_distance || climb_anywhere)"
+
+"mq/MQ Deku Tree 2nd Floor":
+  "MQ Deku Tree GS Lobby Crate": "gs"
+
+"mq/Shadow Temple Area After Boat Initial Landing":
+  "MQ Shadow Temple GS After Boat": "gs && ((event(SHADOW_MQ_AFTER_BOAT_BRIDGE_FALL) && (can_boomerang || can_hookshot)) || can_longshot)"
+
+"mq/Shadow Temple Falling Spikes Room Entrance":
+  "MQ Shadow Temple GS Spike Curtain": "gs && (can_collect_distance || climb_anywhere)"
+
+"mq/Shadow Temple Pre-Boss Room":
+  "MQ Shadow Temple GS Pre-Boss": "gs && has_lens && (hookshot_anywhere || glitch_megaflip || climb_anywhere || air_movement || has_hover_boots)"
+
+"mq/Shadow Temple Wind Tunnel Hint Room":
+  "MQ Shadow Temple GS Wind Hint": "gs && (can_collect_distance || climb_anywhere)"
+
+"mq/Spirit Temple Adult Lower":
+  "MQ Spirit Temple GS Symphony Room": "(gs && small_keys_spirit(7) && can_hammer && can_play_time && can_play_epona && can_play_sun && can_play_storms && can_play_zelda) && (can_collect_distance)"
+
+"mq/Water Temple Room Before Water Raise":
+  "MQ Water Temple GS High Water Changer": "gs"
+
+"mq/Water Temple Side Loop Gate Room Past Gate":
+  "MQ Water Temple GS Side Loop": "gs"
+
+"oot/Bottom of the Well Big Hole Room":
+  "Bottom of the Well GS Inner East": "(gs && has_lens) && (can_collect_distance || climb_anywhere)"
+
+"oot/Bottom of the Well Main Room Cage":
+  "Bottom of the Well GS East Cage": "gs && (can_collect_distance || climb_anywhere)"
+
+"oot/Bottom of the Well Flying Pots Room":
+  "Bottom of the Well GS Inner West": "(gs && has_lens) && (can_collect_distance || climb_anywhere)"
+
+"oot/Death Mountain":
+  "Death Mountain Trail GS Entrance": "gs && (has_explosives || can_hammer_or_keg)"
+  "Death Mountain Trail GS Soil": "gs_soil && has_bombflowers"
+  "Death Mountain Trail GS Above Dodongo": "is_adult && gs_night && (can_hammer_or_keg || (trick(OOT_DMT_RED_ROCK_GS) && can_use_sword))"
+
+"oot/Death Mountain Crater Top":
+  "Death Mountain Crater GS Crate": "gs && is_child"
+
+"oot/Death Mountain Crater Warp":
+  "Death Mountain Crater GS Soil": "gs_soil"
+
+"oot/Deku Tree Back Side Room":
+  "Deku Tree GS Basement Back Room": "gs && (can_collect_distance || climb_anywhere)"
+
+"oot/Deku Tree Basement":
+  "Deku Tree GS Basement Gate": "gs"
+  "Deku Tree GS Basement Vines": "gs"
+
+"oot/Deku Tree Compass Room":
+  "Deku Tree GS Compass": "gs"
+
+"oot/Desert Colossus":
+  "Desert Colossus GS Soil": "gs_soil"
+  "Desert Colossus GS Tree": "is_adult && gs_night"
+  "Desert Colossus GS Plateau": "is_adult && gs_night && ((can_collect_distance && trick(OOT_COLOSSUS_GS_NO_BEAN)) || can_ride_bean(BEAN_DESERT_COLOSSUS))"
+
+"oot/Dodongo Cavern GS Near Boss":
+  "Dodongo Cavern GS Near Boss": "gs"
+
+"oot/Dodongo Cavern Right Corridor":
+  "Dodongo Cavern GS Scarecrow": "gs && ((is_adult && scarecrow_hookshot) || climb_anywhere || hookshot_anywhere)"
+
+"oot/Dodongo Cavern Side Room":
+  "Dodongo Cavern GS Side Room": "gs"
+
+"oot/Dodongo Cavern Stairs Top":
+  "Dodongo Cavern GS Stairs Top": "gs && ((can_collect_distance && event(DC_SHORTCUT)) || hookshot_anywhere || climb_anywhere)"
+
+"oot/Fire Temple Maze":
+  "Fire Temple GS Maze": "(gs && has_explosives) && (can_collect_distance || climb_anywhere)"
+
+"oot/Fire Temple Scarecrow":
+  "Fire Temple GS Scarecrow Top": "gs"
+
+"oot/Fire Temple Above Boulder Maze Room":
+  "Fire Temple GS Scarecrow Wall": "gs"
+
+"oot/Fire Temple Large Floor Tiles Room":
+  "Fire Temple GS Lava Side Room": "gs && has_tunic_goron && (climb_anywhere || hookshot_anywhere || (is_adult && can_play_time))"
+
+"oot/Forest Temple":
+  "Forest Temple GS Entrance": "gs"
+
+"oot/Forest Temple Antichamber":
+  "Forest Temple GS Antichamber": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Forest Temple Checkerboard":
+  "Forest Temple GS Garden East": "gs && (can_collect_distance || climb_anywhere)"
+
+"oot/Forest Temple Garden East":
+  "Forest Temple GS Garden East": "gs && (can_hookshot || climb_anywhere)"
+
+"oot/Forest Temple Garden West":
+  "Forest Temple GS Garden West": "gs && (can_longshot || climb_anywhere || (event(FOREST_LEDGE_REACHED) && can_collect_distance))"
+
+"oot/Forest Temple Main":
+  "Forest Temple GS Main": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Ganon Castle Exterior":
+  "Ganon Castle Exterior GS": "gs"
+
+"oot/Gerudo Fortress Archery Range":
+  "Gerudo Fortress GS Target": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Gerudo Fortress Left Roof":
+  "Gerudo Fortress GS Wall": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Gerudo Fortress Right Roof":
+  "Gerudo Fortress GS Wall": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Gerudo Fortress Upper-Left Ledge":
+  "Gerudo Fortress GS Wall": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Gerudo Valley":
+  "Gerudo Valley GS Soil": "gs_soil"
+  "Gerudo Valley GS Wall": "(is_child && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Gerudo Valley After Bridge":
+  "Gerudo Valley GS Tent": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+  "Gerudo Valley GS Pillar": "(is_adult && gs_night) && (can_collect_distance)"
+
+"oot/Goron City":
+  "Goron City GS Platform": "gs && is_adult"
+  "Goron City GS Maze": "gs && is_child && (has_explosives_or_hammer || climb_anywhere || hookshot_anywhere)"
+
+"oot/Graveyard":
+  "Graveyard GS Soil": "gs_soil"
+  "Graveyard GS Wall": "(is_child && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Haunted Wasteland Structure":
+  "Haunted Wasteland GS": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Hyrule Castle":
+  "Hyrule Castle GS Tree": "gs"
+
+"oot/Hyrule Castle Grotto":
+  "Hyrule Castle GS Grotto": "(gs && has_explosives_or_hammer) && (can_collect_distance)"
+
+"oot/Hyrule Field Grotto Near GV":
+  "Hyrule Field Grotto Near Gerudo GS": "(gs && has_fire) && (can_collect_distance || climb_anywhere)"
+
+"oot/Hyrule Field Grotto Near Kak":
+  "Hyrule Field Grotto Near Kakariko GS": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Ice Cavern Block Room":
+  "Ice Cavern GS Block Room": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Ice Cavern HP Room":
+  "Ice Cavern GS HP Room": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Ice Cavern Scythe":
+  "Ice Cavern GS Scythe Room": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Jabu-Jabu Basement":
+  "Jabu-Jabu GS Bottom Lower": "(gs) && (can_collect_distance || climb_anywhere)"
+  "Jabu-Jabu GS Bottom Upper": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Kakariko":
+  "Kakariko GS Ladder": "gs_night && is_child"
+
+"oot/Kakariko Rooftop":
+  "Kakariko GS Roof": "(is_adult && gs_night) && (can_hookshot || climb_anywhere)"
+
+"oot/Kokiri Forest":
+  "Kokiri Forest GS Soil": "gs_soil"
+  "Kokiri Forest GS Night Adult": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Kokiri Forest Child":
+  "Kokiri Forest GS Night Child": "gs_night"
+
+"oot/Lake Hylia":
+  "Lake Hylia GS Lab Wall": "is_child && gs_night && (can_collect_distance || trick(OOT_LAB_WALL_GS) || (time_travel_at_will && (scarecrow_hookshot || hookshot_anywhere || can_ride_bean(BEAN_LAKE_HYLIA))))"
+  "Lake Hylia GS Island": "gs_night && is_child && (can_swim || (has_iron_boots && can_longshot) || can_use_ice_arrow_platforms || (time_travel_at_will && (scarecrow_longshot || hookshot_anywhere || climb_anywhere)))"
+  "Lake Hylia GS Soil": "gs_soil"
+  "Lake Hylia GS Big Tree": "is_adult && gs_night"
+
+"oot/Lon Lon Ranch":
+  "Lon Lon Ranch GS House": "(is_child && gs_night) && (can_collect_distance || climb_anywhere)"
+  "Lon Lon Ranch GS Back Wall": "(is_child && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Lost Woods":
+  "Lost Woods GS Soil Bridge": "gs_soil"
+
+"oot/Lost Woods Deep":
+  "Lost Woods GS Soil Theater": "gs_soil"
+  "Lost Woods GS Bean Ride": "is_adult && gs_night && (can_reach_lost_woods_gs_ledge || hookshot_anywhere || (trick(OOT_LOST_WOODS_ADULT_GS) && can_collect_distance))"
+
+"oot/Sacred Meadow":
+  "Sacred Meadow GS Night Adult": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+
+"oot/Shadow Temple Boat":
+  "Shadow Temple GS Near Boat": "(gs) && (can_longshot || hookshot_anywhere || climb_anywhere)"
+
+"oot/Shadow Temple Falling Spikes":
+  "Shadow Temple GS Falling Spikes": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Shadow Temple Invisible Scythe Room":
+  "Shadow Temple GS Invisible Scythe": "(gs && event(SHADOW_INVISIBLE_SCYTHE_GATE)) && (can_collect_distance || climb_anywhere)"
+
+"oot/Shadow Temple Skull Pot":
+  "Shadow Temple GS Skull Pot": "gs"
+
+"oot/Shadow Temple Triple Skull Pot Room":
+  "Shadow Temple GS Triple Skull Pot": "(gs) && (can_collect_distance || climb_anywhere)"
+
+"oot/Spirit Temple Child Back Right":
+  "Spirit Temple GS Child Fence": "gs && silver_rupees_spirit_child"
+
+"oot/Spirit Temple Child Climb":
+  "Spirit Temple GS Child Climb": "gs"
+
+"oot/Spirit Temple Child Right":
+  "Spirit Temple GS Child Fence": "gs && (can_collect_distance || climb_anywhere)"
+
+"oot/Spirit Temple Child Straight Stairs":
+  "Spirit Temple GS Iron Knuckle": "gs && ((event(SPIRIT_CHILD_DOOR) && has_explosives && can_collect_distance) || (event(SPIRIT_ADULT_DOOR) && can_collect_distance) || cond(!setting(climbMostSurfacesOot, off), true, can_collect_ageless))"
+
+"oot/Spirit Temple Statue":
+  "Spirit Temple GS Statue": "gs && ((event(SPIRIT_ADULT_DOOR) && ((is_adult && scarecrow_hookshot) || has_hover_boots || can_longshot || climb_anywhere)) || (event(SPIRIT_CHILD_DOOR) && has_explosives && (has_hover_boots || can_hookshot || climb_anywhere)) || climb_anywhere)"
+
+"oot/Watchtower":
+  "Kakariko GS Ladder": "gs_night && is_child"
+
+"oot/Water Temple Center Middle":
+  "Water Temple GS Center": "(gs) && (can_longshot || hookshot_anywhere || climb_anywhere)"
+
+"oot/Water Temple Waterfalls Ledge":
+  "Water Temple GS Waterfalls": "gs && (can_collect_distance || has_hover_boots || climb_anywhere)"
+
+"oot/Zora Domain":
+  "Zora Domain GS Waterfall": "is_adult && gs_night"
+
+"oot/Zora Fountain":
+  "Zora Fountain GS Wall": "(is_child && gs_night) && (can_collect_distance || climb_anywhere)"
+  "Zora Fountain GS Tree": "gs && is_child"
+  "Zora Fountain GS Upper": "is_adult && gs_night && ((has_explosives_or_hammer && can_collect_distance && can_lift_silver) || climb_anywhere)"
+
+"oot/Zora River":
+  "Zora River GS Ladder": "is_child && gs_night"
+  "Zora River GS Near Grotto": "(is_adult && gs_night) && (can_collect_distance || climb_anywhere)"
+  "Zora River GS Near Bridge": "(is_adult && gs_night) && (can_hookshot || climb_anywhere)"
+
+"oot/Zora River Front":
+  "Zora River GS Tree": "gs && is_child"

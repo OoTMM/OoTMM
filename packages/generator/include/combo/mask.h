@@ -47,8 +47,13 @@
 #endif
 
 u8 Player_MaskIdToItemId(s32 maskIdMinusOne);
+int comboFierceDeitySceneAllowed(s16 sceneId);
 
 typedef struct PlayState PlayState;
+
+#if defined(GAME_MM)
+int Mask_IsMoonTradeHidden(PlayState* play, u8 item);
+#endif
 
 #if defined(GAME_OOT)
 # define MASK_REACTION_SET_CARPENTER_BOSS                 0x00

@@ -14,6 +14,7 @@
 typedef struct PlayState PlayState;
 void Message_StartBlocking(PlayState* play);
 void Message_UpdateBlocking(PlayState* play);
+int Message_IsEnemyHintActive(PlayState* play);
 void Message_DisplayOcarinaStaff(PlayState* play, u16 ocarinaAction);
 
 #endif

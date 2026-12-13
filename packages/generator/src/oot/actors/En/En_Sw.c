@@ -4,7 +4,7 @@
 
 void EnSi_ItemOverride(ComboItemOverride* o, Actor* this, PlayState* play);
 
-static void EnSw_GoldPreDraw1(Actor* this, PlayState* play, int unk)
+static void EnSw_GoldSkulltulaPreDraw1(Actor* this, PlayState* play, int unk)
 {
     ComboItemOverride o;
 
@@ -18,4 +18,4 @@ static void EnSw_GoldPreDraw1(Actor* this, PlayState* play, int unk)
     csmcGsPreDraw(play, o.gi, o.cloakGi);
 }
 
-PATCH_CALL(0x809488c0, EnSw_GoldPreDraw1);
+PATCH_CALL(0x809488c0, EnSw_GoldSkulltulaPreDraw1);

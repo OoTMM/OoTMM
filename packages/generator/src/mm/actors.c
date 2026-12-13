@@ -1,3 +1,7 @@
+#include <combo/enemy_soul_preview.h>
+#include <combo/enemy_placement.h>
+#include <combo/enemy_gold_skulltula.h>
+#include <combo/enemy.h>
 #include <combo.h>
 #include <combo/souls.h>
 #include <combo/entrance.h>
@@ -9,6 +13,7 @@
 #include <combo/multi.h>
 #include <combo/actors.h>
 #include <combo/mm/actors/En_Horse.h>
+#include <combo/enemy_debris.h>
 
 #include "combo/custom.h"
 
@@ -264,6 +269,10 @@ static void Actor_ByteCode_DisplayTextBox2_Hook(PlayState *play, s16 messageId)
 
 PATCH_CALL(0x8010af50, Actor_ByteCode_DisplayTextBox2_Hook);
 
+#if defined(DEBUG)
+extern int gDebugEnemySpawn;
+#endif
+
 static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
 {
     if (g.isCredits)
@@ -271,6 +280,20 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
 
     switch (actorId)
     {
+    case 0x204:
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_GIANT_BEE);
+    case 0x23d:
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_MOTH);
+    case 0x23f:
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_GARAHNA);
+    case ACTOR_ENEMY_BOSS_REMAINS:
+        return variable == 4 || comboHasSoulMm(GI_MM_SOUL_ENEMY_BOSS_REMAINS);
+    case ACTOR_ENEMY_ODOLWA_BUG:
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_ODOLWA_BUG);
+    case ACTOR_ENEMY_BIG_OCTO:
+        return comboHasSoulMm(variable ? GI_MM_SOUL_ENEMY_JABU_BIG_OCTO : GI_MM_SOUL_ENEMY_SWAMP_BIG_OCTO);
+    case 0x056:
+        return variable ? 1 : comboHasSoulMm(GI_MM_SOUL_ENEMY_ARWING);
     case ACTOR_EN_GINKO_MAN:
         return opt(comboHasSoulMm(GI_MM_SOUL_NPC_BANKER));
     case ACTOR_EN_AN:
@@ -457,7 +480,9 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_EN_PEEHAT:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_PEAHAT);
     case ACTOR_EN_DINOFOS:
-        return comboHasSoulMm(GI_MM_SOUL_ENEMY_LIZALFOS_DINOLFOS);
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_DINOLFOS);
+    case ACTOR_EN_BUBBLE:
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_SHABOM);
     case ACTOR_EN_ST:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_SKULLTULA);
     case ACTOR_EN_AM:
@@ -531,8 +556,9 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_EN_JSO2:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_GARO);
     case ACTOR_EN_WIZ:
-    case ACTOR_EN_WIZ_BROCK:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_WIZZROBE);
+    case ACTOR_EN_WIZ_BROCK:
+        return opt(comboHasSoulMm(GI_MM_SOUL_ENEMY_WIZZROBE));
     case ACTOR_EN_DEATH:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_GOMESS);
     case ACTOR_EN_PAMETFROG:
@@ -556,8 +582,9 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_BOSS_02:
         return comboHasSoulMm(GI_MM_SOUL_BOSS_TWINMOLD);
     case ACTOR_EN_KNIGHT:
-    case ACTOR_BOSS_06:
         return comboHasSoulMm(GI_MM_SOUL_BOSS_IGOS);
+    case ACTOR_BOSS_06:
+        return 1;
     case ACTOR_EN_NEO_REEBA:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_LEEVER);
     case ACTOR_EN_SKB:
@@ -620,32 +647,89 @@ static int canSpawnActor(PlayState *play, s16 actorId, u16 variable)
 
 static s16 sActorIdToSpawn;
 
+s16 comboEnemyMmStandaloneMinibossSlot(s16 actorId, u16 params)
+{
+    if (actorId == ACTOR_EN_WIZ && (params == 0x807f || params == 0x817f))
+        return 0x127;
+    if (params != 0x807f && !(actorId == ACTOR_EN_KNIGHT && (params == 0x817f || params == 0x827f || params == 0x837f || params == 0x847f || params == 0x907f)))
+        return actorId;
+    switch (actorId)
+    {
+    case ACTOR_EN_JSO2: return 0x189;
+    case ACTOR_EN_DEATH: return 0x18a;
+    case ACTOR_BOSS_04: return 0x19d;
+    case ACTOR_EN_PAMETFROG: return 0x1b2;
+    case ACTOR_EN_BIGSLIME: return 0x1bf;
+    case ACTOR_EN_KNIGHT: return 0x1c6;
+    case ACTOR_EN_BSB: return 0x1cb;
+    default: return actorId;
+    }
+}
+
 Actor *Actor_SpawnAsChildAndCutsceneWrapper(ActorContext *actorCtx, PlayState *play, short actorId, float x, float y, float z, s16 rx, s16 ry, s16 rz, u16 variable, int ex1, int ex2, int ex3)
 {
     int ret;
 
+    if (comboIsForeignEnemyActor(actorId))
+        return comboSpawnForeignEnemy(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable, ex1, ex2, (Actor *)ex3);
+
+    if (!comboEnemyDebrisActorAllowed(actorCtx, actorId, variable))
+        return NULL;
+
     if (!canSpawnActor(play, actorId, variable))
         return NULL;
+
+    if (actorId == ACTOR_OBJ_ETCETERA && ((variable & 0xff80) >> 7) <= 1)
+    {
+        Actor* flower = comboEnemyExistingDekuFlower(play, x, y, z);
+        if (flower)
+            return flower;
+    }
 
     /* Patch for gorman on donkeys */
     if (actorId == ACTOR_EN_HORSE && ((variable & 0x1fff) == 0x13 || (variable & 0x1fff) == 0x14) && !comboHasSoulMm(GI_MM_SOUL_NPC_GORMAN))
         variable = (variable & 0xe000);
 
-    ret = canSpawnSoul(play, actorId, variable);
+    comboEnemySoulPreviewGateBegin();
+#if defined(DEBUG)
+    if (gDebugEnemySpawn)
+        ret = 1;
+    else
+#endif
+        ret = canSpawnSoul(play, actorId, variable);
+    ret = comboEnemySoulPreviewGate(play, 1, actorId, variable, x, y, z, ry, ret);
     if (ret <= 0)
     {
         if (ret == 0)
             g.roomEnemyLackSoul = 1;
         return NULL;
     }
+    u16 originalVariable = variable;
+    if (actorId == ACTOR_EN_RAF)
+        variable = comboEnemyLilyPrepare(play, variable);
     sActorIdToSpawn = actorId;
-    return _Actor_SpawnAsChildAndCutscene(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable, ex1, ex2, ex3);
+    Actor *actor = _Actor_SpawnAsChildAndCutscene(actorCtx, play, comboEnemyMmStandaloneMinibossSlot(actorId, variable), x, y, z, rx, ry, rz, variable, ex1, ex2, ex3);
+    if (actorId == ACTOR_EN_SW)
+        comboEnemyGoldSkulltulaWrap(actor, play, variable);
+    if (actorId == ACTOR_EN_RAF)
+        comboEnemyLilyWrap(actor, play, originalVariable);
+    comboEnemyFamilySpawned(actor);
+    return actor;
 }
+
+EXPORT_SYMBOL(ENEMY_NATIVE_DUEL_SPAWN_V2, Actor_SpawnAsChildAndCutsceneWrapper);
 
 static int GetRoomClearFlagForActor(PlayState *play, int flag)
 {
     int res;
 
+#if defined(DEBUG)
+    if (gDebugEnemySpawn)
+        return 0;
+#endif
+
+    if ((comboEnemyGoldSkulltulaSpawning() || comboEnemyLilySpawning() || comboEnemyFamilySpawning()))
+        return 0;
     res = Flags_GetClear(play, flag);
     if (Config_Flag(CFG_ER_WALLMASTERS) && sActorIdToSpawn == ACTOR_EN_WALLMAS)
         res = 0;
@@ -896,6 +980,7 @@ void Actor_AfterDrawAll(PlayState *play)
         Actor_DrawLensActors(play, play->actorCtx.numLensActors, play->actorCtx.lensActors);
     }
 
+    comboEnemySoulPreviewDraw(play);
     Actor_DrawFaroresWindPointer(play);
     Multi_DrawWisps(play);
 }

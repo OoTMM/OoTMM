@@ -1,0 +1,73 @@
+MM_SNOWHEAD_BRIDGE_FREEZARDS:
+  game: mm
+  layout: mm
+  areaSet: SH
+  vanilla: soul_freezard
+  cases:
+    - template: "$ENEMY0"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 33, room: 2, setup: 0, slots: [14, 15, 16]}
+
+MM_SNOWHEAD_PILLAR_FREEZARDS:
+  game: mm
+  layout: mm
+  areaSet: SH
+  vanilla: "soul_freezard && can_kill_freezard_short_range"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 33, room: 5, setup: 0, slots: [22, 23, 24]}
+    - template: "$P0 && $P1"
+      groups:
+        P0:
+          kind: mm-predicate
+          predicate: soul_freezard
+          rooms: ["mm/SH/Snowhead Temple Pillars Room Upper"]
+        P1:
+          kind: mm-predicate
+          predicate: can_kill_freezard_short_range
+          rooms: ["mm/SH/Snowhead Temple Pillars Room Upper"]
+
+MM_SNOWHEAD_FIRE_ARROW_WIZZROBE:
+  game: mm
+  layout: mm
+  areaSet: SH
+  vanilla: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-wizrobe-scripted
+          room: {scene: 33, room: 6, setup: 0, slots: [0]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
+          rooms: ["mm/SH/Snowhead Temple Fire Arrow"]
+
+MM_SNOWHEAD_BOSS_KEY_WIZZROBE:
+  game: mm
+  layout: mm
+  areaSet: SH
+  vanilla: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-wizrobe-scripted
+          room: {scene: 33, room: 12, setup: 0, slots: [0]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
+          rooms: ["mm/SH/Snowhead Temple Boss Key Room"]

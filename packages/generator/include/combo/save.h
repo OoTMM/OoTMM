@@ -77,6 +77,13 @@ typedef struct ALIGNED(16)
 #if defined(DEBUG)
     u8              cheats[4];
 #endif
+    u8              soulsEnemyOotOverflow[8];
+    u8              soulsEnemyMmOverflow[8];
+    u8              spiritMirrorPuzzleFlags;
+    u8              masksGivenOnMoon[27];
+    u8              heldStick;
+    u8              storedRuto;
+    s16             stickTimer;
 }
 SharedCustomSave;
 

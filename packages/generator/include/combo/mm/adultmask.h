@@ -29,7 +29,6 @@ typedef void (*Player_ReturnToDefaultActionFunc)(Player*, PlayState*);
 typedef void (*Player_StopCutsceneFunc)(Player*);
 typedef void (*Player_Anim_PlayOnceAdjustedFunc)(PlayState*, Player*, PlayerAnimationHeader*);
 typedef void (*Player_Anim_PlayOnceMorphAdjustedFunc)(PlayState*, Player*, PlayerAnimationHeader*);
-typedef void (*Player_StartMaskTransformCsFunc)(Player*, s16);
 typedef PlayerAnimationHeader* (*Player_GetIdleAnimFunc)(Player*);
 
 typedef struct struct_8085D910 { u8 unk_0, unk_1, unk_2, unk_3; } struct_8085D910;

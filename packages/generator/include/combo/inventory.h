@@ -82,6 +82,11 @@ void OotShield_Lose(PlayState* play, MmShieldId shield);
 void MmShield_Unequip(PlayState* play);
 void MmShield_RefreshNativeEquip(PlayState* play);
 
+#if defined(GAME_MM)
+u8 MmSword_GetItemId(MmSwordId sword);
+u8 MmShield_GetItemId(MmShieldId shield);
+#endif
+
 s32 Inventory_GetBtnBItem(struct PlayState* play);
 
 typedef enum
@@ -96,6 +101,7 @@ extern u8 gOotChildShieldVariant;
 
 #if defined(GAME_OOT)
 
+void ReloadSword(PlayState* play);
 extern u8 gOotChildSwordVariant;
 extern u8 gOotChildSwordEquippedVariant;
 

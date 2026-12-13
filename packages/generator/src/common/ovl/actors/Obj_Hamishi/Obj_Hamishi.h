@@ -21,6 +21,9 @@ typedef struct Actor_ObjHamishi {
 #endif
 
     XflagID xflag;
+#if defined(GAME_OOT)
+    u8 spikeHitTimer;
+#endif
 } Actor_ObjHamishi;
 
 #endif

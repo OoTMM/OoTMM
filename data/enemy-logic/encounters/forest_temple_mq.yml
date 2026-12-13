@@ -1,0 +1,47 @@
+OOT_MQ_FOREST_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Forest
+  vanilla: "soul_wolfos && (has_weapon || can_use_slingshot || has_explosives || can_use_din || can_use_sticks)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_MQ_WOLFOS_ROOM_WOLFOS_1, FOREST_TEMPLE_MQ_WOLFOS_ROOM_WOLFOS_2]
+
+OOT_MQ_FOREST_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Forest
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_MQ_HALLWAY_STALFOS]
+
+OOT_MQ_FOREST_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Forest
+  vanilla: "soul_floormaster && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_MQ_FLOORMASTER]
+
+OOT_MQ_FOREST_WEST_GARDEN_REDEAD_BATTLE_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: Forest
+  vanilla: "soul_redead_gibdo && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [FOREST_TEMPLE_MQ_REDEAD_ROOM_REDEAD]

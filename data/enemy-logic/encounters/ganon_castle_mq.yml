@@ -1,0 +1,35 @@
+OOT_MQ_GANON_OPEN_MAIN:
+  game: oot
+  layout: mq
+  areaSet: Ganon
+  vanilla: "soul_iron_knuckle && soul_armos && soul_bubble && (can_use_sword_master || can_use_sword_goron || (can_use_sticks && (has_ranged_weapon_child || can_use_bow)) || has_explosives_or_hammer)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GANONS_CASTLE_MQ_ENTRYWAY]
+
+OOT_MQ_GANON_LIGHT_ENEMIES:
+  game: oot
+  layout: mq
+  areaSet: Ganon
+  vanilla: "soul_dinolfos && soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (has_weapon || (can_hammer && can_use_sticks))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_GANONS_CASTLE_LIGHT_TRIAL_BEGINNING]
+
+OOT_MQ_GANON_FOREST_ENEMIES:
+  game: oot
+  layout: mq
+  areaSet: Ganon
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_GANONS_CASTLE_FOREST_TRIAL_BEGINNING]

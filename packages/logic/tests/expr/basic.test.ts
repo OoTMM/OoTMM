@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { DEFAULT_SETTINGS, enemyDefinition, enemyWeight, importForeignEnemyCombat } from '@ootmm/core';
+import { MACROS } from '@ootmm/data';
 import { exprTrue, exprFalse, exprEvent, exprAge, AGE_CHILD, AGE_ADULT } from '../../src';
 import { makeDeps, makeState } from './helpers';
 
@@ -41,5 +43,35 @@ describe('age', () => {
   it('returns false for non-matching age', () => {
     expect(exprAge(AGE_ADULT).eval(makeState({ age: AGE_CHILD }), makeDeps())).toEqual({ result: false });
     expect(exprAge(AGE_CHILD).eval(makeState({ age: AGE_ADULT }), makeDeps())).toEqual({ result: false });
+  });
+});
+
+describe('enemy logic across worlds', () => {
+  it('keeps weights specific to the host game and current settings', () => {
+    const target = enemyDefinition('oot-dinolfos');
+    const settings = { ...DEFAULT_SETTINGS, enemyShuffleWeights: { 'oot:oot-dinolfos': 7, 'mm:oot-dinolfos': 0 } };
+    expect(enemyWeight(settings, 'oot', target)).toBe(7);
+    expect(enemyWeight(settings, 'mm', target)).toBe(0);
+    const other = { ...settings, enemyShuffleWeights: { 'oot:oot-dinolfos': 2 } };
+    expect(enemyWeight(other, 'oot', target)).toBe(2);
+    expect(enemyWeight(settings, 'oot', target)).toBe(7);
+  });
+
+  it('reuses completed combat rules only within one output, retaining parameterized dependencies', () => {
+    const native = { ...MACROS.common, ...MACROS.oot };
+    const output: Record<string, string> = {};
+    const load = (out: Record<string, string>) => importForeignEnemyCombat(out, native, 'mm', 'oot', 'can_kill_wallmasters');
+    expect(load(output)).toBe('mm_can_kill_wallmasters');
+    const first = Object.entries(output);
+    expect(output['mm_soul_enemy(x)']).toBeDefined();
+    expect(load(output)).toBe('mm_can_kill_wallmasters');
+    expect(importForeignEnemyCombat(output, native, 'mm', 'oot', 'soul_enemy')).toBe('mm_soul_enemy');
+    expect(Object.entries(output)).toEqual(first);
+    const second = Object.create(output);
+    load(second);
+    expect(Object.entries(second)).toEqual(first);
+    expect(() => importForeignEnemyCombat(output, native, 'mm', 'mm', 'can_kill_wallmasters')).toThrow(/different games/);
+    expect(() => importForeignEnemyCombat(output, native, 'mm', 'oot', 'missing_rule')).toThrow(/Unreviewed/);
+    expect(Object.entries(output)).toEqual(first);
   });
 });

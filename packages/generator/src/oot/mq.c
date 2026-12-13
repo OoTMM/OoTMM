@@ -80,15 +80,10 @@ static const MqBrokenActor kMqBrokenActors[] = {
 #define ROOM_OBJECTS_MAX    15
 #define ROOM_BUFFER_SIZE    (0x10 * ROOM_ACTORS_MAX + 2 * ROOM_OBJECTS_MAX)
 
-#define SCENE_TRANSITION_ACTORS_MAX     64
-#define SCENE_BUFFER_SIZE               (0x10 * SCENE_TRANSITION_ACTORS_MAX)
+#define ROOM_BUFFER_STRIDE ALIGN16(ROOM_BUFFER_SIZE)
 
-ALIGNED(16) static char sMqBufferRoom[ROOM_BUFFER_SIZE];
-ALIGNED(16) static char sMqBufferRoom2[ROOM_BUFFER_SIZE];
-ALIGNED(16) static char sMqBufferScene[SCENE_BUFFER_SIZE];
-
-static char* sMqBufferRoomPtr = sMqBufferRoom;
-static char* sMqBufferRoom2Ptr = sMqBufferRoom2;
+static char* sMqBufferRoomPtr;
+static char* sMqBufferRoom2Ptr;
 
 static int mqDungeonId(PlayState* play)
 {
@@ -123,6 +118,57 @@ static int mqDungeonId(PlayState* play)
     }
 }
 
+int comboMqEnemyPlacementKey(PlayState* play, const ActorEntry* entry, u32* out)
+{
+    u32 list;
+    u32 address;
+    u32 bytes;
+    u32 distance;
+    u32 slot;
+    u32 sceneBase;
+    s32 room;
+    int dungeon;
+    int contained = 0;
+    char* buffers[2] = { sMqBufferRoomPtr, sMqBufferRoom2Ptr };
+
+    _Static_assert(sizeof(ActorEntry) == 0x10, "MQ actor entry stride");
+    if (!play || !entry || !out)
+        return 0;
+    dungeon = mqDungeonId(play);
+    if (dungeon < 0 || dungeon > MQ_GANON_CASTLE || !Config_IsMq(dungeon))
+        return 0;
+    room = play->roomCtx.curRoom.num;
+    if (room < 0 || room > 0xff || room >= play->numRooms ||
+        !play->actorEntryList || !play->numActorEntries || play->numActorEntries > ROOM_ACTORS_MAX)
+        return 0;
+    list = (u32)play->actorEntryList;
+    address = (u32)entry;
+    bytes = play->numActorEntries * sizeof(ActorEntry);
+    if ((list & 1) || address < list)
+        return 0;
+    distance = address - list;
+    if (distance % sizeof(ActorEntry))
+        return 0;
+    slot = distance / sizeof(ActorEntry);
+    if (slot >= play->numActorEntries)
+        return 0;
+    for (int i = 0; i < 2; ++i)
+    {
+        u32 base = (u32)buffers[i];
+        if (buffers[i] && list >= base && list - base <= ROOM_BUFFER_SIZE &&
+            bytes <= ROOM_BUFFER_SIZE - (list - base))
+            contained = 1;
+    }
+    if (!contained)
+        return 0;
+    sceneBase = dungeon <= MQ_ICE_CAVERN ? dungeon :
+        dungeon == MQ_GERUDO_TRAINING_GROUNDS ? 0xb : 0xd;
+    *out = 0xe0000000u | (sceneBase << 20) | ((u32)room << 12) | slot;
+    return 1;
+}
+
+EXPORT_SYMBOL(ENEMY_NATIVE_MQ_PLACEMENTS_V1, comboMqEnemyPlacementKey);
+
 static void swapMqRooms(void)
 {
     char* tmp = sMqBufferRoomPtr;
@@ -156,22 +202,11 @@ static void mqPatchCollisions(PlayState* play, MqSceneHeader* scene, void* colli
 
     if (play->sceneId == SCE_OOT_INSIDE_GANON_CASTLE)
     {
-        PATCH_POLY(polys, 2403, 57, 4);
-        PATCH_POLY(polys, 2404, 57, 4);
-        PATCH_POLY(polys, 2405, 57, 4);
-        PATCH_POLY(polys, 2406, 57, 4);
-        PATCH_POLY(polys, 2407, 57, 4);
-        PATCH_POLY(polys, 2408, 57, 4);
-        PATCH_POLY(polys, 2409, 57, 4);
-        PATCH_POLY(polys, 2410, 57, 4);
-        PATCH_POLY(polys, 2473, 57, 4);
-        PATCH_POLY(polys, 2474, 57, 4);
-        PATCH_POLY(polys, 2475, 57, 4);
-        PATCH_POLY(polys, 2476, 57, 4);
-        PATCH_POLY(polys, 2477, 57, 4);
-        PATCH_POLY(polys, 2478, 57, 4);
-        PATCH_POLY(polys, 2479, 57, 4);
-        PATCH_POLY(polys, 2480, 57, 4);
+        for (int i = 0; i < 8; ++i)
+        {
+            PATCH_POLY(polys, 2403 + i, 57, 4);
+            PATCH_POLY(polys, 2473 + i, 57, 4);
+        }
     }
 
     if (scene->polyCount)
@@ -301,14 +336,22 @@ static void loadMqSceneMaybe(PlayState* play)
 {
     MqSceneHeader mqHeader;
     SceneRoomHeader* sceneHeader;
+    char* sceneBuffer;
     int parseEnd;
     int needsPathPatch;
 
+    sMqBufferRoomPtr = NULL;
+    sMqBufferRoom2Ptr = NULL;
     if (!findMqOverrideScene(play, &mqHeader))
         return;
 
-    /* Load the MQ scene data */
-    comboDmaLoadFilePartial(sMqBufferScene, CUSTOM_MQ_SCENES_ADDR, mqHeader.offset, mqHeader.size);
+    sceneBuffer = GAME_STATE_ALLOC(&play->state, 2 * ROOM_BUFFER_STRIDE + mqHeader.size + sizeof(Path));
+    sMqBufferRoomPtr = sceneBuffer;
+    sMqBufferRoom2Ptr = sceneBuffer + ROOM_BUFFER_STRIDE;
+    sceneBuffer += 2 * ROOM_BUFFER_STRIDE;
+    comboDmaLoadFilePartial(sceneBuffer, CUSTOM_MQ_SCENES_ADDR, mqHeader.offset, mqHeader.size);
+
+    memset(sceneBuffer + mqHeader.size, 0, sizeof(Path));
 
     /* Patch the scene */
     parseEnd = 0;
@@ -323,7 +366,7 @@ static void loadMqSceneMaybe(PlayState* play)
             break;
         case 0x0e:
             sceneHeader->data1 = (u8)mqHeader.transitionActorCount;
-            sceneHeader->data2 = (((u32)sMqBufferScene) + mqHeader.transitionActorOffset) - 0x80000000;
+            sceneHeader->data2 = (((u32)sceneBuffer) + mqHeader.transitionActorOffset) - 0x80000000;
             break;
         case 0x18:
             /* Alternate headers */
@@ -335,7 +378,7 @@ static void loadMqSceneMaybe(PlayState* play)
                 break;
             sceneHeader->op = 0x0d;
             sceneHeader->data1 = 0;
-            sceneHeader->data2 = (((u32)sMqBufferScene) + mqHeader.pathOffset) - 0x80000000;
+            sceneHeader->data2 = (((u32)sceneBuffer) + mqHeader.pathOffset) - 0x80000000;
             needsPathPatch = 1;
             break;
         case 0x03:
@@ -349,10 +392,10 @@ static void loadMqSceneMaybe(PlayState* play)
     /* Patch the paths */
     if (needsPathPatch)
     {
-        u8* pathData = (u8*)(sMqBufferScene + mqHeader.pathOffset);
+        u8* pathData = (u8*)(sceneBuffer + mqHeader.pathOffset);
         while (*pathData)
         {
-            ((u32*)pathData)[1] = (((u32)sMqBufferScene) + ((u32*)pathData)[1]) - 0x80000000;
+            ((u32*)pathData)[1] = (((u32)sceneBuffer) + ((u32*)pathData)[1]) - 0x80000000;
             pathData += 8;
         }
     }
@@ -364,6 +407,8 @@ static void loadMqRoomMaybe(PlayState* play)
     SceneRoomHeader* roomHeader;
     int parseEnd;
 
+    if (!sMqBufferRoomPtr)
+        return;
     swapMqRooms();
 
     if (!findMqOverrideRoom(play, &mqHeader))
@@ -419,6 +464,7 @@ static void Play_LoadRoom_Hook(PlayState* play, void* unk)
     void (*callback)(PlayState*, void*);
     callback = (void*)0x800817a0;
     callback(play, unk);
+    Play_SpawnDekuFlowers(play, play->roomCtx.curRoom.num);
 }
 
 PATCH_CALL(0x80080c00, Play_LoadRoom_Hook);

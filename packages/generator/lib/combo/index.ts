@@ -12,3 +12,4 @@ export { locationList } from './location-list';
 export { generate } from './generator';
 export { itemPool } from './item-pool';
 export { itemName } from './names';
+export { inspectEquipmentInput, stripEquipmentConfig, type EquipmentFileConfig, type EquipmentSourceItem } from './cosmetics/equipment-input';

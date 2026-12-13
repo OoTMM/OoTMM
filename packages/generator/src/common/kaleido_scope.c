@@ -22,6 +22,7 @@ int KaleidoScope_CanSave(PlayState* play)
     case SCE_MM_MOON_GORON:
     case SCE_MM_MOON_LINK:
     case SCE_MM_MOON_ZORA:
+        return Config_Flag(CFG_ER_DOORS);
     case SCE_MM_LAIR_MAJORA:
         return 0;
     case SCE_MM_CLOCK_TOWER_ROOFTOP:

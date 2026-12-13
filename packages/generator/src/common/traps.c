@@ -2,6 +2,7 @@
 #include <combo/traps.h>
 
 #if defined(GAME_OOT)
+# include <combo/oot/form_combat.h>
 # define APPLY_DAMAGE_ADDR 0x80835d08
 #endif
 
@@ -35,7 +36,8 @@ static int Play_UpdateTrapsIce(PlayState* play, Player* player)
 static int Play_UpdateTrapsFire(PlayState* play, Player* player)
 {
 #if defined(GAME_OOT)
-    if (player->currentTunic == 2)
+    u8 form = OotPlayerForm();
+    if (form == ITEM_OOT_FORM_GORON || (form == ITEM_NONE && player->currentTunic == 2))
         return 1;
 #endif
 
@@ -119,6 +121,18 @@ void Play_UpdateTraps(PlayState* play)
         return;
     if (Player_InCsMode(play) || Message_GetState(&play->msgCtx))
         return;
+#if defined(GAME_OOT)
+    u8 form = OotPlayerForm();
+    if ((type == TRAP_FIRE && (form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_ZORA)) ||
+        (type == TRAP_ICE && form == ITEM_OOT_FORM_ZORA))
+    {
+        if (OotForm_CutsceneFrame() || OotForm_CombatAction(play) == FORM_ACTION_WATER_FAIL)
+            return;
+        FormCombatActor* combat = OotForm_PrepareCombat(play, player);
+        if (!combat || !combat->playerAction || (type == TRAP_FIRE && !gFormUpdateBodyBurn))
+            return;
+    }
+#endif
 #if defined(GAME_MM)
     /* Shops safety */
     if (player->gi && player->interactRangeActor && (player->interactRangeActor->id == ACTOR_EN_OSSAN || player->interactRangeActor->id == ACTOR_EN_TRT || player->interactRangeActor->id == ACTOR_EN_SOB1))

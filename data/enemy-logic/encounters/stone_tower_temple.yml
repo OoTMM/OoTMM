@@ -1,0 +1,50 @@
+MM_STONE_TOWER_LAVA_ROOM_ARMOS:
+  game: mm
+  layout: mm
+  areaSet: ST
+  vanilla: "soul_armos && (can_fight || has_explosives)"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 22, room: 4, setup: 0, slots: [1, 2, 3, 4]}
+    - template: "$ENEMY && (can_fight || has_explosives)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: soul_armos
+          rooms: ["mm/ST/Stone Tower Temple Under West Garden After Block"]
+
+MM_STONE_TOWER_GARO_MASTER:
+  game: mm
+  layout: mm
+  areaSet: ST
+  vanilla: can_kill_garo_master_world
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-garo-master-scripted
+          room: {scene: 22, room: 10, setup: 0, slots: [0]}
+
+MM_STONE_TOWER_EYEGORE:
+  game: mm
+  layout: mm
+  areaSet: ST
+  vanilla: can_kill_eyegore_world
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-eyegore-scripted
+          room: {scene: 22, room: 1, setup: 0, slots: [2]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: can_kill_eyegore_world
+          rooms: ["mm/ST/Stone Tower Temple Water Bridge"]

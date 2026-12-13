@@ -31,9 +31,9 @@ export const isKey = (item: Item) => isSmallKey(item) || isBossKey(item) || isKe
 export const isDungeonItem = (item: Item) => isMapCompass(item) || isKey(item) || isStrayFairy(item) || isSilverRupee(item);
 export const isDungeonReward = (item: Item) => ItemGroups.DUNGEON_REWARDS.has(item);
 export const isItemMajor = (item: Item) => ItemGroups.REQUIRED.has(item);
-export const isGoldToken = (item: Item) => item === Items.OOT_GS_TOKEN;
+export const isGoldSkulltulaToken = (item: Item) => item === Items.OOT_GS_TOKEN;
 export const isHouseToken = (item: Item) => item === Items.MM_GS_TOKEN_SWAMP || item === Items.MM_GS_TOKEN_OCEAN;
-export const isToken = (item: Item) => isGoldToken(item) || isHouseToken(item);
+export const isToken = (item: Item) => isGoldSkulltulaToken(item) || isHouseToken(item);
 export const isMasterSword = (item: Item) => item === Items.OOT_SWORD_MASTER;
 export const isGerudoCard = (item: Item) => item === Items.OOT_GERUDO_CARD;
 export const isItemConsumable = (item: Item) => ItemGroups.CONSUMABLES.has(item);

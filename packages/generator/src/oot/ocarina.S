@@ -149,3 +149,23 @@ PATCH_START 0x800df1bc
    nop
   nop
 PATCH_END
+
+
+/* Use the form instrument only for Link's default ocarina. Staff demos can
+ * still request the harp, whistle, and other explicit OoT instruments. */
+Ocarina_FormInstrumentHook:
+  addiu sp,sp,-0x18
+  sw    ra,0x14(sp)
+  jal   Ocarina_FormInstrument
+   nop
+  move  a0,v0
+  lw    ra,0x14(sp)
+  addiu sp,sp,0x18
+  lui   t6,0x8010
+  j     0x800c2c98
+   lb   t6,0x220c(t6)
+
+PATCH_START 0x800c2c90
+  j     Ocarina_FormInstrumentHook
+   nop
+PATCH_END

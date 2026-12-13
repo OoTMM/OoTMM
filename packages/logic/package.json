@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "bench": "node --import tsx bench/run.ts",
+    "bench:replay": "node --import tsx bench/replay.ts",
     "bench:compare": "node --import tsx bench/compare.ts"
   },
   "keywords": [],

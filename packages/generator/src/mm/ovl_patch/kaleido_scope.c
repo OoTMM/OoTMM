@@ -23,7 +23,7 @@ static u32 comboResolvePauseSlot(PlayState* play, u32 slot)
 static int KaleidoScope_NormalizeMoonMaskSlot(u32 slot);
 static void KaleidoScope_ToggleMaskSlotSkipHidden(u32 slot);
 
-static u8 MmSword_GetItemId(MmSwordId sword)
+u8 MmSword_GetItemId(MmSwordId sword)
 {
     switch (sword)
     {
@@ -50,7 +50,7 @@ static u8 MmSword_GetItemId(MmSwordId sword)
     }
 }
 
-static u8 MmShield_GetItemId(MmShieldId shield)
+u8 MmShield_GetItemId(MmShieldId shield)
 {
     switch (shield)
     {
@@ -592,10 +592,7 @@ void KaleidoScope_LoadNamedItemCustom(void* segment, u32 texIndex)
 
     if (texIndex == ITEM_MM_MASK_ADULT)
     {
-        void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_TEXT_ADDR);
-        if (src)
-            memcpy(segment, src, 0x400);
-        else
+        if (LoadFile(segment, CUSTOM_ADULT_MASK_TEXT_ADDR, 0x400) != 0)
             bzero(segment, 0x400);
         return;
     }
@@ -1026,6 +1023,12 @@ void MmSword_RefreshHudIcon(PlayState* play)
         EQUIP_SLOT_B);
 }
 
+int KaleidoScope_NativeIconAllowed(u8 item)
+{
+    return comboCheckItemAgeReqMm(item) &&
+        (item != ITEM_MM_MASK_FIERCE_DEITY || comboFierceDeitySceneAllowed(gPlay->sceneId));
+}
+
 static int KaleidoScope_CustomIconAllowed(u8 item)
 {
     u8 customItemIndex;
@@ -1086,11 +1089,7 @@ void KaleidoScope_LoadIcons(u32 vrom, void* dst, size_t* size)
         customDestination = gCustomIconAddr + ((icon - ITEM_MM_CUSTOM_MIN) * customIconSize);
         if (icon == ITEM_MM_MASK_ADULT)
         {
-            void* src = comboCacheGetFile(CUSTOM_ADULT_MASK_ICON_ADDR);
-
-            if (src)
-                memcpy((void*)customDestination, src, customIconSize);
-            else
+            if (LoadFile((void*)customDestination, CUSTOM_ADULT_MASK_ICON_ADDR, customIconSize) != 0)
                 bzero((void*)customDestination, customIconSize);
 
             if (!KaleidoScope_CustomIconAllowed(icon))
@@ -1432,19 +1431,6 @@ void KaleidoScope_DrawTexQuadRGBA32Custom(GraphicsContext* gfxCtx, u32 texture, 
     KaleidoScope_DrawQuestEquipCustom(gfxCtx, equipType, texture, width, height, point);
 }
 
-#define MOON_MASK_BIT(i, f) ((u16)(((i) << 8) | (f)))
-#define MOON_MASK_BYTES     ((u8*)0x801f3f3a)
-#define MOON_MASK_GIVEN(i)  (MOON_MASK_BYTES[sMasksGivenOnMoonBits_Custom[i] >> 8] & (u8)sMasksGivenOnMoonBits_Custom[i])
-
-static const u16 sMasksGivenOnMoonBits_Custom[MASK_NUM_SLOTS] = {
-    MOON_MASK_BIT(1, 0x01), MOON_MASK_BIT(0, 0x04), MOON_MASK_BIT(2, 0x02), MOON_MASK_BIT(1, 0x80),
-    MOON_MASK_BIT(1, 0x04), MOON_MASK_BIT(2, 0x10), MOON_MASK_BIT(0, 0x10), MOON_MASK_BIT(2, 0x01),
-    MOON_MASK_BIT(0, 0x08), MOON_MASK_BIT(1, 0x10), MOON_MASK_BIT(2, 0x04), MOON_MASK_BIT(2, 0x20),
-    MOON_MASK_BIT(0, 0x40), MOON_MASK_BIT(0, 0x80), MOON_MASK_BIT(0, 0x02), MOON_MASK_BIT(1, 0x02),
-    MOON_MASK_BIT(0, 0x01), MOON_MASK_BIT(2, 0x40), MOON_MASK_BIT(1, 0x20), MOON_MASK_BIT(1, 0x08),
-    MOON_MASK_BIT(0, 0x20), MOON_MASK_BIT(1, 0x40), MOON_MASK_BIT(2, 0x08), MOON_MASK_BIT(2, 0x80),
-};
-
 typedef struct {
     u32 flags;
     u32 tableSize;
@@ -1456,14 +1442,6 @@ typedef struct {
 static int GetMaskSlotExtras(u32 slot, MaskSlotExtras* e) {
     e->index = comboGetSlotExtras(slot, &e->itemPtr, &e->flags, &e->table, &e->tableSize);
     return e->index >= 0 && e->tableSize != 0;
-}
-
-static int KaleidoScope_IsMoonGivenParam0Mask(u32 slot, u8 item) {
-    u32 maskSlot = slot - ITEM_NUM_SLOTS;
-    MaskSlotExtras e;
-    if (slot < ITEM_NUM_SLOTS || maskSlot >= MASK_NUM_SLOTS || !MOON_MASK_GIVEN(maskSlot))
-        return 0;
-    return GetMaskSlotExtras(slot, &e) ? item == e.table[0] : item == gSave.info.inventory.items[slot];
 }
 
 static s32 GetMaskItemTableIndex(u32 slot, u8 item) {
@@ -1487,7 +1465,7 @@ static u8 GetNextVisibleMaskTrade(u32 slot, u8 currentItem) {
         next = comboGetNextTrade(probe, e.flags, e.table, e.tableSize);
         if (next == ITEM_NONE || next == currentItem)
             return ITEM_NONE;
-        if (!KaleidoScope_IsMoonGivenParam0Mask(slot, next))
+        if (!Mask_IsMoonTradeHidden(gPlay, next))
             return next;
         probe = next;
     }
@@ -1502,7 +1480,7 @@ static u8 GetCurrentVisibleMaskItem(u32 slot, s32* outActiveIndex) {
         return ITEM_NONE;
     }
     *outActiveIndex = e.index;
-    if (!KaleidoScope_IsMoonGivenParam0Mask(slot, *e.itemPtr))
+    if (!Mask_IsMoonTradeHidden(gPlay, *e.itemPtr))
         return *e.itemPtr;
     next = GetNextVisibleMaskTrade(slot, *e.itemPtr);
     if (next == ITEM_NONE)
@@ -1517,7 +1495,7 @@ static int KaleidoScope_NormalizeMoonMaskSlot(u32 slot) {
     u8 next;
     if (slot < ITEM_NUM_SLOTS || slot >= ITEM_NUM_SLOTS + MASK_NUM_SLOTS || !GetMaskSlotExtras(slot, &e))
         return 0;
-    if (!KaleidoScope_IsMoonGivenParam0Mask(slot, *e.itemPtr))
+    if (!Mask_IsMoonTradeHidden(gPlay, *e.itemPtr))
         return 0;
     next = GetNextVisibleMaskTrade(slot, *e.itemPtr);
     if (next == ITEM_NONE)
@@ -1545,7 +1523,7 @@ static void KaleidoScope_ToggleMaskSlotSkipHidden(u32 slot) {
         return;
     for (i = 0; i < e.tableSize; i++) {
         comboToggleSlot(slot);
-        if (!GetMaskSlotExtras(slot, &e) || !KaleidoScope_IsMoonGivenParam0Mask(slot, *e.itemPtr))
+        if (!GetMaskSlotExtras(slot, &e) || !Mask_IsMoonTradeHidden(gPlay, *e.itemPtr))
             return;
     }
 }
@@ -1554,7 +1532,7 @@ u16 KaleidoScope_ResolveMoonMaskCursorItem(u16 maskSlot, u16 cursorItem) {
     u32 slot = maskSlot + ITEM_NUM_SLOTS;
     s32 activeIndex;
     u8 activeItem;
-    if (cursorItem == ITEM_NONE || cursorItem == 999 || !KaleidoScope_IsMoonGivenParam0Mask(slot, cursorItem))
+    if (cursorItem == ITEM_NONE || cursorItem == 999 || !Mask_IsMoonTradeHidden(gPlay, cursorItem))
         return cursorItem;
     activeItem = GetCurrentVisibleMaskItem(slot, &activeIndex);
     return activeItem != ITEM_NONE ? activeItem : ITEM_NONE;
@@ -1571,7 +1549,7 @@ void KaleidoScope_DrawMaskIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width
     maskSlot = vertIdx >> 2;
     slot = maskSlot + ITEM_NUM_SLOTS;
 
-    if (!KaleidoScope_IsMoonGivenParam0Mask(slot, item))
+    if (!Mask_IsMoonTradeHidden(gPlay, item))
     {
         texture = GetItemTexture(item);
         KaleidoScope_DrawTexQuadRGBA32Raw(gfxCtx, texture, width, height, point);

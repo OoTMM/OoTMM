@@ -1,0 +1,37 @@
+MM_TERMINA_FIELD_PEAHAT:
+  game: mm
+  layout: mm
+  areaSet: overworld
+  vanilla: "soul_peahat && (can_fight || has_arrows || deku_stick_fighting || has_mask_deku || can_use_slingshot)"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 7, room: 13, setup: 0, slots: [0]}
+    - template: "$ENEMY && (can_fight || has_arrows || deku_stick_fighting || has_mask_deku || can_use_slingshot)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: soul_peahat
+          rooms: ["mm/overworld/Peahat Grotto"]
+
+MM_TERMINA_FIELD_DODONGOS:
+  game: mm
+  layout: mm
+  areaSet: overworld
+  vanilla: "soul_dodongo && (has_weapon || has_explosives || has_mask_goron || has_arrows || deku_stick_fighting)"
+  cases:
+    - template: "($ENEMY0)"
+      groups:
+        ENEMY0:
+          kind: slots
+          rooms:
+            - {scene: 7, room: 7, setup: 0, slots: [0, 1]}
+    - template: "$ENEMY && (has_weapon || has_explosives || has_mask_goron || has_arrows || deku_stick_fighting)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: soul_dodongo
+          rooms: ["mm/overworld/Dodongo Grotto"]

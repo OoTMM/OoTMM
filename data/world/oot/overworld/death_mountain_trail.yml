@@ -6,14 +6,14 @@
     "Goron City": "true"
     "Dodongo Cavern": "has_bombflowers || is_adult || (trick(OOT_DC_BOULDER) && hookshot_anywhere) || time_travel_at_will || setting(openDungeonsOot, DC)"
     "Kakariko Trail Start": "true"
-    "Death Mountain Summit": "event(BOULDER_DEATH_MOUNTAIN) || can_ride_bean(BEAN_DEATH_MOUNTAIN) || climb_anywhere || hookshot_anywhere"
+    "Death Mountain Summit": "event(BOULDER_DEATH_MOUNTAIN) || can_ride_bean(BEAN_DEATH_MOUNTAIN) || can_use_deku_flower || climb_anywhere || hookshot_anywhere"
     "Death Mountain Storms Grotto": "hidden_grotto_storms"
     "Death Mountain Cow Grotto": "has_shovel && has_explosives_or_hammer"
     "Death Mountain Trail Red Boulders Lower": "is_adult && can_hammer_or_keg"
     "Death Mountain Trail Soil Fairies": "soil_fairies(BEAN_DEATH_MOUNTAIN)"
   events:
     BEAN_DEATH_MOUNTAIN: "can_use_beans && has_bombflowers"
-    BOULDER_DEATH_MOUNTAIN: "has_explosives_or_hammer"
+    BOULDER_DEATH_MOUNTAIN: "has_explosives || can_use_megaton_hammer || can_use_mask_blast"
     RUPEES: "true"
   locations:
     "Death Mountain Trail Chest": "has_explosives_or_hammer"

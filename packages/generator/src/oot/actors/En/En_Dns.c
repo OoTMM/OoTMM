@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/enemy_oot_enemizer.h>
 #include <combo/item.h>
 #include <combo/player.h>
 #include <combo/config.h>
@@ -170,6 +171,9 @@ static s16 EnDns_GetPrice(Actor* this)
 void EnDns_MaybeDestroy(Actor* this)
 {
     ComboItemOverride o;
+
+    if (this->params == OOT_SHOPNUTS_COMBAT_PARAMS)
+        return;
 
     EnDns_ItemOverride(&o, EnDns_GetID(this));
     if (o.gi == 0)

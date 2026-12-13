@@ -119,6 +119,12 @@ export const TRICKS: Tricks = {
     tooltip: 'Using Longshot, Link can hookshot to the torches at the bottom in front of the room he meets Ruto.',
     linkVideo: 'Link Needed',
   },
+  OOT_WATER_TEMPLE_ENTRY_WITH_HOOK_ICE: {
+    game: 'oot',
+    name: 'Enter Water Temple with hookshot and with the ability to create ice arrow platforms',
+    tooltip: 'Create an Ice Arrow Platform from the Island to land on top and hookshot the crystal to gain entry into Water Temple as Zora or with Gold Scale .',
+    linkVideo: 'https://www.youtube.com/watch?v=vct8dav1JAw',    
+  },
   OOT_SAND_RIVER_NOTHING: {
     game: 'oot',
     name: 'Cross the River of Sand with Nothing',
@@ -324,10 +330,10 @@ export const TRICKS: Tricks = {
     tooltip: 'Turning this on will enable Fire Arrows and Ageless Sticks to enter Shadow Temple in logic.',
     linkVideo: 'Link Needed',
   },
-  OOT_WATER_GOLD_SCALE: {
+  OOT_WATER_LONG_SHOT: {
     game: 'oot',
-    name: 'Enter Water Temple with Golden Scale and Longshot',
-    tooltip: 'It is possible to enter Water Temple without Iron Boots by using the Golden Scale.',
+    name: 'Open Water Temple with Longshot',
+    tooltip: 'It is possible to open Water Temple with only Longshot.',
   },
   OOT_COURTYARD_FROM_GANON: {
     game: 'oot',

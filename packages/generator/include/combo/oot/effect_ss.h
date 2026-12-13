@@ -10,6 +10,7 @@
 #define EFFECT_SS_D_FIRE                 0x06
 #define EFFECT_SS_BUBBLE                 0x07
 #define EFFECT_SS_UNSET                  0x08
+#define EFFECT_SS_DEKU_BUBBLE_SPLASH      EFFECT_SS_UNSET
 #define EFFECT_SS_G_RIPPLE               0x09
 #define EFFECT_SS_G_SPLASH               0x0A
 #define EFFECT_SS_G_MAGMA                0x0B
@@ -38,5 +39,12 @@
 #define EFFECT_SS_DEAD_DS                0x22
 #define EFFECT_SS_DEAD_SOUND             0x23
 #define EFFECT_SS_ICE_SMOKE              0x24
+
+typedef struct
+{
+    Vec3f pos;
+    CollisionPoly* poly;
+    f32 charge;
+} DekuBubbleSplashParams;
 
 #endif

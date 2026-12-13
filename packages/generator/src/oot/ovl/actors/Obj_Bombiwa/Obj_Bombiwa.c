@@ -1,4 +1,5 @@
 #include "Obj_Bombiwa.h"
+#include <combo/oot/form_combat.h>
 #include <assets/oot/objects/object_bombiwa.h>
 
 #define FLAGS 0
@@ -125,6 +126,7 @@ void ObjBombiwa_Break(ObjBombiwa* this, PlayState* play) {
 void ObjBombiwa_Update(Actor* thisx, PlayState* play) {
     ObjBombiwa* this = (ObjBombiwa*)thisx;
 
+    OotForm_UpdateRockHit(&this->collider.base, &this->spikeHitTimer);
     if (Xflag_Get(this->xflag))
         this->xflag = XFLAGID_NONE;
 

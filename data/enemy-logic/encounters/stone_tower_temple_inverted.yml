@@ -1,0 +1,50 @@
+MM_INVERTED_STONE_TOWER_WIZZROBE:
+  game: mm
+  layout: mm
+  areaSet: IST
+  vanilla: "soul_enemy(SOUL_ENEMY_WIZZROBE) && (can_fight || has_arrows)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-wizrobe-scripted
+          room: {scene: 24, room: 4, setup: 0, slots: [1]}
+    - template: "$ENEMY && (can_fight || has_arrows)"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
+          rooms: ["mm/IST/Stone Tower Temple Inverted Wizzrobe Ledge"]
+
+MM_INVERTED_STONE_TOWER_GOMESS:
+  game: mm
+  layout: mm
+  areaSet: IST
+  vanilla: can_kill_gomess
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-gomess-scripted
+          room: {scene: 24, room: 11, setup: 0, slots: [0]}
+
+MM_INVERTED_STONE_TOWER_EYEGORE:
+  game: mm
+  layout: mm
+  areaSet: IST
+  vanilla: can_kill_eyegore_world
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: scripted
+          source: mm-eyegore-scripted
+          room: {scene: 24, room: 1, setup: 0, slots: [3]}
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: mm-predicate
+          predicate: can_kill_eyegore_world
+          rooms: ["mm/IST/Stone Tower Temple Inverted Center Bridge"]

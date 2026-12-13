@@ -2,9 +2,11 @@
 #include <combo/age.h>
 #include <combo/entrance.h>
 #include <combo/player.h>
+#include <combo/oot/form.h>
 #include <combo/config.h>
 #include <combo/actor.h>
 #include <combo/math.h>
+#include <combo/audio.h>
 
 typedef enum {
     CUSTOM_SONG_NONE,
@@ -1178,19 +1180,90 @@ static u16 sOcarinaCustomSongFanfares[CUSTOM_SONG_MAX - 1] = {
     FANFARE_SONG_ORDER,
 };
 
-void Ocarina_PlayFanfare(u16 seqId, u8 ioData)
+void Ocarina_PlayFanfare(u16 seqId)
 {
+    u8 instrument = 0x35;
+    switch (OotPlayerForm())
+    {
+    case ITEM_OOT_FORM_GORON: instrument = 0x5c; break;
+    case ITEM_OOT_FORM_ZORA: instrument = 0x5d; break;
+    case ITEM_OOT_FORM_DEKU: instrument = 0x5e; break;
+    }
     if (sCustomSongPlayed > CUSTOM_SONG_NONE && sCustomSongPlayed < CUSTOM_SONG_MAX)
+        seqId = sOcarinaCustomSongFanfares[sCustomSongPlayed - 1];
+    if (instrument != 0x35)
     {
-        Audio_PlayFanfare(sOcarinaCustomSongFanfares[sCustomSongPlayed - 1]);
+        switch (seqId)
+        {
+        case NA_BGM_OOT_OCA_EPONA: seqId = FANFARE_MM(NA_BGM_MM_OCARINA_EPONA); break;
+        case NA_BGM_OOT_OCA_SUNS: seqId = FANFARE_MM(NA_BGM_MM_OCARINA_SUNS); break;
+        case NA_BGM_OOT_OCA_TIME: seqId = FANFARE_MM(NA_BGM_MM_OCARINA_TIME); break;
+        case NA_BGM_OOT_OCA_STORM: seqId = FANFARE_MM(NA_BGM_MM_OCARINA_STORM); break;
+        }
     }
-    else
-    {
-        Audio_PlayFanfare(seqId);
-    }
+    Audio_PlayFanfare(seqId);
+    AudioSeq_QueueSeqCmd(0x71070000 | instrument);
 }
 
 PATCH_CALL(0x800deee8, Ocarina_PlayFanfare)
+
+typedef struct
+{
+    u8 padding0[4];
+    u8 seqId;
+    u8 defaultFont;
+    u8 padding6;
+    s8 playerIndex;
+    u8 padding8[0x150];
+    s8 io[8];
+} FormSongPlayer;
+
+typedef struct
+{
+    u8 padding0[7];
+    u8 fontId;
+    u8 padding8[0x44];
+    FormSongPlayer* player;
+} FormSongChannel;
+
+_Static_assert(__builtin_offsetof(FormSongChannel, player) == 0x4c, "OoT audio channel player");
+_Static_assert(__builtin_offsetof(FormSongPlayer, io) == 0x158, "OoT audio player IO");
+
+extern u8 Ocarina_NativeGetInstrument(FormSongChannel*, u8, void**, void*);
+
+u8 Ocarina_GetFormInstrument(FormSongChannel* channel, u8 instrument, void** output, void* adsr)
+{
+    FormSongPlayer* player = channel->player;
+    u8 originalFont = channel->fontId;
+    u8 sequence = player->seqId;
+    u8 selected = player->io[7];
+    if (originalFont == 0 && player->playerIndex == 1)
+    {
+        u8 formInstrument = 0;
+        if (instrument == 0x35 && selected >= 0x5c && selected <= 0x5e &&
+            ((sequence >= NA_BGM_OOT_OCA_BOLERO && sequence <= NA_BGM_OOT_OCA_NOCTURNE) ||
+             sequence == NA_BGM_OOT_OCA_LIGHT || sequence == NA_BGM_OOT_OCA_SARIA || sequence == NA_BGM_OOT_OCA_ZELDA))
+            formInstrument = selected;
+
+        sequence &= 0x7f;
+        if (instrument >= 0x5c && instrument <= 0x5e &&
+            (player->seqId & 0x80) &&
+            ((sequence >= NA_BGM_MM_OCARINA_EPONA && sequence <= NA_BGM_MM_OCARINA_STORM) ||
+             (sequence >= NA_BGM_MM_OCARINA_SOARING && sequence <= NA_BGM_MM_SONG_OF_DOUBLE_TIME) ||
+             sequence == NA_BGM_MM_OCARINA_LULLABY_INTRO ||
+             (sequence >= NA_BGM_MM_OCARINA_SONATA && sequence <= NA_BGM_MM_OCARINA_OATH) ||
+             sequence == NA_BGM_MM_OCARINA_LULLABY_INTRO_PTR))
+            formInstrument = instrument;
+        if (formInstrument)
+        {
+            instrument = formInstrument;
+            channel->fontId = 0x30;
+        }
+    }
+    u8 result = Ocarina_NativeGetInstrument(channel, instrument, output, adsr);
+    channel->fontId = originalFont;
+    return result;
+}
 
 const char* sCustomSongPlayedText[CUSTOM_SONG_MAX - 1] = {
     TEXT_COLOR_RED "Song of Soaring",
@@ -1225,3 +1298,17 @@ void Ocarina_DisplaySongPlayedTextbox(PlayState* play, u16 textId)
 }
 
 PATCH_CALL(0x800df070, Ocarina_DisplaySongPlayedTextbox)
+
+u8 Ocarina_FormInstrument(u8 instrument)
+{
+    if (instrument == OCARINA_INSTRUMENT_DEFAULT)
+    {
+        switch (OotPlayerForm())
+        {
+        case ITEM_OOT_FORM_GORON: return 9;
+        case ITEM_OOT_FORM_ZORA:  return 10;
+        case ITEM_OOT_FORM_DEKU:  return 11;
+        }
+    }
+    return instrument;
+}

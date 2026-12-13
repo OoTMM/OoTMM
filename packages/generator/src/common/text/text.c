@@ -3,6 +3,7 @@
 #include <combo/item.h>
 #include <combo/config.h>
 #include <combo/multi.h>
+#include <combo/dma.h>
 
 typedef struct
 {
@@ -394,6 +395,12 @@ static int isItemAmbiguous(s16 gi)
     case GI_OOT_MASK_TRUTH:
     case GI_MM_MASK_TRUTH:
         return !Config_Flag(CFG_SHARED_MASK_TRUTH);
+    case GI_OOT_MASK_DEKU:
+    case GI_MM_MASK_DEKU:
+        return Config_Flag(CFG_OOT_TRANSFORM_DEKU) && !Config_Flag(CFG_SHARED_MASK_DEKU);
+    case GI_OOT_MASK_FIERCE_DEITY:
+    case GI_MM_MASK_FIERCE_DEITY:
+        return Config_Flag(CFG_OOT_TRANSFORM_FIERCE_DEITY) && !Config_Flag(CFG_SHARED_MASK_FIERCE_DEITY);
     case GI_OOT_MASK_BLAST:
     case GI_MM_MASK_BLAST:
         return (Config_Flag(CFG_OOT_MASK_BLAST) && !Config_Flag(CFG_SHARED_MASK_BLAST));
@@ -450,7 +457,94 @@ static int isItemAmbiguous(s16 gi)
     case GI_OOT_SOUL_ENEMY_KEESE:
     case GI_OOT_SOUL_ENEMY_TEKTITE:
     case GI_OOT_SOUL_ENEMY_PEAHAT:
-    case GI_OOT_SOUL_ENEMY_LIZALFOS_DINOLFOS:
+    case GI_OOT_SOUL_ENEMY_LIZALFOS:
+    case GI_OOT_SOUL_ENEMY_DINOLFOS:
+    case GI_OOT_SOUL_ENEMY_ARWING:
+    case GI_OOT_SOUL_ENEMY_GARAHNA:
+    case GI_MM_SOUL_ENEMY_GARAHNA:
+    case GI_OOT_SOUL_ENEMY_BOSS_REMAINS:
+    case GI_MM_SOUL_ENEMY_BOSS_REMAINS:
+    case GI_OOT_SOUL_ENEMY_ODOLWA_BUG:
+    case GI_MM_SOUL_ENEMY_ODOLWA_BUG:
+    case GI_OOT_SOUL_ENEMY_SWAMP_BIG_OCTO:
+    case GI_MM_SOUL_ENEMY_SWAMP_BIG_OCTO:
+    case GI_OOT_SOUL_ENEMY_JABU_BIG_OCTO:
+    case GI_MM_SOUL_ENEMY_JABU_BIG_OCTO:
+    case GI_OOT_SOUL_ENEMY_MOTH:
+    case GI_MM_SOUL_ENEMY_MOTH:
+    case GI_OOT_SOUL_ENEMY_BAD_BAT:
+    case GI_MM_SOUL_ENEMY_BAD_BAT:
+    case GI_OOT_SOUL_ENEMY_BIO_BABA:
+    case GI_MM_SOUL_ENEMY_BIO_BABA:
+    case GI_OOT_SOUL_ENEMY_BOE:
+    case GI_MM_SOUL_ENEMY_BOE:
+    case GI_OOT_SOUL_ENEMY_CAPTAIN_KEETA:
+    case GI_MM_SOUL_ENEMY_CAPTAIN_KEETA:
+    case GI_OOT_SOUL_ENEMY_CHUCHU:
+    case GI_MM_SOUL_ENEMY_CHUCHU:
+    case GI_OOT_SOUL_ENEMY_DEXIHAND:
+    case GI_MM_SOUL_ENEMY_DEXIHAND:
+    case GI_OOT_SOUL_ENEMY_DRAGONFLY:
+    case GI_MM_SOUL_ENEMY_DRAGONFLY:
+    case GI_OOT_SOUL_ENEMY_EENO:
+    case GI_MM_SOUL_ENEMY_EENO:
+    case GI_OOT_SOUL_ENEMY_EYEGORE:
+    case GI_MM_SOUL_ENEMY_EYEGORE:
+    case GI_OOT_SOUL_ENEMY_GARO:
+    case GI_MM_SOUL_ENEMY_GARO:
+    case GI_OOT_SOUL_ENEMY_GEKKO:
+    case GI_MM_SOUL_ENEMY_GEKKO:
+    case GI_OOT_SOUL_ENEMY_GIANT_BEE:
+    case GI_MM_SOUL_ENEMY_GIANT_BEE:
+    case GI_OOT_SOUL_ENEMY_GOMESS:
+    case GI_MM_SOUL_ENEMY_GOMESS:
+    case GI_OOT_SOUL_ENEMY_HIPLOOP:
+    case GI_MM_SOUL_ENEMY_HIPLOOP:
+    case GI_OOT_SOUL_ENEMY_NEJIRON:
+    case GI_MM_SOUL_ENEMY_NEJIRON:
+    case GI_OOT_SOUL_ENEMY_REAL_BOMBCHU:
+    case GI_MM_SOUL_ENEMY_REAL_BOMBCHU:
+    case GI_OOT_SOUL_ENEMY_SKULLFISH:
+    case GI_MM_SOUL_ENEMY_SKULLFISH:
+    case GI_OOT_SOUL_ENEMY_SNAPPER:
+    case GI_MM_SOUL_ENEMY_SNAPPER:
+    case GI_OOT_SOUL_ENEMY_TAKKURI:
+    case GI_MM_SOUL_ENEMY_TAKKURI:
+    case GI_OOT_SOUL_ENEMY_WART:
+    case GI_MM_SOUL_ENEMY_WART:
+    case GI_OOT_SOUL_ENEMY_WIZZROBE:
+    case GI_MM_SOUL_ENEMY_WIZZROBE:
+    case GI_OOT_SOUL_ENEMY_ANUBIS:
+    case GI_MM_SOUL_ENEMY_ANUBIS:
+    case GI_OOT_SOUL_ENEMY_BABY_DODONGO:
+    case GI_MM_SOUL_ENEMY_BABY_DODONGO:
+    case GI_OOT_SOUL_ENEMY_BIRI:
+    case GI_MM_SOUL_ENEMY_BIRI:
+    case GI_OOT_SOUL_ENEMY_BARI:
+    case GI_MM_SOUL_ENEMY_BARI:
+    case GI_OOT_SOUL_ENEMY_DARK_LINK:
+    case GI_MM_SOUL_ENEMY_DARK_LINK:
+    case GI_OOT_SOUL_ENEMY_DEAD_HAND:
+    case GI_MM_SOUL_ENEMY_DEAD_HAND:
+    case GI_OOT_SOUL_ENEMY_FLARE_DANCER:
+    case GI_MM_SOUL_ENEMY_FLARE_DANCER:
+    case GI_OOT_SOUL_ENEMY_GOHMA_LARVA:
+    case GI_MM_SOUL_ENEMY_GOHMA_LARVA:
+    case GI_MM_SOUL_ENEMY_LIZALFOS:
+    case GI_OOT_SOUL_ENEMY_MOBLIN:
+    case GI_MM_SOUL_ENEMY_MOBLIN:
+    case GI_OOT_SOUL_ENEMY_SKULL_KID:
+    case GI_MM_SOUL_ENEMY_SKULL_KID:
+    case GI_OOT_SOUL_ENEMY_SPIKE:
+    case GI_MM_SOUL_ENEMY_SPIKE:
+    case GI_OOT_SOUL_ENEMY_STALFOS:
+    case GI_MM_SOUL_ENEMY_STALFOS:
+    case GI_OOT_SOUL_ENEMY_STINGER:
+    case GI_MM_SOUL_ENEMY_STINGER:
+    case GI_OOT_SOUL_ENEMY_TAILPASARN:
+    case GI_MM_SOUL_ENEMY_TAILPASARN:
+    case GI_OOT_SOUL_ENEMY_TORCH_SLUG:
+    case GI_MM_SOUL_ENEMY_TORCH_SLUG:
     case GI_OOT_SOUL_ENEMY_SKULLTULA:
     case GI_OOT_SOUL_ENEMY_ARMOS:
     case GI_OOT_SOUL_ENEMY_DEKU_BABA:
@@ -476,7 +570,8 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_SOUL_ENEMY_KEESE:
     case GI_MM_SOUL_ENEMY_TEKTITE:
     case GI_MM_SOUL_ENEMY_PEAHAT:
-    case GI_MM_SOUL_ENEMY_LIZALFOS_DINOLFOS:
+    case GI_MM_SOUL_ENEMY_DINOLFOS:
+    case GI_MM_SOUL_ENEMY_ARWING:
     case GI_MM_SOUL_ENEMY_SKULLTULA:
     case GI_MM_SOUL_ENEMY_ARMOS:
     case GI_MM_SOUL_ENEMY_DEKU_BABA:
@@ -1020,12 +1115,13 @@ static const char* nameOverride(s16 gi)
 void comboTextAppendItemNameEx(char** b, s16 gi, int flags, int importance)
 {
     char* start;
+    ALIGNED(16) char storedName[GI_NAME_RECORD_SIZE];
     const char* itemName;
     const char* tmp;
     int ambiguous;
 
     ambiguous = isItemAmbiguous(gi);
-    itemName = kItemNames[gi - 1];
+    itemName = NULL;
 
     if (gi == GI_OOT_ARROW_ICE)
     {
@@ -1219,13 +1315,20 @@ void comboTextAppendItemNameEx(char** b, s16 gi, int flags, int importance)
     }
 
     start = *b;
+    if (!itemName)
+    {
+        ALIGNED(16) u16 nameOffset;
+        comboDmaLoadFilePartial(&nameOffset, COMBO_VROM_ITEM_NAMES, (gi - 1) * sizeof(nameOffset), sizeof(nameOffset));
+        comboDmaLoadFilePartial(storedName, COMBO_VROM_ITEM_NAMES, nameOffset, sizeof(storedName));
+        itemName = storedName;
+    }
     comboTextAppendStr(b, itemName);
     comboTextAppendClearColor(b);
 
     if (ambiguous && !Config_Flag(CFG_ONLY_OOT) && !Config_Flag(CFG_ONLY_MM))
     {
         comboTextAppendStr(b, " (");
-        if (gi >= GI_MM_RUPEE_GREEN)
+        if (gi >= GI_MM_RUPEE_GREEN && gi != GI_OOT_MASK_DEKU && gi != GI_OOT_MASK_FIERCE_DEITY)
         {
             comboTextAppendStr(b, TEXT_COLOR_PINK "MM");
         }

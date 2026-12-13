@@ -47,6 +47,8 @@ static int Combo_IsLikelySegmented(void* ptr) {
 
 #if defined(GAME_OOT)
 
+#define COMBO_ANIMATION_GET_LENGTH_ADDR                0x8008a158
+#define COMBO_ANIMATION_GET_LAST_FRAME_ADDR            0x8008a194
 #define COMBO_ANIMTASKQUEUE_ADD_LOAD_PLAYER_FRAME_ADDR 0x8008b4c4
 #define COMBO_ANIMTASKQUEUE_NEW_TASK_ADDR              0x8008b48c
 #define COMBO_DMAMGR_REQUEST_ASYNC_ADDR                0x80000d28
@@ -213,6 +215,8 @@ static void Combo_AnimTaskQueue_AddLoadPlayerFrame(
 
     queue = (ImportedAnimTaskQueue*)((u8*)play + COMBO_PLAY_ANIM_TASK_QUEUE_OFFSET);
     task = Combo_AnimTaskQueue_NewTask(queue, ANIMTASK_LOAD_PLAYER_FRAME);
+    if (task == NULL)
+        return;
 
     osCreateMesgQueue(
         Combo_AnimTaskMsgQueue(task),
@@ -245,9 +249,7 @@ static void Combo_AnimTaskQueue_AddLoadPlayerFrame(
 #endif
 }
 
-#if defined(GAME_MM)
-
-static s16 Combo_MM_Animation_GetLength(void* animation) {
+static s16 Combo_Animation_GetLength(void* animation) {
     ComboImportedPlayerAnimationHeader* header;
 
     header = Combo_LinkAnimHeaderToVirtual(animation);
@@ -259,29 +261,33 @@ static s16 Combo_MM_Animation_GetLength(void* animation) {
     return header->frameCount;
 }
 
-static s16 Combo_MM_Animation_GetLastFrame(void* animation) {
+static s16 Combo_Animation_GetLastFrame(void* animation) {
     ComboImportedPlayerAnimationHeader* header;
 
     header = Combo_LinkAnimHeaderToVirtual(animation);
 
-    if (header == NULL || header->frameCount == 0) {
+    if (header == NULL) {
         return 0;
     }
 
-    return header->frameCount - 1;
+#if defined(GAME_MM)
+    if (header->frameCount == 0) {
+        return 0;
+    }
+
+#endif
+    return (u16)header->frameCount - 1;
 }
 
 PATCH_FUNC(
     COMBO_ANIMATION_GET_LENGTH_ADDR,
-    Combo_MM_Animation_GetLength
+    Combo_Animation_GetLength
 );
 
 PATCH_FUNC(
     COMBO_ANIMATION_GET_LAST_FRAME_ADDR,
-    Combo_MM_Animation_GetLastFrame
+    Combo_Animation_GetLastFrame
 );
-
-#endif
 
 PATCH_FUNC(
     COMBO_ANIMTASKQUEUE_ADD_LOAD_PLAYER_FRAME_ADDR,

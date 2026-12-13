@@ -1,0 +1,59 @@
+OOT_MQ_GTG_RIGHT_FIRST_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: GTG
+  vanilla: "soul_dinolfos && soul_armos && soul_dodongo && (can_use_sword_master || (can_use_sword_goron && has(SWORD_BIGGORON)))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_GTG_RIGHT_SIDE_ROOM]
+
+OOT_MQ_GTG_IRON_KNUCKLE:
+  game: oot
+  layout: mq
+  areaSet: GTG
+  vanilla: "soul_iron_knuckle && (has_weapon || can_use_sticks) && (has_shield || is_adult)"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [GERUDO_TRAINING_GROUND_MQ_FIRST_IRON_KNUCKLE]
+
+OOT_MQ_GTG_STALFOS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: GTG
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && soul_skulltula && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_GTG_BEFORE_HEAVY_BLOCK]
+
+OOT_MQ_GTG_STALFOS_SIDE_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: GTG
+  vanilla: "soul_enemy(SOUL_ENEMY_SPIKE) && soul_freezard && (can_use_sword_master || can_use_sword_razor || (has(SWORD_BIGGORON) && age_sword_adult))"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_GTG_HEAVY_BLOCK]
+
+OOT_MQ_GTG_KNUCKLE_AND_SLUGS_CLEAR:
+  game: oot
+  layout: mq
+  areaSet: GTG
+  vanilla: "soul_iron_knuckle && soul_enemy(SOUL_ENEMY_TORCH_SLUG) && has_weapon"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [MQ_GTG_HAMMER_ROOM]
