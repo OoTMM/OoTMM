@@ -517,7 +517,7 @@ static void Play_AfterInit(PlayState* play)
     case SCE_OOT_RANCH_HOUSE_SILO:
     case SCE_OOT_TREASURE_SHOP:
     case SCE_OOT_TOMB_ROYAL:
-        if (!Config_Flag(CFG_ER_DOORS))
+        if (!Config_Flag(CFG_ER_DOORS_OVERWORLD))
         {
             comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
             break;

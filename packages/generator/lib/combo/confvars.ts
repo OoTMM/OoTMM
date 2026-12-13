@@ -354,6 +354,7 @@ export const CONFVARS = [
   'MM_CROSS_GAME_ENEMIES',
   'OOT_AGELESS_TUNICS',
   'ER_DOORS',
+  'ER_DOORS_OVERWORLD',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];

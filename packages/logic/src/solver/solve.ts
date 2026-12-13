@@ -8,7 +8,7 @@ import { Monitor, Random, sample, shuffle, countMapAdd, countMapArray, countMapC
 import { ItemHelpers, ItemGroups, Items, makePlayerItem } from '../items';
 import { cloneWorld } from '../world';
 import { mustStartWithMasterSword } from '../helpers';
-import { LogicError, LogicSeedError } from '../error';
+import { DungeonPlacementError, LogicError, LogicSeedError } from '../error';
 import { exprTrue } from '../expr';
 import { isLocationChestFairy, isLocationOtherFairy, isLocationRenewable, locationData, makeLocation } from '../locations';
 import { Pathfinder } from '../pathfind';
@@ -410,8 +410,15 @@ class LogicPassSolver {
     const allDungeons = new Set(this.worlds.map(x => Object.keys(x.dungeons)).flat());
     if (this.input.settings.erDoors !== 'none') {
       this.retry(() => {
-        for (const dungeon of allDungeons)
-          this.retry(() => this.fixDungeon(dungeon), 4);
+        for (const dungeon of allDungeons) {
+          try {
+            this.retry(() => this.fixDungeon(dungeon), 4);
+          } catch (err) {
+            if (this.input.settings.erDoors === 'ownDungeon' && err instanceof LogicSeedError)
+              throw new DungeonPlacementError(dungeon, err.message);
+            throw err;
+          }
+        }
       }, 4);
     } else {
       for (const dungeon of allDungeons)

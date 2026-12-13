@@ -19,6 +19,12 @@ export class LogicSeedError extends LogicError {
   }
 };
 
+export class DungeonPlacementError extends LogicSeedError {
+  constructor(readonly dungeon: string, message: string) {
+    super(message);
+  }
+}
+
 export class EnemyCompatibilityError extends Error {
   constructor(readonly failures: import('./pathfind').EnemyCompatibilityFailure[], readonly worlds: import('./world').World[]) {
     super('Enemy replacements are incompatible with All Locations logic');

@@ -25,6 +25,7 @@
 #include "combo/age.h"
 
 static u8 sNeedsScreenClear;
+static u8 sDoorArrival;
 
 PlayState* gPlay;
 
@@ -293,7 +294,8 @@ static const u8 kGrottoDataGeneric[] = { 0x1a, 0x1f, 0x1e, 0x1c, 0x1d, 0x1b, 0x1
 
 u32 Play_ApplyCustomEntrance(u32 entrance)
 {
-    if (entrance >= 0x20000 && entrance <= 0x2ffff)
+    sDoorArrival = entrance >= 0x20000 && entrance <= 0x2ffff;
+    if (sDoorArrival)
         return Door_DecodeEntrance(entrance);
 
     const GrottoExit* ge;
@@ -478,7 +480,19 @@ static void Play_AfterInit(PlayState* play)
     case SCE_MM_RANCH_HOUSE_BARN:
     case SCE_MM_BENEATH_THE_GRAVEYARD:
     case SCE_MM_SAKON_HIDEOUT:
-        if (!Config_Flag(CFG_ER_DOORS))
+        if (!Config_Flag(CFG_ER_DOORS_OVERWORLD))
+        {
+            comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
+            break;
+        }
+        __attribute__((fallthrough));
+    case SCE_MM_CASTLE_IKANA:
+        /* Courtyard spawns are overworld. Shuffled doors also decode to
+         * 0x3400 (the Well exit), including doors onto the castle roof. */
+        if (play->sceneId == SCE_MM_CASTLE_IKANA && !sDoorArrival &&
+            (gSave.entrance == ENTR_MM_IKANA_CASTLE_GARDENS ||
+            gSave.entrance == ENTR_MM_IKANA_CASTLE_EXTERIOR_FROM_WELL ||
+            gSave.entrance == ENTR_MM_IKANA_CASTLE_EXTERIOR_FROM_CASTLE))
         {
             comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
             break;
@@ -495,7 +509,6 @@ static void Play_AfterInit(PlayState* play)
     case SCE_MM_PIRATE_FORTRESS_ENTRANCE:
     case SCE_MM_PIRATE_FORTRESS_EXTERIOR:
     case SCE_MM_PIRATE_FORTRESS_INTERIOR:
-    case SCE_MM_CASTLE_IKANA:
     case SCE_MM_SECRET_SHRINE:
     case SCE_MM_MOON:
     case SCE_MM_MOON_DEKU:
@@ -692,6 +705,7 @@ void hookPlay_Init(PlayState* play)
     MmEquipment_PrimeNativeEquips();
     Play_Init(play);
     Play_AfterInit(play);
+    sDoorArrival = 0;
 
     if (isEndOfGame)
     {
