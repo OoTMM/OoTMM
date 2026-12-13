@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <checks game="mm">
   <scene id="OPENING">
+    <actor setup="0" room="0x0" actor="0xf">
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 1" slice="0" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 2" slice="1" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 3" slice="2" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 4" slice="3" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 5" slice="4" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 6" slice="5" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 7" slice="6" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 8" slice="7" item="RUPEE_GREEN"/>
+      <xflag type="grass" location="Before the Portal to Termina Keaton Grass Reward 9" slice="8" item="RUPEE_RED"/>
+    </actor>
     <chest location="Before the Portal to Termina Chest" flag="0x00" item="NUTS_10"/>
   </scene>
   <scene id="CLOCK_TOWN_SOUTH">

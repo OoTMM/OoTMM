@@ -79,6 +79,11 @@ typedef struct EnKusa2 {
     /* 0x1CF */ u8 unk_1CF;
     /* 0x1D0 */ s8 unk_1D0;
     /* 0x1D1 */ s8 unk_1D1;
-} EnKusa2; // size = 0x1D4
+    XflagID xflagBase;
+    XflagID xflagCurrent;
+    u32 lastFrameCount;
+    u8 drawIndex;
+    u8 disturbed;
+} EnKusa2;
 
 #endif
