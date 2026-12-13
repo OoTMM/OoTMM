@@ -1288,7 +1288,7 @@ static void nativePlacementUpdate(Actor* actor, PlayState* play)
         float dx = player->world.pos.x - actor->home.pos.x;
         float dz = player->world.pos.z - actor->home.pos.z;
         float dy = player->world.pos.y - actor->home.pos.y;
-        actor->world.pos = actor->home.pos;
+        actor->prevPos = actor->world.pos = actor->home.pos;
         if (dx * dx + dz * dz < 200.f * 200.f && dy > -80.f && dy < 100.f)
             actor->params = 5;
     }
