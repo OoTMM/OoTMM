@@ -465,6 +465,8 @@ function ootFlareReplacementPosition(source: Uint8Array, targetActorId: number,
     target: { actorId: targetActorId },
   }))
     return undefined;
+  if (location.room === 3 && targetActorId === 0xa4)
+    return { x: bufReadI16BE(source, 2), z: bufReadI16BE(source, 6) - 180 };
   const yaw = bufReadI16BE(source, 10) * Math.PI / 0x8000;
   return {
     x: bufReadI16BE(source, 2) + Math.round(Math.sin(yaw) * 160),
