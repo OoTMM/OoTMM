@@ -28,7 +28,7 @@
   exits:
     "Dodongo Cavern Main": "true"
   doors:
-    "Dodongo Cavern Lower Tunnel Door to Lower Tunnel Side Room": "(soul_enemy(SOUL_ENEMY_BABY_DODONGO) && (can_use_sword || can_use_sticks)) || break_mudwall" ## Not sure if anything needs to be done about these baby dodongos and enemy rando
+    "Dodongo Cavern Lower Tunnel Door to Lower Tunnel Side Room": "(can_kill_baby_dodongos && !setting(enemyShuffleOot)) || break_mudwall"
     "Dodongo Cavern Lower Tunnel Door to Pre-Fight Corridor": "true"
   locations:
     "Dodongo Cavern GS Scarecrow": "gs && ((is_adult && scarecrow_hookshot) || (climb_anywhere && can_damage_skull) || hookshot_anywhere)"
