@@ -99,7 +99,12 @@ static int canUseItem(PlayState* play, u8 item, int page)
     if (page == DPAD_MASKS && !OotForm_MaskAllowed(play, item))
         return 0;
     if (page == DPAD_TRADE && play->interfaceCtx.restrictions.tradeItems)
-        return 0;
+    {
+        int bossRoom = (play->sceneId >= SCE_OOT_LAIR_GOHMA && play->sceneId <= SCE_OOT_LAIR_GANONDORF) ||
+                       play->sceneId == SCE_OOT_GANON_BATTLE_ARENA;
+        if (!bossRoom || item < ITEM_OOT_KEATON_MASK || item > ITEM_OOT_MASK_OF_TRUTH)
+            return 0;
+    }
     if ((item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME) && play->interfaceCtx.restrictions.ocarina)
         return 0;
 #else
