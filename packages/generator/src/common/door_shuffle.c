@@ -192,6 +192,8 @@ static void Door_SetSpawn(PlayState* play, u32 id)
             break;
         }
     }
+    if (id == ENTR_OOT_MQ_ICE_CAVERN_BOSS_ROOM_DOOR_TO_AFTER_BOSS_CORRIDOR && Config_IsMq(MQ_ICE_CAVERN))
+        spawn.tempSwitchFlags |= 1u << (0x28 - 0x20);
     if (id == ENTR_OOT_TEMPLE_FIRE_FIRE_WALL_MAZE_ROOM_DOOR_TO_AFTER_HAMMER_ROOM &&
         Door_OpenStairLanding(play, entry))
         offset = 96.f;
