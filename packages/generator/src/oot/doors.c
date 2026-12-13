@@ -4,6 +4,7 @@
 #include <combo/entrance.h>
 #include <combo/actor.h>
 #include <combo/oot/actors/En_Door.h>
+#include <combo/oot/actors/Door_Shutter.h>
 
 #define DOOR_NONE       0
 #define DOOR_SMALL_KEY  1
@@ -85,4 +86,36 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
         return 1;
 
     return Flags_GetSwitch(play, flag);
+}
+
+void DoorShutter_DrawLock(PlayState* play, DoorShutter* door, int type)
+{
+    if (type == 0)
+    {
+        switch (door->gfxType)
+        {
+        case 0:
+        case 1:
+        case 8:
+            Door_DrawShutterLock(play, door->unlockTimer, 4000.f, 5500.f, 5500.f, 500.f);
+            return;
+        case 2:
+            Door_DrawShutterLock(play, door->unlockTimer, 10000.f, 11000.f, 11000.f, 500.f);
+            return;
+        case 3:
+        {
+            Actor* actor = &door->dyna.actor;
+            s16 yaw = Math_Vec3f_Yaw(&play->view.eye, &actor->world.pos);
+            if (ABS((s16)(actor->shape.rot.y - yaw)) < 0x4000)
+                Matrix_RotateY(M_PI, MTXMODE_APPLY);
+            Matrix_Scale(10.f, 10.f, 10.f, MTXMODE_APPLY);
+            Door_DrawShutterLock(play, door->unlockTimer, 6000.f, 6000.f, 0.f, 500.f);
+            return;
+        }
+        case 16:
+            Door_DrawShutterLock(play, door->unlockTimer, 4000.f, 5000.f, 5000.f, 500.f);
+            return;
+        }
+    }
+    Actor_DrawDoorLock(play, door->unlockTimer, type);
 }

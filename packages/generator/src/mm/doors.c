@@ -52,3 +52,11 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
 
     return Flags_GetSwitch(play, flag);
 }
+
+void DoorShutter_DrawLock(PlayState* play, int timer, int type)
+{
+    if (type == 0 && (play->sceneId == SCE_MM_CASTLE_IKANA || play->sceneId == SCE_MM_LAIR_IKANA))
+        Door_DrawShutterLock(play, timer, 5125.f, 5125.f, 6496.f, 660.f);
+    else
+        Actor_DrawDoorLock(play, timer, type);
+}
