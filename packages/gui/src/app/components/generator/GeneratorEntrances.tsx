@@ -42,9 +42,13 @@ export function GeneratorEntrances() {
             <Setting setting="erIndoorsGameLinks" label="Mask Shop & Clock Tower" />
           </SettingsSubgroup>
           <div className="mt-auto grid grid-cols-2 items-end gap-4 border-t border-gray-400 pt-4 dark:border-slate-700">
-            <Setting setting="erDoors" label="Dungeon & interior doors" />
+            <Setting setting="erDoors" label="Room doors" />
             <Setting setting="erGrottos" label="Grottos & graves" />
           </div>
+          <SettingsSubgroup name="Include in the door shuffle">
+            <Setting setting="erDoorsOverworld" label="Overworld" />
+            <Setting setting="erDoorsMoon" label="Moon trials" />
+          </SettingsSubgroup>
         </SettingsGroup>
 
         <SettingsGroup title="Overworld & regions">
