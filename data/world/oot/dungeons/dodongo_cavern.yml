@@ -9,7 +9,7 @@
   dungeon: DC
   exits:
     "Dodongo Cavern": "true"
-    "Dodongo Cavern Right Corridor": "has_bombflowers || break_mudwall" ## Blast mask entry is now covered by break_mudwall
+    "Dodongo Cavern Right Corridor": "has_bombflowers || break_mudwall"
     "Dodongo Cavern Main Ledge": "is_tall || climb_anywhere || hookshot_anywhere"
     "Dodongo Cavern Main Bridge": "event(DC_SHORTCUT) || climb_anywhere || hookshot_anywhere"
   doors:
@@ -113,7 +113,7 @@
     "Dodongo Cavern Stairs Room Door to After Stairs Room": "true"
   locations:
     "Dodongo Cavern GS Stairs Vines": "gs" ## Needs to be changed when Action Rando is enabled
-    "Dodongo Cavern GS Stairs Top": "gs && ((can_collect_distance && event(DC_SHORTCUT)) || hookshot_anywhere || (climb_anywhere && (has_explosives || has_ranged_weapon || can_use_din)))" ## This needs to be adjusted, but it's too complex for me right now
+    "Dodongo Cavern GS Stairs Top": "gs && ((setting(erDoors, none) && can_collect_distance && event(DC_SHORTCUT)) || can_longshot || hookshot_anywhere || (climb_anywhere && (has_explosives || has_ranged_weapon || can_use_din)))"
     "Dodongo Cavern Pot Stairs Pot 1": "true"
     "Dodongo Cavern Pot Stairs Pot 2": "true"
     "Dodongo Cavern Pot Stairs Pot 3": "true"
@@ -182,7 +182,7 @@
     "Dodongo Cavern Miniboss Room Door to One Pillar Room": "can_clear_encounter(OOT_DODONGO_CAVERN_UPPER_LIZALFOS)"
     "Dodongo Cavern Miniboss Room Door to Two Pillar Room": "can_clear_encounter(OOT_DODONGO_CAVERN_UPPER_LIZALFOS)"
   locations:
-    "Dodongo Cavern Pot Miniboss 1": "true" ## Are these pots supposed to be here? They're named the same as the ones in Miniboss 1
+    "Dodongo Cavern Pot Miniboss 1": "true"
     "Dodongo Cavern Pot Miniboss 2": "true"
     "Dodongo Cavern Pot Miniboss 3": "true"
     "Dodongo Cavern Pot Miniboss 4": "true"
@@ -219,7 +219,7 @@
     DC_SHORTCUT: "true"
     DC_BOMB_EYES: "has_explosives || can_use_mask_blast"
   locations:
-    "Dodongo Cavern Bridge Chest": "break_mudwall" ## Blast mask entry is now covered by break_mudwall
+    "Dodongo Cavern Bridge Chest": "break_mudwall"
 
 "Dodongo Cavern Pre-Boss Lobby":
   dungeon: DC
@@ -240,4 +240,4 @@
     doors:
       "Dodongo Cavern Skull Side Room Door to Skull Loop": "true"
     locations:
-      "Dodongo Cavern GS Near Boss": "gs && can_damage_skull" ## Not sure if this blast mask comment is necessary anymore
+      "Dodongo Cavern GS Near Boss": "gs && can_damage_skull" ## Apparently blast mask isn't part of can_damage_skull; is there a reason for this?

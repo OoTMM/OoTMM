@@ -7,8 +7,6 @@
 
 "Deku Tree Lobby":
   dungeon: DT
-  events:
-    DEKU_DESTROY_UPPER_WEB: "get_past_skulltulas || has_fire"
   exits:
     "Deku Tree Basement": "event(DEKU_DESTROY_UPPER_WEB)"
   doors:
@@ -17,6 +15,7 @@
   events:
     STICKS: "can_kill_baba_sticks"
     NUTS: "can_kill_baba_nuts"
+    DEKU_DESTROY_UPPER_WEB: "get_past_skulltulas || has_fire"
   locations:
     "Deku Tree Map Chest": "true"
     "Deku Tree Grass Lobby 1": "can_cut_grass"
