@@ -18,13 +18,13 @@ PATCH_END
 DoorShutter_HomeKeyCount:
   addiu sp,sp,-0x20
   sw ra,0x1c(sp)
-  sw a0,0x18(sp)
+  sw a0,0x14(sp)
   sw a2,0x18(sp)
   jal Door_KeyCount
    move a0,a2
   move t2,v0
   lw a2,0x18(sp)
-  lw a0,0x18(sp)
+  lw a0,0x14(sp)
   lw ra,0x1c(sp)
   jr ra
    addiu sp,sp,0x20
