@@ -53,7 +53,7 @@ import CRC32 from 'crc-32';
 import { enemy_placement_data as placementData, enemy_big_octo_slot as slot } from '../../../../core/src/enemy-data';
 import { GI } from '../data';
 import { CONFIG, PAYLOAD_LAYOUT } from '../config';
-import { ENGINE_ACTORS, type Game } from '@ootmm/data';
+import { ENGINE_ACTORS, SCENES, type Game } from '@ootmm/data';
 
 type Change = { offset: number; value: number };
 
@@ -1918,9 +1918,14 @@ function verifyScriptedMmNativeSource(rom: Uint8Array, actorId: number, addresse
   }
 }
 
-function moonTrialFloor(row: EnemyPlan[number], arena?: ScriptedMmArena): boolean {
-  return row.kind === 'scripted' && row.source === 'mm-garo-master-scripted' &&
-    (!arena || (arena.scene === 0x66 && arena.room === 2));
+function scriptedMmArenaFloor(row: EnemyPlan[number], arena?: ScriptedMmArena): boolean {
+  if (row.kind !== 'scripted')
+    return false;
+  if (row.source === 'mm-garo-master-scripted')
+    return !arena || (arena.scene === SCENES.MM_MOON_LINK && arena.room === 2);
+  if (row.source === 'mm-wizrobe-scripted')
+    return !arena || (arena.scene === SCENES.MM_TEMPLE_STONE_TOWER_INVERTED && arena.room === 4);
+  return false;
 }
 
 function verifyScriptedMmPlacements(plan: EnemyPlan, records: readonly NativePlacementRecord[],
@@ -3268,7 +3273,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   const supportedFloorKinds = new Set(['forest-bow', 'burial-spawner', 'field-spawner', 'desert-spawner', 'keeta-guards', 'gold', 'scripted', 'restore', 'arena']);
   const floorGames = new Set<Game>();
   for (const row of plan) {
-    if (!enemyPlanVirtualFloor(row) && !moonTrialFloor(row))
+    if (!enemyPlanVirtualFloor(row) && !scriptedMmArenaFloor(row))
       continue;
     if (!row.ootr && !row.placement && (!row.kind || !supportedFloorKinds.has(row.kind)))
       throw Error('Unsupported virtual-floor controller: ' + enemyPlanEncounterId(row));
@@ -3473,7 +3478,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
 
             if (!imported && !nativeEnemyOnDemandObjects(game, target.actorId))
               continue;
-            const virtualFloor = enemyPlanVirtualFloor(pair) || aliases.some(arena => moonTrialFloor(pair, arena));
+            const virtualFloor = enemyPlanVirtualFloor(pair) || aliases.some(arena => scriptedMmArenaFloor(pair, arena));
             records.push({ ...nativePlacementRecord(rom, offset, 128, [], imported?.actorId ?? target.actorId, target.spawnParams), virtualFloor });
             supplementalEdits.add(`mm/${offset}`);
             if (imported || nativeEnemyOnDemandObjects(game, target.actorId))

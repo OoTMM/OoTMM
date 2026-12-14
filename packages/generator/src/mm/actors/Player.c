@@ -1700,6 +1700,9 @@ static s32 Player_UsesChildHylianShield(Player* player)
 
 static int (*sPlayerOverrideLimb)(PlayState*, s32, Gfx**, Vec3f*, Vec3s*, void*);
 
+static u8 sCustomPlayerModels[2] __attribute__((section(".data"))) = { 0, 0 };
+EXPORT_SYMBOL(MM_CUSTOM_PLAYER_MODELS, sCustomPlayerModels);
+
 static u8 sCustomAdultMirrorShield __attribute__((section(".data"))) = 0;
 EXPORT_SYMBOL(MM_CUSTOM_ADULT_MIRROR_SHIELD, sCustomAdultMirrorShield);
 
@@ -1750,7 +1753,7 @@ void Player_DrawShield(PlayState* play, Player* player)
     }
 
     OPEN_DISPS(play->state.gfxCtx);
-    if (comboIsLinkAdult() && player->currentShield == 2 && !sCustomAdultMirrorShield)
+    if (comboIsLinkAdult() && player->currentShield == 2 && !sCustomPlayerModels[1] && !sCustomAdultMirrorShield)
     {
         Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, sizeof(Mtx));
         if (mtx)
@@ -1923,9 +1926,6 @@ static int Player_IsUsingCustomSlingshot(Player* player)
 {
     return player->transformation == MM_PLAYER_FORM_HUMAN && (player->itemAction == PLAYER_CUSTOM_IA_SLINGSHOT || player->heldItemAction == PLAYER_CUSTOM_IA_SLINGSHOT);
 }
-
-static u8 sCustomPlayerModels[2] __attribute__((section(".data"))) = { 0, 0 };
-EXPORT_SYMBOL(MM_CUSTOM_PLAYER_MODELS, sCustomPlayerModels);
 
 static u32 sFirstPersonForearms[2] __attribute__((section(".data"))) = { 0, 0 };
 EXPORT_SYMBOL(MM_CHILD_FPS_FOREARM, sFirstPersonForearms[0]);

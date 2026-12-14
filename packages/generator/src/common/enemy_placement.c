@@ -2883,7 +2883,8 @@ Actor* comboEnemyScriptedSpawnTarget(Actor* monitor, PlayState* play, f32 x, f32
     ActorEntry entry = { .id = binding->targetId, .params = binding->targetParams,
         .pos = { x, y, z }, .rot = { 7, ((u16)(s16)(yaw * (360.f / 65536.f)) << 7) | 0x7f, 0x7f } };
     NativePlacementState* state = nativePlacementState(monitor);
-    if (state && state->virtualFloor && !comboEnemyBurrows(entry.id) &&
+    const int wizzrobePit = play->sceneId == SCE_MM_TEMPLE_STONE_TOWER_INVERTED && monitor->room == 4;
+    if (state && state->virtualFloor && (wizzrobePit || !comboEnemyBurrows(entry.id)) &&
         !comboEnemyFamilySetVirtualFloor(family, play, &entry))
         return NULL;
     return comboEnemyFamilySpawn(family, &play->actorCtx, &entry, play, 0xffff);
