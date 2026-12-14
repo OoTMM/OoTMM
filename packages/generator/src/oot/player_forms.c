@@ -214,6 +214,7 @@ int OotForm_ItemBlocked(u8 item)
     {
     case ITEM_OOT_OCARINA_FAIRY:
     case ITEM_OOT_OCARINA_TIME:
+    case ITEM_OOT_LENS:
         return 0;
     case ITEM_OOT_NUT:
         return form != ITEM_OOT_FORM_DEKU;
