@@ -38,6 +38,7 @@ import {
   prepareMmModel,
   prepareStockMmAdultModel,
 } from './mm-model-loader.ts';
+import { prepareLashVoices } from './voice';
 import { mergePlayerVoiceInputs, resolvePlayerVoiceInput } from './voice-input';
 import {
   applyEquipmentOverridesToMmGameplayKeep,
@@ -921,6 +922,8 @@ class CosmeticsPass {
       mmChildVoiceInput,
       mmAdultVoiceInput
     );
+
+    prepareLashVoices(this.builder, ootVoices, mmVoices);
 
     /* Custom music */
     if (c.music) {
