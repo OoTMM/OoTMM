@@ -3499,6 +3499,16 @@ policies:
     at: { scene: MM_SOUTHERN_SWAMP, room: 2, enemy: Mini Baba }
     allow: [all-enemies]
 
+  "mm/Southern Swamp - Potion Shop corridor":
+    rooms:
+      - { scene: MM_SOUTHERN_SWAMP, room: 0, enemies: [Deku Baba, Mini Baba], slots: [4, 6] }
+      - { scene: MM_SOUTHERN_SWAMP, room: 2, enemies: [Deku Baba, Mini Baba], slots: [2, 3] }
+      - { scene: MM_SOUTHERN_SWAMP_CLEAR, room: 0, enemies: [Deku Baba, Mini Baba], slots: [4, 6] }
+      - { scene: MM_SOUTHERN_SWAMP_CLEAR, room: 2, enemies: [Deku Baba, Mini Baba], slots: [2, 3] }
+    deny:
+      - { game: mm, actor: Like Like }
+      - { game: oot, actor: Like Like }
+
   "mm/overworld/Woodfall - Temple Dragonfly":
     rooms:
       - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly] }
@@ -5575,6 +5585,7 @@ policies:
     when: { field: source.habitat, equals: water-surface }
     allow:
       - water-surface
+      - all: [mm-lily-source, flying]
       - all:
           - { field: location.game, equals: oot }
           - any:
