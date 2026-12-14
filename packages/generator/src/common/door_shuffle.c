@@ -186,6 +186,15 @@ u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
 #endif
     )
         return params;
+#if defined(GAME_MM)
+    if (Config_Flag(CFG_ER_DOORS) && (params & 0x380) == 0x180)
+    {
+        u32 id = Door_Id(play, params >> 10, 0);
+        if (id == ENTR_MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM ||
+            id == ENTR_MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM)
+            return params & ~0x380;
+    }
+#endif
     lock = Door_LockParams(play, params);
     if (lock == ENTR_INVALID || lock == DOOR_HOME_FREE)
         return params;
