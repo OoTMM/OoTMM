@@ -635,6 +635,15 @@ void Play_MainWrapper(PlayState* play)
         Multi_Disconnect();
 
     Play_Main(play);
+    Player_ClampHealth();
+    if (Save_TryPermadeath(play))
+    {
+        gSaveContext.gameMode = GAMEMODE_FILE_SELECT;
+        Play_GoToFileSelect(&play->state);
+        play->state.running = false;
+        return;
+    }
+
     if (play->state.running &&
         play->gameOverCtx.state == GAMEOVER_INACTIVE &&
         play->transitionTrigger == TRANS_TRIGGER_OFF &&
@@ -762,6 +771,16 @@ void Play_FastInit(GameState* gs)
 
     /* Enable audio */
     R_AUDIOMGR_DEBUG_LEVEL = 0;
+
+    if (gComboCtx.saveIndex == 0xff)
+    {
+        gComboCtx.valid = 0;
+        Save_LoadOptions();
+        gSaveContext.fileNum = 0xff;
+        gSaveContext.gameMode = GAMEMODE_FILE_SELECT;
+        Play_GoToFileSelect(gs);
+        return;
+    }
 
     /* Set the next GameState */
     gs->nextGameStateInit = Play_Init;

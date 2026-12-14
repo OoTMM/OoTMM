@@ -140,7 +140,8 @@ function applyBaseSettings(dest: SettingsBase, src: PartialDeep<SettingsBase>) {
   for (const setting of SETTINGS) {
     const { key } = setting;
     if (src.hasOwnProperty(key)) {
-      const newValue = src[setting.key];
+      const value = src[setting.key];
+      const newValue = key === 'damageLink' && typeof value === 'boolean' ? (value ? 'damage' : 'off') : value;
       switch (setting.type) {
       case 'enum':
         if (setting.values.some(v => v.value === newValue)) {

@@ -3,15 +3,9 @@
 
 #if defined(GAME_OOT)
 # include <combo/oot/form_combat.h>
-# define APPLY_DAMAGE_ADDR 0x80835d08
-#endif
-
-#if defined(GAME_MM)
-# define APPLY_DAMAGE_ADDR 0x80833b18
 #endif
 
 typedef int (*TrapHandler)(PlayState* play, Player* player);
-static void (*Player_ApplyDamage)(PlayState* play, Player* this, s32 damageResponseType, f32 speed, f32 yVelocity, s16 yRot, s32 invincibilityTimer);
 
 static int Play_GetFirstPendingTrapType(void)
 {
@@ -49,6 +43,7 @@ static int Play_UpdateTrapsFire(PlayState* play, Player* player)
     player->actor.colChkInfo.damage = 0;
     Player_ApplyDamage(play, player, 0, 0, 0, 0, 20);
     player->isBurning = 1;
+    g.sharedTrapBurning = g.sharedTrapActive;
     for (int i = 0; i < PLAYER_BODYPART_MAX; ++i)
         player->flameTimers[i] = Rand_S16Offset(0, 200);
     return 1;
@@ -63,7 +58,9 @@ static int Play_UpdateTrapsShock(PlayState* play, Player* player)
 
 static int Play_UpdateTrapsDrain(PlayState* play, Player* player)
 {
+    int lost = gSave.info.playerData.health - 1;
     gSave.info.playerData.health = 1;
+    Player_ApplyGloom(lost, Player_GloomWholeHearts(lost));
     player->actor.colChkInfo.damage = 0;
     Player_ApplyDamage(play, player, 0x00, 0, 0, 0, 20);
     return 1;
@@ -110,11 +107,16 @@ void Play_UpdateTraps(PlayState* play)
     if (gSaveContext.gameMode)
         return;
 
+    player = GET_PLAYER(play);
+    if (!player || !player->isBurning)
+        g.sharedTrapBurning = 0;
+    if (!player || player->actionFunc != g.sharedTrapAction)
+        g.sharedTrapAction = NULL;
+
     type = Play_GetFirstPendingTrapType();
-    if (type < 0)
+    if (type < 0 || !player)
         return;
 
-    player = GET_PLAYER(play);
     if (player->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_TALKING | PLAYER_ACTOR_STATE_DEATH | PLAYER_ACTOR_STATE_FROZEN | PLAYER_ACTOR_STATE_EPONA | PLAYER_ACTOR_STATE_GET_ITEM))
         return;
     if (player->invincibilityTimer)
@@ -139,7 +141,12 @@ void Play_UpdateTraps(PlayState* play)
         return;
 #endif
 
-    Player_ApplyDamage = OverlayAddr(APPLY_DAMAGE_ADDR);
+    g.sharedTrapActive = Config_Flag(CFG_SHARED_TRAPS);
     if (kTrapHandlers[type](play, player))
+    {
         gSharedCustomSave.traps[type]--;
+        if (g.sharedTrapActive && (type == TRAP_ICE || type == TRAP_SHOCK))
+            g.sharedTrapAction = player->actionFunc;
+    }
+    g.sharedTrapActive = 0;
 }

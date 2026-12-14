@@ -64,6 +64,7 @@ const PageMain = settingsPage(['main'], [
       { mode: 'Mode' },
       { players: 'Players', teams: 'Teams' },
       { trapsLink: 'Link traps across worlds' },
+      { damageLink: 'Damage Link' },
     ],
   },
   {
@@ -335,6 +336,7 @@ const PageMisc = settingsPage(['main.camc', 'main.qol', 'main.misc', 'main.nolog
     description: 'These settings do not affect logic.',
     rows: [
       { damageMultiplierOot: 'Damage multiplier (OoT)', damageMultiplierMm: 'Damage multiplier (MM)' },
+      { permadeath: 'Permadeath (erase save on death)', gloomHearts: 'Gloom Hearts' },
       { ootHyperEnemies: 'Hyper enemies (OoT)', mmHyperEnemies: 'Hyper enemies (MM)' },
     ],
   },

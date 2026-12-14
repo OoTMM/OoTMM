@@ -34,6 +34,45 @@ typedef struct
 }
 MultiSave;
 
+typedef struct
+{
+    u16 hit;
+    u16 force;
+}
+MultiDamageHit;
+
+typedef struct
+{
+    MultiDamageHit hits[128];
+    u8 head;
+    u8 count;
+}
+MultiDamageQueue;
+
+typedef struct
+{
+    u32 eventId;
+    u8 from;
+    u8 playerName[8];
+}
+MultiDamageForce;
+
+typedef struct
+{
+    u32 outgoing;
+    u32 nextSequence;
+    u32 eventId;
+    u32 token;
+    u16 incoming;
+    u8  incomingGloom;
+    u8  outgoingGloom;
+    MultiDamageQueue send;
+    MultiDamageQueue receive;
+    MultiDamageForce pendingForce[128];
+    u8 sentForce;
+}
+MultiDamageSave;
+
 typedef struct ALIGNED(16)
 {
     OotCustomSave   oot;
@@ -85,6 +124,7 @@ typedef struct ALIGNED(16)
     u8              storedRuto;
     s16             stickTimer;
     u8              homeLocks[16];
+    MultiDamageSave damage;
 }
 SharedCustomSave;
 
@@ -101,6 +141,7 @@ void Save_Write(void);
 void Save_CreateMM(void);
 void Save_CopyMM(int dst, int src);
 void Save_OnLoad(void);
+int Save_TryPermadeath(PlayState* play);
 void Save_DoSave(PlayState* play, int saveFlags);
 
 void Flash_ReadWrite(u32 devAddr, void* dramAddr, u32 size, s32 direction);

@@ -3,6 +3,7 @@
 #include <combo/item.h>
 #include <combo/time.h>
 #include <combo/magic.h>
+#include <combo/multi.h>
 #include <combo/config.h>
 #include <combo/global.h>
 #include <combo/save_flags.h>
@@ -63,6 +64,8 @@ void Save_LoadOptions(void)
 
 void Save_OnLoad(void)
 {
+    Player_ClampHealth();
+
     /* Reset triggers */
     Triggers_Reset();
 
@@ -245,6 +248,47 @@ void Save_Write(void)
 
     /* Write the custom save */
     Flash_ReadWrite(0x18000 + 0x4000 * gSaveContext.fileNum, &gSharedCustomSave, sizeof(gSharedCustomSave), OS_WRITE);
+}
+
+static void clearSaveRange(u32 addr, u32 size)
+{
+    ALIGNED(16) u8 zeros[0x100];
+
+    bzero(zeros, sizeof(zeros));
+    while (size)
+    {
+        u32 count = MIN(size, sizeof(zeros) - (addr & (sizeof(zeros) - 1)));
+        Flash_ReadWrite(addr, zeros, count, OS_WRITE);
+        addr += count;
+        size -= count;
+    }
+}
+
+int Save_TryPermadeath(PlayState* play)
+{
+    u32 slot = gSaveContext.fileNum;
+    int state = play->gameOverCtx.state;
+
+    if (state == GAMEOVER_INACTIVE || !Config_Flag(CFG_PERMADEATH))
+        return 0;
+    if (slot >= 2 || gSaveContext.gameMode != GAMEMODE_NORMAL || g.isCredits ||
+        !play->state.running || gSave.info.playerData.health != 0)
+        return 0;
+
+    if (state != GAMEOVER_DEATH_START && state != GAMEOVER_DEATH_WAIT_GROUND &&
+        !(Config_Flag(CFG_PERMADEATH_IGNORE_FAIRIES) &&
+          state >= GAMEOVER_REVIVE_START && state <= GAMEOVER_REVIVE_WAIT_GROUND))
+        return 0;
+
+    Multi_FlushDamage();
+    Multi_Disconnect();
+    clearSaveRange(0x20 + 0x1450 * slot, 0x1450);
+    clearSaveRange(0x20 + 0x1450 * slot + 0x3cf0, 0x1450);
+    clearSaveRange(0x8000 + 0x8000 * slot, 0x8000);
+    clearSaveRange(0x18000 + 0x4000 * slot, 0x4000);
+    bzero(&gSharedCustomSave, sizeof(gSharedCustomSave));
+    gSaveContext.fileNum = 0xff;
+    return 1;
 }
 
 static void copyRawSave(u32 dst, u32 src, int size)

@@ -765,6 +765,10 @@ void Play_MainWrapper(PlayState* play)
         Multi_Disconnect();
 
     Play_Main(play);
+    Player_ClampHealth();
+    if (Save_TryPermadeath(play))
+        comboGameSwitch(NULL, ENTR_INVALID);
+
     if (play->state.running &&
         play->gameOverCtx.state == GAMEOVER_INACTIVE &&
         play->transitionTrigger == TRANS_TRIGGER_OFF &&

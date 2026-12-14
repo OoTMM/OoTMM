@@ -193,6 +193,23 @@ int Player_GetEnvironmentalHazard(PlayState* play);
 int Player_InCsMode(PlayState* play);
 void Player_Freeze(PlayState* play);
 void Player_Unfreeze(PlayState* play);
+int Player_GloomWholeHearts(int damage);
+void Player_ApplyGloom(int damage, int wholeHearts);
+void Player_ClampHealth(void);
+
+typedef struct PlayerHitParams
+{
+    s32 type;
+    f32 speed;
+    f32 velocityY;
+    s32 yaw;
+    s32 invincibility;
+}
+PlayerHitParams;
+
+s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const PlayerHitParams* hit);
+void Player_ApplyDamage(PlayState* play, Player* player, s32 type, f32 speed, f32 velocityY, s16 yaw, s32 invincibility);
+void Player_ApplyLinkedKnockback(PlayState* play, Player* player, int type, f32 speed, f32 velocityY, int invincibility);
 void Player_UseItem(PlayState* play, Player* link, s16 itemId);
 s32 Player_CheckHostileLockOn(Player* link);
 s32 Player_IsChildWithHylianShield(Player* link);
