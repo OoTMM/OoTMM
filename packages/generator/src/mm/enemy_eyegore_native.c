@@ -1,6 +1,7 @@
 #include <combo/enemy_eyegore_native.h>
 #include <combo/enemy_native.h>
 #include <combo/global.h>
+#include <combo/sfx_id.h>
 
 typedef struct
 {
@@ -38,15 +39,26 @@ _Static_assert(__builtin_offsetof(NativeEyegore, laserState) == 0x42c, "Eyegore 
 enum
 {
     EYEGORE_WAIT,
-       EYEGORE_STAND,
-       EYEGORE_WALK,
-       EYEGORE_RETREAT,
-       EYEGORE_LASER,
-       EYEGORE_STOP = 12 };
+    EYEGORE_STAND,
+    EYEGORE_WALK,
+    EYEGORE_RETREAT,
+    EYEGORE_LASER,
+    EYEGORE_DAMAGED = 11,
+    EYEGORE_STOP,
+    EYEGORE_DYING,
+    EYEGORE_DEAD,
+};
 enum
 {
     EYEGORE_FIRE = 3,
-       EYEGORE_BEAM_ON = 7 };
+    EYEGORE_BEAM_ON = 7,
+};
+enum
+{
+    EYEGORE_ANIM_DEATH = 6,
+    EYEGORE_EFFECT_PIECE_LARGE = 1,
+    EYEGORE_EFFECT_PIECE_SMALL = 2,
+};
 
 static NativeEyegorePath sEyegorePath = { 2, 0, 0, NULL };
 static Actor* sEyegoreActor;
@@ -98,6 +110,39 @@ s32 comboEnemyNativeEyegorePoint(void* path, s32 index, Vec3f* point)
     return ((s32(*)(void*, s32, Vec3f*))0x8013d68c)(path, index, point);
 }
 
+static void eyegoreDeath(Actor* actor, PlayState* play)
+{
+    NativeEyegore* egol = (NativeEyegore*)actor;
+    if (egol->action == EYEGORE_DEAD)
+    {
+        if (egol->waitTimer == 1)
+            Actor_Kill(actor);
+        return;
+    }
+    if (egol->skeleton.curFrame < egol->animationEnd)
+        return;
+
+    Vec3f* pos = &actor->world.pos;
+    Vec3s rot = { 0 };
+    void (*spawnEffect)(NativeEyegore*, Vec3f*, Vec3s*, s16, f32, s16) = actorAddr(ACTOR_EN_EGOL, 0x80a80508);
+    Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, pos->x, pos->y, pos->z, 0, 0, 0, CLEAR_TAG_SMALL_EXPLOSION);
+    Actor_PlaySfx(actor, NA_SE_IT_BOMB_EXPLOSION);
+    egol->action = EYEGORE_DEAD;
+    egol->waitTimer = 30;
+    for (int i = 0; i < 20; ++i)
+        spawnEffect(egol, pos, &rot, 10.f + Rand_ZeroFloat(20.f), .01f + .02f * Rand_ZeroFloat(1.f),
+                    (i & 1) ? EYEGORE_EFFECT_PIECE_SMALL : EYEGORE_EFFECT_PIECE_LARGE);
+}
+
+static void eyegoreStartDeath(Actor* actor, PlayState* play)
+{
+    NativeEyegore* egol = (NativeEyegore*)actor;
+    void (*changeAnim)(NativeEyegore*, s32) = actorAddr(ACTOR_EN_EGOL, 0x80a7c990);
+    changeAnim(egol, EYEGORE_ANIM_DEATH);
+    actor->shape.shadowScale = 0.f;
+    egol->actionFunc = eyegoreDeath;
+}
+
 static void eyegoreUpdate(Actor* actor, PlayState* play)
 {
     NativeEyegore* egol = (NativeEyegore*)actor;
@@ -126,6 +171,11 @@ static void eyegoreUpdate(Actor* actor, PlayState* play)
         if (action == EYEGORE_LASER && egol->laserState == EYEGORE_BEAM_ON &&
             !egol->waitTimer && !egol->laserImpactTimer)
             egol->laserImpactTimer = 1;
+    }
+    else if (action == EYEGORE_DAMAGED && egol->actionFunc == actorAddr(ACTOR_EN_EGOL, 0x80a7ec84))
+    {
+        egol->action = EYEGORE_DYING;
+        egol->actionFunc = eyegoreStartDeath;
     }
     update(actor, play);
     actor->home.rot.y = homeYaw;
