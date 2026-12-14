@@ -987,8 +987,9 @@ spawns:
     - { room: 0, enemy: Guay, slots: [5, 6] }
 
   MM_SECRET_SHRINE:
-    - { room: 2, enemy: Dinolfos, slots: [0, 2], minibossEncounter: true }
-    - { room: 2, enemy: Dinolfos, slots: [1], minibossEncounter: true, deny: chest-blockers }
+    - { room: 2, enemy: Dinolfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -439, 0] }
+    - { room: 2, enemy: Dinolfos, slots: [1], minibossEncounter: true, spawnOffset: [0, -435, 0], deny: chest-blockers }
+    - { room: 2, enemy: Dinolfos, slots: [2], minibossEncounter: true, spawnOffset: [0, -435, 0] }
 
   MM_WOODS_MYSTERY:
     - { room: 3, enemy: Snapper, slots: [0] }
@@ -5476,7 +5477,6 @@ policies:
 
   "mm/Preserved Dinolfos placements":
     rooms:
-      - { scene: MM_SECRET_SHRINE }
       - { scene: MM_MOON_LINK }
     spawns: [mm/Dinolfos]
     preserve: true
