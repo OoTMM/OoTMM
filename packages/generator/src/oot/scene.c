@@ -1,5 +1,4 @@
 #include <combo.h>
-#include <combo/audio.h>
 #include <combo/common/scene.h>
 #include <combo/common/cosmetics.h>
 
@@ -55,7 +54,6 @@ void Scene_CommandSoundSettings(PlayState* play, SceneCmd* cmd)
 
     play->sceneSequences.seqId = cmd->soundSettings.seqId;
     play->sceneSequences.natureAmbienceId = natureAmbienceId;
-    Audio_NightScene(play);
 
     if (gSaveContext.seqId == (u8)NA_BGM_DISABLED)
     {

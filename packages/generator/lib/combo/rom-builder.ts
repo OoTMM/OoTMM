@@ -8,15 +8,9 @@ import { bufReadU32BE, bufWriteU32BE } from './util/buffer';
 
 const ROM_SIZE = 64 * 1024 * 1024;
 const ROM_META_SIZE = 0x1000;
-const FLASHRAM_SIZE = 128 * 1024;
-export const LEGACY_ROM_META = ROM_SIZE - ROM_META_SIZE;
-const ROM_META = LEGACY_ROM_META - FLASHRAM_SIZE;
+const ROM_DATA_LIMIT = ROM_SIZE - ROM_META_SIZE;
 
-export class RomCapacityError extends Error {
-  constructor(message = 'There isn’t enough space in the 64 MB ROM for these assets. Enable Generate Asset Disk and try again, or remove some custom assets.') {
-    super(message);
-  }
-}
+export class RomCapacityError extends Error {}
 
 function u32(v: number) {
   return v >>> 0;
@@ -130,11 +124,6 @@ export type RomFile = {
   vram?: { [k in Game]?: [number, number] };
   alias?: RomFile;
   dma?: DmaDataRecord;
-  external?: boolean;
-  externalAddress?: number;
-  voiceRanges?: { start: number; size: number }[];
-  voiceRateCap?: number;
-  externalSamples?: Map<number, Uint8Array>;
 };
 
 type AddFileArgs = Omit<RomFile, 'injected'>;
@@ -146,16 +135,18 @@ export type RomSizeMeasurement = {
   headroom: number;
 };
 
+type HeadroomEstimator = (exclude?: ReadonlySet<string>) => Promise<number>;
+
 export class RomBuilder {
   private files: RomFile[];
   private out: Uint8Array;
   private paddr: number;
   private vaddr: number;
   private dma: { oot: DmaData; mm: DmaData; };
+  private extraDma: DmaDataRecord[];
+  private headroomEstimator: HeadroomEstimator | null;
 
-  constructor(readonly externalAssets = false, readonly metaOffset = ROM_META) {
-    if (metaOffset !== ROM_META && metaOffset !== LEGACY_ROM_META)
-      throw new Error('Unsupported cartridge metadata offset');
+  constructor() {
     this.files = [];
     this.out = new Uint8Array(ROM_SIZE);
     this.paddr = 0;
@@ -164,6 +155,8 @@ export class RomBuilder {
       oot: new DmaData(new Uint8Array(CONFIG.oot.dmaCount * 0x10)),
       mm: new DmaData(new Uint8Array(CONFIG.mm.dmaCount * 0x10)),
     };
+    this.extraDma = [];
+    this.headroomEstimator = null;
   }
 
   currentPaddr() {
@@ -174,14 +167,24 @@ export class RomBuilder {
     return this.files;
   }
 
-  cloneForPlanning(externalAssets = this.externalAssets) {
+  setHeadroomEstimator(estimator: HeadroomEstimator | null) {
+    this.headroomEstimator = estimator;
+  }
+
+  async projectedHeadroom(exclude?: ReadonlySet<string>) {
+    if (!this.headroomEstimator)
+      return 0;
+    return Math.max(0, await this.headroomEstimator(exclude));
+  }
+
+  cloneForPlanning() {
     for (const file of this.files) {
       if (file.injected || file.paddr !== undefined || file.dma !== undefined) {
         throw new Error('Cannot clone RomBuilder for planning after injection has started');
       }
     }
 
-    const clone = new RomBuilder(externalAssets, this.metaOffset);
+    const clone = new RomBuilder();
     clone.files = this.files.map(file => ({
       ...file,
       injected: false,
@@ -214,7 +217,7 @@ export class RomBuilder {
   async measurePackedSize(exclude?: ReadonlySet<string>): Promise<RomSizeMeasurement> {
     let files = this.currentPaddr();
     for (const file of this.files) {
-      if (file.injected || file.alias || file.externalAddress !== undefined || file.type === 'dummy' || (file.name && exclude?.has(file.name)))
+      if (file.injected || file.alias || file.type === 'dummy' || (file.name && exclude?.has(file.name)))
         continue;
 
       if (file.type === 'uncompressed') {
@@ -232,16 +235,14 @@ export class RomBuilder {
       files,
       extraDma,
       total,
-      headroom: this.metaOffset - total,
+      headroom: ROM_DATA_LIMIT - total,
     };
   }
 
   private addPaddr(size: number, name?: string) {
     const end = this.paddr + size;
-    const limit = this.metaOffset;
+    const limit = this.out.length - 0x1000;
     if (end > limit) {
-      if (!this.externalAssets)
-        throw new RomCapacityError();
       throw new RomCapacityError(`ROM too large while packing ${name ?? 'an unnamed file'} (${end.toLocaleString()} bytes, limit ${limit.toLocaleString()})`);
     }
     const address = this.paddr;
@@ -256,13 +257,7 @@ export class RomBuilder {
     /* Inject */
     let dma: DmaDataRecord;
 
-    if (file.externalAddress !== undefined) {
-      if (!this.externalAssets || file.alias || file.vaddr === undefined || file.type === 'dummy')
-        throw new Error('Invalid external DMA file');
-      file.paddr = file.externalAddress;
-      const length = file.type === 'compressed' ? (file.data.length + 15) & ~15 : file.data.length;
-      dma = { physStart: file.paddr, physEnd: 0, virtStart: file.vaddr, virtEnd: file.vaddr + length };
-    } else if (file.alias) {
+    if (file.alias) {
       await this.inject(file.alias);
       file.paddr = file.alias.paddr;
       const originalDma = file.alias.dma!;
@@ -320,6 +315,9 @@ export class RomBuilder {
     case 'mm':
       this.dma.mm.write(file.index!, dma);
       break;
+    case 'custom':
+      this.extraDma.push(dma);
+      break;
     }
 
     /* Mark as injected */
@@ -329,7 +327,7 @@ export class RomBuilder {
   addFile(args: AddFileArgs) {
     const file: RomFile = { ...args, vram: { ...args.vram }, injected: false };
     if (file.game === 'custom' && file.vaddr === undefined) {
-      const size = Math.max(file.data.length, file.vsize ?? 0);
+      const size = file.data.length;
       const sizeAligned = (size + 0xf) & ~0xf;
       file.vaddr = this.vaddr;
       this.vaddr += sizeAligned;
@@ -405,40 +403,9 @@ export class RomBuilder {
     bufWriteU32BE(this.out, 0x14, c2);
   }
 
-  async run(preferRaw: readonly string[] = []) {
-    const preferred = new Set<RomFile>();
-    for (const name of preferRaw) {
-      const file = this.fileByName(name);
-      if (file && !file.alias && file.type !== 'dummy' && !file.injected && file.data.length % 16 === 0)
-        preferred.add(file);
-    }
-    const custom = [...new Set([...preferred, ...this.files])].filter(file => file.game === 'custom');
+  async run() {
+    /* Inject all files */
     for (const file of this.files) {
-      if (!preferred.has(file))
-        await this.inject(file);
-    }
-
-    let room = this.metaOffset - this.paddr - custom.length * 16;
-    const costs = new Map<RomFile, number>();
-    for (const file of preferred) {
-      if (file.injected)
-        continue;
-      const size = file.type === 'compressed' ? (await compressFile(file.data)).length : file.data.length;
-      const cost = (size + 15) & ~15;
-      costs.set(file, cost);
-      if (file.externalAddress === undefined)
-        room -= cost;
-    }
-    for (const [file, cost] of costs) {
-      const reserved = file.externalAddress === undefined ? cost : 0;
-      if (file.data.length <= room + reserved) {
-        file.type = 'uncompressed';
-        file.externalAddress = undefined;
-        room -= file.data.length - reserved;
-      } else if (file.externalAddress !== undefined && cost <= room) {
-        file.externalAddress = undefined;
-        room -= cost;
-      }
       await this.inject(file);
     }
 
@@ -450,10 +417,10 @@ export class RomBuilder {
 
 
     /* Build extra DMA table */
-    const extraDmaBuffer = new Uint8Array(custom.length * 0x10);
+    const extraDmaBuffer = new Uint8Array(this.extraDma.length * 0x10);
     const extraDma = new DmaData(extraDmaBuffer);
-    for (let i = 0; i < custom.length; ++i) {
-      extraDma.write(i, custom[i].dma!);
+    for (let i = 0; i < this.extraDma.length; ++i) {
+      extraDma.write(i, this.extraDma[i]);
     }
 
     /* Write extra DMA */
@@ -461,16 +428,16 @@ export class RomBuilder {
     this.out.set(extraDmaBuffer, extraDmaPaddr);
 
     /* Build meta */
-    const meta = new Uint8Array(ROM_META_SIZE);
+    const meta = new Uint8Array(0x1000);
     const payloadOot = this.fileByName('oot/payload')!;
     const payloadMm = this.fileByName('mm/payload')!;
     bufWriteU32BE(meta, 0x00, extraDmaPaddr);
-    bufWriteU32BE(meta, 0x04, custom.length);
+    bufWriteU32BE(meta, 0x04, this.extraDma.length);
     bufWriteU32BE(meta, 0x08, payloadOot.paddr!);
     bufWriteU32BE(meta, 0x0c, payloadOot.data.length);
     bufWriteU32BE(meta, 0x10, payloadMm.paddr!);
     bufWriteU32BE(meta, 0x14, payloadMm.data.length);
-    this.out.set(meta, this.metaOffset);
+    this.out.set(meta, this.out.length - meta.length);
 
     /* Patch rom header */
     this.out.set(new TextEncoder().encode('OOT+MM COMBO       '), 0x20);

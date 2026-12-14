@@ -64,11 +64,6 @@ extern u8* gFrogsSongPtr;
 int EnemyAudio_IsForeignProgram(const u8* sequence, const u8* pc, u8 seqId);
 
 void Audio_SetLoadingSequenceId(u32 seqId);
-void Audio_InitNightMusic(AudioTableEntry* seq, u8* banks);
-u16 Audio_NightMusicName(u16 active);
-u32 Audio_ResolveSceneSequence(u32 seqId, u32 playerIndex);
-void Audio_NightScene(PlayState* play);
-void Audio_UpdateNightMusic(PlayState* play);
 void Audio_ClearLoadingSequenceId(void);
 s8 Audio_GetLoadCachePolicy(s8 defaultPolicy, u32 tableType);
 

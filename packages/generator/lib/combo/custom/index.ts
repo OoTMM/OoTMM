@@ -1204,7 +1204,7 @@ class CustomAssetsBuilder {
       this.cg.define('CUSTOM_KEEP_' + k, off);
     }
 
-    const customKeepVrom = this.addRawData('custom/keep', keep.pack(), true);
+    const customKeepVrom = this.addRawData(null, keep.pack(), true);
     this.cg.define('CUSTOM_KEEP_VROM', customKeepVrom);
   }
 

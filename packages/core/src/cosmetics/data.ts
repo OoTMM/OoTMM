@@ -9,22 +9,11 @@ const hasOoT = (x: any) => hasGame(x, 'oot');
 const hasMM = (x: any) => hasGame(x, 'mm');
 
 export const COSMETICS = [{
-  key: 'generateAssetDisk',
-  name: 'Generate Asset Disk',
-  description: 'Create a matching .z64.ndd file for extra storage. The ROM will need this disk to play. Leave this off for a standalone ROM.',
-  type: 'boolean',
-  default: false,
-}, {
   key: 'defaultHold',
   name: 'Default Hold Target',
   description: 'If enabled the targetting setting will be set to "Hold"',
   type: 'boolean',
   default: false,
-}, {
-  key: 'externalDpad',
-  name: 'External D-Pad texture (experimental, 32×32 PNG)',
-  type: 'file',
-  ext: 'png',
 }, {
   key: 'dpadEquipment',
   name: 'Swords, Shields, and Tunics on the D-Pad',
@@ -50,7 +39,7 @@ export const COSMETICS = [{
 }, {
   key: 'nightBgm',
   name: 'Enable Nighttime BGM (Experimental!)',
-  description: 'Play background music at night. Enable Music Categories to use Night tracks from Custom Music.',
+  description: 'Enable the background music at night time.<br>May cause crashes on Everdrive.',
   type: 'boolean',
   default: false,
 }, {
@@ -160,14 +149,7 @@ export const COSMETICS = [{
   cond: hasMM,
 }, {
   key: 'music',
-  name: 'Custom Music',
-  description: 'Choose an .ootrs or .mmrs track, or a ZIP collection. Custom samples and night tracks can use the ROM or an asset disk.',
+  name: 'Custom Music ZIP',
   type: 'file',
-  ext: 'zip,ootrs,mmrs',
-}, {
-  key: 'nightMusic',
-  name: 'Night Music',
-  description: 'Add Night tracks to Custom Music and enable Music Categories and Nighttime BGM. Name a folder after a scene such as OOT_HYRULE_FIELD to pin a track there.',
-  type: 'file',
-  ext: 'zip,ootrs,mmrs',
+  ext: 'zip',
 },] as const;

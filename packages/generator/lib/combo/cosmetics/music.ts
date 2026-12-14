@@ -8,9 +8,6 @@ import { toU32Buffer } from '../util';
 import { RomBuilder } from '../rom-builder';
 import { LogWriter } from '../util/log-writer';
 import { concatUint8Arrays } from 'uint8array-extras';
-import { externalMusicSamples } from './music-samples';
-import { bufEqual } from '../util/buffer';
-import { NIGHT_SCENES, NightTable, sceneGame, type NightScene } from './night-music';
 
 type MusicType = 'bgm' | 'fanfare';
 
@@ -38,7 +35,6 @@ enum MusicCategory {
   BGM_BOSS,
   BGM_BOSS_FINAL,
   BGM_INDOOR,
-  BGM_NIGHT,
 }
 
 const MUSIC: {[k: string]: MusicEntry} = {
@@ -176,15 +172,13 @@ const MMRS_CATEGORIES: {[k: string]: MusicCategory[]} = {
   '16': [MusicCategory.BGM_TITLE_SCREEN, MusicCategory.BGM_CALM],
 };
 
-type CustomBank = { meta: Uint8Array; data: Uint8Array; samples?: Map<number, Uint8Array> };
 type MusicFile = {
   type: 'bgm' | 'fanfare';
   seq: Uint8Array;
   bankIdOot: number | null;
   bankIdMm: number | null;
-  bankCustom: CustomBank | null;
+  bankCustom: { meta: Uint8Array, data: Uint8Array } | null;
   filename: string;
-  path: string;
   name: string;
   games: Game[];
   categories: Set<MusicCategory>;
@@ -287,114 +281,8 @@ function mmrSampleBank(sb: number) {
   return sb + 8;
 }
 
-function entries(zip: JSZip, re: RegExp) {
-  return zip.file(re).filter(f => !/(^|\/)(__MACOSX\/|\._)/i.test(f.name));
-}
-
-function single(zip: JSZip, pattern: RegExp, label: string) {
-  const files = entries(zip, pattern);
-  if (files.length > 1)
-    throw new Error(`Multiple ${label} files`);
-  return files[0];
-}
-
-function bankNumber(text: string) {
-  const id = /^(?:0x)?[a-f\d]+$/i.test(text) ? parseInt(text, 16) : NaN;
-  if (!Number.isInteger(id) || id >= 0x30)
-    throw new Error(`Invalid instrument set "${text}"`);
-  return id;
-}
-
-function trackName(input: Cosmetics['music'], fallback: string) {
-  const name = typeof input === 'string' ? input :
-    typeof File !== 'undefined' && input instanceof File ? input.name : fallback;
-  return name.split(/[\\/]/).pop()!;
-}
-
-export async function readMusicTrack(zip: JSZip, path: string): Promise<MusicFile> {
-  const filename = path.split('/').pop()!;
-  const oot = /\.ootrs$/i.test(filename);
-  const seqFile = single(zip, /\.(z|a)?seq$/i, 'sequence');
-  const bank = single(zip, /\.z?bank$/i, 'bank');
-  const bankmeta = single(zip, /\.z?bankmeta$/i, 'bankmeta');
-  const sounds = entries(zip, /\.z?sound$/i);
-  if (!seqFile)
-    throw new Error('Missing sequence');
-  if (!!bank !== !!bankmeta)
-    throw new Error('A custom instrument set needs both bank and bankmeta files');
-  const info = oot ? single(zip, /\.meta$/i, 'metadata') : single(zip, /(^|\/)categories\.txt$/i, 'categories');
-  if (!info)
-    throw new Error(oot ? 'Missing .meta file' : 'Missing categories.txt');
-  const text = (await info.async('text')).replace(/^\uFEFF/, '');
-  const lines = text.split(/\r?\n/).map(s => s.trim());
-  const name = saneName(oot ? lines[0] : filename.replace(/\.mmrs$/i, ''));
-  const groups = (oot ? lines[3] || '' : text).split(/[,\r\n-]/).map(s => s.trim());
-  const categoryMap = oot ? OOTRS_CATEGORIES : MMRS_CATEGORIES;
-  const categories = new Set(groups.flatMap(g =>
-    g.toLowerCase() === 'night' ? [MusicCategory.BGM_NIGHT] : categoryMap[g] ?? []));
-  const rawType = oot ? lines[2]?.toLowerCase() :
-    groups.some(g => ['8', '9', '10'].includes(g)) ? 'fanfare' : 'bgm';
-  const type = rawType === 'f' ? 'fanfare' : rawType;
-  if (type !== 'bgm' && type !== 'fanfare')
-    throw new Error('Expected bgm or fanfare in the metadata');
-  if (type === 'fanfare' && categories.has(MusicCategory.BGM_NIGHT))
-    throw new Error('The Night category requires background music');
-  const mapped = oot && lines.some(l => /^ZSOUND:/i.test(l));
-  if ((sounds.length || mapped) && !bank)
-    throw new Error('Custom samples require a soundfont bank');
-
-  const games: Game[] = [oot ? 'oot' : 'mm'];
-  let bankCustom: CustomBank | null = null;
-  let bankIdOot = null;
-  let bankIdMm = null;
-  if (bank && bankmeta) {
-    const data = await bank.async('uint8array');
-    const meta = await bankmeta.async('uint8array');
-    if (meta.length !== 8 || data.length < 8)
-      throw new Error('Invalid soundfont or bankmeta length');
-    meta[1] = type === 'bgm' ? 2 : 1;
-    if (!oot) {
-      meta[2] = mmrSampleBank(meta[2]);
-      meta[3] = mmrSampleBank(meta[3]);
-    }
-    bankCustom = { data, meta };
-    if (sounds.length || mapped)
-      bankCustom.samples = await externalMusicSamples(data, meta, sounds, oot ? lines : undefined);
-    games.push(oot ? 'mm' : 'oot');
-  } else {
-    const id = bankNumber(oot ? lines[1] : seqFile.name.split('/').pop()!.split('.')[0]);
-    if (id >= 2)
-      games.push(oot ? 'mm' : 'oot');
-    bankIdOot = oot ? id : id + 0x30;
-    bankIdMm = oot ? id + 0x30 : id;
-  }
-
-  const bytes = await seqFile.async('uint8array');
-  if (!bytes.length)
-    throw new Error('Empty sequence');
-  const seq = new Uint8Array((bytes.length + 15) & ~15);
-  seq.set(bytes);
-  return { type, seq, bankIdOot, bankIdMm, bankCustom, path, filename, name, games, categories };
-}
-
-function sameBank(a: CustomBank, b: CustomBank) {
-  if (!bufEqual(a.meta, b.meta) || !bufEqual(a.data, b.data) || a.samples?.size !== b.samples?.size)
-    return false;
-  for (const [offset, sample] of a.samples ?? []) {
-    const other = b.samples?.get(offset);
-    if (!other || !bufEqual(sample, other))
-      return false;
-  }
-  return true;
-}
-
-function target(file: MusicFile, names: readonly string[]) {
-  const parts = file.path.replace(/\.(ootrs|mmrs)$/i, '').toUpperCase().split('/');
-  return names.find(k => parts.includes(k));
-}
-
 class MusicInjector {
-  private banks: CustomBank[] = [];
+  private musics: MusicFile[];
   private namesBuffer: Uint8Array;
   private bankId: number;
 
@@ -404,7 +292,9 @@ class MusicInjector {
     private monitor: Monitor,
     private builder: RomBuilder,
     private random: Random,
+    private musicZipData: Uint8Array,
   ) {
+    this.musics = [];
     this.namesBuffer = new Uint8Array(256 * 2 * 48);
     this.bankId = 0x60;
   }
@@ -413,16 +303,9 @@ class MusicInjector {
     return this.bankId >= 0xf0;
   }
 
-  private addCustomBank(bank: CustomBank) {
-    const existing = this.banks.findIndex(x => sameBank(x, bank));
-    if (existing >= 0)
-      return 0x60 + existing;
-    if (this.isMaxBank())
-      throw new Error('The combined music packs need more than 144 custom instrument banks');
-    this.banks.push(bank);
-    const { meta, data, samples } = bank;
+  private addCustomBank(meta: Uint8Array, data: Uint8Array) {
     const bankId = this.bankId++;
-    const dataVrom = this.appendAudio(data, `custom/music_bank_${bankId}`, samples);
+    const dataVrom = this.appendAudio(data);
     const dataSize = data.length;
     const prefix = toU32Buffer([dataVrom, dataSize]);
     const fullmeta = concatUint8Arrays([prefix, meta]);
@@ -442,68 +325,266 @@ class MusicInjector {
     this.namesBuffer.set(nameEncoded, offset);
   }
 
+  private async loadMusicsOotrs(files: JSZip.JSZipObject[]) {
+    for (const f of files) {
+      /* Get the music zip */
+      const musicZipBuffer = await f.async('uint8array');
+      let musicZip: JSZip;
+      try {
+        musicZip = await JSZip.loadAsync(musicZipBuffer);
+      } catch (e) {
+        this.monitor.warn(`Skipped music file ${f.name}: invalid zip file`);
+        continue;
+      }
+
+      /* Look for custom bank data */
+      const filesBank = musicZip.file(/\.z?bank$/);
+      if (filesBank.length > 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple bank files`);
+        continue;
+      }
+      const filesBankmeta = musicZip.file(/\.z?bankmeta$/);
+      if (filesBankmeta.length > 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple bankmeta files`);
+        continue;
+      }
+
+      if (filesBank.length !== filesBankmeta.length) {
+        this.monitor.warn(`Skipped music file ${f.name}: bank and bankmeta mismatch`);
+        continue;
+      }
+
+      const badFiles = musicZip.file(/\.z?sound$/);
+      if (badFiles.length > 0) {
+        this.monitor.warn(`Skipped music file ${f.name}: unsupported files found`);
+        continue;
+      }
+
+      /* Find the meta file */
+      const metaFile = musicZip.file(/\.meta$/);
+      if (metaFile.length !== 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple metadata files`);
+        continue;
+      }
+
+      /* Find the seq file */
+      const seqFiles = musicZip.file(/\.seq$/);
+      if (seqFiles.length !== 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple sequence files`);
+        continue;
+      }
+
+      /* Parse the metadata */
+      const metaRaw = await metaFile[0].async('text');
+      const meta = metaRaw.split(/\r?\n/);
+      if (meta.length < 3) {
+        this.monitor.warn(`Skipped music file ${f.name}: metadata must have at least 3 lines`);
+        continue;
+      }
+      const filename = f.name.split('/').pop()!;
+      const name = saneName(meta[0]);
+      let type = meta[2].toLowerCase();
+      const games: Game[] = ['oot'];
+      if (type === 'f') {
+        type = 'fanfare';
+      }
+      if (type !== 'bgm' && type !== 'fanfare') {
+        this.monitor.warn(`Skipped music file ${f.name}: unknown type ${type}`);
+        continue;
+      }
+
+      const categoriesLine = meta[3] || '';
+      const categories = categoriesLine.split(',').map(x => x.trim()).filter(x => x.length > 0);
+      let categoriesSet = new Set<MusicCategory>();
+      for (const c of categories) {
+        const mapped = OOTRS_CATEGORIES[c];
+        if (mapped) {
+          for (const mc of mapped) {
+            categoriesSet.add(mc);
+          }
+        }
+      }
+
+      let bankCustom: { meta: Uint8Array, data: Uint8Array } | null = null;
+      let bankIdOot: number | null = null;
+      let bankIdMm: number | null = null;
+
+      if (filesBank.length) {
+        const bank = await filesBank[0].async('uint8array');
+        const bankmeta = await filesBankmeta[0].async('uint8array');
+        if (bankmeta.length !== 0x08) {
+          this.monitor.warn(`Skipped music file ${f.name}: invalid bankmeta length`);
+          continue;
+        }
+
+        /* Fix songs not using the correct sequence player for their type */
+        /* array = [ Sample Medium, Sequence Player, Audio Table, Font ID, Number of Instruments, Number of Drums, Number of Sound Effects MSB, Number of Sound Effects LSB ]
+        /* OOT: 0x02 is BGM & Ambience, 0x01 is Fanfares; MM: 0x02 is BGM, 0x01 is Fanfares */
+        if (type === 'bgm' && bankmeta[1] !== 0x02) {
+          bankmeta[1] = 0x02;
+        }
+        else if (type === 'fanfare' && bankmeta[1] !== 0x01) {
+          bankmeta[1] = 0x01;
+        }
+
+        bankCustom = { meta: bankmeta, data: bank };
+        games.push('mm');
+      } else {
+        bankIdOot = parseInt(meta[1], 16);
+        if (bankIdOot >= 2) {
+          bankIdMm = bankIdOot + 0x30;
+          games.push('mm');
+        }
+      }
+
+      /* Add the music */
+      let seq = await seqFiles[0].async('uint8array');
+      if (seq.length & 0xf) {
+        const pad = new Uint8Array(16 - (seq.length & 0xf));
+        pad.fill(0x00);
+        seq = concatUint8Arrays([seq, pad]);
+      }
+      const music: MusicFile = { type, seq, bankIdOot, bankIdMm, bankCustom, filename, name, games, categories: categoriesSet };
+      this.musics.push(music);
+    }
+  }
+
+  private async loadMusicsMmrs(files: JSZip.JSZipObject[]) {
+    for (const f of files) {
+      /* Get the music zip */
+      const musicZipBuffer = await f.async('uint8array');
+      let musicZip: JSZip;
+      try {
+        musicZip = await JSZip.loadAsync(musicZipBuffer);
+      } catch (e) {
+        this.monitor.warn(`Skipped music file ${f.name}: invalid zip file`);
+        continue;
+      }
+
+      /* Look for custom bank data */
+      const filesBank = musicZip.file(/\.z?bank$/);
+      if (filesBank.length > 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple bank files`);
+        continue;
+      }
+      const filesBankmeta = musicZip.file(/\.z?bankmeta$/);
+      if (filesBankmeta.length > 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple bankmeta files`);
+        continue;
+      }
+
+      if (filesBank.length !== filesBankmeta.length) {
+        this.monitor.warn(`Skipped music file ${f.name}: bank and bankmeta mismatch`);
+        continue;
+      }
+
+      const badFiles = musicZip.file(/\.z?sound$/);
+      if (badFiles.length > 0) {
+        this.monitor.warn(`Skipped music file ${f.name}: unsupported files found`);
+        continue;
+      }
+
+      /* Find the zseq file */
+      const zseqFiles = musicZip.file(/\.(z|a)?seq$/);
+      if (zseqFiles.length !== 1) {
+        this.monitor.warn(`Skipped music file ${f.name}: multiple sequence files`);
+        continue;
+      }
+
+      /* Get the categories.txt file */
+      const categoriesTxt = musicZip.file('categories.txt');
+      if (!categoriesTxt) {
+        this.monitor.warn(`Skipped music file ${f.name}: categories.txt not found`);
+        continue;
+      }
+      const categoriesData = await categoriesTxt.async('text');
+      const categories = categoriesData.split(/[,-]/).map(x => x.trim());
+
+      /* Extract the bank ID from the zseq filename */
+      let zseqFilename = zseqFiles[0].name;
+      if (zseqFilename.includes('/')) {
+        zseqFilename = zseqFilename.split('/').pop()!;
+      }
+      const bankIdRaw = zseqFilename.split('.')[0];
+
+      /* Add the music */
+      let seq = await zseqFiles[0].async('uint8array');
+      if (seq.length & 0xf) {
+        const pad = new Uint8Array(16 - (seq.length & 0xf));
+        pad.fill(0x00);
+        seq = concatUint8Arrays([seq, pad]);
+      }
+
+      const games: Game[] = ['mm'];
+      let type: MusicType;
+      if (['8', '9', '10'].some(x => categories.includes(x))) {
+        type = 'fanfare';
+      } else {
+        type = 'bgm';
+      }
+
+      let categoriesSet = new Set<MusicCategory>();
+      for (const c of categories) {
+        const mapped = MMRS_CATEGORIES[c];
+        if (mapped) {
+          for (const mc of mapped) {
+            categoriesSet.add(mc);
+          }
+        }
+      }
+
+      const filename = f.name.split('/').pop()!;
+      const name = saneName(filename.replace('.mmrs', ''));
+
+      let bankCustom: { meta: Uint8Array, data: Uint8Array } | null = null;
+      let bankIdOot: number | null = null;
+      let bankIdMm: number | null = null;
+
+      if (filesBank.length) {
+        const bank = await filesBank[0].async('uint8array');
+        const bankmeta = await filesBankmeta[0].async('uint8array');
+        if (bankmeta.length !== 0x08) {
+          this.monitor.warn(`Skipped music file ${f.name}: invalid bankmeta length`);
+          continue;
+        }
+
+        /* Fix songs not using the correct sequence player for their type */
+        /* array = [ Sample Medium, Sequence Player, Audio Table, Font ID, Number of Instruments, Number of Drums, Number of Sound Effects MSB, Number of Sound Effects LSB ]
+        /* OOT: 0x02 is BGM & Ambience, 0x01 is Fanfares; MM: 0x02 is BGM, 0x01 is Fanfares */
+        if (type === 'bgm' && bankmeta[1] !== 0x02) {
+          bankmeta[1] = 0x02;
+        }
+        else if (type === 'fanfare' && bankmeta[1] !== 0x01) {
+          bankmeta[1] = 0x01;
+        }
+
+        const sampleBank1 = mmrSampleBank(bankmeta[0x02]);
+        const sampleBank2 = mmrSampleBank(bankmeta[0x03]);
+        const sampleBanks = new Uint8Array([sampleBank1, sampleBank2]);
+        bankmeta.set(sampleBanks, 0x02);
+        bankCustom = { meta: bankmeta, data: bank };
+        games.push('oot');
+      } else {
+        bankIdMm = parseInt(bankIdRaw, 16);
+        if (bankIdMm >= 2) {
+          bankIdOot = bankIdMm + 0x30;
+          games.push('oot');
+        }
+      }
+
+      const music: MusicFile = { type, seq, bankIdOot, bankIdMm, bankCustom, filename, name, games, categories: categoriesSet };
+      this.musics.push(music);
+    }
+  }
+
   private async loadMusics(data: Uint8Array) {
     const zip = await JSZip.loadAsync(data);
-    const songs = entries(zip, /\.(ootrs|mmrs)$/i);
-    if (!songs.length) {
-      const oot = entries(zip, /\.meta$/i).length > 0;
-      const filename = trackName(this.cosmetics.music, oot ? 'Track.ootrs' : 'Track.mmrs');
-      const path = /\.(ootrs|mmrs)$/i.test(filename) ? filename : filename + (oot ? '.ootrs' : '.mmrs');
-      return [await readMusicTrack(zip, path)];
-    }
-    const tracks: MusicFile[] = [];
-    for (const f of songs) {
-      try {
-        const song = await JSZip.loadAsync(await f.async('uint8array'));
-        tracks.push(await readMusicTrack(song, f.name));
-      } catch (error) {
-        this.monitor.warn(`Skipped music file ${f.name}: ${error}`);
-      }
-    }
-    if (!tracks.length)
-      throw new Error('No usable music tracks in this collection. Check the track warnings.');
-    return tracks;
+    await this.loadMusicsOotrs(zip.file(/\.ootrs$/));
+    await this.loadMusicsMmrs(zip.file(/\.mmrs$/));
   }
 
-  private injectNightMusic(tracks: MusicFile[]) {
-    const tables = { oot: new NightTable(), mm: new NightTable() };
-    const available = new Set(NIGHT_SCENES);
-    const pool: MusicFile[] = [];
-    const put = (scene: NightScene, music: MusicFile) => {
-      const game = sceneGame(scene);
-      if (!available.delete(scene))
-        throw new Error(`Multiple night songs assigned to ${scene}`);
-      if (!music.games.includes(game) || music.type !== 'bgm')
-        throw new Error(`${music.filename} is not a compatible BGM for ${scene}`);
-      const bank = music.bankCustom ? this.addCustomBank(music.bankCustom) :
-        (game === 'oot' ? music.bankIdOot! : music.bankIdMm!);
-      const vrom = this.appendAudio(music.seq, `custom/music_night_${scene}`);
-      const id = tables[game].add(scene, bank, vrom, music.seq.length);
-      this.registerName((game === 'mm' ? 256 : 0) + id, music.name);
-      this.writer.write(`${scene}: ${music.name} (${music.filename})`);
-    };
-    this.writer.indent('Night music');
-    for (const track of tracks) {
-      const scene = target(track, NIGHT_SCENES) as NightScene | undefined;
-      if (scene)
-        put(scene, track);
-      else if (track.type === 'bgm')
-        pool.push(track);
-    }
-    const songs = shuffle(this.random, pool);
-    for (const scene of available) {
-      const index = songs.findIndex(song => song.games.includes(sceneGame(scene)) && (!song.bankCustom || !this.isMaxBank()));
-      if (index >= 0)
-        put(scene, songs.splice(index, 1)[0]);
-    }
-    this.writer.unindent();
-    if (available.size === NIGHT_SCENES.length)
-      throw new Error('Night music needs at least one compatible background track');
-    return tables;
-  }
-
-  private appendAudio(seq: Uint8Array, name: string, externalSamples?: Map<number, Uint8Array>) {
-    const vrom = this.builder.addFile({ game: 'custom', type: 'uncompressed', name, data: seq, external: true, externalSamples })!;
+  private appendAudio(seq: Uint8Array) {
+    const vrom = this.builder.addFile({ game: 'custom', type: 'uncompressed', data: seq })!;
     return vrom;
   }
 
@@ -524,7 +605,7 @@ class MusicInjector {
 
   private async injectMusic(slot: string, music: MusicFile) {
     const entry = MUSIC[slot];
-    const vrom = this.appendAudio(music.seq, `custom/music_seq_${slot}`);
+    const vrom = this.appendAudio(music.seq);
     let customBankId: number | null = null;
 
     if (music.bankCustom) {
@@ -532,7 +613,7 @@ class MusicInjector {
       if (slot === "OOT_KAEPORA_GAEBORA") {
         music.bankCustom.meta[1] = 0x01
       }
-      customBankId = this.addCustomBank(music.bankCustom);
+      customBankId = this.addCustomBank(music.bankCustom.meta, music.bankCustom.data);
     }
 
     for (const id of entry.oot || []) {
@@ -557,23 +638,12 @@ class MusicInjector {
     filePlayerActor.data[0x16819] = 0x00;
   }
 
-  private async shuffleMusics(tracks: MusicFile[]) {
+  private async shuffleMusics() {
     const slots = shuffle(this.random, Object.keys(MUSIC));
-    const musics = new Set(tracks);
+    const musics = new Set(this.musics);
     let musics_name = new Array();
 
     this.writer.indent('Music');
-    for (const track of tracks) {
-      if (!/(^|\/)Slots\//i.test(track.path))
-        continue;
-      const slot = target(track, Object.keys(MUSIC));
-      if (!slot || !slots.includes(slot) || !isMusicSuitable(MUSIC[slot], track))
-        throw new Error(`Unknown, duplicate or incompatible music slot for ${track.path}`);
-      slots.splice(slots.indexOf(slot), 1);
-      musics.delete(track);
-      await this.injectMusic(slot, track);
-      musics_name.push(`${MUSIC[slot].name}: ${track.name} (${track.filename})`);
-    }
     for (;;) {
       if (musics.size === 0 || slots.length === 0) {
         break;
@@ -606,31 +676,23 @@ class MusicInjector {
     this.writer.unindent();
   }
 
-  async run(data: Uint8Array) {
-    const tracks = await this.loadMusics(data);
-    const day: MusicFile[] = [];
-    const night: MusicFile[] = [];
-    for (const track of tracks) {
-      if (track.categories.has(MusicCategory.BGM_NIGHT))
-        night.push(track);
-      else
-        day.push(track);
-    }
-    const useNight = this.cosmetics.musicCategories && this.cosmetics.nightBgm;
-    if (night.length && !useNight)
-      this.monitor.warn('Skipped Night tracks. Enable Music Categories and Nighttime BGM to use them.');
-    const tables = useNight && night.length ? this.injectNightMusic(night) : null;
-    if (day.length) {
-      await this.shuffleMusics(day);
-      this.patchOot();
-      this.patchMm();
-    }
-    if (day.length || tables)
-      this.builder.addFile({ game: 'custom', type: 'uncompressed', vaddr: 0xf1000000, data: this.namesBuffer, name: 'custom/music_names', external: true });
-    return { hasDay: day.length > 0, tables };
+  async run() {
+    /* Extract the list of musics */
+    await this.loadMusics(this.musicZipData);
+
+    /* Shuffle musics */
+    await this.shuffleMusics();
+
+    /* Run misc. patches */
+    this.patchOot();
+    this.patchMm();
+
+    /* Inject the music names */
+    this.builder.addFile({ game: 'custom', type: 'uncompressed', vaddr: 0xf1000000, data: this.namesBuffer });
   }
 }
 
 export async function randomizeMusic(cosmetics: Cosmetics, writer: LogWriter, monitor: Monitor, builder: RomBuilder, random: Random, data: Uint8Array) {
-  return new MusicInjector(cosmetics, writer, monitor, builder, random).run(data);
+  const injector = new MusicInjector(cosmetics, writer, monitor, builder, random, data);
+  await injector.run();
 }

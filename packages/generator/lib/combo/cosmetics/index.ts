@@ -141,7 +141,7 @@ class CosmeticsPass {
 
   private addNewFile(data: Uint8Array, compressed = true, name?: string) {
     const size = align(data.length, 16);
-    const vrom = this.builder.addFile({name, data, type: compressed ? 'compressed' : 'uncompressed', game: 'custom', external: true})!;
+    const vrom = this.builder.addFile({name, data, type: compressed ? 'compressed' : 'uncompressed', game: 'custom'})!;
     return [vrom, (vrom + size) >>> 0];
   }
 
@@ -365,7 +365,6 @@ class CosmeticsPass {
       if (patched !== original.data)
         this.patchDarkLink('oot', 'child', patched, true);
       if (patched === original.data || patched.length === original.data.length) {
-        original.external = patched !== original.data;
         original.data = patched;
       } else {
         const code = this.builder.fileByNameRequired('oot/code');
@@ -395,7 +394,6 @@ class CosmeticsPass {
     }
 
     if (model.data.length <= original.data.length) {
-      original.external = true;
       original.data = model.data;
     } else {
       const code = this.builder.fileByNameRequired('oot/code');
@@ -416,7 +414,6 @@ class CosmeticsPass {
       if (patched !== original.data)
         this.patchDarkLink('oot', 'adult', patched, true);
       if (patched === original.data || patched.length === original.data.length) {
-        original.external = patched !== original.data;
         original.data = patched;
       } else {
         const code = this.builder.fileByNameRequired('oot/code');
@@ -445,7 +442,6 @@ class CosmeticsPass {
     }
 
     if (model.data.length <= original.data.length) {
-      original.external = true;
       original.data = model.data;
     } else {
       const code = this.builder.fileByNameRequired('oot/code');
@@ -568,7 +564,7 @@ class CosmeticsPass {
     /* Patch the skybox */
     const basePal = this.builder.fileByNameRequired('oot/misc/vr_fine3_pal_static');
     const newPal = recolorImage('rgba16', basePal.data, null, 0x0000ff, color);
-    this.builder.addFile({ game: 'custom', type: 'uncompressed', vaddr: 0xf1100000, data: newPal, name: 'custom/title_palette', external: true });
+    this.builder.addFile({ game: 'custom', type: 'uncompressed', vaddr: 0xf1100000, data: newPal });
 
     /* Patch the file select color */
     this.patchSymbol('COLOR_FILE_SELECT', colorBufferRGB(color));
@@ -607,7 +603,6 @@ class CosmeticsPass {
         );
       }
       if (patched.length <= original.data.length) {
-        original.external = patched !== original.data;
         original.data = patched;
       } else {
         const object = this.addNewFile(patched, true, 'custom/cosmetic_mm_link_child');
@@ -639,7 +634,6 @@ class CosmeticsPass {
     patchMmChildModelTables(childTables.data, code.data, model);
     this.patchDarkLink('mm', 'child', model.data);
     if (model.data.length <= original.data.length) {
-      original.external = true;
       original.data = model.data;
     } else {
       const object = this.addNewFile(model.data, true, 'custom/cosmetic_mm_link_child');
@@ -932,17 +926,11 @@ class CosmeticsPass {
     prepareLashVoices(this.builder, ootVoices, mmVoices);
 
     /* Custom music */
-    const music = await this.getPathBuffer(c.music);
-    if (music) {
-      const { hasDay, tables } = await randomizeMusic(c, this.logWriter, this.monitor, this.builder, random, music);
-      if (hasDay)
-        this.patchSymbol('MUSIC_CUSTOM', new Uint8Array([0x01]));
-      if (tables) {
-        if (GAMES.some(game => this.symbols[game].get('NIGHT_TRACKS')?.length !== 1))
-          throw new Error('This patch predates per-scene night music. Generate a new patch first.');
-        for (const game of GAMES)
-          this.patchSymbol('NIGHT_TRACKS', tables[game].data, [game]);
-      }
+    if (c.music) {
+      this.patchSymbol('MUSIC_CUSTOM', new Uint8Array([0x01]));
+      const data = await this.getPathBuffer(c.music);
+      if (data)
+        await randomizeMusic(c, this.logWriter, this.monitor, this.builder, random, data);
     }
     if (c.musicNames) {
       this.patchSymbol('MUSIC_NAMES', new Uint8Array([0x01]));

@@ -1,5 +1,4 @@
 #include <combo.h>
-#include <combo/audio.h>
 #include <combo/custom.h>
 #include <combo/common/scene.h>
 #include <combo/common/cosmetics.h>
@@ -371,7 +370,6 @@ void Scene_CommandSoundSettings(PlayState* play, SceneCmd* cmd)
 
     play->sceneSequences.seqId = cmd->soundSettings.seqId;
     play->sceneSequences.ambienceId = ambienceId;
-    Audio_NightScene(play);
 
     if (gSaveContext.seqId == (u8)NA_BGM_DISABLED ||
         // Should be AudioSeq_GetActiveSeqId(u8), but apparently we've defined it as Audio_GetActiveSeqId

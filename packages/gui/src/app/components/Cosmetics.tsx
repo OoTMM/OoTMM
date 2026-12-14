@@ -460,38 +460,13 @@ function EquipmentFilesField({ game, label, cosmeticKey }: { game: EquipmentGame
   </section>;
 }
 
-export function AssetDiskOption() {
-  const enabled = useStore(state => state.cosmetics.generateAssetDisk);
-  return <section aria-label="Asset storage" className="space-y-2">
-    <Cosmetic cosmetic="generateAssetDisk" />
-    <div className="ml-8 space-y-2 text-sm">
-      {enabled ? <>
-        <p>Keep the ROM and its matching <code>.z64.ndd</code> file together. Both files are required to play.</p>
-        <details>
-          <summary className="cursor-pointer">Playing with an asset disk</summary>
-          <p className="mt-2">
-            Streaming is experimental. On a compatible emulator, configure the Japanese 64DD IPL and load the ROM with the disk.
-          </p>
-          <p className="mt-2">
-            On EverDrive-64 (v1, v2, v2.5, v3, X5 or X7), ED64Plus, Super 64 or SummerCart64,
-            put both files in your games folder on a FAT32 card and launch the ROM.
-            If the disk isn’t found, put it in /OOTMM/ at the root of the card. If prompted, select FlashRAM.
-          </p>
-        </details>
-      </> : <p>Generate a standalone ROM. If the assets exceed the 64 MB limit, you’ll see a warning.</p>}
-    </div>
-  </section>;
-}
-
 export function CosmeticsEditor() {
   const settings = useStore(state => state.settings);
-  const musicOptions: (keyof Cosmetics)[] = ['musicCategories', 'nightBgm', 'musicNames'];
-  const nonFiles = COSMETICS.filter(c => c.type !== 'file' && c.key !== 'generateAssetDisk' && !musicOptions.includes(c.key));
+  const nonFiles = COSMETICS.filter(c => c.type !== 'file');
   const games = (['oot', 'mm'] as const).filter(game => settings.games === 'ootmm' || settings.games === game);
 
   return <main className="p-8">
-    <AssetDiskOption />
-    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {nonFiles.map(c => (
         <SettingAvailability key={c.key} condition={(c as any).cond}>
           <Cosmetic cosmetic={c.key}/>
@@ -499,28 +474,7 @@ export function CosmeticsEditor() {
       ))}
     </div>
     <div className="grid gap-8 mt-12">
-      <section aria-label="Custom Music" className="grid gap-4">
-        <Cosmetic cosmetic="music" />
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          {musicOptions.map(key => <Cosmetic key={key} cosmetic={key} />)}
-        </div>
-        <div className="mx-auto max-w-3xl space-y-2 text-center text-sm">
-          <p>Choose an .ootrs or .mmrs track, or a ZIP with day and night tracks together.</p>
-          <p className="opacity-75">
-            Enable Music Categories and Nighttime BGM to use tracks tagged <strong>Night</strong>.
-            Untagged tracks stay in the normal shuffle.
-          </p>
-          <details>
-            <summary className="cursor-pointer">How to tag night tracks</summary>
-            <p className="mt-2">
-              Add <code>Night</code> to the fourth line of an .ootrs .meta file (e.g. <code>Field,Night</code>)
-              or to the .mmrs categories.txt file (e.g. <code>0-Night</code>).
-              To pick an area, put a tagged track in a ZIP folder like <code>Slots/OOT_HYRULE_FIELD/</code>
-              or <code>Slots/MM_CLOCK_TOWN_SOUTH/</code>.
-            </p>
-          </details>
-        </div>
-      </section>
+      <Cosmetic cosmetic="music" />
       {games.map(game => {
         const suffix = game === 'oot' ? 'Oot' : 'Mm';
         const title = game === 'oot' ? 'Ocarina of Time' : "Majora's Mask";

@@ -2,9 +2,6 @@
 #include <combo/custom.h>
 #include <combo/dma.h>
 #include <combo/io.h>
-#include <combo/external.h>
-
-EXPORT_SYMBOL(ROM_META_OFFSET, *(const u8*)COMBO_META_ROM);
 
 #if defined(GAME_OOT)
 /* OoT doesn't have reentrancy in Yaz0_Decompress, implement it */
@@ -156,11 +153,6 @@ static void dmaReadRaw(u32 source, void* destination, u32 size)
     u8* out = destination;
     if (!size)
         return;
-    if ((source & 0xfc000000) == 0x40000000)
-    {
-        External_Read(source, destination, size);
-        return;
-    }
     if (!(((u32)destination & 7) | (source & 1) | (size & 1)))
     {
         DMARomToRam(source | PI_DOM1_ADDR2, destination, size);
