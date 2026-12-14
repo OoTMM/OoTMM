@@ -107,7 +107,8 @@ int Config_Flag(int flag)
         return knockback;
     if (flag == CFG_SHARED_TRAPS)
         return sharedTraps;
-    if (flag == CFG_GLOOM_HEARTS_ONE || flag == CFG_GLOOM_HEARTS_DAMAGE || flag == CFG_GLOOM_HEARTS_EXACT)
+    if (flag == CFG_GLOOM_HEARTS_ONE || flag == CFG_GLOOM_HEARTS_DAMAGE ||
+        flag == CFG_GLOOM_HEARTS_EXACT || flag == CFG_GLOOM_HEARTS_ON_DEATH)
         return flag == gloom;
     return doubled && (flag == CFG_MM_DMG_MULT_2 || flag == CFG_OOT_DMG_MULT_2);
 }
@@ -174,7 +175,17 @@ static int checkExactGloom(void)
     Multi_Disconnect();
     memset(&gSharedCustomSave, 0, sizeof(gSharedCustomSave));
     multiplayer = enabled = connected = knockback = 0;
+    gloom = CFG_GLOOM_HEARTS_ON_DEATH;
+    HP = 48;
+    CAPACITY = 32;
+    Player_ClampHealth();
+    CHECK(HP == 32);
+    Play_ApplyPlayerDamage(&play, &player, -4);
+    CHECK(HP == 28 && CAPACITY == 32);
     gloom = CFG_GLOOM_HEARTS_EXACT;
+    HP = CAPACITY = 4;
+    Play_ApplyPlayerDamage(&play, &player, -1);
+    CHECK(HP == 3 && CAPACITY == 4);
     CAPACITY = HP = 48;
     gSave.info.playerData.doubleDefense = 1;
     Play_ApplyPlayerDamage(&play, &player, -8);

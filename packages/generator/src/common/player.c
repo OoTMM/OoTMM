@@ -48,14 +48,15 @@ int Player_GloomWholeHearts(int damage)
 void Player_ClampHealth(void)
 {
     if (gSave.info.playerData.health > gSave.info.playerData.healthCapacity &&
-        (Config_Flag(CFG_GLOOM_HEARTS_ONE) || Config_Flag(CFG_GLOOM_HEARTS_DAMAGE) || Config_Flag(CFG_GLOOM_HEARTS_EXACT)))
+        (Config_Flag(CFG_GLOOM_HEARTS_ONE) || Config_Flag(CFG_GLOOM_HEARTS_DAMAGE) ||
+         Config_Flag(CFG_GLOOM_HEARTS_EXACT) || Config_Flag(CFG_GLOOM_HEARTS_ON_DEATH)))
         gSave.info.playerData.health = gSave.info.playerData.healthCapacity;
 }
 
 void Player_ApplyGloom(int damage, int wholeHearts)
 {
     int loss = Config_Flag(CFG_GLOOM_HEARTS_EXACT) ? damage : wholeHearts * 0x10;
-    if (loss <= 0)
+    if (loss <= 0 || gSave.info.playerData.healthCapacity <= 0x10)
         return;
     gSave.info.playerData.healthCapacity = MAX(0x10, gSave.info.playerData.healthCapacity - loss);
     Player_ClampHealth();

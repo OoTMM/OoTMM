@@ -337,6 +337,7 @@ const PageMisc = settingsPage(['main.camc', 'main.qol', 'main.misc', 'main.nolog
     rows: [
       { damageMultiplierOot: 'Damage multiplier (OoT)', damageMultiplierMm: 'Damage multiplier (MM)' },
       { permadeath: 'Permadeath (erase save on death)', gloomHearts: 'Gloom Hearts' },
+      { gloomHeartsOnDeath: 'Gloom Hearts on Death' },
       { ootHyperEnemies: 'Hyper enemies (OoT)', mmHyperEnemies: 'Hyper enemies (MM)' },
     ],
   },

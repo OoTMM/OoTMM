@@ -1933,12 +1933,24 @@ export const SETTINGS = [{
   name: 'Gloom Hearts',
   category: 'main.nologic',
   type: 'enum',
-  description: 'Each damaging hit permanently reduces your maximum health by one heart, by the damage taken rounded up to whole hearts, or by the exact health lost (down to 1/16 of a heart). Maximum health cannot fall below one heart. This has no effect on logic.',
+  description: 'Each damaging hit permanently reduces your maximum health by one heart, by the damage taken rounded up to whole hearts, or by the exact health lost (down to 1/16 of a heart). Hits cannot reduce your maximum below one heart. This has no effect on logic.',
   values: [
     { value: 'off', name: 'Off' },
     { value: 'one', name: 'One heart per hit' },
     { value: 'damage', name: 'Damage taken (rounded up)' },
     { value: 'exact', name: 'Damage taken (exact)' },
+  ],
+  default: 'off',
+}, {
+  key: 'gloomHeartsOnDeath',
+  name: 'Gloom Hearts on Death',
+  category: 'main.nologic',
+  type: 'enum',
+  description: 'Each death permanently costs one heart of maximum health. With Allow fairies, a fairy revival prevents this loss. With Ignore fairies, you still lose the heart and revive in place if any maximum health remains. Losing all your hearts erases your save data.',
+  values: [
+    { value: 'off', name: 'Off' },
+    { value: 'on', name: 'Allow fairies' },
+    { value: 'ignoreFairies', name: 'Ignore fairies' },
   ],
   default: 'off',
 }, {

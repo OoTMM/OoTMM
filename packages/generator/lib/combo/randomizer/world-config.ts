@@ -348,6 +348,8 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     GLOOM_HEARTS_ONE: settings.gloomHearts === 'one',
     GLOOM_HEARTS_DAMAGE: settings.gloomHearts === 'damage',
     GLOOM_HEARTS_EXACT: settings.gloomHearts === 'exact',
+    GLOOM_HEARTS_ON_DEATH: settings.gloomHeartsOnDeath === 'on' || settings.gloomHeartsOnDeath === 'ignoreFairies',
+    GLOOM_HEARTS_ON_DEATH_IGNORE_FAIRIES: settings.gloomHeartsOnDeath === 'ignoreFairies',
     MM_MOON_COND_OPEN: settings.moon === 'open',
     MM_MOON_COND_VANILLA: settings.moon === 'vanilla',
     MM_MOON_COND_CUSTOM: settings.moon === 'custom',

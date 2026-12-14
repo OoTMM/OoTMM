@@ -364,6 +364,8 @@ export const CONFVARS = [
   'DAMAGE_LINK_KNOCKBACK',
   'SHARED_TRAPS',
   'GLOOM_HEARTS_EXACT',
+  'GLOOM_HEARTS_ON_DEATH',
+  'GLOOM_HEARTS_ON_DEATH_IGNORE_FAIRIES',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];
