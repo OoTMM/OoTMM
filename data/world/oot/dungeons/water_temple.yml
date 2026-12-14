@@ -20,13 +20,13 @@
     "Water Temple Main Room Door to Water Current Room": "can_breathe_underwater && (((can_longshot || can_use_ice_arrow_platforms || can_form_deku || climb_anywhere) && can_swim) || hookshot_anywhere) && (can_sink || (event(WATER_LEVEL_LOW) && can_swim))"
     "Water Temple Main Room Lower Door to Center Room": "event(WATER_LEVEL_LOW)"
     "Water Temple Main Room Upper Door to Center Room": "(event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)) && (can_use_din || can_use_bow)"
-    "Water Temple Main Room Door to Pre-Boss Room": "((can_longshot || can_use_ice_arrow_platforms || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && has_scale_bronze)) && event(WATER_LEVEL_RESET)) || climb_anywhere || longshot_anywhere"
+    "Water Temple Main Room Door to Pre-Boss Room": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement) || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && has_scale_bronze)) && event(WATER_LEVEL_RESET)) || climb_anywhere || longshot_anywhere"
     "Water Temple Main Room Lower Door to Elevator Room": "event(WATER_LEVEL_MIDDLE)"
   locations:
     "Water Temple Pot Main Room Near Block 1": "event(WATER_LEVEL_LOW) || can_hookshot_underwater || can_form_zora"
     "Water Temple Pot Main Room Near Block 2": "event(WATER_LEVEL_LOW) || can_hookshot_underwater || can_form_zora"
-    "Water Temple Pot Main Room Near Boss 1": "((can_longshot || can_use_ice_arrow_platforms) && event(WATER_LEVEL_RESET)) || climb_anywhere"
-    "Water Temple Pot Main Room Near Boss 2": "((can_longshot || can_use_ice_arrow_platforms) && event(WATER_LEVEL_RESET)) || climb_anywhere"
+    "Water Temple Pot Main Room Near Boss 1": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement)) && event(WATER_LEVEL_RESET)) || climb_anywhere"
+    "Water Temple Pot Main Room Near Boss 2": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement)) && event(WATER_LEVEL_RESET)) || climb_anywhere"
 
 "Water Temple One Water Pillar Room":
   dungeon: Water
@@ -127,7 +127,7 @@
 "Water Temple Waterfalls":
   dungeon: Water
   exits:
-    "Water Temple Waterfalls Ledge": "(is_adult && (has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere)) || (is_child && ((can_sink && climb_anywhere) || (has_iron_boots && hookshot_anywhere)))"
+    "Water Temple Waterfalls Ledge": "(is_adult && (has_hover_boots || can_use_ice_arrow_platforms || air_movement || climb_anywhere || hookshot_anywhere)) || (is_child && ((can_sink && climb_anywhere) || (has_iron_boots && hookshot_anywhere)))"
   doors:
     "Water Temple Water Current Room Door to Main Room": "can_swim || can_sink"
     "Water Temple Water Current Room Door to Block Room": "true"
