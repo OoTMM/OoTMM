@@ -8,13 +8,13 @@ import { Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
 import { PACK_CAPACITY } from './external-assets';
-import { buildAssetPack, RESIDENT_FILES } from './asset-pack';
+import { buildAssetPack, RESIDENT_FILES, storeRomSamples } from './asset-pack';
 import { cosmetics } from './cosmetics';
 import { patchPlayerVoices } from './cosmetics/voice';
 import { bufReadU32BE } from './util/buffer';
 import { DmaData } from './dma';
 import { Patchfile } from './patch-build/patchfile';
-import { LEGACY_ROM_META, RomBuilder, RomCapacityError } from './rom-builder';
+import { LEGACY_ROM_META, RomBuilder } from './rom-builder';
 import { applyWholeFileDedupe } from './compact';
 import { applyAnimationStorageDedupe } from './animation-dedupe';
 import { applyAudioOnlyDedupe } from './audio-dedupe';
@@ -302,6 +302,8 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
       if (animations)
         log?.(`Pack: Address-preserving animation dedupe saved ${animations.savedBytes.toLocaleString()} bytes (${animations.tableBytes} bytes of map, ${animations.ranges.join('/')} ranges)`);
     }
+    if (!builder.externalAssets)
+      await storeRomSamples(builder);
     applyWholeFileDedupe(builder);
   }
 
@@ -309,7 +311,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   monitor.log("Pack: Cosmetics");
   const memory = patchfile.meta.enemyMemoryBudget;
   const modelReserve = memory?.mm?.length ? memory.mmModelReserve ?? 0 : undefined;
-  const { log: cosmeticLog, voices, hasNightTracks } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
+  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
   function markExternalObjects(builder: RomBuilder) {
     const table = builder.fileByNameRequired('custom/object_table').data;
     const objects = new Set<number>();
@@ -343,7 +345,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
 
   async function build(external: boolean) {
     if (external && GAMES.some(game => patchfile.symbols[game].get('EXTERNAL_PACK')?.length !== 1))
-      throw new Error('These assets need a companion disk. Generate a new patch with external pack support.');
+      throw new Error('This patch does not support asset disks. Turn off Generate Asset Disk or generate a new patch.');
     const builder = romBuilder.cloneForPlanning(external);
     if (external)
       markExternalObjects(builder);
@@ -361,22 +363,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     return { builder, assets, ...packed };
   }
 
-  async function finish() {
-    const samples = romBuilder.allFiles().some(file => file.externalSamples?.size);
-    if (!samples && !hasNightTracks) {
-      try {
-        return await build(false);
-      } catch (error) {
-        if (!(error instanceof RomCapacityError))
-          throw error;
-        monitor.log('Pack: Full-quality assets exceed the ROM limit. Generating a companion disk.');
-      }
-    } else {
-      monitor.log('Pack: Generating a companion disk for custom music.');
-    }
-    return build(true);
-  }
-  const { rom, size, builder, assets } = await finish();
+  const { rom, size, builder, assets } = await build(args.opts.cosmetics.generateAssetDisk);
   const sizeMB = (size / 1024 / 1024).toFixed(2);
   monitor.debug(`Pack: ROM size: ${sizeMB}MiB`);
 

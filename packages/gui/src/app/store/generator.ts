@@ -56,6 +56,8 @@ export const createGeneratorSlice: StateCreator<Store, [], [], GeneratorSlice> =
 
       const { data, warnings } = await API.generate({ oot: oot!, mm: mm!, patch: patch ? patch : undefined }, options, onMessage, onProgress);
       set(state => ({ generator: { ...state.generator, isGenerating: false, result: data, warnings } }));
+      if (!data)
+        return;
       const archive = await API.archive(data);
       set(state => ({ generator: { ...state.generator, archive } }));
     } catch (e: any) {

@@ -6,6 +6,7 @@ import { Setting, SettingsImportExport } from '@/app/components/settings';
 import { CheckboxField, FileSelectField, InputField, Button, RadioCardGroup, RadioCard, Card } from '../ui';
 import { PresetSelector } from '../PresetSelector';
 import { Result } from '../Result';
+import { AssetDiskOption } from '../Cosmetics';
 
 import logoOot from '@/assets/oot.png';
 import logoMm from '@/assets/mm.png';
@@ -102,6 +103,11 @@ export function GeneratorGeneral() {
 
           {isModePatch && <FileSelectField imageSrc={logoOotmm} label="Patch File" accept=".ootmm" file={config.files.patch} onInput={(f) => setRomConfigFile('patch', f)} />}
 
+          {!result && warnings.length > 0 && <div role="alert" className="rounded border border-amber-500 bg-amber-500/10 p-4">
+            <h2 className="font-bold">ROM space limit reached</h2>
+            {warnings.map((warning, i) => <p key={i}>{warning}</p>)}
+          </div>}
+          <AssetDiskOption />
           <Button variant="submit" disabled={!isReady} onClick={generate}>Generate</Button>
         </div>
       </Card>

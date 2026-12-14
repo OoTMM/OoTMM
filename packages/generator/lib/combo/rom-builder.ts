@@ -12,7 +12,11 @@ const FLASHRAM_SIZE = 128 * 1024;
 export const LEGACY_ROM_META = ROM_SIZE - ROM_META_SIZE;
 const ROM_META = LEGACY_ROM_META - FLASHRAM_SIZE;
 
-export class RomCapacityError extends Error {}
+export class RomCapacityError extends Error {
+  constructor(message = 'There isn’t enough space in the 64 MB ROM for these assets. Enable Generate Asset Disk and try again, or remove some custom assets.') {
+    super(message);
+  }
+}
 
 function u32(v: number) {
   return v >>> 0;
@@ -236,6 +240,8 @@ export class RomBuilder {
     const end = this.paddr + size;
     const limit = this.metaOffset;
     if (end > limit) {
+      if (!this.externalAssets)
+        throw new RomCapacityError();
       throw new RomCapacityError(`ROM too large while packing ${name ?? 'an unnamed file'} (${end.toLocaleString()} bytes, limit ${limit.toLocaleString()})`);
     }
     const address = this.paddr;

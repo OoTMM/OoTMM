@@ -932,7 +932,6 @@ class CosmeticsPass {
     prepareLashVoices(this.builder, ootVoices, mmVoices);
 
     /* Custom music */
-    let hasNightTracks = false;
     const music = await this.getPathBuffer(c.music);
     if (music) {
       const { hasDay, tables } = await randomizeMusic(c, this.logWriter, this.monitor, this.builder, random, music);
@@ -941,7 +940,6 @@ class CosmeticsPass {
       if (tables) {
         if (GAMES.some(game => this.symbols[game].get('NIGHT_TRACKS')?.length !== 1))
           throw new Error('This patch predates per-scene night music. Generate a new patch first.');
-        hasNightTracks = true;
         for (const game of GAMES)
           this.patchSymbol('NIGHT_TRACKS', tables[game].data, [game]);
       }
@@ -960,7 +958,7 @@ class CosmeticsPass {
 
     const voices = c.voiceOotChildLink || c.voiceOotAdultLink || c.voiceMmChildLink || c.voiceMmAdultLink
       ? { oot: ootVoices, mm: mmVoices } : null;
-    return { log: this.logWriter.emit() || null, voices, hasNightTracks };
+    return { log: this.logWriter.emit() || null, voices };
   }
 }
 

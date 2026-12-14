@@ -974,7 +974,7 @@ function snapshotSamples(builder: RomBuilder, roms: DecompressedRoms): SamplePro
       const info = sampleInfo(font.data, offset);
       if (!info)
         throw new Error(`Invalid sample pointer in ${font.key}`);
-      if (builder.externalAssets && font.kind === 'custom' && info.selector === 2 &&
+      if (font.kind === 'custom' && info.selector === 2 &&
           font.backingFile.externalSamples?.has(font.backingBase + offset))
         return;
       if (info.size && info.selector > 1)

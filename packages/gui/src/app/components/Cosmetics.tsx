@@ -460,14 +460,38 @@ function EquipmentFilesField({ game, label, cosmeticKey }: { game: EquipmentGame
   </section>;
 }
 
+export function AssetDiskOption() {
+  const enabled = useStore(state => state.cosmetics.generateAssetDisk);
+  return <section aria-label="Asset storage" className="space-y-2">
+    <Cosmetic cosmetic="generateAssetDisk" />
+    <div className="ml-8 space-y-2 text-sm">
+      {enabled ? <>
+        <p>Keep the ROM and its matching <code>.z64.ndd</code> file together. Both files are required to play.</p>
+        <details>
+          <summary className="cursor-pointer">Playing with an asset disk</summary>
+          <p className="mt-2">
+            Streaming is experimental. On a compatible emulator, configure the Japanese 64DD IPL and load the ROM with the disk.
+          </p>
+          <p className="mt-2">
+            On EverDrive-64 (v1, v2, v2.5, v3, X5 or X7), ED64Plus, Super 64 or SummerCart64,
+            put both files in your games folder on a FAT32 card and launch the ROM.
+            If the disk isn’t found, put it in /OOTMM/ at the root of the card. If prompted, select FlashRAM.
+          </p>
+        </details>
+      </> : <p>Generate a standalone ROM. If the assets exceed the 64 MB limit, you’ll see a warning.</p>}
+    </div>
+  </section>;
+}
+
 export function CosmeticsEditor() {
   const settings = useStore(state => state.settings);
   const musicOptions: (keyof Cosmetics)[] = ['musicCategories', 'nightBgm', 'musicNames'];
-  const nonFiles = COSMETICS.filter(c => c.type !== 'file' && !musicOptions.includes(c.key));
+  const nonFiles = COSMETICS.filter(c => c.type !== 'file' && c.key !== 'generateAssetDisk' && !musicOptions.includes(c.key));
   const games = (['oot', 'mm'] as const).filter(game => settings.games === 'ootmm' || settings.games === game);
 
   return <main className="p-8">
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <AssetDiskOption />
+    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {nonFiles.map(c => (
         <SettingAvailability key={c.key} condition={(c as any).cond}>
           <Cosmetic cosmetic={c.key}/>
@@ -493,18 +517,6 @@ export function CosmeticsEditor() {
               or to the .mmrs categories.txt file (e.g. <code>0-Night</code>).
               To pick an area, put a tagged track in a ZIP folder like <code>Slots/OOT_HYRULE_FIELD/</code>
               or <code>Slots/MM_CLOCK_TOWN_SOUTH/</code>.
-            </p>
-          </details>
-          <details>
-            <summary className="cursor-pointer">Playing with a companion disk</summary>
-            <p className="mt-2">
-              Night tracks, custom .zsound samples and assets that exceed the ROM limit generate a matching .z64.ndd file.
-              Streaming is experimental. On an emulator, configure the Japanese 64DD IPL and load the ROM with the disk.
-            </p>
-            <p className="mt-2">
-              On EverDrive-64 (v1, v2, v2.5, v3, X5 or X7), ED64Plus, Super 64 or SummerCart64,
-              put both files in your games folder on a FAT32 card and launch the ROM.
-              If the disk isn’t found, put it in /OOTMM/ at the root of the card. If prompted, select FlashRAM.
             </p>
           </details>
         </div>

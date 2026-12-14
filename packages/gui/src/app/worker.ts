@@ -1,5 +1,5 @@
 import type { OptionsInput, GeneratorOutput } from '@ootmm/generator';
-import { itemPool, generate, locationList, makeSettings, makeRandomSettings, mergeSettings } from '@ootmm/generator';
+import { itemPool, generate, locationList, makeSettings, makeRandomSettings, mergeSettings, RomCapacityError } from '@ootmm/generator';
 
 export type WorkerTaskCall = {
   type: 'call',
@@ -27,7 +27,7 @@ export type WorkerResultCall = {
 export type WorkerResultGenerate = {
   type: 'generate',
   id: number,
-  data: GeneratorOutput,
+  data: GeneratorOutput | null,
   warnings: string[],
 }
 
@@ -108,6 +108,10 @@ async function onTaskGenerate(task: WorkerTaskGenerate) {
       warnings,
     });
   }).catch((err) => {
+    if (err instanceof RomCapacityError && !options.cosmetics?.generateAssetDisk) {
+      postMessage({ type: 'generate', id: task.id, data: null, warnings: [err.message] });
+      return;
+    }
     postMessage({
       type: 'generate-error',
       id: task.id,

@@ -1,7 +1,7 @@
 import CRC32 from 'crc-32';
 import { GAMES } from '@ootmm/data';
 import type { Patchfile } from './patch-build/patchfile';
-import type { RomBuilder, RomFile } from './rom-builder';
+import { RomCapacityError, type RomBuilder, type RomFile } from './rom-builder';
 import { bufReadU32BE, bufWriteU32BE } from './util/buffer';
 import { DISK_BYTES, PACK_START, writeDiskHeader } from './external-assets';
 
@@ -89,6 +89,30 @@ function cacheSamples(clips: Clip[], room: number, reserve: number) {
   throw new Error('Insufficient ROM space for the external index. No audio was downsampled.');
 }
 
+function* sampleReferences(file: RomFile) {
+  for (const [off, sample] of file.externalSamples ?? []) {
+    const size = bufReadU32BE(file.data, off) & 0xffffff;
+    if ((file.data[off] & 0x0f) !== 8 || !size || size > sample.length)
+      throw new Error('Invalid custom soundfont reference');
+    yield { file, off, sample };
+  }
+}
+
+export async function storeRomSamples(builder: RomBuilder) {
+  const refs = builder.allFiles().flatMap(file => [...sampleReferences(file)]);
+  if (!refs.length)
+    return;
+  const clips = refs.map(({ sample }) => ({ start: 0, data: sample }));
+  const packed = prefixes(clips, Infinity, builder.metaOffset - builder.currentPaddr());
+  if (!packed)
+    throw new RomCapacityError();
+  const samples: RomFile = { name: 'custom/music_samples', game: 'raw', type: 'uncompressed',
+    data: packed.bytes, injected: false };
+  await builder.inject(samples);
+  for (const [i, { file, off }] of refs.entries())
+    bufWriteU32BE(file.data, off + 4, samples.paddr! + packed.entries[i].rom);
+}
+
 export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['symbols']) {
   const disk = new Uint8Array(DISK_BYTES);
   const clips: Clip[] = [];
@@ -110,10 +134,7 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
   for (const file of selected) {
     if (file.injected || file.alias || file.paddr !== undefined || file.vaddr === undefined || !file.data.length)
       throw new Error(`Cannot move ${file.name ?? 'unnamed file'} to external storage`);
-    for (const [off, sample] of file.externalSamples ?? []) {
-      const size = bufReadU32BE(file.data, off) & 0xffffff;
-      if ((file.data[off] & 0x0f) !== 8 || !size || size > sample.length)
-        throw new Error('Invalid external soundfont reference');
+    for (const { off, sample } of sampleReferences(file)) {
       let clip = samples.get(sample);
       if (!clip) {
         const start = place(sample, 'custom/music_sample', 0x1000);

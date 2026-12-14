@@ -7,7 +7,7 @@ import test from 'node:test';
 import JSZip from 'jszip';
 import CRC32 from 'crc-32';
 import { buildAssetPack, EXTERNAL_BASE, packBlocks } from '../lib/combo/asset-pack';
-import { RomBuilder } from '../lib/combo/rom-builder';
+import { RomBuilder, RomCapacityError } from '../lib/combo/rom-builder';
 import { externalMusicSamples } from '../lib/combo/cosmetics/music-samples';
 import { readMusicTrack } from '../lib/combo/cosmetics/music';
 import { NIGHT_SCENES, NightTable, sceneGame } from '../lib/combo/cosmetics/night-music';
@@ -359,7 +359,7 @@ test('the same SDK disk loads through DD, SummerCart64 and EverDrive native SD a
   execFileSync(exe, [], { input: disk.subarray(offset, offset + 5 * 512) });
 });
 
-test('automatic standalone output, overflow, sample banks and distinct matching pairs for one seed', {
+test('optional asset disk, standalone samples, overflow warning and matching pairs for one seed', {
   skip: !process.env.OOTMM_TEST_ROMS,
 }, async () => {
   const { generate } = await import('../lib/combo');
@@ -389,10 +389,11 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
     assert(first > 0 && bytes.lastIndexOf(descriptor) > first);
     return cartridge.name;
   };
-  const seed = await run({ seed: 'EXTERNAL-ASSET-SMOKE', cosmetics });
+  const diskOptions = { ...cosmetics, generateAssetDisk: true };
+  const seed = await run({ seed: 'EXTERNAL-ASSET-SMOKE', cosmetics: diskOptions });
   const patch = seed.files.find(file => file.name.endsWith('.ootmm'))!.data;
   assert(typeof patch !== 'string');
-  const again = await run({ mode: 'patch', patch, cosmetics });
+  const again = await run({ mode: 'patch', patch, cosmetics: diskOptions });
   assert.equal(again.hash, seed.hash);
   assert.notEqual(checkPair(seed), checkPair(again));
   const normal = await run({ mode: 'patch', patch });
@@ -400,6 +401,10 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   const ordinary = normal.files.find(file => file.name.endsWith('.z64'))!.data;
   assert(typeof ordinary !== 'string' && ordinary[0x3b] === 0x4e);
   verifyFlashRamLayout(ordinary);
+  checkPair(await run({ mode: 'patch', patch, cosmetics: { generateAssetDisk: true } }));
+  const standaloneNight = await run({ mode: 'patch', patch, cosmetics });
+  assert(!standaloneNight.files.some(file => file.name.endsWith('.ndd')));
+  assert.match(String(standaloneNight.files.find(f => f.name.includes('Cosmetics'))!.data), /Night music[\s\S]*Size check/);
   const night = verifyPack(again);
   assert(night.mapped.has(EXTERNAL_BASE + night.position('custom/music_night_')));
   assert(!night.log.includes('custom/music_seq_'));
@@ -409,7 +414,10 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   }
   const small = await run({ mode: 'patch', patch, cosmetics: { music: await sequence(32), nightBgm: true } });
   assert(!small.files.some(f => f.name.endsWith('.ndd')));
-  const large = await run({ mode: 'patch', patch, cosmetics: { music: await sequence(0x800000) } });
+  const oversized = await sequence(0x800000);
+  await assert.rejects(run({ mode: 'patch', patch, cosmetics: { music: oversized } }), error =>
+    error instanceof RomCapacityError && /enough space.*64 MB.*Generate Asset Disk/.test(error.message));
+  const large = await run({ mode: 'patch', patch, cosmetics: { music: oversized, generateAssetDisk: true } });
   const overflow = verifyPack(large);
   assert(overflow.mapped.has(EXTERNAL_BASE + overflow.position('custom/music_seq_')));
   const { bank, sample, meta, file } = sampleBank();
@@ -418,7 +426,23 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   file.file('test.seq', new Uint8Array(32));
   file.file('test.meta', 'Test\n00\nbgm\n\nZSOUND:INST:0:NORM:note_deadbeef.zsound');
   const music = await file.generateAsync({ type: 'uint8array' });
-  const sampled = verifyPack(await run({ mode: 'patch', patch, cosmetics: { music } }));
+  const standalone = await run({ mode: 'patch', patch, cosmetics: { music, generateAssetDisk: false } });
+  assert(!standalone.files.some(f => f.name.endsWith('.ndd')));
+  const data = standalone.files.find(f => f.name.endsWith('.z64'))!.data;
+  assert(typeof data !== 'string');
+  const local = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  assert.equal(local[0x3b], 0x4e);
+  assert(!local.includes(Buffer.from('OEX2PACK')));
+  const { table, entries } = verifyFlashRamLayout(local);
+  const sampleAddress = local.indexOf(sample);
+  assert(sampleAddress > 0 && sampleAddress % 16 === 0);
+  const localBank = Buffer.from(bank);
+  localBank.writeUInt32BE(0x08005000, 0x30);
+  localBank.writeUInt32BE(sampleAddress, 0x34);
+  const addresses = Array.from({ length: entries }, (_, i) => local.readUInt32BE(table + i * 16 + 8));
+  assert(addresses.includes(local.indexOf(localBank)));
+  assert(!addresses.some(addr => (addr & 0xfc000000) === EXTERNAL_BASE));
+  const sampled = verifyPack(await run({ mode: 'patch', patch, cosmetics: { music, generateAssetDisk: true } }));
   const font = sampled.position('custom/music_bank_96');
   const off = sampled.disk.readUInt32BE(font + 0x34) - EXTERNAL_BASE;
   assert(sampled.complete.has(off));
@@ -432,7 +456,7 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   const voices = voice ? {
     voiceOotAdultLink: voice, voiceOotChildLink: voice, voiceMmAdultLink: voice, voiceMmChildLink: voice,
   } : {};
-  const packed = await run({ mode: 'patch', patch, cosmetics: { music: combined, nightBgm: true, ...voices } });
+  const packed = await run({ mode: 'patch', patch, cosmetics: { music: combined, nightBgm: true, generateAssetDisk: true, ...voices } });
   const { position, disk, spans, mapped, log } = verifyPack(packed);
   for (const scene of NIGHT_SCENES)
     assert(mapped.has(position('custom/music_night_' + scene) + EXTERNAL_BASE));
