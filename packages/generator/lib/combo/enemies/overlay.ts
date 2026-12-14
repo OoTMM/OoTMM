@@ -714,15 +714,9 @@ function bundledForeignEnemies(): ForeignEnemyArtifacts {
                       'NA_SE_EN_SLIME_JUMP1', 'NA_SE_EN_SLIME_JUMP2', 'NA_SE_EV_ICE_MELT_LEVEL', 'NA_SE_EN_FROG_DOWN',
                       'NA_SE_EN_FROG_HOLD_SLIME', 'NA_SE_EN_FROG_JUMP_MID', 'NA_SE_EN_FROG_THROW_SLIME', 'NA_SE_EN_FROG_JUMP_ABOVE', 'NA_SE_EN_UTSUBO_APPEAR_TRG', 'NA_SE_EV_WALK_WATER'])]
                   : row.sourceSounds;
-    const nativePort = row.nativePort as NativeEnemyPort;
-    const gekko = program.sourceGame === 'mm' && (program.sourceActorId === 0x7 || program.sourceActorId === 0x65);
     actors[program.sourceGame === 'mm' ? 'oot' : 'mm'].set(row.sourceActorId, {
       program: program as unknown as ForeignEnemyProgram,
-      nativePort: gekko ? {
-        ...nativePort, damageEffects: true,
-        requiredRuntimeExports: [...(nativePort.requiredRuntimeExports ?? []),
-          'FOREIGN_ENEMY_API_DAMAGE_EFFECTS', 'FOREIGN_ENEMY_API_ICE_SHATTER']
-      } : nativePort,
+      nativePort: row.nativePort as NativeEnemyPort,
       soulGi: soul?.index ?? 0, mainKeep: false, sourceDamage: true, sourceAudio: false, sounds
     });
   }
@@ -741,7 +735,13 @@ function bundledForeignEnemies(): ForeignEnemyArtifacts {
         'FOREIGN_ENEMY_API_SFX_WORLD',
         'FOREIGN_ENEMY_API_DAMAGE_EFFECTS'])];
     }
-    if (game === 'oot' && (generated.sourceActorId === 0x28f || generated.sourceActorId === 0x15d || generated.sourceActorId === 0x115)) {
+    const gekko = game === 'oot' && (generated.sourceActorId === 0x7 || generated.sourceActorId === 0x65);
+    if (gekko) {
+      const required = actor.nativePort.requiredRuntimeExports ?? [];
+      actor.nativePort.requiredRuntimeExports = [...required.filter(symbol => symbol !== 'FOREIGN_ENEMY_API_SFX_ACTOR'),
+        'FOREIGN_ENEMY_API_SFX_GENERAL', 'FOREIGN_ENEMY_API_SFX_WORLD'];
+    }
+    if (game === 'oot' && (gekko || [0x28f, 0x15d, 0x115].includes(generated.sourceActorId))) {
       actor.nativePort.damageEffects = true;
       actor.nativePort.requiredRuntimeExports = [...new Set([...(actor.nativePort.requiredRuntimeExports ?? []),
         'FOREIGN_ENEMY_API_DAMAGE_EFFECTS', 'FOREIGN_ENEMY_API_ICE_SHATTER'])];
@@ -1961,7 +1961,7 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
         nativePort: true,
         sourceOverlayCrc32: actorFacts.program.manifest.sourceCrc32,
         nativeDefeat: compiled.nativeDefeat,
-        groundBound: (root?.habitat === 'ground' && !(foreign === 'oot' && id === 0x6b)) || (foreign === 'oot' && id === 0xe0),
+        groundBound: (root?.habitat === 'ground' && (foreign === 'oot' ? id !== 0x6b : id !== 0x7)) || (foreign === 'oot' && id === 0xe0),
         airBound: root?.habitat === 'air' && !(foreign === 'oot' ? id === 0x37 : id === 0x24),
         sourceDamage: actorFacts.sourceDamage, sourceAudio: actorFacts.sourceAudio, mainKeep: actorFacts.mainKeep || damageEffects,
         subKeep: actorFacts.subKeep, manifest

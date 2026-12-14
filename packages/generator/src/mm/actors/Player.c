@@ -1481,25 +1481,14 @@ int prepareObject(PlayState* play, u16 objectId)
     return 1;
 }
 
-static void DrawHammer(PlayState* play)
+static void DrawStockLeftHandEquipment(PlayState* play, u16 objectId, u32 displayList)
 {
-    if (!prepareObject(play, CUSTOM_OBJECT_ID_EQ_HAMMER))
+    if (!prepareObject(play, objectId))
         return;
 
     OPEN_DISPS(play->state.gfxCtx);
     gSPMatrix(POLY_OPA_DISP++, 0x0D000300, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    gSPDisplayList(POLY_OPA_DISP++, CUSTOM_OBJECT_EQ_HAMMER_0);
-    CLOSE_DISPS();
-}
-
-static void DrawBoomerang(PlayState* play)
-{
-    if (!prepareObject(play, CUSTOM_OBJECT_ID_EQ_BOOMERANG))
-        return;
-
-    OPEN_DISPS(play->state.gfxCtx);
-    gSPMatrix(POLY_OPA_DISP++, 0x0D000300, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    gSPDisplayList(POLY_OPA_DISP++, CUSTOM_OBJECT_EQ_BOOMERANG_0);
+    gSPDisplayList(POLY_OPA_DISP++, displayList);
     CLOSE_DISPS();
 }
 
@@ -2048,6 +2037,20 @@ int Player_OverrideLimbWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
     {
         if (limbIndex == PLAYER_LIMB_LEFT_HAND)
         {
+            if (sCustomPlayerModels[!!comboIsLinkAdult()] && gSaveContext.gameMode != GAMEMODE_END_CREDITS &&
+                (player->itemAction == PLAYER_CUSTOM_IA_HAMMER ||
+                 (player->itemAction == PLAYER_CUSTOM_IA_BOOMERANG && !Player_IsCustomBoomerangThrown(player))))
+            {
+                s32 hammer = player->itemAction == PLAYER_CUSTOM_IA_HAMMER;
+                void* object = comboGetObject(hammer ? CUSTOM_OBJECT_ID_EQ_HAMMER : CUSTOM_OBJECT_ID_EQ_BOOMERANG);
+                if (object)
+                {
+                    *dList = Player_CustomEquipment(DLIST_LHAND_CLOSED, object,
+                        hammer ? CUSTOM_OBJECT_EQ_HAMMER_0 : CUSTOM_OBJECT_EQ_BOOMERANG_0);
+                    return FALSE;
+                }
+            }
+
             if (player->leftHandType == PLAYER_MODELTYPE_LH_ONE_HAND_SWORD || player->leftHandType == PLAYER_MODELTYPE_LH_TWO_HAND_SWORD)
             {
                 MmSwordId sword = Player_GetActiveCustomSword(player);
@@ -2353,12 +2356,12 @@ void Player_SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* joint
             DrawExtendedMask(play, gCustomSave.customMask);
         }
 
-        if (player->transformation == MM_PLAYER_FORM_HUMAN && player->itemAction == PLAYER_CUSTOM_IA_HAMMER) {
-            DrawHammer(play);
-        }
-
-        if (player->transformation == MM_PLAYER_FORM_HUMAN && player->itemAction == PLAYER_CUSTOM_IA_BOOMERANG && !(player->stateFlags1 & PLAYER_STATE1_MM_2000000)) {
-            DrawBoomerang(play);
+        if (player->transformation == MM_PLAYER_FORM_HUMAN && !sCustomPlayerModels[!!comboIsLinkAdult()])
+        {
+            if (player->itemAction == PLAYER_CUSTOM_IA_HAMMER)
+                DrawStockLeftHandEquipment(play, CUSTOM_OBJECT_ID_EQ_HAMMER, CUSTOM_OBJECT_EQ_HAMMER_0);
+            else if (player->itemAction == PLAYER_CUSTOM_IA_BOOMERANG && !Player_IsCustomBoomerangThrown(player))
+                DrawStockLeftHandEquipment(play, CUSTOM_OBJECT_ID_EQ_BOOMERANG, CUSTOM_OBJECT_EQ_BOOMERANG_0);
         }
 
         if (player->transformation == MM_PLAYER_FORM_HUMAN && Config_Flag(CFG_MM_STRENGTH))
@@ -3380,13 +3383,8 @@ void Player_SetMeleeWeaponInfo(Player* this, PlayerMeleeWeaponAnimation meleeWea
     {
         s32 spin = meleeWeaponAnim >= PLAYER_MWA_SPIN_ATTACK_1H &&
                    meleeWeaponAnim <= PLAYER_MWA_BIG_SPIN_2H;
-        u32 sourceFlags = 0;
+        u32 sourceFlags = comboEnemyMeleeFlags(this, dmgInfo->dmgFlags, strong, spin);
 
-        if (this->heldItemAction == PLAYER_CUSTOM_IA_HAMMER ||
-            (dmgInfo->dmgFlags & (DMG_SWORD | DMG_SPIN_ATTACK)))
-        {
-            sourceFlags = comboEnemyMeleeFlags(this, dmgInfo->dmgFlags, strong, spin);
-        }
         comboEnemyAttackRecord(&this->actor, &this->meleeWeaponQuads[0].elem, sourceFlags);
         comboEnemyAttackRecord(&this->actor, &this->meleeWeaponQuads[1].elem, sourceFlags);
     }

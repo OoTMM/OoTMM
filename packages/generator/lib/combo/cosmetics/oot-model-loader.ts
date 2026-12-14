@@ -16,6 +16,7 @@ import {
   crossGamePieceDefaultLimb,
   isCrossGamePlayerPiece,
   readPlayerSkeletonMatrixSlotLimbs,
+  normalizePlayerMatrixSlots,
   retargetPlayerModelBindPose,
   type RetargetExtraList,
 } from './player-model';
@@ -991,7 +992,7 @@ export function prepareOotModel(model: Uint8Array, vanilla: Uint8Array, age: Oot
   const postConstants = age === 'adult' ? ADULT_POST_CONSTANTS : CHILD_POST_CONSTANTS;
   const skips = age === 'adult' ? ADULT_SKIPS : CHILD_SKIPS;
   const skeleton = age === 'adult' ? ADULT_SKELETON : CHILD_SKELETON;
-  let data: Uint8Array = new Uint8Array(model);
+  let data: Uint8Array = new Uint8Array(normalizePlayerMatrixSlots(model));
   const processed = asciiEquals(data, LUT_START, 'MODLOADER64');
   const manifest = processed ? 0 : scan(data, '!PlayAsManifest0');
   const fps = firstPersonArmParts(data, crossGame ? 'mm' : 'oot', age, processed,

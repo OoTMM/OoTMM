@@ -1,5 +1,6 @@
 #include <combo/enemy_flight.h>
 #include <combo/enemy_garo.h>
+#include <combo/enemy_gekko.h>
 #include <combo/enemy_gomess_bat.h>
 #include <combo.h>
 #include <combo/matrix.h>
@@ -113,6 +114,7 @@ typedef struct
 {
     StandaloneDuel duel;
     GekkoDamage damage;
+    f32 sfxVolume;
     ColliderJntSph body;
     ColliderJntSphElement elements[2];
     Vec3f climbNormal;
@@ -315,6 +317,7 @@ typedef struct
 {
     StandaloneDuel duel;
     GekkoDamage damage;
+    f32 sfxVolume;
     EnemyMinislime* fragments[MINISLIME_COUNT];
     f32 ceiling;
     f32 riseVelocity;
@@ -897,15 +900,29 @@ enum
 s32 FOREIGN_ENEMY_API_COLLISION_AC(PlayState*, CollisionCheckContext*, Collider*);
 void FOREIGN_ENEMY_API_SFX_ACTOR(Actor*, u16);
 #define Duel_AC FOREIGN_ENEMY_API_COLLISION_AC
-#define Duel_Sfx FOREIGN_ENEMY_API_SFX_ACTOR
+#define Duel_ActorSfx FOREIGN_ENEMY_API_SFX_ACTOR
 #define Duel_ToMtx ((Mtx* (*)(Mtx*))0x800ab8d8)
 #define Duel_Pitch ((s16 (*)(Vec3f*, Vec3f*))0x80063f34)
 #else
 #define Duel_AC CollisionCheck_SetAC
-#define Duel_Sfx Actor_PlaySfx
+#define Duel_ActorSfx Actor_PlaySfx
 #define Duel_ToMtx ((Mtx* (*)(Mtx*))0x80181a18)
 #define Duel_Pitch Math_Vec3f_Pitch
 #endif
+
+static inline f32* Gekko_SfxVolume(Actor* actor)
+{
+    return DUEL_FIXED_FORM == DUEL_SNAPPER ? &((StandaloneSnapper*)actor)->sfxVolume
+                                           : &((StandaloneSlime*)actor)->sfxVolume;
+}
+
+static inline void Duel_Sfx(Actor* actor, u16 id)
+{
+    if (DUEL_FIXED_FORM == DUEL_SNAPPER || DUEL_FIXED_FORM == DUEL_SLIME)
+        enemyGekkoPlaySfx(actor, id, Gekko_SfxVolume(actor));
+    else
+        Duel_ActorSfx(actor, id);
+}
 
 enum
 {
@@ -1964,7 +1981,6 @@ static void Garo_StartCircle(StandaloneGaroMaster* garo, PlayState* play, u8 tim
 
 s32 BgCheck_EntityLineTest1(CollisionContext*, Vec3f*, Vec3f*, Vec3f*, CollisionPoly**, s32, s32, s32, s32, s32*);
 #if defined(GAME_MM) || defined(GARO_MASTER_TELEPORT)
-s32 SurfaceType_GetSceneExitIndex(CollisionContext*, CollisionPoly*, s32);
 s32 BgCheck_SphVsFirstPoly(CollisionContext*, Vec3f*, f32);
 #if defined(GAME_OOT)
 s32 SurfaceType_GetMaterial(CollisionContext*, CollisionPoly*, s32);
@@ -4472,6 +4488,15 @@ static int Gekko_Recoil(StandaloneDuel* duel, PlayState* play)
     actor->world.rot.y = damage->recoilYaw;
     actor->speed = damage->recoilSpeed;
 
+    if (DUEL_FIXED_FORM == DUEL_SNAPPER && actor->speed > 0.f)
+    {
+        Vec3f next = actor->world.pos;
+        next.y += 25.f;
+        next.x += actor->speed * Math_SinS(actor->world.rot.y);
+        next.z += actor->speed * Math_CosS(actor->world.rot.y);
+        if (!enemySnapperHasLanding(play, actor, &next))
+            actor->speed = 0.f;
+    }
     if (DUEL_FIXED_FORM == DUEL_SLIME)
         actor->shape.rot.y += 0x300 * MIN(duel->timer, 10);
     return 1;
@@ -4585,8 +4610,9 @@ static void Gekko_DrawEffects(StandaloneDuel* duel, PlayState* play)
     f32 scale = damage->scale;
     if (damage->type != GEKKO_DRAW_ICE)
         scale = MIN(scale, .375f * (alpha + 1.f));
-    Gekko_DrawDamageEffects(play, &duel->actor, damage->points, ARRAY_COUNT(damage->points), scale, damage->steam,
-                            alpha, damage->type);
+    Actor* source = *Gekko_SfxVolume(&duel->actor) > 0.f ? &duel->actor : NULL;
+    Gekko_DrawDamageEffects(play, source, damage->points, ARRAY_COUNT(damage->points), scale, damage->steam, alpha,
+                            damage->type);
 }
 
 static void Snapper_Strike(StandaloneSnapper* snapper, PlayState* play)
@@ -4705,10 +4731,7 @@ static void Gekko_GroundCombat(StandaloneDuel* duel, PlayState* play, int finish
                     Vec3f next = from;
                     next.x += 16.f * Math_SinS(actor->world.rot.y);
                     next.z += 16.f * Math_CosS(actor->world.rot.y);
-                    CollisionPoly* floor = NULL;
-                    s32 bgId;
-                    f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &next);
-                    if (!floor || height < actor->floorHeight - 24.f || !enemyFlightClear(play, &from, &next))
+                    if (!enemySnapperHasLanding(play, actor, &next) || !enemyFlightClear(play, &from, &next))
                         return;
                 }
                 actor->speed = 8.f;
@@ -4978,10 +5001,7 @@ static void Snapper_StartWallFall(StandaloneDuel* duel, PlayState* play, EnemySn
     s16 away = Math_Vec3f_Yaw(&actor->world.pos, &actor->home.pos);
     next.x += 30.f * Math_SinS(away);
     next.z += 30.f * Math_CosS(away);
-    CollisionPoly* floor;
-    s32 bgId;
-    f32 floorHeight = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &next);
-    if (floor && floorHeight >= actor->home.pos.y - 25.f && enemyFlightClear(play, &origin, &next))
+    if (enemySnapperHasLanding(play, actor, &next) && enemyFlightClear(play, &origin, &next))
     {
         actor->world.pos.x = next.x;
         actor->world.pos.z = next.z;
@@ -5186,11 +5206,14 @@ static void Gekko_DefeatEffects(Actor* actor, PlayState* play)
 #else
     EffectSsDust_Spawn(play, 0, &dust, &zero, &zero, &prim, &env, size, 50, 10, 0);
 #endif
+    if (*Gekko_SfxVolume(actor) > 0.f)
+    {
 #if defined(GAME_MM)
-    SoundSource_PlaySfxAtFixedWorldPos(play, &actor->world.pos, 40, 0x3a86);
+        SoundSource_PlaySfxAtFixedWorldPos(play, &actor->world.pos, 40, 0x3a86);
 #else
-    FOREIGN_ENEMY_API_SFX_WORLD(play, &actor->world.pos, 40, 0x3a86);
+        FOREIGN_ENEMY_API_SFX_WORLD(play, &actor->world.pos, 40, 0x3a86);
 #endif
+    }
     for (int i = 0; i < 25; ++i)
     {
         Vec3f velocity = { (Rand_ZeroOne() - .5f) * 5.f, Rand_ZeroOne() * 3.f + 4.f, (Rand_ZeroOne() - .5f) * 5.f };
@@ -5278,6 +5301,8 @@ static void Snapper_Combat(StandaloneDuel* duel, PlayState* play, int finished)
             duel->exposed = 120;
             return;
         }
+        if (mount && mount->mode == SNAPPER_MOUNT_RETREAT && mount->previousMode != mount->mode)
+            Duel_Sfx(actor, 0x399f);
         switch (duel->phase)
         {
             case GEKKO_CALL_MOUNT:
@@ -5340,10 +5365,7 @@ static void Snapper_Combat(StandaloneDuel* duel, PlayState* play, int finished)
                 f32 fraction = 12.f / distance;
                 probe.x += (goal.x - actor->world.pos.x) * fraction;
                 probe.z += (goal.z - actor->world.pos.z) * fraction;
-                CollisionPoly* floor = NULL;
-                s32 bgId;
-                f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &probe);
-                if (!floor || fabsf(height - actor->floorHeight) > 25.f || !enemyFlightClear(play, &from, &probe))
+                if (!enemySnapperHasLanding(play, actor, &probe) || !enemyFlightClear(play, &from, &probe))
                 {
                     duel->phase = DUEL_APPROACH;
                     duel->exposed = 110;
@@ -5425,10 +5447,7 @@ static void Snapper_Combat(StandaloneDuel* duel, PlayState* play, int finished)
         Vec3f next = from;
         next.x += 14.f * Math_SinS(actor->world.rot.y);
         next.z += 14.f * Math_CosS(actor->world.rot.y);
-        CollisionPoly* floor = NULL;
-        s32 bgId;
-        f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &next);
-        actor->speed = floor && height >= actor->home.pos.y - 25.f && enemyFlightClear(play, &from, &next) ? 7.f : 0.f;
+        actor->speed = enemySnapperHasLanding(play, actor, &next) && enemyFlightClear(play, &from, &next) ? 7.f : 0.f;
         if (actor->velocity.y > 0.f)
         {
             next = from;
@@ -5511,10 +5530,7 @@ static void Snapper_Combat(StandaloneDuel* duel, PlayState* play, int finished)
                 Vec3f next = from;
                 next.x += 18.f * Math_SinS(duel->headYaw);
                 next.z += 18.f * Math_CosS(duel->headYaw);
-                CollisionPoly* floor = NULL;
-                s32 bgId;
-                f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &next);
-                if (!floor || fabsf(height - actor->world.pos.y) > 25.f || !enemyFlightClear(play, &from, &next))
+                if (!enemySnapperHasLanding(play, actor, &next) || !enemyFlightClear(play, &from, &next))
                 {
                     actor->speed = 0.f;
                     if ((actor->bgCheckFlags & BGCHECKFLAG_GROUND) && !Snapper_BeginClimb(snapper, play))
@@ -5532,7 +5548,7 @@ static void Snapper_Combat(StandaloneDuel* duel, PlayState* play, int finished)
         if (!(play->gameplayFrames % 60) && Rand_ZeroOne() < .8f)
             Duel_Sfx(actor, 0x38d2);
         int descendingLow = fabsf(snapper->climbNormal.y) <= .55f &&
-                            actor->world.pos.y < actor->home.pos.y + 200.f && snapper->climbForward.y <= 0.f;
+                            actor->world.pos.y < actor->floorHeight + 200.f && snapper->climbForward.y <= 0.f;
         if (!duel->timer || !clear || descendingLow)
         {
             if (--duel->walking)
@@ -5587,10 +5603,7 @@ static void Snapper_Combat(StandaloneDuel* duel, PlayState* play, int finished)
         Vec3f next = from;
         next.x += 5.f * Math_SinS(yaw);
         next.z += 5.f * Math_CosS(yaw);
-        CollisionPoly* floor = NULL;
-        s32 bgId;
-        f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &next);
-        if (floor && height >= actor->home.pos.y - 25.f && enemyFlightClear(play, &from, &next))
+        if (enemySnapperHasLanding(play, actor, &next) && enemyFlightClear(play, &from, &next))
         {
             actor->world.rot.y = yaw;
             actor->speed = 5.f;
@@ -9328,6 +9341,8 @@ static void Duel_Update(Actor* actor, PlayState* play)
         return;
     StandaloneDuel* duel = (StandaloneDuel*)actor;
     const DuelForm* form = &sForms[DUEL_FIXED_FORM];
+    if (DUEL_FIXED_FORM == DUEL_SNAPPER || DUEL_FIXED_FORM == DUEL_SLIME)
+        *Gekko_SfxVolume(actor) = enemyGekkoSfxVolume(actor);
     int wallStunned = DUEL_FIXED_FORM == DUEL_SNAPPER &&
                       (duel->phase == GEKKO_WALL_CLIMB || duel->phase == GEKKO_WALL_PAUSE) &&
                       ((StandaloneSnapper*)duel)->damage.stun;

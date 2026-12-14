@@ -695,6 +695,7 @@ Matrix_MtxFToYXZRot = 0x8018219c;
 Effect_Add = 0x800af960;
 Effect_Destroy = 0x800afdcc;
 SurfaceType_GetFloorType = 0x800c99d4;
+SurfaceType_GetFloorProperty = 0x800c9b40;
 func_800AE930 = 0x800ae930;
 Effect_GetByIndex = 0x800af720;
 func_800AEF44 = 0x800aef44;

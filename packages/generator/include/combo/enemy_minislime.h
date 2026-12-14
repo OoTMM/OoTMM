@@ -36,6 +36,7 @@ typedef struct EnemyMinislime
     Vec3f hookSafePos;
     Vec3f motionScale;
     f32 shardFloor;
+    f32 sfxVolume;
 #if defined(GAME_OOT)
     struct
     {

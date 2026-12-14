@@ -1,4 +1,5 @@
 #include <combo/enemy_snapper_mount.h>
+#include <combo/enemy_gekko.h>
 #include <combo/enemy_keep.h>
 #include <combo/enemy_flight.h>
 #include <combo/matrix.h>
@@ -12,19 +13,21 @@
 #define MountDebrisDL 0x0406ab30
 #define MountToMtx ((Mtx* (*)(Mtx*))0x80181a18)
 #define MountModelFree ((void (*)(void*))0x80102ce0)
-#define MountSfx Actor_PlaySfx
 #define MountFlipDamage (DMG_EXPLOSIVES | DMG_GORON_POUND | DMG_DEKU_LAUNCH | DMG_POWDER_KEG)
 #else
 #define MountModelId 0x11a6
 #define MountDebrisDL 0x0400c0d0
 #define MountToMtx ((Mtx* (*)(Mtx*))0x800ab8d8)
 #define MountModelFree ((void (*)(void*))0x80066c90)
-void FOREIGN_ENEMY_API_SFX_ACTOR(Actor*, u16);
-#define MountSfx FOREIGN_ENEMY_API_SFX_ACTOR
 #define MountFlipDamage (DMG_EXPLOSIVE | DMG_HAMMER)
 #endif
 
 void Actor_SpawnFloorDustRing(PlayState*, Actor*, Vec3f*, f32, s32, f32, s16, s16, u8);
+
+static void MountSfx(Actor* actor, u16 id)
+{
+    enemyGekkoPlaySfx(actor, id, &((EnemySnapperMount*)actor)->sfxVolume);
+}
 
 static void Mount_Init(Actor* actor, PlayState* play)
 {
@@ -147,19 +150,7 @@ static int Mount_ChargeHasFloor(Actor* actor, PlayState* play)
     probe.x += 22.f * Math_SinS(actor->world.rot.y);
     probe.z += 22.f * Math_CosS(actor->world.rot.y);
     probe.y += 35.f;
-    CollisionPoly* floor = NULL;
-    s32 bgId;
-#if defined(GAME_MM)
-    f32 height = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, actor, &probe);
-#else
-    f32 height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &probe);
-#endif
-    EnemySnapperMount* mount = (EnemySnapperMount*)actor;
-    f32 currentFloor =
-        (mount->mode == SNAPPER_MOUNT_FLIPPING || mount->mode == SNAPPER_MOUNT_DEFEAT) && actor->floorPoly
-            ? actor->floorHeight
-            : actor->world.pos.y;
-    return floor && fabsf(height - currentFloor) <= 24.f;
+    return enemySnapperHasLanding(play, actor, &probe);
 }
 
 static void Mount_Defeat(EnemySnapperMount* mount, PlayState* play)
@@ -219,6 +210,7 @@ static void Mount_Update(Actor* actor, PlayState* play)
         return;
 
     EnemySnapperMount* mount = (EnemySnapperMount*)actor;
+    mount->sfxVolume = enemyGekkoSfxVolume(actor);
     if (mount->mode == SNAPPER_MOUNT_DEFEAT)
     {
         Mount_Defeat(mount, play);
@@ -275,8 +267,6 @@ static void Mount_Update(Actor* actor, PlayState* play)
         {
             Animation_MorphToPlayOnce(&mount->normalSkel, (void*)0x06001c68, -3.f);
             MountSfx(actor, 0x39a2);
-            if (actor->parent && actor->parent->update)
-                MountSfx(actor->parent, 0x399f);
         }
         else if (mount->mode == SNAPPER_MOUNT_FLIPPING)
         {

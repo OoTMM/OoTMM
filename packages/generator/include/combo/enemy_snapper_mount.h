@@ -51,10 +51,28 @@ typedef struct
     f32 limbStretch;
     f32 bodyHeight;
     f32 riderLift;
+    f32 sfxVolume;
     s16 spin;
     u8 debrisTimer;
     SnapperMountDebris debris[20];
 } EnemySnapperMount;
+
+static inline int enemySnapperHasLanding(PlayState* play, Actor* actor, Vec3f* probe)
+{
+    CollisionContext* ctx = &play->colCtx;
+    CollisionPoly* floor = NULL;
+    s32 bgId;
+#if defined(GAME_MM)
+    f32 height = BgCheck_EntityRaycastFloor5_2(play, ctx, &floor, &bgId, actor, probe);
+#else
+    f32 height = BgCheck_EntityRaycastDown4(ctx, &floor, &bgId, actor, probe);
+#endif
+    if (!floor || height <= BGCHECK_Y_MIN || height > actor->world.pos.y + 24.f)
+        return 0;
+    u32 property = SurfaceType_GetFloorProperty(ctx, floor, bgId);
+    return property != 5 && property != 12 && property != 13 && !SurfaceType_GetSceneExitIndex(ctx, floor, bgId) &&
+           SurfaceType_GetFloorType(ctx, floor, bgId) != FLOOR_TYPE_9;
+}
 
 static inline void enemySnapperUpdateBgCheck(PlayState* play, Actor* actor, f32 wallHeight, f32 wallRadius,
                                             f32 ceilingHeight, u32 extraFlags)

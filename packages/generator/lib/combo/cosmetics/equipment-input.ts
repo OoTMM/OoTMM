@@ -18,6 +18,7 @@ import {
   OOT_LINK_CHILD_OFFSETS,
   PlayerModelGraphCompactor,
   classifyPlayerModel,
+  equipmentMatrixSlots,
   isPlayerModelPak,
   readPakZobjs,
 } from './player-model';
@@ -61,6 +62,7 @@ const HYLIAN_HAND_TO_CHILD_BACK = n64Matrix(hylianHandToChildBack);
 const HYLIAN_CHILD_BACK_TO_HAND = n64Matrix(mat4.invert(mat4.create(), hylianHandToChildBack)!);
 
 class EquipmentObjectEditor {
+  private matrixSlots?: number[];
   private readonly segments = new Map<number, Uint8Array>();
   private readonly seenLists = new Map<number, number>();
   private readonly seenSwordLists = new Map<number, number>();
@@ -80,6 +82,8 @@ class EquipmentObjectEditor {
   flightBounds?: { min: number[]; max: number[] };
 
   loadSegment(segment: number, data: Uint8Array | null) {
+    if (segment === SEG_SOURCE && this.segments.get(segment) !== data)
+      this.matrixSlots = undefined;
     if (data === null)
       this.segments.delete(segment);
     else
@@ -206,6 +210,14 @@ class EquipmentObjectEditor {
             }
           }
           bufWriteU32BE(list, offset + 4, this.copy(address, count * 0x10));
+        }
+      } else if (op === 0xda && (address >>> 24) === 0x0d && !(address & 0x3f)) {
+        const model = this.segments.get(SEG_SOURCE);
+        if (model) {
+          const slots = this.matrixSlots ??= equipmentMatrixSlots(model);
+          const slot = slots[(address & 0xffffff) >>> 6];
+          if (slot >= 0)
+            bufWriteU32BE(list, offset + 4, 0x0d000000 | (slot << 6));
         }
       } else if (op === 0xda) {
         bufWriteU32BE(list, offset + 4, this.copy(address, 0x40));

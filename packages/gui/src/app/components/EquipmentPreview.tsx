@@ -1,21 +1,25 @@
-import type { EquipmentSourceItem } from '@ootmm/generator';
+import { readEquipmentKeep, type EquipmentSourceItem } from '@ootmm/generator';
+import { useStore } from '@/app/store';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LuRotateCcw, LuRotateCw, LuX, LuZoomIn } from 'react-icons/lu';
 import { renderEquipment } from './equipment-preview';
 
-function draw(canvas: HTMLCanvasElement, item: EquipmentSourceItem, angle = 0) {
+const keeps = new WeakMap<File, Promise<Uint8Array>>();
+
+function draw(canvas: HTMLCanvasElement, item: EquipmentSourceItem, keep?: Uint8Array, angle = 0) {
   const size = canvas.width;
   const context = canvas.getContext('2d');
   if (!context)
     return false;
-  const pixels = renderEquipment(item, size, angle);
+  const pixels = renderEquipment(item, size, angle, keep);
   if (!pixels)
     return false;
   context.putImageData(new ImageData(pixels, size, size), 0, 0);
   return true;
 }
 
-function EquipmentDetail({ item, fileName, onClose }: {
+function EquipmentDetail({ item, fileName, keep, onClose }: {
+  keep?: Uint8Array;
   item: EquipmentSourceItem;
   fileName: string;
   onClose: () => void;
@@ -30,8 +34,8 @@ function EquipmentDetail({ item, fileName, onClose }: {
   }, []);
 
   useLayoutEffect(() => {
-    setVisible(draw(canvas.current!, item, turn * Math.PI / 4));
-  }, [item, turn]);
+    setVisible(draw(canvas.current!, item, keep, turn * Math.PI / 4));
+  }, [item, keep, turn]);
 
   return <dialog ref={dialog} onClose={onClose} aria-label={`${item.label} preview`}
     className="m-auto w-md max-w-[90vw] rounded-xl border border-slate-600 bg-slate-900 text-white shadow-xl backdrop:bg-black/65">
@@ -62,24 +66,39 @@ export function EquipmentPreview({ item, fileName }: { item: EquipmentSourceItem
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
+  const game = item.nativeGame;
+  const file = useStore(state => game && state.config.files[game]);
+  const [keep, setKeep] = useState<Uint8Array>();
 
-  // A pak may have many models. Only draw rows as they approach the viewport.
+  useEffect(() => {
+    setKeep(undefined);
+    if (!file || !game)
+      return;
+    let active = true;
+    const pending = keeps.get(file) ?? readEquipmentKeep(game, file);
+    keeps.set(file, pending);
+    pending.then(bytes => {
+      if (active) setKeep(bytes);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [file, game]);
+
   useEffect(() => {
     const target = canvas.current!;
     setReady(null);
     if (typeof IntersectionObserver === 'undefined') {
-      setReady(draw(target, item));
+      setReady(draw(target, item, keep));
       return;
     }
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         observer.disconnect();
-        setReady(draw(target, item));
+        setReady(draw(target, item, keep));
       }
     }, { rootMargin: '200px' });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [item]);
+  }, [item, keep]);
 
   return <>
     <button type="button" disabled={!ready} aria-haspopup="dialog"
@@ -90,6 +109,6 @@ export function EquipmentPreview({ item, fileName }: { item: EquipmentSourceItem
       {ready && <LuZoomIn className="absolute right-1.5 bottom-1.5 drop-shadow-md" />}
       {ready === false && <span className="absolute inset-0 grid place-items-center text-xs text-slate-300">No preview</span>}
     </button>
-    {open && <EquipmentDetail item={item} fileName={fileName} onClose={() => setOpen(false)} />}
+    {open && <EquipmentDetail item={item} keep={keep} fileName={fileName} onClose={() => setOpen(false)} />}
   </>;
 }

@@ -1,7 +1,6 @@
 import type { EquipmentSourceItem } from '@ootmm/generator';
 import { equipmentMesh, sampleTexture, type Vertex } from './equipment-mesh';
 
-// Local axes depend on which hand, limb or head the object attaches to.
 function camera(item: EquipmentSourceItem, turn: number) {
   const mask = item.semantic.startsWith('mask-');
   const shield = item.family === 'shield';
@@ -29,10 +28,8 @@ function camera(item: EquipmentSourceItem, turn: number) {
   };
 }
 
-// Small orthographic software render, shared by the thumbnail and detail view.
-// A depth buffer keeps intersecting parts visible without a WebGL context per row.
-export function renderEquipment(item: EquipmentSourceItem, size: number, turn = 0) {
-  const triangles = equipmentMesh(item);
+export function renderEquipment(item: EquipmentSourceItem, size: number, turn = 0, keep?: Uint8Array) {
+  const triangles = equipmentMesh(item, keep);
   if (!triangles.length)
     return null;
 
@@ -63,7 +60,6 @@ export function renderEquipment(item: EquipmentSourceItem, size: number, turn = 
   const pixels = new Uint8ClampedArray(size * size * 4);
   const depth = new Float32Array(size * size).fill(-Infinity);
   let visible = false;
-  // Bound overdraw from unusually large or repeated display lists.
   let budget = size * size * 64;
   for (const triangle of triangles) {
     const a = points.get(triangle.a)!;
@@ -89,11 +85,10 @@ export function renderEquipment(item: EquipmentSourceItem, size: number, turn = 
         if (wa < 0 || wb < 0 || wc < 0)
           continue;
         const index = y * size + x;
-        // Match the buffer precision so coplanar decals consistently win.
         const z = Math.fround(wa * a.z + wb * b.z + wc * c.z);
         if (z < depth[index])
           continue;
-        const rgb = texture ? sampleTexture(item.sourceData, texture,
+        const rgb = texture ? sampleTexture(texture,
           wa * a.u + wb * b.u + wc * c.u, wa * a.v + wb * b.v + wc * c.v) : 0xffffff;
         if (rgb < 0)
           continue;

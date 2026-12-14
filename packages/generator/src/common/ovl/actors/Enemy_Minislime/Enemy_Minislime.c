@@ -1,4 +1,5 @@
 #include <combo/enemy_minislime.h>
+#include <combo/enemy_gekko.h>
 #include <combo/enemy_actor_layout.h>
 #include <combo/matrix.h>
 #include <combo/effect.h>
@@ -12,17 +13,19 @@
 #if defined(GAME_MM)
 #define MinislimeObject 0x128
 #define MinislimeToMtx ((Mtx* (*)(Mtx*))0x80181a18)
-#define MinislimeSfx Actor_PlaySfx
 #define MinislimeIceBreak (DMG_EXPLOSIVES | DMG_GORON_PUNCH | DMG_GORON_POUND | DMG_GORON_SPIKES | DMG_POWDER_KEG)
 #else
 #define MinislimeObject 0x1128
 #define MinislimeToMtx ((Mtx* (*)(Mtx*))0x800ab8d8)
-void FOREIGN_ENEMY_API_SFX_ACTOR(Actor*, u16);
-#define MinislimeSfx FOREIGN_ENEMY_API_SFX_ACTOR
 #define MinislimeIceBreak (DMG_EXPLOSIVE | DMG_HAMMER)
 #endif
 
 typedef EnemyNativeHookshot MinislimeHookshot;
+
+static void MinislimeSfx(Actor* actor, u16 id)
+{
+    enemyGekkoPlaySfx(actor, id, &((EnemyMinislime*)actor)->sfxVolume);
+}
 
 static void Minislime_Detach(Actor* actor, PlayState* play)
 {
@@ -524,6 +527,7 @@ static void Minislime_Update(Actor* actor, PlayState* play)
         Actor_Kill(actor);
         return;
     }
+    slime->sfxVolume = enemyGekkoSfxVolume(actor);
     Minislime_UpdateEffects(slime);
     Player* player = GET_PLAYER(play);
     if (Minislime_FollowCommand(slime, play, player))

@@ -7,6 +7,8 @@ export type Vertex = {
 };
 
 type Texture = {
+  data: Uint8Array;
+  paletteData: Uint8Array;
   address: number;
   palette: number;
   format: number;
@@ -33,7 +35,7 @@ function previewRoots({ roles }: EquipmentSourceItem) {
   return Object.values(roles).find(group => group.length) ?? [];
 }
 
-export function equipmentMesh(item: EquipmentSourceItem) {
+export function equipmentMesh(item: EquipmentSourceItem, keep?: Uint8Array) {
   const data = item.sourceData;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const triangles: Triangle[] = [];
@@ -45,6 +47,9 @@ export function equipmentMesh(item: EquipmentSourceItem) {
     let geometry = 0x20000;
     let enabled = true;
     let image = -1;
+    let imageData = data;
+    let textureData = data;
+    let paletteData = data;
     let address = -1;
     let palette = -1;
     let tile = 0;
@@ -56,7 +61,8 @@ export function equipmentMesh(item: EquipmentSourceItem) {
 
     function updateTexture() {
       const bits = 4 << ((tile >>> 19) & 3);
-      texture = !width || !height || address < 0 || address + width * height * bits / 8 > data.length ? null : {
+      texture = !width || !height || address < 0 || address + width * height * bits / 8 > textureData.length ? null : {
+        data: textureData, paletteData,
         address, palette, width, height, bits, format: (tile >>> 21) & 7,
         wrapS: (mode >>> 8) & 3, wrapT: (mode >>> 18) & 3,
       };
@@ -114,13 +120,18 @@ export function equipmentMesh(item: EquipmentSourceItem) {
         case 0xd9: geometry = (geometry & w) | arg; break;
         case 0xd7: enabled = !!(w & 0xfe); break;
         case 0xfa: color = arg; break;
-        case 0xfd: image = offset; break;
+        case 0xfd:
+          imageData = arg >>> 24 === 4 && keep ? keep : data;
+          image = arg >>> 24 === 4 && keep ? arg & 0xffffff : offset;
+          break;
         case 0xf0:
+          paletteData = imageData;
           palette = image;
           updateTexture();
           break;
         case 0xf3:
         case 0xf4:
+          textureData = imageData;
           address = image;
           updateTexture();
           break;
@@ -155,13 +166,15 @@ function wrap(value: number, size: number, mode: number) {
   return (mode & 1) && (repeat & 1) ? size - 1 - local : local;
 }
 
-export function sampleTexture(data: Uint8Array, tex: Texture, u: number, v: number) {
+export function sampleTexture(tex: Texture, u: number, v: number) {
+  let data = tex.data;
   const x = wrap(u, tex.width, tex.wrapS);
   const y = wrap(v, tex.height, tex.wrapT);
   const index = y * tex.width + x;
   let p = tex.address + ((index * tex.bits) >>> 3);
   const value = tex.bits === 4 ? (data[p] >>> (index % 2 ? 0 : 4)) & 15 : data[p];
   if (tex.format === 2) {
+    data = tex.paletteData;
     p = tex.palette + value * 2;
     if (tex.palette < 0 || p + 2 > data.length)
       return 0xffffff;

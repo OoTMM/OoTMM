@@ -14,6 +14,7 @@ import {
   crossGamePieceDefaultLimb,
   isCrossGamePlayerPiece,
   readPlayerSkeletonMatrixSlotLimbs,
+  normalizePlayerMatrixSlots,
   readPlayerSkeletonTranslations,
   retargetPlayerModelBindPose,
   type RetargetExtraList,
@@ -1394,7 +1395,7 @@ export function prepareMmModel(
   skeletonTemplate: Uint8Array = vanilla,
   stockManifest?: ReturnType<typeof parseManifest>,
 ): PreparedMmModel {
-  let data: Uint8Array = new Uint8Array(model);
+  let data: Uint8Array = new Uint8Array(stockManifest ? model : normalizePlayerMatrixSlots(model));
   const processed = asciiEquals(data, LUT_START, 'MODLOADER64');
 
   if (vanilla.length < LUT_END) {

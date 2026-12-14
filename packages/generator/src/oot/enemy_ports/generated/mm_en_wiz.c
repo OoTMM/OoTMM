@@ -262,6 +262,8 @@ static void Wiz_BeginAppear(StandaloneWiz* wiz)
     wiz->warpTimer = 16;
     Actor_SetScale(actor, 0.f);
     wiz->bodyAlpha = 0;
+    if (!wiz->secondPhase)
+        Wiz_Sfx(actor, 0x38a4);
     Animation_PlayLoop(&wiz->skel, WIZ_IDLE);
 }
 
@@ -1169,8 +1171,9 @@ static void Wiz_Update(Actor* actor, PlayState* play)
     {
         if (wiz->action == WIZ_WAIT && (wiz->appeared || actor->xzDistToPlayer < 360.f))
         {
+            if (!wiz->appeared)
+                Wiz_Sfx(actor, 0x38a4);
             wiz->appeared = wiz->appearanceFled = 0;
-            Wiz_Sfx(actor, 0x38a4);
             wiz->action = WIZ_DANCE;
             wiz->staffFlameLit = 1;
             wiz->windupLoops = 3;

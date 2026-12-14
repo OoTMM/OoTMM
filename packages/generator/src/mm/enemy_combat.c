@@ -76,7 +76,7 @@ u32 comboEnemyMeleeFlags(Player* player, u32 flags, int strong, int spin)
     static const u8 spins[] = { 22, 24, 23 };
     if (!player)
         return 0;
-    if (flags == (1u << 8))
+    if (flags == DMG_GORON_PUNCH)
         return 1u << (strong ? 30 : 6);
     if (!(flags & (DMG_SWORD | DMG_SPIN_ATTACK)))
         return 0;

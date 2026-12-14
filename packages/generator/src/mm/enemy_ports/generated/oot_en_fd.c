@@ -223,12 +223,14 @@ ActorProfile En_Fd_Profile = {
 #define FLARE_DANCER_BODY_DMG 0x04
 #endif
 
+#define FLARE_DANCER_BODY_AC (DMG_EXPLOSIVE | DMG_MAGIC_ICE | DMG_HAMMER_SWING)
+
 static ColliderJntSphElementInit sJntSphElementsInit[] = {
     {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040088, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC | DMG_HOOKSHOT, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON | ACELEM_HOOKABLE,
             OCELEM_ON,
@@ -239,7 +241,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -250,7 +252,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -261,7 +263,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -272,7 +274,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -283,7 +285,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -294,7 +296,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -305,7 +307,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -316,7 +318,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -327,7 +329,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -338,7 +340,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,
@@ -349,7 +351,7 @@ static ColliderJntSphElementInit sJntSphElementsInit[] = {
         {
             ELEM_MATERIAL_UNK0,
             { 0xFFCFFFFF, HIT_SPECIAL_EFFECT_FIRE, FLARE_DANCER_BODY_DMG },
-            { 0x00040008, HIT_BACKLASH_NONE, 0x00 },
+            { FLARE_DANCER_BODY_AC, HIT_BACKLASH_NONE, 0x00 },
             ATELEM_ON | ATELEM_SFX_NORMAL,
             ACELEM_ON,
             OCELEM_ON,

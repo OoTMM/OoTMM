@@ -311,6 +311,7 @@ CollisionCheck_SpawnShieldParticles = 0x80051124;
 CollisionCheck_SpawnShieldParticlesWood = 0x80051270;
 SurfaceType_GetSceneExitIndex = 0x800343ac;
 SurfaceType_GetFloorType = 0x800343d4;
+SurfaceType_GetFloorProperty = 0x80034540;
 SurfaceType_GetConveyorSpeed = 0x80034778;
 Audio_ClearSariaBgm2 = 0x800c6258;
 Audio_LowerMainBgmVolume = 0x800c5794;

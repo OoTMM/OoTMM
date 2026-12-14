@@ -1011,7 +1011,7 @@ function unsigned16(value: number) {
   return value & 0xffff;
 }
 
-export function findSkeleton(data: Uint8Array): Skeleton {
+function tryFindSkeleton(data: Uint8Array): Skeleton | undefined {
   for (let hierarchyOffset = 0; hierarchyOffset + 12 <= data.length; hierarchyOffset += 4) {
     const limbTableAddress = bufReadU32BE(data, hierarchyOffset);
     if ((limbTableAddress >>> 24) !== SEGMENT_MODEL) {
@@ -1108,7 +1108,14 @@ export function findSkeleton(data: Uint8Array): Skeleton {
     };
   }
 
-  throw new Error('Failed to find valid 21-limb player flex skeleton');
+  return undefined;
+}
+
+export function findSkeleton(data: Uint8Array): Skeleton {
+  const skeleton = tryFindSkeleton(data);
+  if (!skeleton)
+    throw new Error('Failed to find valid 21-limb player flex skeleton');
+  return skeleton;
 }
 
 function makeParents(limbs: Limb[]) {
@@ -1226,6 +1233,46 @@ export function readPlayerSkeletonTranslations(data: Uint8Array): Vec3[] {
 
 export function readPlayerSkeletonMatrixSlotLimbs(data: Uint8Array): number[] {
   return matrixSlotToLimb(findSkeleton(data));
+}
+
+const HUMAN_MATRIX_LIMBS = [1, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+export function equipmentMatrixSlots(data: Uint8Array) {
+  const skeleton = tryFindSkeleton(data);
+  if (!skeleton)
+    return [];
+  return matrixSlotToLimb(skeleton).map(limb => HUMAN_MATRIX_LIMBS.indexOf(limb));
+}
+
+export function normalizePlayerMatrixSlots(data: Uint8Array) {
+  const skeleton = tryFindSkeleton(data);
+  if (!skeleton)
+    return data;
+  const slots = matrixSlotToLimb(skeleton);
+  if (slots.some(limb => !HUMAN_MATRIX_LIMBS.includes(limb)))
+    return data;
+  const missing = HUMAN_MATRIX_LIMBS.filter(i => {
+    const limb = skeleton.limbs[i];
+    return !limb.dlistNear || !limb.dlistFar;
+  });
+  if (!missing.length)
+    return data;
+
+  const output = retargetPlayerModelBindPose(data, skeleton.limbs.map(l => l.translation), [], HUMAN_MATRIX_LIMBS);
+  let end = PLAYER_MODEL_LUT_END;
+  while (end + 8 <= output.length && (bufReadU32BE(output, end) !== 0xdf000000 || bufReadU32BE(output, end + 4) !== 0))
+    end += 8;
+  if (end + 8 > output.length)
+    throw new Error('Missing player display list terminator');
+  for (const i of missing) {
+    const limb = skeleton.limbs[i];
+    for (const offset of [8, 12]) {
+      if (!bufReadU32BE(output, limb.recordOffset + offset))
+        bufWriteU32BE(output, limb.recordOffset + offset, 0x06000000 | end);
+    }
+  }
+  output[skeleton.hierarchyOffset + 8] = HUMAN_MATRIX_LIMBS.length;
+  return output;
 }
 
 export function retargetPlayerModelBindPose(
