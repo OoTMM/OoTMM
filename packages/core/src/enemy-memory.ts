@@ -532,13 +532,36 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
 export class EnemyMemoryAllocationError extends Error {
 }
 
+export class EnemyWeightBalance {
+  private readonly expected = new Map<string, number>();
+  private readonly actual = new Map<string, number>();
+
+  overrepresented(family: string, copies = 0, scale = 1) {
+    return (this.actual.get(family) ?? 0) + copies > scale * (this.expected.get(family) ?? 0);
+  }
+
+  addPool(pool: readonly { family: string; weight: number }[], copies: number) {
+    const weights = new Map(pool.map(c => [c.family, c.weight]));
+    const total = [...weights.values()].reduce((sum, weight) => sum + weight, 0);
+    for (const [family, weight] of weights) {
+      this.expected.set(family, (this.expected.get(family) ?? 0) + copies * weight / total);
+    }
+  }
+
+  record(selected: string, copies: number) {
+    this.actual.set(selected, (this.actual.get(selected) ?? 0) + copies);
+  }
+}
+const repairScales = [1, 2];
+
 type WeightedMemoryChoice<T> = {
   value: T;
   weight: number;
-  cost: number;
+  family: string;
+  copies?: number;
 };
 
-export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryChoice<T>[])[], next: (max: number) => number, fits: (selected: readonly (T | undefined)[]) => boolean): T[] {
+export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryChoice<T>[])[], next: (max: number) => number, fits: (selected: readonly (T | undefined)[]) => boolean, balance?: EnemyWeightBalance): T[] {
   if (!pools.length) {
     if (!fits([]))
       throw new EnemyMemoryAllocationError('No feasible enemy allocation: fixed scene costs exceed the budget');
@@ -555,9 +578,9 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
     for (const c of pool) {
       point -= c.weight;
       if (point < 0)
-        return c.value;
+        return c;
     }
-    return pool[pool.length - 1].value;
+    return pool[pool.length - 1];
   };
   const shuffle = (ids: number[]) => {
     for (let i = ids.length - 1; i > 0; --i) {
@@ -566,13 +589,22 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
     }
     return ids;
   };
-  let result: (T | undefined)[] = pools.map(draw);
+  const draft = pools.map(draw);
+  let result: (T | undefined)[] = draft.map(c => c.value);
   if (fits(result))
     return result as T[];
-  let solved = false, anchor = -1;
+  let solved = false;
   for (let attempt = 0; attempt < 8 && !solved; attempt++) {
     const order = shuffle(pools.map((_, i) => i));
-    const preferences = pools.map(weighted);
+    if (!attempt)
+      order.sort((a, b) => (draft[b].copies ?? 1) - (draft[a].copies ?? 1));
+    const preferences = pools.map((pool, i) => {
+      if (attempt >= repairScales.length || !balance)
+        return weighted(pool);
+      const allowed = pool.filter(c => !balance.overrepresented(c.family, 0, repairScales[attempt]));
+      const ordered = weighted(allowed);
+      return [draft[i], ...ordered.filter(c => c !== draft[i])];
+    });
     result = Array(pools.length).fill(undefined);
     let nodes = 0;
     const search = (depth: number): boolean => {
@@ -581,8 +613,7 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
       if (++nodes > 4096)
         return false;
       const i = order[depth];
-      const candidates = depth === 0 ? preferences[i] : [...preferences[i]].sort((a, b) => a.cost - b.cost);
-      for (const c of candidates) {
+      for (const c of preferences[i]) {
         result[i] = c.value;
         if (fits(result) && search(depth + 1))
           return true;
@@ -593,28 +624,9 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
       return false;
     };
     solved = search(0);
-    if (solved)
-      anchor = order[0];
   }
   if (!solved)
     throw new EnemyMemoryAllocationError('No feasible enemy allocation found within the bounded scene search');
-  for (let pass = 0; pass < 16; pass++)
-    for (const i of shuffle(pools.map((_, i) => i))) {
-      if (i === anchor)
-        continue;
-      const previous = result[i];
-      result[i] = draw(pools[i]);
-      if (!fits(result))
-        result[i] = previous;
-    }
-  for (let pass = 0; pass < 8; pass++) {
-    const proposal = result.slice();
-    const count = pass === 7 ? pools.length : Math.min(8, pools.length);
-    for (const i of shuffle(pools.map((_, i) => i)).filter(i => i !== anchor).slice(0, count))
-      proposal[i] = draw(pools[i]);
-    if (fits(proposal))
-      result = proposal;
-  }
   if (!fits(result))
     throw Error('Enemy memory solver lost its allocation invariant');
   return result as T[];
@@ -637,6 +649,7 @@ export type AdaptiveMemoryAssessment = {
 };
 
 export type AdaptiveMemoryLayout<T = unknown> = {
+  balance?: EnemyWeightBalance;
   onProgress?: (message: string) => void;
   positions: readonly (readonly {
     x: number;
@@ -792,7 +805,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
           const counts = new Map<string, number>();
           for (const c of singletons[i])
             counts.set(c.family, (counts.get(c.family) ?? 0) + 1);
-          return singletons[i].map(c => ({ value: c, weight: c.weight / counts.get(c.family)!, cost: 0 }));
+          return singletons[i].map(c => ({ value: c, family: c.family, weight: c.weight / counts.get(c.family)! }));
         });
         const choices = solveWeightedMemory(weighted, next, choices => {
           const values: (T | undefined)[] = [...draft];
@@ -953,11 +966,25 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     return groups;
   };
-  const rollGroups = (groups: Group[], attempts: number): T[] | undefined => {
+  const weighted = (pool: readonly Choice[], limit = Infinity) => {
+    const families = new Map<string, Choice[]>();
+    for (const c of pool) {
+      const forms = families.get(c.family) ?? [];
+      forms.push(c);
+      families.set(c.family, forms);
+    }
+    return [...families.values()].map(forms => ({ forms: shuffle(forms), priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / forms[0].weight }))
+      .sort((a, b) => a.priority - b.priority).slice(0, limit).flatMap(row => row.forms);
+  };
+  const rollGroups = (groups: Group[], attempts: number, scale?: number): T[] | undefined => {
     for (let attempt = 0; attempt < Math.min(attempts, 2); attempt++) {
+      const choices = groups.map(group => weighted(!scale ? group.choices : group.choices.filter(c =>
+        !layout?.balance?.overrepresented(c.family, 0, scale) || group.slots.every(i => initial[i].selected.family === c.family))));
+      if (choices.some(pool => !pool.length))
+        return undefined;
       const conflicting = groups.map(a => groups.map(b => a.slots.some(i => b.slots.some(j =>
         (layout?.distinctFamilies ?? layout?.canShare)?.(i, j) ?? true))));
-      const families = groups.map(g => [...new Set(g.choices.map(c => c.family))]);
+      const families = choices.map(pool => [...new Set(pool.map(c => c.family))]);
       const familyIds = new Map<string, number>();
       for (const list of families)
         for (const family of list)
@@ -985,20 +1012,11 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
         }
       };
       const allCoexist = groups.every((_, i) => groups.slice(i + 1).every((_, j) => conflicting[i][i + j + 1]));
-      if (allCoexist && !chooseDistinctEnemyFamilies(groups.map(g => g.choices), next))
+      if (allCoexist && !chooseDistinctEnemyFamilies(choices, next))
         return undefined;
-      const order = shuffle(groups.map((_, i) => i)).sort((a, b) => families[a].length - families[b].length);
-      const preferences = groups.map(g => {
-        const families = new Map<string, Choice[]>();
-        for (const c of g.choices) {
-          const forms = families.get(c.family) ?? [];
-          forms.push(c);
-          families.set(c.family, forms);
-        }
-        return [...families.values()].map(forms => ({ forms: shuffle(forms), priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / forms[0].weight }))
-          .sort((a, b) => a.priority - b.priority).flatMap(c => c.forms)
-          .map(candidate => ({ candidate, family: familyIds.get(candidate.family)! }));
-      });
+      const order = shuffle(groups.map((_, i) => i)).sort((a, b) => families[a].length - families[b].length ||
+        groups[b].slots.length - groups[a].slots.length);
+      const preferences = choices.map(pool => pool.map(candidate => ({ candidate, family: familyIds.get(candidate.family)! })));
       const values = unassigned();
       const checks = groups.map(group => layout?.prepareFitsScopes?.(new Set(group.slots)));
       let nodes = 0;
@@ -1063,16 +1081,6 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     let previous = score();
     const locked = new Set(groups.filter(g => g.slots.length === 1 && g.choices.length === 1).flatMap(g => g.slots));
     const members = () => shuffle([...affected].filter(i => !locked.has(i)));
-    const weighted = (pool: readonly Choice[]) => {
-      const families = new Map<string, Choice[]>();
-      for (const c of pool) {
-        const forms = families.get(c.family) ?? [];
-        forms.push(c);
-        families.set(c.family, forms);
-      }
-      return [...families.values()].map(forms => ({ forms: shuffle(forms), priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / forms[0].weight }))
-        .sort((a, b) => a.priority - b.priority).flatMap(row => row.forms);
-    };
     const tryPicks = (changes: readonly (readonly [
       number,
       Choice
@@ -1081,6 +1089,8 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       for (const [i, candidate] of changes)
         picks[i] = candidate;
       const allowed = changes.every(([i, candidate]) => {
+        if (layout?.balance?.overrepresented(candidate.family, 1) && initial[i].selected.family !== candidate.family)
+          return false;
         const group = groupBySlot.get(i)!, limit = candidate.maxGroupSize ?? Infinity;
         return group.slots.length <= limit ||
           group.slots.filter(j => picks[j].key === candidate.key).length <= limit;
@@ -1106,7 +1116,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       tryPick(i, initial[i].selected);
     let jointAttempts = 128;
     for (const joint of shuffle(layout.jointSlots ?? []).filter(i => affected.has(i) && !locked.has(i))) {
-      for (const candidate of weighted(singletons[joint])) {
+      for (const candidate of weighted(singletons[joint], 1)) {
         if (candidate === picks[joint])
           continue;
         for (const i of members().filter(i => i !== joint && !layout.jointSlots?.includes(i))) {
@@ -1127,7 +1137,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
         for (const i of members()) {
           const neighbours = new Set(scopes.filter(scope => scope.includes(i)).flatMap(scope => scope.map(j => species(picks[j]))));
           const pool = singletons[i].filter(c => !freshOnly || !neighbours.has(species(c)));
-          for (const candidate of weighted(pool))
+          for (const candidate of weighted(pool, 1))
             if (tryPick(i, candidate)) {
               changed = true;
               break;
@@ -1152,7 +1162,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
         for (const c of singletons[i])
           if (species(c) !== oldSpecies && !forms.has(c.key))
             forms.set(c.key, c);
-      const order = weighted([...forms.values()]);
+      const order = weighted([...forms.values()], 2);
       let changed = false;
       for (let first = 0; first < order.length && !changed && paletteAttempts; first++) {
         for (let second = first + 1; second < order.length && !changed && paletteAttempts; second++) {
@@ -1216,14 +1226,14 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     return { groups: refined, selected };
   };
-  const solveAffected = (): {
+  const solveAffected = (scale?: number): {
     groups: Group[];
     selected: T[];
   } | undefined => {
     layout?.onProgress?.('grouping crowded rooms');
     const members = initial.filter(g => affected.has(g.slots[0]));
     if (failures(draft).some(scope => scope.individual && scope.slots.some(i => affected.has(i)))) {
-      const selected = rollGroups(members, 2);
+      const selected = rollGroups(members, 2, scale);
       if (selected)
         return { groups: members, selected };
     }
@@ -1237,7 +1247,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }).slice(0, 2);
     const partitions = [...anchors, undefined, undefined].map(anchor => ({ anchor, groups: pairAll(members, anchor) }));
     for (const { groups } of partitions) {
-      const selected = rollGroups(groups, 2);
+      const selected = rollGroups(groups, 2, scale);
       if (selected)
         return { groups, selected };
     }
@@ -1276,7 +1286,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
           groups.push(joined(first, second, choices));
           partition.groups = groups;
           changed = true;
-          const selected = rollGroups(groups, 2);
+          const selected = rollGroups(groups, 2, scale);
           if (selected)
             return { groups, selected };
         }
@@ -1296,7 +1306,15 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       affected.add(i);
     }
     preparedFits = layout?.prepareFitsScopes?.(affected);
-    const result = solveAffected();
+    let result: ReturnType<typeof solveAffected>;
+    if (layout?.balance) {
+      for (const scale of repairScales) {
+        result = solveAffected(scale);
+        if (result)
+          break;
+      }
+    }
+    result ??= solveAffected();
     if (result) {
       selected = result.selected;
       if (fits(selected)) {

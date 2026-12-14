@@ -58,6 +58,7 @@ import {
   enemyNativeDynamicCollisionCount,
   enemyOriginalRoomDynamicCollisions,
   enemyScriptedControllerCost,
+  EnemyWeightBalance,
   solveWeightedMemory,
   solveAdaptiveMemory,
   type AdaptiveMemoryAssessment,
@@ -1715,7 +1716,7 @@ function fitsEnemyCost(cost: EnemyMemoryCost, limit: EnemyMemoryCost): boolean {
 
 function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random,
   scene: number, mq: boolean, locations: readonly OotEnemizerLocation[], supplemental: EnemyPlan,
-  encounters: OotEncounterGroup[], onProgress?: (message: string) => void): EnemyPlan {
+  encounters: OotEncounterGroup[], balance: EnemyWeightBalance, onProgress?: (message: string) => void): EnemyPlan {
   const rows: EnemyPlan = [];
   const candidates = ootEnemizerCandidatePools(defs, settings, locations);
   const duplicates = ootDuplicateSpawns(locations).filter(group => group.some(location => candidates.has(location)));
@@ -1876,10 +1877,18 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     const memory = assessMemory(selected, false, states, failures);
     return memory.excess > 0 ? memory : repeated[0] ?? memory;
   };
+  const scenePools = sceneUnits.map(unit => unit.choices.map(value => {
+    const { target } = value;
+    return {
+      value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
+      weight: enemyWeight(settings, 'oot', target), maxGroupSize: enemyGroupLimit(target)
+    };
+  }));
+  scenePools.forEach((pool, i) => balance.addPool(pool, sceneUnits[i].copies));
   const solveWeighted = () => solveWeightedMemory(sceneUnits.map(unit => {
     const weights = enemyFormWeights(unit.choices, c => c.target, target => enemyWeight(settings, 'oot', target));
-    return unit.choices.map((value, i) => ({ value, weight: weights[i], cost: enemyMemoryTotal(value.costs).bytes }));
-  }), max => random.next() % max, fits);
+    return unit.choices.map((value, i) => ({ value, family: enemyWeightFamily(value.target), copies: unit.copies, weight: weights[i] }));
+  }), max => random.next() % max, fits, balance);
   let selectedUnits: OotSceneChoice[];
   const adaptiveGroups = new Map<OotEnemizerLocation, string>();
   const protectedPicks = new Set<OotEnemizerLocation>();
@@ -1888,15 +1897,9 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       selectedUnits = solveWeighted();
     }
     else {
-      const result = solveAdaptiveMemory(sceneUnits.map(unit => unit.choices.map(value => {
-        const { target } = value;
-        return {
-          value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
-          weight: enemyWeight(settings, 'oot', target), maxGroupSize: enemyGroupLimit(target)
-        };
-      })), max => random.next() % max, fits, assess, {
+      const result = solveAdaptiveMemory(scenePools, max => random.next() % max, fits, assess, {
         onProgress,
-        jointSlots: encounters.map((_, i) => units.length + i),
+        balance, jointSlots: encounters.map((_, i) => units.length + i),
         canGroup: (first, second) => first < units.length && second < units.length,
         positions: units.map(unit => unit.members.flatMap(location => {
           if (location.fieldSlot !== undefined)
@@ -1953,6 +1956,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
         for (const location of unit.members)
           protectedPicks.add(location);
   }
+  sceneUnits.forEach((unit, i) => balance.record(enemyWeightFamily(selectedUnits[i].target), unit.copies));
   const usedMinibosses = new Set([...fixed, ...selectedUnits.map(unit => unit.target)]
     .filter(target => isMinibossEnemy(target.game, target.actorId, target.spawnParams)).map(enemyVarietyFamily));
   for (const [i, unit] of units.entries()) {
@@ -2079,13 +2083,14 @@ function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Setting
     if (!scenes.has(scene))
       scenes.set(scene, []);
   const result: EnemyPlan = [];
+  const balance = new EnemyWeightBalance();
   let completed = 0;
   for (const [scene, locations] of scenes) {
     onProgress?.('Placing OoT enemies', completed, scenes.size);
     try {
       const groups = encounters.get(scene) ?? [];
       const sceneMq = locations[0]?.mq ?? groups[0].mq;
-      result.push(...makeOotEnemizerScenePlan(defs, settings, random, scene, sceneMq, locations, supplemental, groups,
+      result.push(...makeOotEnemizerScenePlan(defs, settings, random, scene, sceneMq, locations, supplemental, groups, balance,
         message => onProgress?.(`Placing OoT enemies: ${message}`, completed, scenes.size)));
     }
     catch (error) {
@@ -2318,9 +2323,9 @@ function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRo
     ? [{ ...row, miniboss: allocations[i].miniboss, minibossSlot: allocations[i].miniboss ? next(row.aliases.length) : -1 }] : []);
   const eligible = allocations.filter(allocation => allocation.pool.length).map(allocation => allocation.pool);
   const memory = mmSceneMemory(scene, active, eligible, supplemental, undefined, memoryOptions);
-  const weighted = eligible.map(pool => {
+  const weighted = eligible.map((pool, slot) => {
     const weights = enemyFormWeights(pool, target => ({ ...target, spawnParams: target.variables[0] }), weight);
-    return pool.map((value, i) => ({ value, weight: weights[i], cost: enemyMemoryTotal([enemyMemoryCost('mm', value.game, value.actorId, value.variables[0], memoryOptions)]).bytes }));
+    return pool.map((value, i) => ({ value, family: enemyWeightFamily({ ...value, spawnParams: value.variables[0] }), copies: active[slot].copies, weight: weights[i] }));
   });
   const emit = (selected: MmEnemy[]) => {
     const changes: MmActorChange[] = active.flatMap((row, i) => row.entries.map(({ actor, maps }) => {
@@ -2413,7 +2418,7 @@ type MmMemorySlot = {
 type MmEncounterChoice = {
   value: EnemyReplacement;
   weight: number;
-  cost: number;
+  family: string;
   familyWeight: number;
 };
 
@@ -3414,6 +3419,7 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
 
 function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: readonly (readonly MmEncounterChoice[])[], supplemental: EnemyPlan, next: (max: number) => number, options: EnemyMemoryOptions, onProgress?: EnemyPlanProgress): void {
   const problems = [...input];
+  const balance = new EnemyWeightBalance();
   for (const scene of MM_ENEMY_SCENES)
     if (!problems.some(p => p.scene === scene) &&
       requests.some(pool => scene.maps.some(map => mmEncounterRoots(scene, map, pool[0].value).length)))
@@ -3455,6 +3461,8 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
       positions.push(...problem.positions.map(p => [...p]));
       return { i, problem, indices };
     });
+    for (const { problem, indices } of contexts)
+      indices.forEach((g, i) => balance.addPool(pools[g], problem.rows[i].copies ?? 1));
     for (const r of bindings) {
       encounterIndices.set(r, pools.length);
       owner.push(-1);
@@ -3547,6 +3555,7 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
             const localPools = global.map((g, i) => i < count ? pools[g] : pools[g].filter(p => p.value.key === values[g]!.key));
             try {
               local = solveAdaptiveMemory(localPools, next, memory.fits, memory.assess, {
+                balance,
                 onProgress: report,
                 positions: [...problem.positions, ...global.slice(count).map(() => [])],
                 canShare: memory.canShare,
@@ -3612,6 +3621,7 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
     };
     if (contexts.every(c => c.problem.individual)) {
       const solveJoint = () => solveAdaptiveMemory(pools, next, fits, selected => assessScopes(selected).sort((a, b) => b.excess - a.excess)[0] ?? { excess: 0, slots: [] }, {
+        balance,
         onProgress: report,
         positions, canShare, canGroup: (a, b) => owner[a] >= 0 && owner[a] === owner[b] && canShare(a, b),
         distinctFamilies: (a, b) => owner[a] >= 0 && owner[b] >= 0 && canShare(a, b),
@@ -3633,7 +3643,8 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
         result = solveJoint();
     }
     else {
-      const weighted = pools.map(raw => {
+      const copies = contexts.flatMap(({ problem }) => problem.rows.map(row => row.copies ?? 1));
+      const weighted = pools.map((raw, i) => {
         const pool = [...new Map(raw.map(c => [c.key, c])).values()];
         const counts = new Map<string, Set<string>>();
         for (const c of pool) {
@@ -3641,10 +3652,10 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
           forms.add(c.key);
           counts.set(c.family, forms);
         }
-        return pool.map(c => ({ value: c.value, weight: c.weight / counts.get(c.family)!.size, cost: 0 }));
+        return pool.map(c => ({ value: c.value, family: c.family, copies: copies[i], weight: c.weight / counts.get(c.family)!.size }));
       });
       try {
-        result = { selected: solveWeightedMemory(weighted, next, fits), groups: pools.map((_, i) => [i]), protectedSlots: [] };
+        result = { selected: solveWeightedMemory(weighted, next, fits, balance), groups: pools.map((_, i) => [i]), protectedSlots: [] };
       } catch (error) {
         if (error instanceof EnemyMemoryAllocationError)
           throw new EnemyMemoryAllocationError(`MM scenes ${contexts.map(context => context.problem.scene.scene).join(', ')}: ${error.message}`);
@@ -3658,6 +3669,7 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
       binding.target = result.selected[index].key;
     }
     for (const { problem, indices } of contexts) {
+      indices.forEach((g, i) => balance.record(pools[g].find(c => c.value === result.selected[g])!.family, problem.rows[i].copies ?? 1));
       const reverse = new Map(indices.map((g, i) => [g, i]));
       problem.finish(indices.map(g => result.selected[g]), result.groups.map(group => group.flatMap(g => reverse.has(g) ? [reverse.get(g)!] : [])).filter(g => g.length), result.protectedSlots.flatMap(g => reverse.has(g) ? [reverse.get(g)!] : []));
     }
@@ -3755,8 +3767,7 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     const weights = enemyFormWeights(allowed, row => row, target => enemyWeight(settings, host, target));
     if (binding) {
       const choices = allowed.map((target, i) => ({
-        value: { ...binding, target: target.key }, weight: weights[i], familyWeight: enemyWeight(settings, host, target),
-        cost: enemyMemoryTotal([enemyMemoryCost(host, target.game, target.actorId, target.spawnParams, settings)]).bytes
+        value: { ...binding, target: target.key }, family: enemyWeightFamily(target), weight: weights[i], familyWeight: enemyWeight(settings, host, target)
       }));
       if (host === 'oot') {
         const [selected] = solveWeightedMemory([choices], max => random.next() % max, ([row]) =>

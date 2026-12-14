@@ -594,7 +594,10 @@ static void lilySourceUpdate(Actor* actor, PlayState* play)
         s->retry = 15;
         return;
     }
-    pos.y = y + (s->choice.air ? 40.f : 1.f);
+    if (s->choice.id == ACTOR_EN_OKUTA)
+        pos.y = y - 5.f;
+    else
+        pos.y = y + (s->choice.air ? 40.f : 1.f);
     ActorEntry entry = { .id = s->choice.id, .pos = { pos.x, pos.y, pos.z }, .rot = { 7, 0x7f, 0x7f }, .params = s->choice.targetParams };
     int previous = sSpawning;
     sSpawning = 1;
