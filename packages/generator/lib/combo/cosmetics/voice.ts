@@ -1,6 +1,6 @@
 import { installOcarina, instrumentAudioSize, type OcarinaInstrument } from './ocarina-instrument';
 import type { RomBuilder } from '../rom-builder';
-import { bufReadU16BE, bufReadU32BE, bufWriteU32BE } from '../util/buffer';
+import { bufReadU16BE, bufReadU32BE, bufWriteU16BE, bufWriteU32BE } from '../util/buffer';
 import type { PlayerVoiceAge, PlayerVoiceClip, PlayerVoicePair, PlayerVoiceSet } from './voice-input';
 
 export type VadpcmBook = {
@@ -1634,6 +1634,9 @@ function orderedAllocationPlanForSpans(
       }
     };
     visit(0);
+    // Prefer one continuous sample over splicing notes with separate envelopes.
+    if (count === 1 && bestPlan)
+      break;
   }
 
   return bestPlan;
@@ -1740,6 +1743,17 @@ function allocateOrderedVoiceStorage(
       sampleAddr,
       selector: item.region.selector,
     });
+  }
+  // The replacement script no longer plays the tail of the vanilla
+  // sequence. Keep valid headers but share the first chunk and its book.
+  const bank = state.privateVoiceBanks.get(regions[0].sampleBank.key);
+  if (bank) {
+    const first = regions[0];
+    for (const region of regions.slice(chunks.length)) {
+      context.font.copyWithin(region.sample, first.sample, first.sample + 16);
+      writeF32BE(context.font, region.effectOffset + 4, chunks[0].encoded.tuning);
+      bank.replacements.set(region.sample, chunks[0].encoded);
+    }
   }
   return chunks;
 }
@@ -2016,9 +2030,14 @@ function writeOrderedCommands(
   noteForEffect: (effect: number) => number,
   label: string,
 ) {
+  // As in the stock single-sample voices, zero delay lets the sample end naturally.
   const commands: number[] = [];
-  for (const chunk of chunks)
-    commands.push(...orderedNoteCommand(noteForEffect(chunk.effect), chunk.encoded));
+  if (chunks.length === 1) {
+    commands.push(noteForEffect(chunks[0].effect), 0, 0x64);
+  } else {
+    for (const chunk of chunks)
+      commands.push(...orderedNoteCommand(noteForEffect(chunk.effect), chunk.encoded));
+  }
   if (commands.length > size) {
     throw new Error(`${label} replacement needs ${commands.length} sequence bytes but only ${size} are available`);
   }
@@ -2246,6 +2265,7 @@ function mmChildTargets(context: FontContext): ReadonlyMap<number, readonly numb
 
   return new Map([
     ...CHILD_TARGETS,
+    [0x02, [0x8a, 0x8b]],
     [0x0b, [mmChildPrivateEffect(context, 0x01)]],
     [0x0e, [mmChildPrivateEffect(context, 0x03)]],
     [0x0f, [mmChildPrivateEffect(context, 0x07)]],
@@ -2812,7 +2832,7 @@ async function patchOrderedMappedVoiceSet(
   if (!set || !orderedGroups || !sequence)
     return patchedEffects;
 
-  const enemySequence = game === 'mm' ? builder.fileByName('enemy/audio/mm/sequence')?.data : undefined;
+  const enemySequence = builder.fileByName(`enemy/audio/${game}/sequence`)?.data;
   const targets = enemySequence ? [sequence, enemySequence.subarray(0, sequence.length)] : [sequence];
   const events = [...set.entries()].sort(([a], [b]) => a - b);
   for (const [event, clips] of events) {
@@ -3185,6 +3205,9 @@ function globalVoiceRateCheck(
       orderedPayloads.set(region.sampleKey, payload);
       pcmOffset += samples;
     }
+    const first = orderedPayloads.get(demand.regions[0].sampleKey)!;
+    for (const unused of demand.regions.slice(plan.parts.length))
+      markReplacement(unused, first);
   }
 
   const byBank = new Map<string, IndependentDemandEntry[]>();
@@ -3499,6 +3522,90 @@ function patchPlayableOcarina(builder: RomBuilder, game: 'oot' | 'mm', context: 
     if (sequence[table] !== 0x34 || sequence[table + 1] !== 0x55)
       throw new Error(`Unrecognized ${game} ocarina program table`);
     sequence[table] = program;
+  }
+}
+
+// Hookshot flight and urging Epona both use LI_LASH. OoT normally points
+// both ages at the adult channel. MM uses page 2, notes 10 and 11 for Child.
+export function prepareLashVoices(builder: RomBuilder, oot: PlayerVoicePair, mm: PlayerVoicePair) {
+  if (mm.child && !mm.child.has(2)) {
+    const clips = mm.child.get(0x14) ?? mm.adult?.get(2);
+    if (clips)
+      mm.child.set(2, clips);
+  }
+
+  const sequences = [getSequence0(builder, 'oot'), builder.fileByName('enemy/audio/oot/sequence')?.data];
+  const childPointer = 0x5ff2 + 0x22 * 2;
+  // Child packs commonly supply jump calls but no dedicated lash event.
+  // Reuse that channel without storing a second copy of the recordings.
+  if (oot.child?.has(0x14)) {
+    for (const seq of sequences) {
+      if (seq)
+        bufWriteU16BE(seq, childPointer, bufReadU16BE(seq, 0x5ff2 + 0x34 * 2));
+    }
+    return;
+  }
+
+  // Custom OoT banks need the second sample-bank selector. Leave the
+  // shared lash channel intact for packs with only the adult call.
+  if (hasVoices(oot.adult) || hasVoices(oot.child) || oot.ocarina)
+    return;
+
+  const dst = getFont0(builder, 'oot');
+  const src = getFont0(builder, 'mm');
+  if (dst.sfxTable + 136 * 8 !== dst.font.length || dst.bankTable[11] !== 0xff ||
+      bufReadU16BE(dst.bankTable, 14) !== 136 || src.bankTable[10] !== 0)
+    throw new Error('Unexpected OoT voice font layout');
+
+  // Append two effect entries and their sample metadata. The compressed
+  // waveforms stay in MM sample bank 0, available as foreign bank 8.
+  const parts = [dst.font, new Uint8Array(16)];
+  let size = dst.font.length + 16;
+  function append(offset: number, length: number) {
+    if (!offset || offset + length > src.font.length)
+      throw new Error('MM child lash metadata is outside Soundfont 0');
+    const start = size;
+    parts.push(src.font.slice(offset, offset + length));
+    size += length;
+    return start;
+  }
+  for (let i = 0; i < 2; ++i) {
+    const entry = src.sfxTable + (138 + i) * 8;
+    const sample = bufReadU32BE(src.font, entry);
+    const loop = bufReadU32BE(src.font, sample + 8);
+    const book = bufReadU32BE(src.font, sample + 12);
+    if (!sample || sample + 16 > src.font.length || sampleSelector(src.font, sample) !== 0)
+      throw new Error('Invalid MM child lash sample');
+    const header = src.font.slice(sample, sample + 16);
+    bufWriteU32BE(parts[1], i * 8, size);
+    parts[1].set(src.font.subarray(entry + 4, entry + 8), i * 8 + 4);
+    parts.push(header);
+    size += 16;
+    header[0] = (header[0] & ~12) | 4;
+    bufWriteU32BE(header, 8, append(loop, bufReadU32BE(src.font, loop + 8) ? 48 : 16));
+    bufWriteU32BE(header, 12, append(book, 8 + 16 * bufReadU32BE(src.font, book) * bufReadU32BE(src.font, book + 4)));
+  }
+  const font = new Uint8Array(alignUp(size, 16));
+  let offset = 0;
+  for (const part of parts) {
+    font.set(part, offset);
+    offset += part.length;
+  }
+  dst.bankTable[11] = 8;
+  bufWriteU16BE(dst.bankTable, 14, 138);
+  installVoiceFont(builder, 'oot', dst, font, 'custom/oot_lash_font');
+
+  for (const seq of sequences) {
+    if (!seq)
+      continue;
+    // Unused channel between the adult lash script and its lookup tables.
+    // Pick note 8 or 9 on page 2 (effects 136 and 137).
+    bufWriteU16BE(seq, childPointer, 0x61ab);
+    seq.set([
+      0xb8, 2, 0xc7, 0x48, 0x61, 0xb7,
+      0x88, 0x61, 0xb5, 0xff,
+      0xc2, 2, 0x48, 0, 105, 0xff,
+    ], 0x61ab);
   }
 }
 
