@@ -1,4 +1,5 @@
 #include "device.h"
+#include <string.h>
 
 #define SC_CMD      0x1fff0000
 #define SC_DATA0    0x1fff0004
@@ -9,6 +10,7 @@
 
 #define X_BOOT      0x1f800010
 #define X_ID        0x1f800014
+#define X_CFG       0x1f808000
 #define X_KEY       0x1f808004
 #define X_CMD_RD    0x1f808020
 #define X_CMD_WR    0x1f808024
@@ -16,11 +18,13 @@
 #define X_STATUS    0x1f808030
 #define X_DMA       0x1f808200
 
+#define ED_CART_CFG 0x08040000
 #define ED_STATUS   0x08040004
 #define ED_SPI      0x08040018
 #define ED_CFG      0x0804001c
 #define ED_KEY      0x08040020
 #define ED_VERSION  0x0804002c
+#define ROM_TITLE   0x10000020
 
 static int scWait(void)
 {
@@ -46,6 +50,7 @@ static int scRead(uint32_t lba, uint8_t* dst)
 }
 
 static int sX;
+static int sSpi;
 static uint32_t sMode;
 static uint32_t sSpeed;
 static int sHighCapacity;
@@ -130,9 +135,52 @@ static int command(uint8_t cmd, uint32_t arg)
     }
     mode(X_CMD_RD, 8);
     int length = cmd == 2 || cmd == 9 ? 17 : 6;
+    if (sSpi)
+        length = (cmd == 8 || cmd == 58) && !(sResponse[0] & 4) ? 5 : 1;
     for (int i = 1; i < length; ++i)
         sResponse[i] = exchange(X_CMD_RD, sX ? 0xffff : 0xff);
     return !Pack_TimedOut();
+}
+
+static int spiInit(void)
+{
+    if (!command(0, 0) || sResponse[0] != 1)
+        return 0;
+    int v2 = command(8, 0x1aa) && !(sResponse[0] & 4);
+    if (v2 && (sResponse[0] != 1 || sResponse[3] != 1 || sResponse[4] != 0xaa))
+        return 0;
+
+    int mmc = 0;
+    for (int n = 0; n < 1024 && !Pack_TimedOut(); ++n)
+    {
+        if (!mmc)
+        {
+            if (!command(55, 0))
+                return 0;
+            if (sResponse[0] <= 1 && !command(41, v2 ? 0x40000000 : 0))
+                return 0;
+            mmc = !v2 && (sResponse[0] & 4);
+        }
+        if (mmc && !command(1, 0))
+            return 0;
+        if (sResponse[0] == 1)
+            continue;
+        if (sResponse[0])
+            return 0;
+
+        sHighCapacity = 0;
+        if (v2)
+        {
+            if (!command(58, 0) || sResponse[0] || !(sResponse[1] & 0x80))
+                return 0;
+            sHighCapacity = sResponse[1] & 0x40;
+        }
+        if (!sHighCapacity && (!command(16, 512) || sResponse[0]))
+            return 0;
+        sSpeed = 1;
+        return 1;
+    }
+    return 0;
 }
 
 static int edInit(void)
@@ -142,10 +190,12 @@ static int edInit(void)
         sHighCapacity = boot & 4;
     else
     {
-        sSpeed = sX ? 0 : 6;
+        sSpeed = sX ? 0 : (sSpi ? 2 : 6);
         mode(X_CMD_WR, 8);
         for (int i = 0; i < 10; ++i)
             exchange(X_CMD_WR, 0xff);
+        if (sSpi)
+            return spiInit();
         command(0, 0);
         int v2 = command(8, 0x1aa);
         for (int n = 0; ; ++n)
@@ -170,11 +220,35 @@ static int edInit(void)
     return 1;
 }
 
+static int spiRead(uint32_t address, uint8_t* dst)
+{
+    if (!command(17, address) || sResponse[0])
+        return 0;
+    mode(X_DATA_RD, 8);
+    for (int n = 0; n < 65536 && !Pack_TimedOut(); ++n)
+    {
+        uint8_t token = readData();
+        if (token == 0xff)
+            continue;
+        if (token != 0xfe)
+            return 0;
+        for (int i = 0; i < 512; ++i)
+            dst[i] = readData();
+        readData();
+        readData();
+        return !Pack_TimedOut();
+    }
+    return 0;
+}
+
 static int edRead(uint32_t lba, uint8_t* dst)
 {
     if (Pack_TimedOut() || (!sHighCapacity && lba > 0x7fffff))
         return 0;
-    if (!command(18, sHighCapacity ? lba : lba * 512))
+    uint32_t address = sHighCapacity ? lba : lba * 512;
+    if (sSpi)
+        return spiRead(address, dst);
+    if (!command(18, address))
         return 0;
 
     int ok = 0;
@@ -258,6 +332,22 @@ static int cardSector(uint32_t lba, uint8_t* dst)
     return ok;
 }
 
+static int detectEdx(void)
+{
+    if ((Pack_RegRead(X_ID) >> 16) == 0xed64)
+        return 1;
+    Pack_RegWrite(X_CFG, 1);
+    uint8_t title[20];
+    for (int i = 0; i < 5; ++i)
+    {
+        uint32_t word = Pack_RegRead(ROM_TITLE + 4 * i);
+        for (int j = 0; j < 4; ++j)
+            title[4 * i + j] = word >> (24 - 8 * j);
+    }
+    Pack_RegWrite(X_CFG, 0);
+    return !memcmp(title, "ED64 SD boot", 12) || !memcmp(title, "EverDrive bootloader", 20);
+}
+
 int Pack_ReadCard(PackBuffer* buf, const uint8_t* descriptor)
 {
     int ok = 0;
@@ -277,8 +367,10 @@ int Pack_ReadCard(PackBuffer* buf, const uint8_t* descriptor)
         return ok;
     }
 
+    sMode = 0;
+    sSpi = 0;
     Pack_RegWrite(X_KEY, 0xaa55);
-    sX = (Pack_RegRead(X_ID) >> 16) == 0xed64;
+    sX = detectEdx();
     if (sX)
         ok = everDriveAccess(0, 0) && Pack_ReadFat32(buf, descriptor, cardSector);
     Pack_RegWrite(X_KEY, 0);
@@ -286,8 +378,18 @@ int Pack_ReadCard(PackBuffer* buf, const uint8_t* descriptor)
         return ok;
 
     Pack_RegWrite(ED_KEY, 0x1234);
-    if ((Pack_RegRead(ED_VERSION) & 0xff00) == 0x0300)
+    uint32_t version = Pack_RegRead(ED_VERSION) & 0xffff;
+    if (version >= 0x100 && version < 0x400)
+    {
+        sSpi = 1;
+        if (version >= 0x116)
+        {
+            Pack_RegWrite(ED_CART_CFG, 0);
+            sSpi = Pack_RegRead(ROM_TITLE + 4) != 0x20534420;
+            Pack_RegWrite(ED_CART_CFG, 1);
+        }
         ok = everDriveAccess(0, 0) && Pack_ReadFat32(buf, descriptor, cardSector);
+    }
     Pack_RegWrite(ED_KEY, 0);
     return ok;
 }

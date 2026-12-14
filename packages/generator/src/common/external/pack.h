@@ -6,12 +6,11 @@
 #define PACK_DISK_BYTES 0x03dec800u
 #define PACK_OFFSET     (64 * 85 * 232)
 #define PACK_HEADER     16
-#define PACK_TEXTURE    2048
-#define PACK_SECTORS    ((PACK_HEADER + PACK_TEXTURE + 511) / 512)
 #define PACK_START      (65 * 85 * 232)
 #define PACK_MAX_BLOCK  (85 * 232)
 #define PACK_TAG        0x40000000u
 #define PACK_INDEX      0xf1110000u
+#define PACK_SEEK_STEP  0x80000u
 
 typedef struct
 {
@@ -23,7 +22,13 @@ typedef int (*ReadSector)(uint32_t lba, uint8_t* dst);
 
 typedef struct
 {
-    uint8_t record[PACK_SECTORS * 512];
+    union {
+        uint8_t record[512];
+        struct {
+            uint8_t header[PACK_HEADER];
+            uint32_t checkpoints[PACK_DISK_BYTES / PACK_SEEK_STEP];
+        } sd;
+    };
     uint8_t directory[512];
     uint8_t fat[512];
 } PackBuffer;

@@ -165,6 +165,32 @@ static void checksums(void)
     }
 }
 
+static void cachedNotes(void)
+{
+    assert(Pack_StartWorker(indexData, 1));
+    reads = waits = 0;
+    for (int full = 0; full < 2; ++full)
+    {
+        if (full)
+            indexData[6] = indexData[5];
+        for (unsigned note = 0; note < 16; ++note)
+        {
+            for (unsigned pos = 0; pos < (full ? CLIP_SIZE : 0x800); pos += 0x400)
+            {
+                u8 data[0x400];
+                OSIoMesg msg = { { &done }, PACK_TAG + CLIP_OFFSET + pos, sizeof(data), data };
+                assert(!audioDma(NULL, &msg, OS_READ));
+                assert(done.used == 1 && done.messages[0] == &msg);
+                done.used = 0;
+                assert(!memcmp(data, clip + pos, sizeof(data)));
+                assert(!sWorker->queue.used && !reads && !waits);
+            }
+        }
+    }
+    indexData[6] = indexData[4] + PREFIX;
+    free(sWorker);
+}
+
 static void stereo(unsigned left, unsigned right, int length, int size, int delay, int maxReads)
 {
     unsigned starts[2] = {left, right};
@@ -222,6 +248,7 @@ int main(void)
     indexData[6] = indexData[4] + PREFIX;
     indexData[7] = CLIP_OFFSET - BASE;
     checksums();
+    cachedNotes();
     replay(2500, 0x400, 0);
     replay(2500, 0x600, 1);
     replay(100000, 0x400, 0);

@@ -5,7 +5,6 @@ import type { ColorArg, BufferPath, Options, Cosmetics } from '@ootmm/core';
 import { GAMES } from '@ootmm/data';
 import { MM_MODEL_ENEMY_RESERVE, EQUIPMENT_TARGETS, COLORS, Monitor, Random, randString, sample, shuffle } from '@ootmm/core';
 import { recolorImage } from '../image';
-import { dpadDescriptor, externalDpadTexture } from '../external-assets';
 import { getDecompressedGameFile } from '../compact';
 import type { DecompressedRoms } from '../decompress';
 import type { Patchfile } from '../patch-build/patchfile';
@@ -849,15 +848,6 @@ class CosmeticsPass {
     if (c.dpadEquipment) {
       this.patchSymbol('DPAD_EQUIPMENT', new Uint8Array([0x01]));
     }
-    const externalPng = await this.getPathBuffer(c.externalDpad);
-    const externalDpad = externalPng && await externalDpadTexture(externalPng);
-    if (externalDpad) {
-      if (GAMES.some(game => this.symbols[game].get('EXTERNAL_DPAD')?.length !== 1))
-        throw new Error('This patch predates external D-Pad support. Generate a new patch first.');
-      const descriptor = dpadDescriptor(externalDpad);
-      this.patchSymbol('EXTERNAL_DPAD', descriptor);
-      this.logWriter.write(`External D-Pad CRC32  ${bufReadU32BE(descriptor, 12).toString(16).padStart(8, '0')}`);
-    }
     if (colorDpad !== null) {
       this.patchSymbol('DPAD_COLOR', colorBufferRGB(colorDpad));
     }
@@ -942,17 +932,16 @@ class CosmeticsPass {
     prepareLashVoices(this.builder, ootVoices, mmVoices);
 
     /* Custom music */
-    if (c.music || c.nightMusic) {
-      if (c.nightMusic && !c.nightBgm)
-        throw new Error('Enable Nighttime BGM to use Night Music');
-      if (c.nightMusic && GAMES.some(game => this.symbols[game].get('NIGHT_TRACKS')?.length !== 1))
-        throw new Error('This patch predates per-scene night music. Generate a new patch first.');
-      if (c.music)
+    let hasNightTracks = false;
+    const music = await this.getPathBuffer(c.music);
+    if (music) {
+      const { hasDay, tables } = await randomizeMusic(c, this.logWriter, this.monitor, this.builder, random, music);
+      if (hasDay)
         this.patchSymbol('MUSIC_CUSTOM', new Uint8Array([0x01]));
-      const day = await this.getPathBuffer(c.music);
-      const night = await this.getPathBuffer(c.nightMusic);
-      const tables = await randomizeMusic(c, this.logWriter, this.monitor, this.builder, random, day, night);
       if (tables) {
+        if (GAMES.some(game => this.symbols[game].get('NIGHT_TRACKS')?.length !== 1))
+          throw new Error('This patch predates per-scene night music. Generate a new patch first.');
+        hasNightTracks = true;
         for (const game of GAMES)
           this.patchSymbol('NIGHT_TRACKS', tables[game].data, [game]);
       }
@@ -971,7 +960,7 @@ class CosmeticsPass {
 
     const voices = c.voiceOotChildLink || c.voiceOotAdultLink || c.voiceMmChildLink || c.voiceMmAdultLink
       ? { oot: ootVoices, mm: mmVoices } : null;
-    return { log: this.logWriter.emit() || null, voices, externalDpad };
+    return { log: this.logWriter.emit() || null, voices, hasNightTracks };
   }
 }
 

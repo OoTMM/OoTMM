@@ -462,7 +462,8 @@ function EquipmentFilesField({ game, label, cosmeticKey }: { game: EquipmentGame
 
 export function CosmeticsEditor() {
   const settings = useStore(state => state.settings);
-  const nonFiles = COSMETICS.filter(c => c.type !== 'file');
+  const musicOptions: (keyof Cosmetics)[] = ['musicCategories', 'nightBgm', 'musicNames'];
+  const nonFiles = COSMETICS.filter(c => c.type !== 'file' && !musicOptions.includes(c.key));
   const games = (['oot', 'mm'] as const).filter(game => settings.games === 'ootmm' || settings.games === game);
 
   return <main className="p-8">
@@ -474,26 +475,39 @@ export function CosmeticsEditor() {
       ))}
     </div>
     <div className="grid gap-8 mt-12">
-      <Cosmetic cosmetic="music" />
-      <p className="text-sm text-center opacity-75">
-        Select an .ootrs or .mmrs song, or a ZIP containing multiple songs.
-      </p>
-      <section className="flex flex-col items-center gap-2">
-        <p className="text-sm text-center opacity-75">
-          A companion disk is generated automatically for custom .zsound samples, Night Music,
-          or assets that exceed the 64 MiB ROM limit at full audio quality. Streaming is experimental.
-        </p>
-        <Cosmetic cosmetic="nightMusic" />
-        <p className="text-sm text-center opacity-75">
-          Enable Nighttime BGM to use this optional collection. Each song goes to a different area.
-          Use a folder named OOT_HYRULE_FIELD or MM_CLOCK_TOWN_SOUTH to choose an area.
-        </p>
-        <Cosmetic cosmetic="externalDpad" />
-        <p className="text-sm text-center opacity-75">
-          If you get a .z64.ndd file, keep it with the .z64 ROM. On EverDrive-64 X5, X7, v3 or SummerCart64,
-          put both in /OOTMM on a FAT32 card and launch the ROM.
-          On an emulator, configure the Japanese 64DD IPL and load the ROM with the disk.
-        </p>
+      <section aria-label="Custom Music" className="grid gap-4">
+        <Cosmetic cosmetic="music" />
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          {musicOptions.map(key => <Cosmetic key={key} cosmetic={key} />)}
+        </div>
+        <div className="mx-auto max-w-3xl space-y-2 text-center text-sm">
+          <p>Choose an .ootrs or .mmrs track, or a ZIP with day and night tracks together.</p>
+          <p className="opacity-75">
+            Enable Music Categories and Nighttime BGM to use tracks tagged <strong>Night</strong>.
+            Untagged tracks stay in the normal shuffle.
+          </p>
+          <details>
+            <summary className="cursor-pointer">How to tag night tracks</summary>
+            <p className="mt-2">
+              Add <code>Night</code> to the fourth line of an .ootrs .meta file (e.g. <code>Field,Night</code>)
+              or to the .mmrs categories.txt file (e.g. <code>0-Night</code>).
+              To pick an area, put a tagged track in a ZIP folder like <code>Slots/OOT_HYRULE_FIELD/</code>
+              or <code>Slots/MM_CLOCK_TOWN_SOUTH/</code>.
+            </p>
+          </details>
+          <details>
+            <summary className="cursor-pointer">Playing with a companion disk</summary>
+            <p className="mt-2">
+              Night tracks, custom .zsound samples and assets that exceed the ROM limit generate a matching .z64.ndd file.
+              Streaming is experimental. On an emulator, configure the Japanese 64DD IPL and load the ROM with the disk.
+            </p>
+            <p className="mt-2">
+              On EverDrive-64 (v1, v2, v2.5, v3, X5 or X7), ED64Plus, Super 64 or SummerCart64,
+              put both files in your games folder on a FAT32 card and launch the ROM.
+              If the disk isn’t found, put it in /OOTMM/ at the root of the card. If prompted, select FlashRAM.
+            </p>
+          </details>
+        </div>
       </section>
       {games.map(game => {
         const suffix = game === 'oot' ? 'Oot' : 'Mm';

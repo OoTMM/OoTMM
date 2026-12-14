@@ -38,6 +38,7 @@ enum MusicCategory {
   BGM_BOSS,
   BGM_BOSS_FINAL,
   BGM_INDOOR,
+  BGM_NIGHT,
 }
 
 const MUSIC: {[k: string]: MusicEntry} = {
@@ -328,12 +329,16 @@ export async function readMusicTrack(zip: JSZip, path: string): Promise<MusicFil
   const lines = text.split(/\r?\n/).map(s => s.trim());
   const name = saneName(oot ? lines[0] : filename.replace(/\.mmrs$/i, ''));
   const groups = (oot ? lines[3] || '' : text).split(/[,\r\n-]/).map(s => s.trim());
-  const categories = new Set(groups.flatMap(g => (oot ? OOTRS_CATEGORIES : MMRS_CATEGORIES)[g] ?? []));
+  const categoryMap = oot ? OOTRS_CATEGORIES : MMRS_CATEGORIES;
+  const categories = new Set(groups.flatMap(g =>
+    g.toLowerCase() === 'night' ? [MusicCategory.BGM_NIGHT] : categoryMap[g] ?? []));
   const rawType = oot ? lines[2]?.toLowerCase() :
     groups.some(g => ['8', '9', '10'].includes(g)) ? 'fanfare' : 'bgm';
   const type = rawType === 'f' ? 'fanfare' : rawType;
   if (type !== 'bgm' && type !== 'fanfare')
     throw new Error('Expected bgm or fanfare in the metadata');
+  if (type === 'fanfare' && categories.has(MusicCategory.BGM_NIGHT))
+    throw new Error('The Night category requires background music');
   const mapped = oot && lines.some(l => /^ZSOUND:/i.test(l));
   if ((sounds.length || mapped) && !bank)
     throw new Error('Custom samples require a soundfont bank');
@@ -437,12 +442,12 @@ class MusicInjector {
     this.namesBuffer.set(nameEncoded, offset);
   }
 
-  private async loadMusics(data: Uint8Array, input: Cosmetics['music']) {
+  private async loadMusics(data: Uint8Array) {
     const zip = await JSZip.loadAsync(data);
     const songs = entries(zip, /\.(ootrs|mmrs)$/i);
     if (!songs.length) {
       const oot = entries(zip, /\.meta$/i).length > 0;
-      const filename = trackName(input, oot ? 'Track.ootrs' : 'Track.mmrs');
+      const filename = trackName(this.cosmetics.music, oot ? 'Track.ootrs' : 'Track.mmrs');
       const path = /\.(ootrs|mmrs)$/i.test(filename) ? filename : filename + (oot ? '.ootrs' : '.mmrs');
       return [await readMusicTrack(zip, path)];
     }
@@ -456,12 +461,11 @@ class MusicInjector {
       }
     }
     if (!tracks.length)
-      throw new Error('No usable music tracks in this collection. Check the track warnings and external pack setting.');
+      throw new Error('No usable music tracks in this collection. Check the track warnings.');
     return tracks;
   }
 
-  private async injectNightMusic(data: Uint8Array) {
-    const tracks = await this.loadMusics(data, this.cosmetics.nightMusic);
+  private injectNightMusic(tracks: MusicFile[]) {
     const tables = { oot: new NightTable(), mm: new NightTable() };
     const available = new Set(NIGHT_SCENES);
     const pool: MusicFile[] = [];
@@ -602,18 +606,31 @@ class MusicInjector {
     this.writer.unindent();
   }
 
-  async run(day: Uint8Array | null, night: Uint8Array | null) {
-    const tables = night ? await this.injectNightMusic(night) : null;
-    if (day) {
-      await this.shuffleMusics(await this.loadMusics(day, this.cosmetics.music));
+  async run(data: Uint8Array) {
+    const tracks = await this.loadMusics(data);
+    const day: MusicFile[] = [];
+    const night: MusicFile[] = [];
+    for (const track of tracks) {
+      if (track.categories.has(MusicCategory.BGM_NIGHT))
+        night.push(track);
+      else
+        day.push(track);
+    }
+    const useNight = this.cosmetics.musicCategories && this.cosmetics.nightBgm;
+    if (night.length && !useNight)
+      this.monitor.warn('Skipped Night tracks. Enable Music Categories and Nighttime BGM to use them.');
+    const tables = useNight && night.length ? this.injectNightMusic(night) : null;
+    if (day.length) {
+      await this.shuffleMusics(day);
       this.patchOot();
       this.patchMm();
     }
-    this.builder.addFile({ game: 'custom', type: 'uncompressed', vaddr: 0xf1000000, data: this.namesBuffer, name: 'custom/music_names', external: true });
-    return tables;
+    if (day.length || tables)
+      this.builder.addFile({ game: 'custom', type: 'uncompressed', vaddr: 0xf1000000, data: this.namesBuffer, name: 'custom/music_names', external: true });
+    return { hasDay: day.length > 0, tables };
   }
 }
 
-export async function randomizeMusic(cosmetics: Cosmetics, writer: LogWriter, monitor: Monitor, builder: RomBuilder, random: Random, day: Uint8Array | null, night: Uint8Array | null) {
-  return new MusicInjector(cosmetics, writer, monitor, builder, random).run(day, night);
+export async function randomizeMusic(cosmetics: Cosmetics, writer: LogWriter, monitor: Monitor, builder: RomBuilder, random: Random, data: Uint8Array) {
+  return new MusicInjector(cosmetics, writer, monitor, builder, random).run(data);
 }

@@ -2,22 +2,6 @@ import type { Monitor } from '@ootmm/core';
 
 import * as Yaz0 from 'yaz0';
 import { FileResolver } from '../file-resolver';
-import { toFormat } from '../image';
-
-export async function decodeRgba16(data: Uint8Array) {
-  const image = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
-  try {
-    const canvas = new OffscreenCanvas(image.width, image.height);
-    const ctx = canvas.getContext('2d');
-    if (!ctx)
-      throw new Error('Unable to decode PNG in this browser');
-    ctx.drawImage(image, 0, 0);
-    const rgba = ctx.getImageData(0, 0, image.width, image.height);
-    return toFormat(new Uint8Array(rgba.data.buffer), 'rgba16');
-  } finally {
-    image.close();
-  }
-}
 
 export async function loadDataZip(): Promise<Uint8Array> {
   const response = await fetch(new URL('../../../dist/data.zip', import.meta.url));

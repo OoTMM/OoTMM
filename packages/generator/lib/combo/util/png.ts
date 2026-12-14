@@ -30,7 +30,7 @@ const parsePngRgba32 = async (data: Uint8Array) => {
   return rawPng(data);
 };
 
-export const parsePngRgba16 = async (data: Uint8Array) => {
+const parsePngRgba16 = async (data: Uint8Array) => {
   const rgba32 = await rawPng(data);
   const rgba16 = new Uint8Array(rgba32.length / 2);
   for (let i = 0; i < rgba32.length; i += 4) {

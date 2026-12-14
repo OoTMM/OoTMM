@@ -8,7 +8,7 @@ function checkSampleSize(bank: Uint8Array, off: number, bytes: Uint8Array, name:
   const loop = bufReadU32BE(bank, off + 8);
   const book = bufReadU32BE(bank, off + 12);
   const n = bytes.length;
-  const invalid = () => new Error(`Sample length disagrees with the bank for ${name}`);
+  const invalid = () => new Error(`Sample length disagrees with the bank for ${name} (bank: ${size} bytes, file: ${n} bytes)`);
   if (!size || !n || n > 0xffffff)
     throw invalid();
   const fits = n >= size && n <= ((size + 15) & ~15);
@@ -18,27 +18,31 @@ function checkSampleSize(bank: Uint8Array, off: number, bytes: Uint8Array, name:
     const predictors = bufReadU32BE(bank, book + 4);
     const frames = Math.floor(n / 9);
     const samples = frames * 16;
-    const template = bufReadU32BE(bank, book) === 4 && predictors === 4;
+    const order = bufReadU32BE(bank, book);
+    const template = order === 4 && predictors === 4;
     if (template || (!fits && !padded)) {
-      if (predictors < 1 || predictors > 16 || book + 8 + predictors * 32 > bank.length ||
+      const bookOrder = template ? 2 : order;
+      if (bookOrder < 1 || bookOrder > 8 || predictors < 1 || predictors > 16 ||
+          book + 8 + predictors * bookOrder * 16 > bank.length ||
           !frames || n % 9 > 1 || (n % 9 && bytes[n - 1] !== 0))
         throw invalid();
       for (let i = 0; i < frames; i++)
         if ((bytes[i * 9] & 15) >= predictors)
           throw new Error(`Invalid ADPCM predictor in ${name}`);
-      if (template)
-        bufWriteU32BE(bank, book, 2);
       if (!fits && !padded) {
-        if (end <= samples - 16 || end > samples + 16 * 16)
+        const looping = bufReadU32BE(bank, loop + 8) !== 0;
+        if (!end || (looping && (loop + 48 > bank.length || bufReadU32BE(bank, loop) >= end)))
           throw invalid();
         if (end > samples) {
-          if (size !== ((n + 15) & ~15) || bufReadU32BE(bank, loop + 8))
+          if (looping || end > samples + 16 * 16 || size !== ((n + 15) & ~15))
             throw invalid();
           bufWriteU32BE(bank, loop + 4, samples);
         }
         bufWriteU32BE(bank, off, (word & 0xff000000) | n);
-        return;
       }
+      if (template)
+        bufWriteU32BE(bank, book, bookOrder);
+      return;
     }
   }
   if (!fits && !padded)

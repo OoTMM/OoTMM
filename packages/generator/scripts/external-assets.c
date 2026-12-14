@@ -7,10 +7,11 @@ void Pack_Lock(void) {}
 void Pack_Unlock(void) {}
 void Pack_Poll(int sleep) { (void)sleep; }
 
-static uint8_t record[PACK_SECTORS * 512];
+static uint8_t record[5 * 512];
 static uint8_t descriptor[PACK_HEADER];
 static PackBuffer buf;
 static uint32_t start, reads, failAt, missing, loop, badBpb;
+static enum { OOTMM, ROOT, GAMES, NESTED_OOTMM } location;
 
 static void put32(uint8_t* p, uint32_t n)
 {
@@ -27,9 +28,17 @@ static void entry(uint8_t* e, const char* name, int attr, int cluster)
     put32(e + 28, PACK_DISK_BYTES);
 }
 
+static void diskEntries(uint8_t* b)
+{
+    entry(b, "LONGNAME   ", 15, 0);
+    entry(b + 32, "OOTMM-~1NDD", 32, 1024);
+    if (!missing)
+        entry(b + 64, "OOTMM-~2ndd", 32, 4);
+}
+
 static int sector(uint32_t lba, uint8_t* b)
 {
-    assert(++reads <= 512);
+    assert(++reads <= 4096);
     if (reads == failAt)
         return 0;
     memset(b, 0, 512);
@@ -70,14 +79,33 @@ static int sector(uint32_t lba, uint8_t* b)
     else if (loop)
         memset(b, 0xe5, 512);
     else if (lba == 545)
-        entry(b, "OOTMM      ", 16, 3);
+    {
+        if (location == ROOT)
+            diskEntries(b);
+        else if (location == GAMES)
+        {
+            entry(b, "GAMES      ", 16, 3);
+            entry(b + 32, "OOTMM      ", 16, 9000);
+        }
+        else
+            entry(b, "OOTMM      ", 16, 3);
+    }
     else if (lba == 549)
     {
-        entry(b, "LONGNAME   ", 15, 0);
-        entry(b + 32, "OOTMM-~1NDD", 32, 1024);
-        if (!missing)
-            entry(b + 64, "OOTMM-~2NDD", 32, 4);
+        if (location == OOTMM)
+            diskEntries(b);
+        else
+        {
+            entry(b, ".          ", 16, 3);
+            entry(b + 32, "..         ", 16, 2);
+            entry(b + 64, "LOOP       ", 16, 3);
+            entry(b + 96, "ZELDA~1    ", 16, 9001);
+        }
     }
+    else if (lba == 545 + (9000 - 2) * 4)
+        entry(b, "OTHER   NDD", 32, 1024);
+    else if (lba == 545 + (9001 - 2) * 4)
+        diskEntries(b);
     else
     {
         const int first = 545 + (620 - 2) * 4 + 1;
@@ -97,7 +125,33 @@ static int fat(void)
 }
 
 static uint32_t dd, sc, data, irq, active, transferred, lba, timedOut, polls, mounted;
-static uint32_t ed, cfg, key, ncmd, response, pos, reading, completed;
+enum Interface { ED_X, ED_SD, ED_SPI };
+enum Card { SDHC, SDSC, SD_V1, MMC };
+typedef struct {
+    enum Interface bus;
+    uint32_t version;
+    const char* boot;
+    enum Card card;
+} Cart;
+
+static const Cart carts[] = {
+    { ED_SPI, 0x100, NULL, SD_V1 },
+    { ED_SPI, 0x115, NULL, MMC },
+    { ED_SPI, 0x116, "ED64 SPI boot", SDHC },
+    { ED_SD,  0x116, "ED64 SD boot", SDHC },
+    { ED_SPI, 0x200, "ED64Plus", SDSC },
+    { ED_SPI, 0x200, "Super 64", SDHC },
+    { ED_SD,  0x200, "ED64 SD boot", SDSC },
+    { ED_SD,  0x250, "ED64 SD boot", SDHC },
+    { ED_SD,  0x300, "ED64 SD boot", SDHC },
+    { ED_X, 0, "ED64 SD boot", SDHC },
+    { ED_X, 0, "EverDrive bootloader", SDHC },
+    { ED_X, 0, NULL, SDHC },
+};
+
+static const Cart* cart;
+static uint32_t cfg, key, ncmd, response, pos, reading, completed;
+static uint32_t bootMapped, initPolls, tokenPolls, blockLength, badToken, badEcho;
 static uint8_t bytes[6], block[512];
 
 static void sdCommand(uint32_t value)
@@ -109,19 +163,52 @@ static void sdCommand(uint32_t value)
         return;
     ncmd = response = 0;
     assert((bytes[0] & 0xc0) == 0x40 && (bytes[5] & 1));
-    switch (bytes[0] & 63)
+    uint32_t arg = 0;
+    for (int i = 1; i < 5; ++i)
+        arg = (arg << 8) | bytes[i];
+    uint8_t cmd = bytes[0] & 63;
+    if (cart->bus == ED_SPI)
+        assert((cfg & 7) == (cmd == 17 ? 1u : 2u));
+    switch (cmd)
     {
-    case 0: case 2: case 3: case 6: case 7: case 8:
-    case 9: case 41: case 55:
+    case 0:
+        assert(bytes[5] == 0x95);
+        initPolls = blockLength = 0;
         break;
+    case 8:
+        assert(arg == 0x1aa && bytes[5] == 0x87);
+        break;
+    case 2: case 3: case 6: case 7: case 9:
+        assert(cart->bus != ED_SPI);
+        break;
+    case 1:
+        assert(cart->card == MMC);
+        ++initPolls;
+        break;
+    case 41:
+        if (cart->bus == ED_SPI)
+            assert(arg == (cart->card == SD_V1 ? 0 : 0x40000000));
+        ++initPolls;
+        break;
+    case 55:
+        break;
+    case 58:
+        assert(cart->bus == ED_SPI && (cart->card == SDHC || cart->card == SDSC));
+        break;
+    case 16:
+        assert(cart->bus == ED_SPI && cart->card != SDHC && arg == 512);
+        blockLength = arg;
+        break;
+    case 17:
     case 18:
-        assert(!reading);
-        lba = 0;
-        for (int i = 1; i < 5; ++i)
-            lba = (lba << 8) | bytes[i];
+        assert(!reading && (cmd == 17) == (cart->bus == ED_SPI));
+        assert(cart->card == SDHC || !(arg & 511));
+        if (cart->bus == ED_SPI)
+            assert(initPolls >= 2 && (cart->card == SDHC || blockLength == 512));
+        lba = cart->card == SDHC ? arg : arg / 512;
         assert(sector(lba, block));
         reading = 1;
-        pos = 0;
+        pos = tokenPolls = 0;
         break;
     case 12:
         assert(reading && pos == 520);
@@ -136,10 +223,30 @@ static void sdCommand(uint32_t value)
 static uint8_t sdResponse(void)
 {
     int index = response++;
+    if (cart->bus == ED_SPI)
+    {
+        int cmd = bytes[0] & 63;
+        assert(index < (cmd == 8 || cmd == 58 ? 5 : 1));
+        switch (cmd)
+        {
+        case 0: return 1;
+        case 8:
+            if (cart->card == SD_V1 || cart->card == MMC)
+                return 5;
+            if (index == 4)
+                return badEcho ? 0 : 0xaa;
+            return index == 0 || index == 3;
+        case 55: return cart->card == MMC ? 5 : 1;
+        case 1: case 41: return initPolls < 2;
+        case 58: return index == 1 ? (cart->card == SDHC ? 0xc0 : 0x80) : 0;
+        case 16: case 17: return 0;
+        default: assert(0 && "unexpected SPI command");
+        }
+    }
     if (bytes[0] == (0x40 | 55) && index == 3)
         return 1;
     if (bytes[0] == (0x40 | 41) && index == 1)
-        return 0xc0;
+        return cart->card == SDHC ? 0xc0 : 0x80;
     return 0;
 }
 
@@ -150,22 +257,55 @@ int Pack_TimedOut(void)
 
 uint32_t Pack_RegRead(uint32_t address)
 {
+    if (address >= 0x10000020 && address < 0x10000034)
+    {
+        if (!bootMapped)
+            return 0;
+        uint32_t value = 0;
+        for (int i = 0; i < 4; ++i)
+        {
+            size_t off = address - 0x10000020 + i;
+            value = (value << 8) | (off < strlen(cart->boot) ? cart->boot[off] : 0);
+        }
+        return value;
+    }
     switch (address)
     {
     case 0x05000540: return dd ? 0x30000 : 0;
     case 0x05000508: return mounted | irq | (active ? 0x44000000 : 0);
     case 0x1fff000c: return sc ? 0x53437632 : 0;
     case 0x1fff0000: return 0;
-    case 0x1f800014: return ed == 7 && key == 0xaa55 ? 0xed640000 : 0;
+    case 0x1f800014: return cart && cart->bus == ED_X && !cart->boot && key == 0xaa55 ? 0xed640000 : 0;
     case 0x1f800010: return 6;
     case 0x1f808020: return sdResponse();
     case 0x1f808028: return reading ? 0 : 0xff;
-    case 0x0804002c: return ed == 3 && key == 0x1234 ? 0x0300 : 0;
+    case 0x0804002c: return cart && key == 0x1234 ? cart->version : 0;
     case 0x08040018:
         if ((cfg & 24) == 8)
             return sdResponse();
         if ((cfg & 24) != 24 || !reading)
             return 0xff;
+        if (cart->bus == ED_SPI)
+        {
+            assert(cfg == 25 && response == 1);
+            if (!tokenPolls++)
+                return 0xff;
+            if (tokenPolls == 2)
+            {
+                if (badToken)
+                {
+                    reading = 0;
+                    return 0x0d;
+                }
+                return 0xfe;
+            }
+            if (++pos == 514)
+            {
+                ++completed;
+                reading = 0;
+            }
+            return pos <= 512 ? block[pos - 1] : 0;
+        }
         if (cfg & 32)
             return 0;
         return pos++ < 512 ? block[pos - 1] : 0xff;
@@ -190,10 +330,23 @@ void Pack_RegWrite(uint32_t address, uint32_t value)
         active = value == 0xc0000000;
         break;
     case 0x1fff0004: data = value; break;
-    case 0x1f808004: case 0x08040020: key = value; break;
+    case 0x1f808004: case 0x08040020:
+        assert(!bootMapped);
+        key = value;
+        break;
+    case 0x1f808000:
+        assert(key == 0xaa55);
+        if (cart && cart->bus == ED_X)
+            bootMapped = value;
+        break;
+    case 0x08040000:
+        assert(cart && key == 0x1234 && cart->version >= 0x116 && cart->version < 0x400);
+        bootMapped = !value;
+        break;
     case 0x1f808024: sdCommand(value); break;
     case 0x0804001c: cfg = value; break;
     case 0x08040018:
+        assert(cart && key == 0x1234 && !bootMapped);
         if (!(cfg & 24))
             sdCommand(value);
         break;
@@ -207,7 +360,7 @@ void Pack_RegWrite(uint32_t address, uint32_t value)
 
 int Pack_Dma(uint8_t* dst, uint32_t address, uint32_t size)
 {
-    if (ed == 7)
+    if (cart && cart->bus == ED_X)
     {
         assert(address == 0x1f808200 && reading);
         assert((!pos && size == 512) || (pos == 512 && size == 8));
@@ -260,10 +413,23 @@ static void checkRanges(void)
     assert(Pack_ReadSdRange(bytes, PACK_OFFSET + 99, sizeof(bytes)));
     assert(!memcmp(bytes, record + 99, sizeof(bytes)));
     assert(Pack_ReadSdRange(bytes, PACK_START + 97, 722));
+    for (uint32_t offset = 0x800000; offset < PACK_DISK_BYTES; offset += 0x800000)
+    {
+        polls = 0;
+        assert(Pack_ReadSdRange(bytes, offset, 512));
+    }
+    polls = 0;
+    assert(Pack_ReadSdRange(bytes, PACK_DISK_BYTES - 512, 512));
+    int before = reads;
     assert(Pack_ReadSdRange(bytes, PACK_OFFSET + 12, 515));
     assert(!memcmp(bytes, record + 12, 515));
+    assert(reads - before <= 4);
+    before = reads;
+    assert(Pack_ReadSdRange(bytes, PACK_DISK_BYTES - 512, 512));
+    assert(reads - before <= 4);
+    assert(Pack_Validate(&buf, descriptor));
     assert(!Pack_ReadSdRange(bytes, PACK_DISK_BYTES - 1, 2));
-    if (ed)
+    if (cart)
         assert(!key && !reading && completed == reads);
 }
 
@@ -275,21 +441,27 @@ int main(void)
     assert(fat());
     start = 2048;
     assert(fat());
-    assert(!memcmp(buf.record, record, sizeof(record)));
+    assert(!memcmp(buf.record, record, sizeof(buf.record)));
+    for (location = ROOT; location <= NESTED_OOTMM; ++location)
+    {
+        assert(fat() && !memcmp(buf.record, record, sizeof(buf.record)));
+        missing = 1;
+        assert(!fat() && reads < 100);
+        missing = 0;
+    }
+    location = OOTMM;
+    assert(fat());
     failAt = reads;
     assert(!fat());
     failAt = 0;
     missing = 1;
     assert(!fat());
     missing = 0;
-    record[PACK_HEADER + 2047] ^= 1;
-    assert(!fat());
-    record[PACK_HEADER + 2047] ^= 1;
     descriptor[12] ^= 1;
     assert(!fat());
     descriptor[12] ^= 1;
     loop = 1;
-    assert(!fat() && reads == 512);
+    assert(!fat() && reads == 4096);
     loop = 0;
     badBpb = 1;
     assert(!fat());
@@ -300,14 +472,26 @@ int main(void)
     assert(!Pack_DrivePresent());
     assert(Pack_ReadCard(&buf, descriptor));
     sc = 0;
-    for (ed = 3; ed <= 7; ed += 4)
+    for (size_t i = 0; i < sizeof(carts) / sizeof(*carts); ++i)
     {
+        cart = &carts[i];
         polls = reads = completed = 0;
         memset(&buf, 0, sizeof(buf));
         assert(Pack_ReadCard(&buf, descriptor));
-        assert(!key && !reading && completed == reads && reads >= PACK_SECTORS);
+        assert(!key && !reading && completed == reads && reads > 0);
     }
-    ed = 0;
+    cart = &carts[2];
+    polls = reads = 0;
+    badEcho = 1;
+    assert(!Pack_ReadCard(&buf, descriptor) && !key && !reads);
+    badEcho = 0;
+    badToken = 1;
+    assert(!Pack_ReadCard(&buf, descriptor) && !key && reads == 1);
+    badToken = 0;
+    const Cart unknown = { ED_SPI, 0x400, NULL, SDHC };
+    cart = &unknown;
+    assert(!Pack_ReadCard(&buf, descriptor) && !key);
+    cart = NULL;
     assert(!Pack_ReadCard(&buf, descriptor));
     dd = 2;
     assert(Pack_DrivePresent());
@@ -315,16 +499,18 @@ int main(void)
     dd = 1;
     memset(&buf, 0, sizeof(buf));
     assert(Pack_ReadDisk(&buf) && Pack_Validate(&buf, descriptor));
-    assert(transferred == 9 * 232 && !active && !irq);
+    assert(transferred == 232 && !active && !irq);
     timedOut = 1;
     assert(!Pack_ReadDisk(&buf) && !active && !irq);
     timedOut = dd = 0;
-    memcpy(record, "OEX2PACK", 8);
-    memcpy(descriptor, record, sizeof(descriptor));
+    location = GAMES;
     sc = 1;
     checkRanges();
     sc = 0;
-    for (ed = 3; ed <= 7; ed += 4)
+    for (size_t i = 0; i < sizeof(carts) / sizeof(*carts); ++i)
+    {
+        cart = &carts[i];
         checkRanges();
+    }
     return 0;
 }

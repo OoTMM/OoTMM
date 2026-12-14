@@ -189,7 +189,7 @@ export async function applyAnimationStorageDedupe(builder: RomBuilder, patch: Pa
     throw new Error('Player animation storage VROM collision');
 
   const mapPaddr = builder.currentPaddr();
-  if (!mapPaddr || (mapPaddr & 15) || mapPaddr + storage.data.length > 0x03fff000)
+  if (!mapPaddr || (mapPaddr & 15) || mapPaddr + storage.data.length > builder.metaOffset)
     throw new Error('Invalid physical player animation storage range');
   const poolPaddr = mapPaddr + storage.tableSize;
   const table = new DataView(storage.data.buffer, storage.data.byteOffset, storage.tableSize);

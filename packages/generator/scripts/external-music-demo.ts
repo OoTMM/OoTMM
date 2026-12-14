@@ -57,35 +57,34 @@ function sequence(variation: number, night: boolean) {
 }
 
 export async function demoMusic() {
-  const day = new JSZip();
-  const night = new JSZip();
+  const music = new JSZip();
   const instruments = [instrument(false), instrument(true)];
-  async function song(zip: JSZip, folder: string, title: string, mm: boolean, variation: number) {
+  async function song(slot: string, title: string, mm: boolean, variation: number, night = false) {
     const track = new JSZip();
-    const { bank, sound } = instruments[Number(mm === (zip === night))];
+    const { bank, sound } = instruments[Number(mm === night)];
     track.file('tone.zbank', bank);
     track.file('tone.bankmeta', Uint8Array.of(2, 2, 0, 0xff, 1, 0, 0, 0));
-    track.file(mm ? '00.zseq' : 'tone.seq', sequence(variation, zip === night));
+    track.file(mm ? '00.zseq' : 'tone.seq', sequence(variation, night));
     if (mm) {
-      track.file('categories.txt', '0-1-6');
+      track.file('categories.txt', night ? '0-1-6-Night' : '0-1-6');
       track.file('tone_deadbeef.zsound', sound);
     } else {
-      track.file('tone.meta', title + '\n-\nbgm\nField,Calm\nZSOUND:INST:0:NORM:tone.zsound');
+      const categories = night ? 'Field,Calm,Night' : 'Field,Calm';
+      track.file('tone.meta', title + '\n-\nbgm\n' + categories + '\nZSOUND:INST:0:NORM:tone.zsound');
       track.file('tone.zsound', sound);
     }
-    zip.file(folder + '/' + title + (mm ? '.mmrs' : '.ootrs'), await track.generateAsync({ type: 'uint8array' }));
+    music.file('Slots/' + slot + '/' + title + (mm ? '.mmrs' : '.ootrs'), await track.generateAsync({ type: 'uint8array' }));
   }
-  await song(day, 'Slots/OOT_TITLE', 'Glass Steps', false, 3);
-  await song(day, 'Slots/OOT_FILE_SELECT', 'Wooden Keys', true, 12);
-  await song(day, 'Slots/OOT_HYRULE_FIELD', 'Field Bells', false, 21);
-  await song(day, 'Slots/MM_TERMINA_FIELD', 'Meadow Keys', true, 8);
-  await song(day, 'Slots/MM_CLOCK_TOWN_DAY_1', 'Market Keys', true, 25);
+  await song('OOT_TITLE', 'Glass Steps', false, 3);
+  await song('OOT_FILE_SELECT', 'Wooden Keys', true, 12);
+  await song('OOT_HYRULE_FIELD', 'Field Bells', false, 21);
+  await song('MM_TERMINA_FIELD', 'Meadow Keys', true, 8);
+  await song('MM_CLOCK_TOWN_DAY_1', 'Market Keys', true, 25);
   for (const [i, scene] of NIGHT_SCENES.entries()) {
     const name = scene.split('_').slice(1).map(s => s[0] + s.slice(1).toLowerCase()).join(' ');
-    await song(night, scene, 'Moonlight - ' + name, sceneGame(scene) === 'mm', i);
+    await song(scene, 'Moonlight - ' + name, sceneGame(scene) === 'mm', i, true);
   }
-  const output = (zip: JSZip) => zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-  return { music: await output(day), nightMusic: await output(night) };
+  return music.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -93,8 +92,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!dir)
     throw new Error('Provide an output directory');
   mkdirSync(dir, { recursive: true });
-  demoMusic().then(({ music, nightMusic }) => {
-    writeFileSync(path.join(dir, 'Instruments.zip'), music, { flag: 'wx' });
-    writeFileSync(path.join(dir, 'NightMusic.zip'), nightMusic, { flag: 'wx' });
+  demoMusic().then(music => {
+    writeFileSync(path.join(dir, 'Music.zip'), music, { flag: 'wx' });
   });
 }

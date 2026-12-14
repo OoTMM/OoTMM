@@ -6,16 +6,16 @@ import path from 'node:path';
 import test from 'node:test';
 import JSZip from 'jszip';
 import CRC32 from 'crc-32';
-import { EXTERNAL_BASE, packBlocks } from '../lib/combo/asset-pack';
+import { buildAssetPack, EXTERNAL_BASE, packBlocks } from '../lib/combo/asset-pack';
+import { RomBuilder } from '../lib/combo/rom-builder';
 import { externalMusicSamples } from '../lib/combo/cosmetics/music-samples';
 import { readMusicTrack } from '../lib/combo/cosmetics/music';
 import { NIGHT_SCENES, NightTable, sceneGame } from '../lib/combo/cosmetics/night-music';
 import { demoMusic } from './external-music-demo';
 import type { GeneratorOutput, OptionsInput } from '../lib/combo';
-import { dpadDescriptor, externalDpadTexture, makeExternalDisk, PACK_HEADER_OFFSET, PACK_START } from '../lib/combo/external-assets';
+import { DISK_BYTES, PACK_HEADER_OFFSET, PACK_START, writeDiskHeader } from '../lib/combo/external-assets';
 
 const root = path.resolve(import.meta.dirname, '..');
-const png = (name: string) => readFileSync(path.join(root, 'data/assets', name + '.png'));
 
 function sampleBank() {
   const bank = Buffer.alloc(0x60);
@@ -71,6 +71,47 @@ test('template sample sizes use verified ADPCM endpoints and never extend loopin
   assert.equal(font.readUInt32BE(0xd4), 48);
 });
 
+test('MMRS banks can end playback before the last ADPCM frame without losing the encoded tail', async () => {
+  const { meta, bank } = sampleBank();
+  const check = async (size: number, length: number, order: number, start: number, end: number, count: number) => {
+    const font = Buffer.alloc(0x100);
+    bank.copy(font);
+    font.writeUInt32BE(size, 0x30);
+    font.writeUInt32BE(0xd0, 0x38);
+    font.writeUInt32BE(0x40, 0x3c);
+    font.writeUInt32BE(order, 0x40);
+    font.writeUInt32BE(4, 0x44);
+    font.writeUInt32BE(start, 0xd0);
+    font.writeUInt32BE(end, 0xd4);
+    font.writeUInt32BE(count, 0xd8);
+    const note = new Uint8Array(length);
+    for (let i = 0; i + 9 <= length; i += 9)
+      note[i + 8] = 0x42;
+    const zip = new JSZip().file('note_deadbeef.zsound', note);
+    const read = (data: Buffer) => externalMusicSamples(data, meta, zip.file(/\.zsound$/));
+    const data = Buffer.from(font);
+    const samples = await read(data);
+    assert.deepEqual(samples.get(0x30), note);
+    assert.equal(data.readUInt32BE(0x30), 0x08000000 | length);
+    assert.equal(data.readUInt32BE(0x40), 2);
+    assert.deepEqual(data.subarray(0xd0), font.subarray(0xd0));
+    if (count) {
+      await assert.rejects(read(font.subarray(0, 0xe0)), /length/);
+      const badStart = Buffer.from(font);
+      badStart.writeUInt32BE(end, 0xd0);
+      await assert.rejects(read(badStart), /length/);
+      const badEnd = Buffer.from(font);
+      badEnd.writeUInt32BE(Math.floor(length / 9) * 16 + 1, 0xd4);
+      await assert.rejects(read(badEnd), /length/);
+    }
+    note[Math.floor(length / 9) * 9 - 9] = 4;
+    await assert.rejects(read(font), /predictor/);
+  };
+  await check(0xb560, 1648, 4, 1650, 2903, 0xffffffff);
+  await check(0xb560, 8658, 4, 4592, 15260, 0xffffffff);
+  await check(0x4c30, 85050, 2, 0, 65535, 0);
+});
+
 test('resolves all instrument ranges, drum and SFX samples in nested archives', async () => {
   const data = Buffer.alloc(0xb0);
   data.writeUInt32BE(0x30, 0);
@@ -101,15 +142,13 @@ test('resolves all instrument ranges, drum and SFX samples in nested archives', 
 });
 
 test('playable OoTR and MMR demo songs use separate night IDs and intact encoded notes', async () => {
-  const { music, nightMusic } = await demoMusic();
-  const day = await JSZip.loadAsync(music);
-  const night = await JSZip.loadAsync(nightMusic);
+  const music = await JSZip.loadAsync(await demoMusic());
   const ids = { oot: new Set<number>(), mm: new Set<number>() };
   const tables = { oot: new NightTable(), mm: new NightTable() };
   const sequences = new Set<string>();
   for (const scene of NIGHT_SCENES) {
     const game = sceneGame(scene);
-    const files = night.file(new RegExp('^' + scene + '/.*\\.(ootrs|mmrs)$'));
+    const files = music.file(new RegExp('^Slots/' + scene + '/Moonlight .*\\.(ootrs|mmrs)$'));
     assert.equal(files.length, 1);
     const archive = await JSZip.loadAsync(await files[0].async('uint8array'));
     const track = await readMusicTrack(archive, files[0].name);
@@ -122,7 +161,7 @@ test('playable OoTR and MMR demo songs use separate night IDs and intact encoded
     ids[game].add(id);
   }
   assert.equal(sequences.size, NIGHT_SCENES.length);
-  const song = day.file(/\.ootrs$/)[0];
+  const song = music.file('Slots/OOT_TITLE/Glass Steps.ootrs')!;
   const zip = await JSZip.loadAsync(await song.async('uint8array'));
   assert((await readMusicTrack(zip, song.name)).bankCustom?.samples?.size);
   zip.remove('tone.zbank');
@@ -154,6 +193,26 @@ test('type 6 block map covers the SDK disk without gaps', () => {
   assert.equal(cursor, 0x3dec800);
 });
 
+function verifyFlashRamLayout(data: Uint8Array) {
+  const rom = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  const flash = 0x3fe0000;
+  const meta = flash - 0x1000;
+  assert.equal(rom.length, 0x4000000);
+  assert.equal(rom.subarray(0x3c, 0x40).toString('ascii'), 'EDEP');
+  assert(rom.subarray(flash).every(byte => !byte));
+  rom.fill(0xa5, flash);
+  const table = rom.readUInt32BE(meta);
+  const entries = rom.readUInt32BE(meta + 4);
+  assert(table > 0 && entries > 0 && table + entries * 16 <= meta);
+  for (const offset of [8, 16]) {
+    const payload = rom.readUInt32BE(meta + offset);
+    const length = rom.readUInt32BE(meta + offset + 4);
+    assert(payload > 0 && length > 0 && payload + length <= meta);
+    assert(rom.includes(Buffer.from([0x3c, 0x04, 0x13, 0xfd, 0x34, 0x84, 0xf0, offset])));
+  }
+  return { table, entries };
+}
+
 function verifyPack({ files }: GeneratorOutput) {
   const cart = files.find(f => f.name.endsWith('.z64'))!;
   const companion = files.find(f => f.name === cart.name + '.ndd')!;
@@ -166,8 +225,7 @@ function verifyPack({ files }: GeneratorOutput) {
   const header = disk.subarray(PACK_HEADER_OFFSET, PACK_HEADER_OFFSET + 16);
   assert.equal(header.toString('ascii', 0, 8), 'OEX2PACK');
   assert(rom.indexOf(header) > 0 && rom.lastIndexOf(header) > rom.indexOf(header));
-  const table = rom.readUInt32BE(0x3fff000);
-  const entries = rom.readUInt32BE(0x3fff004);
+  const { table, entries } = verifyFlashRamLayout(rom);
   const dma = new Map<number, number>();
   for (let i = 0; i < entries; ++i) {
     const off = table + 16 * i;
@@ -177,6 +235,7 @@ function verifyPack({ files }: GeneratorOutput) {
   const index = rom.subarray(base, base + header.readUInt32BE(8));
   assert.equal(CRC32.buf(index) >>> 0, header.readUInt32BE(12));
   const spans = index.readUInt32BE(12);
+  const complete = new Set<number>();
   let prevEnd = EXTERNAL_BASE + PACK_START;
   for (let i = 0; i < spans; ++i) {
     const p = 16 + i * 16;
@@ -186,6 +245,8 @@ function verifyPack({ files }: GeneratorOutput) {
     const local = index.readUInt32BE(p + 12);
     assert(start >= prevEnd && end > start && size >= 0 && start + size <= end);
     const off = start - EXTERNAL_BASE;
+    if (start + size === end)
+      complete.add(off);
     assert.deepEqual(rom.subarray(local, local + size), disk.subarray(off, off + size));
     prevEnd = end;
   }
@@ -203,14 +264,53 @@ function verifyPack({ files }: GeneratorOutput) {
     return parseInt(line.trim().split(' ')[0], 16);
   };
   const mapped = new Set(dma.values());
-  assert(mapped.has(EXTERNAL_BASE + position('custom/keep')));
-  return { position, disk, log, spans, mapped };
+  const checkLocal = (name: string) => {
+    const start = position(name);
+    assert(!mapped.has(EXTERNAL_BASE + start), name);
+    const line = log.split('\n').find(l => l.includes('  ' + name))!;
+    const length = Number(line.trim().split(/\s+/)[1]);
+    assert([...mapped].some(local => local < 0x3fdf000 &&
+      rom.subarray(local, local + length).equals(disk.subarray(start, start + length))), name);
+  };
+  for (const name of ['custom/keep', 'custom/mm_adult_link', 'custom/mm_adult_link_spin_attack_vtx_1'])
+    checkLocal(name);
+  const names = dma.get(0xf1000000)!;
+  const start = position('custom/music_names');
+  assert(names > 0 && names < 0x3fdf000);
+  assert.deepEqual(rom.subarray(names, names + 0x6000), disk.subarray(start, start + 0x6000));
+  return { position, disk, log, spans, mapped, complete };
 }
 
-test('rejects a non-PNG or wrong-sized texture', async () => {
-  await assert.rejects(externalDpadTexture(new Uint8Array(10)), /32×32/);
-  await assert.rejects(externalDpadTexture(png('small_icon_key')), /32×32/);
-  assert.throws(() => makeExternalDisk(new Uint8Array(2047)), /size/);
+test('the Night category is reserved for BGM in both music formats', async () => {
+  const oot = new JSZip().file('test.seq', Uint8Array.of(1)).file('test.meta', 'Test\n02\nfanfare\nField, nIgHt');
+  const mm = new JSZip().file('02.zseq', Uint8Array.of(1)).file('categories.txt', '8-Night');
+  await assert.rejects(readMusicTrack(oot, 'test.ootrs'), /Night category/);
+  await assert.rejects(readMusicTrack(mm, 'test.mmrs'), /Night category/);
+});
+
+test('limited ROM space keeps voice read-ahead and completes looping instruments first', async () => {
+  const builder = new RomBuilder(true);
+  const symbols = { oot: new Map([['EXTERNAL_PACK', [0x80000000]]]), mm: new Map([['EXTERNAL_PACK', [0x80000000]]]) };
+  for (const game of ['oot', 'mm'] as const)
+    builder.addFile({ game, type: 'uncompressed', data: new Uint8Array(16), vram: { [game]: [0x80000000, 0x80000010] } });
+  builder.addFile({ game: 'custom', type: 'uncompressed', external: true,
+    data: new Uint8Array(0x8000), voiceRanges: [{ start: 0, size: 0x8000 }] });
+  const bank = Buffer.alloc(0x50);
+  bank.writeUInt32BE(0x08005000, 0);
+  bank.writeUInt32BE(0x08006000, 16);
+  bank.writeUInt32BE(32, 24);
+  bank.writeUInt32BE(0xffffffff, 40);
+  builder.addFile({ game: 'custom', type: 'uncompressed', external: true, data: bank, externalSamples: new Map([
+    [0, new Uint8Array(0x5000).fill(1)], [16, new Uint8Array(0x6000).fill(2)],
+  ]) });
+  const headroom = 12672 * 2 + 0x6000 + 0x1000 + 128;
+  builder.measurePackedSize = async () => ({ files: 0, extraDma: 0, total: 0, headroom });
+  const { log } = await buildAssetPack(builder, symbols);
+  const index = Buffer.from(builder.fileByNameRequired('external/index').data);
+  const sizes = [16, 32, 48].map(off => index.readUInt32BE(off + 8) - index.readUInt32BE(off));
+  assert.deepEqual(sizes, [12672, 12672, 0x6000]);
+  assert(log.includes('1/2 custom instrument samples fully cached in ROM'));
+  assert(builder.currentPaddr() + index.length + 16 <= headroom);
 });
 
 test('mono and stereo sample DMA survives slow reads, overlapping buffers and a CRC retry', t => {
@@ -225,9 +325,13 @@ test('mono and stereo sample DMA survives slow reads, overlapping buffers and a 
   execFileSync(exe, [], { input: Uint8Array.from({ length: 50058 }, (_, i) => (i * 37 + (i >> 8)) & 255) });
 });
 
-test('one SDK disk record loads through the DD and FAT32 readers', async t => {
-  const texture = await externalDpadTexture(png('adult_mask_icon'));
-  const disk = makeExternalDisk(texture);
+test('the same SDK disk loads through DD, SummerCart64 and EverDrive native SD and SPI interfaces', async t => {
+  const disk = new Uint8Array(DISK_BYTES);
+  const descriptor = Buffer.alloc(16);
+  descriptor.write('OEX2PACK');
+  descriptor.writeUInt32BE(32, 8);
+  descriptor.writeUInt32BE(0x12345678, 12);
+  writeDiskHeader(disk, descriptor);
   const block = 85 * 232;
   const offset = 64 * block;
   assert.equal(disk.length, 0x3dec800);
@@ -239,9 +343,9 @@ test('one SDK disk record loads through the DD and FAT32 readers', async t => {
       assert.deepEqual(disk.subarray(start, start + 232), disk.subarray(reference, reference + 232));
     }
   }
-  assert.equal(new TextDecoder().decode(disk.subarray(offset, offset + 8)), 'OEX1DPAD');
-  assert.deepEqual(disk.slice(offset, offset + 16), dpadDescriptor(texture));
-  assert.deepEqual(disk.slice(offset + 16, offset + 2064), texture);
+  assert.deepEqual(disk.slice(offset, offset + 16), new Uint8Array(descriptor));
+  for (let i = 16; i < 5 * 512; ++i)
+    disk[offset + i] = (i * 37 + (i >> 8)) & 255;
 
   const dir = mkdtempSync(path.join(tmpdir(), 'ootmm-pack-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -263,15 +367,21 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   const run = (opts: OptionsInput) => generate({
     oot: rom('oot'), mm: rom('mm'), opts, monitor: { onLog() {} },
   }).run();
-  const cosmetics = { externalDpad: png('adult_mask_icon') };
-  const descriptor = dpadDescriptor(await externalDpadTexture(cosmetics.externalDpad));
+  const sequence = async (size: number, categories = 'Field') => {
+    const song = new JSZip();
+    song.file('test.meta', 'Size check\n02\nbgm\n' + categories);
+    song.file('test.seq', new Uint8Array(size));
+    return song.generateAsync({ type: 'uint8array' });
+  };
+  const cosmetics = { music: await sequence(32, 'Field, nIgHt'), nightBgm: true, musicCategories: true };
   const checkPair = ({ files, hash }: GeneratorOutput) => {
     const cartridge = files.find(file => file.name.endsWith('.z64'))!;
     const disk = files.find(file => file.name.endsWith('.ndd'))!;
     assert(cartridge.name.startsWith(`OoTMM-${hash}-`));
     assert.equal(disk.name, cartridge.name + '.ndd');
     assert(typeof disk.data !== 'string' && typeof cartridge.data !== 'string');
-    assert.deepEqual(disk.data.slice(1262080, 1262096), descriptor);
+    const descriptor = disk.data.slice(PACK_HEADER_OFFSET, PACK_HEADER_OFFSET + 16);
+    assert.equal(new TextDecoder().decode(descriptor.slice(0, 8)), 'OEX2PACK');
     const bytes = Buffer.from(cartridge.data.buffer, cartridge.data.byteOffset, cartridge.data.byteLength);
     assert.equal(bytes.length, 64 * 1024 * 1024);
     assert.equal(bytes[0x3b], 0x43);
@@ -289,13 +399,15 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   assert(!normal.files.some(file => file.name.endsWith('.ndd')));
   const ordinary = normal.files.find(file => file.name.endsWith('.z64'))!.data;
   assert(typeof ordinary !== 'string' && ordinary[0x3b] === 0x4e);
-  const sequence = async (size: number) => {
-    const song = new JSZip();
-    song.file('test.meta', 'Size check\n02\nbgm\nField');
-    song.file('test.seq', new Uint8Array(size));
-    return song.generateAsync({ type: 'uint8array' });
-  };
-  const small = await run({ mode: 'patch', patch, cosmetics: { music: await sequence(32) } });
+  verifyFlashRamLayout(ordinary);
+  const night = verifyPack(again);
+  assert(night.mapped.has(EXTERNAL_BASE + night.position('custom/music_night_')));
+  assert(!night.log.includes('custom/music_seq_'));
+  for (const flags of [{ nightBgm: false }, { musicCategories: false }]) {
+    const skipped = await run({ mode: 'patch', patch, cosmetics: { ...cosmetics, ...flags } });
+    assert(!skipped.files.some(f => f.name.endsWith('.ndd')));
+  }
+  const small = await run({ mode: 'patch', patch, cosmetics: { music: await sequence(32), nightBgm: true } });
   assert(!small.files.some(f => f.name.endsWith('.ndd')));
   const large = await run({ mode: 'patch', patch, cosmetics: { music: await sequence(0x800000) } });
   const overflow = verifyPack(large);
@@ -307,25 +419,31 @@ test('automatic standalone output, overflow, sample banks and distinct matching 
   file.file('test.meta', 'Test\n00\nbgm\n\nZSOUND:INST:0:NORM:note_deadbeef.zsound');
   const music = await file.generateAsync({ type: 'uint8array' });
   const sampled = verifyPack(await run({ mode: 'patch', patch, cosmetics: { music } }));
-  assert(sampled.mapped.has(EXTERNAL_BASE + sampled.position('custom/music_bank_96')));
-  const night = verifyPack(await run({ mode: 'patch', patch, cosmetics: { nightMusic: await sequence(32), nightBgm: true } }));
-  assert(night.mapped.has(EXTERNAL_BASE + night.position('custom/music_night_')));
-  const { nightMusic } = await demoMusic();
+  const font = sampled.position('custom/music_bank_96');
+  const off = sampled.disk.readUInt32BE(font + 0x34) - EXTERNAL_BASE;
+  assert(sampled.complete.has(off));
+  assert(sampled.log.includes('1/1 custom instrument samples fully cached in ROM'));
+  assert(sampled.log.includes('Test'));
+  assert.deepEqual(new Uint8Array(sampled.disk.subarray(off, off + sample.length)), sample);
+  assert(sampled.mapped.has(font + EXTERNAL_BASE) && sampled.mapped.has(sampled.position('custom/music_seq_') + EXTERNAL_BASE));
+  assert.equal(sampled.disk[font + 0x30], 8);
+  const combined = await demoMusic();
   const voice = process.env.OOTMM_TEST_VOICE;
   const voices = voice ? {
     voiceOotAdultLink: voice, voiceOotChildLink: voice, voiceMmAdultLink: voice, voiceMmChildLink: voice,
   } : {};
-  const packed = await run({ mode: 'patch', patch, cosmetics: { music, nightMusic, nightBgm: true, ...voices } });
+  const packed = await run({ mode: 'patch', patch, cosmetics: { music: combined, nightBgm: true, ...voices } });
   const { position, disk, spans, mapped, log } = verifyPack(packed);
   for (const scene of NIGHT_SCENES)
     assert(mapped.has(position('custom/music_night_' + scene) + EXTERNAL_BASE));
-  const font = position('custom/music_bank_98');
-  const off = disk.readUInt32BE(font + 0x34) - EXTERNAL_BASE;
-  assert(log.includes('test') || log.includes('Test'));
-  assert.deepEqual(new Uint8Array(disk.subarray(off, off + sample.length)), sample);
-  assert(mapped.has(font + EXTERNAL_BASE) && mapped.has(position('custom/music_seq_') + EXTERNAL_BASE));
-  assert.equal(disk.readUInt32BE(font + 0x34), off + EXTERNAL_BASE);
-  assert.equal(disk[font + 0x30], 8);
+  assert.equal(log.match(/custom\/music_night_/g)?.length, NIGHT_SCENES.length);
+  assert.equal(log.match(/custom\/music_seq_/g)?.length, 5);
+  for (const scene of ['OOT_HYRULE_FIELD', 'MM_TERMINA_FIELD']) {
+    const day = position('custom/music_seq_' + scene);
+    const night = position('custom/music_night_' + scene);
+    assert(mapped.has(day + EXTERNAL_BASE));
+    assert(!disk.subarray(day, day + 64).equals(disk.subarray(night, night + 64)));
+  }
   assert(spans >= 1);
   if (voice) {
     assert(spans > 1);

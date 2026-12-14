@@ -1,5 +1,4 @@
 #include <combo.h>
-#include <combo/custom.h>
 #include <combo/dma.h>
 #include <combo/external.h>
 #include "device.h"
@@ -10,13 +9,9 @@ extern void __osPiGetAccess(void);
 extern void __osPiRelAccess(void);
 extern void __osResetGlobalIntMask(u32);
 
-static u32 sDescriptor[4] __attribute__((section(".data"))) = { 0 };
-EXPORT_SYMBOL(EXTERNAL_DPAD, sDescriptor);
 static u32 sPackDescriptor[4] __attribute__((section(".data"))) = { 0 };
 EXPORT_SYMBOL(EXTERNAL_PACK, sPackDescriptor);
 
-static PackBuffer* sPending;
-static int sCardMounted;
 static u32 sMask;
 static int sLive;
 static char sStatus[] = "Pack DD 00000000";
@@ -113,11 +108,10 @@ int Pack_Dma(u8* dst, uint32_t address, uint32_t size)
 
 void External_Init(void)
 {
-    int required = sPackDescriptor[0] == 0x4f455832 && sPackDescriptor[1] == 0x5041434b;
-    const u8* descriptor = (const u8*)(required ? sPackDescriptor : sDescriptor);
-    if (!required && (sDescriptor[0] != 0x4f455831 || sDescriptor[1] != 0x44504144 || sDescriptor[2] != PACK_TEXTURE))
+    if (sPackDescriptor[0] != 0x4f455832 || sPackDescriptor[1] != 0x5041434b)
         return;
 
+    const u8* descriptor = (const u8*)sPackDescriptor;
     sMessage = "Pack unavailable";
     PackBuffer* buf = malloc(sizeof(PackBuffer));
     if (!buf)
@@ -139,17 +133,11 @@ void External_Init(void)
         }
         waitPi();
     }
-    if (ok && disk && required)
+    if (ok && disk)
         __osResetGlobalIntMask(0x800);
     __osRestoreInt(mask);
     if (!ok || sPiError)
         goto failed;
-    if (!required)
-    {
-        sPending = buf;
-        return;
-    }
-
     u32 size = comboDmaLoadFile(NULL, PACK_INDEX);
     if (size != sPackDescriptor[2] || size < 16 || size > 0x8000)
         goto failed;
@@ -160,44 +148,22 @@ void External_Init(void)
     if (Pack_Crc((const u8*)index, size) != sPackDescriptor[3] ||
         index[1] < PACK_START || index[1] > PACK_DISK_BYTES ||
         index[2] > size / 4 || index[3] > size / 16 ||
-        16 + index[2] * 4 + index[3] * 16 > size ||
-        (index[0] && Pack_Crc(buf->record + PACK_HEADER, PACK_TEXTURE) != index[0]))
+        16 + index[2] * 4 + index[3] * 16 > size)
         goto failed;
-    sLive = 1;
-    sCardMounted = !disk;
     if (!Pack_StartWorker(index, disk))
         goto failed;
-    if (index[0])
-        sPending = buf;
-    else if (disk)
+    sLive = 1;
+    if (disk)
         free(buf);
+    for (int i = 0; i < 8; ++i)
+        sStatus[8 + i] = "0123456789abcdef"[(sPackDescriptor[3] >> (28 - 4 * i)) & 15];
     sMessage = sStatus;
     return;
 
 failed:
-    if (required)
-        Fault_AddHungupAndCrashImpl("External assets", "Check matching NDD file");
     if (buf)
         free(buf);
-}
-
-void External_Apply(void* keep)
-{
-    if (!sPending && !sLive)
-        return;
-    if (sPending)
-    {
-        void* texture = (u8*)keep + CUSTOM_KEEP_DPAD;
-        memcpy(texture, sPending->record + PACK_HEADER, PACK_TEXTURE);
-        osWritebackDCache(texture, PACK_TEXTURE);
-        if (!sCardMounted)
-            free(sPending);
-        sPending = NULL;
-    }
-    u32 crc = sLive ? sPackDescriptor[3] : sDescriptor[3];
-    for (int i = 0; i < 8; ++i)
-        sStatus[8 + i] = "0123456789abcdef"[(crc >> (28 - 4 * i)) & 15];
-    sMessage = sStatus;
+    Fault_AddHungupAndCrashImpl("External assets", sStatus[5] == 'S' ? "Try matching NDD in /OOTMM/" : "Check matching NDD file");
 }
 
 const char* External_Status(void)

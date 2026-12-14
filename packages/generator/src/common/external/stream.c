@@ -301,8 +301,12 @@ static s32 audioDma(OSPiHandle* handle, OSIoMesg* msg, s32 direction)
     if (clip && (addr + msg->size <= clip->prefixEnd ||
                  (clip->prefixEnd == clip->end && msg->size <= 0x1000)))
     {
-        if (clip->prefixEnd < clip->end && addr == clip->start)
-            warmVoice(clip);
+        if (clip->prefixEnd < clip->end)
+        {
+            u32 warm = clip->prefixEnd - clip->start > 0x2800 ? clip->prefixEnd - 0x2800 : clip->start;
+            if (addr <= warm && warm < addr + msg->size)
+                warmVoice(clip);
+        }
         msg->devAddr = clip->rom + addr - clip->start;
         return osEPiStartDma(handle, msg, direction);
     }

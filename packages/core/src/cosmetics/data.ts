@@ -44,7 +44,7 @@ export const COSMETICS = [{
 }, {
   key: 'nightBgm',
   name: 'Enable Nighttime BGM (Experimental!)',
-  description: 'Play background music at night. Add a Night Music collection for unique tracks by area.<br>May cause crashes on EverDrive.',
+  description: 'Play background music at night. Add a Night Music collection for unique tracks by area.<br>',
   type: 'boolean',
   default: false,
 }, {

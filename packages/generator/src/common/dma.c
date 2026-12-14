@@ -4,6 +4,8 @@
 #include <combo/io.h>
 #include <combo/external.h>
 
+EXPORT_SYMBOL(ROM_META_OFFSET, *(const u8*)COMBO_META_ROM);
+
 #if defined(GAME_OOT)
 /* OoT doesn't have reentrancy in Yaz0_Decompress, implement it */
 void Yaz0_Decompress(u32 pstart, void* dst, u32 size)

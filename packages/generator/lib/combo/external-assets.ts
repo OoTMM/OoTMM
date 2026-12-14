@@ -1,6 +1,4 @@
-import CRC32 from 'crc-32';
-import { bufReadU32BE, bufWriteU32BE } from './util/buffer';
-import { decodeRgba16 } from '#generator-platform';
+import { bufWriteU32BE } from './util/buffer';
 
 const SECTOR = 232;
 const BLOCK = SECTOR * 85;
@@ -8,37 +6,9 @@ export const PACK_HEADER_OFFSET = BLOCK * 64;
 export const PACK_START = BLOCK * 65;
 export const DISK_BYTES = 0x03dec800;
 export const PACK_CAPACITY = DISK_BYTES - ((PACK_START + 15) & ~15);
-const TEXTURE_BYTES = 32 * 32 * 2;
 
-export async function externalDpadTexture(png: Uint8Array): Promise<Uint8Array> {
-  if (png.length < 33 || bufReadU32BE(png, 0) !== 0x89504e47 ||
-      bufReadU32BE(png, 4) !== 0x0d0a1a0a || bufReadU32BE(png, 12) !== 0x49484452 ||
-      bufReadU32BE(png, 16) !== 32 || bufReadU32BE(png, 20) !== 32)
-    throw new Error('The external D-Pad needs a 32×32 PNG.');
-  const pixels = await decodeRgba16(png);
-  if (pixels.length !== TEXTURE_BYTES)
-    throw new Error('Unexpected external D-Pad texture length.');
-  return pixels;
-}
-
-export function dpadDescriptor(texture: Uint8Array) {
-  if (texture.length !== TEXTURE_BYTES)
-    throw new Error('Invalid D-Pad texture size');
-  const header = new Uint8Array(16);
-  header.set(new TextEncoder().encode('OEX1DPAD'));
-  bufWriteU32BE(header, 8, texture.length);
-  bufWriteU32BE(header, 12, CRC32.buf(texture));
-  return header;
-}
-
-export function makeExternalDisk(texture: Uint8Array) {
-  const disk = new Uint8Array(DISK_BYTES);
-  writeDiskHeader(disk, dpadDescriptor(texture), texture);
-  return disk;
-}
-
-export function writeDiskHeader(disk: Uint8Array, descriptor: Uint8Array, texture: Uint8Array | null) {
-  if (disk.length !== DISK_BYTES || descriptor.length !== 16 || (texture && texture.length !== TEXTURE_BYTES))
+export function writeDiskHeader(disk: Uint8Array, descriptor: Uint8Array) {
+  if (disk.length !== DISK_BYTES || descriptor.length !== 16)
     throw new Error('Invalid external disk header');
   const system = new Uint8Array(SECTOR);
   bufWriteU32BE(system, 0, 0xe848d316);
@@ -61,6 +31,4 @@ export function writeDiskHeader(disk: Uint8Array, descriptor: Uint8Array, textur
       disk.set(id, lba * BLOCK + i * SECTOR);
   }
   disk.set(descriptor, PACK_HEADER_OFFSET);
-  if (texture)
-    disk.set(texture, PACK_HEADER_OFFSET + descriptor.length);
 }

@@ -111,7 +111,7 @@ static int readBlock(uint8_t* data, uint32_t track, uint32_t block, uint32_t sec
 
 int Pack_ReadDisk(PackBuffer* buf)
 {
-    return readBlock(buf->record, 32, 0, 232, PACK_HEADER + PACK_TEXTURE, 1);
+    return readBlock(buf->record, 32, 0, 232, PACK_HEADER, 1);
 }
 
 int Pack_ReadDiskBlock(const PackBlock* b, uint8_t* data)

@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/audio.h>
 #include <combo/dma.h>
+#include <combo/draw.h>
 #include <combo/global.h>
 #include <combo/custom.h>
 #include <combo/external.h>
@@ -307,84 +308,42 @@ static void Audio_UpdateMusicName(PlayState* play)
     }
 }
 
-static const Gfx kDlistLoadIA4_8x12[] = {
-    gsDPLoadTextureTile_4b(
-        0x09000000,
-        G_IM_FMT_IA,
-        8, 12,
-        0, 0,
-        7, 11,
-        0,
-        G_TX_WRAP, G_TX_WRAP,
-        G_TX_NOMASK, G_TX_NOMASK,
-        G_TX_NOLOD, G_TX_NOLOD
-    ),
-    gsDPTileSync(),
-    gsSPEndDisplayList(),
-};
-
-static const float kScale = 0.75f;
-static const float kScaleInv = 1.0f / kScale;
-
-static void drawChar(int x, int y, char c)
+static void drawOverlayText(GraphicsContext* ctx, int x, int y, const char* text, u8 alpha)
 {
-    OPEN_DISPS(gPlay->state.gfxCtx);
-    gSPSegment(POLY_OPA_DISP++, 0x09, (char*)g.customKeep + CUSTOM_KEEP_FONT + ((c - ' ') * 0x30));
-    gSPDisplayList(POLY_OPA_DISP++, kDlistLoadIA4_8x12);
-    gSPTextureRectangle(
-        POLY_OPA_DISP++,
-        x * 4 * kScale, y * 4 * kScale,
-        (x + 8) * 4 * kScale, (y + 12) * 4 * kScale,
-        0,
-        0, 0,
-        (1 << 10) * kScaleInv, (1 << 10) * kScaleInv
-    );
-    CLOSE_DISPS();
-}
+    Gfx* gfx = ctx->overlay.append;
+    int length = strlen(text);
+    const u8* font = (const u8*)g.customKeep + CUSTOM_KEEP_FONT;
 
-static void drawStr(int x, int y, const char* str)
-{
-    int i;
-    char c;
+    if (ctx->overlay.end - gfx < 64 + 3 * length)
+        return;
 
-    i = 0;
-    for (;;)
+    gDPPipeSync(gfx++);
+    Draw_Init2D(&gfx);
+    gDPSetPrimColor(gfx++, 0, 0, 0xff, 0xff, 0xff, alpha);
+    gDPSetEnvColor(gfx++, 0, 0, 0, 0);
+    for (int first = 0; first < 96; first += 32)
     {
-        c = str[i];
-        if (c == 0)
-            break;
-        /* 7 instead of 8 for tighter text */
-        drawChar(x + i * 7, y, c);
-        i++;
+        int loaded = 0;
+        for (int i = 0; i < length; ++i)
+        {
+            int glyph = text[i] - ' ' - first;
+            int left = x + i * 7;
+            if (glyph < 0 || glyph >= 32 || text[i] == ' ')
+                continue;
+            if (!loaded)
+            {
+                gDPPipeSync(gfx++);
+                gDPLoadTextureTile_4b(gfx++, font + first * 0x30, G_IM_FMT_IA,
+                    8, 12 * 32, 0, 0, 7, 12 * 32 - 1, 0, G_TX_CLAMP, G_TX_CLAMP,
+                    G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+                loaded = 1;
+            }
+            gSPTextureRectangle(gfx++, left * 3, y * 3, (left + 8) * 3, (y + 12) * 3,
+                G_TX_RENDERTILE, 0, glyph * 12 * 32, (1 << 12) / 3, (1 << 12) / 3);
+        }
     }
-}
-
-static void drawOverlayText(int x, int y, const char* text, u8 alpha)
-{
-    GraphicsContext* ctx;
-    Gfx* opaOriginal;
-    Gfx* opaTarget;
-    Gfx* opaNew;
-
-    ctx = gPlay->state.gfxCtx;
-    opaOriginal = ctx->polyOpa.append;
-    ctx->polyOpa.append++;
-    opaTarget = ctx->polyOpa.append;
-
-    OPEN_DISPS(gPlay->state.gfxCtx);
-    gDPPipeSync(POLY_OPA_DISP++);
-    gDPSetCycleType(POLY_OPA_DISP++, G_CYC_1CYCLE);
-    gDPSetRenderMode(POLY_OPA_DISP++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
-    gDPSetCombineMode(POLY_OPA_DISP++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
-    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0xff, 0xff, 0xff, alpha);
-    gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 0);
-    CLOSE_DISPS();
-    drawStr(x, y, text);
-    gSPEndDisplayList(ctx->polyOpa.append++);
-
-    opaNew = ctx->polyOpa.append;
-    gSPBranchList(opaOriginal, opaNew);
-    gSPDisplayList(ctx->overlay.append++, opaTarget);
+    gDPPipeSync(gfx++);
+    ctx->overlay.append = gfx;
 }
 
 void Audio_DisplayMusicName(PlayState* play)
@@ -403,7 +362,7 @@ void Audio_DisplayMusicName(PlayState* play)
 #endif
 
     if (play->pauseCtx.state && External_Status())
-        drawOverlayText(284, 24, External_Status(), 0xff);
+        drawOverlayText(play->state.gfxCtx, 284, 24, External_Status(), 0xff);
     if (!sDisplayMusicNames)
         return;
 
@@ -431,7 +390,7 @@ void Audio_DisplayMusicName(PlayState* play)
         return;
 
     /* Draw the music name */
-    drawOverlayText(10, 10, sAudioNameBuffer, sAudioNameTTL >= 10 ? 0xff : sAudioNameTTL * 0x19);
+    drawOverlayText(play->state.gfxCtx, 10, 10, sAudioNameBuffer, sAudioNameTTL >= 10 ? 0xff : sAudioNameTTL * 0x19);
 }
 
 #if defined(GAME_OOT)

@@ -6,6 +6,13 @@ import { bufReadU32BE, bufWriteU32BE } from './util/buffer';
 import { DISK_BYTES, PACK_START, writeDiskHeader } from './external-assets';
 
 export const EXTERNAL_BASE = 0x40000000;
+export const RESIDENT_FILES = [
+  'custom/music_names',
+  'custom/mm_adult_link_spin_attack_vtx_1', 'custom/mm_adult_link_spin_attack_vtx_2',
+  'custom/mm_adult_link_spin_attack_vtx_3', 'custom/mm_adult_link_mask_mtx',
+  'custom/cosmetic_mm_link_child', 'custom/mm_adult_link_runtime', 'custom/mm_adult_link',
+  'mm/objects/object_link_child', 'custom/cosmetic_mm_gameplay_keep', 'mm/objects/gameplay_keep',
+];
 const INDEX_VROM = 0xf1110000;
 const align = (n: number) => (n + 15) & ~15;
 
@@ -24,21 +31,23 @@ export function* packBlocks() {
   }
 }
 
-type Clip = { start: number; data: Uint8Array };
+type Clip = { start: number; data: Uint8Array; instrument?: boolean; looping?: boolean };
 type Span = { start: number; end: number; prefixEnd: number; rom: number };
 
-function prefixes(clips: Clip[], limit: number) {
+function prefixes(clips: Clip[], limit: number, room: number, complete?: Set<Clip>) {
   const chunks = new Map<number, { data: Uint8Array; rom: number }[]>();
   const entries: Span[] = [];
   let size = 0;
   for (const clip of clips) {
-    const data = clip.data.subarray(0, limit);
+    const data = complete?.has(clip) ? clip.data : clip.data.subarray(0, limit);
     const crc = CRC32.buf(data);
     const bucket = chunks.get(crc) ?? [];
     let copy = bucket.find(x => x.data.length === data.length && x.data.every((v, i) => data[i] === v));
     if (!copy) {
       copy = { data, rom: size };
       size += align(data.length);
+      if (size && size + 0x1000 > room)
+        return null;
       bucket.push(copy);
       chunks.set(crc, bucket);
     }
@@ -49,10 +58,38 @@ function prefixes(clips: Clip[], limit: number) {
   for (const bucket of chunks.values())
     for (const chunk of bucket)
       bytes.set(chunk.data, chunk.rom);
-  return { entries, bytes };
+  return bytes.length <= room ? { entries, bytes } : null;
 }
 
-export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['symbols'], dpad: Uint8Array | null) {
+function cacheSamples(clips: Clip[], room: number, reserve: number) {
+  const instruments = clips.filter(c => c.instrument)
+    .sort((a, b) => Number(!!b.looping) - Number(!!a.looping) || a.data.length - b.data.length);
+  const complete = new Set(instruments);
+  const budget = room - reserve;
+  for (const limit of [12672, 9504, 6336, 4752, 3168, 1584, 1024, 0]) {
+    const full = prefixes(clips, limit, budget, complete);
+    if (full)
+      return full;
+    let best = prefixes(clips, limit, room);
+    if (!best)
+      continue;
+    let lo = 0, hi = instruments.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const next = prefixes(clips, limit, budget, new Set(instruments.slice(0, mid)));
+      if (next) {
+        best = next;
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return best;
+  }
+  throw new Error('Insufficient ROM space for the external index. No audio was downsampled.');
+}
+
+export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['symbols']) {
   const disk = new Uint8Array(DISK_BYTES);
   const clips: Clip[] = [];
   const files: string[] = [];
@@ -67,7 +104,7 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
     files.push(`  ${start.toString(16).padStart(8, '0')}  ${data.length}  ${label}`);
     return EXTERNAL_BASE + start;
   };
-  const samples = new Map<Uint8Array, number>();
+  const samples = new Map<Uint8Array, Clip>();
   const selected = builder.allFiles().filter(f => f.external && f.type !== 'dummy')
     .sort((a, b) => Number(!!b.voiceRanges) - Number(!!a.voiceRanges));
   for (const file of selected) {
@@ -77,13 +114,17 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
       const size = bufReadU32BE(file.data, off) & 0xffffff;
       if ((file.data[off] & 0x0f) !== 8 || !size || size > sample.length)
         throw new Error('Invalid external soundfont reference');
-      let start = samples.get(sample);
-      if (start === undefined) {
-        start = place(sample, 'custom/music_sample', 0x1000);
-        samples.set(sample, start);
-        clips.push({ start, data: sample });
+      let clip = samples.get(sample);
+      if (!clip) {
+        const start = place(sample, 'custom/music_sample', 0x1000);
+        clip = { start, data: sample, instrument: true, looping: false };
+        samples.set(sample, clip);
+        clips.push(clip);
       }
-      bufWriteU32BE(file.data, off + 4, start);
+      const loop = bufReadU32BE(file.data, off + 8);
+      if (loop && loop + 12 <= file.data.length && bufReadU32BE(file.data, loop + 8))
+        clip.looping = true;
+      bufWriteU32BE(file.data, off + 4, clip.start);
     }
     const rate = file.voiceRateCap ? ` (up to ${file.voiceRateCap} Hz, no storage downsampling)` : '';
     file.externalAddress = place(file.data, (file.name ?? 'audio') + rate);
@@ -92,7 +133,7 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
       clips.push({ start: file.externalAddress + from, data: file.data.subarray(from, start + size) });
     }
   }
-  if (files.length === 0 && !dpad)
+  if (files.length === 0)
     throw new Error('No assets are available for external storage.');
 
   const checksums: number[] = [];
@@ -105,14 +146,10 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
   const cached = clips.slice(0, maxSpans);
   const index = new Uint8Array(align(16 + cached.length * 16 + checksums.length * 4));
   const room = (await builder.measurePackedSize()).headroom - index.length - 16;
-  let local = prefixes(cached, 12672);
-  for (const size of [9504, 6336, 4752, 3168, 1584, 1024, 0]) {
-    if (local.bytes.length <= room)
-      break;
-    local = prefixes(cached, size);
-  }
-  if (local.bytes.length > room)
-    throw new Error('Insufficient ROM space for the external index. No audio was downsampled.');
+  const reserve = selected.filter(f => f.name && RESIDENT_FILES.includes(f.name))
+    .reduce((sum, f) => sum + align(f.data.length), 0);
+  const local = cacheSamples(cached, room, reserve);
+  const resident = local.entries.filter((span, i) => cached[i].instrument && span.prefixEnd === span.end).length;
   let prefixBase = 0;
   if (local.bytes.length) {
     const prefix: RomFile = { name: 'external/sample_starts', type: 'uncompressed', game: 'raw',
@@ -122,7 +159,7 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
   }
   let cursor = 0;
   const word = (n: number) => { bufWriteU32BE(index, cursor, n); cursor += 4; };
-  word(dpad ? CRC32.buf(dpad) : 0);
+  word(0);
   word(pos);
   word(checksums.length);
   word(local.entries.length);
@@ -140,7 +177,7 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
   header.set(new TextEncoder().encode('OEX2PACK'));
   bufWriteU32BE(header, 8, index.length);
   bufWriteU32BE(header, 12, CRC32.buf(index));
-  writeDiskHeader(disk, header, dpad);
+  writeDiskHeader(disk, header);
   for (const game of GAMES) {
     const addr = symbols[game].get('EXTERNAL_PACK')![0];
     const file = builder.fileByVRAM(game, addr)!;
@@ -149,7 +186,8 @@ export async function buildAssetPack(builder: RomBuilder, symbols: Patchfile['sy
   const id = (CRC32.buf(index) >>> 0).toString(16).padStart(8, '0');
   const log = [
     `External pack CRC32  ${id}`,
-    `${files.length} assets, ${pos - PACK_START} bytes, ${local.bytes.length} ROM bytes for sample starts`,
+    `${files.length} assets, ${pos - PACK_START} bytes, ${local.bytes.length} ROM bytes for sample cache`,
+    `${resident}/${samples.size} custom instrument samples fully cached in ROM`,
     ...files,
   ].join('\n');
   return { disk, log };

@@ -7,14 +7,14 @@ import { GAMES, FILES } from '@ootmm/data';
 import { Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
-import { makeExternalDisk, PACK_CAPACITY } from './external-assets';
-import { buildAssetPack } from './asset-pack';
+import { PACK_CAPACITY } from './external-assets';
+import { buildAssetPack, RESIDENT_FILES } from './asset-pack';
 import { cosmetics } from './cosmetics';
 import { patchPlayerVoices } from './cosmetics/voice';
 import { bufReadU32BE } from './util/buffer';
 import { DmaData } from './dma';
 import { Patchfile } from './patch-build/patchfile';
-import { RomBuilder, RomCapacityError } from './rom-builder';
+import { LEGACY_ROM_META, RomBuilder, RomCapacityError } from './rom-builder';
 import { applyWholeFileDedupe } from './compact';
 import { applyAnimationStorageDedupe } from './animation-dedupe';
 import { applyAudioOnlyDedupe } from './audio-dedupe';
@@ -94,6 +94,16 @@ function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder
 }
 
 const NATIVE_AUDIO_PHYSICAL_BASE = { oot: 0, mm: 0x4d9f40 } as const;
+
+const PREFER_RAW = [
+  ...RESIDENT_FILES,
+  'mm/objects/gameplay_field_keep', 'mm/objects/gameplay_dangeon_keep',
+  'mm/objects/object_link_nuts', 'mm/objects/object_link_goron', 'mm/objects/object_link_zora',
+  'mm/objects/object_link_boy', 'custom/mm_adult_epona',
+  'custom/keep', 'custom/title_palette',
+  'custom/cosmetic_oot_link_adult', 'oot/objects/object_link_boy',
+  'custom/cosmetic_oot_link_child', 'oot/objects/object_link_child',
+];
 
 function validateOverlayRelocations(name: string, data: Uint8Array, base: number, end: number): number {
   const fail = (reason: string): never => {
@@ -195,7 +205,10 @@ type PackOutput = {
 
 export async function pack(args: PackArgs): Promise<PackOutput> {
   const { monitor, roms, patchfile } = args;
-  const romBuilder = new RomBuilder();
+  const [ootMeta, mmMeta] = GAMES.map(game => patchfile.symbols[game].get('ROM_META_OFFSET')?.[0] ?? LEGACY_ROM_META);
+  if (ootMeta !== mmMeta)
+    throw new Error('The two games require different cartridge metadata offsets');
+  const romBuilder = new RomBuilder(false, ootMeta);
 
   monitor.log("Pack: Building ROM");
 
@@ -296,7 +309,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   monitor.log("Pack: Cosmetics");
   const memory = patchfile.meta.enemyMemoryBudget;
   const modelReserve = memory?.mm?.length ? memory.mmModelReserve ?? 0 : undefined;
-  const { log: cosmeticLog, voices, externalDpad } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
+  const { log: cosmeticLog, voices, hasNightTracks } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
   function markExternalObjects(builder: RomBuilder) {
     const table = builder.fileByNameRequired('custom/object_table').data;
     const objects = new Set<number>();
@@ -338,13 +351,19 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
       await patchPlayerVoices(builder, voices.oot, voices.mm, PACK_CAPACITY);
     await prepareStorage(builder, message => monitor.log(message));
     monitor.log("Pack: Finishing up ROM");
-    const assets = external ? await buildAssetPack(builder, patchfile.symbols, externalDpad) : null;
-    return { builder, assets, ...await builder.run() };
+    const assets = external ? await buildAssetPack(builder, patchfile.symbols) : null;
+    const packed = await builder.run(PREFER_RAW);
+    if (assets) {
+      const local = builder.allFiles().filter(f => f.external && f.externalAddress === undefined && f.type !== 'dummy');
+      if (local.length)
+        assets.log += '\nAlso available in ROM: ' + local.map(f => f.name).join(', ');
+    }
+    return { builder, assets, ...packed };
   }
 
   async function finish() {
     const samples = romBuilder.allFiles().some(file => file.externalSamples?.size);
-    if (!samples && !args.opts.cosmetics.nightMusic) {
+    if (!samples && !hasNightTracks) {
       try {
         return await build(false);
       } catch (error) {
@@ -396,11 +415,11 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     }
   }
 
-  if (externalDpad || assets)
+  if (assets)
     rom[0x3b] = 0x43;
   return {
     rom,
     cosmeticLog: assets ? [cosmeticLog, assets.log].filter(Boolean).join('\n') : cosmeticLog,
-    disk: assets?.disk ?? (externalDpad && makeExternalDisk(externalDpad)),
+    disk: assets?.disk ?? null,
   };
 }

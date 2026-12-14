@@ -1,4 +1,5 @@
 #include "pack.h"
+#include <stdlib.h>
 
 static uint32_t le16(const uint8_t* p)
 {
@@ -31,12 +32,6 @@ int Pack_Validate(const PackBuffer* buf, const uint8_t* descriptor)
     for (int i = 0; i < PACK_HEADER; ++i)
         if (buf->record[i] != descriptor[i])
             return 0;
-    if (descriptor[3] == '2')
-        return 1;
-    uint32_t crc = Pack_Crc(buf->record + PACK_HEADER, PACK_TEXTURE);
-    for (int i = 15; i >= 12; --i, crc >>= 8)
-        if (descriptor[i] != (crc & 0xff))
-            return 0;
     return 1;
 }
 
@@ -53,7 +48,7 @@ typedef struct
 } Volume;
 
 static Volume sVolume;
-static uint32_t sFirst, sCluster, sIndex;
+static uint32_t sFirst, sCluster, sIndex, sCheckpoints;
 
 static int readSector(Volume* v, uint32_t sector, uint8_t* dst)
 {
@@ -139,29 +134,13 @@ static int readRecord(Volume* v, uint32_t cluster, const uint8_t* descriptor)
         offset -= v->spc;
         cluster = next(v, cluster);
     }
-    for (int i = 0; i < PACK_SECTORS; ++i)
-    {
-        if (!valid(v, cluster) ||
-            !readSector(v, firstSector(v, cluster) + offset, v->buf->record + i * 512))
-            return 0;
-        if (!i)
-            for (int j = 0; j < PACK_HEADER; ++j)
-                if (v->buf->record[j] != descriptor[j])
-                    return 0;
-        if (++offset == v->spc && i + 1 < PACK_SECTORS)
-        {
-            offset = 0;
-            cluster = next(v, cluster);
-        }
-    }
-    if (!Pack_Validate(v->buf, descriptor))
+    if (!valid(v, cluster) || !readSector(v, firstSector(v, cluster) + offset, v->buf->record) ||
+        !Pack_Validate(v->buf, descriptor))
         return 0;
-    if (descriptor[3] == '2')
-    {
-        sFirst = sCluster = first;
-        sIndex = 0;
-        sVolume = *v;
-    }
+    sFirst = sCluster = first;
+    sIndex = 0;
+    sCheckpoints = 0;
+    sVolume = *v;
     return 1;
 }
 
@@ -178,7 +157,23 @@ static int matches(const uint8_t* p, const char* name)
     return 1;
 }
 
-static uint32_t scan(Volume* v, uint32_t dir, const uint8_t* descriptor)
+typedef struct
+{
+    uint32_t count;
+    uint32_t clusters[512];
+} Directories;
+
+static void enqueue(Directories* dirs, uint32_t cluster)
+{
+    if (!dirs || dirs->count == sizeof(dirs->clusters) / sizeof(*dirs->clusters))
+        return;
+    for (uint32_t i = 0; i < dirs->count; ++i)
+        if (dirs->clusters[i] == cluster)
+            return;
+    dirs->clusters[dirs->count++] = cluster;
+}
+
+static uint32_t scan(Volume* v, uint32_t dir, const uint8_t* descriptor, Directories* dirs)
 {
     uint8_t* b = v->buf->directory;
     for (; valid(v, dir); dir = next(v, dir))
@@ -191,15 +186,18 @@ static uint32_t scan(Volume* v, uint32_t dir, const uint8_t* descriptor)
             {
                 if (!e[0])
                     return 0;
-                if (e[0] == 0xe5 || (e[11] & 8))
+                if (e[0] == 0xe5 || e[0] == '.' || (e[11] & 8))
                     continue;
                 uint32_t cluster = le16(e + 26) | (le16(e + 20) << 16);
-                if (!descriptor)
+                if (!valid(v, cluster))
+                    continue;
+                if (e[11] & 16)
                 {
-                    if ((e[11] & 16) && matches(e, "OOTMM      "))
+                    if (!descriptor && matches(e, "OOTMM      "))
                         return cluster;
+                    enqueue(dirs, cluster);
                 }
-                else if (!(e[11] & 16) && matches(e + 8, "NDD") &&
+                else if (descriptor && matches(e + 8, "NDD") &&
                          le32(e + 28) == PACK_DISK_BYTES && readRecord(v, cluster, descriptor))
                     return 1;
             }
@@ -211,10 +209,32 @@ static uint32_t scan(Volume* v, uint32_t dir, const uint8_t* descriptor)
 int Pack_ReadFat32(PackBuffer* buf, const uint8_t* descriptor, ReadSector read)
 {
     sFirst = 0;
-    Volume volume = { .buf = buf, .read = read, .budget = 512 };
+    Volume volume = { .buf = buf, .read = read, .budget = 4096 };
     uint32_t root = mount(&volume);
-    uint32_t folder = scan(&volume, root, 0);
-    return scan(&volume, folder, descriptor);
+    if (!valid(&volume, root))
+        return 0;
+    uint32_t folder = scan(&volume, root, 0, 0);
+    if (!volume.budget)
+        return 0;
+
+    Directories* dirs = malloc(sizeof(*dirs));
+    if (!dirs)
+        return (folder && scan(&volume, folder, descriptor, 0)) || scan(&volume, root, descriptor, 0);
+    dirs->count = 0;
+    if (folder)
+        enqueue(dirs, folder);
+    enqueue(dirs, root);
+    int found = 0;
+    for (uint32_t i = 0; i < dirs->count && volume.budget; ++i)
+    {
+        if (scan(&volume, dirs->clusters[i], descriptor, dirs))
+        {
+            found = 1;
+            break;
+        }
+    }
+    free(dirs);
+    return found;
 }
 
 int Pack_ReadSdRange(uint8_t* dst, uint32_t offset, uint32_t length)
@@ -223,10 +243,14 @@ int Pack_ReadSdRange(uint8_t* dst, uint32_t offset, uint32_t length)
     if (!sFirst || offset >= PACK_DISK_BYTES || length > PACK_DISK_BYTES - offset)
         return 0;
     v->budget = 4096;
-    if (offset / 512 / v->spc < sIndex)
+    uint32_t stride = PACK_SEEK_STEP / 512 / v->spc;
+    uint32_t checkpoint = offset / PACK_SEEK_STEP;
+    if (checkpoint > sCheckpoints)
+        checkpoint = sCheckpoints;
+    if (offset / 512 / v->spc < sIndex || checkpoint * stride > sIndex)
     {
-        sCluster = sFirst;
-        sIndex = 0;
+        sCluster = checkpoint ? v->buf->sd.checkpoints[checkpoint - 1] : sFirst;
+        sIndex = checkpoint * stride;
     }
     while (length)
     {
@@ -235,6 +259,8 @@ int Pack_ReadSdRange(uint8_t* dst, uint32_t offset, uint32_t length)
         {
             sCluster = next(v, sCluster);
             ++sIndex;
+            if (sIndex == (sCheckpoints + 1) * stride && valid(v, sCluster))
+                v->buf->sd.checkpoints[sCheckpoints++] = sCluster;
         }
         if (!valid(v, sCluster))
         {
