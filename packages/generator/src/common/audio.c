@@ -3,6 +3,7 @@
 #include <combo/dma.h>
 #include <combo/global.h>
 #include <combo/custom.h>
+#include <combo/external.h>
 #if defined(GAME_MM)
 #include <combo/mm/sequence.h>
 #endif
@@ -191,22 +192,6 @@ void AudioCustom_Init(void)
 
     foreignEnemyAudio = EnemyAudio_Init(gCustomAudioTables.seq->entries);
 
-    /* Resolve virtual sequence addresses (for custom music) */
-    for (int i = 0; i < 256; ++i)
-    {
-        DmaEntry dmaEntry;
-        AudioTableEntry* e;
-
-        e = gCustomAudioTables.seq->entries + i;
-        if (e->romAddr >= 0x08000000)
-        {
-            if (comboDmaLookup(&dmaEntry, e->romAddr))
-            {
-                e->romAddr = dmaEntry.pstart + (e->romAddr - dmaEntry.vstart);
-            }
-        }
-    }
-
     /* Resolve virtual bank addresses (for custom music) */
     for (int i = 0; i < 0xf0; ++i)
     {
@@ -257,6 +242,15 @@ void AudioCustom_Init(void)
         gCustomAudioSeqBanks[512 + 0x80 * 2 + i * 2 + 1] = foreignBank(banks[i]);
     }
 
+    Audio_InitNightMusic(gCustomAudioTables.seq->entries, gCustomAudioSeqBanks);
+    for (int i = 0; i < 256; ++i)
+    {
+        DmaEntry dmaEntry;
+        e = gCustomAudioTables.seq->entries + i;
+        if (e->romAddr >= 0x08000000 && comboDmaLookup(&dmaEntry, e->romAddr))
+            e->romAddr = dmaEntry.pstart + (e->romAddr - dmaEntry.vstart);
+    }
+
     /* Sequence 0 is special */
     tmp = (u16*)(gCustomAudioSeqBanks + 0x00 * 2);
     *tmp = 1024;
@@ -289,6 +283,8 @@ static void Audio_UpdateMusicName(PlayState* play)
         sAudioNameTTL = 0;
         return;
     }
+
+    currentSeq = Audio_NightMusicName(currentSeq);
 
     /* Same sequence */
     if (currentSeq == sAudioNameSeq)
@@ -363,9 +359,8 @@ static void drawStr(int x, int y, const char* str)
     }
 }
 
-static void Audio_DrawMusicName(PlayState* play)
+static void drawOverlayText(int x, int y, const char* text, u8 alpha)
 {
-    u8 alpha;
     GraphicsContext* ctx;
     Gfx* opaOriginal;
     Gfx* opaTarget;
@@ -376,11 +371,6 @@ static void Audio_DrawMusicName(PlayState* play)
     ctx->polyOpa.append++;
     opaTarget = ctx->polyOpa.append;
 
-    if (sAudioNameTTL >= 10)
-        alpha = 0xff;
-    else
-        alpha = sAudioNameTTL * 0x19;
-
     OPEN_DISPS(gPlay->state.gfxCtx);
     gDPPipeSync(POLY_OPA_DISP++);
     gDPSetCycleType(POLY_OPA_DISP++, G_CYC_1CYCLE);
@@ -389,7 +379,7 @@ static void Audio_DrawMusicName(PlayState* play)
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0xff, 0xff, 0xff, alpha);
     gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 0);
     CLOSE_DISPS();
-    drawStr(10, 10, sAudioNameBuffer);
+    drawStr(x, y, text);
     gSPEndDisplayList(ctx->polyOpa.append++);
 
     opaNew = ctx->polyOpa.append;
@@ -402,9 +392,6 @@ void Audio_DisplayMusicName(PlayState* play)
     static u8 sIsInitialized;
     DmaEntry e;
 
-    if (!sDisplayMusicNames)
-        return;
-
 #if defined(GAME_OOT)
     /* Don't show music name on the Song of Soaring map screen */
     if (play->pauseCtx.state >= PAUSE_STATE_OWLWARP_0 && play->pauseCtx.state <= PAUSE_STATE_OWLWARP_6)
@@ -414,6 +401,11 @@ void Audio_DisplayMusicName(PlayState* play)
     if (play->pauseCtx.state >= 0x13 && play->pauseCtx.state <= 0x19)
         return;
 #endif
+
+    if (play->pauseCtx.state && External_Status())
+        drawOverlayText(284, 24, External_Status(), 0xff);
+    if (!sDisplayMusicNames)
+        return;
 
     if (!sIsInitialized)
     {
@@ -439,7 +431,7 @@ void Audio_DisplayMusicName(PlayState* play)
         return;
 
     /* Draw the music name */
-    Audio_DrawMusicName(play);
+    drawOverlayText(10, 10, sAudioNameBuffer, sAudioNameTTL >= 10 ? 0xff : sAudioNameTTL * 0x19);
 }
 
 #if defined(GAME_OOT)

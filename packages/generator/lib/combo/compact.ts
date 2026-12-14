@@ -252,7 +252,7 @@ function canDeduplicateFile(file: RomFile): boolean {
 }
 
 export function applyWholeFileDedupe(builder: RomBuilder) {
-  const files = builder.allFiles().filter(canDeduplicateFile);
+  const files = builder.allFiles().filter(file => canDeduplicateFile(file) && !(builder.externalAssets && file.external));
   const contentKeys = new Map<RomFile, string>();
   const rawFiles = new Map<string, RomFile[]>();
   for (const file of files) {

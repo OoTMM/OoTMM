@@ -4,6 +4,7 @@
 #include <combo/oot_gameplay_memory.h>
 #endif
 #include <combo/custom.h>
+#include <combo/external.h>
 #include <combo/dma.h>
 #include <combo/global.h>
 #include <combo/enemy_keep.h>
@@ -256,6 +257,7 @@ void comboLoadCustomKeep(void)
     customKeepSize = comboDmaLoadFile(NULL, CUSTOM_KEEP_VROM);
     g.customKeep = malloc(customKeepSize);
     comboDmaLoadFile(g.customKeep, CUSTOM_KEEP_VROM);
+    External_Apply(g.customKeep);
 }
 
 #if defined(GAME_OOT)

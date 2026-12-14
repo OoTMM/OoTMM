@@ -8,6 +8,7 @@
 #include <combo/context.h>
 #include <combo/hint.h>
 #include <combo/ipc.h>
+#include <combo/external.h>
 
 ComboGlobal g;
 
@@ -22,6 +23,7 @@ void menuInit();
 void comboInit(void)
 {
     initHeap();
+    External_Init();
     comboAnimationDmaInit();
     AudioCustom_Init();
     Context_Init();

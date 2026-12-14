@@ -142,12 +142,12 @@ PATCH_END
 Audio_SetLoadingSequenceId_SyncHook:
     addiu   sp, sp, -0x20
     sw      ra, 0x001c(sp)
-    sw      a0, 0x0018(sp)
 
-    jal     Audio_SetLoadingSequenceId
-     nop
+    jal     Audio_ResolveSceneSequence
+     lw     a1, 0x0050(sp)
 
-    lw      t0, 0x0018(sp)
+    sw      v0, 0x0054(sp)
+    move    t0, v0
     lw      v0, 0x283c(s3)
 
     lw      ra, 0x001c(sp)

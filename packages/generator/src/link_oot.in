@@ -1,5 +1,10 @@
 __osDisableInt = 0x80005130;
 __osRestoreInt = 0x800051a0;
+__osPiGetAccess = 0x80001db0;
+__osPiRelAccess = 0x80001df4;
+__osResetGlobalIntMask = 0x800050d0;
+osCreateThread = 0x80002f20;
+osStartThread = 0x80005ec0;
 
 _Interface_Update = 0x80078290;
 

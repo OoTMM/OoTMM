@@ -475,6 +475,26 @@ export function CosmeticsEditor() {
     </div>
     <div className="grid gap-8 mt-12">
       <Cosmetic cosmetic="music" />
+      <p className="text-sm text-center opacity-75">
+        Select an .ootrs or .mmrs song, or a ZIP containing multiple songs.
+      </p>
+      <section className="flex flex-col items-center gap-2">
+        <p className="text-sm text-center opacity-75">
+          A companion disk is generated automatically for custom .zsound samples, Night Music,
+          or assets that exceed the 64 MiB ROM limit at full audio quality. Streaming is experimental.
+        </p>
+        <Cosmetic cosmetic="nightMusic" />
+        <p className="text-sm text-center opacity-75">
+          Enable Nighttime BGM to use this optional collection. Each song goes to a different area.
+          Use a folder named OOT_HYRULE_FIELD or MM_CLOCK_TOWN_SOUTH to choose an area.
+        </p>
+        <Cosmetic cosmetic="externalDpad" />
+        <p className="text-sm text-center opacity-75">
+          If you get a .z64.ndd file, keep it with the .z64 ROM. On EverDrive-64 X5, X7, v3 or SummerCart64,
+          put both in /OOTMM on a FAT32 card and launch the ROM.
+          On an emulator, configure the Japanese 64DD IPL and load the ROM with the disk.
+        </p>
+      </section>
       {games.map(game => {
         const suffix = game === 'oot' ? 'Oot' : 'Mm';
         const title = game === 'oot' ? 'Ocarina of Time' : "Majora's Mask";

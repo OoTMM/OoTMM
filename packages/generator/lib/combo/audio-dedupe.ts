@@ -150,7 +150,10 @@ function sampleInfo(font: Uint8Array, off: number) {
   };
 }
 
-function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind: UsageKind) => void) {
+export function walkFontSamples(
+  font: Pick<FontInstance, 'key' | 'data' | 'numInstruments' | 'numDrums' | 'numSfx'>,
+  callback: (sampleOff: number, kind: UsageKind, index: number, pitch?: 'LOW' | 'NORM' | 'HIGH') => void,
+) {
   const data = font.data;
   if (data.length < 8)
     throw new Error(`${font.key}: soundfont too small`);
@@ -168,10 +171,10 @@ function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind:
     if (inst + 0x20 > data.length)
       throw new Error(`${font.key}: instrument ${i} out of range`);
     if (data[inst + 1])
-      callback(bufReadU32BE(data, inst + 0x08), 'instrument');
-    callback(bufReadU32BE(data, inst + 0x10), 'instrument');
+      callback(bufReadU32BE(data, inst + 0x08), 'instrument', i, 'LOW');
+    callback(bufReadU32BE(data, inst + 0x10), 'instrument', i, 'NORM');
     if (data[inst + 2] !== 0x7f)
-      callback(bufReadU32BE(data, inst + 0x18), 'instrument');
+      callback(bufReadU32BE(data, inst + 0x18), 'instrument', i, 'HIGH');
   }
 
   if (font.numDrums) {
@@ -183,7 +186,7 @@ function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind:
         continue;
       if (drum + 0x10 > data.length)
         throw new Error(`${font.key}: drum ${i} out of range`);
-      callback(bufReadU32BE(data, drum + 4), 'drum');
+      callback(bufReadU32BE(data, drum + 4), 'drum', i);
     }
   }
 
@@ -191,7 +194,7 @@ function walkFontSamples(font: FontInstance, callback: (sampleOff: number, kind:
     if (!sfxPtr || sfxPtr + font.numSfx * 8 > data.length)
       throw new Error(`${font.key}: SFX table out of range`);
     for (let i = 0; i < font.numSfx; ++i)
-      callback(bufReadU32BE(data, sfxPtr + i * 8), 'sfx');
+      callback(bufReadU32BE(data, sfxPtr + i * 8), 'sfx', i);
   }
 }
 
@@ -971,6 +974,9 @@ function snapshotSamples(builder: RomBuilder, roms: DecompressedRoms): SamplePro
       const info = sampleInfo(font.data, offset);
       if (!info)
         throw new Error(`Invalid sample pointer in ${font.key}`);
+      if (builder.externalAssets && font.kind === 'custom' && info.selector === 2 &&
+          font.backingFile.externalSamples?.has(font.backingBase + offset))
+        return;
       if (info.size && info.selector > 1)
         throw new Error(`Unsupported direct-address sample in ${font.key}; retry with OOTMM_DISABLE_AUDIO_DEDUPE=1`);
       if (info.size && info.selector <= 1) {

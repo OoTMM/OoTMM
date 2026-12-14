@@ -2,6 +2,7 @@ import type { Options, OptionsInput, Settings, MonitorCallbacks } from '@ootmm/c
 
 import { mmModelEnemyReserve, Monitor, Random, applyRandomSettings, options, resolveMmAgeRequirements } from '@ootmm/core';
 import { logic } from '@ootmm/logic';
+import { uint8ArrayToHex } from 'uint8array-extras';
 import { codegen } from '#generator-platform';
 import { custom } from './custom';
 import { measureMmModelGrowth } from './cosmetics';
@@ -104,7 +105,7 @@ export class Generator {
     const roms = await decompressGames(this.monitor, { oot: this.oot, mm: this.mm });
     const addresses = makeAddresses(roms);
     let patchfiles: Patchfile[];
-    const files: GeneratorOutputFile[] = [];
+    const outputs: Parameters<typeof makeFile>[0][] = [];
 
     /* Apply random settings (if enabled) */
     if (this.opts.mode === 'random') {
@@ -145,19 +146,16 @@ export class Generator {
         mmModelReserve,
       });
 
-      const hash = patchfiles[0].hash;
-      const hashFileName = isDev ? undefined : hash;
-
       /* Generate spoiler logs */
       if (this.opts.settings.generateSpoilerLog) {
         const log = makeSpoilerLog(logicResult, this.opts);
-        files.push(makeFile({ name: 'Spoiler', hash: hashFileName, data: log, mime: 'text/plain', ext: 'txt' }));
+        outputs.push({ name: 'Spoiler', data: log, mime: 'text/plain', ext: 'txt' });
         const entranceLog = makeEntranceSpoilerLog(logicResult, this.opts);
         if (entranceLog)
-          files.push(makeFile({ name: 'Entrance-Spoiler', hash: hashFileName, data: entranceLog, mime: 'text/plain', ext: 'txt' }));
+          outputs.push({ name: 'Entrance-Spoiler', data: entranceLog, mime: 'text/plain', ext: 'txt' });
         const enemyLog = makeEnemySpoilerLog(logicResult, this.opts);
         if (enemyLog)
-          files.push(makeFile({ name: 'Enemy-Spoiler', hash: hashFileName, data: enemyLog, mime: 'text/plain', ext: 'txt' }));
+          outputs.push({ name: 'Enemy-Spoiler', data: enemyLog, mime: 'text/plain', ext: 'txt' });
       }
 
       /* Prepare multi stuff */
@@ -183,12 +181,12 @@ export class Generator {
         for (let team = 0; team < this.opts.settings.teams; ++team) {
           const sessionId = sessionIds[team];
           const sessionSecret = sessionSecrets[team];
-          patchfile.meta['sessionId'] = sessionId.toHex();
-          patchfile.meta['sessionSecret'] = sessionSecret.toHex();
+          patchfile.meta['sessionId'] = uint8ArrayToHex(sessionId);
+          patchfile.meta['sessionSecret'] = uint8ArrayToHex(sessionSecret);
           patchfile.addSymbolPatch('MULTI_SESSION_ID', sessionId);
           patchfile.addSymbolPatch('MULTI_SESSION_SECRET', sessionSecret);
           const data = await patchfile.serialize();
-          files.push(makeFile({ name: 'Patch', hash: hashFileName, data, mime: 'application/vnd.ootmm.patch+zip', world: playerNumber(i), team: teamNumber(team), ext: 'ootmm' }));
+          outputs.push({ name: 'Patch', data, mime: 'application/vnd.ootmm.patch+zip', world: playerNumber(i), team: teamNumber(team), ext: 'ootmm' });
         }
       }
     } else {
@@ -203,11 +201,12 @@ export class Generator {
     /* Build ROM(s) */
     if ((patchfiles.length === 1 && this.opts.settings.teams === 1) || this.opts.patch) {
       for (let i = 0; i < patchfiles.length; i++) {
-        const hashFileName = isDev ? undefined : patchfiles[0].hash;
-        const { rom, cosmeticLog } = await pack({ opts: this.opts, monitor: this.monitor, roms, patchfile: patchfiles[i], addresses });
-        files.push(makeFile({ hash: hashFileName, data: rom, mime: 'application/octet-stream', ext: 'z64' }));
+        const { rom, disk, cosmeticLog } = await pack({ opts: this.opts, monitor: this.monitor, roms, patchfile: patchfiles[i], addresses });
+        outputs.push({ data: rom, mime: 'application/octet-stream', ext: 'z64' });
+        if (disk)
+          outputs.push({ data: disk, mime: 'application/octet-stream', ext: 'z64.ndd' });
         if (cosmeticLog) {
-          files.push(makeFile({ name: 'Cosmetics', hash: hashFileName, data: cosmeticLog, mime: 'text/plain', ext: 'txt' }));
+          outputs.push({ name: 'Cosmetics', data: cosmeticLog, mime: 'text/plain', ext: 'txt' });
         }
       }
     }
@@ -217,7 +216,11 @@ export class Generator {
     const duration = durationMs / 1000;
     this.monitor.debug(`Generation took ${duration.toFixed(3)}s`);
 
-    return { hash: patchfiles[0].hash, files };
+    const hash = patchfiles[0].hash;
+    const outputHash = outputs.some(file => file.ext === 'z64.ndd')
+      ? `${hash}-${uint8ArrayToHex(crypto.getRandomValues(new Uint8Array(8)))}` : (isDev ? undefined : hash);
+    const files = outputs.map(file => makeFile({ ...file, hash: outputHash }));
+    return { hash, files };
   }
 };
 

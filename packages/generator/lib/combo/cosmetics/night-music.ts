@@ -1,0 +1,51 @@
+import type { Game } from '@ootmm/data';
+import { SCENES } from '@ootmm/data';
+
+export const NIGHT_SCENES = [
+  'OOT_HYRULE_FIELD', 'MM_TERMINA_FIELD', 'OOT_KOKIRI_FOREST', 'MM_CLOCK_TOWN_SOUTH',
+  'OOT_KAKARIKO_VILLAGE', 'MM_CLOCK_TOWN_EAST', 'MM_CLOCK_TOWN_WEST',
+  'MM_CLOCK_TOWN_NORTH', 'MM_LAUNDRY_POOL',
+  'OOT_MARKET_ENTRANCE_CHILD_NIGHT', 'OOT_MARKET_ENTRANCE_ADULT', 'OOT_BACK_ALLEY_NIGHT',
+  'OOT_MARKET_CHILD_NIGHT', 'OOT_MARKET_ADULT', 'OOT_TEMPLE_OF_TIME_EXTERIOR_CHILD_NIGHT',
+  'OOT_TEMPLE_OF_TIME_EXTERIOR_ADULT', 'OOT_CASTLE_MAZE_NIGHT', 'OOT_FISHING_POND',
+  'OOT_CASTLE_COURTYARD', 'OOT_GRAVEYARD', 'OOT_ZORA_RIVER', 'OOT_SACRED_FOREST_MEADOW',
+  'OOT_LAKE_HYLIA', 'OOT_ZORA_DOMAIN', 'OOT_ZORA_FOUNTAIN', 'OOT_GERUDO_VALLEY',
+  'OOT_LOST_WOODS', 'OOT_DESERT_COLOSSUS', 'OOT_GERUDO_FORTRESS', 'OOT_HAUNTED_WASTELAND',
+  'OOT_HYRULE_CASTLE', 'OOT_DEATH_MOUNTAIN_TRAIL', 'OOT_DEATH_MOUNTAIN_CRATER',
+  'OOT_GORON_CITY', 'OOT_LON_LON_RANCH', 'OOT_GANON_CASTLE_EXTERIOR',
+  'MM_SOUTHERN_SWAMP_CLEAR', 'MM_IKANA_CANYON', 'MM_PIRATE_FORTRESS_EXTERIOR',
+  'MM_PATH_MOUNTAIN_VILLAGE', 'MM_CASTLE_IKANA', 'MM_MILK_ROAD', 'MM_PIRATE_FORTRESS_INTERIOR',
+  'MM_PINNACLE_ROCK', 'MM_DEKU_PALACE', 'MM_ROMANI_RANCH', 'MM_GREAT_BAY_COAST',
+  'MM_ZORA_CAPE', 'MM_PIRATE_FORTRESS_ENTRANCE', 'MM_ROAD_SOUTHERN_SWAMP', 'MM_DOG_RACETRACK',
+  'MM_CUCCO_SHACK', 'MM_IKANA_GRAVEYARD', 'MM_SOUTHERN_SWAMP', 'MM_WOODFALL',
+  'MM_GORON_VILLAGE_SPRING', 'MM_WATERFALL_RAPIDS', 'MM_GORON_VILLAGE_WINTER',
+  'MM_MOUNTAIN_VILLAGE_WINTER', 'MM_ROAD_IKANA', 'MM_STONE_TOWER', 'MM_STONE_TOWER_INVERTED',
+  'MM_MOUNTAIN_VILLAGE_SPRING', 'MM_PATH_SNOWHEAD', 'MM_SNOWHEAD', 'MM_TWIN_ISLANDS_WINTER',
+  'MM_TWIN_ISLANDS_SPRING', 'MM_GORMAN_TRACK', 'MM_GORON_RACETRACK',
+  'MM_RANCH_HOUSE_BARN', 'MM_POST_OFFICE', 'MM_STOCK_POT_INN', 'MM_WOODS_MYSTERY', 'MM_OBSERVATORY',
+] as const satisfies readonly (keyof typeof SCENES)[];
+
+export type NightScene = typeof NIGHT_SCENES[number];
+
+export function sceneGame(scene: NightScene): Game {
+  return scene.startsWith('OOT_') ? 'oot' : 'mm';
+}
+
+export class NightTable {
+  readonly data = new Uint8Array(48 * 12);
+  private count = 0;
+
+  add(scene: NightScene, bank: number, vrom: number, size: number) {
+    const n = this.count++;
+    if (n >= 48)
+      throw new Error('Too many night tracks for one game');
+    const id = n < 35 ? 0x82 + n : n < 45 ? 0xa6 + n - 35 : 0xb8 + n - 45;
+    const entry = new DataView(this.data.buffer, n * 12, 12);
+    entry.setUint8(0, SCENES[scene]);
+    entry.setUint8(1, id);
+    entry.setUint8(2, bank);
+    entry.setUint32(4, vrom);
+    entry.setUint32(8, size);
+    return id;
+  }
+}

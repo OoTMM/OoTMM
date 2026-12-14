@@ -7,6 +7,8 @@ import { GAMES, FILES } from '@ootmm/data';
 import { Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
+import { makeExternalDisk, PACK_CAPACITY } from './external-assets';
+import { buildAssetPack } from './asset-pack';
 import { cosmetics } from './cosmetics';
 import { patchPlayerVoices } from './cosmetics/voice';
 import { bufReadU32BE } from './util/buffer';
@@ -187,6 +189,7 @@ type PackArgs = {
 
 type PackOutput = {
   rom: Uint8Array;
+  disk: Uint8Array | null;
   cosmeticLog: string | null;
 }
 
@@ -293,7 +296,17 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   monitor.log("Pack: Cosmetics");
   const memory = patchfile.meta.enemyMemoryBudget;
   const modelReserve = memory?.mm?.length ? memory.mmModelReserve ?? 0 : undefined;
-  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
+  const { log: cosmeticLog, voices, externalDpad } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
+  function markExternalObjects(builder: RomBuilder) {
+    const table = builder.fileByNameRequired('custom/object_table').data;
+    const objects = new Set<number>();
+    for (let pos = 0; pos + 8 <= table.length; pos += 8)
+      objects.add(bufReadU32BE(table, pos));
+    for (const file of builder.allFiles()) {
+      if (file.game === 'custom' && file.vaddr && (objects.has(file.vaddr) || file.name === 'custom/keep'))
+        file.external = true;
+    }
+  }
 
   const removed = new Set(patchfile.removedFiles);
   for (const game of GAMES) {
@@ -315,37 +328,36 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     }
   }
 
-  async function finish() {
-    let voiceBudget = Infinity;
-    for (;;) {
-      const builder = voices ? romBuilder.cloneForPlanning() : romBuilder;
-      if (voices) {
-        builder.setHeadroomEstimator(async exclude => {
-          const planning = builder.cloneForPlanning();
-          await prepareStorage(planning);
-          return (await planning.measurePackedSize(exclude)).headroom;
-        });
-        await patchPlayerVoices(builder, voices.oot, voices.mm, voiceBudget);
-      }
-      await prepareStorage(builder, message => monitor.log(message));
-      monitor.log("Pack: Finishing up ROM");
-      try {
-        return { builder, ...await builder.run() };
-      } catch (error) {
-        if (!voices || !(error instanceof RomCapacityError))
-          throw error;
-        const { headroom } = await builder.measurePackedSize();
-        const bankBytes = ['oot', 'mm'].reduce((sum, game) =>
-          sum + (builder.fileByName(`custom/${game}_human_voice_bank`)?.data.length ?? 0), 0);
-        const next = bankBytes + headroom;
-        if (headroom >= 0 || next <= 0 || next >= voiceBudget)
-          throw error;
-        voiceBudget = next;
-        monitor.log(`Pack: Adjusting voice quality to recover ${(-headroom).toLocaleString()} bytes`);
-      }
-    }
+  async function build(external: boolean) {
+    if (external && GAMES.some(game => patchfile.symbols[game].get('EXTERNAL_PACK')?.length !== 1))
+      throw new Error('These assets need a companion disk. Generate a new patch with external pack support.');
+    const builder = romBuilder.cloneForPlanning(external);
+    if (external)
+      markExternalObjects(builder);
+    if (voices)
+      await patchPlayerVoices(builder, voices.oot, voices.mm, PACK_CAPACITY);
+    await prepareStorage(builder, message => monitor.log(message));
+    monitor.log("Pack: Finishing up ROM");
+    const assets = external ? await buildAssetPack(builder, patchfile.symbols, externalDpad) : null;
+    return { builder, assets, ...await builder.run() };
   }
-  const { rom, size, builder } = await finish();
+
+  async function finish() {
+    const samples = romBuilder.allFiles().some(file => file.externalSamples?.size);
+    if (!samples && !args.opts.cosmetics.nightMusic) {
+      try {
+        return await build(false);
+      } catch (error) {
+        if (!(error instanceof RomCapacityError))
+          throw error;
+        monitor.log('Pack: Full-quality assets exceed the ROM limit. Generating a companion disk.');
+      }
+    } else {
+      monitor.log('Pack: Generating a companion disk for custom music.');
+    }
+    return build(true);
+  }
+  const { rom, size, builder, assets } = await finish();
   const sizeMB = (size / 1024 / 1024).toFixed(2);
   monitor.debug(`Pack: ROM size: ${sizeMB}MiB`);
 
@@ -355,7 +367,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     let unkId = 0;
     const sizes: [string, number][] = [];
     for (const file of builder.allFiles()) {
-      if (file.alias)
+      if (file.alias || file.externalAddress !== undefined)
         continue;
       let size: number | null = null;
       let name: string;
@@ -384,5 +396,11 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     }
   }
 
-  return { rom, cosmeticLog };
+  if (externalDpad || assets)
+    rom[0x3b] = 0x43;
+  return {
+    rom,
+    cosmeticLog: assets ? [cosmeticLog, assets.log].filter(Boolean).join('\n') : cosmeticLog,
+    disk: assets?.disk ?? (externalDpad && makeExternalDisk(externalDpad)),
+  };
 }

@@ -143,7 +143,8 @@ export async function archive(result: GeneratorOutput): Promise<ResultFile> {
     return files[0];
   }
 
-  const name = `OoTMM-${hash}.zip`;
+  const disk = files.find(file => file.name.endsWith('.z64.ndd'));
+  const name = disk ? disk.name.replace(/\.z64\.ndd$/, '.zip') : `OoTMM-${hash}.zip`;
   const mime = 'application/zip';
   const zip = new JSZip();
   files.forEach((file) => {

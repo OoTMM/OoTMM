@@ -1,5 +1,10 @@
 __osDisableInt = 0x80091a60;
 __osRestoreInt = 0x80091ad0;
+__osPiGetAccess = 0x8008c1e0;
+__osPiRelAccess = 0x8008c224;
+__osResetGlobalIntMask = 0x800915d0;
+osCreateThread = 0x80089e40;
+osStartThread = 0x800957b0;
 
 sFlashromMesgQueue = 0x801fbe10;
 

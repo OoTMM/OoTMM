@@ -15,6 +15,11 @@ export const COSMETICS = [{
   type: 'boolean',
   default: false,
 }, {
+  key: 'externalDpad',
+  name: 'External D-Pad texture (experimental, 32×32 PNG)',
+  type: 'file',
+  ext: 'png',
+}, {
   key: 'dpadEquipment',
   name: 'Swords, Shields, and Tunics on the D-Pad',
   description: 'Adds swords, shields, and tunics to the D-Pad in both games. Masks, boots, the ocarina, and OoT trade items are available either way.',
@@ -39,7 +44,7 @@ export const COSMETICS = [{
 }, {
   key: 'nightBgm',
   name: 'Enable Nighttime BGM (Experimental!)',
-  description: 'Enable the background music at night time.<br>May cause crashes on Everdrive.',
+  description: 'Play background music at night. Add a Night Music collection for unique tracks by area.<br>May cause crashes on EverDrive.',
   type: 'boolean',
   default: false,
 }, {
@@ -149,7 +154,14 @@ export const COSMETICS = [{
   cond: hasMM,
 }, {
   key: 'music',
-  name: 'Custom Music ZIP',
+  name: 'Custom Music',
+  description: 'Choose an .ootrs or .mmrs track, or a ZIP collection. Custom .zsound samples automatically generate a companion disk.',
   type: 'file',
-  ext: 'zip',
+  ext: 'zip,ootrs,mmrs',
+}, {
+  key: 'nightMusic',
+  name: 'Night Music',
+  description: 'Enable Nighttime BGM and choose a ZIP of .ootrs or .mmrs tracks, or a single track. A companion disk is generated automatically. Name a folder after a scene such as OOT_HYRULE_FIELD to pin a track there. Other tracks are shuffled across areas.',
+  type: 'file',
+  ext: 'zip,ootrs,mmrs',
 },] as const;

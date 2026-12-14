@@ -695,6 +695,7 @@ type VoiceIdentityCache = {
 };
 
 type PatchState = {
+  external?: boolean;
   decoded: Map<PlayerVoiceClip, DecodedVoice>;
   sampleBanks: Map<string, SampleBankContext>;
   storagePools: Map<string, SampleBankStoragePool>;
@@ -1241,7 +1242,7 @@ function originalVoicePayload(bank: PrivateVoiceBank, start: number, end: number
   return payload;
 }
 
-function privateVoiceLayout(bank: PrivateVoiceBank, replacements: ReadonlyMap<number, VoiceStoragePayload>) {
+function privateVoiceLayout(bank: PrivateVoiceBank, replacements: ReadonlyMap<number, VoiceStoragePayload>, external = false) {
   if (!bank.samples)
     throw new Error('Private voice samples were not captured');
   type Part = { payload: VoiceStoragePayload; headers: { sample: number; offset: number }[] };
@@ -1289,6 +1290,8 @@ function privateVoiceLayout(bank: PrivateVoiceBank, replacements: ReadonlyMap<nu
       target = { payload, start: end };
       stored.push(target);
       end += payload.size;
+      if (external)
+        end = alignUp(end + 0x1000, 16);
       if (payload.data) {
         const hash = payload.hash ??= hashBytes(payload.data);
         const bucket = bytes.get(hash) ?? [];
@@ -1320,7 +1323,7 @@ function finalizePrivateVoiceBanks(builder: RomBuilder, state: PatchState) {
       }
       replacements.set(sample, payload);
     }
-    const layout = privateVoiceLayout(bank, replacements);
+    const layout = privateVoiceLayout(bank, replacements, state.external);
     const planned = state.plannedPrivateSizes?.get(bank.key);
     if (planned !== undefined && layout.size > planned)
       throw new Error('Compacted voice bank exceeded its planned storage');
@@ -1342,6 +1345,12 @@ function finalizePrivateVoiceBanks(builder: RomBuilder, state: PatchState) {
     for (const [sample, start] of layout.offsets)
       bufWriteU32BE(bank.context.font, sample + 4, start);
     builder.replaceFileData(bank.fileName, data);
+    if (builder.externalAssets) {
+      const file = builder.fileByNameRequired(bank.fileName);
+      file.external = true;
+      file.voiceRateCap = state.globalRateCap;
+      file.voiceRanges = layout.stored.map(({ start, payload }) => ({ start, size: payload.size }));
+    }
     bufWriteU32BE(bank.audioTable, bank.bankId * 0x10 + 4, data.length);
   }
 }
@@ -2502,7 +2511,7 @@ function prepareOotVoiceBank(
   if (baseSize > state.extraStorageBudget)
     return false;
 
-  const bankData = new Uint8Array(baseSize + state.extraStorageBudget);
+  const bankData = new Uint8Array(baseSize + 16);
   const copied = new Set<number>();
   for (const entry of privateSamples) {
     if (!copied.has(entry.compactAddr)) {
@@ -2521,6 +2530,7 @@ function prepareOotVoiceBank(
     name: fileName,
     game: 'custom',
     type: 'uncompressed',
+    vsize: baseSize + state.extraStorageBudget,
     data: bankData,
   })!;
 
@@ -2676,7 +2686,7 @@ function prepareMmVoiceBank(
 
   compactSize = alignUp(compactSize, MM_HUMAN_VOICE_FILE_ALIGNMENT);
   const baseSize = compactSize;
-  const bankData = new Uint8Array(baseSize + state.extraStorageBudget);
+  const bankData = new Uint8Array(baseSize + 16);
 
   for (const entry of privateSamples) {
     bankData.set(
@@ -2689,6 +2699,7 @@ function prepareMmVoiceBank(
     name: 'custom/mm_human_voice_bank',
     game: 'custom',
     type: 'uncompressed',
+    vsize: baseSize + state.extraStorageBudget,
     data: bankData,
   })!;
 
@@ -3245,7 +3256,7 @@ function globalVoiceRateCheck(
   let budgetCost = 0;
   const plannedSizes = new Map<string, number>();
   for (const bank of state.privateVoiceBanks.values()) {
-    const layout = privateVoiceLayout(bank, replacements.get(bank.key) ?? new Map());
+    const layout = privateVoiceLayout(bank, replacements.get(bank.key) ?? new Map(), state.external);
     plannedSizes.set(bank.key, layout.size);
     budgetCost += layout.size;
   }
@@ -3270,33 +3281,15 @@ async function chooseGlobalVoiceSampleRate(
   const orderedDemands = await collectOrderedVoiceDemands(builder, state, specs);
   const independentDemands = await collectIndependentVoiceDemands(builder, state, specs);
   preparePrivateVoiceStaging(state, orderedDemands, independentDemands);
-  const check = (rate: number) => globalVoiceRateCheck(state, orderedDemands, independentDemands, rate);
   let top = MIN_POOLED_VOICE_SAMPLE_RATE;
   for (const demand of orderedDemands)
     top = Math.max(top, preferredVoiceSampleRate(demand.decoded));
   for (const demand of independentDemands.values())
     top = Math.max(top, preferredVoiceSampleRate(demand.decoded));
-  const step = 250;
-  if (check(top).ok)
-    return top;
-
-  for (let upper = top - 1; upper >= MIN_POOLED_VOICE_SAMPLE_RATE; upper -= step) {
-    const coarse = Math.max(MIN_POOLED_VOICE_SAMPLE_RATE, upper - step + 1);
-    const coarseCheck = check(coarse);
-    if (!coarseCheck.ok)
-      continue;
-    for (let exact = upper; exact > coarse; --exact) {
-      if (check(exact).ok)
-        return exact;
-    }
-    return coarse;
-  }
-
-  const floorCheck = check(MIN_POOLED_VOICE_SAMPLE_RATE);
-  throw new Error(
-    `The complete custom Link voice pack cannot fit even when every voice is capped equally at ` +
-    `${MIN_POOLED_VOICE_SAMPLE_RATE} Hz. ${floorCheck.reason || 'The reclaimed storage is insufficient.'}`,
-  );
+  const preferred = globalVoiceRateCheck(state, orderedDemands, independentDemands, top);
+  if (!preferred.ok)
+    throw new Error(`Cannot store custom voices at the requested rate. ${preferred.reason}`);
+  return top;
 }
 
 async function reserveNonOrderedVoiceStorageLargestFirst(
@@ -3613,7 +3606,7 @@ export async function patchPlayerVoices(
   builder: RomBuilder,
   ootVoices: PlayerVoicePair,
   mmVoices: PlayerVoicePair,
-  storageLimit = Infinity,
+  extraStorageBudget: number,
 ) {
   const hasOotAdult = hasVoices(ootVoices.adult);
   const hasOotChild = hasVoices(ootVoices.child);
@@ -3623,10 +3616,8 @@ export async function patchPlayerVoices(
   if (!hasOotAdult && !hasOotChild && !hasMmAdult && !hasMmChild && !ootVoices.ocarina && !mmVoices.ocarina)
     return false;
 
-  const projectedHeadroom = await builder.projectedHeadroom();
-  const extraStorageBudget = Math.min(projectedHeadroom, storageLimit);
-
   const state: PatchState = {
+    external: builder.externalAssets,
     decoded: new Map(),
     sampleBanks: new Map(),
     storagePools: new Map(),
@@ -3765,12 +3756,7 @@ export async function patchPlayerVoices(
     });
   }
 
-  const fontsRelocated = isolateSharedVoiceLoops(builder, storageSpecs);
-  if (state.privateVoiceBanks.size || fontsRelocated) {
-    const bankFiles = new Set([...state.privateVoiceBanks.values()].map(bank => bank.fileName));
-    const headroom = await builder.projectedHeadroom(bankFiles);
-    state.extraStorageBudget = Math.min(state.extraStorageBudget, headroom);
-  }
+  isolateSharedVoiceLoops(builder, storageSpecs);
   capturePrivateVoiceBanks(builder, state);
   state.globalRateCap = await chooseGlobalVoiceSampleRate(builder, state, storageSpecs);
 

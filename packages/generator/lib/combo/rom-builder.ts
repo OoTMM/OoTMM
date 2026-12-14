@@ -124,6 +124,11 @@ export type RomFile = {
   vram?: { [k in Game]?: [number, number] };
   alias?: RomFile;
   dma?: DmaDataRecord;
+  external?: boolean;
+  externalAddress?: number;
+  voiceRanges?: { start: number; size: number }[];
+  voiceRateCap?: number;
+  externalSamples?: Map<number, Uint8Array>;
 };
 
 type AddFileArgs = Omit<RomFile, 'injected'>;
@@ -135,8 +140,6 @@ export type RomSizeMeasurement = {
   headroom: number;
 };
 
-type HeadroomEstimator = (exclude?: ReadonlySet<string>) => Promise<number>;
-
 export class RomBuilder {
   private files: RomFile[];
   private out: Uint8Array;
@@ -144,9 +147,8 @@ export class RomBuilder {
   private vaddr: number;
   private dma: { oot: DmaData; mm: DmaData; };
   private extraDma: DmaDataRecord[];
-  private headroomEstimator: HeadroomEstimator | null;
 
-  constructor() {
+  constructor(readonly externalAssets = false) {
     this.files = [];
     this.out = new Uint8Array(ROM_SIZE);
     this.paddr = 0;
@@ -156,7 +158,6 @@ export class RomBuilder {
       mm: new DmaData(new Uint8Array(CONFIG.mm.dmaCount * 0x10)),
     };
     this.extraDma = [];
-    this.headroomEstimator = null;
   }
 
   currentPaddr() {
@@ -167,24 +168,14 @@ export class RomBuilder {
     return this.files;
   }
 
-  setHeadroomEstimator(estimator: HeadroomEstimator | null) {
-    this.headroomEstimator = estimator;
-  }
-
-  async projectedHeadroom(exclude?: ReadonlySet<string>) {
-    if (!this.headroomEstimator)
-      return 0;
-    return Math.max(0, await this.headroomEstimator(exclude));
-  }
-
-  cloneForPlanning() {
+  cloneForPlanning(externalAssets = this.externalAssets) {
     for (const file of this.files) {
       if (file.injected || file.paddr !== undefined || file.dma !== undefined) {
         throw new Error('Cannot clone RomBuilder for planning after injection has started');
       }
     }
 
-    const clone = new RomBuilder();
+    const clone = new RomBuilder(externalAssets);
     clone.files = this.files.map(file => ({
       ...file,
       injected: false,
@@ -217,7 +208,7 @@ export class RomBuilder {
   async measurePackedSize(exclude?: ReadonlySet<string>): Promise<RomSizeMeasurement> {
     let files = this.currentPaddr();
     for (const file of this.files) {
-      if (file.injected || file.alias || file.type === 'dummy' || (file.name && exclude?.has(file.name)))
+      if (file.injected || file.alias || file.externalAddress !== undefined || file.type === 'dummy' || (file.name && exclude?.has(file.name)))
         continue;
 
       if (file.type === 'uncompressed') {
@@ -257,7 +248,13 @@ export class RomBuilder {
     /* Inject */
     let dma: DmaDataRecord;
 
-    if (file.alias) {
+    if (file.externalAddress !== undefined) {
+      if (!this.externalAssets || file.alias || file.vaddr === undefined || file.type === 'dummy')
+        throw new Error('Invalid external DMA file');
+      file.paddr = file.externalAddress;
+      const length = file.type === 'compressed' ? (file.data.length + 15) & ~15 : file.data.length;
+      dma = { physStart: file.paddr, physEnd: 0, virtStart: file.vaddr, virtEnd: file.vaddr + length };
+    } else if (file.alias) {
       await this.inject(file.alias);
       file.paddr = file.alias.paddr;
       const originalDma = file.alias.dma!;
@@ -327,7 +324,7 @@ export class RomBuilder {
   addFile(args: AddFileArgs) {
     const file: RomFile = { ...args, vram: { ...args.vram }, injected: false };
     if (file.game === 'custom' && file.vaddr === undefined) {
-      const size = file.data.length;
+      const size = Math.max(file.data.length, file.vsize ?? 0);
       const sizeAligned = (size + 0xf) & ~0xf;
       file.vaddr = this.vaddr;
       this.vaddr += sizeAligned;
