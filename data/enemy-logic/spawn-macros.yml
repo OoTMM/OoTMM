@@ -124,6 +124,11 @@
 
 "carnivorous-lily": { game: mm, actor: Carnivorous Lily Pad }
 
+"mm-lily-source":
+  all:
+    - { field: source.game, equals: mm }
+    - { field: source.actorId, equals: mm/Carnivorous Lily Pad }
+
 "rooted-bio-baba":
   all:
     - { game: mm, actor: Bio Baba }
@@ -266,6 +271,9 @@
           - carnivorous-lily
           - { actor: oot/Big Octo (ported), params: 0 }
           - { field: source.type, equalsField: target.type }
+          - all:
+              - mm-lily-source
+              - { field: target.type, oneOf: [1, 2, 4] }
           - all:
               - any:
                   - { field: source.type, oneOf: [3, 4] }
