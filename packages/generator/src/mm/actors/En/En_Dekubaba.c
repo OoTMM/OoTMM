@@ -1,6 +1,20 @@
 #include <combo.h>
 #include <combo/player.h>
 
+static void EnDekubaba_InitWait(Actor* this)
+{
+    void (*setupWait)(Actor*) = actorAddr(ACTOR_EN_DEKUBABA, 0x808b18a8);
+    if (this->params == 1)
+    {
+        comboRegisterEnemyHint(NAVI_ENEMY_BIG_DEKU_BABA, 0x939c04, 120);
+        this->hintId = FOREIGN_ENEMY_HINT_BASE + NAVI_ENEMY_BIG_DEKU_BABA;
+    }
+    setupWait(this);
+}
+
+PATCH_VROM_U32(0xd2f174, 0);
+PATCH_CALL(0x808b14e0, EnDekubaba_InitWait);
+
 void EnDekubaba_GiveItemDefaultRange(Actor* this, PlayState* play, s16 gi)
 {
     Player* link;
