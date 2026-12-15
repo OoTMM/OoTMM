@@ -81,7 +81,7 @@ void comboInitEntrances(void)
     {
         for (int i = 0; i <= SCE_OOT_INSIDE_GANON_CASTLE; ++i)
         {
-            if (i == SCE_OOT_THIEVES_HIDEOUT || i == SCE_OOT_GANON_TOWER)
+            if (i == SCE_OOT_THIEVES_HIDEOUT)
                 continue;
             u32 count = comboEntranceOverrideRaw(0x30000000 | i);
             g.maxKeysOot[i] = count == ENTR_INVALID ? 0 : count;

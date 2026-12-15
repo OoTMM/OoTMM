@@ -83,7 +83,8 @@ static const DungeonDef kDungeonDefsOot[] = {
     { "Ice",            SCE_OOT_ICE_CAVERN,             DUNGEONID_ICE_CAVERN, DD_OOT | DD_MAP_COMPASS },
     { "Hideout",        SCE_OOT_THIEVES_HIDEOUT,        -1, DD_OOT },
     { "GTG",            SCE_OOT_GERUDO_TRAINING_GROUND, DUNGEONID_GERUDO_TRAINING_GROUNDS, DD_OOT },
-    { "Ganon",          SCE_OOT_INSIDE_GANON_CASTLE,    DUNGEONID_GANON_CASTLE, DD_OOT | DD_BOSS_KEY },
+    { "Ganon Castle",   SCE_OOT_INSIDE_GANON_CASTLE,    DUNGEONID_GANON_CASTLE, DD_OOT | DD_BOSS_KEY },
+    { "Ganon Tower",    SCE_OOT_GANON_TOWER,            DUNGEONID_GANON_TOWER, DD_OOT },
     { "Chest Game",     SCE_OOT_TREASURE_SHOP,          -1, DD_OOT },
 };
 
@@ -105,8 +106,6 @@ static const DungeonDef kSideDungeonsMm[] = {
 
 static const DungeonDef* homeDefinition(int dungeon)
 {
-    if (dungeon == DUNGEONID_GANON_TOWER)
-        dungeon = DUNGEONID_GANON_CASTLE;
     for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
         if (kSideDungeonsMm[i].dungeonId == dungeon)
             return &kSideDungeonsMm[i];
@@ -306,7 +305,10 @@ void menuInit()
 {
     gDungeonDefCount = 0;
 
-    if (!Config_Flag(CFG_ONLY_MM)) addDefs(kDungeonDefsOot, ARRAY_COUNT(kDungeonDefsOot));
+    if (!Config_Flag(CFG_ONLY_MM))
+        for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
+            if (kDungeonDefsOot[i].id != SCE_OOT_GANON_TOWER || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+                addDefs(kDungeonDefsOot + i, 1);
     if (!Config_Flag(CFG_ONLY_OOT)) addDefs(kDungeonDefsMm, ARRAY_COUNT(kDungeonDefsMm));
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && !Config_Flag(CFG_ONLY_OOT))
         for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)

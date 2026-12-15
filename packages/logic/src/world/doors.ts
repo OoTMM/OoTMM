@@ -372,7 +372,7 @@ export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, star
   };
   const changes: Layout[] = [];
   for (const [home, group] of groups) {
-    if (home !== dungeon && !(dungeon === 'ST' && home === 'IST') && !(dungeon === 'Ganon' && home === 'Tower'))
+    if (budget(home) !== dungeon)
       continue;
     const roots = starts.map(id => ENTRANCES[id].to).filter(x => world.areas[x]?.dungeon === home);
     if (!roots.length)

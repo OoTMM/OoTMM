@@ -50,7 +50,7 @@ function resolveWorldFlag<T extends WorldFlag>(settings: Settings, random: Rando
     let values = ((setting as any).values as any[]).map(x => x.value) as string[];
     if (settings.erDoors !== 'ownDungeon' || !settings.erDoorsMixRooms) {
       if (flag === 'smallKeyRingOot')
-        values = values.filter(d => !['DT', 'DC', 'JJ', 'IC'].includes(d));
+        values = values.filter(d => !['DT', 'DC', 'JJ', 'IC', 'Tower'].includes(d));
       if (flag === 'smallKeyRingMm')
         values = values.filter(d => !['SSH', 'OSH', 'BtW', 'ACoI', 'SS'].includes(d));
     }

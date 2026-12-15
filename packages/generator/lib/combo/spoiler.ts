@@ -1,6 +1,6 @@
 import type { Options, Settings, TrickKey, Region, SongEventSongs } from '@ootmm/core';
 import type { EntranceData } from '@ootmm/data';
-import type { PlayerItem, LogicResult, HintGossipFoolish, HintGossipPath, HintGossipItemExact, HintGossipItemRegion, AnalysisPath, SphereEntryEvent, Location } from '@ootmm/logic';
+import type { PlayerItem, LogicResult, LogicResultWorld, HintGossipFoolish, HintGossipPath, HintGossipItemExact, HintGossipItemRegion, AnalysisPath, SphereEntryEvent, Location } from '@ootmm/logic';
 
 import { sortBy } from 'lodash-es';
 import { ENTRANCES, REGIONS, entranceRustyKeys, hintLocations, SCENES } from '@ootmm/data';
@@ -634,14 +634,19 @@ function entranceEndpoint(entry: EntranceData, arrival: boolean) {
   return { game: entry.game === 'oot' ? 'OoT' : 'MM', area, room, via };
 }
 
-function openingItems(source: EntranceData, rustyKey: string | undefined, settings: Settings) {
+function openingItems(source: EntranceData, rustyKey: string | undefined, settings: Settings, locks: LogicResultWorld['doorLocks']) {
   const items: string[] = [];
   const oot = source.game === 'oot';
   const shuffle = oot ? settings.smallKeyShuffleOot : settings.smallKeyShuffleMm;
   const locked = source.locked === 'always' || (source.locked === 'anywhere' && shuffle === 'anywhere') ||
     (source.locked === true && shuffle !== 'removed');
-  if (source.type === 'door' && locked)
-    items.push('Small Key');
+  if (source.type === 'door') {
+    const lock = locks?.get(source.from);
+    if (lock)
+      items.push(itemName(lock.key));
+    else if (!locks && locked)
+      items.push('Small Key');
+  }
   if (rustyKey && (oot ? settings.rustyKeysOot : settings.rustyKeysMm))
     items.push(itemName(rustyKey));
   if (source.type === 'grotto' && (oot ? settings.shovelOot : settings.shovelMm))
@@ -660,10 +665,11 @@ function returnExit(src: string, dst: string, overrides: ReadonlyMap<string, str
     return back;
 }
 
-function worldListing(overrides: ReadonlyMap<string, string>, settings: Settings, keys: ReadonlyMap<string, string>, debug: string[]) {
+function worldListing(world: LogicResultWorld, settings: Settings, keys: ReadonlyMap<string, string>, debug: string[]) {
+  const overrides = world.entranceOverrides;
   const departures = sortBy(Array.from(overrides, ([src, dst]) => ({
     src, dst, from: entranceEndpoint(entries[src], false), to: entranceEndpoint(entries[dst], true),
-    items: openingItems(entries[src], keys.get(src), settings),
+    items: openingItems(entries[src], keys.get(src), settings, world.doorLocks),
   })), r => r.from.game === 'OoT' ? 0 : 1, r => r.from.area, r => r.from.room, r => r.from.via, r => r.src);
 
   const references = new Map<string, { ref: string; arrow: string }>();
@@ -728,7 +734,7 @@ export function makeEntranceSpoilerLog(result: LogicResult, options: Options): s
   const { settings } = options;
   const keys = settings.rustyKeysOot || settings.rustyKeysMm ? entranceRustyKeys() : new Map<string, string>();
   const debug: string[] = [];
-  const listings = worlds.map(world => worldListing(world.entranceOverrides, settings, keys, debug));
+  const listings = worlds.map(world => worldListing(world, settings, keys, debug));
   writer.write('');
   writer.writeSectionHeader();
   writer.write('Departures');

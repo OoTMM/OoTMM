@@ -134,6 +134,7 @@ export const SMALL_KEYS_OOT = new Set([
   Items.OOT_SMALL_KEY_BOTW,
   Items.OOT_SMALL_KEY_GTG,
   Items.OOT_SMALL_KEY_GANON,
+  Items.OOT_SMALL_KEY_TOWER,
 ]);
 
 export const KEY_RINGS_OOT = new Set([
@@ -149,6 +150,7 @@ export const KEY_RINGS_OOT = new Set([
   Items.OOT_KEY_RING_BOTW,
   Items.OOT_KEY_RING_GTG,
   Items.OOT_KEY_RING_GANON,
+  Items.OOT_KEY_RING_TOWER,
 ]);
 
 export const SMALL_KEYS_MM = new Set([

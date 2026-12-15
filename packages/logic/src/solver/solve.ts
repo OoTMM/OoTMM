@@ -1,4 +1,4 @@
-import { homeKeys } from '../world/home-keys';
+import { homeKeys, keyHome } from '../world/home-keys';
 import type { Settings } from '@ootmm/core';
 import type { World } from '../world';
 import type { Location, ItemPlacement } from '../types';
@@ -175,6 +175,10 @@ const DUNGEON_ITEMS = {
     Items.OOT_POUCH_SILVER_GANON_SPIRIT,
     Items.OOT_BOSS_KEY_GANON
   ],
+  Tower: [
+    Items.OOT_SMALL_KEY_TOWER,
+    Items.OOT_KEY_RING_TOWER,
+  ],
   WF: [
     Items.MM_SMALL_KEY_WF,
     Items.MM_KEY_RING_WF,
@@ -309,7 +313,7 @@ function dungeonItemsForWorld(world: World, settings: Settings): Record<string, 
 
   const homes = new Map<string, string>();
   for (const [dungeon, locations] of Object.entries(world.dungeons)) {
-    const home = dungeon === 'IST' ? 'ST' : dungeon === 'Tower' ? 'Ganon' : dungeon;
+    const home = keyHome(dungeon);
     for (const id of locations)
       homes.set(id, home);
   }
@@ -343,9 +347,8 @@ export function dungeonSpareSlots(world: World, slots: ReadonlySet<string>, sett
   const spare = new Map<string, number>();
   for (const [dungeon, items] of Object.entries(DUNGEON_ITEMS)) {
     const locations = new Set(world.dungeons[dungeon]);
-    const extra = dungeon === 'ST' ? 'IST' : dungeon === 'Ganon' ? 'Tower' : undefined;
-    if (extra)
-      for (const id of world.dungeons[extra] ?? [])
+    if (dungeon === 'ST')
+      for (const id of world.dungeons.IST ?? [])
         locations.add(id);
     let count = [...locations].filter(id => slots.has(id)).length;
     for (const item of items)
@@ -742,8 +745,7 @@ class LogicPassSolver {
   private fixDungeon(dungeon: string) {
     const { settings } = this.input;
 
-    /* handle IST and ST */
-    if (['IST', 'Tower'].includes(dungeon)) {
+    if (dungeon === 'IST') {
       return;
     }
 
@@ -751,20 +753,22 @@ class LogicPassSolver {
 
     for (let player = 0; player < settings.players; ++player) {
       const world = this.worlds[player];
+      if (dungeon === 'Tower' && !world.roomExchanges)
+        continue;
       let locationIds = world.dungeons[dungeon];
       if (dungeon === 'ST') {
         locationIds = new Set([...locationIds, ...world.dungeons['IST']]);
       }
-      if (dungeon === 'Ganon') {
-        locationIds = new Set([...locationIds, ...world.dungeons['Tower']]);
-      }
       const items = this.dungeonItems[player][dungeon];
       for (const item of items) {
         const playerItem = makePlayerItem(item, player);
-        const locations = new Set([...locationIds].map(x => makeLocation(x, player)));
-
         if (!staysInDungeon(item, settings))
           continue;
+
+        /* The Ganon boss key keeps its original Castle + Tower placement pool. */
+        const ids = dungeon === 'Ganon' && (!world.roomExchanges || ItemHelpers.isGanonBossKey(item))
+          ? [...locationIds, ...world.dungeons.Tower] : [...locationIds];
+        const locations = new Set(ids.map(x => makeLocation(x, player)));
 
         /* How much of each type of items do we need to place */
         let count = pool.get(playerItem) || 0;

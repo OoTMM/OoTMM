@@ -534,6 +534,7 @@ export const SETTINGS = [{
     { value: 'DC', name: "Dodongo's Cavern" },
     { value: 'JJ', name: "Jabu-Jabu" },
     { value: 'IC', name: "Ice Cavern" },
+    { value: 'Tower', name: "Ganon's Tower" },
   ],
   cond: hasOoT,
   default: 'none'
@@ -4362,7 +4363,7 @@ export const SETTINGS = [{
   name: 'Mix Rooms Between Dungeons',
   category: 'entrances',
   type: 'boolean',
-  description: 'Exchange rooms and connected groups across dungeons and games. Hints, Maps, Compasses, Silver Rupees and Pouches (If they are set to Own Dungeon), Small Keys, Key Rings, and Boss Keys follow the home dungeon reached through its entrance. Locked doors use their home dungeon keys regardless of what dungeon or game the room is room.',
+  description: "Exchange rooms and connected groups across dungeons and games. Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings.",
   default: false,
   cond: (x: any) => x.erDoors === 'ownDungeon',
 }, {

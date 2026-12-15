@@ -1,5 +1,5 @@
-import { homeKeyPlan, homeKeys } from '../world/home-keys';
-import { makePlayerItem } from '../items';
+import { homeKeyPlan, homeKeys, keyHome } from '../world/home-keys';
+import { Items, makePlayerItem } from '../items';
 import type { Settings, Region } from '@ootmm/core';
 import type { Location } from '../types';
 import type { World, WorldArea } from '../world';
@@ -1392,8 +1392,10 @@ class WorldShuffler {
       for (const [name, target] of retry.world.entranceOverrides) {
         const src = name as Entrance;
         const group = this.doorGroups.get(src);
-        if (group && group !== retry.dungeon && !(retry.dungeon === 'ST' && group === 'IST') &&
-            !(retry.dungeon === 'Ganon' && group === 'Tower') && !this.usedEntrancesSrc.has(src))
+        if (!group || this.usedEntrancesSrc.has(src))
+          continue;
+        const home = !mix && group === 'Tower' ? 'Ganon' : keyHome(group);
+        if (home !== retry.dungeon)
           this.overrideEntrance(src, target as Entrance);
       }
     }
@@ -1551,17 +1553,23 @@ class LogicPassEntrances {
         if (planned.player === i && counts.has(planned.item))
           remainingCounts.set(planned.item, remainingCounts.get(planned.item)! - 1);
       }
-      for (const [id, item] of world.checkItems) {
-        if (!counts.has(item))
+      for (const [id, original] of world.checkItems) {
+        if (!counts.has(original))
           continue;
         const loc = makeLocation(id, i);
         if (!fixedLocations.has(loc))
           continue;
+        /* A vanilla Castle key chest moved into the Tower serves the Tower's locks. */
+        const item = original === Items.OOT_SMALL_KEY_GANON && world.dungeons.Tower.has(id)
+          ? Items.OOT_SMALL_KEY_TOWER : original;
         const remaining = remainingCounts.get(item)!;
-        if (remaining > 0)
+        if (remaining > 0) {
+          if (item !== original)
+            world.checkItems.set(id, item);
           remainingCounts.set(item, remaining - 1);
-        else
+        } else {
           fixedLocations.delete(loc);
+        }
       }
       for (const [item, count] of counts) {
         const pi = makePlayerItem(item, i);

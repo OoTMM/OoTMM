@@ -199,7 +199,7 @@ test('Own Dungeon small keys and boss keys follow the entrance in mixed rooms', 
   }
   const moved = new Set<string>();
   for (const [location, { item }] of items) {
-    const match = /^(OOT|MM)_(SMALL|BOSS)_KEY_(FOREST|FIRE|WATER|SPIRIT|SHADOW|BOTW|GTG|WF|SH|GB|ST|DT|DC|JJ|IC|SSH|OSH|BTW|ACOI|SS)$/.exec(item.id);
+    const match = /^(OOT|MM)_(SMALL|BOSS)_KEY_(FOREST|FIRE|WATER|SPIRIT|SHADOW|BOTW|GTG|GANON|TOWER|WF|SH|GB|ST|DT|DC|JJ|IC|SSH|OSH|BTW|ACOI|SS)$/.exec(item.id);
     if (!match)
       continue;
     const id = locationData(location).id;
@@ -271,7 +271,7 @@ test('mixed groups can trade unequal door and check counts within home budgets',
   for (const area of Object.values(world.areas)) {
     if (!area.doorLock)
       continue;
-    const home = area.dungeon === 'IST' ? 'ST' : area.dungeon === 'Tower' ? 'Ganon' : area.dungeon!;
+    const home = area.dungeon === 'IST' ? 'ST' : area.dungeon!;
     expect(area.doorLock.key.id).toMatch(new RegExp('_SMALL_KEY_' + home.toUpperCase()));
     expect(area.doorLock.ring.id).toMatch(new RegExp('_KEY_RING_' + home.toUpperCase()));
   }
@@ -442,7 +442,7 @@ for (const pouches of ['none', 'all'] as const) {
     const counts = new Map<string, number>();
     let foreign = false;
     for (const [dungeon, locations] of Object.entries(world.dungeons)) {
-      const home = dungeon === 'IST' ? 'ST' : dungeon === 'Tower' ? 'Ganon' : dungeon;
+      const home = dungeon === 'IST' ? 'ST' : dungeon;
       const checks = homes.get(home) ?? new Set<string>();
       homes.set(home, checks);
       for (const id of locations) {
@@ -467,6 +467,50 @@ for (const pouches of ['none', 'all'] as const) {
     expect(new Set(counts.values())).toEqual(new Set([0]));
   }, 60000);
 }
+
+test.each(['none', 'Ganon', 'Tower', 'all'] as const)('mixed Castle and Tower supply their own locks with rings set to %s', async ring => {
+  const { worlds: [world], items } = await makeTestSeed('GANON-POOLS-9', {
+    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
+    erDungeons: 'full', erGanonTower: true, erGanonCastle: true, smallKeyShuffleOot: 'ownDungeon',
+    smallKeyRingOot: ring === 'none' || ring === 'all' ? { type: ring } : { type: 'specific', values: [ring] },
+  });
+  for (const [home, key, keyRing] of [
+    ['Ganon', Items.OOT_SMALL_KEY_GANON, Items.OOT_KEY_RING_GANON],
+    ['Tower', Items.OOT_SMALL_KEY_TOWER, Items.OOT_KEY_RING_TOWER],
+  ] as const) {
+    const locks = new Set<number>();
+    for (const area of Object.values(world.areas)) {
+      if (area.dungeon !== home || !area.doorLock)
+        continue;
+      expect(area.doorLock.key).toBe(key);
+      expect(area.doorLock.ring).toBe(keyRing);
+      locks.add(area.doorLock.id);
+    }
+    expect(locks.size).toBeGreaterThan(0);
+    const useRing = ring === 'all' || ring === home;
+    const placements = [...items].filter(([, { item }]) => item === key || item === keyRing);
+    expect(placements).toHaveLength(useRing ? 1 : locks.size);
+    for (const [loc, { item }] of placements) {
+      expect(item).toBe(useRing ? keyRing : key);
+      expect(world.dungeons[home]).toContain(locationData(loc).id);
+    }
+  }
+});
+
+test('vanilla Castle key chests moved into the Tower supply only Tower locks', async () => {
+  const { worlds: [world], items } = await makeTestSeed('GANON-POOLS-9', {
+    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
+    erDungeons: 'full', erGanonTower: true, erGanonCastle: true, smallKeyShuffleOot: 'vanilla',
+  });
+  const chests = ['OOT Ganon Castle Light Chest Center', 'OOT Ganon Castle Light Chest Lullaby'];
+  for (const id of chests)
+    expect(world.dungeons.Tower).toContain(id);
+  expect(chests.map(id => items.get(makeLocation(id, 0))!.item)).toContain(Items.OOT_SMALL_KEY_TOWER);
+  for (const [loc, { item }] of items) {
+    if (item === Items.OOT_SMALL_KEY_GANON)
+      expect(world.dungeons.Ganon).toContain(locationData(loc).id);
+  }
+});
 
 for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as const) {
   test('mixed rooms have one home and count each shared lock once with ' + mode, async () => {
