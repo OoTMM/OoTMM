@@ -181,6 +181,15 @@ static void afterPlayerUpdate(FormCombatActor* combat, PlayState* play, Player* 
         combat->aiming = combat->barrierAlpha = combat->zoraFinArmed = 0;
         combat->guardBlocked = guardBlocked(this, play);
     }
+    else if (p->leftHandType == PLAYER_MODELTYPE_LH_BOTTLE &&
+             (form == ITEM_OOT_FORM_FIERCE_DEITY || combat->action == FORM_ACTION_PUNCH_LEFT ||
+              combat->action == FORM_ACTION_BUBBLE || combat->action == FORM_ACTION_ZORA_JUMPKICK))
+    {
+        p->heldItemId = ITEM_NONE;
+        Player_UseItem(play, p, ITEM_NONE);
+        if (form == ITEM_OOT_FORM_FIERCE_DEITY)
+            p->modelAnimType = 3;
+    }
 #if FORM_MASK == ITEM_OOT_FORM_GORON || FORM_MASK == ITEM_OOT_FORM_ZORA
     afterFormMovement(this, play, p);
 #endif

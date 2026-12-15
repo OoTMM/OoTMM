@@ -157,6 +157,7 @@
 "source-settings-allowed":
   all:
     - { not: never-shuffled }
+    - { not: { game: mm, actor: Big Poe } }
     - any:
         - { field: settings.erWallmasters, equals: none }
         - not: { any: [{ game: oot, actor: Wallmaster }, { game: mm, actor: Wallmaster }] }

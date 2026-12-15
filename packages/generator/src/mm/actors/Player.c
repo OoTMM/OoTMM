@@ -1715,9 +1715,6 @@ static int (*sPlayerOverrideLimb)(PlayState*, s32, Gfx**, Vec3f*, Vec3s*, void*)
 static u8 sCustomPlayerModels[2] __attribute__((section(".data"))) = { 0, 0 };
 EXPORT_SYMBOL(MM_CUSTOM_PLAYER_MODELS, sCustomPlayerModels);
 
-static u8 sCustomAdultMirrorShield __attribute__((section(".data"))) = 0;
-EXPORT_SYMBOL(MM_CUSTOM_ADULT_MIRROR_SHIELD, sCustomAdultMirrorShield);
-
 extern void* kLinkHumanShieldsDLs[];
 
 void Player_DrawShield(PlayState* play, Player* player)
@@ -1765,20 +1762,7 @@ void Player_DrawShield(PlayState* play, Player* player)
     }
 
     OPEN_DISPS(play->state.gfxCtx);
-    if (comboIsLinkAdult() && player->currentShield == 2 && !sCustomPlayerModels[1] && !sCustomAdultMirrorShield)
-    {
-        Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, sizeof(Mtx));
-        if (mtx)
-        {
-            guTranslate(mtx, -280.0f, 0.0f, 0.0f);
-            gSPMatrix(POLY_OPA_DISP++, mtx, G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
-        }
-        gSPDisplayList(POLY_OPA_DISP++, kLinkHumanShieldsDLs[(player->currentShield - 1) * 2]);
-        if (mtx)
-            gSPPopMatrix(POLY_OPA_DISP++, G_MTX_MODELVIEW);
-    }
-    else
-        gSPDisplayList(POLY_OPA_DISP++, kLinkHumanShieldsDLs[(player->currentShield - 1) * 2]);
+    gSPDisplayList(POLY_OPA_DISP++, kLinkHumanShieldsDLs[(player->currentShield - 1) * 2]);
     CLOSE_DISPS();
 }
 

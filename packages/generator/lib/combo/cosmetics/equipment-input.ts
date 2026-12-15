@@ -1091,6 +1091,26 @@ export function mmEquipmentKeepRoots(overrides: Iterable<EquipmentResolvedOverri
   return roots;
 }
 
+function applyMmShieldBackMatrix(data: Uint8Array, { slot, override }: SlotAction) {
+  const offset = slot.piece === 'Shield.2' ? 0x5010 : slot.piece === 'Shield.1' ? 0x5050 : 0;
+  if (!offset || data[0x500b] !== 0x68 || override.nativeGame !== 'oot')
+    return;
+  const source = override.sourceData;
+  if (classifyPlayerModel(source).age !== 'adult')
+    return;
+  data.set(ootEquipmentBackMatrix('adult', true), offset);
+  if (!preparedPlayerModel(source) || source.length < 0x5090)
+    return;
+
+  const matrix = source.subarray(0x5050, 0x5090);
+  if (matrix.subarray(0, 24).some(Boolean) || matrix.subarray(32, 56).some(Boolean)) {
+    data.set(matrix, offset);
+  } else if (matrix.subarray(24, 30).some(Boolean) || matrix.subarray(56, 62).some(Boolean)) {
+    data.set(matrix.subarray(24, 30), offset + 24);
+    data.set(matrix.subarray(56, 62), offset + 56);
+  }
+}
+
 function applyActionsGrouped(
   data: Uint8Array,
   actions: SlotAction[],
@@ -1163,6 +1183,8 @@ function applyActionsGrouped(
           throw new Error(`No processed player-model LUT slot for ${action.target.id}/${slot.role}`);
         }
         writeCall(out, slot.lut - BASE, address);
+        if (action.target.game === 'mm' && action.override.family === 'shield')
+          applyMmShieldBackMatrix(out, action);
       } else {
         if (slot.raw === undefined) {
           throw new Error(`No vanilla player-model slot for ${action.target.id}/${slot.role}`);

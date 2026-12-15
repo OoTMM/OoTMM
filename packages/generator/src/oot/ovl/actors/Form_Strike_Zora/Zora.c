@@ -387,8 +387,8 @@ static void drawFormEquipment(PlayState* play, int limb, Player* player, const C
 #include "form_combat/instruments.h"
 
 static ColliderCylinderInit sBarrierHitbox = {
-    { COL_MATERIAL_NONE, AT_ON | AT_TYPE_PLAYER, AC_NONE, OC1_NONE, OC2_TYPE_PLAYER, COLSHAPE_CYLINDER },
-    { ELEM_MATERIAL_UNK2, { DMG_MAGIC_LIGHT, 0, 2 }, { 0, 0, 0 }, ATELEM_ON, ACELEM_NONE, OCELEM_NONE },
+    { COL_MATERIAL_METAL, AT_ON | AT_TYPE_PLAYER, AC_NONE, OC1_NONE, OC2_TYPE_PLAYER, COLSHAPE_CYLINDER },
+    { ELEM_MATERIAL_UNK2, { DMG_BOOMERANG, 0, 2 }, { 0, 0, 0 }, ATELEM_ON, ACELEM_NONE, OCELEM_NONE },
     { 50, 80, 0, { 0, 0, 0 } },
 };
 
@@ -590,7 +590,7 @@ static int zoraJumpKick(FormStrike* this, PlayState* play, Player* p, Input* inp
             return 0;
         if (grounded)
         {
-            if (!(input->press.button & A_BUTTON) || !zoraTargeting(p, input) ||
+            if (p->equippedItemAction != PLAYER_IA_NONE || !(input->press.button & A_BUTTON) || !zoraTargeting(p, input) ||
                 (!mmAir && ((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) || stickDirection(play, p, input) > 0)))
                 return 0;
             if (!mmAir)
@@ -1133,8 +1133,6 @@ static void afterFormMovement(FormStrike* this, PlayState* play, Player* p)
     updateZoraKickIdle(this, p);
     updateZoraKickAction(this, play, p);
     FormCombatActor* combat = &this->base;
-    if (combat->barrierAlpha)
-        registerZoraBarrier(this, play, p);
     if (p->equippedItemAction != PLAYER_IA_NONE)
         combat->zoraFinArmed = 0;
     if (combat->action == FORM_ACTION_ZORA_JUMPKICK || combat->action == FORM_ACTION_ZORA_JUMPKICK_LAND)
@@ -1226,7 +1224,10 @@ static void initForm(FormStrike* this)
 
 static void updateFormEffects(FormStrike* this, PlayState* play)
 {
-    Form_ZoraEffectsUpdate(play, GET_PLAYER(play), &this->base);
+    Player* p = GET_PLAYER(play);
+    if (this->base.barrierAlpha)
+        registerZoraBarrier(this, play, p);
+    Form_ZoraEffectsUpdate(play, p, &this->base);
 }
 
 #include "form_combat/controller.h"

@@ -642,11 +642,6 @@ class CosmeticsPass {
     }
   }
 
-  private patchMmAdultMirrorShield(preservedPieces: readonly string[]) {
-    if (preservedPieces.includes('Shield.2') || preservedPieces.includes('Shield.2.Face'))
-      this.patchSymbol('MM_CUSTOM_ADULT_MIRROR_SHIELD', new Uint8Array([1]), ['mm']);
-  }
-
   private async patchMmAdultModel(modelInput: ResolvedPlayerModel | null, equipment: Map<string, EquipmentResolvedOverride>, persistentFootprintGrowth = 0, playerLimit?: number) {
     const vanilla = this.builder.fileByNameRequired('mm/objects/object_link_child');
     const adultTemplate = this.builder.fileByNameRequired('custom/mm_adult_link');
@@ -672,7 +667,7 @@ class CosmeticsPass {
     if (!modelInput) {
       if (!hasMmPlayerEquipment(equipment))
         return;
-      let model = prepareStockMmAdultModel(adultTemplate.data, vanilla.data, code.data);
+      let model = prepareStockMmAdultModel(adultTemplate.data, vanilla.data, code.data, equipment.has('mm:shield:mirror'));
       const equipmentResult = applyEquipmentOverridesToPreparedMmModel(model.data, equipment.values(), mmEquipmentKeepRoots(equipment.values()));
       model = { ...model, data: equipmentResult.data };
       const before = model.data.length;
@@ -683,7 +678,6 @@ class CosmeticsPass {
           this.monitor.log(`MM adult custom equipment kept in final compacted Link object: ${equipmentResult.preservedPieces.join(', ')}.`);
         }
       }
-      this.patchMmAdultMirrorShield(equipmentResult.preservedPieces);
       patchMmAdultModelTables(adultTables.data, model);
       this.patchDarkLink('mm', 'adult', model.data);
       this.replaceCustomObject('custom/mm_adult_link', model.data);
@@ -708,7 +702,6 @@ class CosmeticsPass {
       }
     }
 
-    this.patchMmAdultMirrorShield(equipmentResult.preservedPieces);
     patchMmAdultModelTables(adultTables.data, model);
     this.patchDarkLink('mm', 'adult', model.data);
     this.replaceCustomObject('custom/mm_adult_link', model.data);

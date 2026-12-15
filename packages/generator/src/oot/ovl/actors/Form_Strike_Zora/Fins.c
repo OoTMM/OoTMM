@@ -98,37 +98,9 @@ static void barrierLighting(PlayState* play, Player* player, int alpha)
     }
 }
 
-static ColliderCylinder sBarrierCylinder;
-static u8 sBarrierCylinderReady;
-static ColliderCylinderInit sBarrierInit = {
-    { COL_MATERIAL_METAL, AT_ON | AT_TYPE_PLAYER, AC_NONE, OC1_NONE, OC2_TYPE_PLAYER, COLSHAPE_CYLINDER },
-    { ELEM_MATERIAL_UNK2, { DMG_MAGIC_LIGHT, 0, 2 }, { 0, 0, 0 }, ATELEM_ON, ACELEM_NONE, OCELEM_NONE },
-    { 50, 80, 0, { 0, 0, 0 } },
-};
-
-static void barrierCollider(PlayState* play, Player* player, FormCombatActor* combat)
-{
-    if (!sBarrierCylinderReady)
-    {
-        Collider_InitCylinder(play, &sBarrierCylinder);
-        Collider_SetCylinder(play, &sBarrierCylinder, &combat->actor, &sBarrierInit);
-        sBarrierCylinderReady = 1;
-    }
-    f32 feet = (player->bodyPartsPos[PLAYER_BODYPART_L_FOOT].y + player->bodyPartsPos[PLAYER_BODYPART_R_FOOT].y) * 0.5f;
-    f32 head = player->bodyPartsPos[PLAYER_BODYPART_HEAD].y + 10.f;
-    sBarrierCylinder.dim.yShift = (head + feet) * 0.5f - player->actor.prevPos.y - 40.f;
-    Collider_UpdateCylinder(&player->actor, &sBarrierCylinder);
-    CollisionCheck_SetAT(play, &play->colChkCtx, &sBarrierCylinder.base);
-}
-
 void Form_ZoraEffectsDestroy(PlayState* play)
 {
     barrierLighting(play, NULL, 0);
-    if (sBarrierCylinderReady)
-    {
-        Collider_DestroyCylinder(play, &sBarrierCylinder);
-        sBarrierCylinderReady = 0;
-    }
     for (int i = 0; i < 2; ++i)
     {
         if (sSwimFinEffect[i] >= 0)
@@ -141,8 +113,6 @@ void Form_ZoraEffectsDestroy(PlayState* play)
 void Form_ZoraEffectsUpdate(PlayState* play, Player* player, FormCombatActor* combat)
 {
     barrierLighting(play, player, combat->barrierAlpha);
-    if (combat->barrierAlpha)
-        barrierCollider(play, player, combat);
     int drawing = (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
         (combat->swimPose == &gPlayerAnim_pz_waterroll || combat->swimPose == &gPlayerAnim_pz_fishswim ||
          combat->swimPose == &gPlayerAnim_pz_swimtowait);

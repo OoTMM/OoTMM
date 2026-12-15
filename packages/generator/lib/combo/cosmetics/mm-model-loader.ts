@@ -1373,7 +1373,7 @@ function convertProcessedOotToMm(
   return data;
 }
 
-export function prepareStockMmAdultModel(model: Uint8Array, vanilla: Uint8Array, code: Uint8Array) {
+export function prepareStockMmAdultModel(model: Uint8Array, vanilla: Uint8Array, code: Uint8Array, customMirrorShield = false) {
   const limbTable = bufReadU32BE(model, findHierarchy(model)) & 0xffffff;
   const entries = new Map<string, number>([['Fist.L', 0x00ae40], ['Fist.R', 0x00b3f0]]);
   for (const piece of Object.keys(MM_PIECES)) {
@@ -1383,7 +1383,14 @@ export function prepareStockMmAdultModel(model: Uint8Array, vanilla: Uint8Array,
     const limb = bufReadU32BE(model, limbTable + index * 4) & 0xffffff;
     entries.set(piece, bufReadU32BE(model, limb + 8) & 0xffffff);
   }
-  return prepareMmModel(model, vanilla, code, 'adult', false, model, { start: model.length, entries });
+  const prepared = prepareMmModel(model, vanilla, code, 'adult', false, model, { start: model.length, entries });
+  if (!customMirrorShield) {
+    const matrix = findMatrixAddress(model, 0x0601bff8);
+    if (matrix === null)
+      throw new Error('Missing stock MM adult Mirror Shield back matrix');
+    prepared.data.set(model.subarray(matrix, matrix + 0x40), 0x5010);
+  }
+  return prepared;
 }
 
 export function prepareMmModel(

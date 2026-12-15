@@ -43,8 +43,6 @@ static int actionLabelA(PlayState* play, Player* p, u8 form, u8 action)
     int grounded = p->actor.bgCheckFlags & BGCHECKFLAG_GROUND;
     int water = !!(p->stateFlags1 & PLAYER_ACTOR_STATE_WATER);
 
-    if (native == DO_ACTION_PUTAWAY && p->leftHandType == PLAYER_MODELTYPE_LH_BOTTLE)
-        return -1;
     if (native != DO_ACTION_NONE && native != DO_ACTION_ATTACK && native != DO_ACTION_PUTAWAY &&
         native != DO_ACTION_DIVE && native != DO_ACTION_DOWN)
         return -1;

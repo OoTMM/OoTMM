@@ -367,12 +367,21 @@ u8 comboEnemyAttackDamage(ColliderElement* attack)
     return attack->atDmgInfo.damage;
 }
 
+static int enemyIsZoraBarrier(Actor* attacker, ColliderElement* attack)
+{
+#if defined(GAME_OOT)
+    return attacker && attacker->id == ACTOR_OOT_FORM_STRIKE && attack->atDmgInfo.dmgFlags == DMG_BOOMERANG;
+#else
+    return attacker && attacker->id == ACTOR_PLAYER && attack->atDmgInfo.dmgFlags == DMG_ZORA_BARRIER;
+#endif
+}
+
 static u32 enemySourceAttackFlags(Actor* attacker, ColliderElement* attack)
 {
 #if defined(GAME_OOT)
     if (attacker && attacker->id == ACTOR_OOT_FORM_STRIKE)
     {
-        if (attack->atDmgInfo.dmgFlags == DMG_MAGIC_LIGHT)
+        if (enemyIsZoraBarrier(attacker, attack))
             return 1u << 19;
         return 1u << ((FormCombatActor*)attacker)->mmAttack;
     }
@@ -772,6 +781,62 @@ EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_QUAD_INIT_SET, comboEnemyInitSetQuad);
 # define EnemyNativeHit ((s32 (*)(PlayState*, Collider*, ColliderElement*, Vec3f*, Collider*, ColliderElement*, Vec3f*, Vec3f*))0x800e3324)
 #endif
 
+static int enemyOotBarrierEntry(s16 id)
+{
+    switch (id)
+    {
+#if defined(GAME_OOT)
+    case ACTOR_EN_AM:
+    case ACTOR_EN_FZ:
+    case ACTOR_EN_IK:
+    case ACTOR_EN_OKUTA:
+    case ACTOR_EN_PO_FIELD:
+    case ACTOR_EN_PO_SISTERS:
+    case ACTOR_EN_POH:
+        return 0;
+    case ACTOR_EN_RR:
+        return DMG_ENTRY(4, 0xf);
+    case ACTOR_EN_DEKUNUTS:
+    case ACTOR_EN_KAREBABA:
+    case ACTOR_EN_SW:
+        return DMG_ENTRY(2, 0);
+    case ACTOR_EN_BB:
+        return DMG_ENTRY(0, 0xf);
+    case ACTOR_EN_PEEHAT:
+        return DMG_ENTRY(0, 0xe);
+    case ACTOR_EN_CROW:
+    case ACTOR_EN_DEKUBABA:
+    case ACTOR_EN_DODONGO:
+    case ACTOR_EN_FIREFLY:
+    case ACTOR_EN_FLOORMAS:
+    case ACTOR_EN_GELDB:
+    case ACTOR_EN_RD:
+    case ACTOR_EN_REEBA:
+    case ACTOR_EN_SKB:
+    case ACTOR_EN_ST:
+    case ACTOR_EN_TEST:
+    case ACTOR_EN_TITE:
+    case ACTOR_EN_WALLMAS:
+    case ACTOR_EN_WF:
+    case ACTOR_EN_ZF:
+#else
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x00d: /* Poe */
+        return 0;
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x069: /* Bubble */
+        return DMG_ENTRY(0, 0xf);
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x01d: /* Peahat */
+        return DMG_ENTRY(0, 0xe);
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x002: /* Stalfos */
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x025: /* Lizalfos and Dinolfos */
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x037: /* Skulltula */
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x197: /* Gerudo fighter */
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x1b0: /* Stalchild */
+#endif
+        return DMG_ENTRY(0, 1);
+    }
+    return -1;
+}
+
 s32 comboEnemyCollisionHit(PlayState* play, Collider* at, ColliderElement* atElem, Vec3f* atPos,
                            Collider* ac, ColliderElement* acElem, Vec3f* acPos, Vec3f* hitPos)
 {
@@ -783,6 +848,19 @@ s32 comboEnemyCollisionHit(PlayState* play, Collider* at, ColliderElement* atEle
     sourceAc = comboEnemyUsesSourceDamage(ac->actor);
     if (sourceAc && !enemySourceHitAllowed(at->actor, atElem, acElem))
         return 0;
+    if (enemyIsZoraBarrier(at->actor, atElem))
+    {
+        s16 id = ac->actor ? ac->actor->id : -1;
+        int entry = enemyOotBarrierEntry(id);
+        if (entry == 0)
+            return 0;
+#if defined(GAME_OOT)
+        if (id == ACTOR_EN_RR && (ac->acFlags & AC_HARD))
+            return 0;
+        if (!sourceAc && entry < 0 && !(acElem->acDmgInfo.dmgFlags & DMG_MAGIC_LIGHT))
+            return 0;
+#endif
+    }
     sourceAt = comboEnemyUsesSourceDamage(at->actor);
 #if defined(GAME_OOT)
     if (!sourceAc && ac->actor && OotForm_IsAttack(at->actor, FORM_MM_ATTACK_NORMAL_ROLL) &&
@@ -948,7 +1026,7 @@ float comboEnemySourceMmDamage(Collider* ac, Actor* attacker, ColliderElement* a
 }
 #endif
 
-static int enemyPrepareZoraAquaticHit(Actor* target, ColliderElement* hit)
+static int enemyPrepareZoraHit(Actor* target, ColliderElement* hit, int barrier)
 {
     Actor* attacker = hit->acHit->actor;
     ColliderElement* attack = hit->acHitElem;
@@ -958,51 +1036,57 @@ static int enemyPrepareZoraAquaticHit(Actor* target, ColliderElement* hit)
     u32 flags = attack->atDmgInfo.dmgFlags;
 #if defined(GAME_OOT)
     int fin = attacker->id == ACTOR_OOT_ZORA_FIN && flags == DMG_BOOMERANG;
-    int barrier = attacker->id == ACTOR_OOT_FORM_STRIKE && flags == DMG_MAGIC_LIGHT;
-    switch (target->id)
-    {
-    case ACTOR_EN_EIYER:
-    case ACTOR_EN_WEIYER:
-        return (fin || barrier) ? 0x02 : -1;
-    case ACTOR_EN_NY:
-        if (attacker->id == ACTOR_OOT_FORM_STRIKE &&
-            enemySourceAttackFlags(attacker, attack) == (1u << FORM_MM_ATTACK_ZORA_PUNCH))
-            return DMG_ENTRY(attack->atDmgInfo.damage, 0xf);
-        return (fin || barrier) ? 0xf2 : -1;
-    case ACTOR_EN_SB:
-        if (!fin)
-            return -1;
-        hit->acDmgInfo.hitPos.y = target->focus.pos.y;
-        return 0xf2;
-    }
+    if (target->id == ACTOR_EN_NY && !barrier && OotForm_IsAttack(attacker, FORM_MM_ATTACK_ZORA_PUNCH))
+        return DMG_ENTRY(attack->atDmgInfo.damage, 0xf);
 #else
     int fin = attacker->id == ACTOR_EN_BOOM && flags == DMG_ZORA_BOOMERANG;
-    int barrier = attacker->id == ACTOR_PLAYER && flags == DMG_ZORA_BARRIER;
+#endif
+    if (!fin && !barrier)
+        return -1;
+
     switch (target->id)
     {
+#if defined(GAME_OOT)
+    case ACTOR_EN_EIYER:
+    case ACTOR_EN_WEIYER:
+#else
     case FOREIGN_ENEMY_ACTOR_BASE + 0x003a:
     case FOREIGN_ENEMY_ACTOR_BASE + 0x018c:
-        return (fin || barrier) ? 0x02 : -1;
-    case FOREIGN_ENEMY_ACTOR_BASE + 0x00ec:
-        return (fin || barrier) ? 0xf2 : -1;
-    }
 #endif
-    return -1;
+        return DMG_ENTRY(2, 0);
+#if defined(GAME_OOT)
+    case ACTOR_EN_SB:
+        hit->acDmgInfo.hitPos.y = target->focus.pos.y;
+        return DMG_ENTRY(2, 0xf);
+    case ACTOR_EN_NY:
+#else
+    case FOREIGN_ENEMY_ACTOR_BASE + 0x00ec:
+#endif
+        /* EnNy_CollisionCheck decides when the stone body is vulnerable. */
+        return DMG_ENTRY(2, 0xf);
+    }
+    return barrier ? enemyOotBarrierEntry(target->id) : -1;
 }
 
-static int enemyApplyZoraAquaticDamage(Collider* col, ColliderElement* elem)
+static int enemyApplyZoraDamage(Collider* col, ColliderElement* elem)
 {
     if (!col || !col->actor || !elem || !(col->acFlags & AC_HIT) ||
         !(elem->acElemFlags & ACELEM_HIT) || (elem->acElemFlags & ACELEM_NO_DAMAGE) ||
         !elem->acHit || !elem->acHitElem)
         return 0;
 
-    int entry = enemyPrepareZoraAquaticHit(col->actor, elem);
+    int barrier = enemyIsZoraBarrier(elem->acHit->actor, elem->acHitElem);
+    int entry = enemyPrepareZoraHit(col->actor, elem, barrier);
     if (entry < 0)
         return 0;
     col->actor->colChkInfo.damageEffect = entry >> 4;
     if (!(col->acFlags & AC_HARD))
-        col->actor->colChkInfo.damage += entry & 15;
+    {
+        if (!barrier)
+            col->actor->colChkInfo.damage += entry & 15;
+        else if (col->actor->colChkInfo.damage < (entry & 15))
+            col->actor->colChkInfo.damage = entry & 15;
+    }
     return 1;
 }
 
@@ -1017,7 +1101,7 @@ int comboEnemyApplySourceDamage(Collider* col, ColliderElement* elem)
 #if defined(GAME_OOT)
     float finalDamage = 0.0f;
 #endif
-    if (enemyApplyZoraAquaticDamage(col, elem))
+    if (enemyApplyZoraDamage(col, elem))
         return 1;
     if (!col || !comboEnemyUsesSourceDamage(col->actor))
         return 0;

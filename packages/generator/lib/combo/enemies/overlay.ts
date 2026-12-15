@@ -2531,7 +2531,7 @@ function defaultEnemyDamagePolicy(source: Game, target: Game): DamagePolicy {
       horse: 'giantSlash', thrownObject: 'stick',
       goronSpikes: 'kokiriSlash', roll: null, dekuSpin: 'stick',
       dekuLaunch: 'hammerJump', zoraPunch: { hit: ['kokiriSlash', 'kokiriJump'], fallback: 'kokiriSlash' },
-      zoraBarrier: 'lightMagic', swordBeam: 'giantSlash', powderKeg: 'explosive',
+      zoraBarrier: 'boomerang', swordBeam: 'giantSlash', powderKeg: 'explosive',
       unknown6: null, unknown18: null, unknown27: null, unknown28: null, unknown30: null,
     };
   return {
@@ -2541,7 +2541,8 @@ function defaultEnemyDamagePolicy(source: Game, target: Game): DamagePolicy {
     masterSlash: 'sword', giantSlash: { hit: ['sword', 'swordBeam'], fallback: 'sword' },
     hammer: 'goronPunch',
     hammerJump: { hit: ['goronPound', 'dekuLaunch'], fallback: 'goronPound' },
-    lightMagic: { hit: ['lightArrow', 'zoraBarrier'], fallback: 'lightArrow' },
+    boomerang: { hit: ['zoraBoomerang', 'zoraBarrier'], fallback: 'zoraBoomerang' },
+    lightMagic: 'lightArrow',
     kokiriSpin: { hit: ['swordSpin', 'dekuSpin'], fallback: 'swordSpin' }, masterSpin: 'swordSpin', giantSpin: 'swordSpin',
     kokiriJump: { hit: ['sword', 'zoraPunch'], fallback: 'sword' }, masterJump: 'sword', giantJump: 'sword',
     fireMagic: 'fireArrow', iceMagic: 'iceArrow',
