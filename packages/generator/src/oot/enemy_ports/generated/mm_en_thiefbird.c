@@ -746,7 +746,7 @@ void func_80C1193C(EnThiefbird* this, PlayState* play)
         this->unk_18E--;
     }
 
-    pitch = Actor_WorldPitchTowardPoint(&this->actor, &player->actor.focus.pos);
+    pitch = Actor_WorldPitchTowardPoint(&this->actor, &player->actor.world.pos);
     pitch = CLAMP(pitch, -0x2800, 0x2800);
     Math_SmoothStepToS(&this->actor.shape.rot.x, pitch, 4, 0x800, 0x80);
     if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
