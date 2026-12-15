@@ -4319,24 +4319,28 @@ policies:
     rooms:
       - { scene: OOT_LAKE_HYLIA, room: 0, slots: [38] }
     allow: [all-enemies]
+    deny: [red-bubbles]
 
   "oot/Lake Hylia GS Island - Gold Skulltula":
     encounter: { key: oot-gold-57-091, enemy: Gold Skulltula, spawnOffset: [-42, -44, 42] }
     rooms:
       - { scene: OOT_LAKE_HYLIA, room: 0, slots: [40] }
     allow: [all-enemies]
+    deny: [red-bubbles]
 
   "oot/Lake Hylia GS Lab Wall - Gold Skulltula":
     encounter: { key: oot-gold-57-092, enemy: Gold Skulltula, spawnOffset: [0, 0, 0], spawnHabitat: air }
     rooms:
       - { scene: OOT_LAKE_HYLIA, room: 0, slots: [41] }
     allow: [all-enemies]
+    deny: [red-bubbles]
 
   "oot/Lake Hylia GS Big Tree - Gold Skulltula":
     encounter: { key: oot-gold-57-094, enemy: Gold Skulltula, spawnOffset: [-92, -544, 28] }
     rooms:
       - { scene: OOT_LAKE_HYLIA, room: 0, setup: 2, slots: [20] }
     allow: [all-enemies]
+    deny: [red-bubbles]
 
   "oot/Zora Domain GS Waterfall - Gold Skulltula":
     encounter: { key: oot-gold-58-08e, enemy: Gold Skulltula, spawnOffset: [0, 0, 0], spawnHabitat: air }

@@ -43,6 +43,12 @@
 
 "club-moblin": { game: oot, actor: Moblin, params: 2 }
 
+"red-bubbles":
+  - { game: mm, actor: Red Bubble }
+  - all:
+      - { game: oot, actor: Bubble }
+      - { field: target.params, mask: 0x00ff, equals: 0x00fe }
+
 "large-green-bubble":
   all:
     - { game: oot, actor: Bubble }
