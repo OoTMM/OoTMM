@@ -1,3 +1,5 @@
+import { ROOM_PRESETS } from '@ootmm/logic';
+
 export const CONFVARS = [
   'GANON_NO_BOSS_KEY',
   'SMALL_KEY_SHUFFLE',
@@ -366,6 +368,7 @@ export const CONFVARS = [
   'GLOOM_HEARTS_EXACT',
   'GLOOM_HEARTS_ON_DEATH',
   'GLOOM_HEARTS_ON_DEATH_IGNORE_FAIRIES',
+  ...ROOM_PRESETS.map(([preset]) => preset),
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];

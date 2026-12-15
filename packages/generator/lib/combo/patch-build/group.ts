@@ -68,6 +68,7 @@ export const PATCH_GROUPS = [
   'MM_ENEMY_SHUFFLE',
   'ER_DOORS',
   'ER_DOORS_MIX_ROOMS',
+  'OOT_PERSISTENT_SPIRIT_MIRRORS',
 ] as const;
 
 export type PatchGroup = typeof PATCH_GROUPS[number];

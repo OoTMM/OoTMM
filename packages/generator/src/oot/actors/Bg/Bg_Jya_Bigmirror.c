@@ -1,4 +1,6 @@
 #include <combo.h>
+#include <combo/config.h>
+#include <combo/dungeon.h>
 
 typedef struct {
     Vec3f pos;
@@ -23,6 +25,16 @@ void BgJyaBigmirror_AfterInit(Actor* this, PlayState* play)
 {
     BigMirrorDataEntry* sCobraSpawnData = (BigMirrorDataEntry*) actorAddr(ACTOR_BG_JYA_BIGMIRROR, 0x80ac5d24);
     BigmirrorCobra* cobraInfo = ((BigmirrorCobra*)((u8*)this + 0x13c));
+    if (Config_Flag(CFG_PRESET_SPIRIT_MIRRORS))
+    {
+        gSharedCustomSave.spiritMirrorPuzzleFlags |= BIGMIR_PUZZLE_COBRA1_SOLVED | BIGMIR_PUZZLE_COBRA2_SOLVED;
+        *((u8*)this + 0x14c) |= BIGMIR_PUZZLE_COBRA1_SOLVED | BIGMIR_PUZZLE_COBRA2_SOLVED;
+        if (!Config_IsMq(MQ_TEMPLE_SPIRIT))
+        {
+            Flags_SetSwitch(play, 0x29);
+            gSharedCustomSave.spiritMirrorPuzzleFlags |= BIGMIR_PUZZLE_BOMBIWA_DESTROYED;
+        }
+    }
     if (gSharedCustomSave.spiritMirrorPuzzleFlags & BIGMIR_PUZZLE_COBRA1_SOLVED)
     {
         cobraInfo[0].rotY = sCobraSpawnData[0].solvedRotY;

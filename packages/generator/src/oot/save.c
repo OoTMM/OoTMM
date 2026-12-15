@@ -154,6 +154,23 @@ static void applyStartingEvents(void)
         gSave.info.perm[SCE_OOT_TEMPLE_SHADOW].switches |= (1 << 7);
     }
 
+    u32 torches = 0;
+    if (Config_Flag(CFG_PRESET_FOREST_JOELLE)) torches |= 1u << 0x1d;
+    if (Config_Flag(CFG_PRESET_FOREST_BETH))   torches |= 1u << 0x1e;
+    if (Config_Flag(CFG_PRESET_FOREST_AMY))    torches |= 1u << 0x1f;
+    if (torches)
+        gSave.info.perm[SCE_OOT_TEMPLE_FOREST].switches |= torches | (1u << 0x1b);
+
+    u32* jabu = &gSave.info.perm[SCE_OOT_INSIDE_JABU_JABU].switches;
+    if (Config_Flag(CFG_PRESET_JABU_RED))   *jabu |= 1u << 0x0b;
+    if (Config_Flag(CFG_PRESET_JABU_BLUE))  *jabu |= 1u << (Config_IsMq(MQ_JABU_JABU) ? 0x0a : 0x0c);
+    if (Config_Flag(CFG_PRESET_JABU_GREEN)) *jabu |= 1u << (Config_IsMq(MQ_JABU_JABU) ? 0x0c : 0x0a);
+
+    if (Config_Flag(CFG_PRESET_JABU_LIKE_LIKE))
+        *jabu |= 1u << 0x01;
+    if (Config_Flag(CFG_PRESET_WATER_TARGETS))
+        gSave.info.perm[SCE_OOT_TEMPLE_WATER].switches |= 1u << 0x1f;
+
     /* Carpenters */
     if (Config_Flag(CFG_OOT_CARPENTERS_NONE) || Config_Flag(CFG_OOT_CARPENTERS_ONE))
     {
@@ -174,37 +191,37 @@ static void applyStartingEvents(void)
 
     /* Ganon trials */
     skippedTrials = 0;
-    if (!Config_Flag(CFG_OOT_TRIAL_LIGHT))
+    if (!Config_Flag(CFG_OOT_TRIAL_LIGHT) || Config_Flag(CFG_PRESET_TRIAL_LIGHT))
     {
         SetEventChk(EV_OOT_CHK_TRIAL_LIGHT);
         skippedTrials++;
     }
 
-    if (!Config_Flag(CFG_OOT_TRIAL_FOREST))
+    if (!Config_Flag(CFG_OOT_TRIAL_FOREST) || Config_Flag(CFG_PRESET_TRIAL_FOREST))
     {
         SetEventChk(EV_OOT_CHK_TRIAL_FOREST);
         skippedTrials++;
     }
 
-    if (!Config_Flag(CFG_OOT_TRIAL_FIRE))
+    if (!Config_Flag(CFG_OOT_TRIAL_FIRE) || Config_Flag(CFG_PRESET_TRIAL_FIRE))
     {
         SetEventChk(EV_OOT_CHK_TRIAL_FIRE);
         skippedTrials++;
     }
 
-    if (!Config_Flag(CFG_OOT_TRIAL_WATER))
+    if (!Config_Flag(CFG_OOT_TRIAL_WATER) || Config_Flag(CFG_PRESET_TRIAL_WATER))
     {
         SetEventChk(EV_OOT_CHK_TRIAL_WATER);
         skippedTrials++;
     }
 
-    if (!Config_Flag(CFG_OOT_TRIAL_SHADOW))
+    if (!Config_Flag(CFG_OOT_TRIAL_SHADOW) || Config_Flag(CFG_PRESET_TRIAL_SHADOW))
     {
         SetEventChk(EV_OOT_CHK_TRIAL_SHADOW);
         skippedTrials++;
     }
 
-    if (!Config_Flag(CFG_OOT_TRIAL_SPIRIT))
+    if (!Config_Flag(CFG_OOT_TRIAL_SPIRIT) || Config_Flag(CFG_PRESET_TRIAL_SPIRIT))
     {
         SetEventChk(EV_OOT_CHK_TRIAL_SPIRIT);
         skippedTrials++;

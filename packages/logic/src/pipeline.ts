@@ -51,6 +51,7 @@ export type LogicResultWorld = {
   songEventsMm: number[];
   dungeonsEntrances: Map<string, DungeonEntrance>;
   preCompleted: Set<string>;
+  roomPresets?: World['roomPresets'];
   locations: Set<string>;
   regions: { [k: string]: string };
   dungeons: { [k: string]: Set<string> };
@@ -258,6 +259,7 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
       songEventsMm: w.songEventsMm,
       dungeonsEntrances: w.dungeonsEntrances,
       preCompleted: w.preCompleted,
+      roomPresets: w.roomPresets,
       locations: w.locations,
       regions: w.regions,
       dungeons: w.dungeons,

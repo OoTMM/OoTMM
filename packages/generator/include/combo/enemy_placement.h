@@ -16,6 +16,8 @@
 #define ENEMY_NATIVE_GROUND         1024u
 #define ENEMY_DYNAMIC_VIRTUAL_FLOOR 2048u
 #define ENEMY_NATIVE_IRON_KNUCKLE   64u
+#define ENEMY_NATIVE_EMPTY          130u
+void comboEnemySkippedRoomSpawn(PlayState* play);
 int comboEnemyFlyingAttackInRange(Actor*, PlayState*, f32);
 void comboEnemyFlyingAttackAim(Actor*, PlayState*, int);
 void comboEnemyRedeadUpdate(Actor*, PlayState*, ActorFunc);

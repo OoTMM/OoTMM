@@ -1646,7 +1646,7 @@ export const SETTINGS = [{
   name: 'Pre-Completed Dungeons',
   category: 'main.events',
   type: 'boolean',
-  description: 'Allow dungeons to be pre-completed depending on rules.<br>Every check in a pre-completed dungeon will be junked, and its boss will be considered defeated, granting clear state access.',
+  description: 'Every check in a pre-completed dungeon becomes junk, and its boss counts as defeated for clear state access.<br>One-way puzzles that affect other rooms start solved, and dungeon frogs return to the choir. With room mixing, these effects follow the dungeon that receives the room.',
   default: false,
 }, {
   key: 'preCompletedDungeonsMajor',

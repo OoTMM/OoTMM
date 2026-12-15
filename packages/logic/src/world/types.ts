@@ -2,6 +2,7 @@ import type { Entrance, Game } from '@ootmm/data';
 import type { EnemyPlan, Region } from '@ootmm/core';
 import type { Item } from '../items';
 import type { ResolvedWorldFlags } from './flags';
+import type { RoomPreset } from './pre-completed';
 import type { Expr, ExprParser } from '../expr';
 
 export type ExprMap = {
@@ -66,6 +67,7 @@ export type World = {
   entranceOverrides: Map<string, string>;
   entranceOverridesRev: Map<string, readonly string[]>;
   preCompleted: Set<string>;
+  roomPresets?: Set<RoomPreset>;
   resolvedFlags: ResolvedWorldFlags;
   exprParsers: ExprParsers;
   dungeonsEntrances: Map<string, DungeonEntrance>;

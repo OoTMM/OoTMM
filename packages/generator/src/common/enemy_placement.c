@@ -137,6 +137,7 @@ EXPORT_SYMBOL(ENEMY_NATIVE_PLACEMENTS_MM, sNativePlacementVrom);
 EXPORT_SYMBOL(ENEMY_CHAOTIC_PLACEMENTS_MM, sChaoticPlacementVrom);
 #endif
 EXPORT_SYMBOL(ENEMY_NATIVE_PLACEMENTS_V1, comboEnemyNativePlacementSpawn);
+EXPORT_SYMBOL(ENEMY_EMPTY_PLACEMENT_V1, comboEnemySkippedRoomSpawn);
 EXPORT_SYMBOL(ENEMY_GROUND_PLACEMENT_V1, comboEnemyNativePlacementSpawn);
 EXPORT_SYMBOL(ENEMY_NATIVE_PLACEMENT_TRAITS_V1, comboEnemyNativePlacementSpawn);
 
@@ -1594,6 +1595,14 @@ int comboEnemyNativePlacementSpawn(ActorContext* ctx, ActorEntry* entry, PlaySta
         g.roomEnemyLackSoul = 1;
         return 1;
     }
+    if (record.operation == ENEMY_NATIVE_EMPTY)
+    {
+#if defined(GAME_OOT)
+        comboOotEnemizerDefeated(play, record.vrom);
+#endif
+        comboEnemySkippedRoomSpawn(play);
+        return 1;
+    }
     if (instancePlacement)
     {
         instanceEntry = record.replacement;
@@ -2304,9 +2313,17 @@ static EnemyPlacement sNextPlacement;
 static s16 sNextActor = -1;
 static u32 sForeignRooms;
 static u32 sPendingRooms;
+static u32 sSkippedRooms;
 static u32 sBlockedRooms;
 static u32 sPersistentRequests;
 static s32 sCompletingRoom = -1;
+
+void comboEnemySkippedRoomSpawn(PlayState* play)
+{
+    s32 room = play->roomCtx.curRoom.num;
+    if ((u32)room < 32 && !Flags_GetClear(play, room))
+        sSkippedRooms |= 1u << room;
+}
 
 #if defined(GAME_MM)
 static Actor* nativePlacementForeignSpawn(ActorContext* ctx, ActorEntry* entry, PlayState* play)
@@ -2550,7 +2567,7 @@ void comboEnemyEncounterReset(void)
     sRoomList = NULL;
     sRoomCount = 0;
     sListRoom = sNextActor = sCompletingRoom = -1;
-    sForeignRooms = sPendingRooms = sBlockedRooms = sPersistentRequests = 0;
+    sForeignRooms = sPendingRooms = sSkippedRooms = sBlockedRooms = sPersistentRequests = 0;
 }
 
 static s16 enemyRoomActorId(const ActorEntry* entry)
@@ -2571,6 +2588,15 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
 
     comboEnemyNativePlacementBeginRoom(play);
     comboEnemyNativePlacementSetActorList(play, list, count);
+    room = play->roomCtx.curRoom.num;
+    if ((u32)room < 32)
+    {
+        bit = 1u << room;
+        sSkippedRooms &= ~bit;
+        sPendingRooms &= ~bit;
+        sBlockedRooms &= ~bit;
+        sPersistentRequests &= ~bit;
+    }
 #if defined(GAME_MM)
     comboEnemyDependenciesBeginRoom(play, list, count);
 #endif
@@ -2589,7 +2615,6 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
     if (!gForeignEnemyRegistryVrom)
         return;
 #endif
-    room = play->roomCtx.curRoom.num;
     sListRoom = sNextActor = -1;
     if (room < 0 || room >= 32)
         return;
@@ -2615,9 +2640,6 @@ void comboEnemyEncounterBeginRoom(PlayState* play, const void* cmd, ActorEntry* 
     state->listVrom = start + offset;
     memset(state->remaining, 0, sizeof(state->remaining));
     sForeignRooms &= ~bit;
-    sPendingRooms &= ~bit;
-    sPersistentRequests &= ~bit;
-    sBlockedRooms &= ~bit;
     sListRoom = room;
     sRoomList = list;
     sRoomCount = count;
@@ -3060,6 +3082,9 @@ void comboEnemyEncounterPostFrame(PlayState* play)
 #if defined(GAME_OOT)
     ootHallwayPostFrame(play);
 #endif
+    s32 room = play->roomCtx.curRoom.num;
+    if ((u32)room < 32 && (sSkippedRooms & (1u << room)) && !sDeferRoomActors)
+        sPendingRooms |= 1u << room;
     comboEnemyEncounterReconcile(play);
 }
 #if defined(GAME_MM)
@@ -3178,6 +3203,24 @@ int comboEnemyEncounterPending(s32 room)
 #endif
     if (sBlockedRooms & (1u << room))
         return 1;
+    if (sSkippedRooms & (1u << room))
+    {
+        if (sDeferRoomActors)
+            return 1;
+        for (Actor* actor = gPlay->actorCtx.actors[ACTORCAT_BOSS].first; actor; actor = actor->next)
+        {
+#if defined(GAME_MM)
+            if (actor->id == ACTOR_BOSS_06 || actor->id == ACTOR_EN_WATER_EFFECT ||
+                (actor->id == ACTOR_BOSS_05 && actor->params == 2))
+                continue;
+#endif
+            if (!comboEnemyActiveInRoom(actor, room) || comboEnemyFamilyNoClear(actor))
+                continue;
+            EnemyEncounter* entry = enemyEncounter(actor);
+            if (!entry || !entry->complete)
+                return 1;
+        }
+    }
     for (u32 i = 0; i < ARRAY_COUNT(sRooms[room].remaining); ++i)
         if (sRooms[room].remaining[i])
             return 1;
@@ -3188,7 +3231,7 @@ void comboEnemyEncounterReconcile(PlayState* play)
 {
     comboEnemyNativePlacementUpdate(play);
     u32 pending;
-    if (g.roomEnemyLackSoul && play->roomCtx.curRoom.num >= 0 && play->roomCtx.curRoom.num < 32 && (sForeignRooms & (1u << play->roomCtx.curRoom.num)))
+    if (g.roomEnemyLackSoul && play->roomCtx.curRoom.num >= 0 && play->roomCtx.curRoom.num < 32 && ((sForeignRooms | sSkippedRooms) & (1u << play->roomCtx.curRoom.num)))
         sBlockedRooms |= 1u << play->roomCtx.curRoom.num;
     pending = sPendingRooms & ~sBlockedRooms;
     if (!pending)
@@ -3212,6 +3255,7 @@ void comboEnemyEncounterReconcile(PlayState* play)
         NativeEncounterSetPermanent(play, activeRoom);
     sPersistentRequests &= ~bit;
     sPendingRooms &= ~bit;
+    sSkippedRooms &= ~bit;
 }
 
 static int enemyWinningCleanup(void)

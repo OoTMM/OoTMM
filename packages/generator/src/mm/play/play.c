@@ -566,6 +566,38 @@ static void MmEquipment_PrimeNativeEquips(void)
     MmShield_RefreshNativeEquip(NULL);
 }
 
+static void Play_ApplyRoomPresets(void)
+{
+    MmCycleSceneFlags* bay = &gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_GREAT_BAY];
+    MmCycleSceneFlags* tower = &gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_STONE_TOWER];
+    MmCycleSceneFlags* shrine = &gSaveContext.cycleSceneFlags[SCE_MM_SECRET_SHRINE];
+
+    if (Config_Flag(CFG_PRESET_WOODFALL_FLOWER))
+    {
+        MM_SET_EVENT_WEEK(EV_MM_WEEK_WOODFALL_FLOWER);
+        gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_WOODFALL].switch0 |= 1u << 0x0e;
+    }
+    if (Config_Flag(CFG_PRESET_WOODFALL_FROG))
+        MM_SET_EVENT_WEEK(EV_MM_WEEK_RETURNED_FROG_CYAN);
+    if (Config_Flag(CFG_PRESET_GB_FROG))
+        MM_SET_EVENT_WEEK(EV_MM_WEEK_RETURNED_FROG_PINK);
+
+    if (Config_Flag(CFG_PRESET_GB_RED))    bay->switch1 |= 1u << (0x34 - 0x20);
+    if (Config_Flag(CFG_PRESET_GB_RED2))   bay->switch1 |= 1u << (0x35 - 0x20);
+    if (Config_Flag(CFG_PRESET_GB_GREEN))  bay->switch1 |= 1u << (0x37 - 0x20);
+    if (Config_Flag(CFG_PRESET_GB_GREEN2)) bay->switch1 |= 1u << (0x38 - 0x20);
+
+    if (Config_Flag(CFG_PRESET_ST_WATER_SWITCH))    tower->switch0 |= 1u << 0x07;
+    if (Config_Flag(CFG_PRESET_ST_WATER_SUN))       tower->switch0 |= 1u << 0x0b;
+    if (Config_Flag(CFG_PRESET_ST_ENTRANCE_SWITCH)) tower->switch0 |= 1u << 0x0c;
+    if (Config_Flag(CFG_PRESET_ST_BRIDGE_SWITCH))   tower->switch0 |= 1u << 0x16;
+
+    if (Config_Flag(CFG_PRESET_SHRINE_DINOLFOS)) shrine->clearedRoom |= 1u << 2;
+    if (Config_Flag(CFG_PRESET_SHRINE_WIZZROBE)) shrine->clearedRoom |= 1u << 3;
+    if (Config_Flag(CFG_PRESET_SHRINE_WART))     shrine->clearedRoom |= 1u << 4;
+    if (Config_Flag(CFG_PRESET_SHRINE_GARO))     shrine->clearedRoom |= 1u << 5;
+}
+
 u32 gGameEntrance;
 void ComboPlayer_ApplyAgeModelTables(void);
 void hookPlay_Init(PlayState* play)
@@ -704,6 +736,8 @@ void hookPlay_Init(PlayState* play)
 
     Play_FixupSpawnTime();
     MmEquipment_PrimeNativeEquips();
+    if (gComboConfig.preCompleted)
+        Play_ApplyRoomPresets();
     Play_Init(play);
     Play_AfterInit(play);
     sDoorArrival = 0;

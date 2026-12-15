@@ -31,6 +31,11 @@ static Actor* burialSpawn(s32 slot, ActorContext* ctx, PlayState* play, s16 id,
         return Actor_Spawn(ctx, play, id, x, y, z, rx, ry, rz, params);
 
     const BurialEnemyChoice* choice = &sBurialChoices[slot];
+    if (choice->operation == ENEMY_NATIVE_EMPTY)
+    {
+        comboEnemySkippedRoomSpawn(play);
+        return NULL;
+    }
     ActorEntry entry = { choice->id, { x, y, z }, { rx, ry, rz }, choice->params };
     if ((choice->operation & ENEMY_NATIVE_GROUND) && !(choice->operation & ENEMY_DYNAMIC_VIRTUAL_FLOOR))
     {
@@ -128,6 +133,8 @@ static Actor* forestBowSpawn(ActorContext* ctx, Actor* parent, PlayState* play, 
     const ForestBowChoice* choice = &sChoices[slot];
     if (play->sceneId != 3 || parent->room != 6)
         return Actor_SpawnAsChild(ctx, parent, play, id, x, y, z, rx, ry, rz, params);
+    if (choice->operation == ENEMY_NATIVE_EMPTY)
+        return NULL;
     if (!(choice->flags & 1))
     {
         Actor* actor = Actor_SpawnAsChild(ctx, parent, play, id, x, y, z, rx, ry, rz, params);
@@ -258,7 +265,7 @@ static Actor* fieldStalchildSpawn(ActorContext* ctx, Actor* parent, PlayState* p
     }
     for (u32 i = 0; i < ARRAY_COUNT(sFieldStalchildChoices); ++i)
     {
-        if (sFieldFamilies[i].live)
+        if (sFieldFamilies[i].live || sFieldStalchildChoices[i].vrom == 0xffffffffu)
             continue;
         int preserved = !sFieldStalchildChoices[i].vrom;
         FieldChoice choice = { id, params, 0, 1 };
@@ -356,7 +363,7 @@ static Actor* desertLeeverSpawn(ActorContext* ctx, Actor* parent, PlayState* pla
     {
         for (int i = first; i < first + count; ++i)
         {
-            if (sDesertChildren[i].spawner)
+            if (sDesertChildren[i].spawner || sDesertChoices[i].operation == ENEMY_NATIVE_EMPTY)
                 continue;
             const DesertLeeverChoice original = { id, params, 0, 0 };
             int preserved = !sDesertChoices[i].enabled;
@@ -519,6 +526,12 @@ u16 comboEnemyLilyPrepare(PlayState* play, u16 params)
     LilyChoice choice;
     if (!lilyChoice(play, params, &choice))
         return params;
+    if (choice.operation == ENEMY_NATIVE_EMPTY)
+    {
+        if ((params & 0x7f) != 0x7f)
+            Flags_SetSwitch(play, params & 0x7f);
+        return params | 0x1000;
+    }
     LilySource* source = malloc(sizeof(*source));
     if (!source)
         return params;

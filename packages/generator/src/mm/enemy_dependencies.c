@@ -2,7 +2,6 @@
 #include <combo/dma.h>
 #include <combo/enemy.h>
 #include <combo/enemy_placement.h>
-#include <combo/souls.h>
 
 typedef struct
 {
@@ -105,7 +104,6 @@ void comboEnemyDependenciesSpawnActors(PlayState* play)
         EnemyDependencyState* state = &sDependencies[i];
         if (state->type < 2 || state->type > 4 || state->done || state->room != (u8)play->roomCtx.curRoom.num)
             continue;
-        int missingSoul = state->type == 3 && !comboHasSoulMm(GI_MM_SOUL_ENEMY_BIO_BABA);
         u16 params = state->type == 3 ? 2 : state->params;
         s16 id = state->type == 4 ? ACTOR_OBJ_ETCETERA : state->type == 3 ? ACTOR_BOSS_05 : ACTOR_OBJ_ICE_POLY;
         Actor* dependency = Actor_Spawn(&play->actorCtx, play, id,
@@ -115,8 +113,6 @@ void comboEnemyDependenciesSpawnActors(PlayState* play)
             dependency->room = state->room;
             state->done = 1;
         }
-        if (missingSoul)
-            state->done = 1;
     }
     gCurrentSpawnActorNum = saved;
 }
@@ -145,6 +141,8 @@ int comboEnemyFairyHost(Actor* fairy, PlayState* play, Vec3f* pos)
         if (state->type != 1 || state->room != fairy->room || state->slot != fairy->actorIndex)
             continue;
         *pos = state->lastPos;
+        if (state->params == 0xffff)
+            return 2;
         int foreign = comboIsForeignEnemyActor(state->params);
         if (foreign && comboEnemyRoomSlotComplete(state->room, state->hostSlot))
             return 2;

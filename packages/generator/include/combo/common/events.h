@@ -119,6 +119,7 @@
 #define EV_MM_WEEK_TOWN_FAIRY                               MM_EV(8,  7)
 #define EV_MM_WEEK_MONKEY_PUNISHED                          MM_EV(9,  7)
 #define EV_MM_WEEK_TINGLE_TALKED                            MM_EV(10, 0)
+#define EV_MM_WEEK_WOODFALL_FLOWER                          MM_EV(12, 0)
 #define EV_MM_WEEK_HEALED_WITCH_WOODS                       MM_EV(12, 3)
 #define EV_MM_WEEK_BOTTLE_RED_POTION                        MM_EV(12, 4)
 #define EV_MM_WEEK_TOWN_GUARDS                              MM_EV(12, 5)

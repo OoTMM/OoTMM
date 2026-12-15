@@ -5,7 +5,7 @@ import type { Expr } from '../expr';
 
 import { cloneDeep, mapValues } from 'lodash-es';
 import { gameId, MACROS, WORLD, REGIONS, CHECKS, GAMES, GOSSIPS_BY_LOCATION } from '@ootmm/data';
-import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyPlacementLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules } from '@ootmm/core';
+import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyPlacementLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules, isEmptyEnemyPlacement } from '@ootmm/core';
 import { itemByID, ItemHelpers, SharedItemGroups } from '../items';
 import { ExprParser, exprTrue, MM_TIME_SLICES } from '../expr';
 import { defaultPrices } from '../price';
@@ -102,6 +102,7 @@ export function cloneWorld(world: World): World {
     songEventsOot: [...world.songEventsOot],
     songEventsMm: [...world.songEventsMm],
     preCompleted: new Set(world.preCompleted),
+    roomPresets: world.roomPresets && new Set(world.roomPresets),
     bossIds: [...world.bossIds],
     roomExchanges: world.roomExchanges,
     entranceOverrides: new Map(world.entranceOverrides),
@@ -227,7 +228,7 @@ class LogicPassWorld {
       if (this.state.settings.logic === 'allLocations')
         for (const row of enemyPlan) {
           const name = enemyPlacementLogicName(row);
-          if (name && enemyDefinition(row.source).game === g)
+          if (name && !isEmptyEnemyPlacement(row) && enemyDefinition(row.source).game === g)
             parser.addEnemyMacro(name, row.target);
         }
       for (const specialization of enemySoulSpecializations(macros, enemyPlan, g))

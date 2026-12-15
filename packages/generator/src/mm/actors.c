@@ -551,7 +551,7 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
     case ACTOR_EN_BAGUO:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_NEJIRON);
     case ACTOR_BOSS_05:
-        return comboHasSoulMm(GI_MM_SOUL_ENEMY_BIO_BABA);
+        return variable == 2 || comboHasSoulMm(GI_MM_SOUL_ENEMY_BIO_BABA);
     case ACTOR_EN_JSO:
     case ACTOR_EN_JSO2:
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_GARO);

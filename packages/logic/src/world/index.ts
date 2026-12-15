@@ -1,5 +1,6 @@
 export type * from './types';
 
 export * from './flags';
+export * from './pre-completed';
 export * from './builder';
 export * from './transform';

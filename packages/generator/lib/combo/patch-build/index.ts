@@ -63,6 +63,7 @@ function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
     OOT_SUNLIGHT_ARROWS: settings.sunlightArrows,
     ER_DOORS: settings.erDoors !== 'none',
     ER_DOORS_MIX_ROOMS: settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms,
+    OOT_PERSISTENT_SPIRIT_MIRRORS: settings.erDoors !== 'none' || world.roomPresets?.has('PRESET_SPIRIT_MIRRORS') === true,
     ER: isEntranceShuffle(settings),
     OOT_SILVER_RUPEE_SHUFFLE: settings.silverRupeeShuffle !== 'vanilla',
     OOT_FREE_SCARECROW: settings.freeScarecrowOot,

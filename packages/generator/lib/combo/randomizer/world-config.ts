@@ -5,6 +5,8 @@ import { isEntranceShuffle, mustStartWithMasterSword } from '@ootmm/logic';
 
 export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Confvar> {
   const config = new Set<Confvar>;
+  for (const preset of world.roomPresets ?? [])
+    config.add(preset);
 
   const exprs: Partial<Record<Confvar, boolean>> = {
     OOT_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleOot,

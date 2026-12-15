@@ -7,7 +7,7 @@ import type { PathfinderState } from '../pathfind';
 
 import { Monitor, Random, sample, shuffle, countMapAdd, countMapArray, countMapCombine, countMapRemove } from '@ootmm/core';
 import { ItemHelpers, ItemGroups, Items, itemByID, makePlayerItem } from '../items';
-import { cloneWorld } from '../world';
+import { cloneWorld, preCompleteRoomEvents } from '../world';
 import { mustStartWithMasterSword } from '../helpers';
 import { DungeonPlacementError, LogicError, LogicSeedError } from '../error';
 import { exprTrue } from '../expr';
@@ -922,6 +922,7 @@ class LogicPassSolver {
       if (dungeons.includes('ST')) {
         dungeons.push('IST');
       }
+      world.roomPresets = preCompleteRoomEvents(world, dungeons);
       let locNames = dungeons.map(x => Array.from(world.dungeons[x])).flat();
       const locs = locNames.map(x => makeLocation(x, worldId));
       const areas = Object.keys(world.areas).filter(x => dungeons.includes(world.areas[x].dungeon || ''));

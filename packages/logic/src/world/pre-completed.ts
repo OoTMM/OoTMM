@@ -1,0 +1,63 @@
+import { exprTrue } from '../expr';
+import type { World } from './types';
+
+export const ROOM_PRESETS = [
+  ['PRESET_FOREST_JOELLE', 'OOT_FOREST_POE_1', 'OOT_FOREST_MQ_JOELLE_CLEAR'],
+  ['PRESET_FOREST_BETH', 'OOT_FOREST_POE_2', 'OOT_FOREST_MQ_BETH_CLEAR'],
+  ['PRESET_FOREST_AMY', 'OOT_FOREST_POE_3', 'OOT_FOREST_MQ_AMY_CLEAR'],
+  ['PRESET_SPIRIT_MIRRORS', 'OOT_SPIRIT_MIRRORS_ALIGNED', 'OOT_SPIRIT_MQ_MIRRORS'],
+  ['PRESET_JABU_RED', 'OOT_RED_PARASITE', 'OOT_JABU_TENTACLE_RED'],
+  ['PRESET_JABU_BLUE', 'OOT_BLUE_PARASITE', 'OOT_JABU_TENTACLE_BLUE'],
+  ['PRESET_JABU_GREEN', 'OOT_GREEN_PARASITE', 'OOT_JABU_TENTACLE_GREEN'],
+  ['PRESET_JABU_LIKE_LIKE', 'OOT_JABU_MQ_LIKE_LIKE_ROOM_CLEAR'],
+  ['PRESET_WATER_TARGETS', 'OOT_RUTO_COLUMN_HOOKSHOTS'],
+  ['PRESET_TRIAL_LIGHT', 'OOT_GANON_TRIAL_LIGHT'],
+  ['PRESET_TRIAL_FOREST', 'OOT_GANON_TRIAL_FOREST'],
+  ['PRESET_TRIAL_FIRE', 'OOT_GANON_TRIAL_FIRE'],
+  ['PRESET_TRIAL_WATER', 'OOT_GANON_TRIAL_WATER'],
+  ['PRESET_TRIAL_SHADOW', 'OOT_GANON_TRIAL_SHADOW'],
+  ['PRESET_TRIAL_SPIRIT', 'OOT_GANON_TRIAL_SPIRIT'],
+  ['PRESET_WOODFALL_FLOWER', 'MM_WOODFALL_TEMPLE_MAIN_FLOWER'],
+  ['PRESET_WOODFALL_FROG', 'MM_FROG_2'],
+  ['PRESET_GB_FROG', 'MM_FROG_4'],
+  ['PRESET_GB_RED', 'MM_GB_PIPE_RED'],
+  ['PRESET_GB_RED2', 'MM_GB_PIPE_RED2'],
+  ['PRESET_GB_GREEN', 'MM_GB_PIPE_GREEN'],
+  ['PRESET_GB_GREEN2', 'MM_GB_PIPE_GREEN2'],
+  ['PRESET_ST_WATER_SWITCH', 'MM_STONE_TOWER_WATER_CHEST_SWITCH'],
+  ['PRESET_ST_WATER_SUN', 'MM_STONE_TOWER_WATER_CHEST_SUN'],
+  ['PRESET_ST_ENTRANCE_SWITCH', 'MM_STONE_TOWER_ENTRANCE_CHEST_SWITCH'],
+  ['PRESET_ST_BRIDGE_SWITCH', 'MM_STONE_TOWER_BRIDGE_CHEST_SWITCH'],
+  ['PRESET_SHRINE_DINOLFOS', 'MM_SECRET_SHRINE_DINOLFOS'],
+  ['PRESET_SHRINE_WIZZROBE', 'MM_SECRET_SHRINE_WIZZROBE'],
+  ['PRESET_SHRINE_WART', 'MM_SECRET_SHRINE_WART'],
+  ['PRESET_SHRINE_GARO', 'MM_SECRET_SHRINE_GARO'],
+] as const;
+
+export type RoomPreset = typeof ROOM_PRESETS[number][0];
+
+const presetsByEvent = new Map<string, RoomPreset>(
+  ROOM_PRESETS.flatMap(([preset, ...events]) => events.map(event => [event, preset] as const))
+);
+
+export function preCompleteRoomEvents(world: World, dungeons: readonly string[]) {
+  const presets = new Set<RoomPreset>();
+  if (!dungeons.length)
+    return presets;
+
+  const spawn = world.areas['OOT SPAWN'].events;
+  for (const area of Object.values(world.areas)) {
+    if (!area.dungeon || !dungeons.includes(area.dungeon))
+      continue;
+    for (const event of Object.keys(area.events)) {
+      const preset = presetsByEvent.get(event);
+      if (preset) {
+        presets.add(preset);
+        spawn[event] = exprTrue();
+      }
+    }
+    if (area.events.OOT_PARASITE)
+      spawn.OOT_PARASITE = area.events.OOT_PARASITE;
+  }
+  return presets;
+}
