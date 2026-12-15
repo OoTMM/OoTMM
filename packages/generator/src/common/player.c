@@ -135,7 +135,8 @@ static s32 applyPlayerDamage(PlayState* play, Player* this, s32 damage, const Pl
 #endif
 
 #if defined(GAME_MM)
-    if ((this->invincibilityTimer != 0) || (this->stateFlags3 & PLAYER_STATE3_MM_400000) ||
+    if ((this->invincibilityTimer != 0) || (this->stateFlags1 & PLAYER_ACTOR_STATE_EPONA) ||
+        (this->stateFlags3 & PLAYER_STATE3_MM_400000) ||
         (this->actor.id != ACTOR_PLAYER))
     {
         return true;
