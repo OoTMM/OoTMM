@@ -779,7 +779,7 @@ void EnMb_ClubAttack(EnMb* this, PlayState* play)
     if (this->attackCollider.base.atFlags & AT_HIT)
     {
         this->attackCollider.base.atFlags &= ~AT_HIT;
-        if (this->attackCollider.base.at == &player->actor)
+        if (this->attackCollider.base.at == &player->actor && !(player->stateFlags1 & PLAYER_ACTOR_STATE_EPONA))
         {
             u8 prevPlayerInvincibilityTimer = player->invincibilityTimer;
 
@@ -1246,7 +1246,7 @@ void EnMb_Update(Actor* thisx, PlayState* play)
         {
             CollisionCheck_SetAC(play, &play->colChkCtx, &this->frontShieldingCollider.base);
         }
-        if (this->attack > ENMB_ATTACK_NONE)
+        if (this->attack > ENMB_ATTACK_NONE && !(GET_PLAYER(play)->stateFlags1 & PLAYER_ACTOR_STATE_EPONA))
         {
             CollisionCheck_SetAT(play, &play->colChkCtx, &this->attackCollider.base);
         }

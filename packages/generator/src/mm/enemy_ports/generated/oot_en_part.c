@@ -144,7 +144,7 @@ static void moblinWaveUpdate(Actor* actor, PlayState* play)
         Actor_Kill(actor);
         return;
     }
-    if (actor->xyzDistToPlayerSq <= 40.0f * 40.0f)
+    if (!(player->stateFlags1 & PLAYER_ACTOR_STATE_EPONA) && actor->xyzDistToPlayerSq <= 40.0f * 40.0f)
     {
         s8 invincibility = player->invincibilityTimer;
         if (player->invincibilityTimer <= 0)
