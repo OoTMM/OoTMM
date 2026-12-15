@@ -177,6 +177,23 @@ static u32 Door_HomeLock(PlayState* play, Actor* actor)
     return Door_LockParams(play, actor->params);
 }
 
+static u16 Door_UnbarShutter(PlayState* play, u16 params)
+{
+#if defined(GAME_OOT)
+    if ((params & 0x3ff) == 0x00bf && (play->sceneId == SCE_OOT_TEMPLE_WATER ||
+        (play->sceneId == SCE_OOT_TEMPLE_FIRE && Config_IsMq(MQ_TEMPLE_FIRE))))
+        return params & ~0x3c0;
+    if (play->sceneId == SCE_OOT_TEMPLE_FIRE && Config_IsMq(MQ_TEMPLE_FIRE) && (params & 0x3ff) == 0x01fd)
+        return (params & ~0x3c0) | 0x80;
+#else
+    if ((params & 0x380) == 0x180 &&
+        (Config_Flag(CFG_ER_DOORS_OVERWORLD) ||
+         (play->sceneId != SCE_MM_OPENING && play->sceneId != SCE_MM_SAKON_HIDEOUT)))
+        return params & ~0x380;
+#endif
+    return params;
+}
+
 u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
 {
     u32 lock;
@@ -186,15 +203,8 @@ u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
 #endif
     )
         return params;
-#if defined(GAME_MM)
-    if (Config_Flag(CFG_ER_DOORS) && (params & 0x380) == 0x180)
-    {
-        u32 id = Door_Id(play, params >> 10, 0);
-        if (id == ENTR_MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM ||
-            id == ENTR_MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM)
-            return params & ~0x380;
-    }
-#endif
+    if (actorId == ACTOR_DOOR_SHUTTER && Config_Flag(CFG_ER_DOORS))
+        params = Door_UnbarShutter(play, params);
     lock = Door_LockParams(play, params);
     if (lock == ENTR_INVALID || lock == DOOR_HOME_FREE)
         return params;

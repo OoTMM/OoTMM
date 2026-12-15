@@ -427,7 +427,7 @@
     "Snowhead Temple Main Room Dinolfos Ledge": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
   doors:
     "Snowhead Temple Main Room Door to Upper Wizzrobe Room": "true"
-    "Snowhead Temple Main Room Door to Boss Key Enclosure": "event(SHT_WIZZROBE_CLEAR)"
+    "Snowhead Temple Main Room Door to Boss Key Enclosure": "!setting(erDoors, none) || event(SHT_WIZZROBE_CLEAR)"
   locations:
     "Snowhead Temple Pot Central Room Near Boss Key 1": "true"
     "Snowhead Temple Pot Central Room Near Boss Key 2": "true"
@@ -439,7 +439,7 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Snowhead Temple Upper Wizzrobe Room Barred Door to Main Room": "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
+    "Snowhead Temple Upper Wizzrobe Room Barred Door to Main Room": "!setting(erDoors, none) || can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
     "Snowhead Temple Upper Wizzrobe Room Door to Boss Key Enclosure": "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
   events:
     SHT_WIZZROBE_CLEAR: "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"

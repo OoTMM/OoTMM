@@ -88,6 +88,20 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
     return Flags_GetSwitch(play, flag);
 }
 
+int DoorShutter_ShouldCheckSwitch(DoorShutter* door)
+{
+    Actor* actor = &door->dyna.actor;
+
+    /* Type 7 uses a room clear on side 0 and a switch on side 1. A shuffled
+     * entrance can reach the clear side without ever setting that switch. */
+    if (door->doorType == 7)
+    {
+        TransitionActorEntry* entry = &gPlay->transiActorCtx.list[GET_TRANSITION_ACTOR_INDEX(actor)];
+        return actor->room != entry->sides[0].room;
+    }
+    return door->doorType > 1;
+}
+
 void DoorShutter_DrawLock(PlayState* play, DoorShutter* door, int type)
 {
     if (type == 0)

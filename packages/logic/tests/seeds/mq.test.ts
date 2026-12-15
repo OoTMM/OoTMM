@@ -1,6 +1,6 @@
 import type { EnemyDefinition, Settings } from '@ootmm/core';
 import { Monitor, enemyDefinition, isMinibossEnemy, options } from '@ootmm/core';
-import { ENTRANCES } from '@ootmm/data';
+import { ENTRANCES, type EntranceData } from '@ootmm/data';
 import { test, expect } from 'vitest';
 
 import type { ItemPlacement } from '../../src';
@@ -105,6 +105,38 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
       }
     }
   }
+});
+
+test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with door shuffle set to %s', async erDoors => {
+  const opts = options({ seed: 'DOOR-BARS', settings: { erDoors, mqDungeons: { type: 'all' }, soulsEnemyMm: true } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const open = (door: EntranceData, events: string[] = []) =>
+    world.areas[door.from].exits[door.to].eval(makeState({ events: new Set(events) }), makeDeps()).result;
+
+  for (const door of [
+    ENTRANCES.OOT_MQ_TEMPLE_FIRE_BOULDER_MAZE_ROOM_DOOR_TO_ABOVE_LAVA_BRIDGE_ROOM,
+    ENTRANCES.OOT_MQ_TEMPLE_FIRE_ABOVE_LAVA_BRIDGE_ROOM_DOOR_TO_THIRD_FLOOR_LAVA_ROOM,
+    ENTRANCES.OOT_MQ_TEMPLE_FIRE_ABOVE_LAVA_BRIDGE_ROOM_DOOR_TO_MAP_ENCLOSURE,
+    ENTRANCES.OOT_MQ_TEMPLE_FIRE_FIRE_WALL_MAZE_ROOM_DOOR_TO_AFTER_HIGHEST_WEST_ROOM,
+    ENTRANCES.OOT_MQ_TEMPLE_WATER_MAIN_ROOM_UPPER_DOOR_TO_ELEVATOR_ROOM,
+    ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM,
+    ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE,
+    ENTRANCES.MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM,
+    ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_ENTRANCE_ROOM,
+    ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_BEFORE_WATER_BRIDGE,
+    ENTRANCES.MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM,
+  ]) {
+    expect(open(door), door.from).toBe(erDoors !== 'none');
+  }
+
+  const clear = ENTRANCES.OOT_MQ_DEKU_TREE_AFTER_WATER_ROOM_DOOR_TO_WATER_ROOM;
+  const torches = ENTRANCES.OOT_MQ_DEKU_TREE_WATER_ROOM_DOOR_TO_AFTER_WATER_ROOM;
+  expect(open(clear)).toBe(false);
+  expect(open(clear, ['OOT_DEKU_MQ_ROOM_AFTER_WATER_CLEAR'])).toBe(true);
+  expect(open(torches, ['OOT_DEKU_MQ_ROOM_AFTER_WATER_CLEAR'])).toBe(false);
+  expect(open(torches, ['OOT_MQ_DEKU_WATER_TORCHES'])).toBe(true);
+  expect(open(ENTRANCES.OOT_MQ_TEMPLE_FIRE_AFTER_HIGHEST_WEST_ROOM_DOOR_TO_FIRE_WALL_MAZE_ROOM)).toBe(false);
+  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE)).toBe(false);
 });
 
 test('the switch on the MQ Spirit Temple chest opens the stair door from the Dinolfos room', async () => {

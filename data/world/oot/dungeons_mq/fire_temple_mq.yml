@@ -251,7 +251,7 @@
     "Fire Temple Tower Area Above Maze Room": "can_longshot" #Can be used to get to upper maze room without the rusty switch.
     #"Fire Temple Inside Maze Narrow Paths Room": "false"
   doors:
-    "MQ Fire Temple Boulder Maze Room Door to Above Lava Bridge Room": "false"
+    "MQ Fire Temple Boulder Maze Room Door to Above Lava Bridge Room": "!setting(erDoors, none)"
     "MQ Fire Temple Boulder Maze Room Door to Beneath Boulder Maze Room": "true"
   events:
     FIRE_MQ_MAZE_ROOM_LOWER_CAGE_SWITCH: "can_jump_slash || (has_weapon && has_magic)" #Not too sure about this.
@@ -390,8 +390,8 @@
     #"Fire Temple 3F Lava Floor Room After Maze": "false"
     "Fire Temple 1F Lava Bridge Room Main": "has_tunic_goron"
   doors:
-    "MQ Fire Temple Above Lava Bridge Room Door to Third Floor Lava Room": "false"
-    "MQ Fire Temple Above Lava Bridge Room Door to Map Enclosure": "false"
+    "MQ Fire Temple Above Lava Bridge Room Door to Third Floor Lava Room": "!setting(erDoors, none)"
+    "MQ Fire Temple Above Lava Bridge Room Door to Map Enclosure": "!setting(erDoors, none)"
     "MQ Fire Temple Above Lava Bridge Room Door to Boulder Maze Room": "true"
   locations:
     "MQ Fire Temple Pot Bridge Above Lava Room 1": "true"
@@ -549,7 +549,7 @@
     "Fire Temple Fire Walls Room Pillar Side": "event(FIRE_MQ_HIGH_LEDGE_AFTER_STAIRCASE_PILLAR)" #TODO: Connect to ledge region after room rewrite
     #"Fire Temple Tower After Flare Dancer Staircase Lower Alcove": "false"
   doors:
-    "MQ Fire Temple Fire Wall Maze Room Door to After Highest West Room": "false"
+    "MQ Fire Temple Fire Wall Maze Room Door to After Highest West Room": "!setting(erDoors, none)"
   events:
     FIRE_MQ_HIGH_LEDGE_AFTER_STAIRCASE_PILLAR: "can_hammer"
   locations:

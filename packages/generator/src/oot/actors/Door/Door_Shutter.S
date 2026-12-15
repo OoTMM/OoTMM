@@ -10,6 +10,20 @@ PATCH_START 0x808b86f4
    nop
 PATCH_END
 
+PATCH_GROUP PG_ER_DOORS
+/* DoorShutter_Unbar: select Idle or UnbarredCheckSwitchFlag for this side.
+ * Keep the relocated action addresses and the original beqz to Idle. */
+PATCH_START 0x808b92dc
+  jal DoorShutter_ShouldCheckSwitch
+   nop
+PATCH_END
+
+PATCH_START 0x808b92ec
+  lw a0,0x18(sp)
+  nop
+PATCH_END
+PATCH_GROUP_END
+
 DoorShutter_HomeKeyCount:
   addiu sp,sp,-0x20
   sw ra,0x1c(sp)
