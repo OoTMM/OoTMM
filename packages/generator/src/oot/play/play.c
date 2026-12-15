@@ -492,6 +492,7 @@ static void masterSwordFix(PlayState* play)
 
 static void Play_AfterInit(PlayState* play)
 {
+    Entrance_InitWaterReturn(play);
     DrawGiSystem_Reset(play);
     gLastEntrance = gSave.entrance;
     g.inGrotto = (play->sceneId == SCE_OOT_GROTTOS || play->sceneId == SCE_OOT_FAIRY_FOUNTAIN);

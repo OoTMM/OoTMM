@@ -528,10 +528,8 @@ void EnDha_Update(Actor* thisx, PlayState* play)
 {
     EnDha* this = (EnDha*)thisx;
 
-    Actor* parent = play->actorCtx.actors[ACTORCAT_ENEMY].first;
-    while (parent && parent != this->actor.parent)
-        parent = parent->next;
-    if (!parent || parent->id != 0xca4 || !parent->update)
+    Actor* parent = comboEnemyFindParent(play, thisx, 0xca4);
+    if (!parent || !parent->update)
     {
         this->actor.parent = NULL;
         Actor_Kill(thisx);

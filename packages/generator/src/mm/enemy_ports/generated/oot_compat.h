@@ -10,6 +10,20 @@
 #include <combo/common/animation.h>
 #include <combo/common/actors/En_Item00.h>
 
+static inline Actor* comboEnemyFindParent(PlayState* play, const Actor* child, s16 parentId)
+{
+    static const u8 categories[] = { ACTORCAT_ENEMY, ACTORCAT_BOSS };
+    for (u32 i = 0; i < ARRAY_COUNT(categories); ++i)
+    {
+        for (Actor* actor = play->actorCtx.actors[categories[i]].first; actor; actor = actor->next)
+        {
+            if (actor == child->parent && actor->id == parentId)
+                return actor;
+        }
+    }
+    return NULL;
+}
+
 #define naviEnemyId hintId
 #define lockOnArrowOffset targetArrowOffset
 #define Actor_Spawn comboEnemyActorSpawn

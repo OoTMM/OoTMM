@@ -38,6 +38,9 @@ export class RandomizerPatcherEntrances {
       const srcId = entranceId(src);
       const dstId = entranceId(dst);
       data.push([srcId, dstId]);
+      const from = ENTRANCES[src as keyof typeof ENTRANCES];
+      if (srcId !== dstId && from.type !== 'door' && from.reverse)
+        data.push([(0x50000000 | srcId) >>> 0, entranceId(from.reverse)]);
     }
     for (const [name, target] of this.world.bossPads ?? [])
       data.push([(entranceId(name) | 0x10000000) >>> 0, entranceId(target)]);

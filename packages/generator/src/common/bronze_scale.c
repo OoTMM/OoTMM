@@ -45,7 +45,7 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
         g.bronzeScaleTimer = 1;
     }
 
-    if (play->transitionTrigger)
+    if (!play->state.running || play->transitionTrigger)
         return;
 
     if (this->stateFlags1 & (PLAYER_ACTOR_STATE_GET_ITEM | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN | PLAYER_ACTOR_STATE_DEATH | PLAYER_ACTOR_STATE_FROZEN))
@@ -87,5 +87,7 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
 
     /* Player is in deep water with no bronze scale */
     PlaySound(NA_SE_EV_WATER_CONVECTION);
+    if (!g.bronzeScaleSolidGround && Entrance_TryWaterReturn(play))
+        return;
     Player_RespawnAtLand(play, &sBronzeScaleGroundPos, sBronzeScaleGroundRot, sBronzeScaleGroundRoom);
 }

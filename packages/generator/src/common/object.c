@@ -1030,7 +1030,8 @@ int Object_GetSlotWrapper(ObjectContext* objectCtx, u16 objectId)
                     return EX_OBJECT_SLOTS_NORMAL + i;
     }
 
-    if (gPlay && objectCtx == &gPlay->objectCtx && isNativeEnemyModel(objectId) &&
+    int customEnemyModel = (objectId & MASK_CUSTOM_OBJECT) && isRoomEnemyModel(objectId);
+    if (gPlay && objectCtx == &gPlay->objectCtx && (isNativeEnemyModel(objectId) || customEnemyModel) &&
         comboEnemyRoomHasNativeModel(gPlay, objectId))
     {
         comboEnemyObjectReleaseUnloadedRooms(gPlay);

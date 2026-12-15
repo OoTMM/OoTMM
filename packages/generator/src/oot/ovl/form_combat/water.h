@@ -1,6 +1,8 @@
 #ifndef OOT_FORM_COMBAT_WATER_H
 #define OOT_FORM_COMBAT_WATER_H
 
+#include <combo/entrance.h>
+
 static void waterFill(FormStrike* this, PlayState* play, u8 alpha)
 {
     play->envCtx.fillScreen = 1;
@@ -11,7 +13,7 @@ static void waterFill(FormStrike* this, PlayState* play, u8 alpha)
 
 static void returnFromWater(FormStrike* this, PlayState* play)
 {
-    if (play->transitionTrigger)
+    if (!play->state.running || play->transitionTrigger)
         return;
 
     OotFormWaterReturn* shore = &gOotFormWaterReturn;
@@ -22,8 +24,11 @@ static void returnFromWater(FormStrike* this, PlayState* play)
         return;
     }
     resetWaterFade(this, play);
-    Play_TriggerVoidOut(play);
-    gSaveContext.respawnFlag = -4;
+    if (!Entrance_TryWaterReturn(play))
+    {
+        Play_TriggerVoidOut(play);
+        gSaveContext.respawnFlag = -4;
+    }
     if (FORM_MASK == ITEM_OOT_FORM_GORON)
         play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
 }
@@ -58,14 +63,18 @@ static void beginWaterFailure(FormStrike* this, PlayState* play, Player* p)
     waterEntrySplash(play, p);
     u8 pendingMovement = p->skelAnime.moveFlags & 8;
     Player_SetupActionOoT(play, p, OverlayAddr(0x808421c8), 0);
+    p->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
+    p->stateFlags2 &= ~PLAYER_STATE2_10;
     if (FORM_MASK == ITEM_OOT_FORM_GORON)
     {
         p->skelAnime.moveFlags = pendingMovement ? 0x10 : 0;
-        p->stateFlags1 &= ~(PLAYER_ACTOR_STATE_WATER | PLAYER_STATE1_18 | PLAYER_STATE1_19);
-        p->stateFlags2 &= ~PLAYER_STATE2_10;
+        p->stateFlags1 &= ~(PLAYER_STATE1_18 | PLAYER_STATE1_19);
     }
     else
+    {
+        gOotFormRemainingHops = 0;
         comboEnemySfxActor(&p->actor, 0x484d);
+    }
     LinkAnimation_Change(play, &p->skelAnime, (void*)&gPlayerAnim_form_water_drown,
                          1.f, 0.f, 84.f, ANIMMODE_ONCE, -6.f);
     Form_GuardReset(&this->base);
@@ -133,7 +142,7 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
         }
     }
 #endif
-    if (this->base.action == FORM_ACTION_WATER_FAIL)
+    if (this->base.action == FORM_ACTION_WATER_FAIL || (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
         waterFailure(this, play, p);
         return;
@@ -151,8 +160,7 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
         return;
     }
 #endif
-    if ((link->depthInWater > ((f32*)p->ageProperties)[0x2c / sizeof(f32)] ||
-         (FORM_MASK == ITEM_OOT_FORM_GORON && (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER))) &&
+    if (link->depthInWater > ((f32*)p->ageProperties)[0x2c / sizeof(f32)] &&
         (FORM_MASK == ITEM_OOT_FORM_GORON || !*hops))
     {
         waterFailure(this, play, p);
@@ -180,10 +188,10 @@ static int waterOwnsAction(FormCombatActor* combat, PlayState* play, Player* p)
         return 1;
     }
 #if FORM_MASK == ITEM_OOT_FORM_DEKU
-    if (form == ITEM_OOT_FORM_DEKU &&
-        (failing || (p->actor.depthInWater > threshold && dekuWaterIsDeep(play, p))))
+    int swimming = p->stateFlags1 & PLAYER_ACTOR_STATE_WATER;
+    if (failing || swimming || (p->actor.depthInWater > threshold && dekuWaterIsDeep(play, p)))
     {
-        if (!failing && gOotFormRemainingHops)
+        if (!failing && !swimming && gOotFormRemainingHops)
         {
             waterHop(&combat->actor, play, p, &gOotFormRemainingHops);
         }

@@ -578,11 +578,8 @@ void EnFw_JumpToParentInitPos(EnFw* this, PlayState* play)
 void EnFw_Update(Actor* thisx, PlayState* play)
 {
     EnFw* this = (EnFw*)thisx;
-    Actor* parent = play->actorCtx.actors[ACTORCAT_ENEMY].first;
-    while (parent && parent != this->actor.parent)
-    {
-        parent = parent->next;
-    }
+
+    Actor* parent = comboEnemyFindParent(play, thisx, 0xc99);
     if (!parent || !parent->update)
     {
         this->actor.parent = NULL;

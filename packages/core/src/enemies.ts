@@ -1218,6 +1218,18 @@ function ootSpawnRegistryId(location: OotEnemizerLocation): string {
     namedSpawnId('oot', OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key);
 }
 
+function ootDynamicSpawnKind(scene: number) {
+  return scene === 3 ? 'forest-bow' : scene === 0x51 ? 'field-spawner' : 'burial-spawner';
+}
+
+function ootSpawnLogicName(location: OotEnemizerLocation) {
+  if (location.fieldSlot !== undefined) {
+    const slot = OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot];
+    return ootDynamicSpawnKind(slot.scene) === 'forest-bow' ? enemyFightLogicName(slot.key) : undefined;
+  }
+  return `enemy_oot_${location.scene}_${location.room}_${location.setup}_${location.slot}`;
+}
+
 function ootSpawnIsMinibossEncounter(location: OotEnemizerLocation): boolean {
   return spawnEncounter(ootSpawnRegistryId(location)).minibossEncounter;
 }
@@ -1433,7 +1445,8 @@ function ootEnemizerCandidatePools(defs: readonly EnemyDefinition[], settings: S
     ].map(def => ({ index: -1, def }));
     if (ootArwingSlot(location))
       additions.push({ index: -1, def: ARWING_ENEMIES.oot });
-    let pool = [...native, ...additions].filter(({ def }) => enemyTargetCompatible(settings, `enemy_oot_${location.scene}_${location.room}_${location.setup}_${location.slot}`, { ...def, spawnParams: (location.varOverrides as Readonly<Record<string, number>>)[def.name] ?? def.spawnParams }) && !enemyShuffleExcluded(settings, def, 'oot') &&
+    const logicName = ootSpawnLogicName(location);
+    let pool = [...native, ...additions].filter(({ def }) => enemyTargetCompatible(settings, logicName, { ...def, spawnParams: (location.varOverrides as Readonly<Record<string, number>>)[def.name] ?? def.spawnParams }) && !enemyShuffleExcluded(settings, def, 'oot') &&
       spawnLocations.every(where => enemySpawnTargetAllowed(where, source,
         { ...def, spawnParams: (location.varOverrides as Readonly<Record<string, number>>)[def.name] ?? def.spawnParams }, settings)) &&
       !enemyCanRespawn(def.game, def.actorId, def.spawnParams) &&
@@ -1451,7 +1464,7 @@ function ootEnemizerCandidatePools(defs: readonly EnemyDefinition[], settings: S
       pool = pool.filter(row => row.def.key === forced || (row.index >= 0 &&
         forcedOotForms.some(def => def.actorId === row.def.actorId && def.spawnParams === row.def.spawnParams)));
     }
-    if (!pool.length && enemyCompatibilityRule(settings, `enemy_oot_${location.scene}_${location.room}_${location.setup}_${location.slot}`))
+    if (!pool.length && enemyCompatibilityRule(settings, logicName))
       throw new Error(`No compatible weighted enemy for OoT scene ${location.scene}, room ${location.room}, slot ${location.slot}`);
     if (pool.length) {
       const weights = enemyFormWeights(pool, row => row.def, target => enemyWeight(settings, 'oot', target));
@@ -1620,9 +1633,9 @@ function ootFieldStalchildLocations(): OotEnemizerLocation[] {
   }));
 }
 
-function ootForestBowLocations(): OotEnemizerLocation[] {
+function ootForestBowLocations(mq: boolean): OotEnemizerLocation[] {
   return OOT_FOREST_BOW_SLOTS.map(({ key, scene, room, slot }) => ({
-    mq: false, dungeon: 'Forest', scene, room, setup: 0, slot: -1 - slot,
+    mq, dungeon: 'Forest', scene, room, setup: 0, slot: -1 - slot,
     fieldSlot: OOT_FIELD_STALCHILD_SLOTS.length + slot, actorId: 2,
     ...ootSpawnTemplate(key), switchFlag: -1,
   }));
@@ -1658,8 +1671,12 @@ function ootSupplementalMemoryRows(plan: EnemyPlan, options: EnemyMemoryOptions,
   });
 }
 
+function ootDynamicSpawnsInLayout(scene: number, mq: boolean) {
+  return !mq || ootDynamicSpawnKind(scene) === 'forest-bow';
+}
+
 function ootPreservedSpawnMemoryRows(plannedSources: ReadonlySet<string>, options: EnemyMemoryOptions, scene: number, mq: boolean) {
-  if (mq && scene <= 9)
+  if (!ootDynamicSpawnsInLayout(scene, mq))
     return [];
   return [...OOT_DYNAMIC_PLANNER_SLOTS, ...OOT_DESERT_LEEVER_SLOTS]
     .filter(slot => slot.scene === scene && !plannedSources.has(slot.key))
@@ -2025,7 +2042,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     };
     rows.push({
       source, target: targetKey,
-      ...(location.fieldSlot === undefined ? { ootr: choice } : { kind: location.scene === 3 ? 'forest-bow' : location.scene === 0x51 ? 'field-spawner' : 'burial-spawner', field: choice }),
+      ...(location.fieldSlot === undefined ? { ootr: choice } : { kind: ootDynamicSpawnKind(location.scene), field: choice }),
       ...(adaptiveGroups.has(location) ? { adaptiveGroup: adaptiveGroups.get(location) } : {}),
       ...(protectedPicks.has(location) ? { protectedPick: true } : {})
     });
@@ -2062,7 +2079,7 @@ function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Setting
   const sources = [
     ...ootEnemizerLocations(mq, settings),
     ...(settings.enemyShuffleOotExcludeScriptedSpawns ? [] : ootFieldStalchildLocations()),
-    ...(!mq.has(DUNGEONS.Forest) ? ootForestBowLocations() : []),
+    ...ootForestBowLocations(mq.has(DUNGEONS.Forest)),
     ...ootBurialEnemyLocations(mq),
   ];
   const allowed = ootDuplicateSpawns(sources).filter(group => group.every(location => {
@@ -2967,8 +2984,11 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
   plannedSources: ReadonlySet<string> = new Set(plan.map(row => row.source))) {
   if (plan.some(row => row.splitChildren))
     options = { ...options, enemyShuffleBari: false, enemyShuffleEeno: false };
-  const layouts = new Map(plan.flatMap(row => row.ootr ? [[row.ootr.location.scene, row.ootr.location.mq] as const] : []));
+  const layouts = new Map<number, boolean>();
   for (const row of plan) {
+    const location = (row.ootr ?? row.field)?.location;
+    if (location)
+      layouts.set(location.scene, location.mq);
     const goldSkulltula = ENEMY_GOLD_SKULLTULA_SOURCES.find(s => s.game === 'oot' && s.key === row.source);
     if (goldSkulltula && !layouts.has(goldSkulltula.scene))
       layouts.set(goldSkulltula.scene, goldSkulltula.slots[0].mq);
@@ -2997,7 +3017,7 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
     for (const row of extra)
       if (row.scene === scene)
         add(row.room, row.cost);
-    if (!mq || scene > 9)
+    if (ootDynamicSpawnsInLayout(scene, mq))
       for (const slot of pendingSpawns)
         if (slot.scene === scene)
           add(slot.room, { shared: {}, instances: 0, actors: 1 });
@@ -4648,9 +4668,11 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
       throw new Error('Conflicting physical enemy spawn inventory: ' + id);
     rows.set(id, row);
   };
-  const ootLocations: readonly OotEnemizerLocation[] = [...OOT_ENEMIZER.locations, ...ootFieldStalchildLocations(), ...ootForestBowLocations(), ...ootBurialEnemyLocations(new Set())];
+  const ootLocations: readonly OotEnemizerLocation[] = [...OOT_ENEMIZER.locations, ...ootFieldStalchildLocations(), ...ootForestBowLocations(false), ...ootBurialEnemyLocations(new Set())];
   for (const location of ootLocations) {
     const points = ootSpawnLocations(location);
+    if (location.fieldSlot !== undefined && ootDynamicSpawnsInLayout(location.scene, true))
+      points.push({ ...points[0], mq: true });
     const source = enemyNeverShuffled('oot', location.actorId) && location.fieldSlot === undefined ?
       { actorId: location.actorId, key: undefined } : ootSpawnSource(ENEMIES, location);
     add(ootSpawnRegistryId(location), 'oot', location.actorId, source.key, points);
@@ -5001,15 +5023,17 @@ export function scopedEnemyEncounter(pair: EnemyReplacement): boolean {
   return pair.kind === 'forest-bow' || pair.kind === 'scripted' || pair.kind === 'arena' || pair.kind === 'restore' && pair.source === 'oot-gerudo-fighter-restored';
 }
 
+function enemyFightLogicName(source: string) {
+  return 'fight_' + source.replace(/-(?:scripted|arena|restored)$/, '').replaceAll('-', '_');
+}
+
 export function enemyPlacementLogicName(pair: EnemyReplacement): string | undefined {
   if (pair.kind === 'gold')
     return pair.source.replaceAll('-', '_');
   if (scopedEnemyEncounter(pair))
-    return 'fight_' + pair.source.replace(/-(?:scripted|arena|restored)$/, '').replaceAll('-', '_');
-  if (pair.ootr) {
-    const l = pair.ootr.location;
-    return `enemy_oot_${l.scene}_${l.room}_${l.setup}_${l.slot}`;
-  }
+    return enemyFightLogicName(pair.source);
+  if (pair.ootr)
+    return ootSpawnLogicName(pair.ootr.location);
   if (pair.placement)
     return `enemy_mm_${pair.placement.scene}_${pair.placement.actorOffset}${pair.placement.grotto === undefined ? '' : '_' + pair.placement.grotto}`;
   return undefined;

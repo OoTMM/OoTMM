@@ -884,7 +884,7 @@ export function makeEnemySpoilerLog(result: LogicResult, options: Options): stri
               scripted ? scripted.map(r => enemyRoomLabel(game, r.scene, r.room, r.setup, r.slots.length === 1 ? r.slots[0] : undefined)).join(' / ') :
                 arena ? arena.map(([scene, room]) => enemyRoomLabel(game, scene, room)).join(' / ') :
                   row.source;
-        const layout = row.ootr?.location.mq ? ' [MQ]' : row.placement?.grotto !== undefined ? ' [' + MM_GENERIC_GROTTOS.find(grotto => grotto.id === row.placement!.grotto)!.name + ' Generic Grotto]' : '';
+        const layout = (row.ootr ?? row.field)?.location.mq ? ' [MQ]' : row.placement?.grotto !== undefined ? ' [' + MM_GENERIC_GROTTOS.find(grotto => grotto.id === row.placement!.grotto)!.name + ' Generic Grotto]' : '';
         const params = row.ootr?.targetParams ?? row.placement?.targetParams ?? row.field?.targetParams ?? target.spawnParams;
         const sourceActorId = row.ootr?.location.actorId ?? row.placement?.sourceActorId ?? source.actorId;
         const sourceParams = row.ootr?.sourceParams ?? row.placement?.sourceParams;

@@ -1154,17 +1154,21 @@ named:
     enemy: Stalfos
     locations:
       - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -1 }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -1 }
     virtualFloor: true
 
   oot-forest-bow-1:
     enemy: Stalfos
     locations:
       - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -2 }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -2 }
+    minibossEncounter: true
 
   oot-forest-bow-2:
     enemy: Stalfos
     locations:
       - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -3 }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -3 }
 
   oot-gerudo-fighter-restored:
     enemy: Gerudo Fighter
@@ -2539,22 +2543,10 @@ policies:
     allow: [oot-outdoor, other-roster-forms, oot-relaxed-native-pool]
     meets: [OUTSIDE]
 
-  "oot/Forest Temple Bow encounter 0":
+  "oot/Forest Temple Bow encounter":
     rooms:
-      - { scene: OOT_TEMPLE_FOREST, room: 6, setup: 0 }
-    spawns: [oot-forest-bow-0]
-    allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
-
-  "oot/Forest Temple Bow encounter 1":
-    rooms:
-      - { scene: OOT_TEMPLE_FOREST, room: 6, setup: 0 }
-    spawns: [oot-forest-bow-1]
-    allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
-
-  "oot/Forest Temple Bow encounter 2":
-    rooms:
-      - { scene: OOT_TEMPLE_FOREST, room: 6, setup: 0 }
-    spawns: [oot-forest-bow-2]
+      - { scene: OOT_TEMPLE_FOREST, layout: both, room: 6, setup: 0 }
+    spawns: [oot-forest-bow-0, oot-forest-bow-1, oot-forest-bow-2]
     allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
 
   "oot/Bottom of the Well coffin 0":

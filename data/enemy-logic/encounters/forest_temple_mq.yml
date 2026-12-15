@@ -10,6 +10,33 @@ OOT_MQ_FOREST_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR:
           kind: slots
           rooms: [FOREST_TEMPLE_MQ_WOLFOS_ROOM_WOLFOS_1, FOREST_TEMPLE_MQ_WOLFOS_ROOM_WOLFOS_2]
 
+OOT_MQ_FOREST_BOW:
+  game: oot
+  layout: mq
+  areaSet: Forest
+  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+  cases:
+    - template: "$FIRST && $LEFT && $RIGHT"
+      groups:
+        FIRST:
+          kind: scripted
+          source: oot-forest-bow-0
+          vanilla: base_can_kill_stalfos
+          encounterKind: forest-bow
+        LEFT:
+          kind: scripted
+          source: oot-forest-bow-1
+          vanilla: base_can_kill_stalfos
+          encounterKind: forest-bow
+        RIGHT:
+          kind: scripted
+          source: oot-forest-bow-2
+          vanilla: base_can_kill_stalfos
+          encounterKind: forest-bow
+  waves:
+    1: [FIRST]
+    2: [LEFT, RIGHT]
+
 OOT_MQ_FOREST_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR:
   game: oot
   layout: mq

@@ -89,12 +89,22 @@ static void PatchWeather(PlayState* play)
     }
 }
 
+static void InitLakeHyliaWater(PlayState* play)
+{
+    if (play->sceneId != SCE_OOT_LAKE_HYLIA || gSave.age != AGE_ADULT ||
+        gSaveContext.sceneSetupId >= 4 || GetEventChk(EV_OOT_CHK_LAKE_HYLIA_WATER))
+        return;
+
+    WaterBox* boxes = play->colCtx.colHeader->waterBoxes;
+    boxes[1].ySurface = -1193;
+    boxes[2].ySurface = -1993;
+    boxes[3].ySurface = -1993;
+}
+
 static void Play_InitEnvironmentWrapper(PlayState* play, u16 skyboxId)
 {
-    /* Patch the weather system */
     PatchWeather(play);
-
-    /* Forward */
+    InitLakeHyliaWater(play);
     Play_InitEnvironment(play, skyboxId);
 }
 

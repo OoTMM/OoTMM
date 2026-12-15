@@ -55,6 +55,6 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item);
 void OotForm_Init(PlayState* play, Player* player);
 void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input);
 void OotForm_AfterUpdate(PlayState* play, Player* player);
-int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hideCrawlingModel);
+int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, void* overrideLimbDraw);
 
 #endif

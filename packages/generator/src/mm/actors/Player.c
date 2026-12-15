@@ -316,6 +316,26 @@ static void Player_SyncCustomSwordSpecialMaskB(
     }
 }
 
+static void Player_CheckEntranceWaterVoid(Player* player, PlayState* play)
+{
+    if (play->transitionTrigger != TRANS_TRIGGER_START || player->unk_3CF ||
+        (gSaveContext.respawnFlag != 1 && gSaveContext.respawnFlag != -5))
+        return;
+
+    if (player->transformation == MM_PLAYER_FORM_GORON &&
+        player->skelAnime.animation == &gPlayerAnim_link_swimer_swim_down)
+    {
+        if (Entrance_TryWaterReturn(play))
+            play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
+    }
+    else if (player->transformation == MM_PLAYER_FORM_DEKU && gSaveContext.respawnFlag == 1 &&
+             !player->remainingHopsCounter && player->actor.depthInWater > player->ageProperties->unk_2C &&
+             Entrance_TryWaterReturn(play))
+    {
+        player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
+    }
+}
+
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
     ArrowCycle_Handle(this, play);
@@ -332,7 +352,10 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Actor* hand = this->actor.parent;
     int heldByHand = hand && hand->id == 0xca5 && (this->stateFlags2 & PLAYER_STATE2_MM_80);
     Dpad_Update(play);
+    if (this->transformation == MM_PLAYER_FORM_DEKU && (this->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+        this->remainingHopsCounter = 0;
     comboMmDarkLinkUpdatePlayer(this, play);
+    Player_CheckEntranceWaterVoid(this, play);
     if (heldByHand && this->actor.parent == hand && !(this->stateFlags2 & PLAYER_STATE2_MM_80))
     {
         this->actor.parent = NULL;

@@ -59,7 +59,7 @@ static f32 sRollShadowScale;
 static const ComboImportedPlayerAnimationHeader* sAnimation;
 static FormInstrumentState sInstrument;
 static FormCombatActor* sDrawCombat;
-static u8 sHideCrawlingModel;
+static u8 sHideModel;
 static u16 sDrawAppearance;
 static void (*sDrawAppendage)(PlayState*, int, Player*, FormAnim, const FormInstrumentState*);
 static void* sNativeAgeProperties;
@@ -294,7 +294,17 @@ void OotForm_Init(PlayState* play, Player* player)
     sAnimation = NULL;
     sRollShadowDraw = NULL;
     if (gCustomSave.playerForm)
-        OotForm_SetNow(play, player, OotForm_MaskAllowed(play, item) ? item : ITEM_NONE);
+    {
+        if (!OotForm_MaskAllowed(play, item))
+            item = ITEM_NONE;
+        OotForm_SetNow(play, player, item);
+        if (item == ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+        {
+            player->av2.actionVar2 = 0;
+            player->speedXZ = 0.f;
+            gOotFormRemainingHops = 0;
+        }
+    }
 }
 
 static void stopMaskMovement(Player* player)
@@ -694,9 +704,10 @@ PATCH_CALL(0x80830e5c, formLedgeTranslation);
 static void recordWaterReturn(PlayState* play, Player* player)
 {
     Actor* a = &player->actor;
+    f32 swimDepth = ((f32*)sNativeAgeProperties)[0x24 / sizeof(f32)];
     if ((a->bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) != BGCHECKFLAG_GROUND ||
         a->floorBgId != BGCHECK_SCENE || !a->floorPoly || a->floorPoly->normal.y < 0x4000 ||
-        a->depthInWater > 24.f || fabsf(a->world.pos.y - a->floorHeight) > 1.f ||
+        a->depthInWater > 24.f || a->depthInWater >= swimDepth || fabsf(a->world.pos.y - a->floorHeight) > 1.f ||
         player->csAction || play->transitionTrigger || play->roomCtx.curRoom.num < 0 ||
         play->roomCtx.prevRoom.num >= 0 || play->roomCtx.status)
         return;
@@ -793,13 +804,13 @@ static int formLimb(PlayState* play, int limb, Gfx** dl, Vec3f* pos, Vec3s* rot,
         if (!(((Player*)actor)->skelAnime.moveFlags & 4) || (((Player*)actor)->skelAnime.moveFlags & 2))
             pos->y *= scale;
     }
-    if (sHideCrawlingModel)
+    if (sDrawCombat && sDrawCombat->aimLimb)
+        sDrawCombat->aimLimb(sDrawCombat, (Player*)actor, limb, dl, pos, rot);
+    if (sHideModel)
     {
         *dl = NULL;
         return 0;
     }
-    if (sDrawCombat && sDrawCombat->aimLimb)
-        sDrawCombat->aimLimb(sDrawCombat, (Player*)actor, limb, dl, pos, rot);
     if (item == ITEM_OOT_FORM_ZORA && sInstrument.instrumentFrame)
     {
         if (limb == PLAYER_LIMB_R_HAND)
@@ -837,7 +848,7 @@ static void formDrawBottle(PlayState* play, Player* player)
         { 0.f, 90.f, -50.f },
         { 0.f, 0.f, 0.f },
     };
-    if (sHideCrawlingModel || sTransformFrame || sRecovery ||
+    if (sHideModel || sTransformFrame || sRecovery ||
         player->leftHandType != PLAYER_MODELTYPE_LH_BOTTLE)
         return;
 
@@ -882,9 +893,12 @@ static void formPostLimb(PlayState* play, int limb, Gfx** dl, Vec3s* rot, Actor*
         Vec3f foot = { 200.f, footHeights[OotPlayerForm() - ITEM_OOT_FORM_DEKU], 0.f };
         Matrix_MultVec3f(&foot, &actor->shape.feetPos[limb == PLAYER_LIMB_L_FOOT ? 0 : 1]);
     }
-    OotForm_DrawMask(play, limb);
-    if (sDrawAppendage)
-        sDrawAppendage(play, limb, player, sAnimation, &sInstrument);
+    if (!sHideModel)
+    {
+        OotForm_DrawMask(play, limb);
+        if (sDrawAppendage)
+            sDrawAppendage(play, limb, player, sAnimation, &sInstrument);
+    }
     if ((unsigned)limb < ARRAY_COUNT(bodyPart) && bodyPart[limb] >= 0)
         Matrix_MultVec3f(&origin, &player->bodyPartsPos[bodyPart[limb]]);
     if (limb == PLAYER_LIMB_HEAD)
@@ -949,7 +963,9 @@ static void formPostLimb(PlayState* play, int limb, Gfx** dl, Vec3s* rot, Actor*
     }
 }
 
-int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hideCrawlingModel)
+extern typeof(Player_OverrideLimbDrawGameplayFirstPerson) _Player_OverrideLimbDrawGameplayFirstPerson;
+
+int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, void* overrideLimbDraw)
 {
     u8 item = OotPlayerForm();
     if (!sGoronRoll.rolling && sRollShadowDraw)
@@ -963,12 +979,15 @@ int OotForm_Draw(PlayState* play, Player* player, Vec3s* joints, s32 lod, int hi
     }
     if (item == ITEM_NONE)
         return 0;
+
+    int hideCrawlingModel = overrideLimbDraw == Player_OverrideLimbDrawGameplayCrawling;
+    sHideModel = hideCrawlingModel ||
+        (player->unk_6ad == 1 && overrideLimbDraw == _Player_OverrideLimbDrawGameplayFirstPerson);
     const FormModel* model = &kModels[item - ITEM_OOT_FORM_DEKU];
     u8* obj = comboGetObject(model->object | MASK_FOREIGN_OBJECT);
     if (!obj)
-        return hideCrawlingModel;
+        return sHideModel;
     FlexSkeletonHeader* skel = (FlexSkeletonHeader*)(obj + model->skeleton);
-    sHideCrawlingModel = hideCrawlingModel;
     int grabbed = player->stateFlags2 & PLAYER_STATE2_GRABBED;
     Vec3s* pose = sAnimation && !grabbed ? FORM_STATE->pose : joints;
     FormCombatActor* combat = hideCrawlingModel || grabbed ? NULL : OotForm_CombatActor(play);

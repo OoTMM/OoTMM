@@ -1462,7 +1462,7 @@ static int Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTabl
 
     if (arg == GET_PLAYER(play))
     {
-        if (OotForm_Draw(play, arg, jointTable, lod, overrideLimbDraw == Player_OverrideLimbDrawGameplayCrawling))
+        if (OotForm_Draw(play, arg, jointTable, lod, overrideLimbDraw))
             return 1;
         Vec3s* pose = OotForm_HumanPose(jointTable);
         if (pose != jointTable)

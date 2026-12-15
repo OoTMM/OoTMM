@@ -216,12 +216,8 @@ void EnAnubice_Destroy(Actor* thisx, PlayState* play)
     EnAnubice* this = (EnAnubice*)thisx;
     Collider_DestroyCylinder(play, &this->collider);
 
-    Actor* parent = play->actorCtx.actors[ACTORCAT_ENEMY].first;
-    while (parent && parent != this->actor.parent)
-    {
-        parent = parent->next;
-    }
-    if (parent && parent->id == 0xcf6 && parent->child == &this->actor)
+    Actor* parent = comboEnemyFindParent(play, thisx, 0xcf6);
+    if (parent && parent->child == &this->actor)
     {
         ((EnAnubiceTag*)parent)->anubis = NULL;
         parent->child = NULL;

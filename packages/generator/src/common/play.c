@@ -149,6 +149,19 @@ static u32 Play_SetDefaultGrottoRespawn(void)
 }
 #endif
 
+static u32 waterReturnForEntrance(u32 source)
+{
+    u32 reverse;
+#if defined(GAME_OOT)
+    if ((source & ~0xfffffu) == ENTR_OOT_DOOR_BASE || (source & ~0xfffffu) == ENTR_OOT_MQ_DOOR_BASE)
+#else
+    if ((source >> 16) == 2)
+#endif
+        return Entrance_ToAbsolute(source ^ 1);
+    reverse = comboEntranceOverride(0x50000000 | source);
+    return Entrance_ToAbsolute(reverse == ENTR_INVALID ? gLastEntrance : reverse);
+}
+
 void Play_TransitionDone(PlayState* play)
 {
     u32 entrance;
@@ -187,6 +200,7 @@ void Play_TransitionDone(PlayState* play)
     }
 
     /* Handle transition override */
+    gComboCtx.waterReturn = ENTR_INVALID;
     if (gIsEntranceOverride)
     {
         gIsEntranceOverride = 0;
@@ -194,6 +208,8 @@ void Play_TransitionDone(PlayState* play)
         override = comboEntranceOverride(infoOriginal);
         if (override != ENTR_INVALID)
         {
+            if (override != infoOriginal)
+                gComboCtx.waterReturn = waterReturnForEntrance(infoOriginal);
             entrance = override;
             infoEntrance = override;
         }

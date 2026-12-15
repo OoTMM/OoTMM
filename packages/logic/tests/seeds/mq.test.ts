@@ -1,5 +1,5 @@
-import type { Settings } from '@ootmm/core';
-import { Monitor, options } from '@ootmm/core';
+import type { EnemyDefinition, Settings } from '@ootmm/core';
+import { Monitor, enemyDefinition, isMinibossEnemy, options } from '@ootmm/core';
 import { ENTRANCES } from '@ootmm/data';
 import { test, expect } from 'vitest';
 
@@ -16,6 +16,47 @@ test("Can make a seed - MQ", async () => {
     mqDungeons: { type: 'all' }
   });
   expect(res).toBeDefined();
+});
+
+test('MQ Forest Temple bow room shuffles all three upper enemies and still requires the lower floor', async () => {
+  const opts = options({ seed: 'MQ-FOREST-BOW', settings: {
+    games: 'oot', mqDungeons: { type: 'specific', values: ['Forest'] },
+    enemyShuffleOot: true, soulsEnemyOot: true,
+  } });
+  const compatibility = new Map(['oot-keese', 'oot-wolfos', 'oot-tektite'].map((key, i) => {
+    const enemy = enemyDefinition(key);
+    const matches = (target: EnemyDefinition) => target.game === enemy.game &&
+      target.actorId === enemy.actorId && target.spawnParams === enemy.spawnParams;
+    return [`fight_oot_forest_bow_${i}`, matches] as const;
+  }));
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts, [compatibility]);
+  const bow = world.enemyPlan.filter(row => row.kind === 'forest-bow');
+  expect(bow.map(row => row.source).sort()).toEqual(['oot-forest-bow-0', 'oot-forest-bow-1', 'oot-forest-bow-2']);
+  expect(bow.every(row => row.field?.location.mq)).toBe(true);
+
+  const upper = world.areas['OOT Forest Temple Upper Section Of Stalfos Battle Room'];
+  const clear = upper.events.OOT_FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR;
+  const events = new Set(['OOT_FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR']);
+  const souls = [Items.OOT_SOUL_ENEMY_KEESE, Items.OOT_SOUL_ENEMY_WOLFOS, Items.OOT_SOUL_ENEMY_TEKTITE];
+  const items = new Map([Items.OOT_SWORD_KOKIRI, ...souls].map(item => [item, 1]));
+  expect(clear.eval(makeState({ items }), makeDeps()).result).toBe(false);
+  expect(clear.eval(makeState({ items, events }), makeDeps()).result).toBe(true);
+  for (const soul of souls) {
+    const missing = new Map(items);
+    missing.delete(soul);
+    expect(clear.eval(makeState({ items: missing, events }), makeDeps()).result, soul.id).toBe(false);
+  }
+});
+
+test.each(['none', 'all'] as const)('miniboss-only shuffle targets only the left enemy of the Forest bow pair with MQ set to %s', async type => {
+  const opts = options({ seed: 'FOREST-BOW-MINIBOSS', settings: {
+    games: 'oot', mqDungeons: { type }, enemyShuffleOotMinibossOnly: true,
+  } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const bow = world.enemyPlan.filter(row => row.kind === 'forest-bow');
+  expect(bow.map(row => row.source)).toEqual(['oot-forest-bow-1']);
+  const target = enemyDefinition(bow[0].target);
+  expect(isMinibossEnemy(target.game, target.actorId, target.spawnParams)).toBe(true);
 });
 
 type DoorLayoutCase = {

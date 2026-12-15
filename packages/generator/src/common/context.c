@@ -18,6 +18,7 @@ void Context_Init(void)
         bzero(&gComboCtx, sizeof(gComboCtx));
         memcpy(gComboCtx.magic, MAGIC, sizeof(gComboCtx.magic));
         gComboCtx.entrance = -1;
+        gComboCtx.waterReturn = -1;
     }
     else
     {

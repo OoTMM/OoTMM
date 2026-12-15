@@ -3,6 +3,7 @@
 #include <combo/dma.h>
 #include <combo/mask.h>
 #include <combo/config.h>
+#include <combo/context.h>
 #include <combo/global.h>
 
 #if defined(GAME_OOT)
@@ -36,6 +37,27 @@ const u16 kEntrancesOwls[] = {
 s8  gIsEntranceOverride;
 s32 gLastEntrance;
 s32 gLastScene;
+
+static u32 sWaterReturn = ENTR_INVALID;
+static s8 sArrivalRoom;
+
+void Entrance_InitWaterReturn(PlayState* play)
+{
+    sWaterReturn = gComboCtx.waterReturn;
+    gComboCtx.waterReturn = ENTR_INVALID;
+    sArrivalRoom = play->roomCtx.curRoom.num;
+}
+
+int Entrance_TryWaterReturn(PlayState* play)
+{
+    if (sWaterReturn == ENTR_INVALID || sArrivalRoom < 0 || play->roomCtx.curRoom.num != sArrivalRoom)
+        return 0;
+    gIsEntranceOverride = 0;
+    gSaveContext.respawnFlag = 0;
+    comboTransition(play, Entrance_ToRelative(sWaterReturn));
+    sWaterReturn = ENTR_INVALID;
+    return 1;
+}
 
 typedef struct PACKED ALIGNED(4)
 {

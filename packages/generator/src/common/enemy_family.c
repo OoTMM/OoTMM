@@ -375,8 +375,19 @@ static void familyRun(Actor* actor, PlayState* play, int action)
     if (action != 2)
         familyFloorClamp(actor, play);
     Vec3f before = actor->world.pos;
+#if defined(GAME_OOT)
+    const s16 beeId = FOREIGN_ENEMY_ACTOR_BASE + 0x204;
+#else
+    const s16 beeId = ACTOR_EN_BEE;
+#endif
+    int updateBee = action == 0 && actor->id == beeId && actor->category == ACTORCAT_BOSS &&
+                    (child->family->flags & ENEMY_FAMILY_NO_CLEAR);
+    if (updateBee)
+        actor->category = ACTORCAT_ENEMY;
     if (callback)
         callback(actor, play);
+    if (updateBee)
+        actor->category = ACTORCAT_BOSS;
     if (action == 0 && !comboIsForeignEnemyActor(actor->id))
         comboEnemyCheckFloorCrossing(play, actor, before);
     if (action != 2 && actor->update)
@@ -433,10 +444,9 @@ static int familyScriptedChildOutOfRange(Actor* actor, PlayState* play)
     Player* player = GET_PLAYER(play);
     if (!player)
         return 0;
-    const Vec3f* pos = flags & ENEMY_FAMILY_FIELD_STALCHILD ? &actor->home.pos : &actor->world.pos;
-    f32 dx = pos->x - player->actor.world.pos.x;
-    f32 dz = pos->z - player->actor.world.pos.z;
-    f32 radius = flags & ENEMY_FAMILY_FIELD_STALCHILD ? 800.f : 400.f;
+    f32 dx = actor->world.pos.x - player->actor.world.pos.x;
+    f32 dz = actor->world.pos.z - player->actor.world.pos.z;
+    f32 radius = flags & ENEMY_FAMILY_FIELD_STALCHILD ? 1200.f : 800.f;
     return dx * dx + dz * dz > radius * radius;
 }
 #endif

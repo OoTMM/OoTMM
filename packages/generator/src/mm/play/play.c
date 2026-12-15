@@ -428,6 +428,7 @@ static void Play_CheckItemRestrictions()
 static void Play_AfterInit(PlayState* play)
 {
     Player* player;
+    Entrance_InitWaterReturn(play);
     DrawGiSystem_Reset(play);
     gLastEntrance = gSave.entrance;
     g.inGrotto = (play->sceneId == SCE_MM_GROTTOS);
