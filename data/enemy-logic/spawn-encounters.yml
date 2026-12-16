@@ -1368,6 +1368,11 @@ policies:
       - { scene: OOT_TEMPLE_SPIRIT, room: 17 }
     allow: flying
 
+  "oot/Temple Water - Central pillar basement":
+    rooms:
+      - { scene: OOT_TEMPLE_WATER, room: 2 }
+    deny: flying
+
   "mm/Deku Palace JP Line and Climb grottos - exclude Club Moblin":
     rooms:
       - { scene: MM_GROTTOS, room: 6 }
