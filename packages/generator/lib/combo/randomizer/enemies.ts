@@ -3138,7 +3138,7 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
   for (const [game, id, fromGame, fromId] of [
     ...[0, 1, 2, 3].map(p => [0, bossRemainsPreviewId(p), 1, bossRemainsPreviewId(p)]),
     [0, ODOLWA_BUG, 1, ODOLWA_BUG], [0, BIG_OCTO, 0, 0xc6], [1, BIG_OCTO, 1, 0x1a8],
-    [0, 0x69, 1, 0x3e], [0, 0xf6, 0, 0xe0], [0, 0xa5, 0, 0xa4], [0, 0x86, 0, 2], [1, 0x235, 1, 0x4c], [1, 0x181, 1, 0x180], [1, 0x15e, 1, 0x15d], [1, 0x144, 1, 7], [1, 0x212, 1, 0xed]]) {
+    [0, 0x69, 1, 0x3e], [0, 0xf6, 0, 0xe0], [0, 0x86, 0, 2], [1, 0x235, 1, 0x4c], [1, 0x181, 1, 0x180], [1, 0x15e, 1, 0x15d], [1, 0x144, 1, 7], [1, 0x212, 1, 0xed]]) {
     const source = records.find(r => r.game === fromGame && r.id === fromId);
     if (source && !records.some(r => r.game === game && r.id === id))
       records.push({ ...source, game, id });
