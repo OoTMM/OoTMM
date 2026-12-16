@@ -1,4 +1,7 @@
 #include <combo.h>
+#if defined(GAME_OOT)
+#include <combo/oot_gameplay_memory.h>
+#endif
 #include <combo/custom.h>
 #include <combo/dma.h>
 #include <combo/global.h>
@@ -8,7 +11,7 @@
 
 static u16   sObjectsIds[OBJECT_COUNT];
 static void* sObjectsAddr[OBJECT_COUNT];
-static u16   sObjectsTTL[OBJECT_COUNT];
+static u8    sObjectsTTL[OBJECT_COUNT];
 
 ALIGNED(16) const ObjectData kExtraObjectsTable[] = {
 #define X(a, b) { Y(a), Y(b) }
@@ -46,7 +49,7 @@ static const ObjectTexturePatch kObjectTexturePatches[] = {
     { 0x01a00, 0x0CC30 }, /* gDekuStickTex */
 };
 
-ALIGNED(16) ObjectData kCustomObjectsTable[128];
+ALIGNED(16) ObjectData kCustomObjectsTable[(CUSTOM_OBJECT_TABLE_SIZE + 1) & ~1];
 
 static const ObjectPatch kObjectPatches[] = {
 #if defined(GAME_OOT)
@@ -267,22 +270,29 @@ static void comboPatchForeignObject(void* buffer, u16 objectId)
     }
 }
 
+#if defined(GAME_OOT)
+# define OBJECT_NATIVE_COUNT 0x192
+#else
+# define OBJECT_NATIVE_COUNT 0x283
+#endif
+
+static const ObjectData* comboCheckedObjectData(u16 objectId)
+{
+    u32 index = objectId & 0xfff;
+    if (!objectId || (objectId & 0xc000))
+        return NULL;
+    if (objectId & 0x2000)
+        return index < CUSTOM_OBJECT_TABLE_SIZE ? &kCustomObjectsTable[index] : NULL;
+    if (objectId & MASK_FOREIGN_OBJECT)
+        return index < ARRAY_COUNT(kExtraObjectsTable) ? &kExtraObjectsTable[index] : NULL;
+    return index < OBJECT_NATIVE_COUNT ? &kObjectsTable[index] : NULL;
+}
+
 const ObjectData* comboGetObjectData(u16 objectId)
 {
-    const ObjectData* table;
-    if (objectId & 0x2000)
-    {
-        table = kCustomObjectsTable;
-    }
-    else if (objectId & 0x1000)
-    {
-        table = kExtraObjectsTable;
-    }
-    else
-    {
-        table = kObjectsTable;
-    }
-    return &table[objectId & 0xfff];
+    static const ObjectData empty = { 0, 0 };
+    const ObjectData* entry = comboCheckedObjectData(objectId);
+    return entry ? entry : &empty;
 }
 
 u32 comboLoadObject(void* buffer, u16 objectId)
@@ -293,29 +303,14 @@ u32 comboLoadObject(void* buffer, u16 objectId)
     int isPatchable;
     u16 patchObjectId;
 
-    if (!objectId)
+    table = comboCheckedObjectData(objectId);
+    if (!table || table->vromEnd <= table->vromStart)
         return 0;
 
-    isPatchable = 0;
+    isPatchable = !!(objectId & 0x3000);
     patchObjectId = objectId & ~MASK_FOREIGN_OBJECT;
-    if (objectId & 0x2000)
-    {
-        table = kCustomObjectsTable;
-        isPatchable = 1;
-    }
-    else if (objectId & 0x1000)
-    {
-        table = kExtraObjectsTable;
-        isPatchable = 1;
-    }
-    else
-    {
-        table = kObjectsTable;
-    }
-
-    objectId &= 0xfff;
-    vromStart = table[objectId].vromStart;
-    vromEnd = table[objectId].vromEnd;
+    vromStart = table->vromStart;
+    vromEnd = table->vromEnd;
 
     if (buffer)
     {
@@ -326,8 +321,18 @@ u32 comboLoadObject(void* buffer, u16 objectId)
     return vromEnd - vromStart;
 }
 
+static void* objectGameplayAlloc(u16 objectId, u32 size)
+{
+#if defined(GAME_OOT)
+    if (comboOotGameplayObject(objectId))
+        return mallocGameplay(size);
+#endif
+    return malloc(size);
+}
+
 void* comboGetObject(u16 objectId)
 {
+    int freeSlot = -1;
     u32 size;
     void* addr;
 
@@ -344,20 +349,23 @@ void* comboGetObject(u16 objectId)
         }
 
         /* Free slot */
-        if (sObjectsIds[i] == 0)
-        {
-            size = comboLoadObject(NULL, objectId);
-            addr = malloc(size);
-            if (!addr)
-                return NULL;
-            comboLoadObject(addr, objectId);
-            sObjectsIds[i] = objectId;
-            sObjectsAddr[i] = addr;
-            sObjectsTTL[i] = OBJECT_TTL;
-            return addr;
-        }
+        if (!sObjectsIds[i] && freeSlot < 0)
+            freeSlot = i;
     }
-    return NULL;
+
+    if (freeSlot < 0)
+        return NULL;
+    size = comboLoadObject(NULL, objectId);
+    if (!size)
+        return NULL;
+    addr = objectGameplayAlloc(objectId, size);
+    if (!addr)
+        return NULL;
+    comboLoadObject(addr, objectId);
+    sObjectsIds[freeSlot] = objectId;
+    sObjectsAddr[freeSlot] = addr;
+    sObjectsTTL[freeSlot] = OBJECT_TTL;
+    return addr;
 }
 
 void comboObjectsReset(void)
