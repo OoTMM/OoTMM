@@ -364,6 +364,8 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 
 #define TIMER_CURRENT_ACTION 0
 #define TIMER_FALLING_HEAD_FALL 2
+#define BIO_BABA_SCALE 0.01f
+#define FALLING_HEAD_Y_OFFSET 85.0f
 
 void Boss05_Init(Actor* thisx, PlayState* play);
 void Boss05_Destroy(Actor* thisx, PlayState* play);
@@ -658,7 +660,7 @@ void Boss05_Init(Actor* thisx, PlayState* play)
     this->lowerJawScaleXZ = 1.0f;
     this->dyna.actor.gravity = -0.3f;
 
-    Actor_SetScale(&this->dyna.actor, 0.01f);
+    Actor_SetScale(&this->dyna.actor, BIO_BABA_SCALE);
 
     if ((BIO_BABA_GET_TYPE(&this->dyna.actor) == BIO_BABA_TYPE_LILY_PAD_WITH_HEAD) ||
         (BIO_BABA_GET_TYPE(&this->dyna.actor) == BIO_BABA_TYPE_NO_LEAF_LILY_PAD_WITH_HEAD))
@@ -725,7 +727,7 @@ void Boss05_Init(Actor* thisx, PlayState* play)
         Collider_InitAndSetJntSph(play, &this->headCollider, &this->dyna.actor, &sHeadJntSphInit,
                                   this->headColliderElements);
 
-        ActorShape_Init(&this->dyna.actor.shape, 0.0f, ActorShadow_DrawCircle, 30.0f);
+        ActorShape_Init(&this->dyna.actor.shape, FALLING_HEAD_Y_OFFSET / BIO_BABA_SCALE, ActorShadow_DrawCircle, 30.0f);
         this->dyna.actor.colChkInfo.damageTable = &sLilyPadWithHeadDamageTable;
     }
     else if (BIO_BABA_GET_TYPE(&this->dyna.actor) == BIO_BABA_TYPE_WALKING_HEAD)
@@ -1137,8 +1139,9 @@ void Boss05_LilyPadWithHead_Move(Boss05* this, PlayState* play)
         {
             child = (Boss05*)Actor_SpawnAsChild(
                 &play->actorCtx, &this->dyna.actor, play, ACTOR_BOSS_05, this->dyna.actor.world.pos.x,
-                this->dyna.actor.world.pos.y, this->dyna.actor.world.pos.z, this->dyna.actor.shape.rot.x,
-                this->dyna.actor.shape.rot.y, this->dyna.actor.shape.rot.z, BIO_BABA_TYPE_FALLING_HEAD);
+                this->dyna.actor.world.pos.y - FALLING_HEAD_Y_OFFSET, this->dyna.actor.world.pos.z,
+                this->dyna.actor.shape.rot.x, this->dyna.actor.shape.rot.y, this->dyna.actor.shape.rot.z,
+                BIO_BABA_TYPE_FALLING_HEAD);
 
             if (child != NULL)
             {
@@ -1190,6 +1193,7 @@ void Boss05_LilyPadWithHead_Move(Boss05* this, PlayState* play)
 
             Actor_PlaySfx(&this->dyna.actor, NA_SE_EN_MIZUBABA_DEAD);
         }
+        this->dyna.actor.shape.rot.x = 0;
     }
 
     if (!disableATCollisions)
@@ -1229,17 +1233,13 @@ void Boss05_LilyPad_Idle(Boss05* this, PlayState* play)
 void Boss05_FallingHead_Fall(Boss05* this, PlayState* play)
 {
     s32 i;
-    Vec3f unusedPos;
+    Vec3f splashPos;
     Vec3f bubblePos;
     Boss05* walkingHead;
 
     Actor_MoveWithGravity(&this->dyna.actor);
-    this->dyna.actor.world.pos.y -= 85.0f;
-    this->dyna.actor.prevPos.y -= 85.0f;
     Actor_UpdateBgCheckInfo(play, &this->dyna.actor, 20.0f, 50.0f, 40.0f,
                             UPDBGCHECKINFO_FLAG_4 | UPDBGCHECKINFO_FLAG_40);
-    this->dyna.actor.world.pos.y += 85.0f;
-    this->dyna.actor.prevPos.y += 85.0f;
 
     if (this->dyna.actor.bgCheckFlags & BGCHECKFLAG_WATER)
     {
@@ -1254,12 +1254,11 @@ void Boss05_FallingHead_Fall(Boss05* this, PlayState* play)
 
     if (this->dyna.actor.bgCheckFlags & BGCHECKFLAG_WATER_TOUCH)
     {
+        this->dyna.actor.bgCheckFlags &= ~BGCHECKFLAG_WATER_TOUCH;
         this->dyna.actor.velocity.y = -3.0f;
-        this->dyna.actor.gravity = -0.3f;
-        this->dyna.actor.minVelocityY = -5.0f;
-        Math_Vec3f_Copy(&unusedPos, &this->dyna.actor.world.pos);
-        unusedPos.y += 20.0f;
-        EffectSsGSplash_Spawn(play, &this->dyna.actor.world.pos, NULL, NULL, 1, 1000);
+        splashPos = this->dyna.actor.world.pos;
+        splashPos.y += FALLING_HEAD_Y_OFFSET;
+        EffectSsGSplash_Spawn(play, &splashPos, NULL, NULL, 1, 1000);
         this->timers[TIMER_FALLING_HEAD_FALL] = 20;
     }
 
@@ -1268,7 +1267,7 @@ void Boss05_FallingHead_Fall(Boss05* this, PlayState* play)
         for (i = 0; i < 3; i++)
         {
             bubblePos.x = Rand_CenteredFloat(40.0f) + this->dyna.actor.world.pos.x;
-            bubblePos.y = Rand_CenteredFloat(40.0f) + this->dyna.actor.world.pos.y;
+            bubblePos.y = Rand_CenteredFloat(40.0f) + this->dyna.actor.world.pos.y + FALLING_HEAD_Y_OFFSET;
             bubblePos.z = Rand_CenteredFloat(40.0f) + this->dyna.actor.world.pos.z;
             EffectSsBubble_Spawn(play, &bubblePos, 20.0f, 10.0f, 20.0f, 0.13f);
         }
