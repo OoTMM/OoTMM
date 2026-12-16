@@ -4,8 +4,6 @@
 #include <combo/dungeon.h>
 #include "multi.h"
 
-#define TTL_RESEND 60
-
 #define HELLO_MAGIC "OoTMM\x7f\x01\x00"
 
 MultiState gMulti;
@@ -96,6 +94,7 @@ static void Multi_ProcessMessagesDisconnected(void)
     gComboCtx.isMultiConnected = 1;
     gComboCtx.multiSeqGame = pkt->seqGame;
     gComboCtx.multiSeqNet = pkt->seqNet;
+    gMulti.ttlDamage = 0;
 
     return;
 }
@@ -244,6 +243,9 @@ static int MultiProcessMessageEventWAL(MultiPacketWalEventIn* pkt, int size)
     PlayState* play;
     u8 type;
 
+    if (pkt->eventId & MULTI_EVENT_DAMAGE)
+        return Multi_ReceiveDamage(pkt);
+
     if (!Item_IsPlayerSelf(pkt->wal.from))
         return 1;
     play = gPlay;
@@ -291,6 +293,13 @@ static int MultiProcessMessageWAL(MultiPacketWalInHeader* pkt, int size)
 
 static void MultiProcessAck(MultiPacketWalAckIn* pkt)
 {
+    if (gSharedCustomSave.damage.eventId && pkt->token == gSharedCustomSave.damage.token)
+    {
+        gSharedCustomSave.damage.eventId = 0;
+        gMulti.ttlDamage = 0;
+        return;
+    }
+
     if (pkt->token != gSharedCustomSave.multi.sendBufferToken)
         return;
 
@@ -336,20 +345,20 @@ static void Multi_ProcessMessagesConnected(void)
 
         if (size < sizeof(MultiPacketHeader))
         {
-            gComboCtx.isMultiConnected = 0;
+            Multi_Disconnect();
             return;
         }
 
         MultiPacketHeader* pkt = (MultiPacketHeader*)sBuffer;
         if (pkt->seq != gComboCtx.multiSeqNet++)
         {
-            gComboCtx.isMultiConnected = 0;
+            Multi_Disconnect();
             return;
         }
 
         if (!MultiProcessMessage(pkt, size))
         {
-            gComboCtx.isMultiConnected = 0;
+            Multi_Disconnect();
             return;
         }
     }
@@ -407,7 +416,7 @@ static void Multi_QueryWal(void)
     pkt.header.op = MULTI_OP_WAL_QUERY;
     pkt.index = gSharedCustomSave.multi.walIndex;
     if (!Multi_SendPacket(&pkt.header, sizeof(pkt)))
-        gComboCtx.isMultiConnected = 0;
+        Multi_Disconnect();
 }
 
 void Multi_Update(PlayState* play)
@@ -421,8 +430,7 @@ void Multi_Update(PlayState* play)
     IPC_Refresh();
     if (gComboCtx.isMultiConnected && !IPC_IsConnected())
     {
-        gComboCtx.isMultiConnected = 0;
-        gMulti.ttl = 0;
+        Multi_Disconnect();
     }
 
     if (!gComboCtx.isMultiConnected && IPC_IsConnected())
@@ -437,15 +445,18 @@ void Multi_Update(PlayState* play)
     {
         Multi_Resend();
         Multi_QueryWal();
+        Multi_SendDamage();
         Multi_SendPosition(play);
     }
 
+    Multi_ApplyDamage(play);
     Multi_UpdateWisps();
 }
 
 void Multi_Disconnect(void)
 {
     gComboCtx.isMultiConnected = 0;
+    gMulti.ttlDamage = 0;
     gMulti.ttl = 0;
 }
 
@@ -462,8 +473,7 @@ static void Multi_EnsureSendBufferEmpty(void)
         IPC_Refresh();
         if (gComboCtx.isMultiConnected && !IPC_IsConnected())
         {
-            gComboCtx.isMultiConnected = 0;
-            gMulti.ttl = 0;
+            Multi_Disconnect();
         }
 
         if (!gComboCtx.isMultiConnected && IPC_IsConnected())
