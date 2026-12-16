@@ -532,12 +532,40 @@ export function makeEnemyMemoryEvaluator(prepaid: ReadonlySet<string> = new Set(
 export class EnemyMemoryAllocationError extends Error {
 }
 
+function groupByForm(slots: readonly number[], picks: readonly { key: string }[]) {
+  const buckets = new Map<string, number[]>();
+  for (const i of slots) {
+    const key = picks[i].key;
+    const bucket = buckets.get(key) ?? [];
+    bucket.push(i);
+    buckets.set(key, bucket);
+  }
+  return [...buckets.values()];
+}
+
+type BalanceSlot = {
+  family: () => string;
+  size: number;
+  move: (seen: Set<string>, allowRepeat: boolean, redirect?: (family: string) => boolean) => boolean;
+};
+
 export class EnemyWeightBalance {
   private readonly expected = new Map<string, number>();
   private readonly actual = new Map<string, number>();
+  private readonly rolled = new Map<string, number>();
+  private readonly repairs: { count: number; changed: boolean; trySwap: (next: (max: number) => number) => void }[] = [];
+  private readonly slots: BalanceSlot[] = [];
+  private readonly regroup: (() => void)[] = [];
 
   overrepresented(family: string, copies = 0, scale = 1) {
     return (this.actual.get(family) ?? 0) + copies > scale * (this.expected.get(family) ?? 0);
+  }
+
+  prioritizeUnderrepresentedFamilies<T extends { family: string }>(ordered: T[], copies: number, scale: number) {
+    if (copies > 1) {
+      const over = (c: T) => Number((this.actual.get(c.family) ?? 0) + copies > Math.ceil(scale * (this.expected.get(c.family) ?? 0)));
+      ordered.sort((a, b) => over(a) - over(b));
+    }
   }
 
   addPool(pool: readonly { family: string; weight: number }[], copies: number) {
@@ -548,11 +576,162 @@ export class EnemyWeightBalance {
     }
   }
 
-  record(selected: string, copies: number) {
-    this.actual.set(selected, (this.actual.get(selected) ?? 0) + copies);
+  record<T>(pools: readonly (readonly AdaptiveMemoryChoice<T>[])[], result: EnemyMemoryPlan<T>, copies: readonly number[],
+    fits: (selected: readonly T[]) => boolean, coexist: (a: number, b: number) => boolean, rooms?: readonly (readonly number[])[]) {
+    const { selected, groups, protectedSlots } = result;
+    const owed = (family: string) => (this.rolled.get(family) ?? 0) - (this.actual.get(family) ?? 0);
+    const picks = pools.map((pool, i) => pool.find(c => c.value === selected[i])!);
+    for (const [i, count] of copies.entries()) {
+      const family = picks[i].family;
+      const rolled = result.rolled[i];
+      this.actual.set(family, (this.actual.get(family) ?? 0) + count);
+      this.rolled.set(rolled, (this.rolled.get(rolled) ?? 0) + count);
+    }
+    const species = (c: AdaptiveMemoryChoice<T>) => c.variety ?? c.family;
+    const trySwap = (group: number[], count: number, next: (max: number) => number) => {
+      const previous = picks[group[0]].family;
+      const extra = -owed(previous);
+      if (extra <= 0 || (rooms && extra < count))
+        return;
+      const gain = (family: string, delta: number) =>
+        (2 * delta - count) / (this.expected.get(family) ?? 1);
+      const saving = gain(previous, extra);
+      const order = pools[group[0]].flatMap(c => {
+        const missing = owed(c.family);
+        const improvement = saving + gain(c.family, missing);
+        if ((rooms && missing < count) || extra + missing < count || improvement <= 0 || (this.rolled.get(c.family) ?? 0) < count ||
+            (c.maxGroupSize ?? Infinity) < count)
+          return [];
+        return [{ c, improvement, tie: next(0x1000000) }];
+      }).sort((a, b) => b.improvement - a.improvement || a.tie - b.tie);
+      for (const { c } of order) {
+        if (picks.some((p, j) => species(p) === species(c) && group.some(i => coexist(i, j))))
+          continue;
+        const replacements = group.map(i => pools[i].find(other => other.key === c.key && other.family === c.family));
+        if (!replacements.every(r => r && (r.maxGroupSize ?? Infinity) >= count))
+          continue;
+        group.forEach((i, j) => selected[i] = replacements[j]!.value);
+        if (fits(selected)) {
+          group.forEach((i, j) => picks[i] = replacements[j]!);
+          this.actual.set(previous, this.actual.get(previous)! - count);
+          this.actual.set(c.family, (this.actual.get(c.family) ?? 0) + count);
+          return;
+        }
+        for (const i of group)
+          selected[i] = picks[i].value;
+      }
+    };
+    for (const group of groups) {
+      if (group.some(i => !copies[i] || protectedSlots.includes(i)))
+        continue;
+      const count = group.reduce((total, i) => total + copies[i], 0);
+      const changed = group.some(i => result.rolled[i] !== picks[i].family);
+      this.repairs.push({ count, changed, trySwap: next => trySwap(group, count, next) });
+    }
+    if (!rooms)
+      return;
+
+    for (const group of groups) {
+      for (const i of group) {
+        if (copies[i] !== 1 || protectedSlots.includes(i))
+          continue;
+        const scopes = rooms.filter(room => room.includes(i));
+        const preservesVariety = (candidate: string, allowRepeat: boolean) => {
+          const current = species(picks[i]);
+          if (current === candidate)
+            return true;
+          return scopes.every(room => {
+            if (!room.some(j => species(picks[j]) === candidate))
+              return true;
+            return room.some(j => j !== i && (allowRepeat ? species(picks[j]) !== candidate : species(picks[j]) === current));
+          });
+        };
+        this.slots.push({
+          family: () => picks[i].family,
+          size: group.length,
+          move: (seen, allowRepeat, redirect) => {
+            const before = picks[i];
+            for (const c of pools[i]) {
+              if (seen.has(c.family) || (owed(c.family) <= 0 && !redirect))
+                continue;
+              const limit = c.maxGroupSize ?? Infinity;
+              if (group.length > limit && group.filter(j => picks[j].key === c.key).length >= limit)
+                continue;
+              if (!preservesVariety(species(c), allowRepeat))
+                continue;
+              selected[i] = c.value;
+              if (fits(selected)) {
+                picks[i] = c;
+                if (owed(c.family) > 0 || redirect?.(c.family)) {
+                  this.actual.set(before.family, this.actual.get(before.family)! - 1);
+                  this.actual.set(c.family, (this.actual.get(c.family) ?? 0) + 1);
+                  return true;
+                }
+                picks[i] = before;
+              }
+              selected[i] = before.value;
+            }
+            return false;
+          },
+        });
+      }
+    }
+    this.regroup.push(() => { result.groups = groups.flatMap(group => groupByForm(group, picks)); });
+  }
+
+  private repairSlots(depth: number, allowRepeat: boolean) {
+    const byFamily = new Map<string, BalanceSlot[]>();
+    for (const slot of this.slots) {
+      const family = slot.family();
+      const slots = byFamily.get(family) ?? [];
+      slots.push(slot);
+      byFamily.set(family, slots);
+    }
+    const move = (family: string, seen: Set<string>, remaining: number): boolean => {
+      seen.add(family);
+      const redirect = remaining ? (other: string) => move(other, seen, remaining - 1) : undefined;
+      return byFamily.get(family)?.some(slot => slot.family() === family && slot.move(seen, allowRepeat, redirect)) ?? false;
+    };
+    const extra = (family: string) => (this.actual.get(family)! - (this.rolled.get(family) ?? 0)) / (this.expected.get(family) ?? 1);
+    let progress = false;
+    for (const family of [...byFamily.keys()].sort((a, b) => extra(b) - extra(a))) {
+      const target = this.rolled.get(family) ?? 0;
+      while (this.actual.get(family)! > target && move(family, new Set(), depth))
+        progress = true;
+    }
+    return progress;
+  }
+
+  reconcile(next: (max: number) => number) {
+    if ([...this.rolled].some(([family, count]) => count !== this.actual.get(family))) {
+      const order = this.repairs.map(repair => ({ ...repair, tie: next(0x1000000) }))
+        .sort((a, b) => b.count - a.count || Number(b.changed) - Number(a.changed) || a.tie - b.tie);
+      for (let pass = 0; pass < 2; pass++)
+        for (const repair of order)
+          repair.trySwap(next);
+      if (this.slots.length) {
+        this.slots.sort((a, b) => b.size - a.size);
+        for (const depth of [0, 1, 2, this.actual.size])
+          this.repairSlots(depth, false);
+        while (this.repairSlots(this.actual.size, true)) {
+        }
+        for (const regroup of this.regroup)
+          regroup();
+      }
+    }
+    this.repairs.length = 0;
+    this.slots.length = 0;
+    this.regroup.length = 0;
   }
 }
 const repairScales = [1, 2];
+
+export type EnemyMemoryPlan<T> = {
+  selected: T[];
+  rolled: string[];
+  groups: number[][];
+  protectedSlots: number[];
+};
 
 type WeightedMemoryChoice<T> = {
   value: T;
@@ -562,10 +741,14 @@ type WeightedMemoryChoice<T> = {
 };
 
 export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryChoice<T>[])[], next: (max: number) => number, fits: (selected: readonly (T | undefined)[]) => boolean, balance?: EnemyWeightBalance): T[] {
+  return solveWeightedMemoryPlan(pools, next, fits, balance).selected;
+}
+
+export function solveWeightedMemoryPlan<T>(pools: readonly (readonly WeightedMemoryChoice<T>[])[], next: (max: number) => number, fits: (selected: readonly (T | undefined)[]) => boolean, balance?: EnemyWeightBalance): EnemyMemoryPlan<T> {
   if (!pools.length) {
     if (!fits([]))
       throw new EnemyMemoryAllocationError('No feasible enemy allocation: fixed scene costs exceed the budget');
-    return [];
+    return { selected: [], rolled: [], groups: [], protectedSlots: [] };
   }
   if (pools.some(pool => !pool.length || pool.some(c => !(c.weight > 0) || !Number.isFinite(c.weight))))
     throw Error('Invalid weighted memory pool');
@@ -591,8 +774,11 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
   };
   const draft = pools.map(draw);
   let result: (T | undefined)[] = draft.map(c => c.value);
+  const finish = () => ({
+    selected: result as T[], rolled: draft.map(c => c.family), groups: pools.map((_, i) => [i]), protectedSlots: [],
+  });
   if (fits(result))
-    return result as T[];
+    return finish();
   let solved = false;
   for (let attempt = 0; attempt < 8 && !solved; attempt++) {
     const order = shuffle(pools.map((_, i) => i));
@@ -603,6 +789,7 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
         return weighted(pool);
       const allowed = pool.filter(c => !balance.overrepresented(c.family, 0, repairScales[attempt]));
       const ordered = weighted(allowed);
+      balance.prioritizeUnderrepresentedFamilies(ordered, draft[i].copies ?? 1, repairScales[attempt]);
       return [draft[i], ...ordered.filter(c => c !== draft[i])];
     });
     result = Array(pools.length).fill(undefined);
@@ -629,7 +816,7 @@ export function solveWeightedMemory<T>(pools: readonly (readonly WeightedMemoryC
     throw new EnemyMemoryAllocationError('No feasible enemy allocation found within the bounded scene search');
   if (!fits(result))
     throw Error('Enemy memory solver lost its allocation invariant');
-  return result as T[];
+  return finish();
 }
 
 export type AdaptiveMemoryChoice<T> = {
@@ -730,11 +917,7 @@ function chooseDistinctEnemyFamilies<T extends {
   return selected;
 }
 
-export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryChoice<T>[])[], next: (max: number) => number, fits: (selected: readonly (T | undefined)[]) => boolean, assess: (selected: readonly T[]) => AdaptiveMemoryAssessment, layout?: AdaptiveMemoryLayout<T>): {
-  selected: T[];
-  groups: number[][];
-  protectedSlots: number[];
-} {
+export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryChoice<T>[])[], next: (max: number) => number, fits: (selected: readonly (T | undefined)[]) => boolean, assess: (selected: readonly T[]) => AdaptiveMemoryAssessment, layout?: AdaptiveMemoryLayout<T>): EnemyMemoryPlan<T> {
   type Choice = Omit<AdaptiveMemoryChoice<T>, 'value'> & {
     values: [
       number,
@@ -790,9 +973,10 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
   const finish = (groups: readonly Group[], selected: T[]) => {
     if (!fits(selected))
       throw Error('Spatial grouping lost its memory invariant');
-    return { selected, groups: groups.map(g => [...g.slots]).sort((a, b) => a[0] - b[0]), protectedSlots: groups.filter(g => g.choices.length === 1 && g.slots.length === 1).flatMap(g => g.slots) };
+    return { selected, rolled, groups: groups.map(g => [...g.slots]).sort((a, b) => a[0] - b[0]), protectedSlots: groups.filter(g => g.choices.length === 1 && g.slots.length === 1).flatMap(g => g.slots) };
   };
   const initial = singletons.map((choices, i) => ({ slots: [i], choices, selected: draw(choices) }));
+  const rolled = initial.map(group => group.selected.family);
   const draft = select(initial);
   if (fits(draft))
     return finish(initial, draft);
@@ -838,7 +1022,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
   const fitsAffected = (selected: readonly (T | undefined)[]) => preparedFits?.(selected) ?? layout?.fitsScopes?.(selected, affected) ?? fits(selected);
   const unassigned = (): (T | undefined)[] => draft.map((value, i) => affected.has(i) ? undefined : value);
   const mergeCache = new Map<string, Choice[]>();
-  const merge = (a: Group, b: Group): Choice[] => {
+  const commonChoices = (a: Group, b: Group): Choice[] => {
     if (layout?.canGroup && !a.slots.every(i => b.slots.every(j => layout.canGroup!(i, j))))
       return [];
     if (layout?.canShare && !a.slots.every(i => b.slots.every(j => layout.canShare!(i, j))))
@@ -895,6 +1079,16 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     return families;
   };
+  let allowForcedMerge = false, skippedForcedMerge = false;
+  const merge = (a: Group, b: Group) => {
+    const choices = commonChoices(a, b);
+    if (!allowForcedMerge && choiceFamilies(choices).size === 1 &&
+        (choiceFamilies(a.choices).size > 1 || choiceFamilies(b.choices).size > 1)) {
+      skippedForcedMerge = true;
+      return [];
+    }
+    return choices;
+  };
   const similarityCache = new WeakMap<Group, WeakMap<Group, number>>();
   const similarity = (a: Group, b: Group) => {
     let peers = similarityCache.get(a);
@@ -905,7 +1099,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     const cached = peers.get(b);
     if (cached !== undefined)
       return cached;
-    const common = choiceFamilies(merge(a, b)).size;
+    const common = choiceFamilies(commonChoices(a, b)).size;
     const first = choiceFamilies(a.choices), second = choiceFamilies(b.choices);
     let all = first.size;
     for (const family of second)
@@ -978,8 +1172,13 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
   };
   const rollGroups = (groups: Group[], attempts: number, scale?: number): T[] | undefined => {
     for (let attempt = 0; attempt < Math.min(attempts, 2); attempt++) {
-      const choices = groups.map(group => weighted(!scale ? group.choices : group.choices.filter(c =>
-        !layout?.balance?.overrepresented(c.family, 0, scale) || group.slots.every(i => initial[i].selected.family === c.family))));
+      const choices = groups.map(group => {
+        const ordered = weighted(!scale ? group.choices : group.choices.filter(c =>
+          !layout?.balance?.overrepresented(c.family, 0, scale) || group.slots.every(i => initial[i].selected.family === c.family)));
+        if (scale)
+          layout?.balance?.prioritizeUnderrepresentedFamilies(ordered, group.slots.length, scale);
+        return ordered;
+      });
       if (choices.some(pool => !pool.length))
         return undefined;
       const conflicting = groups.map(a => groups.map(b => a.slots.some(i => b.slots.some(j =>
@@ -1204,24 +1403,19 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     const refined: Group[] = [];
     for (const group of groups) {
-      const buckets = new Map<string, number[]>();
-      for (const i of group.slots) {
-        const slots = buckets.get(picks[i].key) ?? [];
-        slots.push(i);
-        buckets.set(picks[i].key, slots);
-      }
-      if (buckets.size === 1 && picks[group.slots[0]].key === group.selected.key) {
+      const buckets = groupByForm(group.slots, picks);
+      if (buckets.length === 1 && picks[group.slots[0]].key === group.selected.key) {
         refined.push(group);
         continue;
       }
-      for (const slots of buckets.values()) {
+      for (const slots of buckets) {
         const choice = {
           ...picks[slots[0]], values: slots.map(i => [i, selected[i]] as [
             number,
             T
           ])
         };
-        refined.push({ slots, choices: [choice], selected: choice });
+        refined.push({ slots, choices: slots.length === 1 ? singletons[slots[0]] : [choice], selected: choice });
       }
     }
     return { groups: refined, selected };
@@ -1306,6 +1500,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       affected.add(i);
     }
     preparedFits = layout?.prepareFitsScopes?.(affected);
+    skippedForcedMerge = false;
     let result: ReturnType<typeof solveAffected>;
     if (layout?.balance) {
       for (const scale of repairScales) {
@@ -1315,6 +1510,11 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       }
     }
     result ??= solveAffected();
+    if (!result && skippedForcedMerge) {
+      allowForcedMerge = true;
+      result = solveAffected();
+      allowForcedMerge = false;
+    }
     if (result) {
       selected = result.selected;
       if (fits(selected)) {
