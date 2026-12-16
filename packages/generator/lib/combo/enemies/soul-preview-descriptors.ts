@@ -25,7 +25,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 31784, 'flex': false, 'name': 'gStalfosSkel' },
     ],
     'animations': [
-      { 'offset': 12652, 'name': 'gStalfosMiddleGuardAnim' },
+      { 'offset': 45068, 'name': 'gStalfosDownSlashAnim' },
     ],
     'lists': [],
   },
@@ -42,7 +42,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 20688, 'flex': false, 'name': 'gPoeSkel' },
     ],
     'animations': [
-      { 'offset': 2656, 'name': 'gPoeFloatAnim' },
+      { 'offset': 424, 'name': 'gPoeAttackAnim' },
     ],
     'lists': [],
   },
@@ -70,7 +70,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 13920, 'flex': false, 'name': 'gOctorokSkel' },
     ],
     'animations': [
-      { 'offset': 3548, 'name': 'gOctorokFloatAnim' },
+      { 'offset': 836, 'name': 'gOctorokShootAnim' },
     ],
     'lists': [],
   },
@@ -95,7 +95,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 36784, 'flex': true, 'name': 'gWallmasterSkel' },
     ],
     'animations': [
-      { 'offset': 10652, 'name': 'gWallmasterLungeAnim', 'frame': 20 },
+      { 'offset': 10652, 'name': 'gWallmasterLungeAnim' },
     ],
     'lists': [],
   },
@@ -123,7 +123,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 33560, 'flex': false, 'name': 'gDodongoSkel' },
     ],
     'animations': [
-      { 'offset': 19488, 'name': 'gDodongoWaitAnim' },
+      { 'offset': 10480, 'name': 'gDodongoBreatheFireAnim', 'frame': 36 },
     ],
     'lists': [],
   },
@@ -153,7 +153,9 @@ export const SOUL_PREVIEW_MODELS = [
     'animations': [
       { 'offset': 380, 'name': 'gKeeseFlyAnim' },
     ],
-    'lists': [],
+    'lists': [
+      { 'offset': 5752, 'name': 'gKeeseEyesDL', 'limb': 26 },
+    ],
   },
   {
     'game': 'oot',
@@ -177,7 +179,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 14880, 'flex': false, 'name': 'object_tite_Skel_003A20' },
     ],
     'animations': [
-      { 'offset': 468, 'name': 'object_tite_Anim_0001D4' },
+      { 'offset': 1272, 'name': 'object_tite_Anim_0004F8' },
     ],
     'lists': [],
   },
@@ -220,7 +222,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 7296, 'flex': false, 'name': 'gPeehatSkel' },
     ],
     'animations': [
-      { 'offset': 848, 'name': 'gPeehatLandingAnim' },
+      { 'offset': 1476, 'name': 'gPeehatFlyingAnim' },
     ],
     'lists': [],
   },
@@ -260,7 +262,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 26256, 'flex': false, 'name': 'gZfDinolfosSkel' },
     ],
     'animations': [
-      { 'offset': 33080, 'name': 'gZfWalkingAnim' },
+      { 'offset': 41940, 'name': 'gZfSlashAnim' },
     ],
     'lists': [],
   },
@@ -283,7 +285,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 15168, 'flex': false, 'name': 'gObjectGolSkel' },
     ],
     'animations': [
-      { 'offset': 5448, 'name': 'gObjectGolStandAnim' },
+      { 'offset': 1348, 'name': 'gObjectGolJumpHeadbuttAnim' },
     ],
     'lists': [],
   },
@@ -322,7 +324,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 8416, 'flex': false, 'name': 'object_dodojr_Skel_0020E0' },
     ],
     'animations': [
-      { 'offset': 1184, 'name': 'object_dodojr_Anim_0004A0' },
+      { 'offset': 1828, 'name': 'object_dodojr_Anim_000724' },
     ],
     'lists': [],
   },
@@ -365,7 +367,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 22600, 'flex': false, 'name': 'gBiriSkel' },
     ],
     'animations': [
-      { 'offset': 36, 'name': 'gBiriDischargeLightningAnim' },
+      { 'offset': 36, 'name': 'gBiriElectrifyAnim' },
     ],
     'lists': [],
   },
@@ -418,7 +420,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 21144, 'flex': false, 'name': 'object_st_Skel_005298' },
     ],
     'animations': [
-      { 'offset': 772, 'name': 'object_st_Anim_000304' },
+      { 'offset': 21928, 'name': 'object_st_Anim_0055A8' },
     ],
     'lists': [],
   },
@@ -441,7 +443,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 8432, 'flex': false, 'name': 'gTorchSlugSkel' },
     ],
     'animations': [
-      { 'offset': 552, 'name': 'gTorchSlugEyestalkWaveAnim' },
+      { 'offset': 8784, 'name': 'gTorchSlugEyestalkFlailAnim' },
     ],
     'lists': [],
   },
@@ -467,7 +469,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 13328, 'flex': false, 'name': 'gStingerSkel' },
     ],
     'animations': [
-      { 'offset': 4780, 'name': 'gStingerIdleAnim' },
+      { 'offset': 1220, 'name': 'gStingerDiveAnim', 'frame': 6 },
     ],
     'lists': [],
   },
@@ -486,7 +488,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 36664, 'flex': true, 'name': 'gEnMbSpearSkel' },
     ],
     'animations': [
-      { 'offset': 40896, 'name': 'gEnMbSpearWalkAnim' },
+      { 'offset': 12048, 'name': 'gEnMbSpearChargeAnim' },
     ],
     'lists': [],
   },
@@ -527,7 +529,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 10816, 'flex': false, 'name': 'gDekuBabaSkel' },
     ],
     'animations': [
-      { 'offset': 520, 'name': 'gDekuBabaPauseChompAnim' },
+      { 'offset': 696, 'name': 'gDekuBabaFastChompAnim', 'frame': 8 },
     ],
     'lists': [],
   },
@@ -551,7 +553,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 12904, 'flex': false, 'name': 'gDekuNutsSkel' },
     ],
     'animations': [
-      { 'offset': 3692, 'name': 'gDekuNutsStandAnim' },
+      { 'offset': 452, 'name': 'gDekuNutsSpitAnim' },
     ],
     'lists': [],
   },
@@ -574,7 +576,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 18504, 'flex': false, 'name': 'gBariSkel' },
     ],
     'animations': [
-      { 'offset': 1808, 'name': 'gBariWaitingAnim' },
+      { 'offset': 1808, 'name': 'gBariAttackAnim' },
     ],
     'lists': [],
   },
@@ -646,7 +648,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 36784, 'flex': true, 'name': 'gWallmasterSkel' },
     ],
     'animations': [
-      { 'offset': 8536, 'name': 'gFloormasterTurnAnim', 'frame': 10 },
+      { 'offset': 38176, 'name': 'gWallmasterHoverAnim' },
     ],
     'lists': [],
   },
@@ -673,7 +675,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 15832, 'flex': true, 'name': 'gGibdoSkel' },
     ],
     'animations': [
-      { 'offset': 34768, 'name': 'gGibdoRedeadIdleAnim' },
+      { 'offset': 17000, 'name': 'gGibdoRedeadGrabAttackAnim' },
     ],
     'lists': [],
   },
@@ -690,7 +692,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 26056, 'flex': false, 'name': 'gPoeSistersSkel' },
     ],
     'animations': [
-      { 'offset': 3392, 'name': 'gPoeSistersFloatAnim' },
+      { 'offset': 276, 'name': 'gPoeSistersAttackAnim' },
     ],
     'lists': [],
   },
@@ -743,7 +745,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 22544, 'flex': true, 'name': 'gFlareDancerSkel' },
     ],
     'animations': [
-      { 'offset': 4276, 'name': 'gFlareDancerCastingFireAnim' },
+      { 'offset': 27492, 'name': 'gFlareDancerTwirlAnim' },
     ],
     'lists': [],
   },
@@ -765,6 +767,21 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 32960, 'size': 2048 },
       { 'offset': 35008, 'size': 2048 },
     ],
+    'skeletons': [
+      { 'offset': 32392, 'flex': true, 'name': 'object_dh_Skel_007E88' },
+    ],
+    'animations': [
+      { 'offset': 6716, 'name': 'object_dh_Anim_001A3C' },
+    ],
+    'lists': [],
+  },
+  {
+    'game': 'oot',
+    'id': 165,
+    'name': 'En_Dha',
+    'object': 166,
+    'scale': 0.01,
+    'segment': 6,
     'skeletons': [
       { 'offset': 3032, 'flex': true, 'name': 'object_dh_Skel_000BD8' },
     ],
@@ -788,7 +805,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 5592, 'flex': true, 'name': 'gBrobSkel' },
     ],
     'animations': [
-      { 'offset': 656, 'name': 'gBrobStunnedAnim' },
+      { 'offset': 5752, 'name': 'gBrobShockAnim' },
     ],
     'lists': [],
   },
@@ -812,7 +829,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 11248, 'flex': true, 'name': 'object_sb_Skel_002BF0' },
     ],
     'animations': [
-      { 'offset': 76, 'name': 'object_sb_Anim_00004C' },
+      { 'offset': 292, 'name': 'object_sb_Anim_000124' },
     ],
     'lists': [],
   },
@@ -840,7 +857,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 27584, 'flex': true, 'name': 'object_bigokuta_Skel_006BC0' },
     ],
     'animations': [
-      { 'offset': 1092, 'name': 'object_bigokuta_Anim_000444' },
+      { 'offset': 7332, 'name': 'object_bigokuta_Anim_001CA4' },
     ],
     'lists': [],
   },
@@ -864,7 +881,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 10816, 'flex': false, 'name': 'gDekuBabaSkel' },
     ],
     'animations': [
-      { 'offset': 520, 'name': 'gDekuBabaPauseChompAnim' },
+      { 'offset': 696, 'name': 'gDekuBabaFastChompAnim', 'frame': 8 },
     ],
     'lists': [],
   },
@@ -894,7 +911,7 @@ export const SOUL_PREVIEW_MODELS = [
     'object': 213,
     'scale': 0.01,
     'segment': 6,
-    'textureSegments': { '8': 0 },
+    'textureSegments': { '8': 9456 },
     'textures': [
       { 'offset': 3136, 'size': 2048 },
       { 'offset': 5184, 'size': 2048 },
@@ -907,8 +924,6 @@ export const SOUL_PREVIEW_MODELS = [
     'animations': [],
     'lists': [
       { 'offset': 2192, 'name': 'object_bxa_DL_000890' },
-      { 'offset': 7552, 'name': 'object_bxa_DL_001D80' },
-      { 'offset': 8944, 'name': 'object_bxa_DL_0022F0' },
     ],
   },
   {
@@ -918,7 +933,7 @@ export const SOUL_PREVIEW_MODELS = [
     'object': 213,
     'scale': 0.01,
     'segment': 6,
-    'textureSegments': { '8': 0 },
+    'textureSegments': { '8': 9456 },
     'textures': [
       { 'offset': 3136, 'size': 2048 },
       { 'offset': 5184, 'size': 2048 },
@@ -930,8 +945,6 @@ export const SOUL_PREVIEW_MODELS = [
     'skeletons': [],
     'animations': [],
     'lists': [
-      { 'offset': 2192, 'name': 'object_bxa_DL_000890' },
-      { 'offset': 7552, 'name': 'object_bxa_DL_001D80' },
       { 'offset': 8944, 'name': 'object_bxa_DL_0022F0' },
     ],
   },
@@ -948,9 +961,11 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 14736, 'flex': false, 'name': 'gAnubiceSkel' },
     ],
     'animations': [
-      { 'offset': 3956, 'name': 'gAnubiceIdleAnim' },
+      { 'offset': 1932, 'name': 'gAnubiceAttackingAnim' },
     ],
-    'lists': [],
+    'lists': [
+      { 'offset': 13416, 'name': 'gAnubiceEyesDL', 'limb': 12 },
+    ],
   },
   {
     'game': 'oot',
@@ -1011,12 +1026,20 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 122536, 'size': 256 },
     ],
     'skeletons': [
-      { 'offset': 896, 'flex': false, 'name': 'object_ik_Skel_000380' },
+      { 'offset': 123256, 'flex': true, 'name': 'gIronKnuckleSkel' },
     ],
     'animations': [
-      { 'offset': 60708, 'name': 'gIronKnuckleWalkAnim' },
+      { 'offset': 13252, 'name': 'gIronKnuckleHorizontalAttackAnim', 'frame': 5 },
     ],
-    'lists': [],
+    // Use the enemy helmet and head. The exposed torso and waist only appear after the armor breaks.
+    'limbOverrides': { 11: 102008, 12: 102656, 27: null, 28: null },
+    'lists': [
+      { 'offset': 105992, 'name': 'gIronKnuckleHelmetMarkingDL', 'limb': 11 },
+      { 'offset': 94088, 'name': 'object_ik_DL_016F88', 'limb': 21 },
+      { 'offset': 93928, 'name': 'object_ik_DL_016EE8', 'limb': 23 },
+      { 'offset': 93152, 'name': 'gIronKnuckleArmorRivetAndSymbolDL', 'limb': 25 },
+      { 'offset': 93400, 'name': 'object_ik_DL_016CD8', 'limb': 26 },
+    ],
   },
   {
     'game': 'oot',
@@ -1035,7 +1058,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 24384, 'flex': true, 'name': 'gSkullKidSkel' },
     ],
     'animations': [
-      { 'offset': 35740, 'name': 'gSkullKidWaitAnim' },
+      { 'offset': 1956, 'name': 'gSkullKidShootNeedleAnim' },
     ],
     'lists': [],
   },
@@ -1114,7 +1137,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 27184, 'flex': false, 'name': 'gPoeFieldSkel' },
     ],
     'animations': [
-      { 'offset': 2340, 'name': 'gPoeFieldFloatAnim' },
+      { 'offset': 344, 'name': 'gPoeFieldAttackAnim' },
     ],
     'lists': [],
   },
@@ -1140,7 +1163,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 13328, 'flex': false, 'name': 'gStingerSkel' },
     ],
     'animations': [
-      { 'offset': 4780, 'name': 'gStingerIdleAnim' },
+      { 'offset': 1220, 'name': 'gStingerDiveAnim', 'frame': 6 },
     ],
     'lists': [],
   },
@@ -1157,7 +1180,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 9144, 'flex': false, 'name': 'gHintNutsSkel' },
     ],
     'animations': [
-      { 'offset': 12156, 'name': 'gHintNutsStandAnim' },
+      { 'offset': 360, 'name': 'gHintNutsSpitAnim' },
     ],
     'lists': [],
   },
@@ -1180,7 +1203,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 42072, 'flex': true, 'name': 'gGerudoRedSkel' },
     ],
     'animations': [
-      { 'offset': 45180, 'name': 'gGerudoRedStandAnim' },
+      { 'offset': 3932, 'name': 'gGerudoRedSpinAttackAnim' },
     ],
     'lists': [],
   },
@@ -1302,7 +1325,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 57240, 'flex': true, 'name': 'gGekkoSkel' },
     ],
     'animations': [
-      { 'offset': 8796, 'name': 'gGekkoFloorIdleAnim' },
+      { 'offset': 13436, 'name': 'gGekkoJabPunchAnim' },
     ],
     'lists': [],
   },
@@ -1331,7 +1354,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 13264, 'flex': false, 'name': 'gOctorokSkel' },
     ],
     'animations': [
-      { 'offset': 16100, 'name': 'gOctorokFloatAnim' },
+      { 'offset': 1100, 'name': 'gOctorokShootAnim' },
     ],
     'lists': [],
   },
@@ -1356,7 +1379,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 36784, 'flex': true, 'name': 'gWallmasterSkel' },
     ],
     'animations': [
-      { 'offset': 10652, 'name': 'gWallmasterLungeAnim', 'frame': 20 },
+      { 'offset': 10652, 'name': 'gWallmasterLungeAnim' },
     ],
     'lists': [],
   },
@@ -1384,7 +1407,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 33560, 'flex': false, 'name': 'object_dodongo_Skel_008318' },
     ],
     'animations': [
-      { 'offset': 5060, 'name': 'object_dodongo_Anim_0013C4' },
+      { 'offset': 10480, 'name': 'object_dodongo_Anim_0028F0', 'frame': 36 },
     ],
     'lists': [],
   },
@@ -1414,7 +1437,9 @@ export const SOUL_PREVIEW_MODELS = [
     'animations': [
       { 'offset': 380, 'name': 'gFireKeeseFlyAnim' },
     ],
-    'lists': [],
+    'lists': [
+      { 'offset': 5752, 'name': 'gKeeseRedEyesDL', 'limb': 26 },
+    ],
   },
   {
     'game': 'mm',
@@ -1438,7 +1463,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 14880, 'flex': false, 'name': 'object_tite_Skel_003A20' },
     ],
     'animations': [
-      { 'offset': 468, 'name': 'object_tite_Anim_0001D4' },
+      { 'offset': 1272, 'name': 'object_tite_Anim_0004F8' },
     ],
     'lists': [],
   },
@@ -1460,7 +1485,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 7296, 'flex': false, 'name': 'object_ph_Skel_001C80' },
     ],
     'animations': [
-      { 'offset': 848, 'name': 'object_ph_Anim_000350' },
+      { 'offset': 1476, 'name': 'object_ph_Anim_0005C4' },
     ],
     'lists': [],
   },
@@ -1491,7 +1516,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 38256, 'flex': true, 'name': 'gDinolfosSkel' },
     ],
     'animations': [
-      { 'offset': 11840, 'name': 'gDinolfosIdleAnim' },
+      { 'offset': 9652, 'name': 'gDinolfosAttackAnim' },
     ],
     'lists': [],
   },
@@ -1537,7 +1562,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 21144, 'flex': false, 'name': 'object_st_Skel_005298' },
     ],
     'animations': [
-      { 'offset': 772, 'name': 'object_st_Anim_000304' },
+      { 'offset': 21928, 'name': 'object_st_Anim_0055A8' },
     ],
     'lists': [],
   },
@@ -1619,7 +1644,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 10816, 'flex': false, 'name': 'gDekuBabaSkel' },
     ],
     'animations': [
-      { 'offset': 520, 'name': 'gDekuBabaPauseChompAnim' },
+      { 'offset': 696, 'name': 'gDekuBabaFastChompAnim', 'frame': 8 },
     ],
     'lists': [],
   },
@@ -1643,7 +1668,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 9320, 'flex': false, 'name': 'gDekuScrubSkel' },
     ],
     'animations': [
-      { 'offset': 10576, 'name': 'gDekuScrubStandingIdleAnim' },
+      { 'offset': 360, 'name': 'gDekuScrubSpitAnim' },
     ],
     'lists': [],
   },
@@ -1728,7 +1753,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 44296, 'flex': true, 'name': 'gGomessSkel' },
     ],
     'animations': [
-      { 'offset': 15532, 'name': 'gGomessFloatAnim' },
+      { 'offset': 3684, 'name': 'gGomessScytheSwingAnim' },
     ],
     'lists': [],
   },
@@ -1780,7 +1805,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 36784, 'flex': true, 'name': 'gWallmasterSkel' },
     ],
     'animations': [
-      { 'offset': 8536, 'name': 'gFloormasterTurnAnim', 'frame': 10 },
+      { 'offset': 38176, 'name': 'gWallmasterHoverAnim' },
     ],
     'lists': [],
   },
@@ -1807,7 +1832,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 21480, 'flex': true, 'name': 'gGibdoSkel' },
     ],
     'animations': [
-      { 'offset': 44000, 'name': 'gGibdoRedeadIdleAnim' },
+      { 'offset': 26232, 'name': 'gGibdoRedeadGrabAttackAnim' },
     ],
     'lists': [],
   },
@@ -1860,7 +1885,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 11248, 'flex': true, 'name': 'object_sb_Skel_002BF0' },
     ],
     'animations': [
-      { 'offset': 76, 'name': 'object_sb_Anim_00004C' },
+      { 'offset': 292, 'name': 'object_sb_Anim_000124' },
     ],
     'lists': [],
   },
@@ -1900,7 +1925,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 57240, 'flex': true, 'name': 'gGekkoSkel' },
     ],
     'animations': [
-      { 'offset': 8796, 'name': 'gGekkoFloorIdleAnim' },
+      { 'offset': 16168, 'name': 'gGekkoKickAnim' },
     ],
     'lists': [],
   },
@@ -1924,7 +1949,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 10816, 'flex': false, 'name': 'gDekuBabaSkel' },
     ],
     'animations': [
-      { 'offset': 520, 'name': 'gDekuBabaPauseChompAnim' },
+      { 'offset': 696, 'name': 'gDekuBabaFastChompAnim', 'frame': 8 },
     ],
     'lists': [],
   },
@@ -1952,7 +1977,7 @@ export const SOUL_PREVIEW_MODELS = [
     'id': 132,
     'name': 'En_Ik',
     'object': 216,
-    'scale': 0.01,
+    'scale': 0.012,
     'segment': 6,
     'textureSegments': {},
     'textures': [
@@ -1981,9 +2006,15 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 79520, 'flex': true, 'name': 'gIronKnuckleSkel' },
     ],
     'animations': [
-      { 'offset': 25236, 'name': 'gIronKnuckleWalkAnim' },
+      { 'offset': 9348, 'name': 'gIronKnuckleHorizontalAttackAnim', 'frame': 5 },
     ],
-    'lists': [],
+    'lists': [
+      { 'offset': 53000, 'name': 'gIronKnuckleHelmetMarkingDL', 'limb': 11 },
+      { 'offset': 43040, 'name': 'gIronKnuckleRivetsMarking2DL', 'limb': 21 },
+      { 'offset': 42880, 'name': 'gIronKnuckleRivetsMarking1DL', 'limb': 23 },
+      { 'offset': 42456, 'name': 'gIronKnuckleFrontTorsoArmorMarkingDL', 'limb': 25 },
+      { 'offset': 42704, 'name': 'gIronKnuckleRearTorsoArmorMarkingDL', 'limb': 26 },
+    ],
   },
   {
     'game': 'mm',
@@ -2105,7 +2136,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 15296, 'flex': true, 'name': 'gWolfosWhiteSkel' },
     ],
     'animations': [
-      { 'offset': 41932, 'name': 'gWolfosWaitAnim' },
+      { 'offset': 17976, 'name': 'gWolfosSlashAnim' },
     ],
     'lists': [],
   },
@@ -2132,7 +2163,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 24312, 'flex': false, 'name': 'gStalchildSkel' },
     ],
     'animations': [
-      { 'offset': 2532, 'name': 'gStalchildIdleAnim' },
+      { 'offset': 8592, 'name': 'gStalchildAttackAnim' },
     ],
     'lists': [],
   },
@@ -2180,7 +2211,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 16128, 'flex': false, 'name': 'gDragonflySkel' },
     ],
     'animations': [
-      { 'offset': 21068, 'name': 'gDragonflyHoverAnim' },
+      { 'offset': 1644, 'name': 'gDragonflyAttackAnim' },
     ],
     'lists': [],
   },
@@ -2214,10 +2245,10 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 43184, 'size': 32 },
     ],
     'skeletons': [
-      { 'offset': 12648, 'flex': true, 'name': 'gGaroMasterSkel' },
+      { 'offset': 43520, 'flex': true, 'name': 'gGaroSkel' },
     ],
     'animations': [
-      { 'offset': 44672, 'name': 'gGaroIdleAnim' },
+      { 'offset': 13616, 'name': 'gGaroDashAttackAnim' },
     ],
     'lists': [],
   },
@@ -2266,7 +2297,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 131496, 'flex': true, 'name': 'gIgosSkel' },
     ],
     'animations': [
-      { 'offset': 16608, 'name': 'gKnightIdleAnim' },
+      { 'offset': 48372, 'name': 'gKnightLeftSwingAnim' },
     ],
     'lists': [],
   },
@@ -2314,10 +2345,10 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 24088, 'size': 1024 },
     ],
     'skeletons': [
-      { 'offset': 9440, 'flex': true, 'name': 'gBioDekuBabaLilyPadSkel' },
+      { 'offset': 25464, 'flex': true, 'name': 'gBioDekuBabaHeadSkel' },
     ],
     'animations': [
-      { 'offset': 2748, 'name': 'gBioDekuBabaLilyPadIdleAnim' },
+      { 'offset': 1700, 'name': 'gBioDekuBabaHeadAttackAnim' },
     ],
     'lists': [],
   },
@@ -2399,7 +2430,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 14520, 'flex': true, 'name': 'object_pr_Skel_0038B8' },
     ],
     'animations': [
-      { 'offset': 616, 'name': 'object_pr_Anim_000268' },
+      { 'offset': 1856, 'name': 'object_pr_Anim_000740' },
     ],
     'lists': [],
   },
@@ -2499,7 +2530,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 45856, 'flex': true, 'name': 'gWizrobeSkel' },
     ],
     'animations': [
-      { 'offset': 26304, 'name': 'gWizrobeIdleAnim' },
+      { 'offset': 1968, 'name': 'gWizrobeAttackAnim' },
     ],
     'lists': [],
   },
@@ -2546,7 +2577,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 6232, 'flex': true, 'name': 'gRealBombchuSkel' },
     ],
     'animations': [
-      { 'offset': 372, 'name': 'gRealBombchuSpotAnim' },
+      { 'offset': 620, 'name': 'gRealBombchuRunAnim' },
     ],
     'lists': [],
   },
@@ -2576,10 +2607,10 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 16680, 'size': 32 },
     ],
     'skeletons': [
-      { 'offset': 14520, 'flex': true, 'name': 'object_pr_Skel_0038B8' },
+      { 'offset': 16776, 'flex': true, 'name': 'gSkullFishSkel' },
     ],
     'animations': [
-      { 'offset': 616, 'name': 'object_pr_Anim_000268' },
+      { 'offset': 17012, 'name': 'gSkullFishAttackAnim' },
     ],
     'lists': [],
   },
@@ -2616,9 +2647,11 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 12648, 'flex': true, 'name': 'gGaroMasterSkel' },
     ],
     'animations': [
-      { 'offset': 44672, 'name': 'gGaroIdleAnim' },
+      { 'offset': 13616, 'name': 'gGaroDashAttackAnim' },
     ],
-    'lists': [],
+    'lists': [
+      { 'offset': 11992, 'name': 'gGaroMasterEyesDL', 'limb': 11 },
+    ],
   },
   {
     'game': 'mm',
@@ -2660,7 +2693,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 38500, 'flex': true, 'name': 'gEyegoreSkel' },
     ],
     'animations': [
-      { 'offset': 64268, 'name': 'gEyegoreUnusedIdleAnim' },
+      { 'offset': 50228, 'name': 'gEyegoreLeftPunchAnim' },
     ],
     'lists': [],
   },
@@ -2688,7 +2721,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 27584, 'flex': true, 'name': 'gBigOctoSkel' },
     ],
     'animations': [
-      { 'offset': 5304, 'name': 'gBigOctoIdleAnim' },
+      { 'offset': 5304, 'name': 'gBigOctoIdleAnim', 'frame': 12 },
     ],
     'lists': [],
   },
@@ -2699,7 +2732,7 @@ export const SOUL_PREVIEW_MODELS = [
     'object': 422,
     'scale': 0.01,
     'segment': 6,
-    'textureSegments': {},
+    'textureSegments': { '8': 21920 },
     'textures': [
       { 'offset': 16928, 'size': 1024 },
       { 'offset': 17952, 'size': 512 },
@@ -2714,10 +2747,10 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 22944, 'size': 512 },
     ],
     'skeletons': [
-      { 'offset': 6736, 'flex': true, 'name': 'gSpikedSnapperSkel' },
+      { 'offset': 31856, 'flex': true, 'name': 'gSnapperSkel' },
     ],
     'animations': [
-      { 'offset': 2864, 'name': 'gSpikedSnapperIdleAnim' },
+      { 'offset': 7272, 'name': 'gSnapperRetreatIntoShellAnim', 'frame': 2 },
     ],
     'lists': [],
   },
@@ -2738,7 +2771,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 7712, 'flex': true, 'name': 'gDexihandSkel' },
     ],
     'animations': [
-      { 'offset': 2132, 'name': 'gDexihandIdleAnim' },
+      { 'offset': 244, 'name': 'gDexihandCloseAnim' },
     ],
     'lists': [],
   },
@@ -2761,7 +2794,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 17824, 'flex': true, 'name': 'gEenoSkel' },
     ],
     'animations': [
-      { 'offset': 22732, 'name': 'gEenoIdleAnim' },
+      { 'offset': 21580, 'name': 'gEenoSmallSnowballThrowAnim' },
     ],
     'lists': [],
   },
@@ -2793,7 +2826,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 26056, 'flex': false, 'name': 'gPoeSistersSkel' },
     ],
     'animations': [
-      { 'offset': 3392, 'name': 'gPoeSistersFloatAnim' },
+      { 'offset': 276, 'name': 'gPoeSistersAttackAnim' },
     ],
     'lists': [],
   },
@@ -2829,7 +2862,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 38568, 'flex': true, 'name': 'gUnusedHiploopSkel' },
     ],
     'animations': [
-      { 'offset': 43076, 'name': 'gHiploopIdleAnim' },
+      { 'offset': 3604, 'name': 'gHiploopAttackAnim' },
     ],
     'lists': [],
   },
@@ -2858,7 +2891,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 20688, 'flex': false, 'name': 'gPoeSkel' },
     ],
     'animations': [
-      { 'offset': 2656, 'name': 'gPoeFloatAnim' },
+      { 'offset': 424, 'name': 'gPoeAttackAnim' },
     ],
     'lists': [],
   },
@@ -2909,7 +2942,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 17304, 'flex': true, 'name': 'gDeepPythonSkel' },
     ],
     'animations': [
-      { 'offset': 2092, 'name': 'gDeepPythonMultiDirectionalSwayAnim' },
+      { 'offset': 19132, 'name': 'gDeepPythonLargeSideSwayAnim' },
     ],
     'lists': [],
   },
@@ -2938,7 +2971,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 23576, 'flex': false, 'name': 'gBigPoeSkel' },
     ],
     'animations': [
-      { 'offset': 2340, 'name': 'gBigPoeFloatAnim' },
+      { 'offset': 344, 'name': 'gBigPoeSwingLampAttackAnim' },
     ],
     'lists': [],
   },
@@ -2998,7 +3031,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 55336, 'flex': true, 'name': 'gKaizokuSkel' },
     ],
     'animations': [
-      { 'offset': 972, 'name': 'object_kz_Anim_0003CC' },
+      { 'offset': 972, 'name': 'gFighterPirateSlashAnim' },
     ],
     'lists': [],
   },
@@ -3065,7 +3098,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 50144, 'flex': false, 'name': 'object_bsb_Skel_00C3E0' },
     ],
     'animations': [
-      { 'offset': 1024, 'name': 'object_bsb_Anim_000400' },
+      { 'offset': 3152, 'name': 'object_bsb_Anim_000C50' },
     ],
     'lists': [],
   },
@@ -3101,7 +3134,7 @@ export const SOUL_PREVIEW_MODELS = [
       { 'offset': 24992, 'flex': true, 'name': 'gTakkuriSkel' },
     ],
     'animations': [
-      { 'offset': 1540, 'name': 'gTakkuriFlyAnim' },
+      { 'offset': 25540, 'name': 'gTakkuriAttackAnim' },
     ],
     'lists': [],
   },
