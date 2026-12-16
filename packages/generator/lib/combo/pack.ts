@@ -285,7 +285,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
 
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");
-  const cosmeticLog = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols);
+  const cosmeticLog = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, undefined, patchfile.meta.directEquipmentRoots);
 
   const removed = new Set(patchfile.removedFiles);
   for (const game of GAMES) {

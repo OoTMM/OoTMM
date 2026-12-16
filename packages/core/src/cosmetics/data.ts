@@ -97,12 +97,26 @@ export const COSMETICS = [{
   key: 'modelOotChildLink',
   name: 'Player Model - Child Link (OoT)',
   type: 'file',
-  ext: 'zobj',
+  ext: 'zobj,pak',
+  cond: hasOoT,
 }, {
   key: 'modelOotAdultLink',
   name: 'Player Model - Adult Link (OoT)',
   type: 'file',
-  ext: 'zobj',
+  ext: 'zobj,pak',
+  cond: hasOoT,
+}, {
+  key: 'modelMmChildLink',
+  name: 'Player Model - Child Link (MM)',
+  type: 'file',
+  ext: 'zobj,pak',
+  cond: hasMM,
+}, {
+  key: 'modelMmAdultLink',
+  name: 'Player Model - Adult Link (MM)',
+  type: 'file',
+  ext: 'zobj,pak',
+  cond: hasMM,
 }, {
   key: 'music',
   name: 'Custom Music ZIP',

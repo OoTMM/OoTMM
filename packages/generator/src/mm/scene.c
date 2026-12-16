@@ -9,6 +9,74 @@ static EntranceTableEntry defaultEntrance = {
     TRANS_TYPE_FADE_BLACK
 };
 
+static u32 Object_AlignSize(u32 size)
+{
+    return ALIGN16(size);
+}
+
+static u32 Object_GetHumanReserveSize(void)
+{
+    u32 childSize;
+    u32 adultSize;
+
+    childSize = Object_AlignSize(
+        comboLoadObject(NULL, OBJECT_LINK_CHILD)
+    );
+
+    adultSize = Object_AlignSize(
+        comboLoadObject(NULL, CUSTOM_OBJECT_ID_MM_ADULT_LINK)
+    );
+
+    return childSize > adultSize ? childSize : adultSize;
+}
+
+static int Object_CheckBankRange(ObjectContext* objectCtx, const void* start, u32 size, const char* where)
+{
+    uintptr_t first;
+    uintptr_t last;
+
+    first = (uintptr_t)start;
+    last = ALIGN16(first + size);
+
+    if (last < first ||
+        first < (uintptr_t)objectCtx->spaceStart ||
+        last > (uintptr_t)objectCtx->spaceEnd)
+    {
+        Fault_AddHungupAndCrashImpl("MM object bank overflow", where);
+        return 0;
+    }
+
+    return 1;
+}
+
+static u32 Object_GetPersistentReserveSize(s16 id, u32 objectSize)
+{
+    if (id == OBJECT_LINK_CHILD || id == CUSTOM_OBJECT_ID_MM_ADULT_LINK)
+        return Object_GetHumanReserveSize();
+
+    return Object_AlignSize(objectSize);
+}
+
+static uintptr_t Object_GetSlotLimit(ObjectContext* objectCtx, s32 slot)
+{
+    uintptr_t start;
+    uintptr_t next;
+    uintptr_t limit;
+
+    start = (uintptr_t)objectCtx->slots[slot].segment;
+    limit = (uintptr_t)objectCtx->spaceEnd;
+
+    if (slot + 1 < ARRAY_COUNT(objectCtx->slots))
+    {
+        next = (uintptr_t)objectCtx->slots[slot + 1].segment;
+
+        if (next > start && next <= limit)
+            limit = next;
+    }
+
+    return limit;
+}
+
 EntranceTableEntry* Entrance_GetTableEntryCustom(u16 entrance)
 {
     if (entrance >= 0xF000)
@@ -38,13 +106,30 @@ PATCH_CALL(0x8012f854, Scene_LoadHumanLinkObject);
 s32 Object_SpawnPersistentCustom(ObjectContext* objectCtx, s16 id)
 {
     u32 size;
+    u32 reserveSize;
+    s32 slot;
 
-    objectCtx->slots[objectCtx->num].id = id;
-    size = comboLoadObject(objectCtx->slots[objectCtx->num].segment, id);
+    slot = objectCtx->num;
 
-    if (objectCtx->num < ARRAY_COUNT(objectCtx->slots) - 1)
+    objectCtx->slots[slot].id = id;
+
+    size = comboLoadObject(
+        objectCtx->slots[slot].segment,
+        id
+    );
+
+    reserveSize = Object_GetPersistentReserveSize(
+        id,
+        size
+    );
+
+    if (slot < ARRAY_COUNT(objectCtx->slots) - 1)
     {
-        objectCtx->slots[objectCtx->num + 1].segment = (void*)ALIGN16((u32)objectCtx->slots[objectCtx->num].segment + size);
+        objectCtx->slots[slot + 1].segment =
+            (void*)ALIGN16(
+                (u32)objectCtx->slots[slot].segment +
+                reserveSize
+            );
     }
 
     objectCtx->num++;
@@ -53,7 +138,7 @@ s32 Object_SpawnPersistentCustom(ObjectContext* objectCtx, s16 id)
     return objectCtx->num - 1;
 }
 
-PATCH_FUNC(0x8012f2e0, Object_SpawnPersistentCustom);
+PATCH_FUNC(0x8012F2E0, Object_SpawnPersistentCustom);
 
 void Scene_ApplyHumanAgeGameplayKeep(ObjectContext* objectCtx, s32 isAdult)
 {
@@ -64,8 +149,7 @@ void Scene_ApplyHumanAgeGameplayKeep(ObjectContext* objectCtx, s32 isAdult)
     if (!isAdult)
         return;
 
-    gameplayKeep =
-        objectCtx->slots[objectCtx->mainKeepIndex].segment;
+    gameplayKeep = objectCtx->slots[objectCtx->mainKeepIndex].segment;
 
     comboLoadObject(
         gameplayKeep + 0x25510,
@@ -104,41 +188,91 @@ void Object_LoadAllCustom(ObjectContext* objectCtx)
 {
     s32 i;
     s32 id;
+    u32 size;
 
     for (i = 0; i < objectCtx->num; i++)
     {
         id = objectCtx->slots[i].id;
+
+        if (id <= 0)
+            continue;
+
+        size = comboLoadObject(NULL, id);
+        if (!Object_CheckBankRange(
+                objectCtx,
+                objectCtx->slots[i].segment,
+                size,
+                "Object_LoadAll"))
+        {
+            continue;
+        }
+
         comboLoadObject(objectCtx->slots[i].segment, id);
     }
 
-    Scene_ApplyHumanAgeGameplayKeep(objectCtx, comboIsLinkAdult() );
+    Scene_ApplyHumanAgeGameplayKeep(objectCtx, comboIsLinkAdult());
 }
 
 PATCH_FUNC(0x8012f698, Object_LoadAllCustom);
 
 void* Object_AllocateSlotCustom(ObjectContext* objectCtx, s32 slot, s16 id)
 {
-    u32 addr;
+    uintptr_t addr;
+    uintptr_t slotLimit;
     u32 vromSize;
     const ObjectData* fileTableEntry;
+    s32 isAdultLink;
 
-    /* Patch for adult link */
     if (comboIsLinkAdult() && id == OBJECT_LINK_CHILD)
         id = CUSTOM_OBJECT_ID_MM_ADULT_LINK;
 
-    objectCtx->slots[slot].id = -id;
+    if (slot < 0 || slot >= ARRAY_COUNT(objectCtx->slots))
+    {
+        Fault_AddHungupAndCrashImpl("MM object slot overflow", "Object_AllocateSlot");
+        return objectCtx->spaceEnd;
+    }
+
     objectCtx->slots[slot].dmaRequest.vromAddr = 0;
 
     if (!id)
-        return 0;
+    {
+        objectCtx->slots[slot].id = 0;
+        return NULL;
+    }
 
     fileTableEntry = comboGetObjectData(id);
-
     vromSize = fileTableEntry->vromEnd - fileTableEntry->vromStart;
 
-    addr = ((u32)objectCtx->slots[slot].segment) + vromSize;
-    addr = ALIGN16(addr);
+    if (!Object_CheckBankRange(
+            objectCtx,
+            objectCtx->slots[slot].segment,
+            vromSize,
+            "Object_AllocateSlot"))
+    {
+        objectCtx->slots[slot].id = 0;
+        return objectCtx->spaceEnd;
+    }
 
+    addr = ALIGN16(
+        (uintptr_t)objectCtx->slots[slot].segment + vromSize
+    );
+
+    isAdultLink = (id == CUSTOM_OBJECT_ID_MM_ADULT_LINK);
+
+    if (isAdultLink)
+    {
+        slotLimit = Object_GetSlotLimit(objectCtx, slot);
+        if (addr > slotLimit)
+        {
+            Fault_AddHungupAndCrashImpl(
+                "MM adult player slot overflow",
+                "Object_AllocateSlot"
+            );
+            objectCtx->slots[slot].id = 0;
+            return (void*)slotLimit;
+        }
+    }
+    objectCtx->slots[slot].id = -id;
     return (void*)addr;
 }
 
@@ -166,10 +300,31 @@ void Object_UpdateEntriesCustom(ObjectContext* objectCtx)
                 {
                     entry->id = 0;
                 }
+                else if (!Object_CheckBankRange(
+                             objectCtx,
+                             entry->segment,
+                             size,
+                             "Object_UpdateEntries"))
+                {
+                    entry->id = 0;
+                }
+                else if (id == CUSTOM_OBJECT_ID_MM_ADULT_LINK)
+                {
+                    comboLoadObject(entry->segment, id);
+                    entry->id = id;
+                }
                 else
                 {
                     osCreateMesgQueue(&entry->loadQueue, &entry->loadMsg, 1);
-                    RequestDma(&entry->dmaRequest, entry->segment, objectFile->vromStart, size, 0, &entry->loadQueue, NULL);
+                    RequestDma(
+                        &entry->dmaRequest,
+                        entry->segment,
+                        objectFile->vromStart,
+                        size,
+                        0,
+                        &entry->loadQueue,
+                        NULL
+                    );
                 }
             }
             else if (!osRecvMesg(&entry->loadQueue, NULL, OS_MESG_NOBLOCK))

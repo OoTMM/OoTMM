@@ -168,10 +168,39 @@ static const ObjectPatch kObjectPatches[] = {
 #endif
 };
 
+static u8 sCosmeticObjectFlags[(ARRAY_COUNT(kCustomObjectsTable) + 7) / 8] __attribute__((section(".data"))) = { 0 };
+EXPORT_SYMBOL(COSMETIC_OBJECT_FLAGS, sCosmeticObjectFlags);
+
+static u8 sCosmeticSheathFlags[sizeof(sCosmeticObjectFlags)] __attribute__((section(".data"))) = { 0 };
+EXPORT_SYMBOL(COSMETIC_SHEATH_FLAGS, sCosmeticSheathFlags);
+
+u32 comboBackEquipmentDlist(u16 id, int adult)
+{
+    return 0x0a000000 + comboLoadObject(NULL, id) - (adult ? 0x20 : 0x40);
+}
+
+u32 comboSwordSheathDlist(u16 id, int drawn, int adult)
+{
+    unsigned index = id & 0xfff;
+    if (index >= CUSTOM_OBJECT_TABLE_SIZE || !(sCosmeticSheathFlags[index >> 3] & (1 << (index & 7))))
+        return 0;
+    return 0x0a000000 + comboLoadObject(NULL, id) - (drawn ? 0x70 : adult ? 0x50 : 0x60);
+}
+
+int comboHasEquipmentOverride(u16 objectId)
+{
+    unsigned index = objectId & 0xfff;
+    return (objectId & MASK_CUSTOM_OBJECT) && index < CUSTOM_OBJECT_TABLE_SIZE &&
+        (sCosmeticObjectFlags[index >> 3] & (1 << (index & 7)));
+}
+
+static u32 sCustomObjectTableVrom = CUSTOM_OBJECT_TABLE_VROM;
+EXPORT_SYMBOL(COSMETIC_OBJECT_TABLE_VROM, sCustomObjectTableVrom);
+
 void comboInitObjects(void)
 {
     /* Load the DMA table */
-    comboDmaLoadFile(kCustomObjectsTable, CUSTOM_OBJECT_TABLE_VROM);
+    comboDmaLoadFile(kCustomObjectsTable, sCustomObjectTableVrom);
 }
 
 void comboLoadCustomKeep(void)
@@ -291,7 +320,7 @@ u32 comboLoadObject(void* buffer, u16 objectId)
     if (buffer)
     {
         LoadFile(buffer, vromStart, vromEnd - vromStart);
-        if (isPatchable)
+        if (isPatchable && !comboHasEquipmentOverride(objectId))
             comboPatchForeignObject(buffer, patchObjectId);
     }
     return vromEnd - vromStart;
