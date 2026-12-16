@@ -1,6 +1,6 @@
-import { MM_ROOM_OVERLAPS } from './enemy-room-overlap-data';
+import { MM_ROOM_OVERLAPS, OOT_ROOM_OVERLAPS } from './enemy-room-overlap-data';
 
-type MmRoomOverlaps = typeof MM_ROOM_OVERLAPS;
+type RoomOverlaps = typeof MM_ROOM_OVERLAPS;
 
 const EXTRA_SETUPS: Record<number, number> = {
   0x2036000: 3, 0x2249000: 1, 0x263b000: 1, 0x265e000: 1,
@@ -8,36 +8,37 @@ const EXTRA_SETUPS: Record<number, number> = {
   0x2bfe000: 1, 0x2c09000: 1, 0x2da7000: 1, 0x2e1d000: 1,
 };
 
-export function readMmRoomOverlaps(rom: Uint8Array): MmRoomOverlaps {
+function readRoomOverlaps(rom: Uint8Array, game: 'OoT' | 'MM'): RoomOverlaps {
   const data = new DataView(rom.buffer, rom.byteOffset, rom.byteLength);
-  const result: MmRoomOverlaps = {};
-  for (let scene = 0; scene < 113; scene++) {
-    const entry = 0xc5a1e0 + scene * 16;
+  const result: RoomOverlaps = {};
+  const oot = game === 'OoT';
+  for (let scene = 0; scene < (oot ? 101 : 113); scene++) {
+    const entry = oot ? 0xb71440 + scene * 0x14 : 0xc5a1e0 + scene * 16;
     const start = data.getUint32(entry);
     const end = data.getUint32(entry + 4);
     if (!start && !end)
       continue;
     const bounds = (at: number, size: number) => {
       if (at < start || at + size > end || end > rom.length)
-        throw Error(`Invalid MM scene ${scene} topology range`);
+        throw Error(`Invalid ${game} scene ${scene} topology range`);
     };
     const pointer = (at: number) => {
       bounds(at, 4);
       const ptr = data.getUint32(at);
       if (ptr >>> 24 !== 2)
-        throw Error(`Invalid MM scene ${scene} topology segment`);
+        throw Error(`Invalid ${game} scene ${scene} topology segment`);
       const address = start + (ptr & 0xffffff);
       bounds(address, 0);
       return address;
     };
     let rooms = 0;
     const pairs = new Set<string>();
-    for (let setup = 0; setup <= (EXTRA_SETUPS[start] ?? 0); setup++) {
+    for (let setup = 0; setup <= (oot ? 3 : EXTRA_SETUPS[start] ?? 0); setup++) {
       let roomCount = 0;
       const edges: number[][] = [];
       const read = (header: number, depth = 0) => {
         if (depth > 1)
-          throw Error('Recursive MM alternate scene header');
+          throw Error(`Recursive ${game} alternate scene header`);
         for (let n = 0, at = header; n < 256; n++, at += 8) {
           bounds(at, 8);
           const command = rom[at];
@@ -64,7 +65,7 @@ export function readMmRoomOverlaps(rom: Uint8Array): MmRoomOverlaps {
               edges.push([data.getInt8(list + i * 16), data.getInt8(list + i * 16 + 2)]);
           }
         }
-        throw Error('Unterminated MM topology header');
+        throw Error(`Unterminated ${game} topology header`);
       };
       read(start);
       rooms = Math.max(rooms, roomCount);
@@ -72,7 +73,7 @@ export function readMmRoomOverlaps(rom: Uint8Array): MmRoomOverlaps {
         if (a < 0 || b < 0 || a === b)
           continue;
         if (a >= roomCount || b >= roomCount)
-          throw Error(`MM scene ${scene}: transition outside room list`);
+          throw Error(`${game} scene ${scene}: transition outside room list`);
         pairs.add(`${Math.min(a, b)},${Math.max(a, b)}`);
       }
     }
@@ -81,10 +82,44 @@ export function readMmRoomOverlaps(rom: Uint8Array): MmRoomOverlaps {
   return result;
 }
 
-function mmRoomsOverlap(scene: number, first: number, second: number): boolean {
+export function readMmRoomOverlaps(rom: Uint8Array): RoomOverlaps {
+  return readRoomOverlaps(rom, 'MM');
+}
+
+export function readOotRoomOverlaps(rom: Uint8Array, mqScenes: Uint8Array) {
+  const result = readRoomOverlaps(rom, 'OoT');
+  const seen = new Set<number>();
+  const data = new DataView(mqScenes.buffer, mqScenes.byteOffset, mqScenes.byteLength);
+  const entries = data.getUint32(0);
+  if (entries !== 12 || (entries + 1) * 0x40 > data.byteLength)
+    throw Error('Invalid MQ scene directory');
+  for (let index = 1; index <= entries; index++) {
+    const at = index * 0x40, dungeon = data.getUint8(at + 8);
+    const scene = dungeon === 11 ? 13 : dungeon === 10 ? 11 : dungeon;
+    const size = data.getUint32(at), start = data.getUint32(at + 4);
+    const count = data.getUint16(at + 10), offset = data.getUint16(at + 12);
+    if (dungeon > 11 || seen.has(scene) || !result[scene] || start < (entries + 1) * 0x40 ||
+        start + size > data.byteLength || offset + count * 16 > size)
+      throw Error('Invalid MQ scene transitions');
+    seen.add(scene);
+    const entry = result[scene];
+    for (let i = 0; i < count; i++) {
+      const slot = start + offset + i * 16;
+      const a = data.getInt8(slot), b = data.getInt8(slot + 2);
+      if (a < 0 || b < 0 || a === b)
+        continue;
+      if (a >= entry.rooms || b >= entry.rooms)
+        throw Error(`MQ scene ${scene}: transition outside room list`);
+      if (!roomsOverlap(entry, a, b))
+        entry.pairs.push([Math.min(a, b), Math.max(a, b)]);
+    }
+  }
+  return result;
+}
+
+function roomsOverlap(entry: RoomOverlaps[number] | undefined, first: number, second: number): boolean {
   if (first === second)
     return true;
-  const entry = MM_ROOM_OVERLAPS[scene];
   if (!entry || first < 0 || second < 0 || first >= entry.rooms || second >= entry.rooms)
     return true;
   const low = Math.min(first, second);
@@ -92,11 +127,24 @@ function mmRoomsOverlap(scene: number, first: number, second: number): boolean {
   return entry.pairs.some(([a, b]) => a === low && b === high);
 }
 
+export function ootRoomOverlapStates(scene: number, rooms: readonly number[]) {
+  const entry = OOT_ROOM_OVERLAPS[scene];
+  return rooms.flatMap((a, i) => rooms.slice(i).filter(b => roomsOverlap(entry, a, b)).map(b => [a, b] as const));
+}
+
+export function verifyOotRoomOverlaps(rom: Uint8Array, mqScenes: Uint8Array): void {
+  const actual = readOotRoomOverlaps(rom, mqScenes);
+  for (const [scene, entry] of Object.entries(actual))
+    for (const [a, b] of entry.pairs)
+      if (!roomsOverlap(OOT_ROOM_OVERLAPS[+scene], a, b))
+        throw Error(`OoT scene ${scene}: unbudgeted room overlap ${a}/${b}`);
+}
+
 export function verifyMmRoomOverlaps(rom: Uint8Array): void {
   const actual = readMmRoomOverlaps(rom);
   for (const [scene, entry] of Object.entries(actual))
     for (const [a, b] of entry.pairs)
-      if (!mmRoomsOverlap(+scene, a, b))
+      if (!roomsOverlap(MM_ROOM_OVERLAPS[+scene], a, b))
         throw Error(`MM scene ${scene}: unbudgeted room overlap ${a}/${b}`);
 }
 
@@ -119,7 +167,7 @@ export function mmRoomOverlapStates(scene: number, maps: readonly {
     }).filter(index => index >= 0);
     for (let a = 0; a < active.length; a++)
       for (let b = a; b < active.length; b++)
-        if (mmRoomsOverlap(scene, maps[active[a]].room, maps[active[b]].room))
+        if (roomsOverlap(MM_ROOM_OVERLAPS[scene], maps[active[a]].room, maps[active[b]].room))
           states.push({ setup, maps: a === b ? [active[a]] : [active[a], active[b]] });
   }
   return states;

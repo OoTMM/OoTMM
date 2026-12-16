@@ -1427,7 +1427,7 @@ class CustomAssetsBuilder {
 
     /* Load MQ data */
     await this.addFile('MQ_ROOMS', 'mq_rooms.bin', false, 'custom/mq_rooms');
-    await this.addFile('MQ_SCENES', 'mq_scenes.bin', false);
+    await this.addFile('MQ_SCENES', 'mq_scenes.bin', false, 'custom/mq_scenes');
     await this.addFile('MQ_MAPS', 'mq_maps.bin', true);
 
     /* Load custom objects */

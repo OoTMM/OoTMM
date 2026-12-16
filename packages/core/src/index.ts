@@ -13,4 +13,4 @@ export * from './enemies';
 export * from './enemy-encounters';
 export * from './enemy-spawn-rules';
 export { MM_MODEL_ENEMY_RESERVE, mmModelEnemyReserve, ENEMY_MEMORY_POLICY, OOT_GAMEPLAY_POLICY, enemyMemoryBuildBounds } from './enemy-memory';
-export { verifyMmRoomOverlaps, mmRoomOverlapStates } from './enemy-room-overlap';
+export { verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates } from './enemy-room-overlap';

@@ -20,7 +20,7 @@ import {
 } from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
-  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, OOT_GAMEPLAY_POLICY, ENEMY_MEMORY_POLICY,
+  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, OOT_GAMEPLAY_POLICY, ENEMY_MEMORY_POLICY,
   enemyKeepsNativeEncounter, mmScriptedReleasedObjects, enemyWeight, enemyFormWeights, ootNativeEnemyDefinitionKey, ARWING_ENEMIES, enemySpawnMacroMatches,
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
@@ -3263,6 +3263,10 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     installOotEnemyNativeArena(roms.oot.rom, addresses, patch);
   installOotCombatRoomTimers(plan, roms.oot.rom, addresses, patch);
   monitor?.log('Preparing enemy models and effects');
+  const mqScenes = patch.newFiles.find(file => file.name === 'custom/mq_scenes');
+  if (!mqScenes)
+    throw Error('Missing MQ scene data for enemy room checks');
+  verifyOotRoomOverlaps(roms.oot.rom, mqScenes.data);
   verifyMmRoomOverlaps(roms.mm.rom);
   for (const game of ['oot', 'mm'] as const) {
     const arwing = ARWING_ENEMIES[game];

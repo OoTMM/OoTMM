@@ -27,7 +27,7 @@ import {
   applyEnemyMmSpawnPolicies,
 } from '@ootmm/data';
 import { Random, shuffle } from './random';
-import { mmRoomOverlapStates } from './enemy-room-overlap';
+import { mmRoomOverlapStates, ootRoomOverlapStates } from './enemy-room-overlap';
 import { ENEMY_OOT_POSITIONS } from './enemy-position-data';
 import {
   spawnEncounter,
@@ -1845,7 +1845,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     return { room, index, offset, minimum };
   }));
   const formBudgets = [ootFormMemory(settings, 1), ootFormMemory(settings, 2)];
-  const states = rooms.flatMap((a, i) => rooms.slice(i).map(b => ({
+  const states = ootRoomOverlapStates(scene, rooms).map(([a, b]) => ({
     slots: sceneUnits.flatMap((unit, index) => unit.rooms.includes(a) || unit.rooms.includes(b) ? [index] : []),
     members: members.filter(m => m.room === a || m.room === b),
     fixed: [...(fixedRoomCosts.get(a) ?? []), ...(a === b ? [] : fixedRoomCosts.get(b) ?? [])],
@@ -1857,7 +1857,13 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     dynamicCollisionAllowance: Math.max(0, ENEMY_MEMORY_POLICY.dynamicCollisionLimit - ENEMY_MEMORY_POLICY.dynamicCollisionReserve - formBudgets[Number(a !== b)].flowers -
       enemyOriginalRoomDynamicCollisions('oot', mq, scene, a) -
       (a === b ? 0 : enemyOriginalRoomDynamicCollisions('oot', mq, scene, b))),
-  })));
+  }));
+  const coexisting = sceneUnits.map(() => new Set<number>());
+  for (const { slots } of states)
+    for (const i of slots)
+      for (const j of slots)
+        coexisting[i].add(j);
+  const canShare = (a: number, b: number) => coexisting[a].has(b);
 
   const evaluateMemory = makeEnemyMemoryEvaluator();
   const fastStates = states.slice();
@@ -1940,6 +1946,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
         balance, jointSlots: encounters.map((_, i) => units.length + i),
         canGroup: (first, second) => first < units.length && second < units.length,
         positions: units.map(unit => unit.members.flatMap(location => {
+        canShare,
           if (location.fieldSlot !== undefined)
             return [];
           const keys = [[+location.mq, location.scene, location.room, location.setup, location.slot],
@@ -3052,7 +3059,7 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
       add(row.room, row.cost);
     const rooms = [...new Set([...ootMemoryRooms(scene, mq), ...byRoom.keys()])];
     const baseline = (room: number) => Math.max(0, (roomCounts as Readonly<Record<string, number>>)[`${scene}/${room}/${mq}`] ?? 32) - (count.get(room) ?? 0);
-    return rooms.flatMap((a, i) => rooms.slice(i).map(b => {
+    return ootRoomOverlapStates(scene, rooms).map(([a, b]) => {
       const forms = formBudgets[Number(a !== b)];
       const total = enemyMemoryTotal([...(byRoom.get(a) ?? []), ...(a === b ? [] : byRoom.get(b) ?? [])]);
       return {
@@ -3064,7 +3071,7 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
         collisionBudget: Math.max(0, ENEMY_MEMORY_POLICY.dynamicCollisionLimit - ENEMY_MEMORY_POLICY.dynamicCollisionReserve - forms.flowers -
           enemyOriginalRoomDynamicCollisions('oot', mq, scene, a) - (a === b ? 0 : enemyOriginalRoomDynamicCollisions('oot', mq, scene, b)))
       };
-    }));
+    });
   });
 }
 
