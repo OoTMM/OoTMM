@@ -4,8 +4,10 @@ import type { Patchfile } from '../patch-build/patchfile';
 import type { RomBuilder } from '../rom-builder';
 import { mat4, vec3 } from 'gl-matrix';
 import { SOUL_PREVIEW_MODELS } from './soul-preview-descriptors';
+import { getDecompressedGameFile, PLAYER_ANIM_FRAME_SIZE } from '../compact';
 import { CONFIG } from '../config';
 import type { DecompressedRoms } from '../decompress';
+import { bufReadU16BE, bufReadU32BE } from '../util/buffer';
 
 export type SoulPreviewFragment = { offset: number; data: Uint8Array };
 
@@ -15,7 +17,9 @@ type Model = {
   game: string; id: number; name: string; object: number; segment: number; scale: number;
   skeletons: { offset: number; flex: boolean; name: string }[];
   animations: { offset: number; name: string; frame?: number }[];
-  lists: { offset: number; name: string }[];
+  lists: { offset: number; name: string; limb?: number }[];
+  limbOverrides?: Record<number, number | null | undefined>;
+  playerPose?: DataView;
   textureSegments?: Record<string, number | undefined>;
   textures?: { offset: number; size: number }[];
   setup?: number;
@@ -25,10 +29,24 @@ const align = (n: number) => (n + 15) & ~15;
 
 const TRANSPARENCY = 220;
 
+const IRON_KNUCKLE_MATERIALS: Record<number, [number, number]> = {
+  0x08000000: [0xf5ffcd, 0x1e2300],
+  0x09000000: [0xb98719, 0x141400],
+  0x0a000000: [0xffffff, 0x1e2814],
+};
+
+function previewFrame(count: number, frame = Math.floor(count / 2)) {
+  if (!Number.isInteger(frame) || frame < 0 || frame >= count)
+    throw Error('Invalid preview animation frame');
+  return frame;
+}
+
 export function translucentCombine(w0: number, w1: number): [number, number] {
-  w0 = (w0 & ~0x1ff) | (15 << 5) | 31;
-  w1 = (w1 & ~((15 << 24) | (7 << 21) | (7 << 18) | (7 << 6) | (7 << 3) | 7)) |
-    (15 << 24) | (5 << 18) | (7 << 3) | 7;
+  const pass = (7 << 21) | (7 << 18) | (7 << 3);
+  const alphaMask = pass | 7;
+  const opaque = (w1 & alphaMask) === (pass | 6);
+  const alpha = opaque ? pass | 5 : (5 << 18) | (7 << 3) | 7;
+  w1 = (w1 & ~alphaMask) | alpha;
   return [w0 >>> 0, w1 >>> 0];
 }
 
@@ -49,13 +67,15 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
       throw Error('Invalid preview skeleton');
     const pose: Point[] = Array.from({ length: count + 1 }, () => [0, 0, 0]);
     const animation = model.animations[0];
-    if (animation) {
+    if (model.playerPose) {
+      for (let i = 0; i <= count; ++i)
+        for (let axis = 0; axis < 3; ++axis)
+          pose[i][axis] = model.playerPose.getInt16(i * 6 + axis * 2);
+    } else if (animation) {
       const h = animation.offset, values = local(data.getUint32(h + 4), 2);
       const indices = local(data.getUint32(h + 8), (count + 1) * 6);
-      const frame = animation.frame ?? 0;
+      const frame = previewFrame(data.getInt16(h), animation.frame);
       const staticIndexMax = data.getUint16(h + 12);
-      if (animation.frame !== undefined && (!Number.isInteger(frame) || frame < 0 || frame >= data.getInt16(h)))
-        throw Error('Invalid preview animation frame');
       for (let i = 0; i <= count; ++i)
         for (let axis = 0; axis < 3; ++axis) {
           const index = data.getUint16(indices + i * 6 + axis * 2);
@@ -80,22 +100,52 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
       mat4.rotateX(m, m, pose[i + 1][0] * Math.PI / 32768);
       const dl = data.getUint32(at + 8);
       if (dl) {
-        draws.push({ list: local(dl, 8), matrix: matrices.length });
+        const override = model.limbOverrides?.[i];
+        if (override !== null)
+          draws.push({ list: override ?? local(dl, 8), matrix: matrices.length });
+        for (const part of model.lists)
+          if (part.limb === i)
+            draws.push({ list: part.offset, matrix: matrices.length });
         matrices.push(m);
       }
       limb(data.getUint8(at + 6), m);
       limb(data.getUint8(at + 7), parent);
     }
-    limb(0, mat4.create());
+    const root = mat4.create();
+    if (['En_Poh', 'En_Po_Field', 'En_Bigpo'].includes(model.name))
+      mat4.rotateY(root, root, -5 * Math.PI / 8);
+    if (model.name === 'En_Firefly')
+      mat4.rotateX(root, root, 0x1554 * Math.PI / 32768);
+    limb(0, root);
   } else {
     const base = mat4.create();
 
     if (model.name === 'En_Tanron1')
       mat4.rotateX(base, base, Math.PI / 2);
+    if (model.name === 'En_Slime')
+      mat4.scale(base, base, [0.8, 1.1, 0.8]);
     matrices.push(base);
     if (model.name === 'En_Rr') {
+      // Like Likes bend each segment relative to the last and widen the mouth at full reach.
+      const spine = mat4.create();
+      mat4.scale(base, base, [0.8, 1, 0.8]);
+      for (const height of [1500, 1750, 2000, 3000]) {
+        mat4.translate(spine, spine, [0, height, 0]);
+        mat4.rotateX(spine, spine, 6000 * Math.PI / 32768);
+        const width = matrices.length === 4 ? 1.5 : 0.8;
+        matrices.push(mat4.scale(mat4.create(), spine, [width, 1, width]));
+      }
+    } else if (model.name === 'En_Ba') {
+      mat4.rotateX(base, base, -Math.PI / 2);
+      for (let i = 0; i < 14; ++i) {
+        const segment = mat4.translate(mat4.create(), matrices[i], [0, 0, -3200]);
+        if (i > 0 && i < 13)
+          mat4.rotateX(segment, segment, 1200 * Math.PI / 32768);
+        matrices.push(segment);
+      }
+    } else if (model.name === 'En_Bx') {
       for (let i = 1; i <= 4; ++i)
-        matrices.push(mat4.fromTranslation(mat4.create(), [0, i * 1000, 0]));
+        matrices.push(mat4.fromTranslation(mat4.create(), [0, i * 14000, 0]));
     }
   }
   const embedded = model.object <= 3 || addressBase >= 0x80000000;
@@ -123,6 +173,11 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
         if (op === 0xde) {
           if (w1 >= addressBase && w1 < addressBase + object.length)
             list(local(w1, 8), depth + 1);
+          else if (model.name === 'En_Ik' && IRON_KNUCKLE_MATERIALS[w1]) {
+            const [prim, env] = IRON_KNUCKLE_MATERIALS[w1];
+            emit(0xfa000000, (prim << 8) | 255);
+            emit(0xfb000000, (env << 8) | TRANSPARENCY);
+          }
           else if ((w1 >>> 24) < 7 || (w1 >>> 24) > 12 || (w1 & 0xffffff) > 0x20)
             throw Error('Unresolved preview display list');
 
@@ -131,9 +186,9 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
         } else if (op === 0xda) {
           if ((w1 >>> 24) === 13)
             currentMatrix = (w1 & 0xffffff) / 64;
-          else if (model.name === 'En_Rr' && (w1 >>> 24) === 12)
+          else if (['En_Rr', 'En_Ba', 'En_Bx'].includes(model.name) && (w1 >>> 24) === 12)
             currentMatrix = 1 + (w1 & 0xffffff) / 64;
-          else if ((w1 >>> 24) === 1 || ['En_Ba', 'En_Bx'].includes(model.name))
+          else if ((w1 >>> 24) === 1)
             continue;
           else
             throw Error('Unresolved preview matrix');
@@ -204,8 +259,11 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
             throw Error('Invalid preview vertex modification');
           emit(w0, w1);
         }
-        else if (op === 0xfc)
+        else if (op === 0xfc) {
+          if (model.name === 'En_Po_Sisters' && (w0 & 31) === 5)
+            emit(0xfb000000, 0x50006400 | TRANSPARENCY);
           emit(...translucentCombine(w0, w1));
+        }
         else if (op === 0xfb)
           emit(w0, (w1 & 0xffffff00) | TRANSPARENCY);
         else if (op === 0xe2) { }
@@ -231,13 +289,22 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
     return result;
   }
   let programs: Program[], alternate: Program[] = [];
-  if (model.name === 'En_Mkk') {
-    const part = (name: string) => {
-      const entry = model.lists.find(list => list.name === name);
-      if (!entry)
-        throw Error('Missing Boe preview component ' + name);
-      return entry.offset;
-    };
+  function part(name: string) {
+    const entry = model.lists.find(list => list.name === name);
+    if (!entry)
+      throw Error('Missing preview component ' + name);
+    return entry.offset;
+  }
+  if (model.name === 'En_Ny') {
+    programs = [program(part('gEnNyMetalBodyDL'), 0), program(part('gEnNySpikeDL'), 0)];
+  }
+  else if (model.name === 'En_Slime') {
+    programs = [program(part('gChuchuBodyDL'), 0), program(part('gChuchuEyesDL'), 0)];
+  }
+  else if (model.name === 'En_Bat') {
+    programs = [program(part('gBadBatBodyDL'), 0, part('gBadBatSetupDL')), program(part('gBadBatWingsFrame4DL'), 0)];
+  }
+  else if (model.name === 'En_Mkk') {
     const boe = (color: string) => [
       program(part(`g${color}BoeBodyModelDL`), 0, part(`g${color}BoeBodyMaterialDL`)),
       program(part(`g${color}BoeEyesDL`), 0),
@@ -285,6 +352,19 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
       p.words[c.at] = 0x0b000000 + offset;
     }
   const dl = align(cursor);
+  // These colors normally come from the actor draw function, outside the object's display lists.
+  const env = (rgb: number) => [0xfb000000, (rgb << 8) | TRANSPARENCY];
+  const prim = (rgb: number) => [0xfa000080, (rgb << 8) | 255];
+  if (model.name === 'En_Slime') {
+    programs[0].words.unshift(...env(0x8cffc3));
+    programs[1].words.unshift(0xe7000000, 0, ...env(0x001e46));
+  }
+  if (model.name === 'En_Fd')
+    programs[0].words.unshift(...prim(0xffff00), ...env(0xff0000));
+  if (model.name === 'En_Fz')
+    programs[0].words.unshift(0xfc272660, 0x3514937f, ...prim(0x9bffff), ...env(0xc8c8c8));
+  if (model.name === 'En_Torch2' || model.name === 'En_Bw')
+    programs[0].words.unshift(...env(0xff0000));
   let words = programs.flatMap(p => p.words);
   words.push(0xdf000000, 0);
   let alternateDl = alternate.length ? dl + words.length * 4 : 0;
@@ -346,7 +426,7 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
     const call = (offset: number, branch = false): Command => [branch ? 0xde010000 : 0xde000000, 0x0b000000 + offset];
     const end: Command = [0xdf000000, 0];
     const entry = (b: typeof black) => [...b.setup, call(loadAt), b.vertex, call(tailAt, true)];
-    words = [...entry(black), ...entry(white), ...black.load, end, black.triangle, ...tail, end].flat();
+    words = [...entry(black), ...entry(white), ...black.load, end, black.triangle, prim(0xffffff), ...tail, end].flat();
   }
   const out = new Uint8Array(dl + words.length * 4), view = new DataView(out.buffer);
   view.setUint32(0, 0x53504d32);
@@ -355,7 +435,7 @@ export function bakeSoulPreview(object: Uint8Array, model: Model,
   view.setUint16(12, embedded ? 0 : model.object);
   view.setUint16(14, matrices.length);
   view.setFloat32(16, model.scale);
-  view.setFloat32(20, minY);
+  view.setFloat32(20, model.name === 'En_Ba' ? 0 : minY);
   view.setUint32(24, model.game === 'mm' ? 1 : 0);
   const billboard = ['En_Bubble', 'En_Mkk', 'En_Tanron1'].includes(model.name);
   view.setUint32(28, ((billboard ? 0x80000000 : 0) | alternateDl) >>> 0);
@@ -378,7 +458,16 @@ export function buildSoulPreviewMeshes(roms: DecompressedRoms) {
     const game = model.game as 'oot' | 'mm';
     try {
       const fragments: SoulPreviewFragment[] = [];
-      const data = bakeSoulPreview(objectBytes(game, model.object), model, undefined, objectBytes(game, 1), fragments);
+      const keep = objectBytes(game, 1);
+      let descriptor: Model = model;
+      if (model.name === 'En_Torch2') {
+        const animations = getDecompressedGameFile(roms, game, 'link_animetion');
+        const header = 0x28c0;
+        const start = bufReadU32BE(keep, header + 4) & 0xffffff;
+        const frame = start + previewFrame(bufReadU16BE(keep, header)) * PLAYER_ANIM_FRAME_SIZE;
+        descriptor = { ...model, playerPose: new DataView(animations.buffer, animations.byteOffset + frame, PLAYER_ANIM_FRAME_SIZE) };
+      }
+      const data = bakeSoulPreview(objectBytes(game, model.object), descriptor, undefined, keep, fragments);
       meshes.push({ game, id: model.id, name: model.name, data, fragments });
     }
     catch (e) {
