@@ -350,7 +350,9 @@ static int canSpawnActor(PlayState* play, s16 actorId, u16 param)
         else
             return 0;
     case ACTOR_BG_JYA_BLOCK:
-        return !Config_Flag(CFG_OOT_AGELESS_STRENGTH);
+        return !Config_Flag(CFG_OOT_AGELESS_STRENGTH) &&
+               !Config_Flag(CFG_OOT_TRANSFORM_GORON) &&
+               !Config_Flag(CFG_OOT_TRANSFORM_ZORA);
     case ACTOR_ITEM_OCARINA:
         return gSave.info.inventory.quest.stoneEmerald && gSave.info.inventory.quest.stoneRuby && gSave.info.inventory.quest.stoneSapphire && comboHasSoulOot(GI_OOT_SOUL_NPC_ZELDA);
     case ACTOR_EN_MM:
