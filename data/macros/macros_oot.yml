@@ -309,6 +309,7 @@
 
 # Keys
 "boss_key(x)": "setting(bossKeyShuffleOot, removed) || has(x)"
+"ganon_boss_key": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
 "small_keys(type, x, y, count)": "has_skeleton_key || (setting(smallKeyShuffleOot, removed) || cond(setting(smallKeyRingOot, type), has(y), has(x, count)))"
 "small_keys_extra(type, x, y, count)": "has_skeleton_key || (setting(smallKeyShuffleOot, removed) || cond(setting(smallKeyRingOot, type), has(y), has(x, count + 1)))"
 "small_keys_forest(n)": "small_keys(Forest, SMALL_KEY_FOREST, KEY_RING_FOREST, n)"

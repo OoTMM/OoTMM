@@ -49,17 +49,20 @@
   events:
     GANON_TOWER_IRON_KNUCKLE_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_IRON_KNUCKLE_CLEAR)"
 
+# The shutters on both sides of the pot room share Ganondorf's boss lock.
+# Keep the whole route together when shuffling rooms and doors.
 "Ganon Castle Tower Staircase Before Boss Door":
   dungeon: Tower
   doors:
     "Ganon Castle Tower Fourth Stairs Door to Iron Knuckle": "true"
-    "Ganon Castle Tower Fourth Stairs Door to Pot Room": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
+  exits:
+    "Ganon Castle Tower Lower Arena": "ganon_boss_key"
 
 "Ganon Castle Tower Lower Arena":
   dungeon: Tower
-  doors:
-    "Ganon Castle Tower Pot Room Door to Fourth Stairs": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
-    "Ganon Castle Tower Pot Room Door to Boss Stairs": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
+  exits:
+    "Ganon Castle Tower Staircase Before Boss Door": "ganon_boss_key"
+    "Ganon Castle Tower Final Staircase": "ganon_boss_key"
   events:
     GANON_PRE_BOSS: "true"
   locations:
@@ -85,12 +88,12 @@
 "Ganon Castle Tower Final Staircase":
   dungeon: Tower
   exits:
-    "Ganon Castle Tower Boss": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
-  doors:
-    "Ganon Castle Tower Boss Stairs Door to Pot Room": "setting(ganonBossKey, removed) || has(BOSS_KEY_GANON) || (setting(ganonBossKey, custom) && special(GANON_BK))"
+    "Ganon Castle Tower Lower Arena": "ganon_boss_key"
+    "Ganon Castle Tower Boss": "ganon_boss_key"
 
 "Ganon Castle Tower Boss":
   dungeon: Tower
+  boss: true
   age_change: false
   events:
     GANON_START: "!is_goal_triforce"
