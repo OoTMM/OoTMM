@@ -215,6 +215,8 @@ static void previewReset(void)
 
 static void previewDraw(PlayState* play)
 {
+    static const Lights1 lights = gdSPDefLights1(145, 145, 145, 95, 95, 95, 40, 65, 94);
+
     if (!Config_Flag(CFG_SOULS_ENEMY_LENS))
         return;
 #if defined(GAME_OOT)
@@ -297,9 +299,10 @@ static void previewDraw(PlayState* play)
         }
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
         gDPPipeSync(POLY_XLU_DISP++);
+        gSPSetLights1(POLY_XLU_DISP++, lights);
         gSPClearGeometryMode(POLY_XLU_DISP++, G_FOG);
-        gDPSetCycleType(POLY_XLU_DISP++, G_CYC_2CYCLE);
-        gDPSetRenderMode(POLY_XLU_DISP++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2);
+        gDPSetRenderMode(POLY_XLU_DISP++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2 | Z_UPD);
+        gDPSetAlphaCompare(POLY_XLU_DISP++, G_AC_THRESHOLD);
         gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, 255);
         gDPSetEnvColor(POLY_XLU_DISP++, 255, 255, 255, 220);
         gDPSetCombineLERP(POLY_XLU_DISP++, TEXEL0, 0, SHADE, 0, 0, 0, 0, TEXEL0, 0, 0, 0, COMBINED, COMBINED, 0,
