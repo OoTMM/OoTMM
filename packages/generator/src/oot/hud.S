@@ -4,6 +4,10 @@ PATCH_START 0x8009c064
   jal DrawHUDWrapper
 PATCH_END
 
+PATCH_START 0x80064e10
+  addiu at,a3,0xf
+PATCH_END
+
 RupeeCountLoopHook:
   la    t6,gHudRupeesBuffer
   addu  t6,s0

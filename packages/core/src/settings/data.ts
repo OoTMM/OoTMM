@@ -1775,6 +1775,43 @@ export const SETTINGS = [{
   default: 'normal',
   cond: hasMM,
 }, {
+  key: 'permadeath',
+  name: 'Permadeath',
+  category: 'main.nologic',
+  type: 'enum',
+  description: 'Death permanently erases the active save slot in both games and returns you to file select. Allow fairies lets a bottled fairy save you. Ignore fairies erases the slot even if you have a bottled fairy.',
+  values: [
+    { value: 'off', name: 'Off' },
+    { value: 'on', name: 'Allow fairies' },
+    { value: 'ignoreFairies', name: 'Ignore fairies' },
+  ],
+  default: 'off',
+}, {
+  key: 'gloomHearts',
+  name: 'Gloom Hearts',
+  category: 'main.nologic',
+  type: 'enum',
+  description: 'Each damaging hit permanently reduces your maximum health by one heart, by the damage taken rounded up to whole hearts, or by the exact health lost (down to 1/16 of a heart). Hits cannot reduce your maximum below one heart. This has no effect on logic.',
+  values: [
+    { value: 'off', name: 'Off' },
+    { value: 'one', name: 'One heart per hit' },
+    { value: 'damage', name: 'Damage taken (rounded up)' },
+    { value: 'exact', name: 'Damage taken (exact)' },
+  ],
+  default: 'off',
+}, {
+  key: 'gloomHeartsOnDeath',
+  name: 'Gloom Hearts on Death',
+  category: 'main.nologic',
+  type: 'enum',
+  description: 'Each death permanently costs one heart of maximum health. With Allow fairies, a fairy revival prevents this loss. With Ignore fairies, you still lose the heart and revive in place if any maximum health remains. Losing all your hearts erases your save data.',
+  values: [
+    { value: 'off', name: 'Off' },
+    { value: 'on', name: 'Allow fairies' },
+    { value: 'ignoreFairies', name: 'Ignore fairies' },
+  ],
+  default: 'off',
+}, {
   key: 'mmStyleAirMovementOot',
   name: 'MM-style air movement in OoT',
   category: 'main.nologic',
@@ -2948,6 +2985,19 @@ export const SETTINGS = [{
   description: 'If enabled, traps are shared between players. If disabled, each player has it\'s own set of traps.',
   default: false,
   cond: (s: any) => s.mode === 'multi',
+}, {
+  key: 'damageLink',
+  name: 'Damage Link',
+  category: 'main',
+  type: 'enum',
+  description: 'If enabled all damage is shared with teammates. With knockback enabled, attacks that knock a player back also launch each teammate in a random direction with the same strength.',
+  values: [
+    { value: 'off', name: 'Off' },
+    { value: 'damage', name: 'Damage only' },
+    { value: 'knockback', name: 'Damage and knockback' },
+  ],
+  default: 'off',
+  cond: (s: any) => s.mode !== 'single',
 }, {
   key: 'songOfDoubleTimeOot',
   name: 'Song of Double Time (OoT)',
