@@ -570,7 +570,13 @@ Actor* comboEnemyFamilySpawnVanillaChild(EnemyFamily* family, ActorContext* ctx,
         family->flags |= previous->flags & ~ENEMY_FAMILY_FLOOR_ONLY;
     sFamily = family;
     sCollecting = 1;
-    Actor* actor = Actor_SpawnAsChild(ctx, parent, play, id, x, y, z, rx, ry, rz, params);
+    Actor* actor;
+#if defined(GAME_OOT)
+    if (comboIsForeignEnemyActor(id))
+        actor = comboSpawnForeignEnemy(ctx, play, id, x, y, z, rx, ry, rz, params, 0x7f, 0x3ff, parent);
+    else
+#endif
+        actor = Actor_SpawnAsChild(ctx, parent, play, id, x, y, z, rx, ry, rz, params);
     return familyFinishSpawn(family, actor, previous, collecting);
 }
 
