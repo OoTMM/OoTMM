@@ -4,6 +4,9 @@
 #include <combo/global.h>
 #include <combo/config.h>
 #include <combo/dungeon.h>
+#if defined(GAME_OOT)
+# include <combo/oot/actors/Door_Shutter.h>
+#endif
 
 static u32 sDoorEntrance;
 
@@ -154,27 +157,45 @@ int Door_HomeBossKey(void)
 
 #define DOOR_HOME_FREE 0xffff
 
-static u32 Door_LockParams(PlayState* play, u16 params)
+static TransitionActorEntry* Door_LockEntry(PlayState* play, u32 index)
 {
-    u32 index;
-    u32 side;
-    u32 value;
-
-    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
-        return ENTR_INVALID;
-    index = params >> 10;
-    if (index >= play->transiActorCtx.numActors || !play->transiActorCtx.list)
-        return ENTR_INVALID;
-    side = play->transiActorCtx.list[index].sides[0].room == play->roomCtx.curRoom.num;
-    value = comboEntranceOverride(0x40000000 | Door_Id(play, index, side));
-    if (value == ENTR_INVALID)
-        return ENTR_INVALID;
-    return Entrance_ToAbsolute(value);
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) || !play->transiActorCtx.list || index >= play->transiActorCtx.numActors)
+        return NULL;
+    return &play->transiActorCtx.list[index];
 }
+
+static u32 Door_SideLock(PlayState* play, u32 index, u32 side)
+{
+    u32 value = comboEntranceOverride(0x40000000 | Door_Id(play, index, side));
+    return value == ENTR_INVALID ? ENTR_INVALID : Entrance_ToAbsolute(value);
+}
+
+#if defined(GAME_OOT)
+static u32 Door_SameRoomLock(PlayState* play, u32 index, f32 playerZ)
+{
+    u32 lock = Door_SideLock(play, index, playerZ < 0.f);
+    if (lock == ENTR_INVALID && !(play->transiActorCtx.list[index].params & 0x3c0))
+        return DOOR_HOME_FREE;
+    return lock;
+}
+#endif
 
 static u32 Door_HomeLock(PlayState* play, Actor* actor)
 {
-    return Door_LockParams(play, actor->params);
+    u32 index = (u16)actor->params >> 10;
+    TransitionActorEntry* entry = Door_LockEntry(play, index);
+
+    if (!entry)
+        return ENTR_INVALID;
+#if defined(GAME_OOT)
+    if (actor->id == ACTOR_DOOR_SHUTTER && entry->sides[0].room == entry->sides[1].room)
+    {
+        Vec3f relative;
+        Actor_WorldToActorCoords(actor, &relative, &GET_PLAYER(play)->actor.world.pos);
+        return Door_SameRoomLock(play, index, relative.z);
+    }
+#endif
+    return Door_SideLock(play, index, entry->sides[0].room == play->roomCtx.curRoom.num);
 }
 
 static u16 Door_UnbarShutter(PlayState* play, u16 params)
@@ -196,6 +217,9 @@ static u16 Door_UnbarShutter(PlayState* play, u16 params)
 
 u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
 {
+    u32 index = params >> 10;
+    TransitionActorEntry* entry;
+    u32 side;
     u32 lock;
     if (actorId != ACTOR_DOOR_SHUTTER
 #if defined(GAME_OOT)
@@ -205,7 +229,16 @@ u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
         return params;
     if (actorId == ACTOR_DOOR_SHUTTER && Config_Flag(CFG_ER_DOORS))
         params = Door_UnbarShutter(play, params);
-    lock = Door_LockParams(play, params);
+    entry = Door_LockEntry(play, index);
+    if (!entry)
+        return params;
+    side = entry->sides[0].room == play->roomCtx.curRoom.num;
+    lock = Door_SideLock(play, index, side);
+#if defined(GAME_OOT)
+    if (actorId == ACTOR_DOOR_SHUTTER && entry->sides[0].room == entry->sides[1].room &&
+        (lock == ENTR_INVALID || lock == DOOR_HOME_FREE))
+        lock = Door_SideLock(play, index, side ^ 1);
+#endif
     if (lock == ENTR_INVALID || lock == DOOR_HOME_FREE)
         return params;
 #if defined(GAME_OOT)
@@ -217,15 +250,39 @@ u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params)
 #endif
 }
 
-int Door_HomeUnlocked(PlayState* play, Actor* actor)
+static int Door_IsLockOpen(u32 lock)
 {
-    u32 lock = Door_HomeLock(play, actor);
     if (lock == ENTR_INVALID)
         return -1;
     if (lock == DOOR_HOME_FREE)
         return 1;
     return !!BITMAP8_GET(gSharedCustomSave.homeLocks, (lock >> 8));
 }
+
+int Door_HomeUnlocked(PlayState* play, Actor* actor)
+{
+    return Door_IsLockOpen(Door_HomeLock(play, actor));
+}
+
+#if defined(GAME_OOT)
+void DoorShutter_GetPlayerPos(DoorShutter* door, Vec3f* relative, Vec3f* pos)
+{
+    Actor* actor = &door->dyna.actor;
+    u32 index = GET_TRANSITION_ACTOR_INDEX(actor);
+    TransitionActorEntry* entry;
+    int unlocked;
+
+    Actor_WorldToActorCoords(actor, relative, pos);
+    if (door->doorType != 0x0b)
+        return;
+    entry = Door_LockEntry(gPlay, index);
+    if (!entry || entry->sides[0].room != entry->sides[1].room)
+        return;
+    unlocked = Door_IsLockOpen(Door_SameRoomLock(gPlay, index, relative->z));
+    if (unlocked >= 0)
+        door->unlockTimer = unlocked ? 0 : 10;
+}
+#endif
 
 static s8* Door_KeyPool(u32 lock)
 {

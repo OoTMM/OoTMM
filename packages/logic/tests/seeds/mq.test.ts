@@ -1,10 +1,10 @@
 import type { EnemyDefinition, Settings } from '@ootmm/core';
-import { Monitor, enemyDefinition, isMinibossEnemy, options } from '@ootmm/core';
+import { Monitor, countMapAdd, enemyDefinition, isMinibossEnemy, options } from '@ootmm/core';
 import { ENTRANCES, type EntranceData } from '@ootmm/data';
 import { test, expect } from 'vitest';
 
-import type { ItemPlacement } from '../../src';
-import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, locationData, makeLocation, makePlayerItem, worldState } from '../../src';
+import type { Item, ItemPlacement, PlayerItems } from '../../src';
+import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState } from '../../src';
 import { makeDeps, makeState } from '../expr/helpers';
 import { isPlainDoor, physicalRoom } from '../../src/world/door-rooms';
 import { homeKeys, keyHome } from '../../src/world/home-keys';
@@ -137,6 +137,44 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
   expect(open(torches, ['OOT_MQ_DEKU_WATER_TORCHES'])).toBe(true);
   expect(open(ENTRANCES.OOT_MQ_TEMPLE_FIRE_AFTER_HIGHEST_WEST_ROOM_DOOR_TO_FIRE_WALL_MAZE_ROOM)).toBe(false);
   expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE)).toBe(false);
+});
+
+test('GTG silver block can only be pushed from the Wolfos side of the pit', async () => {
+  const opts = options({ seed: 'GTG-SILVER-BLOCK', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, goronMaskOot: true, zoraMaskOot: true, tricks: [],
+  } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const front = ENTRANCES.OOT_GERUDO_TRAINING_GROUND_PUSH_BLOCK_ROOM_DOOR_TO_SLOPES_ROOM;
+  const back = ENTRANCES.OOT_GERUDO_TRAINING_GROUND_PUSH_BLOCK_ROOM_DOOR_TO_PUSH_BLOCK_SIDE_ROOM;
+  const ledge = ENTRANCES.OOT_GERUDO_TRAINING_GROUND_PUSH_BLOCK_ROOM_DOOR_TO_STATUE_ROOM;
+
+  /* Isolate the room so no other entrance can supply the push or the switch. */
+  for (const door of [front, back, ledge])
+    world.areas[door.to].exits = {};
+  world.areas['OOT SPAWN'].events.OOT_MAGIC = exprTrue();
+  const enter = (door: EntranceData, ...items: Item[]) => {
+    world.areas['OOT SPAWN'].exits = { [door.from]: exprTrue() };
+    const inventory: PlayerItems = new Map();
+    for (const item of items)
+      countMapAdd(inventory, makePlayerItem(item, 0));
+    const state = new Pathfinder([world], opts.settings, inventory).run(null, { recursive: true }).ws[0];
+    return { events: state.events, reached: (area: string) => state.ages.some(age => age.areas.has(area)) };
+  };
+
+  for (const strength of [[Items.OOT_MASK_GORON], [Items.OOT_MASK_ZORA], [Items.OOT_STRENGTH, Items.OOT_STRENGTH]]) {
+    const trapped = enter(back, ...strength);
+    expect(trapped.events.has('OOT_GTG_SILVER_BLOCK_PUSH')).toBe(false);
+    expect(trapped.reached(front.from)).toBe(false);
+    expect(trapped.reached(ledge.from)).toBe(false);
+    const pushed = enter(front, ...strength);
+    expect(pushed.reached(back.from)).toBe(true);
+    expect(pushed.reached(back.to)).toBe(false);
+  }
+  expect(enter(front).reached(back.from)).toBe(false);
+  expect(enter(ledge).events.has('OOT_GTG_LIKE_LIKE_ROOM')).toBe(true);
+  const equipped = [Items.OOT_MASK_GORON, Items.OOT_HOOKSHOT, Items.OOT_LENS, Items.OOT_MAGIC_UPGRADE];
+  expect(enter(back, ...equipped).reached(front.from)).toBe(false);
+  expect(enter(front, ...equipped).reached(back.to)).toBe(true);
 });
 
 test('the switch on the MQ Spirit Temple chest opens the stair door from the Dinolfos room', async () => {

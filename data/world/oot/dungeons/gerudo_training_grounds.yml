@@ -49,12 +49,31 @@
 
 "Gerudo Training Grounds Left Side":
   dungeon: GTG
+  exits:
+    "Gerudo Training Grounds Silver Block Passage": "event(GTG_SILVER_BLOCK_PUSH)"
+    "Gerudo Training Grounds Push Block Room Ledge": "(can_hookshot || climb_anywhere) && has_lens"
   doors:
     "Gerudo Training Grounds Push Block Room Door to Slopes Room": "true"
-    "Gerudo Training Grounds Push Block Room Door to Push Block Side Room": "can_lift_silver && event(GTG_LIKE_LIKE_ROOM)"
-    "Gerudo Training Grounds Push Block Room Door to Statue Room": "(can_hookshot || climb_anywhere) && has_lens"
+  events:
+    GTG_SILVER_BLOCK_PUSH: "can_lift_silver"
   locations:
     "Gerudo Training Grounds Near Block": "can_clear_encounter(OOT_GTG_WOLFOS)"
+
+"Gerudo Training Grounds Silver Block Passage":
+  dungeon: GTG
+  exits:
+    "Gerudo Training Grounds Left Side": "event(GTG_SILVER_BLOCK_PUSH)"
+  doors:
+    "Gerudo Training Grounds Push Block Room Door to Push Block Side Room": "event(GTG_LIKE_LIKE_ROOM)"
+
+"Gerudo Training Grounds Push Block Room Ledge":
+  dungeon: GTG
+  exits:
+    "Gerudo Training Grounds Left Side": "has_lens"
+  doors:
+    "Gerudo Training Grounds Push Block Room Door to Statue Room": "true"
+  events:
+    GTG_LIKE_LIKE_ROOM: "true"
 
 "Gerudo Training Grounds After Block":
   dungeon: GTG
@@ -71,10 +90,8 @@
   exits:
     "Gerudo Training Grounds Statue": "true"
   doors:
-    "Gerudo Training Grounds Statue Room Door to Push Block Room": "has_lens"
+    "Gerudo Training Grounds Statue Room Door to Push Block Room": "true"
     "Gerudo Training Grounds Statue Room Door to Above Maze Room": "can_use_bow"
-  events:
-    GTG_LIKE_LIKE_ROOM: "true"
   locations:
     "Gerudo Training Grounds Wonder Item Eye Statue Room": "has_hover_boots || air_movement"
 

@@ -39,6 +39,11 @@ DoorShutter_HomeKeyCount:
    addiu sp,sp,0x20
 
 PATCH_GROUP PG_ER_DOORS_MIX_ROOMS
+/* Refresh same-room locks when the shutter checks the player's side. */
+PATCH_START 0x808b8970
+  jal DoorShutter_GetPlayerPos
+PATCH_END
+
 PATCH_START 0x808b870c
   lw t0,0x24(sp)
   nop
