@@ -1105,7 +1105,9 @@ void comboDebugTrackOotDarkLink(Actor* actor)
 #else
 #define REDEAD_ACTION_OFFSET  0x188
 #define REDEAD_ATTEMPT_FREEZE 0x808d5ccc
+#define REDEAD_WALK_TO_PLAYER 0x808d506c
 #define REDEAD_SETUP_IDLE     0x808d4308
+#define EN_RD_TYPE_GIBDO      (-2)
 #endif
 
 typedef struct
@@ -1131,10 +1133,19 @@ void comboEnemyRedeadUpdate(Actor* actor, PlayState* play, ActorFunc update)
     f32 dy = player->world.pos.y - actor->world.pos.y;
     f32 dz = player->world.pos.z - actor->world.pos.z;
     f32 distance = actor->xzDistToPlayer;
-    if (!comboEnemyCanEngage(dx * dx + dy * dy + dz * dz <= 150.f * 150.f))
+    NativeRedead* redead = (NativeRedead*)actor;
+    int canEngage = comboEnemyCanEngage(dx * dx + dy * dy + dz * dz <= 150.f * 150.f);
+    int stopChase = 0;
+#if defined(GAME_MM)
+    if (actor->params == EN_RD_TYPE_GIBDO && Player_GetMask(play) == PLAYER_MASK_GIBDO)
     {
-        NativeRedead* redead = (NativeRedead*)actor;
-        if (redead->action == (ActorFunc)actorAddr(ACTOR_EN_RD, REDEAD_ATTEMPT_FREEZE))
+        canEngage = 0;
+        stopChase = redead->action == (ActorFunc)actorAddr(ACTOR_EN_RD, REDEAD_WALK_TO_PLAYER);
+    }
+#endif
+    if (!canEngage)
+    {
+        if (stopChase || redead->action == (ActorFunc)actorAddr(ACTOR_EN_RD, REDEAD_ATTEMPT_FREEZE))
             ((void (*)(Actor*))actorAddr(ACTOR_EN_RD, REDEAD_SETUP_IDLE))(actor);
         actor->xzDistToPlayer = MAX(distance, 151.f);
     }
