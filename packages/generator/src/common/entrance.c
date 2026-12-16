@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/entrance.h>
+#include <combo/audio.h>
 #include <combo/dma.h>
 #include <combo/mask.h>
 #include <combo/config.h>
@@ -79,6 +80,7 @@ void comboInitEntrances(void)
     sEntranceCount = (u16)(comboDmaLoadFile(NULL, COMBO_VROM_ENTRANCES) / sizeof(Entrance));
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
     {
+        Audio_InitRoomMusic();
         for (int i = 0; i <= SCE_OOT_INSIDE_GANON_CASTLE; ++i)
         {
             if (i == SCE_OOT_THIEVES_HIDEOUT)
@@ -178,6 +180,28 @@ int comboFierceDeitySceneAllowed(s16 sceneId)
 {
     return Config_Flag(CFG_MM_FD_ANYWHERE) || isFierceDeityArena(sceneId);
 }
+
+EntranceTableEntry* Entrance_GetTableEntryCustom(u16 entrance);
+
+s32 Entrance_GetTransitionFlags(u16 entrance)
+{
+    int flags = Entrance_GetTableEntryCustom(entrance)->flags;
+#if defined(GAME_OOT)
+    int door = g.nextEntrance >= ENTR_OOT_DOOR_BASE && g.nextEntrance < 0x300000;
+#else
+    int door = g.nextEntrance >= 0x20000 && g.nextEntrance < 0x30000;
+#endif
+    if (door && gIsEntranceOverride && gPlay->nextEntrance == ENTR_EXTENDED &&
+        Audio_RoomMusicPlaying() && !(comboEntranceOverride(g.nextEntrance) & MASK_FOREIGN_ENTRANCE))
+        flags |= 0x8000;
+    if (!(flags & 0x8000))
+        Audio_SaveRoomMusic();
+    return flags;
+}
+
+#if defined(GAME_MM)
+PATCH_CALL(0x80166bd8, Entrance_GetTransitionFlags);
+#endif
 
 void comboTransitionOverride(PlayState* play, u32 entrance)
 {

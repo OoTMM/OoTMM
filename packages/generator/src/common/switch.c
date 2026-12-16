@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/audio.h>
 #include <combo/dma.h>
 #include <combo/system.h>
 #include <combo/context.h>
@@ -95,6 +96,7 @@ NORETURN void comboGameSwitch3(void)
     System_InvalICache((void*)FOREIGN_DRAM, FOREIGN_SIZE);
     IO_WRITE(PI_STATUS_REG, PI_STATUS_RESET | PI_STATUS_CLR_INTR);
 
+    Audio_ExportRoomMusic();
     Context_Export();
     comboGameSwitch4(FOREIGN_DRAM);
 }

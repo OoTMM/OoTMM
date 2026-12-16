@@ -1,5 +1,14 @@
 #include <combo.h>
 
+PATCH_GROUP PG_ER_DOORS_MIX_ROOMS
+PATCH_START 0x80000474
+    addiu t7,t7,(0xb140 + 0x80800000 - ROOM_MUSIC_HANDOFF - 0x10000)
+PATCH_END
+PATCH_START 0x800babc8
+    jal Audio_InitRoomSequence
+PATCH_END
+PATCH_GROUP_END
+
 /* Use malloc to allocate the (now oversized) bank descriptors */
 PATCH_START 0x800b8920
   sll a0,a1,0x02

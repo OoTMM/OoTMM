@@ -20,14 +20,6 @@ EntranceTableEntry* Entrance_GetTableEntryCustom(u16 entrance)
     return &gEntranceTable[entrance];
 }
 
-/**
- * Returns the transition effect flags from a given entrance index.
- */
-s32 Entrance_GetTransitionFlags(u16 entrance)
-{
-    return Entrance_GetTableEntryCustom(entrance)->flags;
-}
-
 u8 gNightBgm;
 EXPORT_SYMBOL(NIGHT_BGM, gNightBgm);
 

@@ -36,6 +36,11 @@ void    Audio_SetFileSelectSettings(u8 audioSetting);
 void    Audio_SetCutsceneFlag(int flag);
 u16     Audio_GetActiveSeqId(int channel);
 void    Audio_DisplayMusicName(PlayState* play);
+void    Audio_SetRoomMusic(PlayState* play, int home);
+void    Audio_InitRoomMusic(void);
+void    Audio_SaveRoomMusic(void);
+int     Audio_RoomMusicPlaying(void);
+void    Audio_ExportRoomMusic(void);
 void    Audio_PlaySequenceWithSeqPlayerIO(u8 seqPlayerIndex, u16 seqId, u8 fadeInDuration, s8 ioPort, s8 ioData);
 void    Audio_PlaySubBgm(u16 seqId);
 

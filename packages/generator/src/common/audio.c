@@ -1,5 +1,7 @@
 #include <combo.h>
 #include <combo/audio.h>
+#include <combo/context.h>
+#include <combo/dungeon.h>
 #include <combo/dma.h>
 #include <combo/global.h>
 #include <combo/custom.h>
@@ -52,8 +54,7 @@ typedef struct
 }
 CustomAudioTables;
 
-u8 gCustomAudioSeqBanks[256 * 2 + 256 * 2 + 16];
-CustomAudioTables gCustomAudioTables = { NULL, NULL, NULL, gCustomAudioSeqBanks };
+CustomAudioTables gCustomAudioTables;
 
 u8 gAudioLoadStatusSeq[0x100];
 u8 gAudioLoadStatusFont[0xf0];
@@ -147,6 +148,9 @@ void AudioCustom_Init(void)
     gCustomAudioTables.seq = allocTable(0x100);
     gCustomAudioTables.bank = allocTable(0xf0);
     gCustomAudioTables.audio = allocTable(0x10);
+    u8* seqBanks = malloc(256 * 4 + 16);
+    memset(seqBanks, 0, 256 * 4 + 16);
+    gCustomAudioTables.seqBanks = seqBanks;
 
     /* Load the tables */
     LoadFile(gCustomAudioTables.seq->entries + 0x00, CUSTOM_SEQ_TABLE_NATIVE_VROM, 0x80 * sizeof(AudioTableEntry));
@@ -237,7 +241,7 @@ void AudioCustom_Init(void)
     /* Build the custom bank table */
     for (int i = 0; i < 256; ++i)
     {
-        tmp = (u16*)(gCustomAudioSeqBanks + i * 2);
+        tmp = (u16*)(seqBanks + i * 2);
         *tmp = 512 + i * 2;
     }
 
@@ -245,31 +249,278 @@ void AudioCustom_Init(void)
     LoadFile(banks, CUSTOM_SEQ_BANKS_NATIVE_VROM, 0x80);
     for (int i = 0; i < 0x80; ++i)
     {
-        gCustomAudioSeqBanks[512 + i * 2 + 0] = 1;
-        gCustomAudioSeqBanks[512 + i * 2 + 1] = banks[i];
+        seqBanks[512 + i * 2 + 0] = 1;
+        seqBanks[512 + i * 2 + 1] = banks[i];
     }
 
     /* Load foreign banks */
     LoadFile(banks, CUSTOM_SEQ_BANKS_FOREIGN_VROM, 0x80);
     for (int i = 0; i < 0x80; ++i)
     {
-        gCustomAudioSeqBanks[512 + 0x80 * 2 + i * 2 + 0] = 1;
-        gCustomAudioSeqBanks[512 + 0x80 * 2 + i * 2 + 1] = foreignBank(banks[i]);
+        seqBanks[512 + 0x80 * 2 + i * 2 + 0] = 1;
+        seqBanks[512 + 0x80 * 2 + i * 2 + 1] = foreignBank(banks[i]);
     }
 
     /* Sequence 0 is special */
-    tmp = (u16*)(gCustomAudioSeqBanks + 0x00 * 2);
+    tmp = (u16*)(seqBanks + 0x00 * 2);
     *tmp = 1024;
-    gCustomAudioSeqBanks[1024] = 2;
-    gCustomAudioSeqBanks[1025] = 1;
-    gCustomAudioSeqBanks[1026] = 0;
+    seqBanks[1024] = 2;
+    seqBanks[1025] = 1;
+    seqBanks[1026] = 0;
     if (foreignEnemyAudio)
     {
-        gCustomAudioSeqBanks[1024] = 4;
-        gCustomAudioSeqBanks[1025] = 0x31;
-        gCustomAudioSeqBanks[1026] = 0x30;
-        gCustomAudioSeqBanks[1027] = 1;
-        gCustomAudioSeqBanks[1028] = 0;
+        seqBanks[1024] = 4;
+        seqBanks[1025] = 0x31;
+        seqBanks[1026] = 0x30;
+        seqBanks[1027] = 1;
+        seqBanks[1028] = 0;
+    }
+}
+
+static const u8 kHomeMusic[] = {
+    [DUNGEONID_DEKU_TREE] = 0x1c,
+    [DUNGEONID_DODONGOS_CAVERN] = 0x18,
+    [DUNGEONID_JABU_JABU] = 0x26,
+    [DUNGEONID_TEMPLE_FOREST] = 0x2c,
+    [DUNGEONID_TEMPLE_FIRE] = 0x2a,
+    [DUNGEONID_TEMPLE_WATER] = 0x5c,
+    [DUNGEONID_TEMPLE_SHADOW] = 0x5b,
+    [DUNGEONID_TEMPLE_SPIRIT] = 0x3f,
+    [DUNGEONID_TEMPLE_WOODFALL] = 0x80 | 0x1c,
+    [DUNGEONID_TEMPLE_SNOWHEAD] = 0x80 | 0x65,
+    [DUNGEONID_TEMPLE_GREAT_BAY] = 0x80 | 0x66,
+    [DUNGEONID_TEMPLE_STONE_TOWER_INVERTED] = 0x80 | 0x07,
+    [DUNGEONID_TEMPLE_STONE_TOWER] = 0x80 | 0x06,
+    [DUNGEONID_SPIDER_HOUSE_SWAMP] = 0x80 | 0x3b,
+    [DUNGEONID_SPIDER_HOUSE_OCEAN] = 0x80 | 0x3b,
+    [DUNGEONID_BOTTOM_OF_THE_WELL] = 0x5b,
+    [DUNGEONID_ICE_CAVERN] = 0x58,
+    [DUNGEONID_GERUDO_TRAINING_GROUNDS] = 0x70,
+    [DUNGEONID_BENEATH_THE_WELL] = 0x80 | 0x3b,
+    [DUNGEONID_IKANA_CASTLE] = 0x80 | 0x6f,
+    [DUNGEONID_SECRET_SHRINE] = 0x80 | 0x3b,
+    [DUNGEONID_GANON_CASTLE] = 0x63,
+    [DUNGEONID_GANON_TOWER] = 0x2e,
+};
+
+#if defined(GAME_OOT)
+# define MAIN_PLAYER ((u8*)(0x80125630 + 0x3530))
+# define INIT_SEQUENCE 0x800b7694
+# define SET_LAYER 0x800bec98
+# define SET_INSTRUMENT 0x800c0558
+# define GET_INSTRUMENT 0x800c04e4
+# define CHANNEL_OFFSET 0
+# define LAYER_OFFSET 0
+# define NATIVE_GAME_BIT 0
+#else
+# define MAIN_PLAYER ((u8*)(0x80200c70 + 0x4460))
+# define INIT_SEQUENCE 0x8018fad0
+# define SET_LAYER 0x80197880
+# define SET_INSTRUMENT 0x80199198
+# define GET_INSTRUMENT 0x80199124
+# define CHANNEL_OFFSET 4
+# define LAYER_OFFSET 16
+# define NATIVE_GAME_BIT 0x80
+#endif
+
+typedef struct
+{
+    u32 pc;
+    u32 stack[4];
+    u8 loops[4];
+    u8 depth;
+    s8 value;
+}
+RoomScript;
+
+typedef struct
+{
+    RoomScript script;
+    u8 flags[8];
+    u16 delays[7];
+    f32 pitch[4];
+}
+RoomLayer;
+
+typedef struct
+{
+    RoomScript script;
+    u8 flags[16];
+    u16 params[12];
+    f32 volume[5];
+    u32 tableOffset;
+    s8 io[8];
+    RoomLayer layers[4];
+}
+RoomChannel;
+
+typedef struct
+{
+    RoomScript script;
+    u16 tempo[5];
+    u8 policy[2];
+    f32 volume[4];
+    u32 counter;
+    s8 io[8];
+    RoomChannel channels[16];
+}
+RoomPlayback;
+
+_Static_assert(sizeof(RoomPlayback) <= 0x1800, "Room music handoff overlaps the game switch stack");
+
+#if defined(GAME_OOT)
+static RoomPlayback sPlayback;
+static RoomPlayback* const sRoomPlayback = &sPlayback;
+#else
+static RoomPlayback* sRoomPlayback;
+#endif
+
+static int sMusicHome = -1;
+static int sSavedHome = -1;
+static u8 sRoomSequence;
+static u8 sSceneSequence;
+
+void Audio_InitRoomMusic(void)
+{
+#if defined(GAME_MM)
+    sRoomPlayback = malloc(sizeof(RoomPlayback));
+#endif
+    const RoomPlayback* src = (const RoomPlayback*)ROOM_MUSIC_HANDOFF;
+    if (gComboCtx.musicDungeon && sRoomPlayback && src->counter && src->script.pc)
+    {
+        memcpy(sRoomPlayback, src, sizeof(RoomPlayback));
+        sSavedHome = gComboCtx.musicDungeon - 1;
+    }
+    gComboCtx.musicDungeon = 0;
+}
+
+int Audio_RoomMusicPlaying(void)
+{
+    return sMusicHome >= 0 && gSaveContext.seqId == sSceneSequence &&
+        (MAIN_PLAYER[0] & 0x80) && MAIN_PLAYER[4] == sRoomSequence;
+}
+
+void Audio_SetRoomMusic(PlayState* play, int home)
+{
+    if (home < 0 || home >= ARRAY_COUNT(kHomeMusic) || !kHomeMusic[home])
+    {
+        sMusicHome = sSavedHome = -1;
+        return;
+    }
+    if (sMusicHome != home)
+        gSaveContext.seqId = 0xff;
+    sMusicHome = home;
+    sRoomSequence = kHomeMusic[home] ^ NATIVE_GAME_BIT;
+    sSceneSequence = sRoomSequence & 0x80 ? 0x1c : sRoomSequence;
+    play->sceneSequences.seqId = sSceneSequence;
+    if (sSavedHome != home || Audio_RoomMusicPlaying())
+        sSavedHome = -1;
+}
+
+static void transferScript(RoomScript* saved, u8* live, int restore)
+{
+    u32 base = *(u32*)(MAIN_PLAYER + 0x18);
+    RoomScript* dst = restore ? (RoomScript*)live : saved;
+    RoomScript* src = restore ? saved : (RoomScript*)live;
+    *dst = *src;
+    if (!restore)
+        base = -base;
+    dst->pc += base;
+    for (int i = 0; i < dst->depth && i < 4; ++i)
+        dst->stack[i] += base;
+}
+
+static void transferPlayback(int restore)
+{
+    RoomPlayback* p = sRoomPlayback;
+#define TRANSFER(field, ptr) do { if (restore) memcpy(ptr, &field, sizeof(field)); else memcpy(&field, ptr, sizeof(field)); } while (0)
+    transferScript(&p->script, MAIN_PLAYER + 0x78, restore);
+    TRANSFER(p->policy, MAIN_PLAYER + 2);
+    TRANSFER(p->tempo, MAIN_PLAYER + 8);
+    TRANSFER(p->volume, MAIN_PLAYER + 0x1c);
+    TRANSFER(p->counter, MAIN_PLAYER + 0xe0);
+    TRANSFER(p->io, MAIN_PLAYER + 0x158);
+    u32 base = *(u32*)(MAIN_PLAYER + 0x18);
+    if (restore)
+        MAIN_PLAYER[0] |= 4;
+    for (int i = 0; i < 16; ++i)
+    {
+        RoomChannel* c = &p->channels[i];
+        u8* channel = ((u8**)(MAIN_PLAYER + 0x38))[i];
+        TRANSFER(c->flags, channel);
+        if (restore)
+            channel[7] = MAIN_PLAYER[5];
+        if (!(channel[0] & 0x80))
+            continue;
+        TRANSFER(c->params, channel + 0x10 + CHANNEL_OFFSET / 2);
+        TRANSFER(c->volume, channel + 0x28 + CHANNEL_OFFSET);
+        TRANSFER(c->io, channel + 0xc4 + CHANNEL_OFFSET);
+        transferScript(&c->script, channel + 0x60 + CHANNEL_OFFSET, restore);
+        u32* table = (u32*)(channel + 0x3c + CHANNEL_OFFSET);
+        if (!restore)
+            c->tableOffset = *table - base;
+        else
+        {
+            *table = c->tableOffset < 0x10000 ? base + c->tableOffset : 0;
+            channel[1] = 0xe0;
+            int inst = c->params[10];
+            if (channel[0] & 8)
+                ((void (*)(void*, int))SET_INSTRUMENT)(channel, inst >= 128 ? inst : inst < 2 ? 127 - inst : inst - 2);
+        }
+        for (int j = 0; j < 4; ++j)
+        {
+            RoomLayer* l = &c->layers[j];
+            if (restore && (!(l->flags[0] & 0x80) || ((int (*)(void*, int))SET_LAYER)(channel, j) < 0))
+                continue;
+            u8* layer = ((u8**)(channel + 0x50 + CHANNEL_OFFSET))[j];
+            if (!layer || !(layer[0] & 0x80))
+            {
+                l->flags[0] = 0;
+                continue;
+            }
+            TRANSFER(l->flags, layer);
+            TRANSFER(l->delays, layer + (LAYER_OFFSET ? 0x1a : 8));
+            TRANSFER(l->pitch, layer + 0x30 + LAYER_OFFSET);
+            transferScript(&l->script, layer + 0x54 + LAYER_OFFSET, restore);
+            if (restore && layer[2] >= 2 && layer[2] < 128)
+                ((int (*)(void*, int, void*, void*))GET_INSTRUMENT)(channel, layer[2] - 2,
+                    layer + 0x48 + LAYER_OFFSET, layer + 0x18 + LAYER_OFFSET);
+        }
+    }
+#undef TRANSFER
+}
+
+void Audio_SaveRoomMusic(void)
+{
+    sSavedHome = -1;
+    if (!sRoomPlayback || sMusicHome < 0)
+        return;
+    u32 mask = osSetIntMask(1);
+    if (Audio_RoomMusicPlaying())
+    {
+        transferPlayback(0);
+        sSavedHome = sMusicHome;
+    }
+    osSetIntMask(mask);
+}
+
+void Audio_ExportRoomMusic(void)
+{
+    gComboCtx.musicDungeon = sSavedHome + 1;
+    if (sSavedHome >= 0)
+        memcpy((void*)ROOM_MUSIC_HANDOFF, sRoomPlayback, sizeof(RoomPlayback));
+}
+
+void Audio_InitRoomSequence(int player, int seq, int arg)
+{
+    int room = player == 0 && sMusicHome >= 0 && seq == sSceneSequence;
+    if (room)
+        seq = sRoomSequence;
+    ((void (*)(int, int, int))INIT_SEQUENCE)(player, seq, arg);
+    if (room && sSavedHome == sMusicHome && (MAIN_PLAYER[0] & 0x80) && MAIN_PLAYER[4] == seq)
+    {
+        transferPlayback(1);
+        sSavedHome = -1;
     }
 }
 
@@ -290,6 +541,11 @@ static void Audio_UpdateMusicName(PlayState* play)
         return;
     }
 
+    if (sMusicHome >= 0 && currentSeq == sSceneSequence)
+        currentSeq = (sRoomSequence & 0x7f) + ((sRoomSequence ^ NATIVE_GAME_BIT) & 0x80) * 2;
+    else
+        currentSeq += MUSIC_NAMES_OFFSET;
+
     /* Same sequence */
     if (currentSeq == sAudioNameSeq)
     {
@@ -300,7 +556,7 @@ static void Audio_UpdateMusicName(PlayState* play)
 
     /* Different sequence, need to load the name */
     sAudioNameSeq = currentSeq;
-    if (comboDmaLoadFilePartial(sAudioNameBuffer, COMBO_VROM_MUSIC_NAMES, (currentSeq + MUSIC_NAMES_OFFSET) * 48, 48))
+    if (comboDmaLoadFilePartial(sAudioNameBuffer, COMBO_VROM_MUSIC_NAMES, currentSeq * 48, 48))
     {
         sAudioNameTTL = 60;
     }

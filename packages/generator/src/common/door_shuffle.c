@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/entrance.h>
+#include <combo/audio.h>
 #include <combo/play.h>
 #include <combo/global.h>
 #include <combo/config.h>
@@ -512,5 +513,8 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
             spawn->yaw == -0x2000 && spawn->entrance == gSave.entrance;
     }
 #endif
-    return Room_SetupFirstRoom(play, roomCtx);
+    u32 size = Room_SetupFirstRoom(play, roomCtx);
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        Audio_SetRoomMusic(play, Door_RoomHome(play));
+    return size;
 }

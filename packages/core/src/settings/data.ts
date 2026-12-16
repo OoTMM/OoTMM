@@ -4372,7 +4372,7 @@ export const SETTINGS = [{
   name: 'Mix Rooms Between Dungeons',
   category: 'entrances',
   type: 'boolean',
-  description: "Exchange rooms and connected groups across dungeons and games. Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings.",
+  description: "Exchange rooms and connected groups across dungeons and games. Music, Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings.",
   default: false,
   cond: (x: any) => x.erDoors === 'ownDungeon',
 }, {
