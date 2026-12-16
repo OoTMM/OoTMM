@@ -32,6 +32,7 @@ export const ROOM_PRESETS = [
   ['PRESET_SHRINE_WIZZROBE', 'MM_SECRET_SHRINE_WIZZROBE'],
   ['PRESET_SHRINE_WART', 'MM_SECRET_SHRINE_WART'],
   ['PRESET_SHRINE_GARO', 'MM_SECRET_SHRINE_GARO'],
+  ['PRESET_JABU_RUTO', 'OOT_RUTO_AVAILABLE'],
 ] as const;
 
 export type RoomPreset = typeof ROOM_PRESETS[number][0];
@@ -53,7 +54,7 @@ export function preCompleteRoomEvents(world: World, dungeons: readonly string[])
       const preset = presetsByEvent.get(event);
       if (preset) {
         presets.add(preset);
-        spawn[event] = exprTrue();
+        spawn[event] = preset === 'PRESET_JABU_RUTO' ? area.events[event] : exprTrue();
       }
     }
     if (area.events.OOT_PARASITE)

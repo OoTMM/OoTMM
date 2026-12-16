@@ -105,11 +105,13 @@
 
 "Jabu-Jabu Ruto Section Bottom Floor":
   dungeon: JJ
+  events:
+    RUTO_AVAILABLE: "soul_ruto"
   exits:
     "Jabu-Jabu Vanilla Ruto Falling Room": "true"
     "Jabu-Jabu Basement Ledge Before Big Octo": "climb_anywhere"
   doors:
-    "MQ Jabu-Jabu Basement Door to Water Level Room": "soul_ruto || can_play_emptiness"
+    "MQ Jabu-Jabu Basement Door to Water Level Room": "event(RUTO_AVAILABLE) || can_play_emptiness"
     "MQ Jabu-Jabu Basement Door to Basement Side Room": "event(JABU_TENTACLE_RED)"
   locations:
     "MQ Jabu-Jabu Third Room West Chest": "can_use_slingshot"
@@ -173,7 +175,7 @@
   doors:
     "MQ Jabu-Jabu Octo Room Door to Basement": "true"
   events:
-    JABU_BIG_OCTO: "soul_octorok && (can_use_sticks || has_weapon) && soul_ruto"
+    JABU_BIG_OCTO: "soul_octorok && (can_use_sticks || has_weapon) && event(RUTO_AVAILABLE)"
 
 "Jabu-Jabu Above Big Octo Fight":
   dungeon: JJ

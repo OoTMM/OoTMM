@@ -31,6 +31,8 @@
 
 "Jabu-Jabu Hole Room":
   dungeon: JJ
+  events:
+    RUTO_AVAILABLE: "soul_ruto"
   exits:
     "Jabu-Jabu Basement": "true"
     "Jabu-Jabu Before Big Octo": "event(PARASITE)"
@@ -47,15 +49,15 @@
     "Jabu-Jabu Branching Room Door to North West Branch Room": "event(RED_PARASITE)"
     "Jabu-Jabu Branching Room Door to North Branch Room": "event(BLUE_PARASITE)"
     "Jabu-Jabu Branching Room Door to North East Branch Room": "event(RED_PARASITE)"
-    "Jabu-Jabu Branching Room Door to West Branch Room": "soul_ruto || can_play_emptiness"
-    "Jabu-Jabu Branching Room Door to East Branch Room": "true"
+    "Jabu-Jabu Branching Room Door to West Branch Room": "event(RUTO_AVAILABLE) || can_play_emptiness"
+    "Jabu-Jabu Branching Room Door to East Branch Room": "event(RUTO_AVAILABLE)"
 
 "Jabu-Jabu Boomerang Room":
   dungeon: JJ
   doors:
     "Jabu-Jabu East Branch Room Door to Branching Room": "true"
   locations:
-    "Jabu-Jabu Boomerang Chest": "can_clear_encounter(OOT_JABU_BOOMERANG_STINGERS) && soul_ruto"
+    "Jabu-Jabu Boomerang Chest": "can_clear_encounter(OOT_JABU_BOOMERANG_STINGERS)"
 
 "Jabu-Jabu Map Room":
   events:
@@ -130,7 +132,7 @@
 "Jabu-Jabu Big Octo":
   dungeon: JJ
   events:
-    BIG_OCTO: "soul_octorok && event(PARASITE) && soul_ruto && (can_use_sword || can_use_sticks)"
+    BIG_OCTO: "soul_octorok && event(PARASITE) && event(RUTO_AVAILABLE) && (can_use_sword || can_use_sticks)"
   doors:
     "Jabu-Jabu Octo Room Door to After Octo Room": "event(BIG_OCTO) || climb_anywhere"
     "Jabu-Jabu Octo Room Door to Basement": "event(BIG_OCTO)"

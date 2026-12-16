@@ -12,6 +12,8 @@
 #include <combo/actor.h>
 #include <combo/hint.h>
 #include <combo/entrance.h>
+#include <combo/souls.h>
+#include <assets/oot/objects/object_ru1.h>
 #include <actors/En_Kanban/En_Kanban.h>
 #include <combo/oot/player_action.h>
 #include <actors/Custom_En_Bom/Custom_En_Bom.h>
@@ -29,6 +31,9 @@ s32 Player_IsKamaroMaskActiveOoT(Player* link);
 
 static Input sKamaroInput;
 static s32 sKamaroInputValid;
+static s8 sRutoRoom;
+
+static void Door_CheckRutoPickup(PlayState* play);
 
 void* Player_AllocObjectBuffer(u32 size)
 {
@@ -731,6 +736,9 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Input* input;
     Input* kamaroInput;
     updateKokiriSwordLength();
+
+    if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU && sRutoRoom != play->roomCtx.curRoom.num)
+        Door_CheckRutoPickup(play);
 
     if (gBlastMaskDelayAcc)
     {
@@ -2126,22 +2134,100 @@ s32 Player_HandleRespawnFlag(PlayState* play, Player* player)
     return respawnFlag;
 }
 
+typedef struct
+{
+    Actor actor;
+    SkelAnime skelAnime;
+    Vec3s jointTable[17];
+    Vec3s morphTable[17];
+    s16 eyes;
+    s16 blinkTimer;
+    s16 mouth;
+    s32 action;
+    s32 drawConfig;
+} EnRu1;
+
+ASSERT_OFFSET(EnRu1, action, 0x254);
+ASSERT_OFFSET(EnRu1, drawConfig, 0x258);
+
+enum {
+    RUTO_SITTING = 27,
+    RUTO_CARRIED = 31,
+};
+
+static Actor* Door_SpawnRuto(PlayState* play, Vec3f pos, s16 yaw, int action)
+{
+    u16 params = BITMAP16_GET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ON_BLUE_SWITCH) ? 0x0206 :
+                 BITMAP16_GET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_TOP_FLOOR) ? 0x0202 : 0x0203;
+    Actor* actor = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_RU1, pos.x, pos.y, pos.z, 0, yaw, 0, params);
+    if (!actor || actor->init || !actor->update)
+        return NULL;
+
+    EnRu1* ruto = (EnRu1*)actor;
+    u32 segment = gSegments[6];
+    Actor_SetObjectDependency(play, actor);
+    Animation_PlayLoop(&ruto->skelAnime, (AnimationHeader*)gRutoChildSittingAnim);
+    gSegments[6] = segment;
+    ruto->action = action;
+    ruto->drawConfig = 1;
+    actor->flags &= ~(ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY);
+    return actor;
+}
+
+static void Door_CheckRutoPickup(PlayState* play)
+{
+    int room = play->roomCtx.curRoom.num;
+    if (room < 0 || play->roomCtx.status || play->numActorEntries)
+        return;
+    sRutoRoom = room;
+    if (!Config_Flag(CFG_PRESET_JABU_RUTO) || !Config_Flag(CFG_ER_DOORS_MIX_ROOMS) ||
+        gSaveContext.gameMode != GAMEMODE_NORMAL)
+        return;
+    Vec3f pos;
+    s16 yaw;
+    if (room == 6 && !Flags_GetClear(play, room))
+    {
+        pos = (Vec3f){ -1100.f, -1025.f, -3400.f };
+        yaw = 0x4000;
+    }
+    else if (room == 7 && !Config_IsMq(MQ_JABU_JABU))
+    {
+        pos = (Vec3f){ 0.f, -340.f, -4100.f };
+        yaw = 0;
+    }
+    else
+        return;
+
+    int home = Door_RoomHome(play);
+    if (home == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
+        home = DUNGEONID_TEMPLE_STONE_TOWER;
+    if (home < 0 || home >= 32 || (gComboConfig.preCompleted & (1u << home)) ||
+        !comboHasSoulOot(GI_OOT_SOUL_NPC_RUTO))
+        return;
+    for (Actor* actor = play->actorCtx.actors[ACTORCAT_NPC].first; actor; actor = actor->next)
+    {
+        if (actor->id != ACTOR_EN_RU1)
+            continue;
+        if (actor->init)
+        {
+            sRutoRoom = -1;
+            return;
+        }
+        if (actor->update)
+            return;
+    }
+    Door_SpawnRuto(play, pos, yaw, RUTO_SITTING);
+}
+
 static void Door_RestoreRuto(PlayState* play, Player* player)
 {
     gSharedCustomSave.storedRuto = 0;
-
-    Actor* ruto = Actor_Spawn(&play->actorCtx, play, ACTOR_EN_RU1, player->actor.world.pos.x, player->actor.world.pos.y, player->actor.world.pos.z, 0.f, player->actor.shape.rot.y, 0.f, Config_IsMq(MQ_JABU_JABU) ? 0x0003 : 0x0002);
+    Actor* ruto = Door_SpawnRuto(play, player->actor.world.pos, player->actor.shape.rot.y, RUTO_CARRIED);
     if (ruto != NULL)
     {
         ruto->room = player->actor.room;
         ruto->parent = &player->actor;
         player->actor.child = ruto;
-
-        s32* rutoAction = (s32*)((u8*)ruto + 0x254);
-        *rutoAction = 31;
-        s32* rutoDrawConfig = (s32*)((u8*)ruto + 0x258);
-        *rutoDrawConfig = 1;
-        ruto->flags &= ~ACTOR_FLAG_ATTENTION_ENABLED;
 
         player->heldActor = ruto;
         player->interactRangeActor = ruto;
@@ -2163,6 +2249,7 @@ void Player_AfterInit(PlayState* play)
 
     Player_ResetKamaroMaskStateOoT(player);
     OotForm_Init(play, player);
+    sRutoRoom = -1;
 
     Player_SetLastSafePos(play, player);
     gPlayerLastSafeExists = 0;

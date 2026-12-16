@@ -4,7 +4,7 @@ import { ENTRANCES, type EntranceData } from '@ootmm/data';
 import { test, expect } from 'vitest';
 
 import type { ItemPlacement } from '../../src';
-import { logicPassEntrances, AGE_ADULT, Items, Pathfinder, locationData, makeLocation, makePlayerItem, worldState } from '../../src';
+import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, locationData, makeLocation, makePlayerItem, worldState } from '../../src';
 import { makeDeps, makeState } from '../expr/helpers';
 import { isPlainDoor, physicalRoom } from '../../src/world/door-rooms';
 import { homeKeys, keyHome } from '../../src/world/home-keys';
@@ -84,7 +84,7 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
   const oot = active.filter(e => e.game === 'oot');
   const mq = oot.filter(e => (e.id >>> 20) === 2);
   expect(mq).toHaveLength(mqDoors);
-  expect(oot).toHaveLength(222);
+  expect(oot).toHaveLength(220);
   expect(new Set(oot.map(e => e.id & 0xfffff)).size).toBe(oot.length);
   expect(active.filter(e => e.game === 'mm')).toEqual(pairs.filter(e => e.game === 'mm'));
   expect(mq.filter(e => world.areas[e.from].doorLock)).toHaveLength(mqLocks);
@@ -305,6 +305,36 @@ test('decoupled mixed doors use the receiving side to determine home', async () 
       expect(area.doorLock?.id, src).toBe(other.doorLock?.id);
     else if (area.doorLock)
       expect(area.doorLock.id, src).toBe(door.id);
+  }
+});
+
+test.each(['ownDungeon', 'full'] as const)('Ganon’s boss doors stay paired through the pot room with %s door shuffle', async erDoors => {
+  const opts = options({ seed: 'GANON-BOSS-DOORS', settings: {
+    logic: 'none', erDoors, erDoorsMixRooms: erDoors === 'ownDungeon', erDecoupled: erDoors === 'full',
+    erBoss: 'full', erDungeons: 'full', erGanonTower: true, ganonBossKey: 'custom',
+  } });
+  Object.assign(opts.settings.specialConds.GANON_BK, { count: 8, stones: true, medallions: true, remains: true });
+  const state = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const { worlds: [world] } = logicPassEntrances(state);
+  const stairs = 'OOT Ganon Castle Tower Staircase Before Boss Door';
+  const pots = 'OOT Ganon Castle Tower Lower Arena';
+  const final = 'OOT Ganon Castle Tower Final Staircase';
+  const boss = 'OOT Ganon Castle Tower Boss';
+  const rewards = [...ItemGroups.DUNGEON_REWARDS];
+  const inventory = (count: number) => makeState({
+    settings: opts.settings, items: new Map(rewards.slice(0, count).map(item => [item, 1])),
+  });
+  for (const [from, to] of [[stairs, pots], [pots, stairs], [pots, final], [final, pots], [final, boss]]) {
+    expect(world.areas[from].dungeon, from).toBe('Tower');
+    const exit = world.areas[from].exits[to];
+    expect(exit, from + ' -> ' + to).toBeDefined();
+    expect(exit.eval(inventory(7), makeDeps()).result).toBe(false);
+    expect(exit.eval(inventory(8), makeDeps()).result).toBe(true);
+  }
+  const overrides = physicalEntrances(world);
+  for (const [name, entrance] of Object.entries(ENTRANCES)) {
+    if (entrance.type === 'boss')
+      expect(ENTRANCES[overrides.get(name) as keyof typeof ENTRANCES].type, name).toBe('boss');
   }
 });
 
