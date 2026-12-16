@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/enemy_native.h>
 #include <combo/enemy_placement.h>
 
 static s16 EnMb_ChargeDuration(Actor* actor)
@@ -35,6 +36,19 @@ static void EnMb_RunAction(Actor* actor, PlayState* play)
     {
         Math_SmoothStepToS(&actor->world.rot.y, actor->yawTowardsPlayer, 1, 0x600, 0);
         actor->shape.rot.y = actor->world.rot.y;
+    }
+    if (actor->params == 0)
+    {
+        s16* spawnAge = chargeTicks;
+        if (*spawnAge < ENEMY_CLUB_MOBLIN_SPAWN_DELAY)
+        {
+            ++*spawnAge;
+            if (before == clubIdle)
+            {
+                SkelAnime_Update((SkelAnime*)((u8*)actor + 0x17c));
+                return;
+            }
+        }
     }
     if (charging)
     {

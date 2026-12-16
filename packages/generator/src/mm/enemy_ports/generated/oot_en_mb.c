@@ -38,6 +38,7 @@ typedef struct EnMb
     s16 timer3;
     s16 attack;
     u8 chargeHit;
+    u8 clubAttackDelay;
     Vec3f effSpawnPos;
     f32 maxHomeDist;
     f32 playerDetectionRange;
@@ -411,6 +412,7 @@ void EnMb_Init(Actor* thisx, PlayState* play)
             this->actor.cullingVolumeScale = 800.0f;
             this->actor.cullingVolumeDownward = 1800.0f;
             this->playerDetectionRange = 710.0f;
+            this->clubAttackDelay = ENEMY_CLUB_MOBLIN_SPAWN_DELAY;
             this->attackCollider.elem.atDmgInfo.dmgFlags = DMG_UNBLOCKABLE;
 
             relYawFromPlayer =
@@ -1023,7 +1025,7 @@ void EnMb_ClubWaitPlayerNear(EnMb* this, PlayState* play)
         Math_SmoothStepToS(&this->actor.world.rot.y, this->actor.yawTowardsPlayer, 1, 0x600, 0);
         this->actor.shape.rot.y = this->actor.world.rot.y;
         s16 angle = this->actor.world.rot.y - this->actor.yawTowardsPlayer;
-        if (ABS(angle) < 0x3e80)
+        if (!this->clubAttackDelay && ABS(angle) < 0x3e80)
             EnMb_SetupClubAttack(this);
     }
 }
@@ -1225,6 +1227,8 @@ void EnMb_Update(Actor* thisx, PlayState* play)
     if (thisx->colChkInfo.damageEffect != ENMB_DMG_REACT_FREEZE)
     {
         this->actionFunc(this, play);
+        if (this->clubAttackDelay)
+            --this->clubAttackDelay;
         Actor_MoveWithGravity(thisx);
         Actor_UpdateBgCheckInfo(play, thisx, 40.0f, 40.0f, 70.0f,
                                 UPDBGCHECKINFO_FLAG_MM_1 | UPDBGCHECKINFO_FLAG_MM_4 | UPDBGCHECKINFO_FLAG_MM_8 |
