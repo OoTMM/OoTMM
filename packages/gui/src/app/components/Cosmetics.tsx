@@ -478,6 +478,8 @@ export function CosmeticsEditor() {
         return <section key={game} aria-label={title} className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Cosmetic cosmetic={`model${suffix}ChildLink`} />
           <Cosmetic cosmetic={`model${suffix}AdultLink`} />
+          <Cosmetic cosmetic={`voice${suffix}ChildLink`} />
+          <Cosmetic cosmetic={`voice${suffix}AdultLink`} />
         </section>;
       })}
       <div className={games.length === 2 ? 'grid gap-6 md:grid-cols-2' : 'grid gap-6'}>

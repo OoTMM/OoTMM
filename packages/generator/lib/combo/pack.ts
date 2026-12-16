@@ -8,10 +8,11 @@ import { Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
 import { cosmetics } from './cosmetics';
+import { patchPlayerVoices } from './cosmetics/voice';
 import { bufReadU32BE } from './util/buffer';
 import { DmaData } from './dma';
 import { Patchfile } from './patch-build/patchfile';
-import { RomBuilder } from './rom-builder';
+import { RomBuilder, RomCapacityError } from './rom-builder';
 import { applyWholeFileDedupe } from './compact';
 import { applyAnimationStorageDedupe } from './animation-dedupe';
 import { applyAudioOnlyDedupe } from './audio-dedupe';
@@ -285,7 +286,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
 
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");
-  const cosmeticLog = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, undefined, patchfile.meta.directEquipmentRoots);
+  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, undefined, patchfile.meta.directEquipmentRoots);
 
   const removed = new Set(patchfile.removedFiles);
   for (const game of GAMES) {
@@ -307,9 +308,37 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     }
   }
 
-  await prepareStorage(romBuilder, message => monitor.log(message));
-  monitor.log("Pack: Finishing up ROM");
-  const { rom, size } = await romBuilder.run();
+  async function finish() {
+    let voiceBudget = Infinity;
+    for (;;) {
+      const builder = voices ? romBuilder.cloneForPlanning() : romBuilder;
+      if (voices) {
+        builder.setHeadroomEstimator(async exclude => {
+          const planning = builder.cloneForPlanning();
+          await prepareStorage(planning);
+          return (await planning.measurePackedSize(exclude)).headroom;
+        });
+        await patchPlayerVoices(builder, voices.oot, voices.mm, voiceBudget);
+      }
+      await prepareStorage(builder, message => monitor.log(message));
+      monitor.log("Pack: Finishing up ROM");
+      try {
+        return { builder, ...await builder.run() };
+      } catch (error) {
+        if (!voices || !(error instanceof RomCapacityError))
+          throw error;
+        const { headroom } = await builder.measurePackedSize();
+        const bankBytes = ['oot', 'mm'].reduce((sum, game) =>
+          sum + (builder.fileByName(`custom/${game}_human_voice_bank`)?.data.length ?? 0), 0);
+        const next = bankBytes + headroom;
+        if (headroom >= 0 || next <= 0 || next >= voiceBudget)
+          throw error;
+        voiceBudget = next;
+        monitor.log(`Pack: Adjusting voice quality to recover ${(-headroom).toLocaleString()} bytes`);
+      }
+    }
+  }
+  const { rom, size, builder } = await finish();
   const sizeMB = (size / 1024 / 1024).toFixed(2);
   monitor.debug(`Pack: ROM size: ${sizeMB}MiB`);
 
@@ -318,7 +347,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   if (process.env.DEBUG_LOG_LARGE_FILES) {
     let unkId = 0;
     const sizes: [string, number][] = [];
-    for (const file of romBuilder.allFiles()) {
+    for (const file of builder.allFiles()) {
       if (file.alias)
         continue;
       let size: number | null = null;

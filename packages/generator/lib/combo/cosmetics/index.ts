@@ -36,6 +36,8 @@ import {
   prepareMmModel,
   prepareStockMmAdultModel,
 } from './mm-model-loader.ts';
+import { prepareLashVoices } from './voice';
+import { mergePlayerVoiceInputs, resolvePlayerVoiceInput } from './voice-input';
 import {
   applyEquipmentOverridesToMmGameplayKeep,
   applyEquipmentOverridesToMmModel,
@@ -879,6 +881,38 @@ class CosmeticsPass {
       }
     }
 
+    const ootChildVoiceInput = await resolvePlayerVoiceInput(
+      await this.getPathBuffer(c.voiceOotChildLink),
+      'child'
+    );
+
+    const ootAdultVoiceInput = await resolvePlayerVoiceInput(
+      await this.getPathBuffer(c.voiceOotAdultLink),
+      'adult'
+    );
+
+    const mmChildVoiceInput = await resolvePlayerVoiceInput(
+      await this.getPathBuffer(c.voiceMmChildLink),
+      'child'
+    );
+
+    const mmAdultVoiceInput = await resolvePlayerVoiceInput(
+      await this.getPathBuffer(c.voiceMmAdultLink),
+      'adult'
+    );
+
+    const ootVoices = mergePlayerVoiceInputs(
+      ootChildVoiceInput,
+      ootAdultVoiceInput
+    );
+
+    const mmVoices = mergePlayerVoiceInputs(
+      mmChildVoiceInput,
+      mmAdultVoiceInput
+    );
+
+    prepareLashVoices(this.builder, ootVoices, mmVoices);
+
     /* Custom music */
     if (c.music) {
       this.patchSymbol('MUSIC_CUSTOM', new Uint8Array([0x01]));
@@ -898,7 +932,9 @@ class CosmeticsPass {
       this.patchSymbol('GERUDO_TUNIC', new Uint8Array([0x01]));
     }
 
-    return this.logWriter.emit() || null;
+    const voices = c.voiceOotChildLink || c.voiceOotAdultLink || c.voiceMmChildLink || c.voiceMmAdultLink
+      ? { oot: ootVoices, mm: mmVoices } : null;
+    return { log: this.logWriter.emit() || null, voices };
   }
 }
 
