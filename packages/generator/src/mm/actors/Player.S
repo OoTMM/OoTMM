@@ -124,6 +124,14 @@ PATCH_START 0x808555f4
   andi v0, v0, 0xcf0f
 PATCH_END
 
+/* The mask camera request and stop calls now target the resident patch. */
+PATCH_START 0x80861e3c
+  .int 0
+PATCH_END
+PATCH_START 0x80861e6c
+  .int 0
+PATCH_END
+
 PATCH_GROUP PG_MM_LENIENT_SPIKES
 
 PATCH_START 0x8082da90 + 0x2a95e

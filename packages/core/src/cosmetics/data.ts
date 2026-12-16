@@ -15,6 +15,12 @@ export const COSMETICS = [{
   type: 'boolean',
   default: false,
 }, {
+  key: 'dpadEquipment',
+  name: 'Swords, Shields, and Tunics on the D-Pad',
+  description: 'Adds swords, shields, and tunics to the D-Pad in both games. Masks, boots, the ocarina, and OoT trade items are available either way.',
+  type: 'boolean',
+  default: false,
+}, {
   key: 'applyFreestandings',
   name: 'Apply Cosmetics to Freestanding Items',
   description: 'If enabled, items that are modified by cosmetics will also appear modified when they are freestanding in the world.<br>Currently only applies to tunics and mirror shield.',

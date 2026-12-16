@@ -354,6 +354,7 @@ Play_GetCamera = 0x8009d2f0;
 PlayStoreFlags = 0x8009d894;
 
 Play_ReturnToMainCam = 0x8009d718;
+Play_CamIsNotFixed = 0x8009dae4;
 Player_Update = 0x80097740;
 Play_SetupRespawnPoint = 0x8009D94C;
 

@@ -368,7 +368,7 @@ typedef struct Room
     u8 lensMode;
     u8 enablePosLights;
     char unk_7;
-    char roomShape_pointer[0x4];
+    void* roomShape;
     void* segment;
     char unk_10[0x4];
 }
