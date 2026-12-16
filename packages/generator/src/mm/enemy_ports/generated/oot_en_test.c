@@ -3,6 +3,7 @@
 #include <combo/effect.h>
 #include <combo/matrix.h>
 #include <combo/enemy_native.h>
+#include <combo/enemy_placement.h>
 #include <combo/common/animation.h>
 
 typedef enum StalfosLimb
@@ -565,7 +566,7 @@ void StalfosPort_EnTest_WaitGround(EnTest* this, PlayState* play)
 {
     SkelAnime_Update(&this->skelAnime);
 
-    if ((this->timer == 0) && (ABS(this->actor.yDistanceFromLink) < 150.0f))
+    if (this->timer == 0 && comboEnemyStalfosCanActivate(&this->actor, 0))
     {
         this->unk_7C8 = 3;
         StalfosPort_EnTest_SetupAction(this, StalfosPort_EnTest_Rise);
@@ -602,7 +603,7 @@ void StalfosPort_EnTest_WaitAbove(EnTest* this, PlayState* play)
     SkelAnime_Update(&this->skelAnime);
     this->actor.world.pos.y = this->actor.home.pos.y + 150.0f;
 
-    if ((this->actor.xzDistToPlayer < 200.0f) && (ABS(this->actor.yDistanceFromLink) < 450.0f))
+    if (comboEnemyStalfosCanActivate(&this->actor, 1))
     {
         StalfosPort_EnTest_SetupAction(this, StalfosPort_EnTest_Fall);
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;

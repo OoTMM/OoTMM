@@ -167,6 +167,7 @@ function EnemySettings() {
           <Setting setting="enemyShuffleBari" label="Shuffle Bari splits" />
           <Setting setting="enemyShuffleEeno" label="Shuffle Eeno splits" />
         </div>
+        <Setting setting="enemyShuffleInfiniteRange" label="Infinite enemy engagement range" />
         <Setting setting="soulsEnemyLens" label="Enemy Soul ghosts" />
       </SettingsGroup>
 

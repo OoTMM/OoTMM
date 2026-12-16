@@ -6,6 +6,7 @@
 #endif
 #include <combo/matrix.h>
 #include <combo/effect.h>
+#include <combo/enemy_placement.h>
 #include <combo/enemy_wiz_reflected_bolt.h>
 #include <combo/rand.h>
 
@@ -1169,7 +1170,7 @@ static void Wiz_Update(Actor* actor, PlayState* play)
     }
     if (!wiz->timer)
     {
-        if (wiz->action == WIZ_WAIT && (wiz->appeared || actor->xzDistToPlayer < 360.f))
+        if (wiz->action == WIZ_WAIT && (wiz->appeared || comboEnemyCanEngage(actor->xzDistToPlayer < 360.f)))
         {
             if (!wiz->appeared)
                 Wiz_Sfx(actor, 0x38a4);

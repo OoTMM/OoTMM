@@ -406,7 +406,7 @@ int comboEnemyFlyingAttackInRange(Actor* actor, PlayState* play, f32 range)
     f32 dx = player->x - actor->world.pos.x;
     f32 dy = player->y - actor->world.pos.y;
     f32 dz = player->z - actor->world.pos.z;
-    return dx * dx + dy * dy + dz * dz < range * range;
+    return comboEnemyCanEngage(dx * dx + dy * dy + dz * dz < range * range);
 }
 
 void comboEnemyFlyingAttackAim(Actor* actor, PlayState* play, int launch)
@@ -1131,7 +1131,7 @@ void comboEnemyRedeadUpdate(Actor* actor, PlayState* play, ActorFunc update)
     f32 dy = player->world.pos.y - actor->world.pos.y;
     f32 dz = player->world.pos.z - actor->world.pos.z;
     f32 distance = actor->xzDistToPlayer;
-    if (dx * dx + dy * dy + dz * dz > 150.f * 150.f)
+    if (!comboEnemyCanEngage(dx * dx + dy * dy + dz * dz <= 150.f * 150.f))
     {
         NativeRedead* redead = (NativeRedead*)actor;
         if (redead->action == (ActorFunc)actorAddr(ACTOR_EN_RD, REDEAD_ATTEMPT_FREEZE))
@@ -1264,7 +1264,7 @@ static void nativePlacementUpdate(Actor* actor, PlayState* play)
         !comboEnemyFamilyIsAmbient(actor))
         state->retreatAction = *burrowAction;
     if (state->retreatAction && actor->id == ACTOR_EN_REEBA &&
-        *burrowAction == state->retreatAction && actor->xzDistToPlayer > 400.f)
+        *burrowAction == state->retreatAction && !comboEnemyCanEngage(actor->xzDistToPlayer <= 400.f))
         return;
 #endif
     Vec3f before = actor->world.pos;
@@ -1291,7 +1291,7 @@ static void nativePlacementUpdate(Actor* actor, PlayState* play)
         float dz = player->world.pos.z - actor->home.pos.z;
         float dy = player->world.pos.y - actor->home.pos.y;
         actor->prevPos = actor->world.pos = actor->home.pos;
-        if (dx * dx + dz * dz < 200.f * 200.f && dy > -80.f && dy < 100.f)
+        if (comboEnemyCanEngage(dx * dx + dz * dz < 200.f * 200.f && dy > -80.f && dy < 100.f))
             actor->params = 5;
     }
 #endif
@@ -1317,7 +1317,18 @@ static void nativePlacementUpdate(Actor* actor, PlayState* play)
         int largeEeno = actor->id == 0x1e6 && actor->params == 1;
 #endif
 #if defined(GAME_OOT)
-        if (actor->id == 0x6b)
+        if (actor->id == ACTOR_EN_TEST && actor->scale.y == 0.f &&
+            (actor->params == 0 || actor->params == 3) &&
+            comboEnemyStalfosCanActivate(actor, actor->params == 3))
+        {
+            f32 xz = actor->xzDistToPlayer;
+            f32 y = actor->yDistanceFromLink;
+            actor->xzDistToPlayer = actor->yDistanceFromLink = 0.f;
+            state->update(actor, play);
+            actor->xzDistToPlayer = xz;
+            actor->yDistanceFromLink = y;
+        }
+        else if (actor->id == 0x6b)
             nativeFlyingTileUpdate(actor, play, state->update);
         else
 #endif

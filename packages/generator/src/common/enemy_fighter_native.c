@@ -223,7 +223,7 @@ static void fighterUpdate(Actor* actor, PlayState* play)
     sFighterSelected = actor;
 #if defined(GAME_MM)
     NativeFighter* fighter = (NativeFighter*)actor;
-    if (fighter->action == 1 && (actor->xzDistToPlayer > 600.f || fabsf(actor->yDistanceFromLink) >= 50.f))
+    if (fighter->action == 1 && !comboEnemyCanEngage(actor->xzDistToPlayer <= 600.f && fabsf(actor->yDistanceFromLink) < 50.f))
         fighter->lookTimer = 2;
 #endif
     update(actor, play);

@@ -11,6 +11,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
   const exprs: Partial<Record<Confvar, boolean>> = {
     OOT_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleOot,
     MM_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleMm,
+    ENEMY_INFINITE_RANGE: settings.enemyShuffleInfiniteRange,
     GANON_NO_BOSS_KEY: settings.ganonBossKey === 'removed',
     SMALL_KEY_SHUFFLE: settings.smallKeyShuffleOot === 'anywhere',
     CSMC: settings.csmc === 'always',

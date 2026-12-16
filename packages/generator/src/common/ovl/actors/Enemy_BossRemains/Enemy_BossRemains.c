@@ -1,4 +1,5 @@
 #include <combo/enemy_boss_spawn.h>
+#include <combo/enemy_placement.h>
 #include <combo/custom.h>
 #include <combo/matrix.h>
 
@@ -179,7 +180,7 @@ static void Remains_Fly(BossRemains* mask, PlayState* play)
     actor->world.pos.z += forward * Math_CosS(actor->world.rot.y);
     actor->world.pos.y += actor->speed * Math_SinS(actor->world.rot.x);
     Actor_UpdateBgCheckInfo(play, actor, 22.f, 25.f, 30.f, UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_CEILING | UPDBGCHECKINFO_FLAG_FLOOR);
-    if (!mask->fireTimer && actor->xzDistToPlayer < 650.f)
+    if (!mask->fireTimer && comboEnemyCanEngage(actor->xzDistToPlayer < 650.f))
     {
         mask->fireTimer = 100 + Rand_ZeroOne() * 200.f;
         if (ABS((s16)(actor->shape.rot.y - actor->yawTowardsPlayer)) < 0x3000 &&

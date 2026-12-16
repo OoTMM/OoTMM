@@ -359,6 +359,15 @@ export const SETTINGS = [{
   default: false,
   cond: (s: any) => (hasOoT(s) && s.enemyShuffleOot) || (hasMM(s) && s.enemyShuffleMm),
 }, {
+  key: 'enemyShuffleInfiniteRange',
+  name: 'Infinite Enemy Engagement Range',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Remove the engagement distance limits added by enemy shuffle, including those for Arwings, Big Poes, Garos and Garo Masters. Individual attacks keep their normal reach.',
+  default: false,
+  cond: (s: any) => (hasOoT(s) && (s.enemyShuffleOot || s.enemyShuffleOotMinibossOnly)) ||
+    (hasMM(s) && (s.enemyShuffleMm || s.enemyShuffleMmMinibossOnly)),
+}, {
   key: 'crossGameEnemies',
   name: 'Cross-Game Enemies',
   category: 'enemies',

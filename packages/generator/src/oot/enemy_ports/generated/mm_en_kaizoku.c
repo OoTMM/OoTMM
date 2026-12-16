@@ -8,6 +8,7 @@ extern u8 FOREIGN_ENEMY_API_KNOCKBACK_LARGE_NO_DAMAGE[];
 #define CollisionCheck_SpawnShieldParticlesMetal ((void (*)(PlayState*,Vec3f*))0x800511b8)
 #include <combo/enemy_ground.h>
 #include <combo/enemy_flight.h>
+#include <combo/enemy_placement.h>
 
 static s32 FighterReactToMelee(PlayState* play, Actor* actor, f32 range, s16 facing, s16 playerFacing, s16 yaw)
 {
@@ -2065,7 +2066,7 @@ void EnKaizoku_Update(Actor* thisx, PlayState* play2)
     EnemyGroundGuard ground;
     comboEnemyGroundGuardBeginNative(thisx, &ground);
     if (this->action == KAIZOKU_ACTION_READY &&
-        (thisx->xzDistToPlayer > 600.f || fabsf(thisx->yDistanceFromLink) >= 50.f))
+        !comboEnemyCanEngage(thisx->xzDistToPlayer <= 600.f && fabsf(thisx->yDistanceFromLink) < 50.f))
         this->lookTimer = 2;
 
     if (!this->animationsDisabled)

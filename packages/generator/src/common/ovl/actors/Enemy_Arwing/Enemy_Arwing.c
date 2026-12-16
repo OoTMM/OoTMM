@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/custom.h>
 #include <combo/effect.h>
+#include <combo/enemy_placement.h>
 #include <combo/matrix.h>
 #include <combo/rand.h>
 
@@ -18,7 +19,7 @@
 
 enum
 {
-    ARWING_FLYING, ARWING_TARGET_LOCKED, ARWING_CRASHING, ARWING_DEBRIS, ARWING_LASER
+    ARWING_PATROL, ARWING_FLYING, ARWING_TARGET_LOCKED, ARWING_CRASHING, ARWING_DEBRIS, ARWING_LASER
 };
 
 typedef struct
@@ -104,7 +105,7 @@ static void Arwing_Init(Actor* actor, PlayState* play)
     {
         actor->attentionRangeType = 5;
         actor->colChkInfo.health = 3;
-        wing->state = ARWING_FLYING;
+        wing->state = ARWING_PATROL;
         Actor_SetScale(actor, .2f);
         if (!comboEnemySceneObject(CUSTOM_OBJECT_ID_ARWING))
             Actor_Kill(actor);
@@ -116,24 +117,35 @@ static void Arwing_Destroy(Actor* actor, PlayState* play)
     Collider_DestroyCylinder(play, &((EnemyArwing*)actor)->collider);
 }
 
-static void Arwing_Retarget(EnemyArwing* wing, PlayState* play, Player* player)
+static void Arwing_Retarget(EnemyArwing* wing, PlayState* play, Player* player, int engaged)
 {
     Actor* actor = &wing->actor;
     wing->shortRoute = 0;
-    if (!wing->lockTimer)
+    if (engaged && !wing->lockTimer)
     {
         wing->state = ARWING_TARGET_LOCKED;
         wing->timer = 300;
     }
     else
     {
-        wing->state = ARWING_FLYING;
+        wing->state = engaged ? ARWING_FLYING : ARWING_PATROL;
         wing->timer = 20 + (s16)(Rand_ZeroOne() * 50.f);
-        s16 yaw = player->actor.shape.rot.y;
-        Vec3f candidate = player->actor.world.pos;
-        candidate.x += Math_SinS(yaw) * 400.f + (Rand_ZeroOne() - .5f) * 700.f;
-        candidate.y += 150.f + Rand_ZeroOne() * 200.f;
-        candidate.z += Math_CosS(yaw) * 400.f + (Rand_ZeroOne() - .5f) * 700.f;
+        Vec3f candidate;
+        if (engaged)
+        {
+            s16 yaw = player->actor.shape.rot.y;
+            candidate = player->actor.world.pos;
+            candidate.x += Math_SinS(yaw) * 400.f + (Rand_ZeroOne() - .5f) * 700.f;
+            candidate.y += 150.f + Rand_ZeroOne() * 200.f;
+            candidate.z += Math_CosS(yaw) * 400.f + (Rand_ZeroOne() - .5f) * 700.f;
+        }
+        else
+        {
+            candidate = actor->home.pos;
+            candidate.x += Rand_CenteredFloat(400.f);
+            candidate.y += 80.f + Rand_ZeroOne() * 100.f;
+            candidate.z += Rand_CenteredFloat(400.f);
+        }
         Vec3f hit;
         CollisionPoly* poly;
         if (!Arwing_HitGeometry(play, &actor->world.pos, &candidate, &hit, &poly))
@@ -270,8 +282,10 @@ static void Arwing_Update(Actor* actor, PlayState* play)
                 return;
             }
         }
-        if (!wing->timer)
-            Arwing_Retarget(wing, play, player);
+        int wasEngaged = wing->state != ARWING_PATROL;
+        int engaged = comboEnemyFlyingAttackInRange(actor, play, wasEngaged ? 900.f : ENEMY_FLYING_ENGAGEMENT_RANGE);
+        if (!wing->timer || engaged != wasEngaged)
+            Arwing_Retarget(wing, play, player, engaged);
         int locked = wing->state == ARWING_TARGET_LOCKED;
         if (locked)
         {
@@ -283,8 +297,10 @@ static void Arwing_Update(Actor* actor, PlayState* play)
         {
             wing->timer = 0;
             if (locked)
+            {
                 wing->lockTimer = 100 + (s16)(Rand_ZeroOne() * 100.f);
-            wing->state = ARWING_FLYING;
+                wing->state = ARWING_FLYING;
+            }
         }
         s16 yaw = Math_Vec3f_Yaw(&actor->world.pos, &wing->target);
         f32 horizontal = Math_Vec3f_DistXZ(&actor->world.pos, &wing->target);
@@ -331,7 +347,8 @@ static void Arwing_Update(Actor* actor, PlayState* play)
             Arwing_StartDebris(wing, play);
             return;
         }
-        wing->state = ARWING_FLYING;
+        if (wing->state == ARWING_TARGET_LOCKED)
+            wing->state = ARWING_FLYING;
         wing->blocked = 1;
         wing->lockTimer = MAX(wing->lockTimer, 20);
         wing->timer = 0;

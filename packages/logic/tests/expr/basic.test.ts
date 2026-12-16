@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SETTINGS, enemyDefinition, enemyWeight, importForeignEnemyCombat } from '@ootmm/core';
+import { DEFAULT_SETTINGS, enemyDefinition, enemyWeight, exportSettings, importForeignEnemyCombat, importSettings, makeSettings } from '@ootmm/core';
 import { MACROS } from '@ootmm/data';
 import { exprTrue, exprFalse, exprEvent, exprAge, AGE_CHILD, AGE_ADULT } from '../../src';
 import { makeDeps, makeState } from './helpers';
@@ -47,6 +47,14 @@ describe('age', () => {
 });
 
 describe('enemy logic across worlds', () => {
+  it('keeps infinite engagement range opt-in for either shuffle mode in both games', () => {
+    expect(DEFAULT_SETTINGS.enemyShuffleInfiniteRange).toBe(false);
+    for (const mode of ['enemyShuffleOot', 'enemyShuffleMm', 'enemyShuffleOotMinibossOnly', 'enemyShuffleMmMinibossOnly']) {
+      const settings = makeSettings({ [mode]: true, enemyShuffleInfiniteRange: true });
+      expect(importSettings(exportSettings(settings)).enemyShuffleInfiniteRange).toBe(true);
+    }
+  });
+
   it('keeps weights specific to the host game and current settings', () => {
     const target = enemyDefinition('oot-dinolfos');
     const settings = { ...DEFAULT_SETTINGS, enemyShuffleWeights: { 'oot:oot-dinolfos': 7, 'mm:oot-dinolfos': 0 } };

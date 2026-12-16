@@ -2,6 +2,7 @@
 #define COMBO_ENEMY_GARO_H
 
 #include <combo.h>
+#include <combo/enemy_placement.h>
 
 typedef enum GaroLimb
 {
@@ -145,7 +146,7 @@ static inline void comboEnemyGaroUpdateEngagement(Actor* actor, u8* timer, int h
 {
     f32 range = *timer ? 1200.f : 900.f;
     f32 height = *timer ? 200.f : 140.f;
-    if (hit || actor->isTargeted || (actor->xzDistToPlayer < range && fabsf(actor->yDistanceFromLink) < height))
+    if (hit || actor->isTargeted || comboEnemyCanEngage(actor->xzDistToPlayer < range && fabsf(actor->yDistanceFromLink) < height))
         *timer = GARO_PURSUIT_FRAMES;
     else if (*timer)
         --*timer;

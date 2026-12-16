@@ -1,4 +1,5 @@
 #include <combo/enemy_flight.h>
+#include <combo/enemy_placement.h>
 #include <combo/enemy_garo.h>
 #include <combo/enemy_gekko.h>
 #include <combo/enemy_gomess_bat.h>
@@ -3944,7 +3945,7 @@ static void Igos_Combat(StandaloneDuel* duel, PlayState* play, int finished, f32
             break;
         }
         case IGOS_ADVANCE: {
-            if (distance > 380.f || fabsf(actor->yDistanceFromLink) > 85.f)
+            if (!comboEnemyCanEngage(distance <= 380.f && fabsf(actor->yDistanceFromLink) <= 85.f))
             {
                 actor->speed = 0.f;
                 break;
@@ -4684,7 +4685,7 @@ static void Gekko_GroundCombat(StandaloneDuel* duel, PlayState* play, int finish
     if (duel->phase == DUEL_APPROACH)
     {
         if (DUEL_FIXED_FORM != DUEL_SNAPPER &&
-            (actor->xzDistToPlayer > 380.f || fabsf(actor->yDistanceFromLink) > 85.f))
+            !comboEnemyCanEngage(actor->xzDistToPlayer <= 380.f && fabsf(actor->yDistanceFromLink) <= 85.f))
             return;
         Math_SmoothStepToS(&actor->world.rot.y, actor->yawTowardsPlayer, 5, 0x1000, 0x80);
         actor->shape.rot.y = actor->world.rot.y;
@@ -8472,7 +8473,7 @@ static void Keeta_Combat(StandaloneKeeta* keeta, PlayState* play, int finished)
     actor->speed = 0.f;
     if (duel->phase == DUEL_APPROACH && duel->shield)
     {
-        if (actor->xzDistToPlayer >= 380.f || fabsf(actor->yDistanceFromLink) >= 85.f)
+        if (!comboEnemyCanEngage(actor->xzDistToPlayer < 380.f && fabsf(actor->yDistanceFromLink) < 85.f))
             return;
         duel->shield = 0;
         duel->chaseHasPoint = 0;
@@ -8628,7 +8629,7 @@ static void Keeta_Combat(StandaloneKeeta* keeta, PlayState* play, int finished)
         Keeta_Play(duel, 0x0c50, ANIMMODE_ONCE);
         return;
     }
-    if (actor->xzDistToPlayer < 500.f && Keeta_SafeStep(actor, play, 24.f))
+    if (comboEnemyCanEngage(actor->xzDistToPlayer < 500.f) && Keeta_SafeStep(actor, play, 24.f))
         actor->speed = 2.f;
     int firstFoot = Animation_OnFrame(&duel->skel, 4.f) || Animation_OnFrame(&duel->skel, 8.f);
     if (firstFoot || Animation_OnFrame(&duel->skel, 2.f) || Animation_OnFrame(&duel->skel, 6.f))
@@ -10078,7 +10079,7 @@ static void Duel_Update(Actor* actor, PlayState* play)
         Math_SmoothStepToS(&actor->shape.rot.y, actor->yawTowardsPlayer, 3, 0x800, 0x80);
         actor->world.rot.y = actor->shape.rot.y;
         actor->speed = 0.f;
-        if (actor->xzDistToPlayer < 380.f && fabsf(actor->yDistanceFromLink) < 85.f)
+        if (comboEnemyCanEngage(actor->xzDistToPlayer < 380.f && fabsf(actor->yDistanceFromLink) < 85.f))
         {
             if (actor->xzDistToPlayer < 88.f)
             {

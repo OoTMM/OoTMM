@@ -17,6 +17,19 @@
 #define ENEMY_DYNAMIC_VIRTUAL_FLOOR 2048u
 #define ENEMY_NATIVE_IRON_KNUCKLE   64u
 #define ENEMY_NATIVE_EMPTY          130u
+
+#define ENEMY_FLYING_ENGAGEMENT_RANGE 480.f
+
+static inline int comboEnemyCanEngage(int inRange)
+{
+    return inRange || Config_Flag(CFG_ENEMY_INFINITE_RANGE);
+}
+static inline int comboEnemyStalfosCanActivate(Actor* actor, int ceiling)
+{
+    return comboEnemyCanEngage(fabsf(actor->yDistanceFromLink) < 800.f &&
+        (!ceiling || actor->xzDistToPlayer < 600.f));
+}
+
 void comboEnemySkippedRoomSpawn(PlayState* play);
 int comboEnemyFlyingAttackInRange(Actor*, PlayState*, f32);
 void comboEnemyFlyingAttackAim(Actor*, PlayState*, int);
