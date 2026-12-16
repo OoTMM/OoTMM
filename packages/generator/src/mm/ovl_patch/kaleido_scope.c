@@ -23,7 +23,7 @@ static u32 comboResolvePauseSlot(PlayState* play, u32 slot)
 static int KaleidoScope_NormalizeMoonMaskSlot(u32 slot);
 static void KaleidoScope_ToggleMaskSlotSkipHidden(u32 slot);
 
-static u8 MmSword_GetItemId(MmSwordId sword)
+u8 MmSword_GetItemId(MmSwordId sword)
 {
     switch (sword)
     {
@@ -50,7 +50,7 @@ static u8 MmSword_GetItemId(MmSwordId sword)
     }
 }
 
-static u8 MmShield_GetItemId(MmShieldId shield)
+u8 MmShield_GetItemId(MmShieldId shield)
 {
     switch (shield)
     {
