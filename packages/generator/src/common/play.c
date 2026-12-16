@@ -149,14 +149,20 @@ static u32 Play_SetDefaultGrottoRespawn(void)
 }
 #endif
 
+static int isDoorEntrance(u32 source)
+{
+#if defined(GAME_OOT)
+    u32 base = source & ~0xfffffu;
+    return base == ENTR_OOT_DOOR_BASE || base == ENTR_OOT_MQ_DOOR_BASE;
+#else
+    return (source >> 16) == 2;
+#endif
+}
+
 static u32 waterReturnForEntrance(u32 source)
 {
     u32 reverse;
-#if defined(GAME_OOT)
-    if ((source & ~0xfffffu) == ENTR_OOT_DOOR_BASE || (source & ~0xfffffu) == ENTR_OOT_MQ_DOOR_BASE)
-#else
-    if ((source >> 16) == 2)
-#endif
+    if (isDoorEntrance(source))
         return Entrance_ToAbsolute(source ^ 1);
     reverse = comboEntranceOverride(0x50000000 | source);
     return Entrance_ToAbsolute(reverse == ENTR_INVALID ? gLastEntrance : reverse);
@@ -227,21 +233,7 @@ void Play_TransitionDone(PlayState* play)
         infoEntrance = Play_EntranceForOverride(infoEntrance);
     }
 
-    /* Send tracking infos */
-#if defined(GAME_MM)
-    infoEntrance ^= MASK_FOREIGN_ENTRANCE;
-    if (infoOriginal != ENTR_INVALID)
-        infoOriginal ^= MASK_FOREIGN_ENTRANCE;
-    age = gOotSave.age;
-#endif
-
-#if defined(GAME_OOT)
-    age = play->linkAgeOnLoad;
-#endif
-    Multi_InfoEntrance(infoOriginal, infoEntrance, age);
-
-    if (Config_Flag(CFG_ER_DOORS) &&
-        ((infoOriginal >> 20) == 1 || (infoOriginal >> 16) == 0x8002))
+    if (Config_Flag(CFG_ER_DOORS) && isDoorEntrance(infoOriginal))
     {
         Player* player = GET_PLAYER(play);
 #if defined(GAME_OOT)
@@ -254,6 +246,19 @@ void Play_TransitionDone(PlayState* play)
         gSharedCustomSave.stickTimer = gSharedCustomSave.heldStick ? player->unk_B28 : 0;
 #endif
     }
+
+    /* Send tracking infos */
+#if defined(GAME_MM)
+    infoEntrance ^= MASK_FOREIGN_ENTRANCE;
+    if (infoOriginal != ENTR_INVALID)
+        infoOriginal ^= MASK_FOREIGN_ENTRANCE;
+    age = gOotSave.age;
+#endif
+
+#if defined(GAME_OOT)
+    age = play->linkAgeOnLoad;
+#endif
+    Multi_InfoEntrance(infoOriginal, infoEntrance, age);
 
     entrance = Play_ApplyCustomEntrance(entrance);
 
