@@ -12,7 +12,7 @@ function readFileUint8(path: string): Promise<Uint8Array> {
 function parseSettings(data: any): any {
   const result = {} as any;
   for (const key in data) {
-    if (['startingItems', 'tricks', 'junkLocations', 'specialConds', 'plando', 'hints'].includes(key)) {
+    if (['startingItems', 'tricks', 'junkLocations', 'specialConds', 'plando', 'hints', 'enemyShuffleWeights', 'enemyShuffleExcluded'].includes(key)) {
       result[key] = data[key];
       continue;
     }
