@@ -13,8 +13,8 @@
     "Deku Tree Main Room Door to Before Slingshot Room": "true"
     "Deku Tree Main Room Door to Compass Room": "true"
   events:
-    STICKS: "can_kill_baba_sticks"
-    NUTS: "can_kill_baba_nuts"
+    STICKS: "can_farm_baba_sticks"
+    NUTS: "can_farm_baba_nuts"
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
     DEKU_DESTROY_UPPER_WEB: "get_past_skulltulas || has_fire"
@@ -161,8 +161,8 @@
   events:
     DEKU_BURN_WEB_BASEMENT_LEDGE: "has_fire_or_sticks"
     DEKU_BASEMENT_LEDGE_BLOCK_PUSHED: "true"
-    STICKS: "can_kill_baba_sticks"
-    NUTS: "can_kill_baba_nuts" ## There are three deku babas available from here, which is the same amount as the lobby, which also has these events
+    STICKS: "can_farm_baba_sticks"
+    NUTS: "can_farm_baba_nuts" ## There are three deku babas available from here, which is the same amount as the lobby, which also has these events
 
 "Deku Tree Before Boss":
   dungeon: DT

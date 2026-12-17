@@ -249,4 +249,4 @@
     doors:
       "Dodongo Cavern Skull Side Room Door to Skull Loop": "true"
     locations:
-      "Dodongo Cavern GS Near Boss": "gs && can_damage_skull" ## Apparently blast mask isn't part of can_damage_skull; is there a reason for this?
+      "Dodongo Cavern GS Near Boss": "gs && can_damage_skull"
