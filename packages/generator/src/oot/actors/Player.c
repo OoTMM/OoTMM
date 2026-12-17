@@ -502,6 +502,16 @@ static void Player_FormAirborneLanding(PlayState* play, SkelAnime* skel, LinkAni
 }
 PATCH_CALL(0x808423fc, Player_FormAirborneLanding);
 
+static s32 Player_FormHandleSlopes(PlayState* play, Player* player, CollisionPoly* floorPoly)
+{
+    const f32* age = player->ageProperties;
+    if (player == GET_PLAYER(play) && OotForm_ZoraSwimming() && !gOotFormZoraSink &&
+        player->actor.depthInWater >= age[0x24 / 4])
+        return 0;
+    return ((s32 (*)(PlayState*, Player*, CollisionPoly*))OverlayAddr(0x8083c3dc))(play, player, floorPoly);
+}
+PATCH_CALL(0x80846760, Player_FormHandleSlopes);
+
 void Player_NativeWaterUpdate(PlayState* play, Player* player, void* continuation);
 
 static void Player_FormWaterUpdate(PlayState* play, Player* player)

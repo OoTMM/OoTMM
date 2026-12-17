@@ -144,6 +144,9 @@ int OotForm_DeitySwordInHand(Player* player)
         player->heldItemAction == PLAYER_IA_NONE;
 }
 
+extern u8 gPlayerAnim_link_swimer_swim_wait[];
+extern u8 gPlayerAnim_link_normal_fall_wait[];
+
 void OotForm_SetNow(PlayState* play, Player* player, u8 item)
 {
     int refreshIdle = !sTransformFrame && !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
@@ -192,8 +195,23 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
     UpdateEquipment(play, player);
     if (item == ITEM_OOT_FORM_FIERCE_DEITY && OotForm_DeitySwordInHand(player))
         player->modelAnimType = 3;
-    if (refreshIdle)
+    if (sFastHold && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
+        LinkAnimationHeader* swim = item == ITEM_OOT_FORM_ZORA ?
+            (LinkAnimationHeader*)&gPlayerAnim_form_zora_swim_wait : (LinkAnimationHeader*)gPlayerAnim_link_swimer_swim_wait;
+        Player_SetupActionOoT(play, player, OverlayAddr(0x8084b6c8), 0);
+        LinkAnimation_Change(play, &player->skelAnime, swim, 1.f, 0.f, 0.f, ANIMMODE_LOOP, 0.f);
+    }
+    else if (sFastHold && !(player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)))
+    {
+        Player_SetupActionOoT(play, player, OverlayAddr(0x808421c8), 1);
+        LinkAnimation_Change(play, &player->skelAnime, (LinkAnimationHeader*)gPlayerAnim_link_normal_fall_wait,
+            1.f, 0.f, 0.f, ANIMMODE_LOOP, 0.f);
+    }
+    else if (sFastHold || refreshIdle)
+    {
+        if (sFastHold)
+            Player_SetupActionOoT(play, player, Player_GetIdleActionOoT(), 1);
         player->stateFlags2 &= ~PLAYER_STATE2_IDLE_FIDGET;
         LinkAnimation_PlayOnce(play, &player->skelAnime, Player_GetIdleAnimOoT(player));
     }
@@ -402,15 +420,15 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
         return;
     interruptCombat(OotForm_CombatActor(play), play, player);
     stopMaskMovement(player);
+    player->actor.shape.rot.x = player->actor.shape.rot.z = 0;
     if (fast)
     {
         OotForm_LeaveFirstPerson(play, player);
-        OotForm_SetNow(play, player, target);
         sFastHold = 3;
+        OotForm_SetNow(play, player, target);
         return;
     }
     sGoronRoll.rolling = sGoronRoll.curlFrame = sGoronRoll.spikes = sGoronRoll.spikeCharge = sZoraSwim.phase = 0;
-    player->actor.shape.rot.x = player->actor.shape.rot.z = 0;
     sRemovedMask = current;
     sTarget = target;
     sTransformSkipRequested = 0;

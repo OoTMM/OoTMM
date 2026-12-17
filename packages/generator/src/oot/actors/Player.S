@@ -766,6 +766,11 @@ PATCH_START 0x808554d4
   .int 0
 PATCH_END
 
+/* Player_HandleSlopes at 0x80846760 now calls Player_FormHandleSlopes. */
+PATCH_START 0x80855428
+  .int 0
+PATCH_END
+
 /* Replaced JAL to the floor/gravity/particle update at 0x80847bc8. */
 PATCH_START 0x808555b4
   .int 0
