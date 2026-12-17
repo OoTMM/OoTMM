@@ -5602,3 +5602,5 @@ policies:
     deny:
       - { game: mm, actor: Garo }
       - { game: mm, actor: Garo Master }
+      - { game: oot, actor: Gerudo Fighter }
+      - { game: mm, actor: Pirate Fighter }
