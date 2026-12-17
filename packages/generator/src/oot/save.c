@@ -31,10 +31,7 @@ static void fixSpawn(void)
         }
         else
         {
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_RETURN], &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], sizeof(OotRespawnData));
-            /* Copy to the void respawn */
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_DOWN], &gSaveContext.respawn[RESPAWN_MODE_RETURN], sizeof(OotRespawnData));
-            gSaveContext.respawnFlag = 2;
+            Entrance_RestoreDungeonRespawn();
             gSave.entrance = gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE].entrance;
             return;
         }
@@ -450,11 +447,8 @@ static void DeathWarpWrapper(PlayState* play)
         }
         else
         {
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_RETURN], dungeonEntranceRespawn, sizeof(OotRespawnData));
-            /* Copy to the void respawn */
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_DOWN], &gSaveContext.respawn[RESPAWN_MODE_RETURN], sizeof(OotRespawnData));
+            Entrance_RestoreDungeonRespawn();
             play->nextEntrance = dungeonEntranceRespawn->entrance;
-            gSaveContext.respawnFlag = 2;
         }
     }
     else if (Config_Flag(CFG_ER_DOORS) && Door_Respawn(play))

@@ -25,7 +25,6 @@
 #include "combo/age.h"
 
 static u8 sNeedsScreenClear;
-static u8 sDoorArrival;
 
 PlayState* gPlay;
 
@@ -294,8 +293,7 @@ static const u8 kGrottoDataGeneric[] = { 0x1a, 0x1f, 0x1e, 0x1c, 0x1d, 0x1b, 0x1
 
 u32 Play_ApplyCustomEntrance(u32 entrance)
 {
-    sDoorArrival = entrance >= 0x20000 && entrance <= 0x2ffff;
-    if (sDoorArrival)
+    if (entrance >= 0x20000 && entrance <= 0x2ffff)
         return Door_DecodeEntrance(entrance);
 
     const GrottoExit* ge;
@@ -476,21 +474,10 @@ static void Play_AfterInit(PlayState* play)
 
     switch (play->sceneId)
     {
-    case SCE_MM_MAYOR_HOUSE:
-    case SCE_MM_STOCK_POT_INN:
-    case SCE_MM_RANCH_HOUSE_BARN:
-    case SCE_MM_BENEATH_THE_GRAVEYARD:
-    case SCE_MM_SAKON_HIDEOUT:
-        if (!Config_Flag(CFG_ER_DOORS_OVERWORLD))
-        {
-            comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
-            break;
-        }
-        __attribute__((fallthrough));
     case SCE_MM_CASTLE_IKANA:
         /* Courtyard spawns are overworld. Shuffled doors also decode to
          * 0x3400 (the Well exit), including doors onto the castle roof. */
-        if (play->sceneId == SCE_MM_CASTLE_IKANA && !sDoorArrival &&
+        if (!g.doorArrival &&
             (gSave.entrance == ENTR_MM_IKANA_CASTLE_GARDENS ||
             gSave.entrance == ENTR_MM_IKANA_CASTLE_EXTERIOR_FROM_WELL ||
             gSave.entrance == ENTR_MM_IKANA_CASTLE_EXTERIOR_FROM_CASTLE))
@@ -522,14 +509,50 @@ static void Play_AfterInit(PlayState* play)
     case SCE_MM_LAIR_TWINMOLD:
     case SCE_MM_LAIR_IKANA:
     case SCE_MM_LAIR_MAJORA:
-        if (!gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE].playerParams)
-        {
-            /* Copy to the custom death respawn */
-            memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gSaveContext.respawn[RESPAWN_MODE_DOWN], sizeof(RespawnData));
-
-            /* 0x0X = OoT, 0x8X = MM */
-            gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE].data |= 0x80;
-        }
+        Entrance_TrackDungeon();
+        break;
+    case SCE_MM_GROTTOS:
+    case SCE_MM_POTION_SHOP:
+    case SCE_MM_BENEATH_THE_GRAVEYARD:
+    case SCE_MM_CURIOSITY_SHOP:
+    case SCE_MM_RANCH_HOUSE_BARN:
+    case SCE_MM_HONEY_DARLING:
+    case SCE_MM_MAYOR_HOUSE:
+    case SCE_MM_MILK_BAR:
+    case SCE_MM_TREASURE_SHOP:
+    case SCE_MM_DEKU_PLAYGROUND:
+    case SCE_MM_SHOOTING_GALLERY:
+    case SCE_MM_SHOOTING_GALLERY_SWAMP:
+    case SCE_MM_PINNACLE_ROCK:
+    case SCE_MM_FAIRY_FOUNTAIN:
+    case SCE_MM_OBSERVATORY:
+    case SCE_MM_BLACKSMITH:
+    case SCE_MM_POST_OFFICE:
+    case SCE_MM_LABORATORY:
+    case SCE_MM_DAMPE_HOUSE:
+    case SCE_MM_GORON_SHRINE:
+    case SCE_MM_TRADING_POST:
+    case SCE_MM_LOTTERY:
+    case SCE_MM_FISHERMAN_HUT:
+    case SCE_MM_GORON_SHOP:
+    case SCE_MM_DEKU_KING_CHAMBER:
+    case SCE_MM_DOG_RACETRACK:
+    case SCE_MM_CUCCO_SHACK:
+    case SCE_MM_WATERFALL_RAPIDS:
+    case SCE_MM_ZORA_HALL_ROOMS:
+    case SCE_MM_GORON_GRAVEYARD:
+    case SCE_MM_SAKON_HIDEOUT:
+    case SCE_MM_GHOST_HUT:
+    case SCE_MM_DEKU_SHRINE:
+    case SCE_MM_SWORDSMAN_SCHOOL:
+    case SCE_MM_MUSIC_BOX_HOUSE:
+    case SCE_MM_TOURIST_INFORMATION:
+    case SCE_MM_STOCK_POT_INN:
+    case SCE_MM_CLOCK_TOWER_INTERIOR:
+    case SCE_MM_WOODS_MYSTERY:
+    case SCE_MM_BOMB_SHOP:
+    case SCE_MM_GORON_RACETRACK:
+        Entrance_TrackInterior();
         break;
     case SCE_MM_CUTSCENE_MAP:
         break;
@@ -538,7 +561,8 @@ static void Play_AfterInit(PlayState* play)
             break;
         /* Fallthrough */
     default:
-        comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
+        if (!g.doorArrival)
+            comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
         break;
     }
     player = GET_PLAYER(play);
@@ -740,7 +764,6 @@ void hookPlay_Init(PlayState* play)
         Play_ApplyRoomPresets();
     Play_Init(play);
     Play_AfterInit(play);
-    sDoorArrival = 0;
 
     if (isEndOfGame)
     {
@@ -927,11 +950,7 @@ void Play_FastInit(GameState* gs)
     if (gComboCtx.isDungeonEntranceSpawn)
     {
         gComboCtx.isDungeonEntranceSpawn = 0;
-        if (gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE].playerParams)
-        {
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], sizeof(RespawnData));
-            gSaveContext.respawnFlag = -6;
-        }
+        Entrance_RestoreDungeonRespawn();
     }
 
     /* Fixup the scene/setup */

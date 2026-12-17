@@ -51,6 +51,8 @@ void EnWallmas_TakePlayerEr(PlayState* play, Actor* this)
     int destination = comboEnemyNativePlacementIsShuffled(this) ? ENTR_INVALID : EnWallmas_GetDestEr(this, play);
     if (destination == ENTR_INVALID)
     {
+        if (Entrance_TryReturnToDungeon(play))
+            return;
         gIsEntranceOverride = 0;
         comboTransition(play, gLastEntrance);
         return;

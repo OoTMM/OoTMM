@@ -22,6 +22,10 @@ int Door_SkipHammerTotem(PlayState* play, u16 params);
 #endif
 void Entrance_InitWaterReturn(PlayState* play);
 int Entrance_TryWaterReturn(PlayState* play);
+void Entrance_TrackInterior(void);
+void Entrance_TrackDungeon(void);
+void Entrance_RestoreDungeonRespawn(void);
+int Entrance_TryReturnToDungeon(PlayState* play);
 int  comboIsEntranceValidEpona(u32 entranceId);
 void comboTransitionOverride(PlayState* play, u32 entranceId);
 void comboTransition(PlayState* play, u32 entranceId);

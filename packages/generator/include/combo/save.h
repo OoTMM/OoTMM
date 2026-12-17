@@ -125,6 +125,7 @@ typedef struct ALIGNED(16)
     s16             stickTimer;
     u8              homeLocks[16];
     MultiDamageSave damage;
+    RespawnData     interiorEntrance;
 }
 SharedCustomSave;
 

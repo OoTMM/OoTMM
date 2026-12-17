@@ -33,7 +33,7 @@ void Sram_SaveEndOfCycle(PlayState* play)
     gOotSave.entrance = ENTR_OOT_WARP_SONG_TEMPLE;
 
     /* Erase dungeon respawn data */
-    bzero(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], sizeof(RespawnData));
+    comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
 
     Save_DoSave(play, SF_NOCOMMIT);
     _Sram_SaveEndOfCycle(play);
@@ -275,8 +275,8 @@ void DeathWarpWrapper(PlayState* play)
         }
         else
         {
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], dungeonEntranceRespawn, sizeof(RespawnData));
-            gSaveContext.respawn[RESPAWN_MODE_TOP].data &= 0x7f;
+            Entrance_RestoreDungeonRespawn();
+            gSaveContext.respawnFlag = -1;
             play->nextEntrance = dungeonEntranceRespawn->entrance;
         }
     }

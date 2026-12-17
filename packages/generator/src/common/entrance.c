@@ -39,6 +39,100 @@ s8  gIsEntranceOverride;
 s32 gLastEntrance;
 s32 gLastScene;
 
+static void captureEntrance(RespawnData* dest)
+{
+#if defined(GAME_OOT)
+    memcpy(dest, &gSaveContext.respawn[RESPAWN_MODE_DOWN], sizeof(OotRespawnData));
+    dest->data &= 0x7f;
+#else
+    *dest = gSaveContext.respawn[RESPAWN_MODE_DOWN];
+    dest->data |= 0x80;
+#endif
+}
+
+void Entrance_TrackInterior(void)
+{
+    if (!Config_Flag(CFG_ER_DOORS))
+    {
+        comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
+        return;
+    }
+
+    if (!gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE].playerParams &&
+        !gSharedCustomSave.interiorEntrance.playerParams)
+        captureEntrance(&gSharedCustomSave.interiorEntrance);
+}
+
+void Entrance_TrackDungeon(void)
+{
+    RespawnData* dungeon = &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
+    if (dungeon->playerParams)
+        return;
+
+    if (gSharedCustomSave.interiorEntrance.playerParams)
+    {
+        *dungeon = gSharedCustomSave.interiorEntrance;
+        gSharedCustomSave.interiorEntrance.playerParams = 0;
+        return;
+    }
+
+    captureEntrance(dungeon);
+#if defined(GAME_OOT)
+    if (!Config_Flag(CFG_ER_DOORS) && (gSave.entrance == 0x3f0 || gSave.entrance == 0x3f4))
+    {
+        static const OotRespawnData kSpiritTempleMainEntrance = {
+            { -5.0f, -150.f, 754.0f }, DEG_TO_BINANG(180), 0xdff, ENTR_OOT_TEMPLE_SPIRIT,
+        };
+        memcpy(dungeon, &kSpiritTempleMainEntrance, offsetof(OotRespawnData, data));
+    }
+#endif
+}
+
+void Entrance_RestoreDungeonRespawn(void)
+{
+    const RespawnData* dungeon = &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
+    if (!dungeon->playerParams)
+        return;
+
+#if defined(GAME_OOT)
+    memcpy(&gSaveContext.respawn[RESPAWN_MODE_RETURN], dungeon, sizeof(OotRespawnData));
+    memcpy(&gSaveContext.respawn[RESPAWN_MODE_DOWN], dungeon, sizeof(OotRespawnData));
+    gSaveContext.respawnFlag = RESPAWN_MODE_RETURN + 1;
+#else
+    gSaveContext.respawn[RESPAWN_MODE_TOP] = *dungeon;
+    gSaveContext.respawn[RESPAWN_MODE_TOP].data &= 0x7f;
+    gSaveContext.respawnFlag = -6;
+#endif
+}
+
+int Entrance_TryReturnToDungeon(PlayState* play)
+{
+    const RespawnData* dungeon = &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
+    if (!dungeon->playerParams)
+        return 0;
+    gIsEntranceOverride = 0;
+    play->transitionTrigger = TRANS_TRIGGER_START;
+    play->transitionType = TRANS_TYPE_FADE_BLACK;
+#if defined(GAME_MM)
+    if (!Config_Flag(CFG_MM_FD_ANYWHERE) && gSave.playerForm == MM_PLAYER_FORM_FIERCE_DEITY)
+    {
+        gSave.playerForm = MM_PLAYER_FORM_HUMAN;
+        gSave.equippedMask = MASK_NONE;
+    }
+    int foreign = !(dungeon->data & 0x80);
+#else
+    int foreign = dungeon->data & 0x80;
+#endif
+    if (foreign)
+        play->nextEntrance = ENTR_CROSS_RESPAWN;
+    else
+    {
+        Entrance_RestoreDungeonRespawn();
+        play->nextEntrance = dungeon->entrance;
+    }
+    return 1;
+}
+
 static u32 sWaterReturn = ENTR_INVALID;
 static s8 sArrivalRoom;
 

@@ -5,6 +5,7 @@
 #include <combo/magic.h>
 #include <combo/multi.h>
 #include <combo/config.h>
+#include <combo/context.h>
 #include <combo/global.h>
 #include <combo/save_flags.h>
 
@@ -65,6 +66,9 @@ void Save_LoadOptions(void)
 void Save_OnLoad(void)
 {
     Player_ClampHealth();
+
+    if (!gComboCtx.valid)
+        gSharedCustomSave.interiorEntrance.playerParams = 0;
 
     /* Reset triggers */
     Triggers_Reset();
@@ -397,4 +401,6 @@ void comboHandleAutoInvertClockSpeed(void)
 void comboClearCustomRespawn(CustomRespawnMode customRespawnMode)
 {
     bzero(&gSharedCustomSave.respawn[customRespawnMode], sizeof(RespawnData));
+    if (customRespawnMode == CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE)
+        gSharedCustomSave.interiorEntrance.playerParams = 0;
 }

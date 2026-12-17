@@ -105,6 +105,8 @@ static void KaleidoScope_GoBackToSpawn(PlayState* play, int age)
 {
     u32 entrance = gComboConfig.entrancesSpawns[age];
 
+    comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
+
 #if defined(GAME_MM)
     Age_SetRawOot(NULL, age);
     entrance |= MASK_FOREIGN_ENTRANCE;
@@ -179,49 +181,12 @@ static int KaleidoScope_HandleAfterSaveAction(PlayState* play)
         }
         else
         {
-            RespawnData* dungeonEntranceRespawn = &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
-            if (dungeonEntranceRespawn->playerParams)
+            if (Entrance_TryReturnToDungeon(play))
             {
                 PlaySound(NA_SE_SY_DECIDE);
-#if defined(GAME_OOT)
-                if (dungeonEntranceRespawn->data & 0x80)
-                {
-                    play->nextEntrance = ENTR_CROSS_RESPAWN;
-                }
-                else
-                {
-                    memcpy(&gSaveContext.respawn[RESPAWN_MODE_RETURN], dungeonEntranceRespawn, sizeof(OotRespawnData));
-                    memcpy(&gSaveContext.respawn[RESPAWN_MODE_DOWN], dungeonEntranceRespawn, sizeof(OotRespawnData));
-                    play->nextEntrance = dungeonEntranceRespawn->entrance;
-                    gSaveContext.respawnFlag = 2;
-                }
-#else
-                if(!Config_Flag(CFG_MM_FD_ANYWHERE) && gSave.playerForm == MM_PLAYER_FORM_FIERCE_DEITY)
-                {
-                    gSave.playerForm = MM_PLAYER_FORM_HUMAN;
-                    gSave.equippedMask = 0;
-                }
-                if (!(dungeonEntranceRespawn->data & 0x80))
-                {
-                    play->nextEntrance = ENTR_CROSS_RESPAWN;
-                }
-                else
-                {
-                    memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], dungeonEntranceRespawn, sizeof(RespawnData));
-                    gSaveContext.respawn[RESPAWN_MODE_TOP].data &= 0x7f;
-                    play->nextEntrance = dungeonEntranceRespawn->entrance;
-                    gSaveContext.respawnFlag = -6;
-                }
-#endif
-                play->transitionTrigger = TRANS_TRIGGER_START;
-                play->transitionType = TRANS_TYPE_FADE_BLACK;
                 Player_Freeze(play);
-                return 1;
             }
-            else
-            {
-                return 1;
-            }
+            return 1;
         }
     }
     else if (buttons & (START_BUTTON | B_BUTTON))

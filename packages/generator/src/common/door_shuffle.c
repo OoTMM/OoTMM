@@ -493,6 +493,7 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
 {
     u32 id = sDoorEntrance;
     sDoorEntrance = 0;
+    g.doorArrival = id != 0;
     sHomeRoom = -1;
 #if defined(GAME_OOT)
     if (gSaveContext.respawnFlag != RESPAWN_MODE_RETURN + 1 ||
