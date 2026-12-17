@@ -82,6 +82,15 @@ u8 OotPlayerForm(void)
     return form > 0 && form <= ARRAY_COUNT(kModels) ? ITEM_OOT_FORM_DEKU + form - 1 : ITEM_NONE;
 }
 
+static void formSetPlayerOnTop(DynaPolyActor* floor)
+{
+    if ((floor->actor.id == ACTOR_OBJ_SWITCH || floor->actor.id == ACTOR_BG_BDAN_SWITCH) &&
+        OotPlayerForm() == ITEM_OOT_FORM_DEKU)
+        return;
+    floor->interactFlags |= DYNA_INTERACT_PLAYER_ON_TOP;
+}
+PATCH_CALL(0x800352d0, formSetPlayerOnTop);
+
 u32 Player_GetCrawlspaceWallFlags(u32 wallFlags)
 {
     u8 form = OotPlayerForm();
@@ -159,6 +168,10 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
         Actor_Destroy(&outgoing->actor, play);
     }
     gCustomSave.playerForm = item == ITEM_NONE ? 0 : item - ITEM_OOT_FORM_DEKU + 1;
+    if (item == ITEM_OOT_FORM_DEKU)
+        player->actor.flags &= ~ACTOR_FLAG_CAN_PRESS_SWITCHES;
+    else
+        player->actor.flags |= ACTOR_FLAG_CAN_PRESS_SWITCHES;
     player->mask = 0;
     gOotFormRemainingHops = 5;
     gOotFormWaterHopActive = 0;
@@ -652,8 +665,7 @@ static void updateFormTranslation(SkelAnime* skel, Vec3f* delta, s16 angle)
     f32 x = 0.f;
     f32 z = 0.f;
     int mm = 0;
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM) &&
-        (skel->jointTable == FORM_STATE->pose || skel == &GET_PLAYER(gPlay)->skelAnime) &&
+    if ((skel->jointTable == FORM_STATE->pose || skel == &GET_PLAYER(gPlay)->skelAnime) &&
         !(skel->moveFlags & 0x10))
     {
         FormCombatActor* combat = OotForm_CombatActor(gPlay);

@@ -1,6 +1,5 @@
 #define FORM_MASK ITEM_OOT_FORM_ZORA
 
-#include <combo/config.h>
 #include "form_combat/combat.h"
 
 void Form_ZoraEffectsUpdate(PlayState* play, Player* player, FormCombatActor* combat);
@@ -456,12 +455,6 @@ static int zoraContextAction(PlayState* play, Player* p)
         (p->stateFlags2 & (PLAYER_STATE2_0 | PLAYER_STATE2_CAN_ACCEPT_TALK_OFFER));
 }
 
-static int zoraTargeting(Player* p, Input* input)
-{
-    return (input->cur.button & Z_TRIG) || p->focusActor ||
-        (p->stateFlags1 & (PLAYER_STATE1_Z_TARGETING | PLAYER_STATE1_PARALLEL | PLAYER_STATE1_HOSTILE_LOCK_ON));
-}
-
 #include "form_combat/jump_attack.h"
 
 static int zoraKickWall(FormStrike* this, PlayState* play, Player* p)
@@ -472,10 +465,8 @@ static int zoraKickWall(FormStrike* this, PlayState* play, Player* p)
 static struct
 {
     FormStrike* owner;
-    void* action;
     u32 frame;
-    u8 grounded;
-} sKickRequest;
+} sAirKickRequest;
 
 static struct
 {
@@ -486,20 +477,25 @@ static struct
 static FormStrike* sKickOwner;
 static s8 sKickSpinAngles[4];
 
+static int zoraKickActive(const FormCombatActor* combat)
+{
+    return combat->action == FORM_ACTION_ZORA_JUMPKICK || combat->action == FORM_ACTION_ZORA_JUMPKICK_LAND;
+}
+
+static int zoraKickOwnsAction(FormStrike* this, Player* p)
+{
+    if (this->recovering)
+        return p->actionFunc == OverlayAddr(0x8084e414);
+    return p->actionFunc == OverlayAddr(this->base.action == FORM_ACTION_ZORA_JUMPKICK ? 0x80842ba8 : 0x8084e104);
+}
+
 static void updateZoraKickAction(FormStrike* this, PlayState* play, Player* p)
 {
-    if (sKickOwner != this)
+    if (sKickOwner != this || (zoraKickActive(&this->base) && zoraKickOwnsAction(this, p)))
         return;
     int airborne = p->actionFunc == OverlayAddr(0x80842ba8);
     int landing = p->actionFunc == OverlayAddr(0x8084e104);
-    int recoil = p->actionFunc == OverlayAddr(0x8084e414);
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM) &&
-        ((!this->recovering && ((airborne && this->base.action == FORM_ACTION_ZORA_JUMPKICK) ||
-          (landing && this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND))) ||
-         (recoil && this->recovering && (this->base.action == FORM_ACTION_ZORA_JUMPKICK ||
-          this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND))))
-        return;
-    if (recoil)
+    if (p->actionFunc == OverlayAddr(0x8084e414))
     {
         landing = (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) != 0;
         airborne = !landing;
@@ -519,7 +515,7 @@ static void updateZoraKickIdle(FormStrike* this, Player* p)
         return;
     int ownsAnimation = p->actionFunc == (void*)Player_GetIdleActionOoT() &&
         p->skelAnime.animation == sKickIdle.animation;
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM) && this->base.action == FORM_ACTION_IDLE &&
+    if (this->base.action == FORM_ACTION_IDLE &&
         this->base.meleeRootMotion == FORM_ROOT_MOTION_MM && ownsAnimation &&
         (p->skelAnime.moveFlags & 8))
         return;
@@ -548,83 +544,49 @@ static void startZoraJumpKick(FormStrike* this, PlayState* play, Player* p, int 
     this->base.meleeRootMotion = 0;
     this->base.zoraFinArmed = 1;
     this->zoraKickFrame = this->zoraKickHitFrame = 0;
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-    {
-        memset(sKickSpinAngles, -1, sizeof(sKickSpinAngles));
-        updateZoraKickIdle(this, p);
-        Player_SetupActionOoT(play, p, OverlayAddr(0x80842ba8), 0);
-        ((void (*)(PlayState*, Player*, const ComboImportedPlayerAnimationHeader*))OverlayAddr(0x80830294))(
-            play, p, &gPlayerAnim_pz_jumpAT);
-        p->meleeWeaponAnimation = PLAYER_MWA_JUMPSLASH_START;
-        p->meleeWeaponState = 0;
-        p->stateFlags2 &= ~PLAYER_STATE2_17;
-        p->state3 |= PLAYER_STATE3_1;
-        actor->bgCheckFlags &= ~BGCHECKFLAG_GROUND;
-        ((void (*)(Player*))OverlayAddr(0x8083084c))(p);
-        ((void (*)(Player*, u16))OverlayAddr(0x80830670))(p, 0x6801);
-        sKickOwner = this;
-    }
-    else
-    {
-        actor->bgCheckFlags &= ~(BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH);
-        ((void (*)(Player*, const ComboImportedPlayerAnimationHeader*, f32, PlayState*, u16))OverlayAddr(0x80836a40))(
-            p, &gPlayerAnim_pz_jumpAT, grounded ? 4.5f : 4.05f, play, 0x6801);
-    }
+    memset(sKickSpinAngles, -1, sizeof(sKickSpinAngles));
+    updateZoraKickIdle(this, p);
+    Player_SetupActionOoT(play, p, OverlayAddr(0x80842ba8), 0);
+    ((void (*)(PlayState*, Player*, const ComboImportedPlayerAnimationHeader*))OverlayAddr(0x80830294))(
+        play, p, &gPlayerAnim_pz_jumpAT);
+    p->meleeWeaponAnimation = PLAYER_MWA_JUMPSLASH_START;
+    p->meleeWeaponState = 0;
+    p->stateFlags2 &= ~PLAYER_STATE2_17;
+    p->state3 |= PLAYER_STATE3_1;
+    actor->bgCheckFlags &= ~BGCHECKFLAG_GROUND;
+    ((void (*)(Player*))OverlayAddr(0x8083084c))(p);
+    ((void (*)(Player*, u16))OverlayAddr(0x80830670))(p, 0x6801);
+    sKickOwner = this;
     actor->velocity.y = grounded ? 4.5f : 4.05f;
-    this->zoraKickSpeed = grounded ? 5.5f : 3.3f;
-    this->zoraKickYaw = actor->shape.rot.y;
-    p->speedXZ = this->zoraKickSpeed;
-    p->yaw = this->zoraKickYaw;
+    p->speedXZ = this->zoraKickSpeed = grounded ? 5.5f : 3.3f;
+    p->yaw = actor->shape.rot.y;
+    this->base.guardBlocked = 1;
 }
 
-static int zoraJumpKick(FormStrike* this, PlayState* play, Player* p, Input* input)
+static int tryZoraJumpKick(FormCombatActor* combat, PlayState* play, Player* p)
 {
-    Actor* actor = &p->actor;
-    int grounded = (actor->bgCheckFlags & BGCHECKFLAG_GROUND) != 0;
-    int mmAir = Config_Flag(CFG_OOT_AIR_PHYSICS_MM);
-    if (this->base.action != FORM_ACTION_ZORA_JUMPKICK && this->base.action != FORM_ACTION_ZORA_JUMPKICK_LAND)
+    FormStrike* this = (FormStrike*)combat;
+    if (!combat->zoraFinArmed || combat->action != FORM_ACTION_IDLE ||
+        p->equippedItemAction != PLAYER_IA_NONE || !(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+        (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) || zoraContextAction(play, p) ||
+        combatInterrupted(this, play, p) || !Form_CanQueueJumpAttack(p) ||
+        !((s32 (*)(Player*))OverlayAddr(0x80834688))(p))
+        return 0;
+    startZoraJumpKick(this, play, p, 1);
+    return 1;
+}
+
+static int zoraKickInput(FormStrike* this, PlayState* play, Player* p, Input* input)
+{
+    if (!zoraKickActive(&this->base))
     {
-        if (this->base.action != FORM_ACTION_IDLE || zoraContextAction(play, p))
+        if (this->base.action != FORM_ACTION_IDLE || (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+            this->finsInFlight || !(input->press.button & B_BUTTON) || zoraContextAction(play, p) ||
+            !Form_CanQueueJumpAttack(p) || !Form_CanStartAirJumpAttack(p))
             return 0;
-        if (mmAir && !Form_CanQueueJumpAttack(p))
-            return 0;
-        if (grounded)
-        {
-            if (p->equippedItemAction != PLAYER_IA_NONE || !(input->press.button & A_BUTTON) || !zoraTargeting(p, input) ||
-                (!mmAir && ((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) || stickDirection(play, p, input) > 0)))
-                return 0;
-            if (!mmAir)
-                input->press.button &= ~A_BUTTON;
-        }
-        else if (this->finsInFlight || !(input->press.button & B_BUTTON) ||
-            !Form_CanStartAirJumpAttack(p))
-            return 0;
-        if (mmAir)
-        {
-            sKickRequest.owner = this;
-            sKickRequest.action = p->actionFunc;
-            sKickRequest.frame = play->gameplayFrames;
-            sKickRequest.grounded = grounded;
-            return 1;
-        }
-        else
-            startZoraJumpKick(this, play, p, grounded);
-    }
-    if (!mmAir)
-    {
-        if (this->base.action == FORM_ACTION_ZORA_JUMPKICK && this->zoraKickHitFrame >= 8)
-            zoraKickWall(this, play, p);
-        else if (this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND && this->zoraKickHitFrame == 2)
-            zoraKickWall(this, play, p);
-        if (this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND)
-            Math_StepToF(&this->zoraKickSpeed, 0.f, 5.f);
-        else if (this->zoraKickSpeed < 0.f)
-            Math_StepToF(&this->zoraKickSpeed, 0.f, 0.05f);
-        p->yaw = actor->world.rot.y = actor->shape.rot.y = this->zoraKickYaw;
-        p->speedXZ = actor->speed = this->zoraKickSpeed;
-        input->cur.stick_x = input->cur.stick_y = input->rel.stick_x = input->rel.stick_y = 0;
-        if (this->base.action == FORM_ACTION_ZORA_JUMPKICK)
-            actor->gravity = -0.8f;
+        sAirKickRequest.owner = this;
+        sAirKickRequest.frame = play->gameplayFrames;
+        return 1;
     }
     input->cur.button &= ~A_BUTTON;
     input->press.button &= ~A_BUTTON;
@@ -671,44 +633,27 @@ static void advanceZoraKickPose(FormStrike* this, PlayState* play, Player* p)
         Player_PlaySfx(p, NA_SE_IT_SWORD_SWING_HARD);
     this->zoraKickHitFrame = combat->action == FORM_ACTION_ZORA_JUMPKICK ? this->zoraKickFrame : previous;
     if (combat->action == FORM_ACTION_ZORA_JUMPKICK_LAND &&
-        (previous >= last || (Config_Flag(CFG_OOT_AIR_PHYSICS_MM) &&
-         this->zoraKickFrame > 2.f && Form_CanCancelJumpLanding(p, sKickSpinAngles))))
-    {
-        if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-            finishZoraJumpKick(this, play, p);
-        else
-            finish(this, play, p);
-    }
+        (previous >= last || (this->zoraKickFrame > 2.f && Form_CanCancelJumpLanding(p, sKickSpinAngles))))
+        finishZoraJumpKick(this, play, p);
 }
 
 static void landZoraJumpKick(FormStrike* this, PlayState* play, Player* p)
 {
     FormCombatActor* combat = &this->base;
     u8 pendingMovement = p->skelAnime.moveFlags & 8;
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-    {
-        Player_SetupActionOoT(play, p, OverlayAddr(0x8084e104), 0);
-        ((void (*)(PlayState*, Player*, const ComboImportedPlayerAnimationHeader*))OverlayAddr(0x80830294))(
-            play, p, &gPlayerAnim_pz_jumpATend);
-        p->meleeWeaponAnimation = PLAYER_MWA_JUMPSLASH_FINISH;
-        p->yaw = p->actor.shape.rot.y;
-    }
-    else
-    {
-        Player_SetupActionOoT(play, p, Player_GetIdleActionOoT(), 0);
-        LinkAnimation_PlayOnce(play, &p->skelAnime, Player_GetIdleAnimOoT(p));
-    }
+    Player_SetupActionOoT(play, p, OverlayAddr(0x8084e104), 0);
+    ((void (*)(PlayState*, Player*, const ComboImportedPlayerAnimationHeader*))OverlayAddr(0x80830294))(
+        play, p, &gPlayerAnim_pz_jumpATend);
+    p->meleeWeaponAnimation = PLAYER_MWA_JUMPSLASH_FINISH;
+    p->yaw = p->actor.shape.rot.y;
     p->skelAnime.moveFlags = pendingMovement ? 0x10 : 0;
     combat->action = FORM_ACTION_ZORA_JUMPKICK_LAND;
     combat->meleePose = &gPlayerAnim_pz_jumpATend;
     combat->meleeFrame = combat->zoraFinFrame = this->zoraKickHitFrame = 0;
     this->zoraKickFrame = 0.f;
-    combat->meleeRootMotion = Config_Flag(CFG_OOT_AIR_PHYSICS_MM) ? FORM_ROOT_MOTION_MM : 1;
-    if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-    {
-        this->zoraKickSpeed = p->speedXZ = p->actor.speed = 0.f;
-        ((void (*)(PlayState*))0x8008b464)(play);
-    }
+    combat->meleeRootMotion = FORM_ROOT_MOTION_MM;
+    this->zoraKickSpeed = p->speedXZ = p->actor.speed = 0.f;
+    ((void (*)(PlayState*))0x8008b464)(play);
 }
 
 static void updateZoraKickWeapon(FormStrike* this, Player* p, int landing)
@@ -747,53 +692,25 @@ static int Form_RunZoraJumpKick(FormCombatActor* combat, PlayState* play, Player
     FormStrike* this = (FormStrike*)combat;
     updateZoraKickIdle(this, p);
     updateZoraKickAction(this, play, p);
-    if (!Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-        return 0;
-    if (sKickRequest.owner == this && sKickRequest.frame == play->gameplayFrames)
+    if (sAirKickRequest.owner == this && sAirKickRequest.frame == play->gameplayFrames)
     {
-        sKickRequest.owner = NULL;
-        if (combat->action != FORM_ACTION_IDLE || combatInterrupted(this, play, p) ||
-            p->actionFunc != sKickRequest.action || zoraContextAction(play, p) ||
-            sKickRequest.grounded != !!(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+        sAirKickRequest.owner = NULL;
+        if (combat->action != FORM_ACTION_IDLE || combatInterrupted(this, play, p) || zoraContextAction(play, p) ||
+            (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || !Form_CanStartAirJumpAttack(p) ||
             *(s32*)OverlayAddr(0x808514a4) == 7)
-            return 0;
-        if (sKickRequest.grounded)
-        {
-            if (play->roomCtx.curRoom.behaviorType1 == 2 ||
-                ((u32 (*)(CollisionContext*, CollisionPoly*, s32))0x80034624)(
-                    &play->colCtx, p->actor.floorPoly, p->actor.floorBgId) == 1)
-                return 0;
-            s8 direction = OotForm_GetAirStickDirection(p, play);
-            if (direction > 0)
-            {
-                s8* nativeDirection = &p->controlStickDirections[p->controlStickDataIndex];
-                s8 savedDirection = *nativeDirection;
-                *nativeDirection = direction;
-                ((void (*)(Player*, PlayState*))p->actionFunc)(p, play);
-                *nativeDirection = savedDirection;
-                return 1;
-            }
-            if ((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) ||
-                !((s32 (*)(Player*))OverlayAddr(0x80831c24))(p) ||
-                !((s32 (*)(Player*))OverlayAddr(0x80834688))(p))
-                return 0;
-        }
-        else if (!Form_CanStartAirJumpAttack(p))
             return 0;
         Input* input = *(Input**)OverlayAddr(0x80856734);
         input->cur.button &= ~A_BUTTON;
         input->press.button &= ~A_BUTTON;
         input->rel.button &= ~A_BUTTON;
-        if (!sKickRequest.grounded && Player_CheckHostileLockOn(p))
+        if (Player_CheckHostileLockOn(p))
             p->actor.gravity = -1.2f;
-        startZoraJumpKick(this, play, p, sKickRequest.grounded);
+        startZoraJumpKick(this, play, p, 0);
         return 1;
     }
-    int landing = combat->action == FORM_ACTION_ZORA_JUMPKICK_LAND;
-    if (combat->action != FORM_ACTION_ZORA_JUMPKICK && !landing)
+    if (!zoraKickActive(combat))
         return 0;
-    if (combatInterrupted(this, play, p) || p->actionFunc !=
-        OverlayAddr(this->recovering ? 0x8084e414 : landing ? 0x8084e104 : 0x80842ba8))
+    if (combatInterrupted(this, play, p) || !zoraKickOwnsAction(this, p))
     {
         finish(this, play, p);
         updateZoraKickAction(this, play, p);
@@ -814,6 +731,7 @@ static int Form_RunZoraJumpKick(FormCombatActor* combat, PlayState* play, Player
         return 1;
     }
 
+    int landing = combat->action == FORM_ACTION_ZORA_JUMPKICK_LAND;
     if (!landing || this->zoraKickFrame < combat->meleePose->frameCount - 7.f)
         p->stateFlags2 |= PLAYER_STATE2_5;
     int collision = p->meleeWeaponState >= 1;
@@ -1105,8 +1023,7 @@ static void updateFormInput(FormStrike* this, PlayState* play, Player* p, Input*
     int onFloor = !OotForm_ZoraSwimming() &&
         (!(p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) ||
          (gOotFormZoraSink && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND)));
-    int kick = this->base.action == FORM_ACTION_ZORA_JUMPKICK ||
-        this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND ||
+    int kick = zoraKickActive(&this->base) ||
         (!OotForm_ZoraSwimming() && gOotFormZoraSink &&
          p->actionFunc == OverlayAddr(0x808421c8));
     if (!zoraBarrier(this, play, p, input))
@@ -1121,7 +1038,7 @@ static void updateFormInput(FormStrike* this, PlayState* play, Player* p, Input*
             int finAction = this->finsInFlight || this->base.action == FORM_ACTION_FIN_AIM ||
                 this->base.action == FORM_ACTION_FIN_THROW || this->base.action == FORM_ACTION_FIN_CATCH;
             int fins = (onFloor || finAction) && zoraFins(this, play, p, input);
-            if (!fins && (onFloor || kick) && !zoraJumpKick(this, play, p, input) &&
+            if (!fins && (onFloor || kick) && !zoraKickInput(this, play, p, input) &&
                 !this->finsInFlight && !zoraFinChange(this, play, p, input))
                 punch(this, play, p, input);
         }
@@ -1135,22 +1052,8 @@ static void afterFormMovement(FormStrike* this, PlayState* play, Player* p)
     FormCombatActor* combat = &this->base;
     if (p->equippedItemAction != PLAYER_IA_NONE)
         combat->zoraFinArmed = 0;
-    if (combat->action == FORM_ACTION_ZORA_JUMPKICK || combat->action == FORM_ACTION_ZORA_JUMPKICK_LAND)
-    {
-        if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-        {
-            this->zoraKickSpeed = p->speedXZ;
-            return;
-        }
-        if (combat->action == FORM_ACTION_ZORA_JUMPKICK && (p->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
-            landZoraJumpKick(this, play, p);
-        else
-            advanceZoraKickPose(this, play, p);
-        p->yaw = p->actor.world.rot.y = p->actor.shape.rot.y = this->zoraKickYaw;
-        p->speedXZ = p->actor.speed = this->zoraKickSpeed;
-        if (combat->action == FORM_ACTION_ZORA_JUMPKICK)
-            p->actor.gravity = -0.8f;
-    }
+    if (zoraKickActive(combat))
+        this->zoraKickSpeed = p->speedXZ;
 }
 
 static s16 formMovementCameraMode(FormCombatActor* combat, Camera* camera, s16 mode)
@@ -1213,6 +1116,7 @@ static void zoraCombatInput(Actor* actor, PlayState* play, Player* p, Input* inp
 static void initForm(FormStrike* this)
 {
     this->base.input = zoraCombatInput;
+    this->base.tryZoraJumpKick = tryZoraJumpKick;
     this->base.waterOwnsAction = Form_ZoraWaterOwnsAction;
     this->base.waterEffects = Form_ZoraWaterEffects;
     this->base.drawBarrier = drawZoraBarrier;

@@ -463,6 +463,31 @@ static void Player_FormSetupRoll(Player* this, PlayState* play)
 }
 PATCH_FUNC(0x80839ccc, Player_FormSetupRoll);
 
+static void Player_FormTargetRoll(Player* player, PlayState* play)
+{
+    if (player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA)
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->tryZoraJumpKick && combat->tryZoraJumpKick(combat, play, player))
+            return;
+    }
+    Player_FormSetupRoll(player, play);
+}
+PATCH_CALL(0x80839fe0, Player_FormTargetRoll);
+
+static void Player_FormUpdateZTargeting(Player* player, PlayState* play)
+{
+    TargetContext* target = &play->actorCtx.targetCtx;
+    int sameTarget = player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA &&
+        player->focusActor && target->arrowPointedActor == player->focusActor && !target->unk_94;
+    if (sameTarget)
+        target->unk_94 = player->focusActor;
+    ((void (*)(Player*, PlayState*))OverlayAddr(0x80834cb0))(player, play);
+    if (sameTarget)
+        target->unk_94 = NULL;
+}
+PATCH_CALL(0x80847184, Player_FormUpdateZTargeting);
+
 int OotForm_NativeRolling(Player* player)
 {
     return player->actionFunc == OverlayAddr(0x808427bc);
@@ -522,7 +547,6 @@ static u8 sDekuSideHopLedgeCheck;
 
 static void Player_FormAction(Player* player, PlayState* play)
 {
-    u16 wallInteract = 0;
     if (player == GET_PLAYER(play) && !(player->stateFlags2 & PLAYER_STATE2_GRABBED))
     {
         if (OotForm_CutsceneFrame())
@@ -543,16 +567,9 @@ static void Player_FormAction(Player* player, PlayState* play)
             sDekuSideHopLedgeCheck = DEKU_SIDE_HOP_LEDGE_INACTIVE;
             if (handled)
                 return;
-            if (OotPlayerForm() == ITEM_OOT_FORM_ZORA && combat->action == FORM_ACTION_ZORA_JUMPKICK &&
-                player->actionFunc == OverlayAddr(0x808421c8))
-            {
-                wallInteract = player->actor.bgCheckFlags & BGCHECKFLAG_PLAYER_WALL_INTERACT;
-                player->actor.bgCheckFlags &= ~BGCHECKFLAG_PLAYER_WALL_INTERACT;
-            }
         }
     }
     ((void (*)(Player*, PlayState*))player->actionFunc)(player, play);
-    player->actor.bgCheckFlags |= wallInteract;
 }
 PATCH_CALL(0x80847cd0, Player_FormAction);
 
@@ -2299,15 +2316,18 @@ static void Player_FormShapeYaw(Player* player, PlayState* play)
         Actor* focus = player->focusActor;
         if (focus && (play->actorCtx.targetCtx.unk_4B || player->actor.category != ACTORCAT_PLAYER))
         {
-            s16 target = Math_Vec3f_Yaw(&player->actor.world.pos, &focus->focus.pos);
-            if (player == GET_PLAYER(play) && OotPlayerForm() != ITEM_NONE && Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
+            u8 form = player == GET_PLAYER(play) ? OotPlayerForm() : ITEM_NONE;
+            int mmYaw = form == ITEM_OOT_FORM_ZORA;
+            if (!mmYaw && form != ITEM_NONE && Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
             {
                 FormCombatActor* combat = OotForm_CombatActor(play);
-                if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
-                    (combat && combat->meleeRootMotion == FORM_ROOT_MOTION_MM))
-                    target = Player_MmAtan2S(focus->focus.pos.z - player->actor.world.pos.z,
-                                           focus->focus.pos.x - player->actor.world.pos.x);
+                mmYaw = !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+                    (combat && combat->meleeRootMotion == FORM_ROOT_MOTION_MM);
             }
+            s16 target = mmYaw ?
+                Player_MmAtan2S(focus->focus.pos.z - player->actor.world.pos.z,
+                                focus->focus.pos.x - player->actor.world.pos.x) :
+                Math_Vec3f_Yaw(&player->actor.world.pos, &focus->focus.pos);
             Math_ScaledStepToS(&player->actor.shape.rot.y, target, 4000);
         }
         else if (player->stateFlags1 & PLAYER_STATE1_PARALLEL)
@@ -2326,8 +2346,7 @@ static void Player_FormFinishAnimMovement(Player* player)
     if (!skel->moveFlags)
         return;
     FormCombatActor* combat = gPlay && player == GET_PLAYER(gPlay) ? OotForm_CombatActor(gPlay) : NULL;
-    if (!Config_Flag(CFG_OOT_AIR_PHYSICS_MM) || OotPlayerForm() == ITEM_NONE ||
-        !combat || combat->meleeRootMotion != FORM_ROOT_MOTION_MM)
+    if (!combat || combat->meleeRootMotion != FORM_ROOT_MOTION_MM)
         player->actor.shape.rot.y += skel->jointTable[1].y;
     skel->jointTable[1].y = 0;
     skel->jointTable[0].x = skel->baseTransl.x;
@@ -2346,6 +2365,23 @@ static void Player_FormFinishAnimMovement(Player* player)
 
 PATCH_FUNC(0x80830d94, Player_FormFinishAnimMovement);
 
+static void Player_FormControlStickData(f32* magnitude, s16* angle, Input* input, Player* player)
+{
+    if (player != GET_PLAYER(gPlay) || OotPlayerForm() != ITEM_OOT_FORM_ZORA ||
+        !((s32 (*)(Player*))OverlayAddr(0x80831c24))(player))
+    {
+        ((void (*)(f32*, s16*, Input*))0x80063b74)(magnitude, angle, input);
+        return;
+    }
+
+    f32 x = input->rel.stick_x;
+    f32 y = input->rel.stick_y;
+    f32 length = sqrtf(x * x + y * y);
+    *magnitude = length < 8.f ? 0.f : MIN(length, 60.f);
+    *angle = length > 0.f ? Player_MmAtan2S(input->cur.stick_y, -input->cur.stick_x) : 0;
+}
+PATCH_CALL(0x80831180, Player_FormControlStickData);
+
 s8 OotForm_GetAirStickDirection(Player* player, PlayState* play)
 {
     if (player != GET_PLAYER(play) || OotPlayerForm() == ITEM_NONE || !Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
@@ -2362,11 +2398,19 @@ s8 OotForm_GetAirStickDirection(Player* player, PlayState* play)
     return ((u16)((s16)(yaw - player->actor.shape.rot.y) + 0x2000)) >> 14;
 }
 
+static int Player_UseMmAirMovement(Player* player, u8 form)
+{
+    if (form == ITEM_OOT_FORM_ZORA &&
+        ((player->stateFlags2 & PLAYER_STATE2_19) || player->actionFunc == OverlayAddr(0x80842ba8)))
+        return 1;
+    return Config_Flag(CFG_OOT_AIR_PHYSICS_MM);
+}
+
 s32 OotForm_GetAirMovement(Player* player, f32* speedTarget, s16* yawTarget, PlayState* play)
 {
     u8 form = player == GET_PLAYER(play) ? OotPlayerForm() : ITEM_NONE;
 
-    if (form == ITEM_NONE || !Config_Flag(CFG_OOT_AIR_PHYSICS_MM) ||
+    if (form == ITEM_NONE || !Player_UseMmAirMovement(player, form) ||
         (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND))
         return ((s32 (*)(Player*, f32*, s16*, f32, PlayState*))OverlayAddr(0x80835338))(
             player, speedTarget, yawTarget, 0.f, play);
@@ -2427,7 +2471,7 @@ void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
     u8 form = this == GET_PLAYER(gPlay) ? OotPlayerForm() : ITEM_NONE;
     int deku = form == ITEM_OOT_FORM_DEKU;
     int dekuAir = deku && this->actionFunc == OverlayAddr(0x808421c8);
-    int mmAir = Config_Flag(CFG_OOT_AIR_PHYSICS_MM);
+    int mmAir = Player_UseMmAirMovement(this, form);
     int directionalJump = this->stateFlags2 & PLAYER_STATE2_19;
     int dekuSideHop = deku && directionalJump &&
         (this->av1.actionVar1 == 1 || this->av1.actionVar1 == 3);

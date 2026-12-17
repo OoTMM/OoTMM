@@ -157,6 +157,7 @@ typedef struct FormCombatActor
     Actor* deitySpinActor;
     f32 deitySpinCharge;
     u8 deitySpinReleased;
+    int (*tryZoraJumpKick)(struct FormCombatActor*, PlayState*, Player*);
 } FormCombatActor;
 
 static inline int OotForm_IsAttack(const Actor* attacker, u8 mmAttack)

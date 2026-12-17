@@ -58,12 +58,13 @@ export function verifyOotGameplayMemory(rom: Uint8Array, addresses: GameAddresse
     const file = patch.newFiles.find(f => f.name === bound.name);
     if (!file || file.data.length > bound.size)
       throw Error(`Refresh OoT gameplay model bound: ${bound.name}`);
-    return { ...bound, size: file.data.length, charge: align(file.data.length) + 16 };
+    const copies = 'copies' in bound ? bound.copies : policy.customModelCopies;
+    return { ...bound, size: file.data.length, charge: align(file.data.length) + 16, copies };
   });
   const native = actors.reduce((n, a) => n + a.codeCharge + a.count * (a.instanceCharge + a.extraNativeBytes), effects);
-  const custom = customModels.reduce((n, m) => n + m.charge, 0);
+  const custom = customModels.reduce((n, m) => n + m.charge * m.copies, 0);
   if (native + policy.fragmentationReserve > policy.nativeReserve ||
-    custom * policy.customModelCopies + policy.contiguousReserve > policy.customReserve ||
+    custom + policy.contiguousReserve > policy.customReserve ||
     Math.max(largestEffect, ...actors.map(a => Math.max(a.codeCharge, a.instanceCharge))) > policy.contiguousReserve ||
     actors.reduce((n, a) => n + a.count, 0) > policy.actorSlots ||
     CONFIG.oot.effectsSsOvlCount !== 37)

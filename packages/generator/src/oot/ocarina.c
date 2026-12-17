@@ -718,25 +718,12 @@ static void SetupSongOfDoubleTime(PlayState* play)
     }
 }
 
-Actor_CustomEnTorch2* gElegyShell;
-
 static void HandleElegy(PlayState* play)
 {
     sInCustomSong = CUSTOM_SONG_NONE;
     Player* player = GET_PLAYER(play);
 
-    if (gElegyShell != NULL)
-    {
-        Math_Vec3f_Copy(&gElegyShell->base.home.pos, &player->actor.world.pos);
-        gElegyShell->base.home.rot.y = player->actor.shape.rot.y;
-        gElegyShell->state = 0;
-        gElegyShell->framesUntilNextState = 20;
-    }
-    else
-    {
-        gElegyShell = (Actor_CustomEnTorch2*)Actor_Spawn(&play->actorCtx, play, ACTOR_CUSTOM_TORCH2, player->actor.world.pos.x,
-                                        player->actor.world.pos.y, player->actor.world.pos.z, 0, player->actor.shape.rot.y, 0, 0);
-    }
+    EnTorch2_Place(play, &player->actor.world.pos, player->actor.shape.rot.y);
 
     Actor_DemoEffect* effect = (Actor_DemoEffect*)Actor_Spawn(&play->actorCtx, play, ACTOR_DEMO_EFFECT, player->actor.world.pos.x, player->actor.world.pos.y,
                                 player->actor.world.pos.z, 0, player->actor.shape.rot.y, 0, DEMO_EFFECT_TIMEWARP_TIMEBLOCK_SMALL);

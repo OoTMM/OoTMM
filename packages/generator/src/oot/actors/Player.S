@@ -757,6 +757,15 @@ PATCH_START 0x80854aa0
   .int 0
 PATCH_END
 
+/* ztarget now call form-aware handlers. */
+PATCH_START 0x808540f4
+  .int 0
+PATCH_END
+
+PATCH_START 0x808554d4
+  .int 0
+PATCH_END
+
 /* Replaced JAL to the floor/gravity/particle update at 0x80847bc8. */
 PATCH_START 0x808555b4
   .int 0

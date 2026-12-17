@@ -1547,6 +1547,11 @@ class CustomAssetsBuilder {
     const bugModel = await this.addCustomObject('ODOLWA_BUG', insect.data, insect.offsets);
     this.patch.meta.bossSpawnModels = { remains: remainsModel, bug: bugModel };
 
+    for (const [form, offset] of [['GORON', 0x04048df0], ['ZORA', 0x04089070], ['DEKU', 0x04057b10]] as const) {
+      const shell = splitObject(mmKeep, [offset], 0x04, 0x06);
+      await this.addCustomObject(`OBJECT_TORCH2_${form}`, shell.data, shell.offsets);
+    }
+
     /* Add the object table */
     const objectTableBuffer = toU32Buffer(this.objectVroms.map(o => [o.vstart, o.vend]).flat());
     const objectTableVrom = this.addRawData('custom/object_table', objectTableBuffer, true);

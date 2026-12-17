@@ -3,22 +3,17 @@
 
 static void drawPunch(FormStrike* this, PlayState* play, Player* p, int limb)
 {
-    if ((this->base.action >= FORM_ACTION_PUNCH_LEFT && this->base.action <= FORM_ACTION_FINISHER && !this->recovering) ||
-               this->base.action == FORM_ACTION_ZORA_JUMPKICK || this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND)
+    int kick = this->base.action == FORM_ACTION_ZORA_JUMPKICK ||
+        this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND;
+    if ((this->base.action >= FORM_ACTION_PUNCH_LEFT && this->base.action <= FORM_ACTION_FINISHER && !this->recovering) || kick)
     {
         int zora = FORM_MASK == ITEM_OOT_FORM_ZORA;
-        int mmKick = 0;
-#if FORM_MASK == ITEM_OOT_FORM_ZORA
-        mmKick = Config_Flag(CFG_OOT_AIR_PHYSICS_MM) &&
-            (this->base.action == FORM_ACTION_ZORA_JUMPKICK ||
-             this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND);
-        if (mmKick && !p->meleeWeaponState)
+        if (kick && !p->meleeWeaponState)
         {
             for (int i = 0; i < 3; ++i)
                 this->sweep[i].active = 0;
             return;
         }
-#endif
         unsigned frame = this->base.meleeFrame;
         if (!zora && this->combo < 2 && limb == (this->combo ? PLAYER_LIMB_R_HAND : PLAYER_LIMB_L_HAND))
         {
@@ -33,26 +28,13 @@ static void drawPunch(FormStrike* this, PlayState* play, Player* p, int limb)
                 CLOSE_DISPS();
             }
         }
-        const PunchAnimation* seq = &kPunches[zora][this->combo];
-        frame = this->punchHitFrame;
-        if (this->base.action == FORM_ACTION_ZORA_JUMPKICK)
+        if (!kick)
         {
-            frame = this->zoraKickHitFrame;
-            if (!mmKick && frame < 6)
+            const PunchAnimation* seq = &kPunches[zora][this->combo];
+            frame = this->punchHitFrame;
+            if ((!zora && frame < seq->firstHit) || frame > seq->lastHit)
                 return;
         }
-        else if (this->base.action == FORM_ACTION_ZORA_JUMPKICK_LAND)
-        {
-            frame = this->zoraKickHitFrame;
-            if (!mmKick && (frame > 2 || this->zoraKickSpeed < 0.f))
-            {
-                for (int i = 0; i < 3; ++i)
-                    this->sweep[i].active = 0;
-                return;
-            }
-        }
-        else if ((!zora && frame < seq->firstHit) || frame > seq->lastHit)
-            return;
         static Vec3f ends[][6] = {
             { {0,750,750}, {1500,1500,1500}, {-2500,-2000,-3000}, {0,400,0}, {0,1400,-1000}, {0,-400,1000} },
             { {2000,0,0}, {2800,-800,-800}, {2800,800,800}, {0,0,0}, {-800,800,800}, {-800,-800,-800} },

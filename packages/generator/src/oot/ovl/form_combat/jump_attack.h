@@ -42,28 +42,21 @@ static int Form_CanCancelJumpLanding(Player* p, const s8 angles[4])
 static int Form_MeleeWall(FormStrike* this, PlayState* play, Player* p, f32* speed, f32 frame)
 {
     WeaponInfo* sweep = &this->sweep[0];
-    int mm = Config_Flag(CFG_OOT_AIR_PHYSICS_MM);
-    if (!mm && (!sweep->active || *speed < 0.f))
-        return 0;
     int bounced = (this->blade[0].base.atFlags | this->blade[1].base.atFlags) & AT_BOUNCED;
     if (!bounced)
     {
-        if (*speed < 0.f || (mm && frame < 2.f))
+        if (*speed < 0.f || frame < 2.f)
             return 0;
         Vec3f from, diff, pos;
         CollisionPoly* poly;
         s32 bgId;
         f32 length = Math_Vec3f_DistXYZAndStoreDiff(&sweep->tip, &sweep->base, &diff);
-        if (!mm && length == 0.f)
-            return 0;
         f32 scale = length == 0.f ? 0.f : (length + 10.f) / length;
         from.x = sweep->tip.x + diff.x * scale;
         from.y = sweep->tip.y + diff.y * scale;
         from.z = sweep->tip.z + diff.z * scale;
-        int hit = mm ? BgCheck_EntityLineTest2(&play->colCtx, &from, &sweep->tip, &pos, &poly,
-                                               1, 0, 0, 1, &bgId, &p->actor) :
-                       BgCheck_EntityLineTest1(&play->colCtx, &from, &sweep->tip, &pos, &poly,
-                                               1, 0, 0, 1, &bgId);
+        int hit = BgCheck_EntityLineTest2(&play->colCtx, &from, &sweep->tip, &pos, &poly,
+                                          1, 0, 0, 1, &bgId, &p->actor);
         if (!hit || SurfaceType_IsIgnoredByEntities(&play->colCtx, poly, bgId))
             return 0;
         int floor = SurfaceType_GetFloorType(&play->colCtx, poly, bgId);
@@ -83,15 +76,13 @@ static int Form_MeleeWall(FormStrike* this, PlayState* play, Player* p, f32* spe
     }
     Rumble_Request(0.f, 180, 20, 100);
     *speed = bounced ? -18.f : -14.f;
-    if (mm && bounced)
+    if (bounced)
         ((void (*)(PlayState*))OverlayAddr(0x80830608))(play);
     return bounced != 0;
 }
 
 static int Form_MeleeHit(FormStrike* this, PlayState* play, Player* p)
 {
-    if (!Config_Flag(CFG_OOT_AIR_PHYSICS_MM))
-        return 0;
     int first = (this->blade[0].base.atFlags & AT_HIT) != 0;
     if (!first && !(this->blade[1].base.atFlags & AT_HIT))
         return 0;

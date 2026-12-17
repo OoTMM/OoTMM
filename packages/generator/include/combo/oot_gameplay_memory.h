@@ -1,6 +1,7 @@
 #ifndef COMBO_OOT_GAMEPLAY_MEMORY_H
 #define COMBO_OOT_GAMEPLAY_MEMORY_H
 
+#include <combo/custom.h>
 #include <combo/types.h>
 
 #define OOT_GAMEPLAY_ARENA_BYTES 0x100000u
@@ -20,7 +21,10 @@ int comboEnemyOotHeadroomEnabled(void);
 u32 comboEnemyOotGameplayReserve(void);
 static inline int comboOotGameplayObject(u16 id)
 {
-    return (id >= 0x2000 && id <= 0x201d) || id == 0x2041 || id == 0x2020 || id == 0x2021 || id == 0x2022 || id == 0x2023 || id == 0x2042 || id == 0x11e7 || id == 0x2026;
+    return (id >= 0x2000 && id <= 0x201d) || id == 0x2041 || id == 0x2020 || id == 0x2021 ||
+        id == 0x2022 || id == 0x2023 || id == 0x11e7 || id == 0x2026 ||
+        id == CUSTOM_OBJECT_ID_OBJECT_TORCH2 || id == CUSTOM_OBJECT_ID_OBJECT_TORCH2_GORON ||
+        id == CUSTOM_OBJECT_ID_OBJECT_TORCH2_ZORA || id == CUSTOM_OBJECT_ID_OBJECT_TORCH2_DEKU;
 }
 
 #endif

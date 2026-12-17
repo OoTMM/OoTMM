@@ -91,7 +91,6 @@ typedef struct
     u8 finsInFlight;
     f32 finChangeFrame;
     f32 zoraKickSpeed;
-    s16 zoraKickYaw;
     f32 zoraKickFrame;
     u8 zoraKickHitFrame;
     u8 charge;

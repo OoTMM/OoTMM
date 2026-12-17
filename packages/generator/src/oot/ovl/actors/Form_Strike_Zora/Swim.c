@@ -1,5 +1,4 @@
 #include <combo/oot/form_combat.h>
-#include <combo/config.h>
 #include <combo/player.h>
 #include <combo/oot/player_action.h>
 #include <combo/oot/regs.h>
@@ -664,8 +663,7 @@ int Form_RunZoraAction(FormCombatActor* combat, PlayState* play, Player* player)
         else
         {
             player->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
-            state->pitch = Config_Flag(CFG_OOT_AIR_PHYSICS_MM) ?
-                Player_MmAtan2S(actor->speed, -actor->velocity.y) : Math_Atan2S(actor->speed, -actor->velocity.y);
+            state->pitch = Player_MmAtan2S(actor->speed, -actor->velocity.y);
             actor->gravity = -1.f;
             goto pose;
         }
