@@ -17,6 +17,7 @@
 #include <combo/actors.h>
 #include <combo/enemy_debris.h>
 #include <combo/oot/actors/Obj_Switch.h>
+#include <combo/text.h>
 
 void comboEnemyGohmaHatchedWrap(Actor*, PlayState*);
 int comboEnemyGohmaSpawnAllowed(PlayState*, u16);
@@ -588,6 +589,70 @@ static void Actor_FilterDekuBubbleEyeSwitchHit(Actor* actor)
         collider->acFlags &= ~AC_HIT;
 }
 
+static void ForestPoeTorch_Talk(Actor* torch, PlayState* play)
+{
+    static const char* const names[] = {
+        TEXT_COLOR_RED "Joelle", TEXT_COLOR_BLUE "Beth", TEXT_COLOR_GREEN "Amy",
+    };
+    int sister = torch->params - 0x1d;
+
+    if (torch->room != 2 || sister < 0 || sister >= 3 || !Config_Flag(CFG_ER_DOORS_HINTS))
+        return;
+
+    if (Actor_TalkOfferAccepted(torch, play))
+    {
+        char* start = play->msgCtx.font.msgBuf;
+        char* b = start;
+        comboTextAppendHeader(&b);
+        comboTextAppendStr(&b, TEXT_FAST "A whisper from the torch..." TEXT_NL);
+        comboTextAppendStr(&b, names[sister]);
+        comboTextAppendClearColor(&b);
+        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+            comboTextAppendStr(&b, Flags_GetSwitch(play, torch->params) ? " once haunted " : " hides in ");
+        else
+            comboTextAppendStr(&b, TEXT_NL "Closest dungeon entrance" TEXT_NL);
+        comboTextAppendRoomHint(&b, gComboConfig.poeDungeons[sister]);
+        comboTextAppendStr(&b, "." TEXT_END);
+        comboTextAutoLineBreaks(start);
+    }
+    else
+    {
+        torch->messageId = 0x300;
+        Actor_OfferTalk(torch, play, 78.f);
+    }
+}
+
+static void JabuTentacle_Talk(Actor* tentacle, PlayState* play)
+{
+    static const char* const names[] = {
+        TEXT_COLOR_RED "red parasite", TEXT_COLOR_GREEN "green parasite", TEXT_COLOR_BLUE "blue parasite",
+    };
+    int color = tentacle->params & 0x7f;
+
+    if (color >= ARRAY_COUNT(names) || !Config_Flag(CFG_ER_DOORS_HINTS))
+        return;
+
+    tentacle->focus.pos.y = tentacle->home.pos.y + 50.f;
+    if (Actor_TalkOfferAccepted(tentacle, play))
+    {
+        char* start = play->msgCtx.font.msgBuf;
+        char* b = start;
+        comboTextAppendHeader(&b);
+        comboTextAppendStr(&b, "This tentacle is linked to the ");
+        comboTextAppendStr(&b, names[color]);
+        comboTextAppendClearColor(&b);
+        comboTextAppendStr(&b, Config_Flag(CFG_ER_DOORS_MIX_ROOMS) ? " in " : "." TEXT_NL "Closest dungeon entrance" TEXT_NL);
+        comboTextAppendRoomHint(&b, gComboConfig.parasiteDungeons[color]);
+        comboTextAppendStr(&b, "." TEXT_END);
+        comboTextAutoLineBreaks(start);
+    }
+    else
+    {
+        tentacle->messageId = 0x300;
+        Actor_OfferTalk(tentacle, play, 165.f);
+    }
+}
+
 void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
     int ignorePlayer;
@@ -619,6 +684,10 @@ void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
     }
     Actor_FilterDekuBubbleEyeSwitchHit(this);
     update(this, play);
+    if (this->id == ACTOR_BG_PO_SYOKUDAI && play->sceneId == SCE_OOT_TEMPLE_FOREST)
+        ForestPoeTorch_Talk(this, play);
+    if (this->id == ACTOR_EN_BX && play->sceneId == SCE_OOT_INSIDE_JABU_JABU)
+        JabuTentacle_Talk(this, play);
     if (ignorePlayer)
     {
         this->yawTowardsPlayer = yawTowardsPlayer;

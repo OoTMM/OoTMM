@@ -2,6 +2,7 @@ import type { Game } from '@ootmm/data';
 import type { Settings, SongEventSongs, EnemyPlan, EnemyPlanCompatibility } from '@ootmm/core';
 import type { World, WorldArea, ExprMap, ExprParsers } from './types';
 import type { Expr } from '../expr';
+import { buildDungeonControls } from './dungeon-controls';
 
 import { cloneDeep, mapValues } from 'lodash-es';
 import { gameId, MACROS, WORLD, REGIONS, CHECKS, GAMES, GOSSIPS_BY_LOCATION } from '@ootmm/data';
@@ -109,6 +110,7 @@ export function cloneWorld(world: World): World {
     entranceOverridesRev: new Map(world.entranceOverridesRev),
     resolvedFlags: world.resolvedFlags,
     exprParsers: world.exprParsers,
+    dungeonControlRules: world.dungeonControlRules,
     dungeonsEntrances: new Map(world.dungeonsEntrances),
     checkItems: new Map(world.checkItems),
   };
@@ -171,8 +173,10 @@ class LogicPassWorld {
         region: 'NONE',
       };
     }
-    if (!this.state.settingsListsOnly)
+    if (!this.state.settingsListsOnly) {
+      buildDungeonControls(this.world, this.state.settings.erDoors !== 'none');
       buildDoorAreas(this.world, this.state.settings);
+    }
     return this.world;
   }
 

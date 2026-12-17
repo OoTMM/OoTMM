@@ -1,4 +1,5 @@
 #include "En_Kanban.h"
+#include <combo/dungeon.h>
 #include <combo/instances.h>
 #include <assets/oot/objects/gameplay_keep.h>
 #include <assets/oot/objects/object_kanban.h>
@@ -252,10 +253,63 @@ static void EnKanban_LocText(PlayState* play)
     comboTextAutoLineBreaks(start);
 }
 
+static void EnKanban_DungeonHints(PlayState* play, const u8* dungeons, const char* first, const char* second)
+{
+    char* b = play->msgCtx.font.msgBuf;
+
+    comboTextAppendHeader(&b);
+    comboTextAppendStr(&b, first);
+    comboTextAppendStr(&b, TEXT_NL);
+    comboTextAppendRoomHint(&b, dungeons[0]);
+    comboTextAppendStr(&b, "." TEXT_NL);
+    comboTextAppendStr(&b, second);
+    comboTextAppendStr(&b, TEXT_NL);
+    comboTextAppendRoomHint(&b, dungeons[1]);
+    comboTextAppendStr(&b, "." TEXT_END);
+}
+
+static void EnKanban_WaterLevels(PlayState* play)
+{
+    char* b = play->msgCtx.font.msgBuf;
+    int mixed = Config_Flag(CFG_ER_DOORS_MIX_ROOMS);
+
+    comboTextAppendHeader(&b);
+    comboTextAppendStr(&b, mixed ? TEXT_COLOR_TEAL "Water level switches" TEXT_CZ :
+        TEXT_COLOR_TEAL "Water levels - closest entrances" TEXT_CZ);
+    comboTextAppendStr(&b, TEXT_NL "Low" TEXT_SPACE("\x18"));
+    comboTextAppendRoomHint(&b, gComboConfig.waterLevelDungeons[0]);
+    comboTextAppendStr(&b, TEXT_NL "Medium" TEXT_SPACE("\x06"));
+    comboTextAppendRoomHint(&b, gComboConfig.waterLevelDungeons[1]);
+    comboTextAppendStr(&b, mixed ? TEXT_NL "High door " : TEXT_NL "High" TEXT_SPACE("\x14"));
+    if (gComboConfig.waterHighDoorRegion)
+        comboTextAppendRegionName(&b, gComboConfig.waterHighDoorRegion, 0, TF_CAPITALIZE);
+    else
+        comboTextAppendStr(&b, "No known route");
+    comboTextAppendStr(&b, TEXT_END);
+}
+
 void EnKanban_TalkedTo(Actor* thisx, PlayState* play)
 {
     if (thisx->params == ENKANBAN_LOCATION_NAME) {
         EnKanban_LocText(play);
+    } else if (thisx->params == ENKANBAN_SPIRIT_LIGHT) {
+        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+            EnKanban_DungeonHints(play, gComboConfig.spiritLightDungeons,
+                "Align the cobra mirrors in", "Lower the sunlit lift in");
+        else
+            EnKanban_DungeonHints(play, gComboConfig.spiritLightDungeons,
+                "Cobra mirrors - closest entrance", "Sunlit lift - closest entrance");
+    } else if (thisx->params == ENKANBAN_FOREST_HALLS) {
+        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+            EnKanban_DungeonHints(play, gComboConfig.forestHallDungeons,
+                Config_IsMq(MQ_TEMPLE_FOREST) ? "The west hall's crystal is in" : "The west hall's eye switch is in",
+                "The east hall's frozen eye is in");
+        else
+            EnKanban_DungeonHints(play, gComboConfig.forestHallDungeons,
+                Config_IsMq(MQ_TEMPLE_FOREST) ? "West crystal - closest entrance" : "West eye - closest entrance",
+                "East frozen eye - closest entrance");
+    } else if (thisx->params == ENKANBAN_WATER_LEVELS) {
+        EnKanban_WaterLevels(play);
     } else if ((thisx->params & 0xff00) == ENKANBAN_SPECIAL_COND) {
         SpecialConds_HijackTextRequirements(play, thisx->params & 0xff);
     }
@@ -281,7 +335,8 @@ void EnKanban_Init(Actor* thisx, PlayState* play) {
         } else {
             this->actor.messageId = this->actor.params | 0x300;
         }
-        if (this->actor.params == ENKANBAN_LOCATION_NAME) {
+        if (this->actor.params == ENKANBAN_LOCATION_NAME || this->actor.params == ENKANBAN_SPIRIT_LIGHT ||
+            this->actor.params == ENKANBAN_FOREST_HALLS || this->actor.params == ENKANBAN_WATER_LEVELS) {
             this->actor.messageId = 0x300;
         }
         this->bounceX = 1;

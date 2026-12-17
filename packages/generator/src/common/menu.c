@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/custom.h>
 #include <combo/dungeon.h>
+#include <combo/dungeon_controls.h>
 #include <combo/entrance.h>
 #include <combo/menu.h>
 #include <combo/sr.h>
@@ -8,6 +9,9 @@
 #include <combo/config.h>
 #include <combo/global.h>
 #include <combo/notes.h>
+#if defined(GAME_MM)
+# include <combo/mm/pause_menu.h>
+#endif
 
 #define VTX_COUNT 2048
 
@@ -45,9 +49,9 @@ int  gMenuVtxTTL;
 typedef struct
 {
     const char* name;
-    int id;
-    int dungeonId;
-    int flags;
+    u8 id;
+    s8 dungeonId;
+    u8 flags;
 }
 DungeonDef;
 
@@ -1441,8 +1445,83 @@ static void updateCursor(PlayState* play)
     }
 }
 
+static void movePageCursor(PlayState* play, s16 side)
+{
+    PauseContext* pause = &play->pauseCtx;
+    if (!pause->cursorSpecialPos)
+    {
+#if defined(GAME_OOT)
+        void (*moveTo)(PlayState*, u16) = OverlayAddr(0x8081f184);
+#else
+        void (*moveTo)(PlayState*, s16) = OverlayAddr(0x80821984);
+#endif
+        moveTo(play, side);
+    }
+    else if (pause->cursorSpecialPos != side)
+    {
+#if defined(GAME_OOT)
+        pause->cursorSpecialPos = 0;
+        pause->nameDisplayTimer = 0;
+        PlaySound(0x4809);
+#else
+        void (*moveFrom)(PlayState*) = OverlayAddr(0x80821a04);
+        moveFrom(play);
+#endif
+    }
+}
+
+static void updateControls(PlayState* play)
+{
+    DungeonControls controls;
+    u16 press = play->state.input[0].press.button;
+    int y = play->pauseCtx.stickAdjY;
+    int direction = 0;
+
+    if ((press & U_JPAD) || y > 30)
+        direction = -1;
+    else if ((press & D_JPAD) || y < -30)
+        direction = 1;
+    if (direction)
+    {
+        DungeonControls_Get(play, &controls);
+        if (controls.count > 1)
+        {
+            g.menuCursor = (g.menuCursor + direction + controls.count) % controls.count;
+            PlaySound(0x4809);
+        }
+    }
+    if (press & A_BUTTON)
+        PlaySound(DungeonControls_Select(play, g.menuCursor) ? 0x4809 : 0x4806);
+}
+
+static const struct
+{
+    u16 flag;
+    u16 shared;
+    u16 required;
+    u16 count;
+}
+kMenuPages[] = {
+    [MENU_SOULS_OOT_ENEMY]   = { CFG_OOT_SOULS_ENEMY, CFG_SHARED_SOULS_ENEMY, 0, OOT_ENEMY_SOULS_NATIVE },
+    [MENU_SOULS_OOT_FOREIGN] = { CFG_OOT_SOULS_ENEMY, CFG_SHARED_SOULS_ENEMY, CFG_OOT_CROSS_GAME_ENEMIES, ARRAY_COUNT(kSoulsEnemyOot) - OOT_ENEMY_SOULS_NATIVE },
+    [MENU_SOULS_OOT_BOSS]    = { CFG_OOT_SOULS_BOSS, 0, 0, ARRAY_COUNT(kSoulsBossOot) },
+    [MENU_SOULS_OOT_NPC]     = { CFG_OOT_SOULS_NPC, CFG_SHARED_SOULS_NPC, 0, ARRAY_COUNT(kSoulsNpcOot) },
+    [MENU_SOULS_OOT_ANIMAL]  = { CFG_OOT_SOULS_ANIMAL, CFG_SHARED_SOULS_ANIMAL, 0, ARRAY_COUNT(kSoulsAnimalOot) },
+    [MENU_SOULS_OOT_MISC]    = { CFG_OOT_SOULS_MISC, CFG_SHARED_SOULS_MISC, 0, ARRAY_COUNT(kSoulsMiscOot) },
+    [MENU_SOULS_MM_ENEMY]    = { CFG_MM_SOULS_ENEMY, CFG_SHARED_SOULS_ENEMY, 0, MM_ENEMY_SOULS_NATIVE },
+    [MENU_SOULS_MM_FOREIGN]  = { CFG_MM_SOULS_ENEMY, CFG_SHARED_SOULS_ENEMY, CFG_MM_CROSS_GAME_ENEMIES, ARRAY_COUNT(kSoulsEnemyMm) - MM_ENEMY_SOULS_NATIVE },
+    [MENU_SOULS_MM_BOSS]     = { CFG_MM_SOULS_BOSS, 0, 0, ARRAY_COUNT(kSoulsBossMm) },
+    [MENU_SOULS_MM_NPC]      = { CFG_MM_SOULS_NPC, CFG_SHARED_SOULS_NPC, 0, ARRAY_COUNT(kSoulsNpcMm) },
+    [MENU_SOULS_MM_ANIMAL]   = { CFG_MM_SOULS_ANIMAL, CFG_SHARED_SOULS_ANIMAL, 0, ARRAY_COUNT(kSoulsAnimalMm) },
+    [MENU_SOULS_MM_MISC]     = { CFG_MM_SOULS_MISC, CFG_SHARED_SOULS_MISC, 0, ARRAY_COUNT(kSoulsMiscMm) },
+    [MENU_RUSTY_KEYS_OOT]    = { CFG_OOT_RUSTY_KEYS, 0, 0, ARRAY_COUNT(kRustyKeysNamesOot) },
+    [MENU_RUSTY_KEYS_MM]     = { CFG_MM_RUSTY_KEYS, 0, 0, ARRAY_COUNT(kRustyKeysNamesMm) },
+};
+
 void comboMenuUpdate(PlayState* play)
 {
+    PauseContext* pause = &play->pauseCtx;
+
     switch (g.menuScreen)
     {
     case MENU_INFO:
@@ -1454,51 +1533,23 @@ void comboMenuUpdate(PlayState* play)
     case MENU_SONG_NOTES_MM:
         g.menuCursorMax = gSongNotesCountMm;
         break;
-    case MENU_SOULS_OOT_ENEMY:
-        g.menuCursorMax = OOT_ENEMY_SOULS_NATIVE;
-        break;
-    case MENU_SOULS_OOT_FOREIGN:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsEnemyOot) - OOT_ENEMY_SOULS_NATIVE;
-        break;
-    case MENU_SOULS_OOT_BOSS:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsBossOot);
-        break;
-    case MENU_SOULS_OOT_NPC:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsNpcOot);
-        break;
-    case MENU_SOULS_OOT_ANIMAL:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsAnimalOot);
-        break;
-    case MENU_SOULS_OOT_MISC:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsMiscOot);
-        break;
-    case MENU_SOULS_MM_ENEMY:
-        g.menuCursorMax = MM_ENEMY_SOULS_NATIVE;
-        break;
-    case MENU_SOULS_MM_FOREIGN:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsEnemyMm) - MM_ENEMY_SOULS_NATIVE;
-        break;
-    case MENU_SOULS_MM_BOSS:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsBossMm);
-        break;
-    case MENU_SOULS_MM_NPC:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsNpcMm);
-        break;
-    case MENU_SOULS_MM_ANIMAL:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsAnimalMm);
-        break;
-    case MENU_SOULS_MM_MISC:
-        g.menuCursorMax = ARRAY_COUNT(kSoulsMiscMm);
-        break;
-    case MENU_RUSTY_KEYS_OOT:
-        g.menuCursorMax = ARRAY_COUNT(kRustyKeysNamesOot);
-        break;
-    case MENU_RUSTY_KEYS_MM:
-        g.menuCursorMax = ARRAY_COUNT(kRustyKeysNamesMm);
+    default:
+        if (g.menuScreen < ARRAY_COUNT(kMenuPages))
+            g.menuCursorMax = kMenuPages[g.menuScreen].count;
         break;
     }
 
-    updateCursor(play);
+    if (pause->state != PAUSE_STATE_MAIN || pause->mainState != 0)
+        return;
+    if (pause->stickAdjX < -30 || pause->stickAdjX > 30)
+        movePageCursor(play, pause->stickAdjX < 0 ? PAUSE_CURSOR_PAGE_LEFT : PAUSE_CURSOR_PAGE_RIGHT);
+    else if (!pause->cursorSpecialPos)
+    {
+        if (g.menuScreen == MENU_DUNGEON_CONTROLS)
+            updateControls(play);
+        else
+            updateCursor(play);
+    }
 }
 
 static int min(int a, int b)
@@ -1565,6 +1616,43 @@ static void drawMenuInfo(PlayState* play)
     CLOSE_DISPS();
 }
 
+static void drawControls(PlayState* play)
+{
+    DungeonControls controls;
+    DungeonControls_Get(play, &controls);
+    OPEN_DISPS(play->state.gfxCtx);
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 225, 80, 255);
+    printStr(play, controls.title, -108.f, 52.f);
+    for (int i = 0; i < controls.count; ++i)
+    {
+        const DungeonOption* row = &controls.options[i];
+        float y = (controls.count - 1) * 6.5f - i * 13.f;
+        if (g.menuCursor == i && !play->pauseCtx.cursorSpecialPos)
+        {
+            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 225, 80, 255);
+            printChar(play, '>', -99.f, y);
+        }
+        if (row->current)
+        {
+            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 74, 166, 255, 255);
+        }
+        else
+        {
+            int c = row->unlocked ? 255 : 128;
+            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, c, c, c, 255);
+        }
+        printStr(play, row->name, -90.f, y);
+        if (row->value)
+            printStr(play, row->value, 20.f, y);
+    }
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 210, 210, 210, 255);
+    if (controls.note)
+        printStr(play, controls.note, -104.f, -30.f);
+    printStr(play, controls.toggle ? "A Toggle" : "A Select", -104.f, -52.f);
+    printStr(play, "L/C-Up Next", -8.f, -52.f);
+    CLOSE_DISPS();
+}
+
 void comboMenuTick(void)
 {
     if (gMenuVtxTTL)
@@ -1602,6 +1690,9 @@ void comboMenuDraw(PlayState* play)
 
     switch (g.menuScreen)
     {
+    case MENU_DUNGEON_CONTROLS:
+        drawControls(play);
+        break;
     case MENU_INFO:
         drawMenuInfo(play);
         break;
@@ -1658,9 +1749,19 @@ void comboMenuDraw(PlayState* play)
 
 void comboMenuNext(void)
 {
+    if (g.menuScreen == MENU_NONE && DungeonControls_Available(gPlay))
+    {
+        g.menuScreen = MENU_DUNGEON_CONTROLS;
+        g.menuCursor = 0;
+        PlaySound(0x4809);
+        return;
+    }
+    int leavingControls = g.menuScreen == MENU_DUNGEON_CONTROLS;
+    if (leavingControls)
+        g.menuScreen = MENU_NONE;
     if (Config_Flag(CFG_MENU_NOTEBOOK) && !gMmSave.info.inventory.quest.notebook)
     {
-        PlaySound(0x4806);
+        PlaySound(leavingControls ? 0x4809 : 0x4806);
         return;
     }
 
@@ -1673,47 +1774,15 @@ void comboMenuNext(void)
         g.menuScreen++;
     if (g.menuScreen == MENU_SONG_NOTES_MM && (!Config_Flag(CFG_SONG_NOTES) || Config_Flag(CFG_ONLY_OOT)))
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_ENEMY &&
-        !Config_Flag(CFG_OOT_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY))
+    while (g.menuScreen >= MENU_SOULS_OOT_ENEMY && g.menuScreen < ARRAY_COUNT(kMenuPages))
+    {
+        int page = g.menuScreen;
+        if ((Config_Flag(kMenuPages[page].flag) || (kMenuPages[page].shared && Config_Flag(kMenuPages[page].shared))) &&
+            (!kMenuPages[page].required || Config_Flag(kMenuPages[page].required)))
+            break;
         g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_FOREIGN &&
-        ((!Config_Flag(CFG_OOT_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY)) ||
-         !Config_Flag(CFG_OOT_CROSS_GAME_ENEMIES)))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_BOSS && !Config_Flag(CFG_OOT_SOULS_BOSS))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_NPC &&
-        !Config_Flag(CFG_OOT_SOULS_NPC) && !Config_Flag(CFG_SHARED_SOULS_NPC))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_ANIMAL &&
-        !Config_Flag(CFG_OOT_SOULS_ANIMAL) && !Config_Flag(CFG_SHARED_SOULS_ANIMAL))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_OOT_MISC &&
-        !Config_Flag(CFG_OOT_SOULS_MISC) && !Config_Flag(CFG_SHARED_SOULS_MISC))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_ENEMY &&
-        !Config_Flag(CFG_MM_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_FOREIGN &&
-        ((!Config_Flag(CFG_MM_SOULS_ENEMY) && !Config_Flag(CFG_SHARED_SOULS_ENEMY)) ||
-         !Config_Flag(CFG_MM_CROSS_GAME_ENEMIES)))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_BOSS && !Config_Flag(CFG_MM_SOULS_BOSS))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_NPC &&
-        !Config_Flag(CFG_MM_SOULS_NPC) && !Config_Flag(CFG_SHARED_SOULS_NPC))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_ANIMAL &&
-        !Config_Flag(CFG_MM_SOULS_ANIMAL) && !Config_Flag(CFG_SHARED_SOULS_ANIMAL))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_SOULS_MM_MISC &&
-        !Config_Flag(CFG_MM_SOULS_MISC) && !Config_Flag(CFG_SHARED_SOULS_MISC))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_RUSTY_KEYS_OOT && !Config_Flag(CFG_OOT_RUSTY_KEYS))
-        g.menuScreen++;
-    if (g.menuScreen == MENU_RUSTY_KEYS_MM && !Config_Flag(CFG_MM_RUSTY_KEYS))
-        g.menuScreen++;
+    }
 
-    if (g.menuScreen >= MENU_MAX)
+    if (g.menuScreen >= MENU_DUNGEON_CONTROLS)
         g.menuScreen = MENU_NONE;
 }

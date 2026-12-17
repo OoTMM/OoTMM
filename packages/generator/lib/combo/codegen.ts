@@ -2,7 +2,7 @@ import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { ENTRANCES, NPC, SCENES } from '@ootmm/data';
 import { COSMETICS, Monitor, SETTINGS } from '@ootmm/core';
-import { PRICE_RANGES } from '@ootmm/logic';
+import { DUNGEON_CONTROL_DEFS, PRICE_RANGES } from '@ootmm/logic';
 
 import { DRAWGI, GI } from './data';
 import { PATCH_GROUP_VALUES } from './patch-build/group';
@@ -236,6 +236,7 @@ export const codegen = async (monitor: Monitor) => {
     codegenFile(SCENES,               "SCE",      "scenes.h",             "GENERATED_SCENES_H"),
     codegenFile(NPC,                  "NPC",      "npc.h",                "GENERATED_NPC_H"),
     codegenFile(CONFVARS_VALUES,      "CFG",      "generated_config.h",   "GENERATED_CONFIG_H"),
+    codegenFile(DUNGEON_CONTROL_DEFS, "DC",       "control_checks.h",     "GENERATED_CONTROL_CHECKS_H"),
     codegenFile(PATCH_GROUP_VALUES,   "PG",       "patch_group.h",        "GENERATED_PATCH_GROUP_H"),
     codegenFile(PRICE_RANGES,         "PRICES",   "prices.h",             "GENERATED_PRICES_H"),
   ]);

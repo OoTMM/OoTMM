@@ -1,15 +1,17 @@
-import type { Game } from '@ootmm/data';
+import type { Entrance, Game } from '@ootmm/data';
 import type { Settings, CountMap, Region } from '@ootmm/core';
 import type { PlayerItems, PlayerItem } from './items';
 import type { ItemPlacement, Location } from './types';
 import type { Analysis, AnalysisPath } from './analysis';
-import type { World } from './world';
+import type { RoomPreset, World } from './world';
 
-import { hintLocations, CHECKS_BY_LOCATION } from '@ootmm/data';
+import { hintLocations, CHECKS_BY_LOCATION, ENTRANCES, REGIONS } from '@ootmm/data';
 import { Monitor, Random, sample, shuffle, randomInt, countMapArray, makeRegion } from '@ootmm/core';
 import { ItemGroups, ItemHelpers, Items, itemByID, makePlayerItem } from './items';
 import { Pathfinder } from './pathfind';
-import { DUNGEONS_REGIONS } from './world';
+import { DUNGEONS_REGIONS, FOREST_POES, ROOM_PRESETS } from './world';
+import { DUNGEONS_BY_KEY } from './data/dungeons';
+import { DUNGEON_ENTRANCES } from './solver/entrances';
 import { isLocationFullyShuffled, locationData, makeLocation } from './locations';
 
 const FIXED_HINTS_LOCATIONS = [
@@ -126,7 +128,117 @@ export type HintGossipJunk = {
 
 export type HintGossip = { game: Game } & (HintGossipPath | HintGossipFoolish | HintGossipItemExact | HintGossipItemRegion | HintGossipJunk);
 
-type WorldItemHints = {
+function nearestDungeonEntrances(world: World) {
+  const doors = new Map<string, string>();
+  for (const [source, target] of world.entranceOverrides) {
+    const from = ENTRANCES[source as Entrance];
+    if (from.type === 'door')
+      doors.set(from.from, ENTRANCES[target as Entrance].to);
+  }
+
+  const routes = new Map<string, string>();
+  let layer = new Map<string, string>();
+  for (const id of DUNGEON_ENTRANCES) {
+    const start = id === 'MM_MOON' ? 'MM Moon' : ENTRANCES[id].to;
+    const dungeon = id === 'MM_MOON' ? 'Moon' : world.areas[start]?.dungeon;
+    if (!dungeon || !world.areas[start])
+      continue;
+    const sources = world.entranceOverridesRev.get(id);
+    if (sources?.every(src => ENTRANCES[src as Entrance].type === 'door'))
+      continue;
+    layer.set(start, dungeon);
+  }
+
+  while (layer.size) {
+    const next = new Map<string, string>();
+    for (const [name, dungeon] of layer) {
+      if (routes.has(name))
+        continue;
+      routes.set(name, dungeon);
+      const area = world.areas[name];
+      for (const [exit, rule] of Object.entries(area.exits)) {
+        const dest = world.areas[exit];
+        if (!dest || dest.boss || rule.type === 'false' || routes.has(exit))
+          continue;
+        if (doors.get(name) === exit) {
+          if (!next.has(exit))
+            next.set(exit, dungeon);
+        } else if (!layer.has(exit) && (area.dungeon ? area.dungeon === dest.dungeon : area.region === dest.region)) {
+          layer.set(exit, dungeon);
+        }
+      }
+    }
+    layer = next;
+  }
+  return routes;
+}
+
+export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'none') {
+  const routes = erDoors === 'ownGame' || erDoors === 'full' ? nearestDungeonEntrances(world) : undefined;
+  const rooms = routes ? Array.from(routes.keys()) : Object.keys(world.areas).filter(name => world.areas[name].dungeon);
+  const dungeonForRoom = (room: string | undefined, fallback: string) => {
+    const dungeon = routes ? room && routes.get(room) : (room && world.areas[room]?.dungeon) || fallback;
+    return dungeon ? DUNGEONS_BY_KEY.get(dungeon)!.id : 0xff;
+  };
+  const dungeonForEvents = (events: string[], fallback: string) => {
+    const room = rooms.find(name => events.some(event => world.areas[name].events[event]));
+    return dungeonForRoom(room, fallback);
+  };
+  const dungeonFor = (preset: RoomPreset, fallback: string) => {
+    const [, ...events] = ROOM_PRESETS.find(([key]) => key === preset)!;
+    return dungeonForEvents(events, fallback);
+  };
+  const doorRegion = (target: Entrance, fallback: keyof typeof REGIONS) => {
+    const sources = world.entranceOverridesRev.get(target) as readonly Entrance[] | undefined;
+    if (routes) {
+      const from = (sources ?? [target]).map(id => ENTRANCES[id].from);
+      const to = ENTRANCES[target].to;
+      for (const [name, dungeon] of routes) {
+        const rule = world.areas[name].exits[to];
+        if (from.includes(name) && rule && rule.type !== 'false')
+          return REGIONS[dungeon === 'IST' ? 'MM_TEMPLE_STONE_TOWER_INVERTED' : DUNGEONS_REGIONS[dungeon] as keyof typeof REGIONS];
+      }
+      return REGIONS.NONE;
+    }
+    const source = sources?.find(id => ENTRANCES[id].type === 'door') ?? sources?.[0] ?? target;
+    const area = world.areas[ENTRANCES[source].from];
+    return area ? REGIONS[area.region as keyof typeof REGIONS] || REGIONS.NAMELESS : REGIONS[fallback];
+  };
+  return {
+    poeDungeons: FOREST_POES.map(([preset]) => dungeonFor(preset, 'Forest')),
+    parasiteDungeons: [
+      dungeonFor('PRESET_JABU_RED', 'JJ'),
+      dungeonFor('PRESET_JABU_GREEN', 'JJ'),
+      dungeonFor('PRESET_JABU_BLUE', 'JJ'),
+    ],
+    valveDungeons: [
+      dungeonFor('PRESET_GB_RED', 'GB'),
+      dungeonFor('PRESET_GB_RED2', 'GB'),
+      dungeonFor('PRESET_GB_GREEN', 'GB'),
+      dungeonFor('PRESET_GB_GREEN2', 'GB'),
+      dungeonForRoom('MM Great Bay Temple Pre-Boss', 'GB'),
+      dungeonFor('PRESET_GB_WHEEL', 'GB'),
+    ],
+    spiritLightDungeons: [
+      dungeonFor('PRESET_SPIRIT_MIRRORS', 'Spirit'),
+      dungeonForEvents(['OOT_SPIRIT_LIGHT_STATUE', 'OOT_SPIRIT_TEMPLE_LIGHT'], 'Spirit'),
+    ],
+    forestHallDungeons: [
+      dungeonFor('PRESET_FOREST_WEST', 'Forest'),
+      dungeonFor('PRESET_FOREST_EAST', 'Forest'),
+    ],
+    waterLevelDungeons: [
+      dungeonFor('PRESET_WATER_LOW', 'Water'),
+      dungeonFor('PRESET_WATER_MEDIUM', 'Water'),
+    ],
+    waterHighDoorRegion: doorRegion(world.resolvedFlags.mqDungeons.has('Water')
+      ? 'OOT_MQ_TEMPLE_WATER_ELEVATOR_ROOM_UPPER_DOOR_TO_MAIN_ROOM'
+      : 'OOT_TEMPLE_WATER_ELEVATOR_ROOM_UPPER_DOOR_TO_MAIN_ROOM', 'OOT_TEMPLE_WATER'),
+    snowheadPillarDoorRegion: doorRegion('MM_TEMPLE_SNOWHEAD_PILLARS_ROOM_DOOR_TO_SWITCH_CAGE', 'MM_TEMPLE_SNOWHEAD'),
+  };
+}
+
+type WorldItemHints = ReturnType<typeof roomHintDungeons> & {
   dungeonRewards: Region[];
   lightArrow: Region;
   oathToOrder: Region[];
@@ -858,6 +970,7 @@ class LogicPassHints {
       const staticHintsImportances = FIXED_HINTS_LOCATIONS.map(x => this.locImportance(makeLocation(x, world)));
 
       worldItemHints.push({
+        ...roomHintDungeons(this.state.worlds[world], this.state.settings.erDoors),
         dungeonRewards: locRegDungeonRewards.map(x => x.region),
         lightArrow: locRegLightArrow.region,
         oathToOrder: locRegOathToOrder.map(x => x.region),

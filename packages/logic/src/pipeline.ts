@@ -21,6 +21,7 @@ import { logicPassCloak, logicPassEntrances, logicPassMinimize, logicPassSolver 
 import { logicPassAnalysis, logicPassAnalysisFoolish, logicPassAnalysisPaths } from './analysis';
 import { logicPassHints } from './hints';
 import { logicPassPrice } from './price';
+import { dungeonControlProgram } from './dungeon-control-program';
 
 type LogicPassFunc<State, Out> = (state: State) => Out;
 
@@ -52,6 +53,7 @@ export type LogicResultWorld = {
   dungeonsEntrances: Map<string, DungeonEntrance>;
   preCompleted: Set<string>;
   roomPresets?: World['roomPresets'];
+  dungeonControls?: Uint8Array;
   locations: Set<string>;
   regions: { [k: string]: string };
   dungeons: { [k: string]: Set<string> };
@@ -260,6 +262,7 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
       dungeonsEntrances: w.dungeonsEntrances,
       preCompleted: w.preCompleted,
       roomPresets: w.roomPresets,
+      dungeonControls: dungeonControlProgram(w),
       locations: w.locations,
       regions: w.regions,
       dungeons: w.dungeons,

@@ -370,6 +370,7 @@ export const CONFVARS = [
   'GLOOM_HEARTS_ON_DEATH_IGNORE_FAIRIES',
   ...ROOM_PRESETS.map(([preset]) => preset),
   'ENEMY_INFINITE_RANGE',
+  'ER_DOORS_HINTS',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];

@@ -13,7 +13,7 @@ function exprTransformSingle(expr: Expr, cb: (x: Expr) => Expr | null): Expr {
   return expr;
 }
 
-function exprTransform(expr: Expr, cb: (x: Expr) => Expr | null): Expr {
+export function exprTransform(expr: Expr, cb: (x: Expr) => Expr | null): Expr {
   switch (expr.type) {
   case 'enemy': return exprTransformSingle(exprEnemy(expr.name, expr.target, exprTransform(expr.expr, cb)), cb);
     case 'and': return exprTransformSingle(exprAnd(expr.exprs.map(e => exprTransform(e, cb))), cb);

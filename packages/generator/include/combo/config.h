@@ -2,6 +2,7 @@
 #define COMBO_CONFIG_H
 
 #include <combo/generated_config.h>
+#include <combo/control_checks.h>
 #include <combo/prices.h>
 #include <combo/types.h>
 
@@ -60,6 +61,15 @@ typedef struct
     u8              giantsKnifeDurabilityMm;
     u8              mmStrengthAgeRequirement;
     u8              mmAgeRequirements[0x40];
+    u8              poeDungeons[3];
+    u8              parasiteDungeons[3];
+    u8              valveDungeons[6];
+    u8              spiritLightDungeons[2];
+    u8              forestHallDungeons[2];
+    u8              waterLevelDungeons[2];
+    u8              waterHighDoorRegion;
+    u8              snowheadPillarDoorRegion;
+    u8              dungeonControls[DC_SIZE];
 }
 ComboConfig;
 

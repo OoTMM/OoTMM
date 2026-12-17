@@ -3,6 +3,16 @@ import type { LogicResultWorld } from '@ootmm/logic';
 import type { Confvar } from '../confvars';
 import { isEntranceShuffle, mustStartWithMasterSword } from '@ootmm/logic';
 
+export function doorShuffleFlags(settings: Settings) {
+  const enabled = settings.erDoors !== 'none';
+  const ownDungeon = settings.erDoors === 'ownDungeon';
+  return {
+    ER_DOORS: enabled,
+    ER_DOORS_MIX_ROOMS: ownDungeon && settings.erDoorsMixRooms,
+    ER_DOORS_HINTS: enabled && (!ownDungeon || settings.erDoorsMixRooms),
+  };
+}
+
 export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Confvar> {
   const config = new Set<Confvar>;
   for (const preset of world.roomPresets ?? [])
@@ -49,8 +59,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     ER_DUNGEONS: settings.erDungeons !== 'none',
     ER_MAJOR_DUNGEONS: settings.erMajorDungeons,
     ER_BOSS: settings.erBoss !== 'none',
-    ER_DOORS: settings.erDoors !== 'none',
-    ER_DOORS_MIX_ROOMS: settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms,
+    ...doorShuffleFlags(settings),
     ER_DOORS_OVERWORLD: settings.erDoors !== 'none' && settings.erDoorsOverworld,
     ER_ANY: isEntranceShuffle(settings),
     SHARED_BOWS: settings.sharedBows,

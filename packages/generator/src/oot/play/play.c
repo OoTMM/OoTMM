@@ -8,6 +8,7 @@
 #include <combo/dpad.h>
 #include <combo/draw.h>
 #include <combo/dungeon.h>
+#include <combo/dungeon_controls.h>
 #include <combo/entrance.h>
 #include <combo/global.h>
 #include <combo/inventory.h>
@@ -491,9 +492,6 @@ static void Play_AfterInit(PlayState* play)
     }
     comboSpawnCustomWarps(play);
 
-    /* Signs */
-    ComboPlay_SpawnExtraSigns(play);
-
     Play_SpawnDekuFlowers(play, -1);
 
     /* Adult kakariko gate */
@@ -628,6 +626,7 @@ void hookPlay_Init(PlayState* play)
     masterSwordFix(play);
 
     Play_Init(play);
+    DungeonControls_Init(play);
     Play_AfterInit(play);
 
     if (!g.customKeep)
@@ -645,6 +644,7 @@ void Play_MainWrapper(PlayState* play)
         play->state.input[0].press.button = (play->state.frameCount & 1) ? A_BUTTON : 0;
 
     comboMenuTick();
+    DungeonControls_Update(play);
     Debug_Input();
     comboCacheGarbageCollect();
     comboObjectsGC();

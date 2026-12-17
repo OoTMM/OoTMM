@@ -2,6 +2,7 @@
 #include <combo/custom.h>
 #include <combo/config.h>
 #include <combo/data/song_events.h>
+#include <combo/dungeon_controls.h>
 #include <combo/oot/ocarina.h>
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
@@ -168,7 +169,9 @@ void EnOkarinaTag_Init(Actor* thisx, PlayState* play) {
         this->interactRange = this->actor.world.rot.z * 40.0f;
     }
 
-    if ((this->switchFlag >= 0) && (Flags_GetSwitch(play, this->switchFlag))) {
+    if (play->sceneId == SCE_OOT_TEMPLE_WATER && this->type == 7) {
+        this->actionFunc = func_80ABEF2C;
+    } else if ((this->switchFlag >= 0) && (Flags_GetSwitch(play, this->switchFlag))) {
         EnOkarinaTag_Disable(this);
     } else {
         switch (this->type) {
@@ -248,6 +251,7 @@ void func_80ABF0CC(EnOkarinaTag* this, PlayState* play) {
                 Flags_SetSwitch(play, this->switchFlag);
             }
             if (play->sceneId == SCE_OOT_TEMPLE_WATER) {
+                DungeonControls_LearnWater(this->switchFlag);
                 play->msgCtx.msgMode = MSGMODE_PAUSED;
             }
             play->msgCtx.ocarinaMode = OCARINA_MODE_04;

@@ -70,6 +70,7 @@ export type World = {
   roomPresets?: Set<RoomPreset>;
   resolvedFlags: ResolvedWorldFlags;
   exprParsers: ExprParsers;
+  dungeonControlRules?: ExprMap;
   dungeonsEntrances: Map<string, DungeonEntrance>;
   checkItems: Map<string, Item>;
 };

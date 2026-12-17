@@ -22,6 +22,18 @@ static void ComboPlay_SpawnExtraSignSpecialCond(PlayState* play, float x, float 
 
 void ComboPlay_SpawnExtraSigns(PlayState* play)
 {
+    if (Config_Flag(CFG_ER_DOORS_HINTS))
+    {
+        if (play->sceneId == SCE_OOT_TEMPLE_FOREST && play->roomCtx.curRoom.num == 2)
+            ComboPlay_SpawnExtraSign(play, 264.f, 383.f, -842.f, -0x3400, ENKANBAN_FOREST_HALLS);
+
+        if (play->sceneId == SCE_OOT_TEMPLE_WATER && play->roomCtx.curRoom.num == 0)
+            ComboPlay_SpawnExtraSign(play, -136.f, 780.f, 520.f, -0x2400, ENKANBAN_WATER_LEVELS);
+
+        if (play->sceneId == SCE_OOT_TEMPLE_SPIRIT && play->roomCtx.curRoom.num == 5)
+            ComboPlay_SpawnExtraSign(play, 265.f, 333.f, -1120.f, -0x2000, ENKANBAN_SPIRIT_LIGHT);
+    }
+
     if (Config_Flag(CFG_ER_GROTTOS))
     {
         switch (play->sceneId)

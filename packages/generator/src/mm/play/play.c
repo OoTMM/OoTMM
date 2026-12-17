@@ -15,6 +15,7 @@
 #include <combo/mark.h>
 #include <combo/mask.h>
 #include <combo/menu.h>
+#include <combo/dungeon_controls.h>
 #include <combo/message.h>
 #include <combo/mm/ocarina.h>
 #include <combo/multi.h>
@@ -440,7 +441,6 @@ static void Play_AfterInit(PlayState* play)
     spawnSirloin(play);
     spawnCustomBgLonepeak(play);
 
-    ComboPlay_SpawnExtraSigns(play);
     Play_CheckRoomChangeHook(play);
 
     Play_CheckItemRestrictions();
@@ -763,6 +763,7 @@ void hookPlay_Init(PlayState* play)
     if (gComboConfig.preCompleted)
         Play_ApplyRoomPresets();
     Play_Init(play);
+    DungeonControls_Init(play);
     Play_AfterInit(play);
 
     if (isEndOfGame)
@@ -810,6 +811,7 @@ void Play_MainWrapper(PlayState* play)
         play->state.input[0].press.button = (play->state.frameCount & 1) ? A_BUTTON : 0;
 
     comboMenuTick();
+    DungeonControls_Update(play);
     Debug_Input();
     malloc_check();
     comboCacheGarbageCollect();

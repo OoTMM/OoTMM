@@ -167,10 +167,54 @@ static void EnKanban_LocText(PlayState* play)
     comboTextAutoLineBreaks(start);
 }
 
+static void EnKanban_ValveText(PlayState* play)
+{
+    static const char* const labels[] = {
+        TEXT_COLOR_RED "Red valve 1 (pump room)", TEXT_COLOR_RED "Red valve 2 (ice block)",
+        TEXT_COLOR_GREEN "Green valve 1 (pump room)", TEXT_COLOR_GREEN "Green valve 2 (seesaws)",
+        TEXT_COLOR_GREEN "Green valve 3 (boss geyser)", TEXT_COLOR_RED "Red" TEXT_COLOR_YELLOW " and yellow wheel valves",
+    };
+    char* b = play->msgCtx.font.textBuffer.schar;
+
+    comboTextAppendHeader(&b);
+    play->msgCtx.font.textBuffer.schar[0] = 0x01;
+    for (int i = 0; i < ARRAY_COUNT(labels); ++i)
+    {
+        if (i)
+            comboTextAppendStr(&b, (i & 1) ? TEXT_NL : TEXT_BB TEXT_FAST);
+        comboTextAppendStr(&b, labels[i]);
+        comboTextAppendStr(&b, TEXT_NL);
+        if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && gComboConfig.valveDungeons[i] != 0xff)
+            comboTextAppendStr(&b, "Via ");
+        comboTextAppendRoomHint(&b, gComboConfig.valveDungeons[i]);
+    }
+    comboTextAppendStr(&b, TEXT_END);
+}
+
+static void EnKanban_PillarText(PlayState* play)
+{
+    char* b = play->msgCtx.font.textBuffer.schar;
+
+    comboTextAppendHeader(&b);
+    play->msgCtx.font.textBuffer.schar[0] = 0x01;
+    int mixed = Config_Flag(CFG_ER_DOORS_MIX_ROOMS);
+    comboTextAppendStr(&b, mixed ? "The door to the pillar switch is" TEXT_NL :
+        "Pillar switch - closest entrance" TEXT_NL);
+    if (gComboConfig.snowheadPillarDoorRegion)
+        comboTextAppendRegionName(&b, gComboConfig.snowheadPillarDoorRegion, 0, mixed ? TF_PREPOS : TF_CAPITALIZE);
+    else
+        comboTextAppendStr(&b, "No known route");
+    comboTextAppendStr(&b, "." TEXT_END);
+}
+
 void EnKanban_TalkedTo(Actor* thisx, PlayState* play)
 {
     if (thisx->params == ENKANBAN_LOCATION_NAME) {
         EnKanban_LocText(play);
+    } else if (thisx->params == ENKANBAN_GB_VALVES) {
+        EnKanban_ValveText(play);
+    } else if (thisx->params == ENKANBAN_SH_PILLAR) {
+        EnKanban_PillarText(play);
     } else if ((thisx->params & 0xff00) == ENKANBAN_SPECIAL_COND) {
         SpecialConds_HijackTextRequirements(play, thisx->params & 0xff);
     }
@@ -197,7 +241,8 @@ void EnKanban_Init(Actor* thisx, PlayState* play) {
             }
         } else {
             this->actor.messageId = this->actor.params | ENKANBAN_FISHING;
-            if (this->actor.params == ENKANBAN_LOCATION_NAME)
+            if (this->actor.params == ENKANBAN_LOCATION_NAME || this->actor.params == ENKANBAN_GB_VALVES ||
+                this->actor.params == ENKANBAN_SH_PILLAR)
                 this->actor.messageId = 0x303;
         }
 

@@ -21,7 +21,7 @@
 #define MENU_SOULS_MM_MISC      15
 #define MENU_RUSTY_KEYS_OOT     16
 #define MENU_RUSTY_KEYS_MM      17
-#define MENU_MAX                18
+#define MENU_DUNGEON_CONTROLS   18
 
 typedef struct PlayState PlayState;
 

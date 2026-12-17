@@ -79,6 +79,14 @@ void comboTextAppendDungeonName(char** buffer, u8 dungeonId, const char* prefix)
     comboTextAppendClearColor(buffer);
 }
 
+void comboTextAppendRoomHint(char** buffer, u8 dungeonId)
+{
+    if (dungeonId == 0xff)
+        comboTextAppendStr(buffer, "No known route");
+    else
+        comboTextAppendDungeonName(buffer, dungeonId, NULL);
+}
+
 void comboTextAppendBossName(char** buffer, u8 bossId, const char* prefix)
 {
     comboTextAppendStr(buffer, kBossColors[bossId]);

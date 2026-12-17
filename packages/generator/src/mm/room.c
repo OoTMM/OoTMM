@@ -76,6 +76,9 @@ static void SpawnSetupActorsNativeFirst(PlayState* play, ActorContext* ctx)
         comboEnemyBeginSpawnBatch();
     ((void (*)(PlayState*, ActorContext*))0x800b9334)(play, ctx);
     if (batch)
+    {
         comboEnemyEndSpawnBatch(ctx, play);
+        ComboPlay_SpawnExtraSigns(play);
+    }
 }
 PATCH_CALL(0x800b97e8, SpawnSetupActorsNativeFirst);

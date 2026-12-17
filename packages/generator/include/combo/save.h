@@ -126,6 +126,7 @@ typedef struct ALIGNED(16)
     u8              homeLocks[16];
     MultiDamageSave damage;
     RespawnData     interiorEntrance;
+    u16             dungeonControls;
 }
 SharedCustomSave;
 

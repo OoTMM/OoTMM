@@ -7,6 +7,7 @@ export * from './locations';
 export * from './pathfind';
 export * from './price';
 export * from './world';
+export * from './dungeon-control-program';
 export * from './error';
 export * from './items/properties';
 export * from './solver';

@@ -334,14 +334,17 @@ static void KaleidoScope_HandleMapDungeonMenu(PlayState* play, void* unk, u32 ov
     KaleidoScopeHandler2 handler;
     int onMenu;
 
-    onMenu = play->pauseCtx.pageIndex == 1;
+    onMenu = play->pauseCtx.pageIndex == PAUSE_MAP;
     if (onMenu && play->state.input[0].press.button & (L_TRIG | U_CBUTTONS))
         comboMenuNext();
 
     if (g.menuScreen)
     {
         if (onMenu)
+        {
+            play->pauseCtx.cursorItem[PAUSE_MAP] = PAUSE_ITEM_NONE;
             comboMenuUpdate(play);
+        }
         comboMenuDraw(play);
     }
     else
@@ -366,6 +369,17 @@ static void KaleidoScope_HandleDungeonMenu(PlayState* play, void* unk)
 
 PATCH_CALL(0x808207e4, KaleidoScope_HandleDungeonMenu);
 PATCH_CALL(0x80820ac4, KaleidoScope_HandleDungeonMenu);
+
+static void KaleidoScope_DrawDungeonCursor(PlayState* play, u16 page)
+{
+    if (!g.menuScreen)
+    {
+        void (*drawCursor)(PlayState*, u16) = OverlayAddr(0x8081f760);
+        drawCursor(play, page);
+    }
+}
+
+PATCH_CALL(0x80820b08, KaleidoScope_DrawDungeonCursor);
 
 static void KaleidoScope_HandleDungeonChests(PlayState* play)
 {

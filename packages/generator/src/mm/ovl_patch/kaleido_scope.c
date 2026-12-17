@@ -794,6 +794,7 @@ static void KaleidoScope_UpdateMapDungeonMenu(PlayState* play, u32 overlayAddr)
 
     if (g.menuScreen)
     {
+        play->pauseCtx.cursorItem[PAUSE_MAP] = MM_PAUSE_ITEM_NONE;
         comboMenuUpdate(play);
     }
     else
@@ -818,6 +819,17 @@ static void KaleidoScope_DrawDungeonMenu(PlayState *play)
 
 PATCH_CALL(0x808229cc, KaleidoScope_DrawDungeonMenu);
 PATCH_CALL(0x80822f34, KaleidoScope_DrawDungeonMenu);
+
+static void KaleidoScope_DrawPageCursor(PlayState* play)
+{
+    if (!g.menuScreen || play->pauseCtx.pageIndex != PAUSE_MAP || play->pauseCtx.cursorSpecialPos)
+    {
+        KaleidoScopeHandler drawCursor = OverlayAddr(0x80827a8c);
+        drawCursor(play);
+    }
+}
+
+PATCH_CALL(0x808285cc, KaleidoScope_DrawPageCursor);
 
 static void KaleidoScope_UpdateMapMenu(PlayState* play)
 {

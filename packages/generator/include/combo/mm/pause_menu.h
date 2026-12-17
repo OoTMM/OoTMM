@@ -1,6 +1,9 @@
 #ifndef COMBO_MM_PAUSE_MENU_H
 #define COMBO_MM_PAUSE_MENU_H
 
+#define PAUSE_CURSOR_PAGE_LEFT 10
+#define PAUSE_CURSOR_PAGE_RIGHT 11
+
 typedef enum DebugEditor
 {
     /* 0 */ DEBUG_EDITOR_NONE,

@@ -41,6 +41,9 @@ typedef struct EnKanban {
 #define ENKANBAN_FISHING 0x300
 
 #define ENKANBAN_LOCATION_NAME  0x1000
+#define ENKANBAN_SPIRIT_LIGHT   0x1001
+#define ENKANBAN_FOREST_HALLS   0x1002
+#define ENKANBAN_WATER_LEVELS   0x1003
 #define ENKANBAN_SPECIAL_COND   0x1100
 
 extern void (*gEnKanban_TalkedTo)(Actor*, PlayState*);

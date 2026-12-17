@@ -5,7 +5,7 @@ import type { LogicResult, LogicResultWorld } from '@ootmm/logic';
 import { concatUint8Arrays } from 'uint8array-extras';
 import { ENTRANCES, REGIONS } from '@ootmm/data';
 import { SETTINGS, SPECIAL_CONDS, SPECIAL_CONDS_FIELDS, MM_AGE_REQ_ITEMS, regionData } from '@ootmm/core';
-import { DUNGEONS, DUNGEON_ENTRANCES, makeLocation, Items } from '@ootmm/logic';
+import { DUNGEONS, DUNGEON_ENTRANCES, DUNGEON_CONTROL_DEFS, makeLocation, Items } from '@ootmm/logic';
 
 import { toI8Buffer, toU16Buffer, toU32Buffer, toU8Buffer } from '../util';
 import { bufWriteU16BE, bufWriteU32BE } from '../util/buffer';
@@ -197,6 +197,15 @@ export class RandomizerPatcherConfig {
     ]));
     buffers.push(toU8Buffer([MM_AGE_REQ_VALUES[this.ctx.settings.mmAgeReqStrength]]));
     buffers.push(this.mmAgeRequirementsBuffer());
+    const hints = this.ctx.logic.hints[this.ctx.worldId];
+    buffers.push(toU8Buffer(hints.poeDungeons));
+    buffers.push(toU8Buffer(hints.parasiteDungeons));
+    buffers.push(toU8Buffer(hints.valveDungeons));
+    buffers.push(toU8Buffer(hints.spiritLightDungeons));
+    buffers.push(toU8Buffer(hints.forestHallDungeons));
+    buffers.push(toU8Buffer(hints.waterLevelDungeons));
+    buffers.push(toU8Buffer([hints.waterHighDoorRegion, hints.snowheadPillarDoorRegion]));
+    buffers.push(this.world.dungeonControls ?? new Uint8Array(DUNGEON_CONTROL_DEFS.SIZE));
     return concatUint8Arrays(buffers);
   }
 

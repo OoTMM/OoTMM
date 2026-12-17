@@ -1,10 +1,15 @@
 import { exprTrue } from '../expr';
+import { MAP_CONTROLS } from './dungeon-controls';
 import type { World } from './types';
 
-export const ROOM_PRESETS = [
+export const FOREST_POES = [
   ['PRESET_FOREST_JOELLE', 'OOT_FOREST_POE_1', 'OOT_FOREST_MQ_JOELLE_CLEAR'],
   ['PRESET_FOREST_BETH', 'OOT_FOREST_POE_2', 'OOT_FOREST_MQ_BETH_CLEAR'],
   ['PRESET_FOREST_AMY', 'OOT_FOREST_POE_3', 'OOT_FOREST_MQ_AMY_CLEAR'],
+] as const;
+
+export const ROOM_PRESETS = [
+  ...FOREST_POES,
   ['PRESET_SPIRIT_MIRRORS', 'OOT_SPIRIT_MIRRORS_ALIGNED', 'OOT_SPIRIT_MQ_MIRRORS'],
   ['PRESET_JABU_RED', 'OOT_RED_PARASITE', 'OOT_JABU_TENTACLE_RED'],
   ['PRESET_JABU_BLUE', 'OOT_BLUE_PARASITE', 'OOT_JABU_TENTACLE_BLUE'],
@@ -33,6 +38,7 @@ export const ROOM_PRESETS = [
   ['PRESET_SHRINE_WART', 'MM_SECRET_SHRINE_WART'],
   ['PRESET_SHRINE_GARO', 'MM_SECRET_SHRINE_GARO'],
   ['PRESET_JABU_RUTO', 'OOT_RUTO_AVAILABLE'],
+  ...MAP_CONTROLS,
 ] as const;
 
 export type RoomPreset = typeof ROOM_PRESETS[number][0];
@@ -50,12 +56,15 @@ export function preCompleteRoomEvents(world: World, dungeons: readonly string[])
   for (const area of Object.values(world.areas)) {
     if (!area.dungeon || !dungeons.includes(area.dungeon))
       continue;
-    for (const event of Object.keys(area.events)) {
+    for (const [event, rule] of Object.entries(area.events)) {
       const preset = presetsByEvent.get(event);
-      if (preset) {
-        presets.add(preset);
-        spawn[event] = preset === 'PRESET_JABU_RUTO' ? area.events[event] : exprTrue();
-      }
+      if (!preset)
+        continue;
+      const control = world.dungeonControlRules?.[event];
+      if (!control && MAP_CONTROLS.some(([key]) => key === preset))
+        continue;
+      presets.add(preset);
+      spawn[event] = control ?? (preset === 'PRESET_JABU_RUTO' ? rule : exprTrue());
     }
     if (area.events.OOT_PARASITE)
       spawn.OOT_PARASITE = area.events.OOT_PARASITE;
