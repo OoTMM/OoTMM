@@ -285,8 +285,8 @@ spawns:
     - { room: 3, enemy: Stalfos, slots: [3] }
     - { room: 3, enemy: Flying Pot, slots: [4] }
     - { room: 3, enemy: Flying Pot, slots: [5], deny: chest-blockers }
-    - { room: 4, enemy: Skullwalltula, slots: [0, 1, 2, 3], source: null }
-    - { room: 4, enemy: Lizalfos, slots: [4, 5], source: null, minibossEncounter: true }
+    - { room: 4, enemy: Skullwalltula, slots: [0, 1, 2, 3] }
+    - { room: 4, enemy: Lizalfos, slots: [4, 5] }
     - { room: 5, enemy: Armos, slots: [11] }
     - { room: 5, enemy: Flying Pot, slots: [20, 21] }
     - { room: 8, enemy: Beamos, slots: [4, 5, 6] }
@@ -1390,11 +1390,6 @@ policies:
       - { scene: MM_WOODFALL, room: 0 }
     deny:
       - { game: oot, actor: Moblin, params: [2, 0xffff] }
-
-  "oot/Temple Spirit - preserve Child Climb pending crash investigation":
-    rooms:
-      - { scene: OOT_TEMPLE_SPIRIT, room: 4 }
-    preserve: true
 
   "oot/Temple Spirit - Blue switch Armos":
     rooms:

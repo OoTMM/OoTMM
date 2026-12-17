@@ -970,7 +970,9 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
         selected[i] = value;
     return selected;
   };
-  const finish = (groups: readonly Group[], selected: T[]) => {
+  const affected = new Set<number>();
+  const finish = (groups: Group[], selected: T[]) => {
+    ({ groups, selected } = diversify(groups, selected));
     if (!fits(selected))
       throw Error('Spatial grouping lost its memory invariant');
     return { selected, rolled, groups: groups.map(g => [...g.slots]).sort((a, b) => a[0] - b[0]), protectedSlots: groups.filter(g => g.choices.length === 1 && g.slots.length === 1).flatMap(g => g.slots) };
@@ -1013,7 +1015,6 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     throw new EnemyMemoryAllocationError('No feasible enemy allocation: fixed scene costs exceed the budget');
   if (!!layout?.assessScopes !== !!layout?.fitsScopes)
     throw Error('Incomplete room-scoped enemy memory checks');
-  const affected = new Set<number>();
   const failures = (selected: readonly T[]) => {
     const scopes = layout?.assessScopes?.(selected) ?? [{ ...assess(selected), slots: pools.map((_, i) => i) }];
     return scopes.filter(s => s.excess > 0).slice().sort((a, b) => (a.roomCount ?? 1) - (b.roomCount ?? 1) || b.excess - a.excess);
@@ -1160,7 +1161,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     return groups;
   };
-  const weighted = (pool: readonly Choice[], limit = Infinity) => {
+  function weighted(pool: readonly Choice[], limit = Infinity) {
     const families = new Map<string, Choice[]>();
     for (const c of pool) {
       const forms = families.get(c.family) ?? [];
@@ -1169,7 +1170,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     return [...families.values()].map(forms => ({ forms: shuffle(forms), priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / forms[0].weight }))
       .sort((a, b) => a.priority - b.priority).slice(0, limit).flatMap(row => row.forms);
-  };
+  }
   const rollGroups = (groups: Group[], attempts: number, scale?: number): T[] | undefined => {
     for (let attempt = 0; attempt < Math.min(attempts, 2); attempt++) {
       const choices = groups.map(group => {
@@ -1257,18 +1258,24 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     }
     return undefined;
   };
-  const diversify = (groups: Group[], selected: T[]): {
+  function diversify(groups: Group[], selected: T[]): {
     groups: Group[];
     selected: T[];
-  } => {
-    if (!layout?.varietyScopes || !groups.some(g => g.slots.length > 2))
-      return { groups, selected };
-    const scopes = layout.varietyScopes.filter(scope => scope.length > 2 && scope.some(i => affected.has(i)));
-    if (!scopes.length)
+  } {
+    if (!layout?.varietyScopes)
       return { groups, selected };
     const picks = singletons.map((pool, i) => pool.find(c => c.values[0][1] === selected[i])!);
-    const groupBySlot = new Map(groups.flatMap(group => group.slots.map(i => [i, group] as const)));
     const species = (choice: Choice) => choice.variety ?? choice.family;
+    const pairs = layout.varietyScopes.filter(scope => scope.length === 2 && scope[0] !== scope[1] &&
+      species(picks[scope[0]]) === species(picks[scope[1]]));
+    const pairSlots = new Set(pairs.flat());
+    const eligible = new Set(groups.some(g => g.slots.length > 2) ? affected : []);
+    for (const i of pairSlots)
+      eligible.add(i);
+    const scopes = layout.varietyScopes.filter(scope => scope.length >= 2 && scope.some(i => eligible.has(i)));
+    if (!scopes.length)
+      return { groups, selected };
+    const groupBySlot = new Map(groups.flatMap(group => group.slots.map(i => [i, group] as const)));
     const score = () => scopes.map(scope => {
       const counts = new Map<string, number>();
       for (const i of scope) {
@@ -1279,7 +1286,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     });
     let previous = score();
     const locked = new Set(groups.filter(g => g.slots.length === 1 && g.choices.length === 1).flatMap(g => g.slots));
-    const members = () => shuffle([...affected].filter(i => !locked.has(i)));
+    const members = () => shuffle([...eligible].filter(i => !locked.has(i)));
     const tryPicks = (changes: readonly (readonly [
       number,
       Choice
@@ -1314,7 +1321,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     for (const i of members())
       tryPick(i, initial[i].selected);
     let jointAttempts = 128;
-    for (const joint of shuffle(layout.jointSlots ?? []).filter(i => affected.has(i) && !locked.has(i))) {
+    for (const joint of shuffle(layout.jointSlots ?? []).filter(i => eligible.has(i) && !locked.has(i))) {
       for (const candidate of weighted(singletons[joint], 1)) {
         if (candidate === picks[joint])
           continue;
@@ -1334,9 +1341,11 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       for (let pass = 0; pass < 2; pass++) {
         let changed = false;
         for (const i of members()) {
+          if (pairSlots.has(i) && !pairs.some(([a, b]) => (a === i || b === i) && species(picks[a]) === species(picks[b])))
+            continue;
           const neighbours = new Set(scopes.filter(scope => scope.includes(i)).flatMap(scope => scope.map(j => species(picks[j]))));
           const pool = singletons[i].filter(c => !freshOnly || !neighbours.has(species(c)));
-          for (const candidate of weighted(pool, 1))
+          for (const candidate of weighted(pool, pairSlots.has(i) ? Infinity : 1))
             if (tryPick(i, candidate)) {
               changed = true;
               break;
@@ -1419,7 +1428,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       }
     }
     return { groups: refined, selected };
-  };
+  }
   const solveAffected = (scale?: number): {
     groups: Group[];
     selected: T[];
@@ -1522,8 +1531,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
           if (!affected.has(i) && selected[i] !== draft[i])
             throw Error('Room-scoped grouping changed an unaffected roll');
         layout?.onProgress?.('improving enemy variety');
-        const varied = diversify(result.groups, [...selected]);
-        return finish([...initial.filter(g => !affected.has(g.slots[0])), ...varied.groups], varied.selected);
+        return finish([...initial.filter(g => !affected.has(g.slots[0])), ...result.groups], selected);
       }
       pending = failures(selected);
     }
