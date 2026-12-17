@@ -2091,6 +2091,16 @@ int comboEnemyBurrows(s16 id)
     return id == 0x3b || id == 0xed || id == 0x155 || id == 0x1e6 || id == 0x216;
 }
 
+static void enemyGroundLand(Actor* actor)
+{
+    actor->world.pos.y = actor->floorHeight;
+    actor->velocity.y = 0.f;
+    if (!(actor->bgCheckFlags & BGCHECKFLAG_GROUND))
+        actor->bgCheckFlags |= BGCHECKFLAG_GROUND_TOUCH;
+    actor->bgCheckFlags &= ~BGCHECKFLAG_GROUND_LEAVE;
+    actor->bgCheckFlags |= BGCHECKFLAG_GROUND;
+}
+
 void comboEnemyCheckFloorCrossing(PlayState* play, Actor* actor, Vec3f before)
 {
     if (!enemyGroundActive(actor) || !actor->colChkInfo.health || actor->world.pos.y >= before.y ||
@@ -2109,15 +2119,10 @@ void comboEnemyCheckFloorCrossing(PlayState* play, Actor* actor, Vec3f before)
 #endif
     if (!floor || y <= actor->world.pos.y || y > before.y || y <= -30000.f)
         return;
-    actor->world.pos.y = y;
-    actor->velocity.y = 0.f;
     actor->floorHeight = y;
     actor->floorPoly = floor;
     actor->floorBgId = bgId;
-    if (!(actor->bgCheckFlags & BGCHECKFLAG_GROUND))
-        actor->bgCheckFlags |= BGCHECKFLAG_GROUND_TOUCH;
-    actor->bgCheckFlags &= ~BGCHECKFLAG_GROUND_LEAVE;
-    actor->bgCheckFlags |= BGCHECKFLAG_GROUND;
+    enemyGroundLand(actor);
 }
 
 static int enemyGroundLive(Actor* actor)
@@ -2178,6 +2183,15 @@ void comboEnemyGroundGuardBeginNative(Actor* actor, EnemyGroundGuard* guard)
     guard->steps[1].active = 0;
 }
 
+static int enemyGroundIsFighter(s16 id)
+{
+#if defined(GAME_OOT)
+    return id == ACTOR_EN_GELDB || id == FOREIGN_ENEMY_ACTOR_BASE + 0x21d;
+#else
+    return id == ACTOR_EN_KAIZOKU || id == FOREIGN_ENEMY_ACTOR_BASE + 0x197;
+#endif
+}
+
 static void enemyGroundConstrain(PlayState* play, EnemyGroundStep* step)
 {
     Actor* actor;
@@ -2228,11 +2242,17 @@ static void enemyGroundConstrain(PlayState* play, EnemyGroundStep* step)
 restore:
     actor->world.pos.x = step->position.x;
     actor->world.pos.z = step->position.z;
-    if (actor->velocity.y < 0.f && actor->world.pos.y <= step->floorHeight + 5.f)
-        actor->velocity.y = 0.f;
     actor->floorPoly = step->floor;
     actor->floorHeight = step->floorHeight;
     actor->floorBgId = step->floorBgId;
+    if (enemyGroundIsFighter(actor->id))
+    {
+        actor->speed = 0.f;
+        if (actor->velocity.y <= 0.f && actor->world.pos.y <= step->floorHeight)
+            enemyGroundLand(actor);
+    }
+    else if (actor->velocity.y < 0.f && actor->world.pos.y <= step->floorHeight + 5.f)
+        actor->velocity.y = 0.f;
 }
 
 void comboEnemyGroundGuardEnd(PlayState* play, EnemyGroundGuard* guard)

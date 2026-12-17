@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SETTINGS, enemyDefinition, enemyWeight, exportSettings, importForeignEnemyCombat, importSettings, makeSettings } from '@ootmm/core';
-import { MACROS } from '@ootmm/data';
+import { DEFAULT_SETTINGS, enemyDefinition, enemySpawnTargetAllowed, enemyWeight, exportSettings, importForeignEnemyCombat, importSettings, makeSettings } from '@ootmm/core';
+import { MACROS, SCENES } from '@ootmm/data';
 import { exprTrue, exprFalse, exprEvent, exprAge, AGE_CHILD, AGE_ADULT } from '../../src';
 import { makeDeps, makeState } from './helpers';
 
@@ -47,6 +47,19 @@ describe('age', () => {
 });
 
 describe('enemy logic across worlds', () => {
+  it('excludes both fighters from the upright and inverted Stone Tower Eyegore bridges', () => {
+    const settings = makeSettings({ enemyShuffleMm: true, crossGameEnemies: true });
+    const { key, actorId, habitat } = enemyDefinition('mm-eyegore-scripted');
+    const source = { key, actorId, habitat, encounterId: `mm/named/${key}` };
+    for (const [scene, slot] of [[SCENES.MM_TEMPLE_STONE_TOWER, 2], [SCENES.MM_TEMPLE_STONE_TOWER_INVERTED, 3]]) {
+      const location = { game: 'mm' as const, scene, room: 1, setup: 0, slot };
+      const allowed = (target: string) => enemySpawnTargetAllowed(location, source, enemyDefinition(target), settings);
+      expect(allowed('oot-gerudo-fighter-native-target')).toBe(false);
+      expect(allowed('mm-pirate-fighter-native-target')).toBe(false);
+      expect(allowed('mm-iron-knuckle')).toBe(true);
+    }
+  });
+
   it('keeps infinite engagement range opt-in for either shuffle mode in both games', () => {
     expect(DEFAULT_SETTINGS.enemyShuffleInfiniteRange).toBe(false);
     for (const mode of ['enemyShuffleOot', 'enemyShuffleMm', 'enemyShuffleOotMinibossOnly', 'enemyShuffleMmMinibossOnly']) {
