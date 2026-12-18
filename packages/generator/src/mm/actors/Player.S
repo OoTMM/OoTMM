@@ -645,6 +645,15 @@ PATCH_START 0x80844798
   nop
 PATCH_END
 
+PATCH_START 0x8084492c
+  jal       Player_GetCoastingSfx
+PATCH_END
+
+/* Remove the relocation for the original call to Player_GetFloorSfx. */
+PATCH_START 0x808605a8
+  .int 0
+PATCH_END
+
 /*
 For checking how long should the player be on fire for.
 Replaces:
@@ -862,6 +871,21 @@ PATCH_START 0x8082daa4
 PATCH_END
 
 PATCH_GROUP_END
+
+Player_ClampRightHandPose:
+  sltiu   t9, v0, 2
+  bnez    t9, 1f
+   nop
+  move    v0, zero
+1:
+  sll     t9, v0, 2
+  jr      ra
+   lui    t1, 0x801c
+
+PATCH_START 0x80126148
+  jal     Player_ClampRightHandPose
+   nop
+PATCH_END
 
 /* Fix Adult Link arrow position */
 PATCH_START 0x80128CE4

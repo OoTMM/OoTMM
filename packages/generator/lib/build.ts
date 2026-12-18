@@ -12,6 +12,7 @@ import { custom } from './combo/custom';
 import { decompressGames } from './combo/decompress';
 import { Patchfile } from './combo/patch-build/patchfile';
 import { CodeGen } from './combo/util/codegen';
+import { PAYLOAD_LAYOUT } from './combo/config';
 
 import { setupAssetsMap } from './build/build-assets-map';
 
@@ -55,6 +56,12 @@ export async function buildNative() {
   await runCommand('cmake', ['--build', buildDir]);
   await runCommand('cmake', ['--install', buildDir, '--prefix', installDir]);
 
+  for (const game of ['oot', 'mm'] as const) {
+    const { size } = await fs.stat(path.join(binDir, `${game}_payload.bin`));
+    const limit = PAYLOAD_LAYOUT[game].maxSize;
+    if (size > limit)
+      throw new Error(`${game} payload exceeds its RAM limit by ${size - limit} bytes`);
+  }
   return binDir;
 }
 

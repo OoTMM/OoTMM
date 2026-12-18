@@ -2,7 +2,7 @@ import type { Game } from '@ootmm/data';
 
 import * as Yaz0 from 'yaz0';
 import CRC32 from 'crc-32';
-import { GAMES } from '@ootmm/data';
+import { FILES, GAMES } from '@ootmm/data';
 import { Monitor } from '@ootmm/core';
 
 import { DmaData } from './dma';
@@ -21,8 +21,7 @@ export type DecompressedGame = {
   dma: Uint8Array,
 };
 
-const swapIfNecessary = (rom: Uint8Array) => {
-  const sig = bufReadU32BE(rom, 0);
+const swapIfNecessary = (rom: Uint8Array, sig = bufReadU32BE(rom, 0)) => {
   let swap32 = false;
   let swap16 = false;
   switch (sig) {
@@ -56,6 +55,27 @@ const swapIfNecessary = (rom: Uint8Array) => {
     }
   }
 };
+
+export async function readEquipmentKeep(game: Game, file: Blob) {
+  const sig = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0);
+  async function read(start: number, end: number) {
+    const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer());
+    swapIfNecessary(bytes, sig);
+    return bytes;
+  }
+  const entry = CONFIG[game].dmaAddr + FILES[game].indexOf('objects/gameplay_keep') * 16;
+  const { physStart, physEnd, virtStart, virtEnd } = new DmaData(await read(entry, entry + 16)).read(0);
+  const size = virtEnd - virtStart;
+  const end = physEnd || physStart + size;
+  if (size <= 0 || size > 0x200000 || end <= physStart || end > file.size || end - physStart > 0x200000)
+    throw new Error('Invalid gameplay_keep DMA entry');
+  const bytes = await read(physStart, end);
+  if (!physEnd)
+    return bytes;
+  if (bufReadU32BE(bytes, 4) !== size)
+    throw new Error('Invalid gameplay_keep decompressed size');
+  return Yaz0.decompress(bytes);
+}
 
 const checkGameHash = (game: Game, rom: Uint8Array) => {
   const h = CRC32.buf(rom, 0) >>> 0;
