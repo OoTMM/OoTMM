@@ -51,7 +51,7 @@ MM_SNOWHEAD_FIRE_ARROW_WIZZROBE:
         ENEMY:
           kind: mm-predicate
           predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
-          rooms: ["mm/SH/Snowhead Temple Fire Arrow"]
+          rooms: ["mm/SH/Snowhead Temple Lower Wizzrobe Room"]
 
 MM_SNOWHEAD_BOSS_KEY_WIZZROBE:
   game: mm
@@ -70,4 +70,4 @@ MM_SNOWHEAD_BOSS_KEY_WIZZROBE:
         ENEMY:
           kind: mm-predicate
           predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
-          rooms: ["mm/SH/Snowhead Temple Boss Key Room"]
+          rooms: ["mm/SH/Snowhead Temple Upper Wizzrobe Room"]
