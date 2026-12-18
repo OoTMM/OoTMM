@@ -36,6 +36,9 @@ DODONGOS_CAVERN_UPPER_LIZALFOS_1:
 DODONGOS_CAVERN_UPPER_LIZALFOS_2:
   - { scene: OOT_DODONGO_CAVERN, room: 3, enemies: [Lizalfos], slots: [4], vanilla: base_can_kill_lizalfos }
 
+DODONGOS_CAVERN_COMPASS_ARMOS:
+  - { scene: OOT_DODONGO_CAVERN, room: 15, enemies: [Armos], vanilla: base_can_kill_armos }
+
 DODONGOS_CAVERN_MQ_LOWER_LIZALFOS_1:
   - { scene: OOT_DODONGO_CAVERN_MQ, room: 3, enemies: [Lizalfos], slots: [1], vanilla: base_can_kill_lizalfos }
 

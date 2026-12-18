@@ -21,3 +21,15 @@ OOT_DODONGO_CAVERN_UPPER_LIZALFOS:
         ENEMY:
           kind: slots
           rooms: [DODONGOS_CAVERN_UPPER_LIZALFOS_1, DODONGOS_CAVERN_UPPER_LIZALFOS_2]
+
+OOT_DODONGO_CAVERN_COMPASS_ARMOS:
+  game: oot
+  layout: vanilla
+  areaSet: DC
+  vanilla: "can_kill_armos || has_bombflowers"
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [DODONGOS_CAVERN_COMPASS_ARMOS]
