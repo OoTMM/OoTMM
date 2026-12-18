@@ -9,7 +9,7 @@
     "Fortress Near Wasteland": "event(OPEN_FORTRESS_GATE) || climb_anywhere || hookshot_anywhere"
     "Gerudo Training Grounds": "soul_thief_guard && has(GERUDO_CARD) && can_use_wallet(1) && (is_adult || (time_travel_at_will && trick(OOT_GTG_CHILD_TT)))"
     "Gerudo Fortress Lower-Right Ledge": "evade_gerudo || is_child"
-    "Gerudo Fortress Archery Range": "has(GERUDO_CARD) || is_child"
+    "Gerudo Fortress Archery Range": "has(GERUDO_CARD) || is_child || has_mask_stone"
   events:
     OPEN_FORTRESS_GATE: "soul_thief_guard && has(GERUDO_CARD) && is_adult"
   locations:
@@ -39,7 +39,7 @@
   region: GERUDO_FORTRESS
   exits:
     "GLOBAL": "true"
-    "Gerudo Fortress Exterior": "has(GERUDO_CARD) || is_child"
+    "Gerudo Fortress Exterior": "has(GERUDO_CARD) || is_child || has_mask_stone"
   locations:
     "Gerudo Fortress Archery Reward 1": "soul_thief_guard && can_ride_epona && can_use_bow && has(GERUDO_CARD) && can_use_wallet(1) && is_day"
     "Gerudo Fortress Archery Reward 2": "soul_thief_guard && can_ride_epona && can_use_bow && has(GERUDO_CARD) && can_use_wallet(1) && is_day"
