@@ -3145,7 +3145,7 @@ policies:
       - { scene: MM_TEMPLE_SNOWHEAD, room: 3, enemies: [Flying Pot] }
     allow: [all-enemies]
 
-  "mm/SH/Snowhead Temple Map Room Upper - Red Bubble":
+  "mm/SH/Snowhead Temple Center Level 2 East - Red Bubble":
     rooms:
       - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
     allow: [all-enemies]
