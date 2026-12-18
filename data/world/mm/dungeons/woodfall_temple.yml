@@ -57,8 +57,8 @@
     "Woodfall Temple Main Room Door to Wooden Bridge Room": "true"
   events:
     WOODFALL_TEMPLE_MAIN_FLOWER: "can_use_fire_short_range"
-    STICKS: "can_kill_baba_sticks"
-    NUTS: "can_kill_baba_nuts"
+    STICKS: "can_farm_baba_sticks"
+    NUTS: "can_farm_baba_nuts"
   locations:
     "Woodfall Temple Center Chest": "event(WOODFALL_TEMPLE_MAIN_CHEST)"
     "Woodfall Temple SF Main Deku Baba": "can_clear_encounter(MM_WFT_MAIN_DEKU_BABA)"
@@ -179,8 +179,8 @@
   doors:
     "Woodfall Temple Dark Room Door to Pit Room": "has_sticks || can_use_fire_short_range"
   events:
-    STICKS: "can_kill_baba_sticks"
-    NUTS: "can_kill_baba_nuts"
+    STICKS: "can_farm_baba_sticks"
+    NUTS: "can_farm_baba_nuts"
     WFT_DARK_ROOM_ENEMIES: "can_clear_encounter(MM_WFT_DARK_ROOM_ENEMIES)"
   locations:
     "Woodfall Temple Dark Chest": "event(WFT_DARK_ROOM_ENEMIES)"
