@@ -134,13 +134,23 @@
   events:
     FOREST_WELL: "true"
 
+"Forest Temple Garden East Checkerboard Ledge":
+  dungeon: Forest
+  exits:
+    "Forest Temple Garden East": "true"
+  doors:
+    "Forest Temple East Garden Door to Checkerboard Room": "true"
+  locations:
+    "Forest Temple Garden": "true"
+    "Forest Temple GS Garden East": "gs && (can_collect_distance || (climb_anywhere && (has_ranged_weapon || can_use_sword_master || has_explosives || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)) || can_use_sticks || (can_use_sword_kokiri && has_hover_boots))))"
+
 "Forest Temple Garden East":
   dungeon: Forest
   exits:
     "Forest Temple Well": "event(FOREST_WELL) || can_dive_big"
     "Forest Temple Garden East Ledge": "can_longshot || (can_hookshot && trick(OOT_FOREST_HOOK)) || climb_anywhere"
+    "Forest Temple Garden East Checkerboard Ledge": "climb_anywhere || hookshot_anywhere"
   doors:
-    "Forest Temple East Garden Door to Checkerboard Room": "climb_anywhere || hookshot_anywhere"
     "Forest Temple East Garden Door to Main Room": "true"
   events:
     STICKS: "soul_deku_baba && (can_hookshot || can_hammer || can_boomerang || (has_nuts && can_use_sword))"
@@ -265,8 +275,6 @@
     "Forest Temple Checkerboard Room Door to Green Poe Room": "true"
   locations:
     "Forest Temple Checkerboard": "true"
-    "Forest Temple Garden": "true"
-    "Forest Temple GS Garden East": "gs && (can_collect_distance || (climb_anywhere && (has_ranged_weapon || can_use_sword_master || has_explosives || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)) || can_use_sticks || (can_use_sword_kokiri && has_hover_boots))))"
 
 "Forest Temple Poe 3":
   dungeon: Forest

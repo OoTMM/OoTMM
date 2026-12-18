@@ -134,12 +134,12 @@
     MAGIC: "true"
   exits:
     "Great Bay Temple Central Room": "true"
+    "Great Bay Temple After Boss Key": "(can_use_ice_arrows && trick(MM_GBT_FIRELESS) && is_tall) || short_hook_anywhere"
     "Great Bay Temple Green Pipe 2": "event(GB_WATER_WHEEL)"
     "WARP_SONGS": "true"
   doors:
     "Great Bay Temple Compass Room Door to Bio Baba Room": "true"
-    "Great Bay Temple Compass Room Frozen Door to Gekko Room": "(can_use_ice_arrows && trick(MM_GBT_FIRELESS) && is_tall) || short_hook_anywhere"
-    "Great Bay Temple Compass Room Door to Gekko Room": "can_use_ice_arrows && (can_use_fire_short_range || has_hot_water_farore)"
+    "Great Bay Temple Compass Room Frozen Door to Gekko Room": "can_use_ice_arrows && (can_use_fire_short_range || has_hot_water_farore)"
   locations:
     "Great Bay Temple Compass": "soul_enemy(SOUL_ENEMY_BIO_BABA) || can_hookshot || can_use_ice_arrows || short_hook_anywhere" # The lilypads from the biobabas aren't here without their souls
     "Great Bay Temple Compass Room Underwater": "underwater_walking"
@@ -238,9 +238,9 @@
 "Great Bay Temple Boss Key Room":
   dungeon: GB
   exits:
-    "Great Bay Temple After Boss Key": "can_clear_encounter(MM_GBT_GEKKO)"
     "WARP_SONGS": "true"
   doors:
+    "Great Bay Temple Gekko Room Barred Door to Compass Room": "can_clear_encounter(MM_GBT_GEKKO)"
     "Great Bay Temple Gekko Room Door to Compass Room": "can_clear_encounter(MM_GBT_GEKKO)"
   events:
     FROG_4: "has_mask_don_gero && can_clear_encounter(MM_GBT_GEKKO)"
@@ -265,10 +265,10 @@
 "Great Bay Temple After Boss Key":
   dungeon: GB
   exits:
-    "Great Bay Temple Boss Key Room": "true"
+    "Great Bay Temple Compass Room": "true"
     "WARP_SONGS": "true"
   doors:
-    "Great Bay Temple Gekko Room Barred Door to Compass Room": "true"
+    "Great Bay Temple Compass Room Door to Gekko Room": "true"
   locations:
     "Great Bay Temple Boss Key": "true"
 

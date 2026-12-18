@@ -9,8 +9,6 @@
   locations:
     "Gerudo Training Grounds Entrance 1": "can_hit_eye_switch"
     "Gerudo Training Grounds Entrance 2": "can_hit_eye_switch"
-    "Gerudo Training Grounds Heart 1": "true"
-    "Gerudo Training Grounds Heart 2": "true"
     "Gerudo Training Grounds Entrance Big Fairy": "can_play_storms"
 
 "Gerudo Training Grounds Sand Room":
@@ -109,35 +107,45 @@
     "Gerudo Training Grounds Fire Ring Room Door to Lava Room": "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
   locations:
     "Gerudo Training Grounds Lizalfos": "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
+    "Gerudo Training Grounds Heart 1": "true"
+    "Gerudo Training Grounds Heart 2": "true"
     "Gerudo Training Grounds Wonder Item Beamos Room": "can_use_bow"
 
 "Gerudo Training Grounds Lava":
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Maze Side": "can_play_time || is_child || climb_anywhere || hookshot_anywhere"
+    "Gerudo Training Grounds Lava Hammer Ledge": "(can_hookshot && (can_longshot || has_hover_boots || can_play_time || hookshot_anywhere || is_child || air_movement)) || climb_anywhere"
   doors:
-    "Gerudo Training Grounds Lava Room Door to Hammer Statues Room": "(can_hookshot && (can_longshot || has_hover_boots || can_play_time || hookshot_anywhere || is_child || air_movement)) || climb_anywhere"
     "Gerudo Training Grounds Lava Room Door to Water Room": "silver_rupees_gtg_lava"
     "Gerudo Training Grounds Lava Room Door to Fire Ring Room": "true"
   locations:
     "Gerudo Training Grounds SR Lava Front Left": "true"
     "Gerudo Training Grounds SR Lava Front Right": "true"
     "Gerudo Training Grounds SR Lava Back Left": "has_hover_boots || can_play_time || climb_anywhere || hookshot_anywhere || is_child || air_movement"
-    "Gerudo Training Grounds SR Lava Back Center": "(can_hookshot && (can_longshot || has_hover_boots || can_play_time || hookshot_anywhere || is_child || air_movement)) || climb_anywhere"
     "Gerudo Training Grounds SR Lava Back Right": "can_longshot || has_hover_boots || can_play_time || is_child || air_movement || climb_anywhere || hookshot_anywhere"
+
+"Gerudo Training Grounds Lava Hammer Ledge":
+  dungeon: GTG
+  exits:
+    "Gerudo Training Grounds Lava": "true"
+  doors:
+    "Gerudo Training Grounds Lava Room Door to Hammer Statues Room": "true"
+  locations:
+    "Gerudo Training Grounds SR Lava Back Center": "can_hookshot || climb_anywhere"
+    "Gerudo Training Grounds SR Lava Back Right": "can_hookshot"
 
 "Gerudo Training Grounds Maze Side":
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Lava": "true"
-    "Gerudo Training Grounds Hammer": "can_hookshot"
+    "Gerudo Training Grounds Lava Hammer Ledge": "can_hookshot"
   doors:
     "Gerudo Training Grounds Maze Second Right Cage Door to Maze First Right Cage": "true"
   locations:
     "Gerudo Training Freestanding Key": "true"
     "Gerudo Training Maze Side Chest 1": "true"
     "Gerudo Training Maze Side Chest 2": "true"
-    "Gerudo Training Grounds SR Lava Back Center": "can_hookshot"
     "Gerudo Training Grounds SR Lava Back Right": "true"
 
 "Gerudo Training Grounds Maze Third Left Cage":
@@ -184,8 +192,6 @@
   locations:
     "Gerudo Training Grounds Hammer Room Switch": "can_hammer"
     "Gerudo Training Grounds Hammer Room": "can_clear_encounter(OOT_GTG_HAMMER_ROOM)"
-    "Gerudo Training Grounds SR Lava Back Center": "soul_keese && soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (can_use_sword || can_use_sticks || can_hammer || can_use_bow) && can_hookshot"
-    "Gerudo Training Grounds SR Lava Back Right": "soul_keese && soul_enemy(SOUL_ENEMY_TORCH_SLUG) && (can_use_sword || can_use_sticks || can_hammer || can_use_bow) && can_hookshot"
     "Gerudo Training Grounds Wonder Item Torch Slugs Room": "can_use_bow"
 
 "Gerudo Training Grounds Statue":

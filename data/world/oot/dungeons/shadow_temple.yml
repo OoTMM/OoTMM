@@ -97,8 +97,6 @@
     "Shadow Temple SR Pit 4": "true"
     "Shadow Temple SR Pit 5": "true"
     "Shadow Temple Stalfos Big Fairy": "can_play_storms"
-    "Shadow Temple Heart Scythe 1": "(can_play_time && is_adult) || can_boomerang || hookshot_anywhere || climb_anywhere"
-    "Shadow Temple Heart Scythe 2": "(can_play_time && is_adult) || can_boomerang || hookshot_anywhere || climb_anywhere"
 
 "Shadow Temple Invisible Scythe Room":
   dungeon: Shadow
@@ -110,6 +108,8 @@
     "Shadow Temple Spinning Blades Visible": "event(SHADOW_INVISIBLE_SCYTHE_GATE)"
     "Shadow Temple Spinning Blades Invisible": "event(SHADOW_INVISIBLE_SCYTHE_GATE)"
     "Shadow Temple GS Invisible Scythe": "gs && event(SHADOW_INVISIBLE_SCYTHE_GATE) && (can_collect_distance || climb_anywhere)"
+    "Shadow Temple Heart Scythe 1": "(can_play_time && is_adult) || can_boomerang || hookshot_anywhere || climb_anywhere"
+    "Shadow Temple Heart Scythe 2": "(can_play_time && is_adult) || can_boomerang || hookshot_anywhere || climb_anywhere"
 
 "Shadow Temple Falling Spikes":
   dungeon: Shadow
@@ -166,6 +166,7 @@
     "Shadow Temple Wind Side Room Door to Wind Room": "soul_redead_gibdo && (can_use_sword_or_sticks || can_use_din || can_hammer)"
   locations:
     "Shadow Temple Wind Room Hint": "true"
+    "Shadow Temple Big Fairy After Wind": "can_play_sun"
 
 "Shadow Temple Wind Gibdo":
   dungeon: Shadow
@@ -179,7 +180,6 @@
     "Shadow Temple Pot After Wind 2": "true"
     "Shadow Temple Flying Pot After Wind 1": "soul_flying_pot"
     "Shadow Temple Flying Pot After Wind 2": "soul_flying_pot"
-    "Shadow Temple Big Fairy After Wind": "can_play_sun"
 
 "Shadow Temple Boat":
   dungeon: Shadow
@@ -210,7 +210,6 @@
     "Shadow Temple Heart Pre-Boss 1": "(event(SHADOW_PILLAR) && ((is_adult && can_play_time && scarecrow_hookshot) || hookshot_anywhere)) || scarecrow_longshot || longshot_anywhere || climb_anywhere"
     "Shadow Temple Heart Pre-Boss 2": "(event(SHADOW_PILLAR) && ((is_adult && can_play_time && scarecrow_hookshot) || hookshot_anywhere)) || scarecrow_longshot || longshot_anywhere || climb_anywhere"
     "Shadow Temple Heart Pre-Boss 3": "(event(SHADOW_PILLAR) && ((is_adult && can_play_time) || hookshot_anywhere)) || (scarecrow_longshot && ((is_adult && can_jump_slash) || has_hover_boots || air_movement)) || longshot_anywhere || climb_anywhere"
-    "Shadow Temple Wonder Item": "can_use_bow"
 
 "Shadow Temple Invisible Maze Room":
   dungeon: Shadow
@@ -226,6 +225,7 @@
     "Shadow Temple Triple Skull Pot Room Door to Invisible Maze Room": "true"
   locations:
     "Shadow Temple GS Triple Skull Pot": "gs && (can_collect_distance || (climb_anywhere && (has_ranged_weapon || can_use_sword || can_use_sticks || can_use_din || has_bombflowers)))"
+    "Shadow Temple Wonder Item": "can_use_bow"
 
 "Shadow Temple Boss Key Room":
   dungeon: Shadow

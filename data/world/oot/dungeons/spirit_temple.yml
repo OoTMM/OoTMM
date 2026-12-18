@@ -273,6 +273,8 @@
     "Spirit Temple Adult Upper Room Door to Adult Upper Side Room": "can_reflect_light"
     "Spirit Temple Adult Upper Room Door to Adult Straight Stairs": "soul_armos || can_play_emptiness"
     "Spirit Temple Adult Upper Room Door to Adult Anubis Room": "true"
+  locations:
+    "Spirit Temple Adult Sunlight Big Fairy": "can_play_sun"
 
 "Spirit Temple Adult Upper Side Room":
   dungeon: Spirit
@@ -280,7 +282,6 @@
     "Spirit Temple Adult Upper Side Room Door to Adult Upper Room": "true"
   locations:
     "Spirit Temple Adult Late Sun on Wall": "can_reflect_light"
-    "Spirit Temple Adult Sunlight Big Fairy": "can_play_sun"
 
 "Spirit Temple Adult Straight Stairs":
   dungeon: Spirit

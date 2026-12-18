@@ -159,7 +159,7 @@
 "oot/Forest Temple Antichamber":
   "Forest Temple GS Antichamber": "(gs) && (can_collect_distance || climb_anywhere)"
 
-"oot/Forest Temple Checkerboard":
+"oot/Forest Temple Garden East Checkerboard Ledge":
   "Forest Temple GS Garden East": "gs && (can_collect_distance || climb_anywhere)"
 
 "oot/Forest Temple Garden East":

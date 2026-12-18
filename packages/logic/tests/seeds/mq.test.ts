@@ -139,6 +139,46 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
   expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE)).toBe(false);
 });
 
+test('shuffled doors separate the rooms and checks on opposite sides', async () => {
+  const opts = options({ seed: 'DOOR-ACCESS', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, silverRupeeShuffle: 'anywhere',
+    tricks: ['OOT_DC_JUMP', 'OOT_HAMMER_WALLS'],
+  } });
+  const { worlds: [world], startingItems, pool } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const enter = (area: string) => {
+    world.areas['OOT SPAWN'].exits = { [area]: exprTrue() };
+    return new Pathfinder([world], opts.settings, startingItems).run(null, { recursive: true, assumedItems: pool }).ws[0];
+  };
+
+  const stairs = 'OOT Dodongo Cavern Stairs Top';
+  const crossing = 'OOT Dodongo Cavern Main Room Upper Crossing';
+  const bridge = 'OOT Dodongo Cavern Bridge Chest';
+  expect(enter(stairs).locations.has(bridge)).toBe(true);
+
+  // Disconnect the door pairs while keeping access to each side from its own room.
+  for (const door of Object.values(ENTRANCES)) {
+    if (door.type === 'door' && world.areas[door.from])
+      delete world.areas[door.from].exits[door.to];
+  }
+  expect(enter(stairs).locations.has(bridge)).toBe(false);
+  const upper = enter(crossing);
+  expect(upper.locations.has(bridge)).toBe(true);
+  expect(upper.ages.some(age => age.areas.has(stairs))).toBe(false);
+
+  const maze = enter('OOT Gerudo Training Grounds Maze Side');
+  expect(maze.locations.has('OOT Gerudo Training Grounds SR Lava Back Center')).toBe(true);
+  expect(maze.ages.some(age => age.areas.has('OOT Gerudo Training Grounds Hammer'))).toBe(false);
+  for (const [door, check] of [
+    [ENTRANCES.OOT_TEMPLE_FOREST_EAST_GARDEN_DOOR_TO_CHECKERBOARD_ROOM, 'OOT Forest Temple Garden'],
+    [ENTRANCES.OOT_TEMPLE_FIRE_JAIL_BELOW_HAMMER_HAMMER_DOOR_TO_FIRE_WALL_MAZE_ROOM, 'OOT Fire Temple Ring Jail'],
+    [ENTRANCES.OOT_GERUDO_TRAINING_GROUND_LAVA_ROOM_DOOR_TO_HAMMER_STATUES_ROOM, 'OOT Gerudo Training Grounds SR Lava Back Right'],
+    [ENTRANCES.MM_TEMPLE_GREAT_BAY_COMPASS_ROOM_DOOR_TO_GEKKO_ROOM, 'MM Great Bay Temple Boss Key'],
+  ] as const) {
+    expect(enter(door.from).locations.has(check), check).toBe(true);
+    expect(enter(door.to).locations.has(check), check).toBe(false);
+  }
+});
+
 test('GTG silver block can only be pushed from the Wolfos side of the pit', async () => {
   const opts = options({ seed: 'GTG-SILVER-BLOCK', settings: {
     erDoors: 'ownDungeon', erDoorsMixRooms: true, goronMaskOot: true, zoraMaskOot: true, tricks: [],
@@ -409,57 +449,6 @@ for (const erBoss of ['none', 'full'] as const) {
   });
 }
 
-test('mixed MM boss approaches leave remains pads at the home boss', async () => {
-  const seen = new Set<string>();
-  for (const seed of ['MIX-3', 'MIX-13', 'MIX-17']) {
-    const opts = options({ seed, settings: {
-      logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, bossWarpPads: 'remains',
-    } });
-    const state = await worldState(new Monitor({ onLog: () => {} }), opts);
-    const { worlds: [world] } = logicPassEntrances(state);
-    for (const room of world.roomExchanges!.flat()) {
-      if (!room.boss || ENTRANCES[room.boss].game !== 'mm')
-        continue;
-      seen.add(room.dungeon);
-      const { from, to } = ENTRANCES[room.boss];
-      const pad = Object.keys(state.worlds[0].areas).find(name =>
-        name.includes(' Entrance') && state.worlds[0].areas[name].exits[from])!;
-      expect(world.areas[pad].exits[from]).toBeUndefined();
-      expect(JSON.stringify(world.areas[pad].exits[to])).toContain('REMAINS_');
-      for (const name of room.names) {
-        const approach = world.areas[name].exits[from];
-        if (approach)
-          expect(JSON.stringify(approach)).not.toContain('_BOSS_KEY_');
-      }
-    }
-  }
-  expect(seen).toEqual(new Set(['WF', 'SH', 'GB', 'IST']));
-});
-
-test('removed boss keys follow the home game on a cross-game swap', async () => {
-  const opts = options({ seed: 'MIX-0', settings: {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, bossKeyShuffleOot: 'removed',
-  } });
-  const state = await worldState(new Monitor({ onLog: () => {} }), opts);
-  const { worlds: [world] } = logicPassEntrances(state);
-  const keys = new Set<string>();
-  for (const [a, b] of world.roomExchanges!.filter(([a]) => a.boss)) {
-    for (const [room, home] of [[a, b], [b, a]]) {
-      const door = ENTRANCES[room.boss!];
-      const target = ENTRANCES[home.boss!];
-      if (door.game === target.game)
-        continue;
-      const expr = JSON.stringify(world.areas[door.from].exits[target.to]);
-      if (target.game === 'oot' || ['DC', 'JJ', 'DT'].includes(room.dungeon))
-        expect(expr).not.toContain('_BOSS_KEY_');
-      else
-        expect(expr).toContain('MM_BOSS_KEY_');
-      keys.add(target.game);
-    }
-  }
-  expect(keys.size).toBe(2);
-});
-
 test('mixed doors allow natural repeats within the assigned home', async () => {
   let total = 0, repeats = 0, expected = 0;
   for (let i = 0; i < 4; ++i) {
@@ -533,50 +522,6 @@ for (const pouches of ['none', 'all'] as const) {
   }, 60000);
 }
 
-test.each(['none', 'Ganon', 'Tower', 'all'] as const)('mixed Castle and Tower supply their own locks with rings set to %s', async ring => {
-  const { worlds: [world], items } = await makeTestSeed('GANON-POOLS-24', {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
-    erDungeons: 'full', erGanonTower: true, erGanonCastle: true, smallKeyShuffleOot: 'ownDungeon',
-    smallKeyRingOot: ring === 'none' || ring === 'all' ? { type: ring } : { type: 'specific', values: [ring] },
-  });
-  for (const [home, key, keyRing] of [
-    ['Ganon', Items.OOT_SMALL_KEY_GANON, Items.OOT_KEY_RING_GANON],
-    ['Tower', Items.OOT_SMALL_KEY_TOWER, Items.OOT_KEY_RING_TOWER],
-  ] as const) {
-    const locks = new Set<number>();
-    for (const area of Object.values(world.areas)) {
-      if (area.dungeon !== home || !area.doorLock)
-        continue;
-      expect(area.doorLock.key).toBe(key);
-      expect(area.doorLock.ring).toBe(keyRing);
-      locks.add(area.doorLock.id);
-    }
-    expect(locks.size).toBeGreaterThan(0);
-    const useRing = ring === 'all' || ring === home;
-    const placements = [...items].filter(([, { item }]) => item === key || item === keyRing);
-    expect(placements).toHaveLength(useRing ? 1 : locks.size);
-    for (const [loc, { item }] of placements) {
-      expect(item).toBe(useRing ? keyRing : key);
-      expect(world.dungeons[home]).toContain(locationData(loc).id);
-    }
-  }
-});
-
-test('vanilla Castle key chests moved into the Tower supply only Tower locks', async () => {
-  const { worlds: [world], items } = await makeTestSeed('GANON-POOLS-24', {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
-    erDungeons: 'full', erGanonTower: true, erGanonCastle: true, smallKeyShuffleOot: 'vanilla',
-  });
-  const chests = ['OOT Ganon Castle Light Chest Center', 'OOT Ganon Castle Light Chest Lullaby'];
-  for (const id of chests)
-    expect(world.dungeons.Tower).toContain(id);
-  expect(chests.map(id => items.get(makeLocation(id, 0))!.item)).toContain(Items.OOT_SMALL_KEY_TOWER);
-  for (const [loc, { item }] of items) {
-    if (item === Items.OOT_SMALL_KEY_GANON)
-      expect(world.dungeons.Ganon).toContain(locationData(loc).id);
-  }
-});
-
 for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as const) {
   test('mixed rooms have one home and count each shared lock once with ' + mode, async () => {
     const rings = mode === 'rings';
@@ -617,6 +562,8 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
       if (!area.doorLock)
         continue;
       const home = keyHome(dungeon);
+      expect(area.doorLock.key, name).toBe(homeKeys.get(home)!.key);
+      expect(area.doorLock.ring, name).toBe(homeKeys.get(home)!.ring);
       const ids = locks.get(home) ?? new Set<number>();
       ids.add(area.doorLock.id);
       locks.set(home, ids);

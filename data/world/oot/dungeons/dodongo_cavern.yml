@@ -109,7 +109,6 @@
   dungeon: DC
   exits:
     "Dodongo Cavern Stairs": "true"
-    "Dodongo Cavern Bomb Bag Room 1": "true"
   doors:
     "Dodongo Cavern Stairs Room Door to After Stairs Room": "true"
   locations:
@@ -146,7 +145,6 @@
 "Dodongo Cavern Bomb Bag Room 1":
   dungeon: DC
   exits:
-    "Dodongo Cavern Stairs Top": "true"
     "Dodongo Cavern Bomb Bag Room 2": "can_longshot || has_hover_boots || ((is_adult || air_movement) && trick(OOT_DC_JUMP)) || climb_anywhere || hookshot_anywhere"
     "Dodongo Cavern Main Room Upper Crossing": "true"
   doors:

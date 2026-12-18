@@ -284,8 +284,6 @@
     "Fire Temple Fire Wall Maze Room Door to Jail Below Hammer Hammer": "can_hammer"
   events:
     FIRE_TEMPLE_PILLAR_HAMMER: "can_hammer"
-  locations:
-    "Fire Temple Ring Jail": "can_hammer && trick(OOT_HAMMER_WALLS)"
 
 "Fire Temple Jail Below Hammer Switch":
   dungeon: Fire
