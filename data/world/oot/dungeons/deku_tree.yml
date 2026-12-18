@@ -33,7 +33,7 @@
   doors:
     "Deku Tree Compass Room Door to Main Room": "has_fire_or_sticks"
   events:
-    STICKS: "can_kill_withered_baba_sticks"
+    STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
   locations:
@@ -100,7 +100,7 @@
   dungeon: DT
   events:
     DEKU_MUD_WALL: "break_mudwall"
-    STICKS: "can_kill_withered_baba_sticks"
+    STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
   exits:
@@ -138,7 +138,7 @@
     "Deku Tree After Water Room Door to Water Room": "has_fire_or_sticks"
     "Deku Tree After Water Room Door to Back Room": "has_fire_or_sticks"
   events:
-    STICKS: "can_kill_withered_baba_sticks"
+    STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
   locations:
