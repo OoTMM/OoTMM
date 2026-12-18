@@ -2,7 +2,7 @@ OOT_FIRE_LOWER_LOCKED_DOOR:
   game: oot
   layout: vanilla
   areaSet: Fire
-  vanilla: "soul_keese && soul_enemy(SOUL_ENEMY_TORCH_SLUG)"
+  vanilla: "can_kill_keese && can_kill_torch_slugs"
   cases:
     - template: "$ENEMY"
       groups:
@@ -14,7 +14,7 @@ OOT_FIRE_LOWER_FLARE_DANCER:
   game: oot
   layout: vanilla
   areaSet: Fire
-  vanilla: "soul_enemy(SOUL_ENEMY_FLARE_DANCER)"
+  vanilla: "can_kill_flare_dancer"
   cases:
     - template: "$ENEMY"
       groups:
@@ -26,7 +26,7 @@ OOT_FIRE_UPPER_FLARE_DANCER:
   game: oot
   layout: vanilla
   areaSet: Fire
-  vanilla: "soul_enemy(SOUL_ENEMY_FLARE_DANCER) && has_explosives && (can_use_sword || can_hammer || can_use_sticks)"
+  vanilla: "can_kill_flare_dancer"
   cases:
     - template: "$ENEMY"
       groups:
