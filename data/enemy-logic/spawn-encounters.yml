@@ -548,7 +548,7 @@ spawns:
     - { room: 14, enemy: Beamos, slots: [16] }
     - { room: 17, enemy: Torch Slug, slots: [9] }
     - { room: 17, enemy: Keese, slots: [10, 11] }
-    - { room: 17, enemy: Iron Knuckle, slots: [12], minibossEncounter: true }
+    - { room: 17, enemy: Iron Knuckle, slots: [12], minibossEncounter: true, excluded: true }
     - { room: 18, enemy: ReDead, slots: [6, 7, 8] }
     - { room: 18, enemy: Bubble, slots: [9], deny: chest-blockers }
     - { room: 18, enemy: Bubble, slots: [10] }
