@@ -285,7 +285,7 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Woodfall Temple Boss Key Enclosure Door to Gekko Room": "event(WOODFALL_TEMPLE_GEKKO)"
+    "Woodfall Temple Boss Key Enclosure Door to Gekko Room": "true"
   locations:
     "Woodfall Temple Boss Key Chest": "true"
     "Woodfall Temple Pot Miniboss Room 1": "true"
