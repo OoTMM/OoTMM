@@ -670,8 +670,12 @@ Player_EnvironmentalDamageS0:
    move a2,s0
 
 Player_EnvironmentalBurnDamage:
-  j Player_InflictEnvironmentalDamage
+  j Player_InflictStatusDamage
    lw a2,0x7c(sp)
+
+Player_EnvironmentalIceDamage:
+  j Player_InflictStatusDamage
+   move a2,s0
 
 PATCH_START 0x80836410
   jal Player_EnvironmentalDamageS0
@@ -686,7 +690,7 @@ PATCH_START 0x80846fd4
 PATCH_END
 
 PATCH_START 0x8084dcac
-  jal Player_EnvironmentalDamageS0
+  jal Player_EnvironmentalIceDamage
 PATCH_END
 
 /* The environmental damage hooks */

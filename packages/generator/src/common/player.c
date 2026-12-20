@@ -4,7 +4,7 @@
 #include <combo/multi.h>
 #include <combo/sfx_id.h>
 #if defined(GAME_OOT)
-# include <combo/oot/form.h>
+# include <combo/oot/form_combat.h>
 #endif
 
 void Player_Freeze(PlayState* play)
@@ -32,7 +32,19 @@ s32 Player_InflictEnvironmentalDamage(PlayState* play, s32 damage, Player* actor
         return 0;
     return ((s32(*)(PlayState*, s32))OverlayAddr(inflictDamage))(play, damage);
 }
+#else
+s32 Player_InflictEnvironmentalDamage(PlayState* play, s32 damage, Player* actor);
 #endif
+
+static int sLocalDamage;
+
+s32 Player_InflictStatusDamage(PlayState* play, s32 damage, Player* actor)
+{
+    sLocalDamage = 1;
+    s32 result = Player_InflictEnvironmentalDamage(play, damage, actor);
+    sLocalDamage = 0;
+    return result;
+}
 
 int Player_GloomWholeHearts(int damage)
 {
@@ -62,9 +74,7 @@ void Player_ApplyGloom(int damage, int wholeHearts)
     Player_ClampHealth();
 }
 
-static int sLinkedKnockback;
-
-static s32 changeHealth(s16 amount, const PlayerHitParams* hit, int share)
+static s32 changeHealth(s16 amount, const PlayerHitParams* hit, int effect)
 {
     int before = gSave.info.playerData.health;
 
@@ -78,8 +88,8 @@ static s32 changeHealth(s16 amount, const PlayerHitParams* hit, int share)
     {
         int lost = before - gSave.info.playerData.health;
         int gloom = Player_GloomWholeHearts(lost);
-        if (share && !g.sharedTrapActive && !sLinkedKnockback)
-            Multi_QueueDamage(lost, gloom, hit);
+        if (!g.sharedTrapActive && !sLocalDamage)
+            Multi_QueueDamage(lost, gloom, hit, effect);
         Player_ApplyGloom(lost, gloom);
     }
     return gSave.info.playerData.health > 0;
@@ -87,17 +97,14 @@ static s32 changeHealth(s16 amount, const PlayerHitParams* hit, int share)
 
 static s32 Player_ChangeHealth(PlayState* play, s16 amount)
 {
-    return changeHealth(amount, NULL, 1);
+    return changeHealth(amount, NULL, HIT_SPECIAL_EFFECT_NONE);
 }
 
 PATCH_FUNC(Health_ChangeBy, Player_ChangeHealth);
 
-static s32 applyPlayerDamage(PlayState* play, Player* this, s32 damage, const PlayerHitParams* hit)
+static s32 applyPlayerDamage(PlayState* play, Player* this, s32 damage, const PlayerHitParams* hit, int effect)
 {
     u8 multiplier = 1;
-    int sharedTrapTick = !hit && damage == -1 &&
-        ((g.sharedTrapBurning && this->isBurning) ||
-         (g.sharedTrapAction && this->actionFunc == g.sharedTrapAction));
 #if defined(GAME_OOT)
     if ((this->invincibilityTimer != 0) || (this->actor.category != ACTORCAT_PLAYER))
     {
@@ -171,22 +178,48 @@ static s32 applyPlayerDamage(PlayState* play, Player* this, s32 damage, const Pl
     }
 #endif
 
-    return changeHealth(damage * multiplier, hit, !sharedTrapTick);
+    return changeHealth(damage * multiplier, hit, effect);
 }
 
 s32 Play_ApplyPlayerDamage(PlayState* play, Player* this, s32 damage)
 {
-    return applyPlayerDamage(play, this, damage, NULL);
+    return applyPlayerDamage(play, this, damage, NULL, HIT_SPECIAL_EFFECT_NONE);
+}
+
+static int hitEffect(Player* player, int type)
+{
+    if (type == PLAYER_HIT_RESPONSE_FROZEN)
+        return HIT_SPECIAL_EFFECT_ICE;
+    if (type == PLAYER_HIT_RESPONSE_ELECTRIFIED)
+        return HIT_SPECIAL_EFFECT_ELECTRIC;
+
+#if defined(GAME_OOT)
+    if (player->knockbackType == 3 || (player->bodyShockTimer == 40 &&
+        player->actor.colChkInfo.acHitEffect == HIT_SPECIAL_EFFECT_7))
+#else
+    if (player->unk_B75 == 4 || (player->shockTimer == 40 &&
+        player->actor.colChkInfo.acHitEffect == HIT_SPECIAL_EFFECT_7))
+#endif
+        return HIT_SPECIAL_EFFECT_ELECTRIC;
+
+    if (player->isBurning && (!g.damageLinkBurning ||
+        player->actor.colChkInfo.acHitEffect == HIT_SPECIAL_EFFECT_FIRE ||
+        player->actor.colChkInfo.acHitEffect == HIT_SPECIAL_EFFECT_9))
+    {
+        g.damageLinkBurning = 1;
+        return HIT_SPECIAL_EFFECT_FIRE;
+    }
+    return HIT_SPECIAL_EFFECT_NONE;
 }
 
 s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const PlayerHitParams* hit)
 {
     PlayerHitParams launch;
 
-    if (sLinkedKnockback)
+    if (sLocalDamage)
         return true;
 
-    if (hit->type == 0 && Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) &&
+    if (hit->type == PLAYER_HIT_RESPONSE_NONE && Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) &&
         !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
 #if defined(GAME_OOT)
@@ -197,17 +230,54 @@ s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const Pla
         if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (player->stateFlags1 & launchStates))
         {
             launch = *hit;
-            launch.type = 1;
+            launch.type = PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE;
             hit = &launch;
         }
     }
 
+    int effect = player == GET_PLAYER(play) && !g.sharedTrapActive ?
+        hitEffect(player, hit->type) : HIT_SPECIAL_EFFECT_NONE;
     int before = gSave.info.playerData.health;
-    s32 alive = applyPlayerDamage(play, player, -damage, hit);
+    s32 alive = applyPlayerDamage(play, player, -damage, hit, effect);
     if (before > 0 && before == gSave.info.playerData.health && !g.sharedTrapActive &&
-        player == GET_PLAYER(play) && Player_IsKnockbackResponse(hit->type))
-        Multi_QueueDamage(0, 0, hit);
+        player == GET_PLAYER(play) && (effect || Player_IsKnockbackResponse(hit->type)))
+        Multi_QueueDamage(0, 0, hit, effect);
     return alive;
+}
+
+int Player_CanApplyEffect(PlayState* play, Player* player, int effect)
+{
+#if defined(GAME_OOT)
+    u8 form = OotPlayerForm();
+    if ((effect == HIT_SPECIAL_EFFECT_FIRE && (form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_ZORA)) ||
+        (effect == HIT_SPECIAL_EFFECT_ICE && form == ITEM_OOT_FORM_ZORA))
+    {
+        if (OotForm_CutsceneFrame() || OotForm_CombatAction(play) == FORM_ACTION_WATER_FAIL)
+            return 0;
+        FormCombatActor* combat = OotForm_PrepareCombat(play, player);
+        if (!combat || !combat->playerAction || (effect == HIT_SPECIAL_EFFECT_FIRE && !gFormUpdateBodyBurn))
+            return 0;
+    }
+#endif
+    return 1;
+}
+
+int Player_IsFireproof(Player* player)
+{
+#if defined(GAME_OOT)
+    u8 form = OotPlayerForm();
+    return form == ITEM_OOT_FORM_GORON || (form == ITEM_NONE && player->currentTunic == 2);
+#else
+    return Player_IsGoronOrGoronTunic(player);
+#endif
+}
+
+void Player_StartBurning(Player* player)
+{
+    player->isBurning = 1;
+    g.damageLinkBurning = 1;
+    for (int i = 0; i < PLAYER_BODYPART_MAX; ++i)
+        player->flameTimers[i] = Rand_S16Offset(0, 200);
 }
 
 void Player_ApplyDamage(PlayState* play, Player* player, s32 type, f32 speed, f32 velocityY, s16 yaw, s32 invincibility)
@@ -221,14 +291,14 @@ void Player_ApplyDamage(PlayState* play, Player* player, s32 type, f32 speed, f3
     apply(play, player, type, speed, velocityY, yaw, invincibility);
 }
 
-void Player_ApplyLinkedKnockback(PlayState* play, Player* player, int type, f32 speed, f32 velocityY, int invincibility)
+void Player_ApplyLinkedHit(PlayState* play, Player* player, int type, f32 speed, f32 velocityY, int invincibility)
 {
     u8 damage = player->actor.colChkInfo.damage;
-    sLinkedKnockback = 1;
+    sLocalDamage = 1;
     player->actor.colChkInfo.damage = 1;
     Player_ApplyDamage(play, player, type, speed, velocityY, Rand_Next() >> 16, invincibility);
     player->actor.colChkInfo.damage = damage;
-    sLinkedKnockback = 0;
+    sLocalDamage = 0;
 }
 
 #if defined(GAME_OOT)

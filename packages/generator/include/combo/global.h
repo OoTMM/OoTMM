@@ -38,8 +38,7 @@ typedef struct
     u8                      triggerPocketEgg:1;
 #endif
     u8                      sharedTrapActive:1;
-    u8                      sharedTrapBurning:1;
-    void*                   sharedTrapAction;
+    u8                      damageLinkBurning:1;
 }
 ComboGlobal;
 

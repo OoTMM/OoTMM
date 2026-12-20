@@ -3,7 +3,6 @@
 
 #if defined(GAME_OOT)
 # include <combo/oot/actors/Fishing.h>
-# include <combo/oot/form_combat.h>
 #endif
 
 typedef int (*TrapHandler)(PlayState* play, Player* player);
@@ -24,36 +23,25 @@ static int Play_GetFirstPendingTrapType(void)
 static int Play_UpdateTrapsIce(PlayState* play, Player* player)
 {
     player->actor.colChkInfo.damage = 0;
-    Player_ApplyDamage(play, player, 0x03, 0, 0, 0, 20);
+    Player_ApplyDamage(play, player, PLAYER_HIT_RESPONSE_FROZEN, 0, 0, 0, 20);
     return 1;
 }
 
 static int Play_UpdateTrapsFire(PlayState* play, Player* player)
 {
-#if defined(GAME_OOT)
-    u8 form = OotPlayerForm();
-    if (form == ITEM_OOT_FORM_GORON || (form == ITEM_NONE && player->currentTunic == 2))
+    if (Player_IsFireproof(player))
         return 1;
-#endif
-
-#if defined(GAME_MM)
-    if (Player_IsGoronOrGoronTunic(player))
-        return 1;
-#endif
 
     player->actor.colChkInfo.damage = 0;
     Player_ApplyDamage(play, player, 0, 0, 0, 0, 20);
-    player->isBurning = 1;
-    g.sharedTrapBurning = g.sharedTrapActive;
-    for (int i = 0; i < PLAYER_BODYPART_MAX; ++i)
-        player->flameTimers[i] = Rand_S16Offset(0, 200);
+    Player_StartBurning(player);
     return 1;
 }
 
 static int Play_UpdateTrapsShock(PlayState* play, Player* player)
 {
     player->actor.colChkInfo.damage = 0;
-    Player_ApplyDamage(play, player, 0x04, 0, 0, 0, 20);
+    Player_ApplyDamage(play, player, PLAYER_HIT_RESPONSE_ELECTRIFIED, 0, 0, 0, 20);
     return 1;
 }
 
@@ -109,11 +97,6 @@ void Play_UpdateTraps(PlayState* play)
         return;
 
     player = GET_PLAYER(play);
-    if (!player || !player->isBurning)
-        g.sharedTrapBurning = 0;
-    if (!player || player->actionFunc != g.sharedTrapAction)
-        g.sharedTrapAction = NULL;
-
     type = Play_GetFirstPendingTrapType();
     if (type < 0 || !player)
         return;
@@ -127,16 +110,9 @@ void Play_UpdateTraps(PlayState* play)
 #if defined(GAME_OOT)
     if (Fishing_IsActive(play, player))
         return;
-    u8 form = OotPlayerForm();
-    if ((type == TRAP_FIRE && (form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_ZORA)) ||
-        (type == TRAP_ICE && form == ITEM_OOT_FORM_ZORA))
-    {
-        if (OotForm_CutsceneFrame() || OotForm_CombatAction(play) == FORM_ACTION_WATER_FAIL)
-            return;
-        FormCombatActor* combat = OotForm_PrepareCombat(play, player);
-        if (!combat || !combat->playerAction || (type == TRAP_FIRE && !gFormUpdateBodyBurn))
-            return;
-    }
+    if ((type == TRAP_FIRE && !Player_CanApplyEffect(play, player, HIT_SPECIAL_EFFECT_FIRE)) ||
+        (type == TRAP_ICE && !Player_CanApplyEffect(play, player, HIT_SPECIAL_EFFECT_ICE)))
+        return;
 #endif
 #if defined(GAME_MM)
     /* Shops safety */
@@ -144,12 +120,9 @@ void Play_UpdateTraps(PlayState* play)
         return;
 #endif
 
-    g.sharedTrapActive = Config_Flag(CFG_SHARED_TRAPS) || type == TRAP_KNOCKBACK;
+    g.sharedTrapActive = Config_Flag(CFG_SHARED_TRAPS) || type == TRAP_KNOCKBACK ||
+        type == TRAP_FIRE || type == TRAP_ICE || type == TRAP_SHOCK;
     if (kTrapHandlers[type](play, player))
-    {
         gSharedCustomSave.traps[type]--;
-        if (g.sharedTrapActive && (type == TRAP_ICE || type == TRAP_SHOCK))
-            g.sharedTrapAction = player->actionFunc;
-    }
     g.sharedTrapActive = 0;
 }

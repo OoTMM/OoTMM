@@ -3261,7 +3261,7 @@ export const SETTINGS = [{
   name: 'Damage Link',
   category: 'main',
   type: 'enum',
-  description: 'If enabled all damage is shared with teammates. With knockback enabled, attacks that knock a player back also launch each teammate in a random direction with the same strength.',
+  description: 'Shares hits and their fire, ice and shock effects with teammates. Each player takes ongoing burn and freeze damage locally. Enabling knockback also launches teammates in a random direction with the same strength.',
   values: [
     { value: 'off', name: 'Off' },
     { value: 'damage', name: 'Damage only' },

@@ -12,8 +12,25 @@
 #define DAMAGE_AMOUNT_MASK ((1u << DAMAGE_AMOUNT_BITS) - 1)
 #define GLOOM_BITS 5
 #define GLOOM_MASK ((1u << GLOOM_BITS) - 1)
-#define KNOCKBACK_FORCE 0x40000000u
+#define DAMAGE_AUX 0x40000000u
 #define KNOCKBACK_TYPE_SHIFT (DAMAGE_AMOUNT_BITS + GLOOM_BITS)
+
+#define ELEMENTAL_HIT (3u << KNOCKBACK_TYPE_SHIFT)
+#define ELEMENTAL_FORCE_SHIFT (DAMAGE_AMOUNT_BITS + 2)
+
+static int hitElement(u16 hit)
+{
+    if ((hit & ELEMENTAL_HIT) != ELEMENTAL_HIT)
+        return HIT_SPECIAL_EFFECT_NONE;
+    return (hit >> DAMAGE_AMOUNT_BITS) & 3;
+}
+
+static int hitKnockback(u16 hit)
+{
+    if (hitElement(hit))
+        return (hit >> ELEMENTAL_FORCE_SHIFT) & 3;
+    return hit >> KNOCKBACK_TYPE_SHIFT;
+}
 
 static MultiDamageHit* queuePush(MultiDamageQueue* queue)
 {
@@ -37,7 +54,7 @@ static u16 packForce(const PlayerHitParams* hit)
     return (CLAMP(speed, 0, 255) << 8) | (u8)CLAMP(velocity, -128, 127);
 }
 
-void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit)
+void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int effect)
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
 
@@ -45,45 +62,44 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit)
         return;
 
     int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
-    int hasForce = knockback && hit && Player_IsKnockbackResponse(hit->type);
-    if (!amount && !hasForce)
+    int type = knockback && hit && Player_IsKnockbackResponse(hit->type) ?
+        hit->type : PLAYER_HIT_RESPONSE_NONE;
+    if (!amount && !type && !effect)
         return;
 
-    if (knockback)
-    {
-        if (!damage->nextSequence && !damage->send.count && !damage->eventId && gComboCtx.isMultiConnected)
-            damage->nextSequence = gComboCtx.multiSeqGame;
-        MultiDamageHit* entry = queuePush(&damage->send);
-        if (entry)
-        {
-            entry->hit = MIN(amount, MAX_DAMAGE);
-            entry->force = 0;
-            if (hasForce)
-            {
-                entry->hit |= (hit->type << KNOCKBACK_TYPE_SHIFT) |
-                    (CLAMP(hit->invincibility, 0, 31) << DAMAGE_AMOUNT_BITS);
-                entry->force = packForce(hit);
-            }
-            return;
-        }
-    }
-    else if (!damage->outgoing && gComboCtx.isMultiConnected && (!gloom || !damage->nextSequence))
+    if (!damage->nextSequence && !damage->send.count && !damage->eventId && gComboCtx.isMultiConnected)
         damage->nextSequence = gComboCtx.multiSeqGame;
+    MultiDamageHit* entry = queuePush(&damage->send);
+    if (entry)
+    {
+        entry->hit = MIN(amount, MAX_DAMAGE);
+        entry->force = type ? packForce(hit) : 0;
+        if (effect)
+            entry->hit |= ELEMENTAL_HIT | (type << ELEMENTAL_FORCE_SHIFT) | (effect << DAMAGE_AMOUNT_BITS);
+        else if (type)
+            entry->hit |= (type << KNOCKBACK_TYPE_SHIFT) | (CLAMP(hit->invincibility, 0, 31) << DAMAGE_AMOUNT_BITS);
+        else if (!knockback)
+            entry->hit |= MIN(gloom, MAX_HEARTS) << DAMAGE_AMOUNT_BITS;
+        return;
+    }
+
     damage->outgoing += amount;
     damage->outgoingGloom = MIN(MAX_HEARTS, damage->outgoingGloom + gloom);
 }
 
 static u32 nextDamageEvent(MultiDamageSave* damage)
 {
+    u32 id = MULTI_EVENT_DAMAGE | ((damage->nextSequence & 0x3fff) << 16);
     if (damage->send.count)
     {
         MultiDamageHit* entry = &damage->send.hits[damage->send.head];
-        u32 id = MULTI_EVENT_DAMAGE | ((damage->nextSequence & 0x3fff) << 16);
-        if ((entry->hit >> KNOCKBACK_TYPE_SHIFT) && !damage->sentForce)
+        if (hitKnockback(entry->hit) && !damage->sentForce)
         {
             damage->sentForce = 1;
-            return id | KNOCKBACK_FORCE | entry->force;
+            return id | DAMAGE_AUX | entry->force;
         }
+        if (hitElement(entry->hit) && !Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
+            id |= DAMAGE_AUX;
         damage->sentForce = 0;
         ++damage->nextSequence;
         queuePop(&damage->send);
@@ -91,17 +107,11 @@ static u32 nextDamageEvent(MultiDamageSave* damage)
     }
 
     u32 amount = MIN(damage->outgoing, MAX_DAMAGE);
-    u32 sequence = damage->nextSequence++;
-    u32 event = MULTI_EVENT_DAMAGE | (damage->outgoingGloom << DAMAGE_AMOUNT_BITS) | amount;
-    if (Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
-        event |= (sequence & 0x3fff) << 16;
-    else if (Player_GloomWholeHearts(amount))
-        event |= sequence << (DAMAGE_AMOUNT_BITS + GLOOM_BITS);
-    else
-        event |= sequence << DAMAGE_AMOUNT_BITS;
+    ++damage->nextSequence;
+    id |= (damage->outgoingGloom << DAMAGE_AMOUNT_BITS) | amount;
     damage->outgoingGloom = 0;
     damage->outgoing -= amount;
-    return event;
+    return id;
 }
 
 void Multi_SendDamage(void)
@@ -147,7 +157,7 @@ void Multi_FlushDamage(void)
     }
 }
 
-static MultiDamageForce* findForce(const MultiPacketWalEventIn* pkt)
+static MultiDamageForce* findSender(const MultiPacketWalEventIn* pkt)
 {
     MultiDamageForce* freeSlot = NULL;
     for (int i = 0; i < ARRAY_COUNT(gSharedCustomSave.damage.pendingForce); ++i)
@@ -157,6 +167,11 @@ static MultiDamageForce* findForce(const MultiPacketWalEventIn* pkt)
             freeSlot = force;
         else if (force->from == pkt->wal.from && !memcmp(force->playerName, pkt->wal.playerName, sizeof(force->playerName)))
             return force;
+    }
+    if (freeSlot)
+    {
+        freeSlot->from = pkt->wal.from;
+        memcpy(freeSlot->playerName, pkt->wal.playerName, sizeof(freeSlot->playerName));
     }
     return freeSlot;
 }
@@ -169,38 +184,40 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
     u16 hit = amount;
     u8 from = pkt->wal.from;
 
-    if (!Config_Flag(CFG_DAMAGE_LINK) || (from == Multi_WorldID() && !pkt->wal.playerName[0]))
+    if (from == Multi_WorldID() && !pkt->wal.playerName[0])
         return 1;
 
-    if (Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
+    if (!Config_Flag(CFG_DAMAGE_LINK))
+        return 1;
+    int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
+    if (knockback && (pkt->eventId & DAMAGE_AUX))
     {
-        if (pkt->eventId & KNOCKBACK_FORCE)
-        {
-            force = findForce(pkt);
-            if (force)
-            {
-                force->from = from;
-                memcpy(force->playerName, pkt->wal.playerName, sizeof(force->playerName));
-                force->eventId = pkt->eventId;
-            }
-            return 1;
-        }
-        int type = (u16)pkt->eventId >> KNOCKBACK_TYPE_SHIFT;
-        if (Player_IsKnockbackResponse(type))
-        {
-            force = findForce(pkt);
-            if (force && (force->eventId >> 16) != ((pkt->eventId | KNOCKBACK_FORCE) >> 16))
-                force = NULL;
-        }
-        if (!type || force)
-            hit = (u16)pkt->eventId;
+        force = findSender(pkt);
+        if (force)
+            force->eventId = pkt->eventId;
+        return 1;
     }
-    else if (Player_GloomWholeHearts(amount))
+
+    int type = hitKnockback(pkt->eventId);
+    int effect = HIT_SPECIAL_EFFECT_NONE;
+    if (knockback || ((pkt->eventId & DAMAGE_AUX) && !type))
+        effect = hitElement(pkt->eventId);
+    if (knockback && Player_IsKnockbackResponse(type))
+    {
+        force = findSender(pkt);
+        if (force && (force->eventId >> 16) != ((pkt->eventId | DAMAGE_AUX) >> 16))
+            force = NULL;
+    }
+    if (force)
+        hit = (u16)pkt->eventId;
+    else if (effect)
+        hit |= ELEMENTAL_HIT | (effect << DAMAGE_AMOUNT_BITS);
+    else if (Player_GloomWholeHearts(amount) && (!knockback || !type))
     {
         hit |= pkt->eventId & (GLOOM_MASK << DAMAGE_AMOUNT_BITS);
     }
 
-    if ((!amount && !force) || amount > MAX_DAMAGE)
+    if ((!amount && !force && !effect) || amount > MAX_DAMAGE)
         return 1;
 
     MultiDamageHit* entry = queuePush(&damage->receive);
@@ -213,7 +230,7 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
     return 1;
 }
 
-static int canApplyDamage(PlayState* play, Player* player, int type)
+static int canApplyDamage(PlayState* play, Player* player, int hasReaction)
 {
     if (player->invincibilityTimer)
         return 0;
@@ -227,20 +244,39 @@ static int canApplyDamage(PlayState* play, Player* player, int type)
         return 0;
 
 #if defined(GAME_OOT)
-    if (Fishing_IsActive(play, player))
+    if (Fishing_IsActive(play, player) || (player->stateFlags2 & PLAYER_STATE2_14))
         return 0;
     if ((player->stateFlags2 & (PLAYER_STATE2_29 | PLAYER_STATE2_CRAWLING)) || play->shootingGalleryStatus > 1)
         return 0;
 #else
-    if (player->stateFlags3 & PLAYER_STATE3_MM_400000)
+    if ((player->stateFlags3 & PLAYER_STATE3_MM_400000) || (player->stateFlags2 & PLAYER_STATE2_MM_4000))
         return 0;
-    if ((player->stateFlags2 & PLAYER_STATE2_MM_20000000) || (type && (player->stateFlags2 & PLAYER_STATE2_MM_10)))
+    if ((player->stateFlags2 & PLAYER_STATE2_MM_20000000) || (hasReaction && (player->stateFlags2 & PLAYER_STATE2_MM_10)))
         return 0;
 #endif
-    if (type && (player->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2)))
+    if (hasReaction && (player->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2)))
         return 0;
 
     return 1;
+}
+
+static void checkBurning(PlayState* play, Player* player)
+{
+    if (!player->isBurning)
+    {
+        g.damageLinkBurning = 0;
+        return;
+    }
+    if (g.damageLinkBurning || gSave.info.playerData.health <= 0 || play->gameOverCtx.state != GAMEOVER_INACTIVE)
+        return;
+#if defined(GAME_OOT)
+    if (player->knockbackType)
+#else
+    if (player->unk_B75)
+#endif
+        return;
+    g.damageLinkBurning = 1;
+    Multi_QueueDamage(0, 0, NULL, HIT_SPECIAL_EFFECT_FIRE);
 }
 
 void Multi_ApplyDamage(PlayState* play)
@@ -250,30 +286,45 @@ void Multi_ApplyDamage(PlayState* play)
     int amount = damage->incoming;
     int gloom = damage->incomingGloom;
     int type = 0;
+    int effect = HIT_SPECIAL_EFFECT_NONE;
     int invincibility = 0;
     u16 force = 0;
     Player* player;
 
-    if ((!amount && !damage->receive.count) || !Config_Flag(CFG_DAMAGE_LINK))
+    if (!Config_Flag(CFG_DAMAGE_LINK))
         return;
     player = GET_PLAYER(play);
     if (!player || player->actor.id != ACTOR_PLAYER)
+        return;
+    checkBurning(play, player);
+    if (!amount && !damage->receive.count)
         return;
 
     if (!amount)
     {
         entry = &damage->receive.hits[damage->receive.head];
         amount = entry->hit & DAMAGE_AMOUNT_MASK;
-        type = entry->hit >> KNOCKBACK_TYPE_SHIFT;
+        type = hitKnockback(entry->hit);
+        effect = hitElement(entry->hit);
         int extra = (entry->hit >> DAMAGE_AMOUNT_BITS) & GLOOM_MASK;
         force = entry->force;
         gloom = Player_GloomWholeHearts(amount);
-        if (type)
+        if (effect)
+        {
+            invincibility = 20;
+            if (effect == HIT_SPECIAL_EFFECT_ICE)
+                type = PLAYER_HIT_RESPONSE_FROZEN;
+            else if (effect == HIT_SPECIAL_EFFECT_ELECTRIC && !type)
+                type = PLAYER_HIT_RESPONSE_ELECTRIFIED;
+        }
+        else if (type)
             invincibility = extra;
         else if (gloom)
             gloom = MAX(gloom, extra);
     }
-    if (!canApplyDamage(play, player, type))
+    if (((type || effect) && (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED)) ||
+        !canApplyDamage(play, player, type || effect) ||
+        (effect && !Player_CanApplyEffect(play, player, effect)))
         return;
 
     if (entry)
@@ -288,11 +339,25 @@ void Multi_ApplyDamage(PlayState* play)
     Player_ApplyGloom(lost, gloom);
     if (gSave.info.playerData.health > 0)
     {
-        if (Player_IsKnockbackResponse(type))
+        if (effect == HIT_SPECIAL_EFFECT_FIRE && !Player_IsFireproof(player))
+            Player_StartBurning(player);
+        if (effect == HIT_SPECIAL_EFFECT_ELECTRIC && Player_IsKnockbackResponse(type))
         {
-            Player_ApplyLinkedKnockback(play, player, type, (force >> 8) * 0.25f, (s8)force * 0.25f, invincibility);
+#if defined(GAME_OOT)
+            player->bodyShockTimer = 40;
+#else
+            player->shockTimer = 40;
+#endif
+        }
+        if (type)
+        {
+            f32 speed = (force >> 8) * 0.25f;
+            f32 lift = (s8)force * 0.25f;
+            Player_ApplyLinkedHit(play, player, type, speed, lift, invincibility);
             return;
         }
+        if (!amount)
+            return;
         player->invincibilityTimer = 20;
         player->damageFlickerAnimCounter = 0;
     }
