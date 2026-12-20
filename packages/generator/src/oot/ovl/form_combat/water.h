@@ -142,7 +142,8 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
         }
     }
 #endif
-    if (this->base.action == FORM_ACTION_WATER_FAIL || (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+    if (this->base.action == FORM_ACTION_WATER_FAIL ||
+        ((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) && (FORM_MASK == ITEM_OOT_FORM_GORON || !*hops)))
     {
         waterFailure(this, play, p);
         return;
@@ -191,7 +192,7 @@ static int waterOwnsAction(FormCombatActor* combat, PlayState* play, Player* p)
     int swimming = p->stateFlags1 & PLAYER_ACTOR_STATE_WATER;
     if (failing || swimming || (p->actor.depthInWater > threshold && dekuWaterIsDeep(play, p)))
     {
-        if (!failing && !swimming && gOotFormRemainingHops)
+        if (!failing && gOotFormRemainingHops)
         {
             waterHop(&combat->actor, play, p, &gOotFormRemainingHops);
         }
