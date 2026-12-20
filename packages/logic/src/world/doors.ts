@@ -20,6 +20,7 @@ export function buildDoorAreas(world: World, settings: Settings) {
 
       const node: WorldArea = {
         ...parent, boss: false, locations: {}, events: {}, gossip: {},
+        doorRoom: physicalRoom(door.id) ?? room,
         exits: { [room]: exprTrue(), [door.to]: requirement },
       };
       world.areas[exit] = node;
@@ -331,7 +332,13 @@ export function physicalEntrances(world: World) {
   return result;
 }
 
-export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, starts: readonly Entrance[], decoupled: boolean, slots: ReadonlySet<string>, dungeon: string, random: Random) {
+export function isDoorSelfLoop(world: World, src: Entrance, dst: Entrance) {
+  const a = ENTRANCES[src], b = ENTRANCES[dst];
+  return a.type === 'door' && b.type === 'door' && world.areas[a.from].doorRoom === world.areas[b.to].doorRoom;
+}
+
+export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, starts: readonly Entrance[], settings: Settings, slots: ReadonlySet<string>, dungeon: string, random: Random) {
+  const decoupled = settings.erDecoupled;
   const groups = new Map<string, Entrance[]>();
   const links = new Map<Entrance, Entrance>();
   const source = new Map<string, Entrance>();
@@ -405,6 +412,8 @@ export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, star
       for (const b of shuffle(random, group)) {
         const y = links.get(b)!;
         if (a === b || ENTRANCES[y].reverse === a || ENTRANCES[x].reverse === b)
+          continue;
+        if (!settings.erSelfLoops && (isDoorSelfLoop(world, a, y) || isDoorSelfLoop(world, b, x)))
           continue;
         connect(a, y);
         connect(b, x);

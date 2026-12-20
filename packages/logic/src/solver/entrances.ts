@@ -14,7 +14,7 @@ import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
 import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError } from '../error';
 import { makeLocation } from '../locations';
-import { retryDoorLinks, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
+import { retryDoorLinks, isDoorSelfLoop, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
 import { dungeonSpareSlots, logicPassSolverValidate } from './solve';
 
 type EntrancePolarity = 'in' | 'out' | 'any';
@@ -785,7 +785,7 @@ class WorldShuffler {
   private isSelfLoop(src: Entrance, dst: Entrance) {
     const dstEntrance = ENTRANCES[dst];
     const srcEntrance = ENTRANCES[src];
-    if (srcEntrance.type === 'door' && srcEntrance.from === dstEntrance.to)
+    if (isDoorSelfLoop(this.world, src, dst))
       return true;
     const map = srcEntrance.fromMap;
     if (map !== 'NONE') {
@@ -815,6 +815,24 @@ class WorldShuffler {
     }
 
     return this.entrancePolarityMatch(src, dst) && (this.settings.erSelfLoops || !this.isSelfLoop(src, dst));
+  }
+
+  private requiredDoorRoom(pool: EntrancePoolSets) {
+    const counts = new Map<number | string, number>();
+    const count = (area: string) => {
+      const room = this.world.areas[area].doorRoom!;
+      counts.set(room, (counts.get(room) ?? 0) + 1);
+    };
+    for (const src of pool.src)
+      count(ENTRANCES[src].from);
+    for (const dst of pool.dst)
+      count(ENTRANCES[dst].to);
+    for (const [room, ends] of counts) {
+      if (ends > pool.src.size)
+        throw new LogicEntranceError('Too few doors outside a room to avoid self-loops');
+      if (ends === pool.src.size)
+        return room;
+    }
   }
 
   private tryEntrance(world: World, src: Entrance, dst: Entrance) {
@@ -850,7 +868,12 @@ class WorldShuffler {
     const src = sample(this.random, pool.src);
 
     /* Build the candidates list */
-    const dstCandidates = [...pool.dst].filter(x => this.isAssignableConstraints(src, x, !!pool.opts.ownGame));
+    const required = poolName === 'DOORS' && this.settings.erDoors === 'ownDungeon' && !this.settings.erSelfLoops
+      ? this.requiredDoorRoom(pool) : undefined;
+    const anyRoom = required === undefined || this.world.areas[ENTRANCES[src].from].doorRoom === required;
+    const dstCandidates = [...pool.dst].filter(x =>
+      (anyRoom || this.world.areas[ENTRANCES[x].to].doorRoom === required) &&
+      this.isAssignableConstraints(src, x, !!pool.opts.ownGame));
 
     while (dstCandidates.length > 0) {
       const [dst] = dstCandidates.splice(randomInt(this.random, dstCandidates.length), 1);
@@ -965,6 +988,10 @@ class WorldShuffler {
             groups[key] ??= { src: new Set(), dst: new Set(), opts: doors.opts };
             groups[key][side].add(entrance);
           }
+        }
+        if (exchanges && !this.settings.erSelfLoops) {
+          for (const group of Object.values(groups))
+            this.requiredDoorRoom(group);
         }
         return groups;
       };
@@ -1355,6 +1382,7 @@ class WorldShuffler {
     for (const [src, dst] of Object.entries(this.settings.plando.entrances)) {
       if (!this.allEntrances.includes(src as Entrance)
         || !this.allEntrances.includes(dst)
+        || (!this.settings.erSelfLoops && isDoorSelfLoop(this.world, src as Entrance, dst))
         || (this.settings.erDoors === 'ownDungeon' && this.doorGroups.get(src as Entrance) !== this.doorGroups.get(dst))
         || this.usedEntrancesSrc.has(src as Entrance)
         || this.usedEntrancesDst.has(dst))
@@ -1377,7 +1405,7 @@ class WorldShuffler {
       const pairs = previous.roomExchanges!;
       const base = Object.fromEntries(previous.entranceOverrides) as EntranceOverrides;
       for (let i = 0; i < 6; ++i) {
-        const changes = retryDoorLinks(previous, movable, DUNGEON_ENTRANCES, this.settings.erDecoupled, this.slots, retry.dungeon, this.random);
+        const changes = retryDoorLinks(previous, movable, DUNGEON_ENTRANCES, this.settings, this.slots, retry.dungeon, this.random);
         if (!changes.length)
           break;
         const world = this.changedWorld(Object.assign({}, base, ...changes), undefined, pairs);

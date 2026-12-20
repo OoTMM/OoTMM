@@ -74,6 +74,7 @@ const mapExprs = (exprParser: ExprParser | undefined, game: Game, char: string, 
 function cloneWorldArea(worldArea: WorldArea): WorldArea {
   return {
     exits: { ...worldArea.exits },
+    doorRoom: worldArea.doorRoom,
     doorLock: worldArea.doorLock,
     events: { ...worldArea.events },
     locations: { ...worldArea.locations },

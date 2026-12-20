@@ -4230,7 +4230,7 @@ export const SETTINGS = [{
   name: 'Allow Self-Loops',
   category: 'entrances',
   type: 'boolean',
-  description: 'Allow entrances to loop back to the same map. Might make the topology of the world very confusing.',
+  description: 'Allow entrances to loop back to the same map and shuffled doors to lead back into the same room, including when mixing rooms between dungeons.',
   default: false,
 }, {
   key: 'erNoPolarity',
