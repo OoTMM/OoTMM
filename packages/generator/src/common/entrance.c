@@ -280,6 +280,7 @@ EntranceTableEntry* Entrance_GetTableEntryCustom(u16 entrance);
 s32 Entrance_GetTransitionFlags(u16 entrance)
 {
     int flags = Entrance_GetTableEntryCustom(entrance)->flags;
+    Audio_SetRoomMusicDestination(ENTR_INVALID);
 #if defined(GAME_OOT)
     int door = g.nextEntrance >= ENTR_OOT_DOOR_BASE && g.nextEntrance < 0x300000;
 #else
@@ -292,7 +293,10 @@ s32 Entrance_GetTransitionFlags(u16 entrance)
         {
             u32 home = comboEntranceOverrideRaw(0x20000000 | (dest ^ 1));
             if (home != ENTR_INVALID && home == Door_RoomHome(gPlay))
+            {
                 flags |= 0x8000;
+                Audio_SetRoomMusicDestination(Entrance_ToRelative(dest));
+            }
         }
     }
     if (!(flags & 0x8000))

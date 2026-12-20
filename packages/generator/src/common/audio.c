@@ -2,6 +2,7 @@
 #include <combo/audio.h>
 #include <combo/context.h>
 #include <combo/dungeon.h>
+#include <combo/entrance.h>
 #include <combo/dma.h>
 #include <combo/global.h>
 #include <combo/custom.h>
@@ -310,6 +311,8 @@ static const u8 kHomeMusic[] = {
 
 #if defined(GAME_OOT)
 # define MAIN_PLAYER ((u8*)(0x80125630 + 0x3530))
+# define AUDIO_THREAD_PRI 12
+# define GRAPH_THREAD_PRI 11
 # define ROOM_AUDIO
 # define FONT_CACHE ((AudioPersistentCache*)(0x80125630 + 0x2b30))
 # define POP_CACHE 0x800b3a70
@@ -322,6 +325,8 @@ static const u8 kHomeMusic[] = {
 # define NATIVE_GAME_BIT 0
 #else
 # define MAIN_PLAYER ((u8*)(0x80200c70 + 0x4460))
+# define AUDIO_THREAD_PRI 11
+# define GRAPH_THREAD_PRI 9
 # define ROOM_AUDIO __attribute__((section(".room_audio")))
 # define FONT_CACHE ((AudioPersistentCache*)(0x80200c70 + 0x2b60))
 # define POP_CACHE 0x8018b7bc
@@ -407,6 +412,7 @@ typedef struct
     u32 counter;
     s8 io[8];
     RoomChannel channels[16];
+    u32 pcmOffset;
 }
 RoomPlayback;
 
@@ -426,12 +432,36 @@ static u8 sSceneSequence;
 
 #define ROOM_SEQUENCE_PROXY 0x1c
 
+enum
+{
+    BRIDGE_IDLE,
+    BRIDGE_REQUEST,
+    BRIDGE_RENDER,
+    BRIDGE_READY,
+    BRIDGE_PLAY,
+    BRIDGE_PRIME,
+    BRIDGE_WAIT,
+    BRIDGE_BLEND,
+};
+
+static volatile int sBridge;
+static u32 sMusicDestination = ENTR_INVALID;
+#define PCM_START ((u8*)ROOM_PCM_BASE + 0x10)
+static u8* sPcm;
+static u32 sWritten;
+static u32 sQueued;
+
 void Audio_InitRoomMusic(void)
 {
 #if defined(GAME_MM)
     sRoomPlayback = malloc(sizeof(RoomPlayback));
 #endif
     const RoomPlayback* src = (const RoomPlayback*)ROOM_MUSIC_HANDOFF;
+    if (gComboCtx.musicBuffered)
+    {
+        sPcm = PCM_START + src->pcmOffset;
+        sBridge = BRIDGE_PLAY;
+    }
     if (gComboCtx.musicDungeon && sRoomPlayback && src->counter && src->script.pc)
     {
         memcpy(sRoomPlayback, src, sizeof(RoomPlayback));
@@ -448,6 +478,7 @@ ROOM_AUDIO int Audio_RoomMusicPlaying(void)
 
 ROOM_AUDIO void Audio_SetRoomMusic(PlayState* play, int home)
 {
+    sMusicDestination = ENTR_INVALID;
     if (home < 0 || home >= ARRAY_COUNT(kHomeMusic) || !kHomeMusic[home])
     {
         sMusicHome = sSavedHome = -1;
@@ -567,6 +598,185 @@ ROOM_AUDIO void Audio_SaveRoomMusic(void)
         sSavedHome = sMusicHome;
     }
     osSetIntMask(mask);
+}
+
+#define PCM_BLOCK ((ROOM_MUSIC_HANDOFF - ROOM_PCM_BASE) / 2 - 0x40)
+#define PCM_MAX_FRAME (560 * 2 * sizeof(s16))
+#define PCM_OVERLAP 0x10000
+_Static_assert(PCM_BLOCK < 0x40000, "AI length is 18 bits");
+_Static_assert(ROOM_PCM_BASE + PCM_BLOCK < 0x807da800, "Second block overlaps MM framebuffer");
+
+void AudioMgr_HandleRetrace(void* mgr);
+void Audio_SequencePlayerProcessSequence(u8* player);
+
+static ROOM_AUDIO int waitForSlot(void)
+{
+    u32 start = osGetCount();
+    while (IO_READ(AI_STATUS_REG) & AI_STATUS_FIFO_FULL)
+    {
+        if (osGetCount() - start > OS_USEC_TO_CYCLES(100000))
+            return 0;
+    }
+    return 1;
+}
+
+static ROOM_AUDIO s16* blendRoomAudio(s16* data, u32 size)
+{
+    u32 bytes = PCM_OVERLAP - sWritten;
+    s16* tail = (s16*)(sPcm + sWritten);
+    s16* out = bytes > 3 * PCM_MAX_FRAME ? tail : data;
+    if (bytes > size)
+        bytes = size;
+    osInvalDCache(data, size);
+    for (int i = 0; i < bytes / 2; ++i)
+    {
+        s32 old = tail[i];
+        out[i] = old + (data[i] - old) * (s32)(sWritten / 2 + i) / (PCM_OVERLAP / 2);
+    }
+    sWritten += bytes;
+    osWritebackDCache(out, bytes);
+    if (sWritten == PCM_OVERLAP)
+    {
+#if defined(GAME_OOT)
+        Audio_ReleasePcm();
+#endif
+        sBridge = BRIDGE_IDLE;
+    }
+    return out;
+}
+
+ROOM_AUDIO int Audio_RoomSubmit(void* data, u32 size)
+{
+    int state = sBridge;
+    if (state == BRIDGE_RENDER)
+    {
+        if (!size || (size & 7) || size > PCM_BLOCK - sWritten)
+            return -1;
+        osInvalDCache(data, size);
+        memcpy(sPcm + sWritten, data, size);
+        osWritebackDCache(sPcm + sWritten, size);
+        sWritten += size;
+        if (sPcm != PCM_START && !(IO_READ(AI_STATUS_REG) & AI_STATUS_FIFO_FULL))
+        {
+            u32 chunk = sWritten - sQueued;
+            if (chunk > 0x1000)
+                chunk = 0x1000;
+            if (!osAiSetNextBuffer(sPcm + sQueued, chunk))
+                sQueued += chunk;
+        }
+        return 0;
+    }
+    if (state == BRIDGE_BLEND)
+        data = blendRoomAudio(data, size);
+    else if (state >= BRIDGE_PLAY)
+        return 0;
+    return osAiSetNextBuffer(data, size);
+}
+
+ROOM_AUDIO void Audio_RoomProcessSequence(u8* player)
+{
+    if (sBridge != BRIDGE_PLAY || player != MAIN_PLAYER || sMusicHome < 0 || player[4] != sRoomSequence)
+        Audio_SequencePlayerProcessSequence(player);
+}
+
+static ROOM_AUDIO int renderRoomAudio(void* mgr)
+{
+    for (int block = 1; block >= 0; --block)
+    {
+        sPcm = PCM_START + block * PCM_BLOCK;
+        sWritten = sQueued = 0;
+        u32 target = PCM_BLOCK - (block ? PCM_MAX_FRAME : PCM_OVERLAP + 4 * PCM_MAX_FRAME);
+        while (sWritten < target)
+        {
+            u32 prev = sWritten;
+            AudioMgr_HandleRetrace(mgr);
+            if (sWritten == prev || !Audio_RoomMusicPlaying())
+                return 0;
+            if (block && !prev && (!sQueued || !waitForSlot()))
+                return 0;
+        }
+        if (!block)
+        {
+            Audio_SaveRoomMusic();
+            AudioMgr_HandleRetrace(mgr);
+            AudioMgr_HandleRetrace(mgr);
+            sRoomPlayback->pcmOffset = sWritten;
+            target = sWritten + PCM_OVERLAP;
+            while (sWritten < target)
+            {
+                u32 prev = sWritten;
+                AudioMgr_HandleRetrace(mgr);
+                if (sWritten == prev)
+                    return 0;
+            }
+            sWritten = sRoomPlayback->pcmOffset;
+        }
+        if (sWritten == sQueued || !waitForSlot() || osAiSetNextBuffer(sPcm + sQueued, sWritten - sQueued))
+            return 0;
+    }
+    return 1;
+}
+
+ROOM_AUDIO void Audio_RoomRetrace(void* mgr)
+{
+    int state = sBridge;
+    if (state == BRIDGE_REQUEST)
+    {
+        sBridge = BRIDGE_RENDER;
+        osSetThreadPri(NULL, GRAPH_THREAD_PRI - 1);
+        gComboCtx.musicBuffered = waitForSlot() && renderRoomAudio(mgr);
+        osSetThreadPri(NULL, AUDIO_THREAD_PRI);
+        sBridge = BRIDGE_READY;
+        return;
+    }
+    if (state == BRIDGE_READY)
+        return;
+    if (state == BRIDGE_PLAY)
+    {
+        if (!(IO_READ(AI_STATUS_REG) & AI_STATUS_FIFO_FULL) && IO_READ(AI_LEN_REG) <= 6400)
+            sBridge = BRIDGE_PRIME;
+    }
+    else if (state == BRIDGE_PRIME || state == BRIDGE_WAIT)
+        sBridge = state + 1;
+    AudioMgr_HandleRetrace(mgr);
+}
+
+ROOM_AUDIO void Audio_SetRoomMusicDestination(u32 entrance)
+{
+    sMusicDestination = entrance;
+}
+
+ROOM_AUDIO void Audio_BeginRoomMusicBuffer(u32 entrance)
+{
+    if (!sRoomPlayback || sMusicDestination != (entrance | MASK_FOREIGN_ENTRANCE) ||
+        sMusicDestination == ENTR_INVALID || sBridge != BRIDGE_IDLE ||
+        !Audio_RoomMusicPlaying() || (MAIN_PLAYER[SEQ_PLAYER_FANFARE * 0x160] & 0x80))
+        return;
+#if defined(GAME_OOT)
+    if (!Audio_ReservePcm())
+        return;
+#else
+    osViBlack(1);
+    Sleep_Usec(34000);
+#endif
+    sBridge = BRIDGE_REQUEST;
+}
+
+ROOM_AUDIO void Audio_FinishRoomMusicBuffer(void)
+{
+    for (int i = 0; i < 100 && sBridge == BRIDGE_REQUEST; ++i)
+        Sleep_Usec(1000);
+    if (sBridge == BRIDGE_REQUEST)
+    {
+        u32 mask = osSetIntMask(1);
+        if (sBridge == BRIDGE_REQUEST)
+            sBridge = BRIDGE_IDLE;
+        osSetIntMask(mask);
+    }
+    while (sBridge == BRIDGE_RENDER)
+        Sleep_Usec(1000);
+    if (!gComboCtx.musicBuffered && Audio_RoomMusicPlaying())
+        Audio_SaveRoomMusic();
 }
 
 ROOM_AUDIO void Audio_ExportRoomMusic(void)

@@ -39,6 +39,9 @@ void    Audio_DisplayMusicName(PlayState* play);
 void    Audio_SetRoomMusic(PlayState* play, int home);
 void    Audio_InitRoomMusic(void);
 void    Audio_SaveRoomMusic(void);
+void    Audio_BeginRoomMusicBuffer(u32 entrance);
+void    Audio_FinishRoomMusicBuffer(void);
+void    Audio_SetRoomMusicDestination(u32 entrance);
 #if defined(GAME_OOT)
 int     Audio_ReservePcm(void);
 void    Audio_ReleasePcm(void);
