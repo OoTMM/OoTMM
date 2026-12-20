@@ -254,8 +254,14 @@ void comboLoadCustomKeep(void)
     u32 customKeepSize;
 
     customKeepSize = comboDmaLoadFile(NULL, CUSTOM_KEEP_VROM);
+#if defined(OOTMM_OPTIMIZATIONS) && defined(GAME_MM)
+    customKeepSize += comboDmaLoadFile(NULL, PACKED_BOOT_VROM);
+#endif
     g.customKeep = malloc(customKeepSize);
     comboDmaLoadFile(g.customKeep, CUSTOM_KEEP_VROM);
+#if defined(OOTMM_OPTIMIZATIONS) && defined(GAME_MM)
+    comboDmaLoadFile((u8*)g.customKeep + PACKED_KEEP_SPLIT, PACKED_BOOT_VROM);
+#endif
 }
 
 #if defined(GAME_OOT)

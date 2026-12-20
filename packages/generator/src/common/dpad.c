@@ -181,7 +181,19 @@ void Dpad_Draw(PlayState* play)
     gSPSegment(OVERLAY_DISP++, 0x07, sIconBuffer);
     gDPSetPrimColor(OVERLAY_DISP++, 0, 0x80, sDpadColor.r, sDpadColor.g, sDpadColor.b, play->interfaceCtx.healthAlpha);
     Draw_Init2D(&OVERLAY_DISP);
+#ifndef OOTMM_OPTIMIZATIONS
     Draw_Blit2D_RGBA16(&OVERLAY_DISP, 0x06000000, 32, 32, kDpadPosX, kDpadPosY, 0.5f);
+#else
+    gDPPipeSync(OVERLAY_DISP++);
+    gDPSetTextureLUT(OVERLAY_DISP++, G_TT_RGBA16);
+    gDPLoadTLUT_pal256(OVERLAY_DISP++, 0x06000400);
+    gDPLoadTextureBlock(OVERLAY_DISP++, 0x06000000, G_IM_FMT_CI, G_IM_SIZ_8b, 32, 32, 0,
+        G_TX_WRAP, G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gSPTextureRectangle(OVERLAY_DISP++, kDpadPosX*4, kDpadPosY*4, (kDpadPosX+16)*4,
+        (kDpadPosY+16)*4, 0, 0, 0, 2048, 2048);
+    gDPPipeSync(OVERLAY_DISP++);
+    gDPSetTextureLUT(OVERLAY_DISP++, G_TT_NONE);
+#endif
 
     for (int step = -1; step <= 1; ++step)
     {
