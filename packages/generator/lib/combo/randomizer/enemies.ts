@@ -444,7 +444,7 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
     }
   }
   const nativeWrites = [...writes.values()]
-    .filter(({ resolved }) => !resolved.mq)
+    .filter(({ resolved }) => !resolved.mq && records.get(resolved.vrom)?.operation !== ENEMY_NATIVE_EMPTY)
     .map(({ resolved, replacement }) => ({ address: addresses.oot.fileFromROM(resolved.offset), replacement }));
   for (const { resolved, replacement } of writes.values())
     if (resolved.mq)
@@ -978,6 +978,10 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
       if (row.operation !== operation || row.targetId !== 0xffff || row.targetParams !== 0 ||
         !bufEqual(row.original, row.replacement) || patch.symbols[game].get('ENEMY_EMPTY_PLACEMENT_V1')?.length !== 1)
         throw Error('Invalid empty enemy placement or missing runtime support');
+      if (!row.mq && row.instanceSource === undefined && row.sourceVrom === undefined) {
+        const address = addresses[game].fileFromROM(row.vrom);
+        applyOverlappingEdits(row.replacement, address.offset, patch.patches[address.name] ?? []);
+      }
     } else if (operation === 3) {
       if (game !== 'oot' || patch.symbols.oot.get('ENEMY_NATIVE_STALCHILD_V1')?.length !== 1)
         throw new Error('Missing native Stalchild night gate');
