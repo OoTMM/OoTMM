@@ -1373,23 +1373,17 @@ policies:
       - { scene: OOT_TEMPLE_WATER, room: 2 }
     deny: flying
 
-  "mm/Deku Palace JP Line and Climb grottos - exclude Club Moblin":
-    rooms:
-      - { scene: MM_GROTTOS, room: 6 }
-      - { scene: MM_GROTTOS, room: 8 }
-    deny: club-moblin
-
   "mm/Grottos - exclude traversal-blocking Eyegore":
     rooms:
       - { scene: MM_GROTTOS }
     deny:
       - { game: mm, actor: Eyegore }
 
-  "mm/Woodfall - exclude club Moblin from traversal room":
+  "mm/Woodfall - exclude Spear Moblin from traversal room":
     rooms:
       - { scene: MM_WOODFALL, room: 0 }
     deny:
-      - { game: oot, actor: Moblin, params: [2, 0xffff] }
+      - { game: oot, actor: Moblin, params: 0xffff }
 
   "oot/Temple Spirit - Blue switch Armos":
     rooms:
@@ -3505,6 +3499,7 @@ policies:
     rooms:
       - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly] }
     allow: [all-enemies]
+    deny: large-enemies
 
   "mm/overworld/Woodfall - Business Scrub":
     rooms:
@@ -5451,11 +5446,6 @@ policies:
     allow: [all-enemies]
 
   # Preserved placements and other exceptions
-  "mm/MM generic grotto entrance":
-    rooms:
-      - { scene: MM_GROTTOS, room: 4 }
-    deny: [club-moblin]
-
   "mm/Termina Field beach Leevers":
     rooms:
       - { scene: MM_TERMINA_FIELD }
