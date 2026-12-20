@@ -2432,7 +2432,7 @@ export function mmPlacementTypeAllows(source: Pick<MmEnemy, 'type'> & Partial<Pi
   return enemySpawnMacroMatches('mm-placement-type', { source, target: { ...target, params: target.variables?.[0] } });
 }
 
-function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRoster: readonly MmEnemy[], next: (max: number) => number, groupAllows: MmTargetGroupAllows, ignoreRestrictions: boolean, weight: (target: EnemyShuffleIdentity) => number, supplemental: EnemyPlan, memoryOptions: Settings, queue?: MmSceneProblem[]): MmActorChange[] {
+function solveMmSceneGrouped(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRoster: readonly MmEnemy[], next: (max: number) => number, groupAllows: MmTargetGroupAllows, ignoreRestrictions: boolean, weight: (target: EnemyShuffleIdentity) => number, supplemental: EnemyPlan, memoryOptions: Settings, queue?: MmSceneProblem[]): MmActorChange[] {
   if (mmSceneSkipped(scene.scene))
     return [];
   const groups = new Map<string | MmEnemy, MmSourceSlot[]>();
@@ -3481,7 +3481,9 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
     return output;
   }
   const output: MmEnemyReplacement[] = [];
-  const individual = settings.enemyShuffleMmMode === 'individual';
+  const grouped = settings.enemyShuffleMmMode === 'grouped';
+  const solveScene = grouped ? solveMmSceneGrouped : solveMmSceneIndividual;
+  const weight = (target: EnemyShuffleIdentity) => enemyWeight(settings, 'mm', target) || 1;
   const next = (max: number) => random.next() % max;
   const memoryErrors: MmSceneAllocationError[] = [];
   const problems: MmSceneProblem[] = [], emitScenes: (() => void)[] = [];
@@ -3489,7 +3491,6 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
   for (const scene of MM_ENEMY_SCENES) {
     onProgress?.('Preparing MM enemy placements', completed++, MM_ENEMY_SCENES.length);
     try {
-      const sceneIndividual = individual;
       const allows: MmTargetGroupAllows = (source, target, actor, members) => {
         const sourceSlots = () => actor ? [actor] : members ?? [];
         if (!sourceSlots().every(slot => mmSpawnTargetAllowed(scene, slot, { ...enemyDefinition(target.key), spawnParams: target.variables[0] }, settings,
@@ -3510,14 +3511,12 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
           return false;
         if (actor)
           return target.game !== 'mm' || enemyMmCounterpartSlotAllowed(actor.actorId, actor.params, actor.raw, target.actorId);
-        return (sceneIndividual || mmGroupedNativeModelAllows(target)) && mmNativeCounterpartGroupAllows(scene, source, target);
+        return (!grouped || mmGroupedNativeModelAllows(target)) && mmNativeCounterpartGroupAllows(scene, source, target);
       };
       const sceneTargets = targets.map(target => ({
         ...target, variables: target.variables.filter(params => !isGraveyardExpandingTarget(scene.scene, target.game, target.actorId, params)),
       })).filter(target => target.variables.length);
-      const actorChanges = sceneIndividual
-        ? solveMmSceneIndividual(scene, native, sceneTargets, next, allows, false, target => enemyWeight(settings, 'mm', target) || 1, supplemental, settings, problems)
-        : solveMmScene(scene, native, sceneTargets, next, allows, false, target => enemyWeight(settings, 'mm', target) || 1, supplemental, settings, problems);
+      const actorChanges = solveScene(scene, native, sceneTargets, next, allows, false, weight, supplemental, settings, problems);
       emitScenes.push(() => {
         for (const change of actorChanges)
           if (change.targetGame === 'oot' && change.targetActorId === 2) {
