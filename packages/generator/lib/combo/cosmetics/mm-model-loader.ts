@@ -974,7 +974,7 @@ function buildMmCompactionAttempt(
   const expressionLayout = mmExpressionReservedRanges(expression, skeletonCountForLayout);
 
   const graph = new PlayerModelGraphCompactor(source, LUT_END, {
-    quantizeCi8ToCi4: false,
+    quantizeCi8ToCi4: sourceQuantizeCi8ToCi4,
     reduceIntensityTextures: aggressiveTextures,
     downsampleTextureLevels,
     downsampleMinBytes,
