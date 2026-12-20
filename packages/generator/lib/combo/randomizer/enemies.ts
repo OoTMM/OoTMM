@@ -1,6 +1,6 @@
 import { ENEMY_SOUL_PREVIEW_MEMORY, ENEMY_UTILITY_MODULE_BYTES } from '../../../../core/src/enemy-memory-data';
 import { bakeSoulPreview, buildSoulPreviewMeshes, soulPreviewSources, storeSoulPreview } from '../enemies/soul-preview';
-import { verifyOotGameplayMemory } from '../enemies/oot-gameplay-memory';
+import { ootGameplayPolicy, verifyOotGameplayMemory } from '../enemies/oot-gameplay-memory';
 import {
   NATIVE_LILY_FACTS,
   oot_enemizer_runtime as ootRuntimeFacts,
@@ -20,7 +20,7 @@ import {
 } from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
-  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, OOT_GAMEPLAY_POLICY, ENEMY_MEMORY_POLICY,
+  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ENEMY_MEMORY_POLICY,
   enemyKeepsNativeEncounter, mmScriptedReleasedObjects, enemyWeight, enemyFormWeights, ootNativeEnemyDefinitionKey, ARWING_ENEMIES, enemySpawnMacroMatches,
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
@@ -3720,7 +3720,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     }
   }
   const gameplay = (settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly) && settings.games !== 'mm' ? verifyOotGameplayMemory(roms.oot.rom, addresses, patch) : undefined;
-  patch.meta.enemyMemoryBudget = { gameplay, ootForms: formMemory, mmModelReserve, version: 3, policy: ENEMY_MEMORY_POLICY, mm: memoryReports, ootPolicy: OOT_GAMEPLAY_POLICY, oot: enemyOotSceneMemoryReports(plan, settings) };
+  patch.meta.enemyMemoryBudget = { gameplay, ootForms: formMemory, mmModelReserve, version: 3, policy: ENEMY_MEMORY_POLICY, mm: memoryReports, ootPolicy: ootGameplayPolicy(patch), oot: enemyOotSceneMemoryReports(plan, settings) };
   installMmEnemyDependencies(roms.mm.rom, plan.flatMap(row => [row, ...(row.splitChildren ?? []).map(target => ({ ...row, target }))]), patch);
   verifyNativeActors();
 }

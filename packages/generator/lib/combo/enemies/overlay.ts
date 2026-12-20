@@ -14,6 +14,7 @@ import {
   defeat_respawn as respawnFacts,
 } from './enemy-rom-data';
 import { align, align16, toU32Buffer } from '../util';
+import { ootGameplayPolicy } from './oot-gameplay-memory';
 import { debugEnemyForms } from './debug-catalog';
 import { matchesRomBytes, bufReadU32BE, bufReadU16BE, bufWriteU32BE, bufReadI16BE, bufWriteU16BE } from '../util/buffer';
 import CRC32 from 'crc-32';
@@ -34,7 +35,6 @@ import { GI } from '../data';
 import type { RomBuilder } from '../rom-builder';
 import { enemy_oot_source_corrections as ootSourceCorrectionsFacts } from '../../../../core/src/enemy-data';
 import {
-  OOT_GAMEPLAY_POLICY,
   scriptedMmSource,
   scriptedMmTargetAllowed,
   enemyPlanEncounterId,
@@ -1530,7 +1530,8 @@ export function installOotEnemyNativeArena(rom: Uint8Array, addresses: GameAddre
   if (!span || span[0] !== layout.vram || span[1] - span[0] !== file.data.length || span[1] > layout.vram + layout.maxSize || ![record, toggle].every(x => Number.isInteger(x) && x % 4 === 0 && x >= span[0]) || record + recordBytes > span[1] || toggle + 4 > span[1] || toggle < record + recordBytes && record < toggle + 4)
     throw Error('Invalid OoT enemy arena capability span');
   const at = record - span[0], values = Array.from({ length: recordBytes / 4 }, (_, i) => bufReadU32BE(file.data, at + i * 4));
-  const expectedArena = [0x45415231, 3, layout.vram + reclaim.originalPayloadSize, 0x100000, 0x8009ade8];
+  const policy = ootGameplayPolicy(patch);
+  const expectedArena = [0x45415231, 3, layout.vram + reclaim.originalPayloadSize, policy.arenaBytes, 0x8009ade8];
   const expectedReclaim = [reclaim.base, reclaim.end, layout.maxSize, reclaim.nodeOverhead];
   if (values.slice(0, 5).some((word, i) => word !== expectedArena[i]) || values.slice(6).some((word, i) => word !== expectedReclaim[i]) || values[5] % 4 || values[5] < span[0] || values[5] + 4 > span[1] || bufReadU32BE(file.data, toggle - span[0]) !== 0)
     throw Error('Unknown OoT enemy arena layout');
@@ -1549,7 +1550,6 @@ export function installOotEnemyNativeArena(rom: Uint8Array, addresses: GameAddre
   if (bufReadU32BE(words, 0) !== ((0x0c000000 | ((values[5] >>> 2) & 0x3ffffff)) >>> 0) || bufReadU32BE(words, 4) !== 0x00c02025)
     throw Error('Missing native OoT arena initialization wrapper');
   const gameplay = patch.symbols.oot.get('ENEMY_GAMEPLAY_RESERVE_OOT_V1');
-  const policy = OOT_GAMEPLAY_POLICY;
   const expected = [0x47504d31, 1, policy.nativeReserve, policy.customReserve, policy.fragmentationReserve,
     policy.contiguousReserve, policy.actorSlots, policy.customBase];
   if (gameplay?.length !== 1 || gameplay[0] < span[0] || gameplay[0] + expected.length * 4 > span[1] ||

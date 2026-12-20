@@ -33,7 +33,11 @@ _Static_assert(sizeof(EnemyArena) == 16, "Native OoT arena");
 #endif
 #define ENEMY_ARENA_EXTENSION_SIZE OOT_GAMEPLAY_ARENA_BYTES
 _Static_assert(0x80480000u + ENEMY_ARENA_EXTENSION_SIZE == OOT_GAMEPLAY_CUSTOM_BASE, "OoT arena and gameplay pool boundary");
+#ifndef OOTMM_OPTIMIZATIONS
 _Static_assert(OOT_GAMEPLAY_CUSTOM_BASE + OOT_GAMEPLAY_CUSTOM_RESERVE <= 0x80600000u, "OoT audio heap boundary");
+#else
+_Static_assert(OOT_GAMEPLAY_CUSTOM_BASE + OOT_GAMEPLAY_CUSTOM_RESERVE <= 0x80680000u, "OoT audio heap boundary");
+#endif
 #ifndef EnemyGameplayEffects
 #define EnemyGameplayEffects ((const u32 (*)[7])0x800e7c40u)
 #endif
