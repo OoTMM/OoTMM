@@ -298,6 +298,13 @@ export const SETTINGS = [{
   default: 'individual',
   cond: (s: any) => hasMM(s) && s.enemyShuffleMm,
 }, {
+  key: 'optimizeCollision',
+  name: 'Experimental Optimizations',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Enable experimental compression, memory, audio, rendering and collision changes in both games. Leave off for the standard randomizer build.',
+  default: false,
+}, {
   key: 'enemyShuffleLaggySpawns',
   name: 'Shuffle Laggy Enemy Spawns',
   category: 'enemies',

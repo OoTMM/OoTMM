@@ -120,10 +120,16 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
   const patchedFiles = new Set<string>();
   let ovlAddr = 0xe0000000;
 
-  const fileResolver = new FileResolver();
+  const optimized = args.settings.optimizeCollision;
+  const fileResolver = new FileResolver(optimized ? 'optimized/' : '');
+  const routines = optimized
+    ? JSON.parse(new TextDecoder().decode(await fileResolver.fetch('runtime.json')))
+    : undefined;
 
   for (let world = 0; world < args.settings.players; ++world) {
     const p = args.patch.dup();
+    if (optimized)
+      p.meta.runtimeOptimizations = { version: 2, collision: true, routines };
     const groups = asmPatchGroups(args.logic.worlds[world], args.settings);
 
     for (const game of GAMES) {
@@ -154,7 +160,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
       p.addNewFile({ name: `${game}/item_names`, vrom: layout.itemNamesVrom, data: itemNames, compressed: false });
 
       /* Handle extra overlays */
-      const allOverlays = await fileResolver.glob(/ovl\/(oot|mm)\/.+\.zovlx$/);
+      const allOverlays = await fileResolver.glob(/^ovl\/(oot|mm)\/.+\.zovlx$/);
       const overlays = allOverlays.filter((f) => f.startsWith(`ovl/${game}`));
       const formMemory = ootFormMemory(args.settings, 2);
       const formBanks = new Uint8Array(4 * 32);
@@ -416,7 +422,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
 
     if (GAMES.some(game => p.symbols[game].has('DEBUG_WARP_TABLE'))) {
       const vrom = 0xd9008000;
-      const data = await fileResolver.fetch('debug_warps.bin');
+      const data = await new FileResolver().fetch('debug_warps.bin');
       p.addNewFile({ name: 'debug/warps', vrom, data, compressed: false });
       const pointer = new Uint8Array(4);
       bufWriteU32BE(pointer, 0, vrom);

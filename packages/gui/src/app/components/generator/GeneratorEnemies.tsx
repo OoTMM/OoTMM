@@ -163,6 +163,7 @@ function EnemySettings() {
       </SettingsGroup>
 
       <SettingsGroup title="Shared options">
+        <Setting setting="optimizeCollision" label="Experimental optimizations" />
         <div className="grid grid-cols-2 items-center gap-4">
           <Setting setting="crossGameEnemies" label="Cross-game enemies" />
           <Setting setting="enemyShuffleGoldSkulltulas" label="Shuffle Gold Skulltulas" />

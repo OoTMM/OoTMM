@@ -125,7 +125,7 @@ export class Generator {
         await codegen(this.monitor);
       }
       const patchfile = new Patchfile;
-      await custom(this.monitor, roms, patchfile);
+      await custom(this.monitor, roms, patchfile, this.opts.settings.optimizeCollision);
 
       /* Run logic */
       const mmModelReserve = this.opts.settings.games !== 'oot'
