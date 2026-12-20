@@ -206,6 +206,7 @@ export class RandomizerPatcherConfig {
     buffers.push(toU8Buffer(hints.waterLevelDungeons));
     buffers.push(toU8Buffer([hints.waterHighDoorRegion, hints.snowheadPillarDoorRegion]));
     buffers.push(this.world.dungeonControls ?? new Uint8Array(DUNGEON_CONTROL_DEFS.SIZE));
+    buffers.push(toU8Buffer([hints.ganonTrialMask, ...hints.ganonTrialDungeons]));
     return concatUint8Arrays(buffers);
   }
 

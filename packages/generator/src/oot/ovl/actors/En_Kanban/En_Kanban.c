@@ -288,6 +288,35 @@ static void EnKanban_WaterLevels(PlayState* play)
     comboTextAppendStr(&b, TEXT_END);
 }
 
+static void EnKanban_GanonTrials(PlayState* play)
+{
+    static const char* const labels[] = {
+        TEXT_COLOR_YELLOW "Light Sphere",
+        TEXT_COLOR_GREEN "Forest Sphere",
+        TEXT_COLOR_RED "Fire Sphere",
+        TEXT_COLOR_BLUE "Water Sphere",
+        TEXT_COLOR_PINK "Shadow Sphere",
+        TEXT_COLOR_ORANGE "Spirit Sphere",
+    };
+    char* b = play->msgCtx.font.msgBuf;
+    int mixed = Config_Flag(CFG_ER_DOORS_MIX_ROOMS);
+    int shown = 0;
+
+    comboTextAppendHeader(&b);
+    for (int i = 0; i < ARRAY_COUNT(labels); ++i)
+    {
+        if (!(gComboConfig.ganonTrialMask & (1 << i)))
+            continue;
+        if (shown)
+            comboTextAppendStr(&b, (shown & 1) ? TEXT_NL : TEXT_BB TEXT_FAST);
+        comboTextAppendStr(&b, labels[i]);
+        comboTextAppendStr(&b, mixed ? TEXT_CZ TEXT_NL : TEXT_CZ " - closest entrance" TEXT_NL);
+        comboTextAppendRoomHint(&b, gComboConfig.ganonTrialDungeons[i]);
+        ++shown;
+    }
+    comboTextAppendStr(&b, TEXT_END);
+}
+
 void EnKanban_TalkedTo(Actor* thisx, PlayState* play)
 {
     if (thisx->params == ENKANBAN_LOCATION_NAME) {
@@ -310,6 +339,8 @@ void EnKanban_TalkedTo(Actor* thisx, PlayState* play)
                 "East frozen eye - closest entrance");
     } else if (thisx->params == ENKANBAN_WATER_LEVELS) {
         EnKanban_WaterLevels(play);
+    } else if (thisx->params == ENKANBAN_GANON_TRIALS) {
+        EnKanban_GanonTrials(play);
     } else if ((thisx->params & 0xff00) == ENKANBAN_SPECIAL_COND) {
         SpecialConds_HijackTextRequirements(play, thisx->params & 0xff);
     }
@@ -336,7 +367,8 @@ void EnKanban_Init(Actor* thisx, PlayState* play) {
             this->actor.messageId = this->actor.params | 0x300;
         }
         if (this->actor.params == ENKANBAN_LOCATION_NAME || this->actor.params == ENKANBAN_SPIRIT_LIGHT ||
-            this->actor.params == ENKANBAN_FOREST_HALLS || this->actor.params == ENKANBAN_WATER_LEVELS) {
+            this->actor.params == ENKANBAN_FOREST_HALLS || this->actor.params == ENKANBAN_WATER_LEVELS ||
+            this->actor.params == ENKANBAN_GANON_TRIALS) {
             this->actor.messageId = 0x300;
         }
         this->bounceX = 1;
