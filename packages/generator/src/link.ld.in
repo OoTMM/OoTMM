@@ -23,6 +23,12 @@ SECTIONS
   .name.bss    :   ALIGN(16) { } \
   .name.meta   :   { KEEP(SORT(*)(.name.meta*)); }
 
+#if defined(GAME_MM) && defined(OOTMM_OPTIMIZATIONS)
+  .mm_enemy_state (PAYLOAD_RAM - MM_DEBUG_TABLE_BYTES) (NOLOAD) : {
+    KEEP(*(.mm_enemy_state))
+  }
+  ASSERT(SIZEOF(.mm_enemy_state) <= MM_DEBUG_TABLE_BYTES, "MM enemy state exceeds debug reserve")
+#endif
   . = PAYLOAD_RAM;
   .text : {
     SORT(*)(.text*);

@@ -31,8 +31,8 @@ static int sWaterTrace;
 #define OPTION_OK     1
 #define OPTION_CANCEL 2
 
-static const float kScale = 0.75f;
-static const float kScaleInv = 1.0f / kScale;
+#define DEBUG_CHAR_SCALE 3
+#define DEBUG_CHAR_STEP ((4 << 10) / DEBUG_CHAR_SCALE)
 
 u8 gDebugMenuOpen;
 #if defined(GAME_OOT)
@@ -121,15 +121,17 @@ static void debugDrawChar(int x, int y, char c)
     y = DEBUG_Y + (y * 12);
 
     OPEN_DISPS(gPlay->state.gfxCtx);
-    gSPSegment(POLY_OPA_DISP++, 0x09, (char*)g.customKeep + CUSTOM_KEEP_FONT + ((c - ' ') * 0x30));
-    gSPDisplayList(POLY_OPA_DISP++, kDlistLoadIA4_8x12);
+    Gfx* opa = POLY_OPA_DISP;
+    gSPSegment(opa++, 0x09, (char*)g.customKeep + CUSTOM_KEEP_FONT + ((c - ' ') * 0x30));
+    gSPDisplayList(opa++, kDlistLoadIA4_8x12);
     gSPTextureRectangle(
-        POLY_OPA_DISP++,
-        x * 4 * kScale, y * 4 * kScale,
-        (x + 8) * 4 * kScale, (y + 12) * 4 * kScale,
+        opa++,
+        x * DEBUG_CHAR_SCALE, y * DEBUG_CHAR_SCALE,
+        (x + 8) * DEBUG_CHAR_SCALE, (y + 12) * DEBUG_CHAR_SCALE,
         0,
         0, 0,
-        (1 << 10) * kScaleInv, (1 << 10) * kScaleInv);
+        DEBUG_CHAR_STEP, DEBUG_CHAR_STEP);
+    POLY_OPA_DISP = opa;
     CLOSE_DISPS();
 }
 

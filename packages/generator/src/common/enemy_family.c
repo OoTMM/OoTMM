@@ -9,13 +9,26 @@ typedef struct
     Actor* actor;
     ActorFunc init, update, fini, draw;
     EnemyFamily* family;
+#ifndef OOTMM_OPTIMIZATIONS
     u8 hadHealth, defeated;
+#endif
 } FamilyChild;
 
 #if defined(GAME_OOT)
 static FamilyChild sChildren[224];
+#elif defined(OOTMM_OPTIMIZATIONS) && defined(DEBUG)
+static FamilyChild sChildren[256] __attribute__((section(".mm_enemy_state")));
 #else
 static FamilyChild sChildren[256];
+#endif
+
+#ifdef OOTMM_OPTIMIZATIONS
+enum { CHILD_HAD_HEALTH = 1, CHILD_DEFEATED = 2 };
+#if defined(GAME_MM) && defined(DEBUG)
+static u8 sChildFlags[ARRAY_COUNT(sChildren)] __attribute__((section(".mm_enemy_state")));
+#else
+static u8 sChildFlags[ARRAY_COUNT(sChildren)];
+#endif
 #endif
 static EnemyFamily* sFamily;
 static int sCollecting;
@@ -308,7 +321,11 @@ int comboEnemyFamilyRewardReady(const EnemyFamily* family)
     for (u32 i = 0; i < ARRAY_COUNT(sChildren); ++i)
     {
         const FamilyChild* child = &sChildren[i];
+#ifndef OOTMM_OPTIMIZATIONS
         if (child->actor && child->actor != (Actor*)1 && child->family == family && !child->defeated)
+#else
+        if (child->actor && child->actor != (Actor*)1 && child->family == family && !(sChildFlags[i] & CHILD_DEFEATED))
+#endif
             return 0;
     }
     return 1;
@@ -333,6 +350,9 @@ void comboEnemyFamilySpawned(Actor* actor)
     }
     if (child->actor == actor)
         return;
+#ifdef OOTMM_OPTIMIZATIONS
+    sChildFlags[child - sChildren] = 0;
+#endif
     *child = (FamilyChild){ .actor = actor, .family = sFamily };
     FamilyVirtualFloor* floor = familyFloor(sFamily, 0);
     if (floor && !floor->root && (actor->id == floor->targetId || actor->category == ACTORCAT_ENEMY || actor->category == ACTORCAT_BOSS) &&
@@ -412,7 +432,12 @@ static void familyRun(Actor* actor, PlayState* play, int action)
         Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_BOSS);
     if (action != 2)
     {
+#ifndef OOTMM_OPTIMIZATIONS
         child->hadHealth |= actor->colChkInfo.health != 0;
+#else
+        if (actor->colChkInfo.health)
+            sChildFlags[child - sChildren] |= CHILD_HAD_HEALTH;
+#endif
 #if defined(GAME_OOT)
         int terminalHealth = actor->id == 0x90 || actor->id == 0xc4c ||
             actor->id == 0xa4 || actor->id == 0xdd || actor->id == 0xc6c;
@@ -420,9 +445,17 @@ static void familyRun(Actor* actor, PlayState* play, int action)
         int terminalHealth = actor->id == 0x4c || actor->id == 0xc90 ||
             actor->id == 0xca4 || actor->id == 0x6c || actor->id == 0xcdd;
 #endif
+#ifndef OOTMM_OPTIMIZATIONS
         if (terminalHealth && (child->family->flags & ENEMY_FAMILY_GOLD_SKULLTULA) && child->hadHealth &&
+#else
+        if (terminalHealth && (child->family->flags & ENEMY_FAMILY_GOLD_SKULLTULA) && (sChildFlags[child - sChildren] & CHILD_HAD_HEALTH) &&
+#endif
             !actor->colChkInfo.health && !(actor->flags & ACTOR_FLAG_ATTENTION_ENABLED))
+#ifndef OOTMM_OPTIMIZATIONS
             child->defeated = 1;
+#else
+            sChildFlags[child - sChildren] |= CHILD_DEFEATED;
+#endif
     }
     familyBind(child);
 }

@@ -2369,6 +2369,8 @@ static ActorEntry* sAllocationRetryList;
 static EnemyRoom sRooms[32];
 #if defined(GAME_OOT)
 static EnemyEncounter sEncounters[224];
+#elif defined(OOTMM_OPTIMIZATIONS) && defined(DEBUG)
+static EnemyEncounter sEncounters[256] __attribute__((section(".mm_enemy_state")));
 #else
 static EnemyEncounter sEncounters[256];
 #endif

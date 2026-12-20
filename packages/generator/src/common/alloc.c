@@ -53,6 +53,10 @@ void initHeap(void)
     sGameplayHeap = NULL;
 #endif
     gHeapFirstBlock->size = HEAP_SIZE;
+#if defined(OOTMM_OPTIMIZATIONS) && defined(GAME_MM) && defined(DEBUG)
+    gHeapFirstBlock->size -= MM_DEBUG_TABLE_BYTES;
+    memset((void*)(PAYLOAD_RAM - MM_DEBUG_TABLE_BYTES), 0, MM_DEBUG_TABLE_BYTES);
+#endif
     gHeapFirstBlock->free = 1;
 #if defined(GAME_OOT)
     if (gComboCtx.musicBuffered)
