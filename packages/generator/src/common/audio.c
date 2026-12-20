@@ -636,7 +636,7 @@ ROOM_AUDIO void Audio_SaveRoomMusic(void)
     osSetIntMask(mask);
 }
 
-#define PCM_BLOCK ((ROOM_MUSIC_HANDOFF - ROOM_PCM_BASE) / 2 - 0x40)
+#define PCM_BLOCK ((MULTI_LINK_HANDOFF - ROOM_PCM_BASE) / 2 - 0x40)
 #define PCM_MAX_FRAME (560 * 2 * sizeof(s16))
 #define PCM_OVERLAP 0x10000
 _Static_assert(PCM_BLOCK < 0x40000, "AI length is 18 bits");

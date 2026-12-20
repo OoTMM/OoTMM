@@ -30,6 +30,7 @@ export type BuildPatchfileIn = {
 };
 
 function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
+  const doors = doorShuffleFlags(settings);
   const groups: {[k in PatchGroup]: boolean} = {
     OOT_HOOKSHOT_ANYWHERE: settings.hookshotAnywhereOot !== 'off',
     OOT_CLIMB_ANYWHERE: settings.climbMostSurfacesOot !== 'off',
@@ -62,7 +63,8 @@ function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
     OOT_AGELESS_CHILD_TRADE: settings.agelessChildTrade,
     OOT_BLUE_FIRE_ARROWS: settings.blueFireArrows,
     OOT_SUNLIGHT_ARROWS: settings.sunlightArrows,
-    ...doorShuffleFlags(settings),
+    ...doors,
+    GAME_SWITCH_BUFFER: doors.ER_DOORS_MIX_ROOMS || settings.damageLink || settings.knockbackLink || settings.deathLink,
     OOT_PERSISTENT_SPIRIT_MIRRORS: settings.erDoors !== 'none' || world.roomPresets?.has('PRESET_SPIRIT_MIRRORS') === true,
     ER: isEntranceShuffle(settings),
     OOT_SILVER_RUPEE_SHUFFLE: settings.silverRupeeShuffle !== 'vanilla',
