@@ -175,7 +175,7 @@ static u8 gSongNotesOot[19] = {
     NOTES_SONG_OOT_TP_LIGHT,
 };
 
-static u8 gSongNotesCountOot = 12;
+static u8 gSongNotesCountOot;
 
 static u8 gSongNotesMm[19] = {
     NOTES_SONG_MM_TIME,
@@ -190,7 +190,35 @@ static u8 gSongNotesMm[19] = {
     NOTES_SONG_MM_ORDER,
 };
 
-static u8 gSongNotesCountMm = 10;
+static u8 gSongNotesCountMm;
+
+typedef struct
+{
+    u16 flag;
+    u8 song;
+} MenuSong;
+
+static const MenuSong kExtraSongsMm[] = {
+    { CFG_MM_SONG_ZELDA, NOTES_SONG_MM_ZELDA },
+    { CFG_MM_SONG_SARIA, NOTES_SONG_MM_SARIA },
+    { CFG_MM_SONG_SUN, NOTES_SONG_MM_SUN },
+    { CFG_MM_SONG_TP_FOREST, NOTES_SONG_MM_TP_FOREST },
+    { CFG_MM_SONG_TP_FIRE, NOTES_SONG_MM_TP_FIRE },
+    { CFG_MM_SONG_TP_WATER, NOTES_SONG_MM_TP_WATER },
+    { CFG_MM_SONG_TP_SPIRIT, NOTES_SONG_MM_TP_SPIRIT },
+    { CFG_MM_SONG_TP_SHADOW, NOTES_SONG_MM_TP_SHADOW },
+    { CFG_MM_SONG_TP_LIGHT, NOTES_SONG_MM_TP_LIGHT },
+};
+
+static const MenuSong kExtraSongsOot[] = {
+    { CFG_OOT_SONG_HEALING, NOTES_SONG_OOT_HEALING },
+    { CFG_OOT_SONG_SOARING, NOTES_SONG_OOT_SOARING },
+    { CFG_OOT_SONG_AWAKENING, NOTES_SONG_OOT_AWAKENING },
+    { CFG_OOT_SONG_GORON, NOTES_SONG_OOT_GORON },
+    { CFG_OOT_SONG_ZORA, NOTES_SONG_OOT_ZORA },
+    { CFG_OOT_SONG_EMPTINESS, NOTES_SONG_OOT_EMPTINESS },
+    { CFG_OOT_SONG_ORDER, NOTES_SONG_OOT_ORDER },
+};
 
 static const char* kSongNames[] = {
     "Minuet of Forest", // NOTES_SONG_OOT_TP_FOREST
@@ -332,53 +360,15 @@ void menuInit()
             addDefs(kDungeonDefsCoins + i, 1);
     }
 
-    if (Config_Flag(CFG_MM_SONG_ZELDA))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_ZELDA;
+    gSongNotesCountMm = 10;
+    for (int i = 0; i < ARRAY_COUNT(kExtraSongsMm); ++i)
+        if (Config_Flag(kExtraSongsMm[i].flag))
+            gSongNotesMm[gSongNotesCountMm++] = kExtraSongsMm[i].song;
 
-    if (Config_Flag(CFG_MM_SONG_SARIA))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_SARIA;
-
-    if (Config_Flag(CFG_MM_SONG_SUN))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_SUN;
-
-    if (Config_Flag(CFG_MM_SONG_TP_FOREST))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_FOREST;
-
-    if (Config_Flag(CFG_MM_SONG_TP_FIRE))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_FIRE;
-
-    if (Config_Flag(CFG_MM_SONG_TP_WATER))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_WATER;
-
-    if (Config_Flag(CFG_MM_SONG_TP_SPIRIT))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_SPIRIT;
-
-    if (Config_Flag(CFG_MM_SONG_TP_SHADOW))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_SHADOW;
-
-    if (Config_Flag(CFG_MM_SONG_TP_LIGHT))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_LIGHT;
-
-    if (Config_Flag(CFG_OOT_SONG_HEALING))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_HEALING;
-
-    if (Config_Flag(CFG_OOT_SONG_SOARING))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_SOARING;
-
-    if (Config_Flag(CFG_OOT_SONG_AWAKENING))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_AWAKENING;
-
-    if (Config_Flag(CFG_OOT_SONG_GORON))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_GORON;
-
-    if (Config_Flag(CFG_OOT_SONG_ZORA))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_ZORA;
-
-    if (Config_Flag(CFG_OOT_SONG_EMPTINESS))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_EMPTINESS;
-
-    if (Config_Flag(CFG_OOT_SONG_ORDER))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_ORDER;
+    gSongNotesCountOot = 12;
+    for (int i = 0; i < ARRAY_COUNT(kExtraSongsOot); ++i)
+        if (Config_Flag(kExtraSongsOot[i].flag))
+            gSongNotesOot[gSongNotesCountOot++] = kExtraSongsOot[i].song;
 }
 
 static const char* const kSoulsEnemyOot[] = {
