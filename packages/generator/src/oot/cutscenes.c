@@ -180,6 +180,10 @@ s16 OnePointCutscene_InitHook(PlayState *play, s16 csId, s16 timer, Actor *actor
     if (csId == 9806 && play->sceneId == SCE_OOT_FISHING_POND && play->gameOverCtx.state == GAMEOVER_DEATH_START)
         Fishing_EndOnDeath(play);
 
+    if ((csId == 9806 || csId == 9908) &&
+        (!play->roomCtx.curRoom.roomShape || !Play_CamIsNotFixed(play)))
+        return SUBCAM_NONE;
+
     csActor = actor;
     if (!OnePointCutscene_ShouldCutscenePlay(play, actor))
         return SUBCAM_NONE;
