@@ -103,7 +103,7 @@ void Play_UpdateTraps(PlayState* play)
 
     if (player->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_TALKING | PLAYER_ACTOR_STATE_DEATH | PLAYER_ACTOR_STATE_FROZEN | PLAYER_ACTOR_STATE_EPONA | PLAYER_ACTOR_STATE_GET_ITEM))
         return;
-    if (player->invincibilityTimer)
+    if (player->invincibilityTimer || (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED))
         return;
     if (Player_InCsMode(play) || Message_GetState(&play->msgCtx))
         return;
