@@ -439,8 +439,8 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Snowhead Temple Upper Wizzrobe Room Barred Door to Main Room": "!setting(erDoors, none) || can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
-    "Snowhead Temple Upper Wizzrobe Room Door to Boss Key Enclosure": "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
+    "Snowhead Temple Upper Wizzrobe Room Barred Door to Main Room": "!setting(erDoors, none) && event(SHT_WIZZROBE_CLEAR)"
+    "Snowhead Temple Upper Wizzrobe Room Door to Boss Key Enclosure": "event(SHT_WIZZROBE_CLEAR)"
   events:
     SHT_WIZZROBE_CLEAR: "can_clear_encounter(MM_SNOWHEAD_BOSS_KEY_WIZZROBE)"
   locations:

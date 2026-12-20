@@ -211,7 +211,12 @@ static u16 Door_UnbarShutter(PlayState* play, u16 params)
     if ((params & 0x380) == 0x180 &&
         (Config_Flag(CFG_ER_DOORS_OVERWORLD) ||
          (play->sceneId != SCE_MM_OPENING && play->sceneId != SCE_MM_SAKON_HIDEOUT)))
+    {
+        if (play->sceneId == SCE_MM_TEMPLE_SNOWHEAD &&
+            (params >> 10) == ((ENTR_MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM >> 1) & 0x7f))
+            return (params & ~0x380) | 0x80;
         return params & ~0x380;
+    }
 #endif
     return params;
 }

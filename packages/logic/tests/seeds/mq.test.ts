@@ -118,7 +118,6 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_ABOVE_LAVA_BRIDGE_ROOM_DOOR_TO_MAP_ENCLOSURE,
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_FIRE_WALL_MAZE_ROOM_DOOR_TO_AFTER_HIGHEST_WEST_ROOM,
     ENTRANCES.OOT_MQ_TEMPLE_WATER_MAIN_ROOM_UPPER_DOOR_TO_ELEVATOR_ROOM,
-    ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM,
     ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_ENTRANCE_ROOM,
@@ -131,6 +130,15 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
   const gekko = ENTRANCES.MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM;
   expect(world.areas[gekko.from].exits[gekko.to].type).toBe(erDoors === 'none' ? 'false' : 'true');
 
+  const main = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM;
+  const enclosure = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE;
+  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_UPPER_WIZZROBE_ROOM)).toBe(true);
+  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_BOSS_KEY_ENCLOSURE_DOOR_TO_UPPER_WIZZROBE_ROOM)).toBe(true);
+  expect(open(main)).toBe(false);
+  expect(open(enclosure)).toBe(false);
+  expect(open(main, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(erDoors !== 'none');
+  expect(open(enclosure, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(true);
+
   const clear = ENTRANCES.OOT_MQ_DEKU_TREE_AFTER_WATER_ROOM_DOOR_TO_WATER_ROOM;
   const torches = ENTRANCES.OOT_MQ_DEKU_TREE_WATER_ROOM_DOOR_TO_AFTER_WATER_ROOM;
   expect(open(clear)).toBe(false);
@@ -138,7 +146,6 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
   expect(open(torches, ['OOT_DEKU_MQ_ROOM_AFTER_WATER_CLEAR'])).toBe(false);
   expect(open(torches, ['OOT_MQ_DEKU_WATER_TORCHES'])).toBe(true);
   expect(open(ENTRANCES.OOT_MQ_TEMPLE_FIRE_AFTER_HIGHEST_WEST_ROOM_DOOR_TO_FIRE_WALL_MAZE_ROOM)).toBe(false);
-  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE)).toBe(false);
 });
 
 test('shuffled doors separate the rooms and checks on opposite sides', async () => {
