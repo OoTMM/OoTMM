@@ -78,12 +78,12 @@ void Entrance_TrackDungeon(void)
 
     captureEntrance(dungeon);
 #if defined(GAME_OOT)
-    if (!Config_Flag(CFG_ER_DOORS) && (gSave.entrance == 0x3f0 || gSave.entrance == 0x3f4))
+    if (gSave.entrance == 0x3f0 || gSave.entrance == 0x3f4)
     {
         static const OotRespawnData kSpiritTempleMainEntrance = {
             { -5.0f, -150.f, 754.0f }, DEG_TO_BINANG(180), 0xdff, ENTR_OOT_TEMPLE_SPIRIT,
         };
-        memcpy(dungeon, &kSpiritTempleMainEntrance, offsetof(OotRespawnData, data));
+        memcpy(dungeon, &kSpiritTempleMainEntrance, sizeof(kSpiritTempleMainEntrance));
     }
 #endif
 }

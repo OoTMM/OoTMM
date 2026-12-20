@@ -574,6 +574,10 @@ static void Play_AfterInit(PlayState* play)
         if (Config_Flag(CFG_ER_DOORS))
             break;
         __attribute__((fallthrough));
+    case SCE_OOT_DESERT_COLOSSUS:
+        if (gSave.entrance == 0x1e5 || gSave.entrance == 0x1e9)
+            break;
+        __attribute__((fallthrough));
     default:
         if (!g.doorArrival)
             comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
