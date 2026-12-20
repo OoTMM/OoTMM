@@ -1,5 +1,7 @@
 #include <combo.h>
 #if defined(GAME_OOT)
+#include <combo/audio.h>
+#include <combo/context.h>
 #include <combo/oot_gameplay_memory.h>
 static void* sGameplayHeap;
 #endif
@@ -18,6 +20,30 @@ struct HeapBlockHeader
 
 static HeapBlockHeader* gHeapFirstBlock;
 
+#if defined(GAME_OOT)
+int Audio_ReservePcm(void)
+{
+    HeapBlockHeader* last = gHeapFirstBlock;
+    HeapBlockHeader* pcm = (HeapBlockHeader*)ROOM_PCM_BASE - 1;
+    while (last->next)
+        last = last->next;
+    if (!last->free || (u32)(last + 1) >= (u32)pcm)
+        return 0;
+    last->next = pcm;
+    last->size = (u32)pcm - (u32)last;
+    pcm->prev = last;
+    pcm->next = NULL;
+    pcm->size = HEAP_BASE + HEAP_SIZE - (u32)pcm;
+    pcm->free = 0;
+    return 1;
+}
+
+void Audio_ReleasePcm(void)
+{
+    free((void*)ROOM_PCM_BASE);
+}
+#endif
+
 void initHeap(void)
 {
     gHeapFirstBlock = (HeapBlockHeader*)HEAP_BASE;
@@ -28,9 +54,13 @@ void initHeap(void)
 #endif
     gHeapFirstBlock->size = HEAP_SIZE;
     gHeapFirstBlock->free = 1;
+#if defined(GAME_OOT)
+    if (gComboCtx.musicBuffered)
+        Audio_ReservePcm();
+#endif
 
 #if defined(DEBUG_ALLOC)
-    memset((char*)HEAP_BASE + 0x10, 0x99, HEAP_SIZE - 0x10);
+    memset((char*)HEAP_BASE + 0x10, 0x99, gHeapFirstBlock->size - 0x10);
 #endif
 #if defined(GAME_OOT)
     if (comboEnemyOotHeadroomEnabled())

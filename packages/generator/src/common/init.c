@@ -21,10 +21,10 @@ void menuInit();
 
 void comboInit(void)
 {
+    Context_Init();
     initHeap();
     comboAnimationDmaInit();
     AudioCustom_Init();
-    Context_Init();
     Config_Init();
     comboInitData();
     comboInitObjects();

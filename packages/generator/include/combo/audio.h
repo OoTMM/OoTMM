@@ -39,6 +39,10 @@ void    Audio_DisplayMusicName(PlayState* play);
 void    Audio_SetRoomMusic(PlayState* play, int home);
 void    Audio_InitRoomMusic(void);
 void    Audio_SaveRoomMusic(void);
+#if defined(GAME_OOT)
+int     Audio_ReservePcm(void);
+void    Audio_ReleasePcm(void);
+#endif
 int     Audio_RoomMusicPlaying(void);
 void    Audio_ExportRoomMusic(void);
 void    Audio_PlaySequenceWithSeqPlayerIO(u8 seqPlayerIndex, u16 seqId, u8 fadeInDuration, s8 ioPort, s8 ioData);
