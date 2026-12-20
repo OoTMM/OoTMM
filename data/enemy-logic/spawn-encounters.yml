@@ -1381,6 +1381,12 @@ policies:
     deny:
       - { game: mm, actor: Eyegore }
 
+  "mm/Beneath The Graveyard Invisible Room - exclude Eyegore":
+    rooms:
+      - { scene: MM_BENEATH_THE_GRAVEYARD, room: 3 }
+    deny:
+      - { game: mm, actor: Eyegore }
+
   "mm/Woodfall - exclude Spear Moblin from traversal room":
     rooms:
       - { scene: MM_WOODFALL, room: 0 }
