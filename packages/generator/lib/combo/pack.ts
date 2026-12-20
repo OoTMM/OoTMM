@@ -83,7 +83,8 @@ function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder
       romBuilder.addFile({ type: 'dummy', data: new Uint8Array(0), name, game, index: i, vaddr: uncompressedEntry.virtStart, vsize: uncompressedEntry.virtEnd - uncompressedEntry.virtStart, vram: {} });
       continue;
     }
-    const data = rom.subarray(uncompressedEntry.virtStart, uncompressedEntry.virtEnd);
+    const source = rom.subarray(uncompressedEntry.virtStart, uncompressedEntry.virtEnd);
+    const data = name === 'mm/code' ? new Uint8Array(source) : source;
     const type = compressedEntry.physEnd === 0 ? 'uncompressed' : 'compressed';
     const legacyPaddr = ['Audiobank', 'Audioseq', 'Audiotable'].includes(FILES[game][i])
       ? NATIVE_AUDIO_PHYSICAL_BASE[game] + uncompressedEntry.virtStart : undefined;
