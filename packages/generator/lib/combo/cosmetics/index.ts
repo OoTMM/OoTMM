@@ -3,7 +3,7 @@ import type { Game } from '@ootmm/data';
 import type { ColorArg, BufferPath, Options, Cosmetics } from '@ootmm/core';
 
 import { GAMES } from '@ootmm/data';
-import { MM_MODEL_ENEMY_RESERVE, EQUIPMENT_TARGETS, COLORS, Monitor, Random, randString, sample, shuffle } from '@ootmm/core';
+import { MM_COSMETIC_SHARED_EXPANSION, MM_MODEL_ENEMY_RESERVE, EQUIPMENT_TARGETS, COLORS, Monitor, Random, randString, sample, shuffle } from '@ootmm/core';
 import { recolorImage } from '../image';
 import { getDecompressedGameFile } from '../compact';
 import type { DecompressedRoms } from '../decompress';
@@ -94,9 +94,6 @@ function resolveColor(random: Random, c: ColorArg, auto?: () => number | null): 
 }
 
 const MM_ADULT_BASE_OBJECT_BUDGET = 0x00040000;
-const MM_OBJECT_BANK_EXPANSION = 0x00020000;
-const MM_OBJECT_BANK_SAFETY = 0x00008000;
-const MM_COSMETIC_SHARED_EXPANSION = MM_OBJECT_BANK_EXPANSION - MM_OBJECT_BANK_SAFETY;
 
 const MM_DIRECT_OBJECTS = new Set(['eq_master_sword', 'eq_biggoron_sword', 'eq_biggoron_sword_broken',
   'eq_boomerang', 'eq_boomerang_flight', 'eq_hammer', 'eq_slingshot', 'eq_ocarina_fairy', 'eq_shield_deku', 'eq_shield_hylian_adult',
@@ -949,6 +946,9 @@ export async function cosmetics(monitor: Monitor, opts: Options, builder: RomBui
 }
 
 export async function measureMmModelGrowth(monitor: Monitor, opts: Options, roms: DecompressedRoms, patch: Patchfile) {
+  const c = opts.cosmetics;
+  if (!c.modelMmChildLink && !c.modelMmAdultLink && !c.equipmentMm.length)
+    return 0;
   const builder = new RomBuilder();
   for (const name of ['code', 'objects/gameplay_keep', 'objects/object_link_child']) {
     builder.addFile({ game: 'mm', name: 'mm/' + name, type: 'uncompressed', data: getDecompressedGameFile(roms, 'mm', name).slice() });

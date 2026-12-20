@@ -4,7 +4,7 @@ import type { DecompressedRoms } from './decompress';
 import type { GameAddresses } from './addresses';
 
 import { GAMES, FILES } from '@ootmm/data';
-import { Monitor } from '@ootmm/core';
+import { mmPatchModelReserve, Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
 import { cosmetics } from './cosmetics';
@@ -291,8 +291,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
 
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");
-  const memory = patchfile.meta.enemyMemoryBudget;
-  const modelReserve = memory?.mm?.length ? memory.mmModelReserve ?? 0 : undefined;
+  const modelReserve = mmPatchModelReserve(patchfile.meta.enemyMemoryBudget, patchfile.meta.enemyObjectBufferBudgets?.verified);
   const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
 
   const removed = new Set(patchfile.removedFiles);
