@@ -188,6 +188,25 @@ test('shuffled doors separate the rooms and checks on opposite sides', async () 
   }
 });
 
+test('GTG lava separates the Hammer ledge from the Lizalfos side', async () => {
+  const opts = options({ seed: 'GTG-LAVA', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, mmStyleAirMovementOot: false, tricks: [],
+  } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const lava = 'OOT Gerudo Training Grounds Lava';
+  const ledge = lava + ' Hammer Ledge';
+  const across = world.areas[lava].exits[ledge];
+  const back = world.areas[ledge].exits[lava];
+  const adult = makeState({ age: AGE_ADULT });
+  expect(across.eval(adult, makeDeps()).result).toBe(false);
+  expect(across.eval(makeState(), makeDeps()).result).toBe(false);
+  expect(across.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_HOOKSHOT, 1]]) }), makeDeps()).result).toBe(false);
+  expect(back.eval(adult, makeDeps()).result).toBe(false);
+  expect(back.eval(makeState(), makeDeps()).result).toBe(true);
+  expect(back.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_BOOTS_HOVER, 1]]) }), makeDeps()).result).toBe(true);
+  expect(across.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_HOOKSHOT, 2]]) }), makeDeps()).result).toBe(true);
+});
+
 test('GTG silver block can only be pushed from the Wolfos side of the pit', async () => {
   const opts = options({ seed: 'GTG-SILVER-BLOCK', settings: {
     erDoors: 'ownDungeon', erDoorsMixRooms: true, goronMaskOot: true, zoraMaskOot: true, tricks: [],

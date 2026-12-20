@@ -128,7 +128,7 @@
 "Gerudo Training Grounds Lava Hammer Ledge":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Lava": "true"
+    "Gerudo Training Grounds Lava": "is_child || can_play_time || has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere"
   doors:
     "Gerudo Training Grounds Lava Room Door to Hammer Statues Room": "true"
   locations:
