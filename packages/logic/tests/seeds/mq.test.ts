@@ -337,6 +337,19 @@ test('Own Dungeon small keys and boss keys follow the entrance in mixed rooms', 
     checked.add(item === homeKeys.get(home)!.key ? 'small' : 'boss');
   }
   expect(checked).toEqual(new Set(['small', 'boss']));
+});
+
+test('an enemy reroll can replace a mixed layout that fails validation', async () => {
+  const opts = options({ seed: 'ROOM-STATS', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true,
+  } });
+  const state = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const candidate = logicPassEntrances({ ...state, settings: { ...state.settings, logic: 'none' } });
+  const finder = new Pathfinder(candidate.worlds, state.settings, state.startingItems);
+  const reached = finder.run(null, { assumedItems: candidate.allItems, recursive: true });
+  expect(reached.locations.size).toBeLessThan(candidate.worlds[0].locations.size);
+  const { worlds: [world] } = logicPassEntrances({ ...state, enemyRetryWorlds: candidate.worlds });
+  expect(world.entranceOverrides).not.toEqual(candidate.worlds[0].entranceOverrides);
 }, 180000);
 
 test('mixed rooms keep the destination dungeon and leave minor dungeons bossless', async () => {

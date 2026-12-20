@@ -1642,7 +1642,9 @@ class LogicPassEntrances {
       }
       const shuffle = () => {
         const shuffler = new WorldShuffler(this.input.random, i, worlds, settings, startingItems, this.input.allItems, needsStart && last, slots, this.input.pool);
-        return shuffler.run(this.input.enemyRetryWorlds?.[i], dungeon ? { world: previous[i], dungeon } : undefined);
+        const fixed = this.input.enemyRetryWorlds?.[i];
+        return shuffler.run(fixed?.roomExchanges && this.attempts > 1 ? undefined : fixed,
+          dungeon ? { world: previous[i], dungeon } : undefined);
       };
       const independent = i > 0 && settings.erDoors !== 'none' && !(needsStart && last);
       const result = independent ? this.retry(shuffle) : shuffle();
