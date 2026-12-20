@@ -1402,39 +1402,6 @@ static void printDungeonData(PlayState* play, int base, int index)
     CLOSE_DISPS();
 }
 
-static void updateCursor(PlayState* play)
-{
-    static int delay;
-    int change;
-
-    change = 0;
-    if (delay)
-    {
-        delay--;
-    }
-    else
-    {
-        float stickY = play->state.input[0].cur.stick_y / 128.f;
-        if (stickY > 0.5f && g.menuCursor > 0)
-        {
-            change = 1;
-            g.menuCursor--;
-        }
-
-        if (stickY < -0.5f && g.menuCursor < g.menuCursorMax - LINES)
-        {
-            change = 1;
-            g.menuCursor++;
-        }
-
-        if (change)
-        {
-            PlaySound(0x4809);
-            delay = 3;
-        }
-    }
-}
-
 static void movePageCursor(PlayState* play, s16 side)
 {
     PauseContext* pause = &play->pauseCtx;
@@ -1460,17 +1427,10 @@ static void movePageCursor(PlayState* play, s16 side)
     }
 }
 
-static void updateControls(PlayState* play)
+static void updateControls(PlayState* play, int direction)
 {
     DungeonControls controls;
-    u16 press = play->state.input[0].press.button;
-    int y = play->pauseCtx.stickAdjY;
-    int direction = 0;
 
-    if ((press & U_JPAD) || y > 30)
-        direction = -1;
-    else if ((press & D_JPAD) || y < -30)
-        direction = 1;
     if (direction)
     {
         DungeonControls_Get(play, &controls);
@@ -1480,7 +1440,7 @@ static void updateControls(PlayState* play)
             PlaySound(0x4809);
         }
     }
-    if (press & A_BUTTON)
+    if (play->state.input[0].press.button & A_BUTTON)
         PlaySound(DungeonControls_Select(play, g.menuCursor) ? 0x4809 : 0x4806);
 }
 
@@ -1531,14 +1491,27 @@ void comboMenuUpdate(PlayState* play)
 
     if (pause->state != PAUSE_STATE_MAIN || pause->mainState != 0)
         return;
-    if (pause->stickAdjX < -30 || pause->stickAdjX > 30)
+
+    u16 press = play->state.input[0].press.button;
+    int direction = 0;
+    if ((press & U_JPAD) || pause->stickAdjY > 30)
+        direction = -1;
+    else if ((press & D_JPAD) || pause->stickAdjY < -30)
+        direction = 1;
+    if (direction && pause->cursorSpecialPos)
+        movePageCursor(play, 0);
+    if (!direction && (pause->stickAdjX < -30 || pause->stickAdjX > 30))
         movePageCursor(play, pause->stickAdjX < 0 ? PAUSE_CURSOR_PAGE_LEFT : PAUSE_CURSOR_PAGE_RIGHT);
     else if (!pause->cursorSpecialPos)
     {
         if (g.menuScreen == MENU_DUNGEON_CONTROLS)
-            updateControls(play);
-        else
-            updateCursor(play);
+            updateControls(play, direction);
+        else if ((direction < 0 && g.menuCursor > 0) ||
+                 (direction > 0 && g.menuCursor + LINES < g.menuCursorMax))
+        {
+            g.menuCursor += direction;
+            PlaySound(0x4809);
+        }
     }
 }
 
