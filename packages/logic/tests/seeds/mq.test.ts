@@ -128,6 +128,9 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
     expect(open(door), door.from).toBe(erDoors !== 'none');
   }
 
+  const gekko = ENTRANCES.MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM;
+  expect(world.areas[gekko.from].exits[gekko.to].type).toBe(erDoors === 'none' ? 'false' : 'true');
+
   const clear = ENTRANCES.OOT_MQ_DEKU_TREE_AFTER_WATER_ROOM_DOOR_TO_WATER_ROOM;
   const torches = ENTRANCES.OOT_MQ_DEKU_TREE_WATER_ROOM_DOOR_TO_AFTER_WATER_ROOM;
   expect(open(clear)).toBe(false);
