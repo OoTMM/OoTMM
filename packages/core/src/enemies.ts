@@ -1343,6 +1343,11 @@ export function isOotEnemizerNativeExtensionChoice(choice: OotEnemizerChoice): b
   if (!location || location.broken)
     return false;
   const target = choice.target;
+  if (choice.ignoreRestrictions && allPlandoTargets('oot').has(choice.targetKey)) {
+    const def = enemyDefinition(choice.targetKey);
+    return def.game === 'oot' && def.actorId === target.actorId && def.spawnParams === target.params &&
+      def.name === target.name && def.killMacro === target.killLogic;
+  }
   if (!enemySpawnMacroMatches('oot-native-extension-source', { source: location, settings: { enemyShuffleIgnoreRestrictions: choice.ignoreRestrictions } }) &&
     !(target.actorId === ARWING_ENEMIES.oot.actorId && ootArwingSlot(location)) &&
     !ootBossSpawnTargets(location).some(form => form.actorId === target.actorId && form.spawnParams === target.params))
@@ -1430,6 +1435,7 @@ type OotEnemizerCandidate = {
   index: number;
   def: EnemyDefinition;
   weight: number;
+  plando?: boolean;
 };
 
 function ootForeignTargets(defs: readonly EnemyDefinition[]) {
@@ -1794,12 +1800,19 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       ? { source: ootEnemizerSourceKey(defs, location), target: target.key, ootr: choice }
       : { source: OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key, target: target.key, field: choice, kind: ootDynamicSpawnKind(location.scene) });
   };
-  const duplicates = ootDuplicateSpawns(locations).filter(group => group.some(location => candidates.has(location)));
-  if (duplicates.some(group => group.some(location => !candidates.has(location))))
-    throw new Error('No shared compatible OoT enemy form for duplicate room placements');
-  for (const group of duplicates)
+  const duplicates = ootDuplicateSpawns(locations);
+  for (const group of duplicates) {
+    const def = plannedEnemy(settings, ootSpawnRegistryId(group[0]));
+    if (def)
+      for (const location of group)
+        candidates.set(location, [{ index: -1, def, weight: 1, plando: true }]);
+    if (!group.some(location => candidates.has(location)))
+      continue;
+    if (group.some(location => !candidates.has(location)))
+      throw new Error('No shared compatible OoT enemy form for duplicate room placements');
     if (group.some(location => !candidates.get(location)!.length))
       group.forEach(skip);
+  }
   const duplicateByLocation = new Map(duplicates.flatMap(group => group.map(location => [location, group] as const)));
   const roomActorCounts: Readonly<Record<string, number>> = roomCounts;
   const units: {
@@ -1810,7 +1823,9 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   }[] = [];
   const groups = new Map<string, OotEnemizerLocation[]>();
   for (const location of candidates.keys()) {
-    const key = settings.enemyShuffleOotMode === 'grouped' ? `${location.scene}/${ootEnemizerModelBank(baseDefinition(defs, location.actorId))}/${ootSpawnIsMinibossEncounter(location)}` : ootEnemizerLocationKey(duplicateByLocation.get(location)![0]);
+    const id = ootSpawnRegistryId(duplicateByLocation.get(location)![0]);
+    const key = settings.enemyShuffleOotMode === 'grouped' && !candidates.get(location)![0].plando
+      ? `${location.scene}/${ootEnemizerModelBank(baseDefinition(defs, location.actorId))}/${ootSpawnIsMinibossEncounter(location)}` : id;
     const entries = groups.get(key) ?? [];
     entries.push(location);
     groups.set(key, entries);
@@ -1839,7 +1854,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     const allocation = groupedEnemyPool(choices, spawns.length, value => value.get(members[0])!.def,
       target => enemyWeight(settings, 'oot', target), max => random.next() % max);
     if (!allocation.pool.length) {
-      if (settings.plando.enemyTargets?.oot)
+      if (settings.plando.enemyTargets?.oot || candidates.get(members[0])![0].plando)
         throw Error('No shared compatible OoT enemy form for grouped placements');
       members.forEach(skip);
       continue;
@@ -1972,12 +1987,12 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     const { target } = value;
     return {
       value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
-      weight: enemyWeight(settings, 'oot', target), maxGroupSize: enemyGroupLimit(target)
+      weight: enemyWeight(settings, 'oot', target) || 1, maxGroupSize: enemyGroupLimit(target)
     };
   }));
   scenePools.forEach((pool, i) => balance.addPool(pool, sceneUnits[i].copies));
   const solveWeighted = () => solveWeightedMemoryPlan(sceneUnits.map(unit => {
-    const weights = enemyFormWeights(unit.choices, c => c.target, target => enemyWeight(settings, 'oot', target));
+    const weights = enemyFormWeights(unit.choices, c => c.target, target => enemyWeight(settings, 'oot', target) || 1);
     return unit.choices.map((value, i) => ({ value, family: enemyWeightFamily(value.target), copies: unit.copies, weight: weights[i] }));
   }), max => random.next() % max, fits, balance);
   let allocation: EnemyMemoryPlan<OotSceneChoice>;
@@ -2117,6 +2132,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
         dropLogic: logic !== undefined ? null : descriptor.dropLogic,
         aliases: ootPlacementAliases.get(ootEnemizerLocationKey(location)) ?? [],
         foreign: target.game !== 'oot',
+        ...(selected.plando ? { ignoreRestrictions: true } : {}),
       };
       rows.push({
         source, target: targetKey,
@@ -2148,27 +2164,30 @@ function ootResourceExcess(report: ReturnType<typeof enemyOotSceneMemoryReports>
     (report.dynamicCollisions - report.collisionBudget) / ENEMY_MEMORY_POLICY.dynamicCollisionLimit);
 }
 
-function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random, options: {
-  mqDungeons?: ReadonlySet<string>;
-}, supplemental: EnemyPlan, encounters: ReadonlyMap<number, OotEncounterGroup[]>, onProgress?: EnemyPlanProgress): EnemyPlan {
-  if (settings.games === 'mm' || !(settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly))
-    return [];
-  const scenes = new Map<number, OotEnemizerLocation[]>();
-  const mq = resolvedMq(settings, options.mqDungeons);
+function ootSourceGroups(defs: readonly EnemyDefinition[], settings: Settings, mq: ReadonlySet<string>) {
   const sources = [
     ...ootEnemizerLocations(mq, settings),
     ...(settings.enemyShuffleOotExcludeScriptedSpawns ? [] : ootFieldStalchildLocations()),
     ...ootForestBowLocations(mq.has(DUNGEONS.Forest)),
     ...ootBurialEnemyLocations(mq),
   ];
-  const allowed = ootDuplicateSpawns(sources).filter(group => group.every(location => {
+  return ootDuplicateSpawns(sources).filter(group => group.every(location => {
     if (!spawnEncounterAllows(ootSpawnRegistryId(location), settings, 'oot') ||
       !enemySourceAllowedBySettings('oot', location.actorId, settings, undefined, ootSpawnIsMinibossEncounter(location)))
       return false;
     const source = ootSpawnSource(defs, location);
     return ootSpawnLocations(location).every(where => enemySpawnSourceAllowed(settings, where, source));
-  })).flat();
-  for (const location of allowed) {
+  }));
+}
+
+function makeOotEnemizerPlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random, options: {
+  mqDungeons?: ReadonlySet<string>;
+}, supplemental: EnemyPlan, encounters: ReadonlyMap<number, OotEncounterGroup[]>, onProgress?: EnemyPlanProgress): EnemyPlan {
+  if (!enemyShuffleEnabled(settings, 'oot'))
+    return [];
+  const scenes = new Map<number, OotEnemizerLocation[]>();
+  const mq = resolvedMq(settings, options.mqDungeons);
+  for (const location of ootSourceGroups(defs, settings, mq).flat()) {
     const rows = scenes.get(location.scene);
     if (rows)
       rows.push(location);

@@ -552,7 +552,7 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
   }
   const usesWaterSurface = (!!imported && enemyIsCarnivorousLily('mm', choice.target.actorId)) || isSwampBigOcto(id, params);
   const waterSurface = usesWaterSurface ? ootWaterSurfaceSlot(key) : undefined;
-  if (usesWaterSurface && (!choice.ignoreRestrictions || isSwampBigOcto(id, params)) && !waterSurface)
+  if (usesWaterSurface && !choice.ignoreRestrictions && !waterSurface)
     throw Error('Aquatic enemy requires a certified OoT water-surface slot');
   if (waterSurface) {
     if (!matchesRomBytes(original, 0, waterSurface.original))
@@ -569,7 +569,7 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
     !(metadata?.restrictions as readonly string[] | undefined)?.some(rule => rule === 'UNDERWATER' || rule === 'ABOVE_WATER') &&
     !(metadata?.meets as readonly string[] | undefined)?.includes('ABOVE_WATER');
   const falling = !!target && enemySpawnsWithGravity(target.game, target.actorId);
-  const raycast = ceiling || waterSurface || grounded || falling || metadata?.skipRaycast || (!imported && id === 0x95) ? 0 : 32;
+  const raycast = !dryAquatic && (ceiling || waterSurface || grounded || falling || metadata?.skipRaycast || (!imported && id === 0x95)) ? 0 : 32;
   let adjustment = 0;
   if (!imported) {
     if (dryAquatic)
@@ -2899,7 +2899,7 @@ function installFieldStalchildShuffle(patch: Patchfile, settings: Settings, plan
     const choices = [...unique.values()];
     const enemies = choices.map(choice => choice === row.field ? enemyDefinition(row.target) :
       enemyDefinition(ootNativeEnemyDefinitionKey(choice.target.actorId, choice.targetParams)));
-    const weights = enemyFormWeights(enemies, enemy => enemy, enemy => enemyWeight(settings, 'oot', enemy));
+    const weights = enemyFormWeights(enemies, enemy => enemy, enemy => enemyWeight(settings, 'oot', enemy) || 1);
     const total = weights.reduce((a, b) => a + b, 0);
     const data = new Uint8Array(choices.length * 8);
     let cumulative = 0;
