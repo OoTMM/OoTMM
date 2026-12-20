@@ -1,3 +1,7 @@
+import { compactOverlays } from './optimizations/overlays';
+import { budgetObjects } from './optimizations/budget';
+import { compactAssets } from './optimizations/assets';
+import { installRuntime } from "./optimizations/runtime";
 import type { Game } from '@ootmm/data';
 import type { Options } from '@ootmm/core';
 import type { DecompressedRoms } from './decompress';
@@ -69,7 +73,7 @@ const ALIASES_OOT = [
   'dummy/bump_texture_static',
 ];
 
-function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder) {
+function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder, optimized: boolean) {
   const config = CONFIG[game];
   const rom = roms[game].rom;
   const compressedDma = new DmaData(roms[game].dma);
@@ -84,7 +88,8 @@ function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder
       continue;
     }
     const source = rom.subarray(uncompressedEntry.virtStart, uncompressedEntry.virtEnd);
-    const data = name === 'mm/code' ? new Uint8Array(source) : source;
+    const runtimeEdit = optimized && (name === 'oot/code' || name === game + '/boot' || name === 'mm/actors/ovl_Effect_Ss_Dust');
+    const data = name === 'mm/code' || runtimeEdit ? new Uint8Array(source) : source;
     const type = compressedEntry.physEnd === 0 ? 'uncompressed' : 'compressed';
     const legacyPaddr = ['Audiobank', 'Audioseq', 'Audiotable'].includes(FILES[game][i])
       ? NATIVE_AUDIO_PHYSICAL_BASE[game] + uncompressedEntry.virtStart : undefined;
@@ -194,12 +199,14 @@ type PackOutput = {
 export async function pack(args: PackArgs): Promise<PackOutput> {
   const { monitor, roms, patchfile } = args;
   const romBuilder = new RomBuilder();
+  const runtime = patchfile.meta.runtimeOptimizations?.version;
+  const optimized = runtime === 1 || runtime === 2;
 
   monitor.log("Pack: Building ROM");
 
   /* Extract every file */
   for (const game of GAMES) {
-    extractFiles(game, roms, romBuilder);
+    extractFiles(game, roms, romBuilder, optimized);
   }
 
   /* Dummy out removed files */
@@ -312,6 +319,17 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
       const range = entry.vram?.[game];
       if (range)
         validateOverlayRelocations(entry.name, file.data, range[0], range[1]);
+    }
+  }
+
+  if (optimized) {
+    romBuilder.optimalYaz0 = runtime === 2;
+    await compactAssets(romBuilder, message => monitor.log(message));
+    await installRuntime(romBuilder, patchfile);
+    for (const game of GAMES) {
+      if (runtime === 2) monitor.log(compactOverlays(romBuilder, game));
+      const scenes = budgetObjects(romBuilder, game);
+      monitor.log(`Sized object buffers for ${scenes} ${game} scenes`);
     }
   }
 
