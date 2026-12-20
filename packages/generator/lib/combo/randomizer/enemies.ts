@@ -72,7 +72,7 @@ function verifyMmSkullwalltulaSlot(rom: Uint8Array, placement: NonNullable<Enemy
   const { actorOffset, sourceActorId, sourceParams, targetParams, raw } = placement;
   if ((bufReadU16BE(rom, actorOffset) & 0xfff) !== sourceActorId ||
     bufReadU16BE(rom, actorOffset + 14) !== sourceParams ||
-    !nativeMmSkullwalltulaSlotAllows(sourceActorId, { game: 'mm', actorId: 0x50, spawnParams: targetParams },
+    !placement.ignoreRestrictions && !nativeMmSkullwalltulaSlotAllows(sourceActorId, { game: 'mm', actorId: 0x50, spawnParams: targetParams },
       sourceParams, ((raw[10] << 8) | raw[11]) & 0x7f))
     throw new Error('MM native Skullwalltula requires a certified authored wall slot without cutscene');
 }
@@ -109,9 +109,11 @@ function mmSpawnEntryChanges(scene: WaterScene, placement: NonNullable<EnemyPlan
 function mmPreservesBioBabaAnchor(placement: NonNullable<EnemyPlan[number]['placement']>): boolean {
   const { targetGame, targetActorId, targetParams, sourceActorId, raw } = placement;
   const target = { game: targetGame, actorId: targetActorId, params: targetParams };
-  if (!enemySpawnMacroMatches('rooted-bio-baba', { target }))
+  if (!enemySpawnMacroMatches('rooted-bio-baba', { target }) || placement.dryAquatic)
     return false;
   const source = { actorId: sourceActorId, params: (raw[14] << 8) | raw[15] };
+  if (placement.ignoreRestrictions && !enemySpawnMacroMatches('mm-mounted-bio-baba-native', { source, target }))
+    return false;
   if (raw.length !== 16 || (((raw[0] << 8) | raw[1]) & 0x1fff) !== sourceActorId ||
     !enemySpawnMacroMatches('mm-mounted-bio-baba-native', { source, target }))
     throw new Error('Rooted Bio Baba requires an authored rooted anchor');
@@ -213,9 +215,7 @@ function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patch
     const { actorOffset, raw, targetGame, targetActorId, targetParams, sourceActorId, dryAquatic } = placement;
     const peahat = targetGame === 'mm' && targetActorId === 0x14 && targetParams === 0 && sourceActorId !== 0x14;
     const skullwall = targetGame === 'mm' && targetActorId === 0x50;
-    const definition = ENEMIES.find(enemy => enemy.key === row.target);
-    if (!definition)
-      throw new Error('Missing selected MM native target definition');
+    const definition = enemyDefinition(row.target);
 
     const imported = targetGame !== 'mm';
     const attached = skullwall || targetActorId === 0x24;

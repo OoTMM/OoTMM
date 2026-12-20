@@ -2284,9 +2284,11 @@ function mmDuplicateSpawns<T extends { actor: MmActor; maps: readonly number[] }
     .map(groups => groups.flat());
 }
 
-function mmSourceSlots(scene: MmScene, roster: readonly MmEnemy[], settings: Settings, sharedObjects: boolean) {
+type MmSourceSlot = { actor: MmActor; maps: number[]; source: MmEnemy; planned?: MmEnemy };
+
+function mmSourceGroups(scene: MmScene, roster: readonly MmEnemy[], settings: Settings, sharedObjects: boolean) {
   const objects = new Set(scene.maps.flatMap(map => map.objects.map(object => object.objectId)));
-  const slots = new Map<number, { actor: MmActor; maps: number[]; source: MmEnemy }>();
+  const slots = new Map<number, MmSourceSlot>();
   scene.maps.forEach((map, mi) => map.actors.forEach(actor => {
     const source = roster.find(enemy => enemy.actorId === actor.actorId && mmSourceFormAllowed(actor) &&
       (enemy.objectId <= 3 || (sharedObjects ? objects.has(enemy.objectId) : map.objects.some(object => object.objectId === enemy.objectId))));
@@ -2300,8 +2302,20 @@ function mmSourceSlots(scene: MmScene, roster: readonly MmEnemy[], settings: Set
     } else
       slots.set(actor.offset, { actor, maps: [mi], source });
   }));
-  return mmDuplicateSpawns(scene, [...slots.values()]).filter(group => group.every(entry =>
-    mmSpawnSourceAllowed(settings, scene, entry.actor, entry.source.key))).flat();
+  return mmDuplicateSpawns(scene, [...slots.values()]).filter(group => {
+    if (!group.every(entry => mmSpawnSourceAllowed(settings, scene, entry.actor, entry.source.key)))
+      return false;
+    const target = plannedEnemy(settings, mmSpawnRegistryId(scene, group[0].actor));
+    if (!target)
+      return true;
+    const planned: MmEnemy = {
+      key: target.key, game: target.game, actorId: target.actorId, objectId: target.objectId,
+      type: 0, stationary: false, variables: [target.spawnParams],
+    };
+    for (const entry of group)
+      entry.planned = planned;
+    return true;
+  });
 }
 
 function mmSpawnLocations(scene: MmScene, actor: MmActor): EnemySpawnLocation[] {
@@ -2353,6 +2367,7 @@ function mmAquaticSpawnAllowed(actor: MmActor, target: Pick<EnemySpawnTarget, 'g
 type MmActorChange = {
   adaptiveGroup?: string;
   protectedPick?: boolean;
+  ignoreRestrictions?: boolean;
   mapIndex: number;
   room: number;
   setup: number;
@@ -2415,14 +2430,10 @@ export function mmPlacementTypeAllows(source: Pick<MmEnemy, 'type'> & Partial<Pi
 function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRoster: readonly MmEnemy[], next: (max: number) => number, groupAllows: MmTargetGroupAllows, ignoreRestrictions: boolean, weight: (target: EnemyShuffleIdentity) => number, supplemental: EnemyPlan, memoryOptions: Settings, queue?: MmSceneProblem[]): MmActorChange[] {
   if (mmSceneSkipped(scene.scene))
     return [];
-  const groups = new Map<string, {
-    actor: MmActor;
-    maps: number[];
-    source: MmEnemy;
-  }[]>();
-  for (const entry of mmSourceSlots(scene, nativeRoster, memoryOptions, true)) {
+  const groups = new Map<string | MmEnemy, MmSourceSlot[]>();
+  for (const entry of mmSourceGroups(scene, nativeRoster, memoryOptions, true).flat()) {
     const { actor, source } = entry;
-    const groupKey = `${source.objectId}/${mmSpawnIsMinibossEncounter(scene, actor)}`;
+    const groupKey = entry.planned ?? `${source.objectId}/${mmSpawnIsMinibossEncounter(scene, actor)}`;
     const entries = groups.get(groupKey) ?? [];
     entries.push(entry);
     groups.set(groupKey, entries);
@@ -2432,6 +2443,9 @@ function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRo
     return { entries, aliases, copies: aliases.length };
   });
   const allocations = rows.map(row => {
+    const planned = row.entries[0].planned;
+    if (planned)
+      return { pool: [planned] };
     const sources = [...new Set(row.entries.map(e => e.source))];
     const compatible = targetRoster.filter(target => groupAllows(sources, target, undefined, row.entries.map(entry => entry.actor)) &&
       row.entries.every(({ actor, source }) => groupAllows([source], target, actor) &&
@@ -2455,7 +2469,8 @@ function solveMmScene(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRo
       return {
         mapIndex, room: map.room, setup: map.setup, slot: actor.slot, actorOffset: actor.offset,
         sourceActorId: actor.actorId, sourceParams: actor.params, targetKey: target.key, targetGame: target.game,
-        targetActorId: target.actorId, targetParams: target.variables[0]
+        targetActorId: target.actorId, targetParams: target.variables[0],
+        ...(row.entries[0].planned ? { ignoreRestrictions: true } : {}),
       };
     }));
     if (!active.some(row => row.miniboss))
@@ -2986,14 +3001,16 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
 function solveMmSceneIndividual(scene: MmScene, nativeRoster: readonly MmEnemy[], targets: readonly MmEnemy[], next: (max: number) => number, allows: MmTargetGroupAllows, ignoreRestrictions: boolean, weight: (target: EnemyShuffleIdentity, source: MmEnemy) => number, supplemental: EnemyPlan, memoryOptions: Settings, queue?: MmSceneProblem[]): MmActorChange[] {
   if (mmSceneSkipped(scene.scene))
     return [];
-  const slots = mmSourceSlots(scene, nativeRoster, memoryOptions, false);
+  const slots = mmSourceGroups(scene, nativeRoster, memoryOptions, false);
   if (!slots.length)
     return [];
-  let rows = mmDuplicateSpawns(scene, slots).map(entries => {
+  let rows = slots.map(entries => {
     const maps = entries.flatMap(entry => entry.maps);
     return { ...entries[0], maps, entries };
   });
   const pools = rows.map(row => {
+    if (row.planned)
+      return [row.planned];
     const pool = targets.filter(target => (ignoreRestrictions || mmPlacementTypeAllows(row.source, target)) &&
       row.entries.every(entry => allows([entry.source], target, entry.actor)));
     return mmWeightedOrder(pool, next, target => weight(target, row.source));
@@ -3032,6 +3049,7 @@ function solveMmSceneIndividual(scene: MmScene, nativeRoster: readonly MmEnemy[]
           mapIndex, room: map.room, setup: map.setup, slot: actor.slot, actorOffset: actor.offset,
           sourceActorId: actor.actorId, sourceParams: actor.params, targetKey: target.key,
           targetGame: target.game, targetActorId: target.actorId, targetParams: target.variables[pick],
+          ...(row.planned ? { ignoreRestrictions: true } : {}),
           ...(adaptiveGroups.has(i) ? { adaptiveGroup: adaptiveGroups.get(i) } : {}),
           ...(protectedPicks.has(i) ? { protectedPick: true } : {})
         };
@@ -3317,13 +3335,7 @@ function mmGroupedNativeModelAllows(target: MmEnemy): boolean {
   return target.game !== 'mm' || target.objectId <= 3 || !!nativeEnemyOnDemandObjects('mm', target.actorId);
 }
 
-function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random, supplemental: EnemyPlan, encounterRequests: readonly (readonly MmEncounterChoice[])[] = [], onProgress?: EnemyPlanProgress): EnemyPlan {
-  if (!(settings.enemyShuffleMm || settings.enemyShuffleMmMinibossOnly) || settings.games === 'oot')
-    return [];
-  onProgress?.('Preparing MM enemy placements', 0, MM_ENEMY_SCENES.length);
-  const scriptedDinolfosScenes = new Set(MM_NATIVE_SCENES
-    .filter(scene => scene.maps.some(map => map.actors.some(actor => enemySpawnMacroMatches('mm-scripted-dinolfos-source', { source: actor, facts: { cutscene: ((actor.raw[10] << 8) | actor.raw[11]) & 0x7f } }))))
-    .map(scene => scene.scene));
+function mmSourceRoster(defs: readonly EnemyDefinition[]) {
   const counterparts = mmNativeCounterpartRoster(defs);
   const wall = counterparts.find(row => row.actorId === 0x50)!;
   const likeLike = counterparts.find(row => row.actorId === 0x6c)!;
@@ -3337,6 +3349,17 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
     leever,
     likeLike,
   ];
+  return { native, counterparts };
+}
+
+function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random, supplemental: EnemyPlan, encounterRequests: readonly (readonly MmEncounterChoice[])[] = [], onProgress?: EnemyPlanProgress): EnemyPlan {
+  if (!enemyShuffleEnabled(settings, 'mm'))
+    return [];
+  onProgress?.('Preparing MM enemy placements', 0, MM_ENEMY_SCENES.length);
+  const scriptedDinolfosScenes = new Set(MM_NATIVE_SCENES
+    .filter(scene => scene.maps.some(map => map.actors.some(actor => enemySpawnMacroMatches('mm-scripted-dinolfos-source', { source: actor, facts: { cutscene: ((actor.raw[10] << 8) | actor.raw[11]) & 0x7f } }))))
+    .map(scene => scene.scene));
+  const { native, counterparts } = mmSourceRoster(defs);
   const nativeByActor = new Map<number, MmEnemy>();
   for (const row of native) {
     if (!nativeByActor.has(row.actorId))
@@ -3344,7 +3367,6 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
   }
   const sourceKey = ({ sourceActorId, sourceParams }: MmActorChange) => sourceActorId === 0x12d && sourceParams === 2 ? MM_BIO_BABA_LILY_PAD_KEY : nativeByActor.get(sourceActorId)!.key;
   const placementTargetKey = ({ targetGame, targetActorId, targetParams, targetKey }: MmActorChange) => targetGame === 'mm' && targetActorId === 0x12d && targetParams === 2 ? MM_BIO_BABA_LILY_PAD_KEY : targetKey;
-  const isDryAquatic = (game: Game, actorId: number, offset: number) => false && mmAquaticTarget(game, actorId) && !mmAquaticSlot(offset);
   const variants = MM_NATIVE_EXTRA_VARIANTS.map(def => {
     const descriptor = nativeByActor.get(def.actorId) ?? {
       game: 'mm' as const, actorId: def.actorId, objectId: def.objectId,
@@ -3411,7 +3433,7 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
       if (!enemySpawnMacroMatches('native-scene-keep', { target: selected, facts: { sceneKeep: (nativeSceneKeeps.scenes.mm as Record<number, number>)[scene.scene] } }))
         throw new Error('Forced flying pot requires receiving native dungeon keep');
       const changes: MmActorChange[] = [];
-      for (const group of mmDuplicateSpawns(scene, mmSourceSlots(scene, native, settings, true))) {
+      for (const group of mmSourceGroups(scene, native, settings, true)) {
         if (!group.every(({ actor, source }) => mmSpawnTargetAllowed(scene, actor, selected, settings, source.key) &&
           (!(settings.enemyShuffleMinibosses || minibossOnly(settings, 'mm')) || minibossPlacementAllowed(settings, 'mm', actor.actorId, selected, mmSpawnIsMinibossEncounter(scene, actor))) &&
           (!enemySpawnMacroMatches('mm-native-dinolfos-target', { target: selected }) || enemyMmCounterpartSlotAllowed(actor.actorId, actor.params, actor.raw, selected.actorId)) &&
@@ -3445,7 +3467,6 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
           target: placementTargetKey(change),
           placement: {
             ...change, scene: scene.scene, ...(scene.grotto !== undefined ? { grotto: scene.grotto } : {}), roomStart: map.start, roomEnd: map.end, raw: actor.raw,
-            ...(isDryAquatic(change.targetGame, change.targetActorId, actor.offset) ? { dryAquatic: true } : {})
           }
         });
       });
@@ -3488,8 +3509,8 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
         ...target, variables: target.variables.filter(params => !isGraveyardExpandingTarget(scene.scene, target.game, target.actorId, params)),
       })).filter(target => target.variables.length);
       const actorChanges = sceneIndividual
-        ? solveMmSceneIndividual(scene, native, sceneTargets, next, allows, false, target => enemyWeight(settings, 'mm', target), supplemental, settings, problems)
-        : solveMmScene(scene, native, sceneTargets, next, allows, false, target => enemyWeight(settings, 'mm', target), supplemental, settings, problems);
+        ? solveMmSceneIndividual(scene, native, sceneTargets, next, allows, false, target => enemyWeight(settings, 'mm', target) || 1, supplemental, settings, problems)
+        : solveMmScene(scene, native, sceneTargets, next, allows, false, target => enemyWeight(settings, 'mm', target) || 1, supplemental, settings, problems);
       emitScenes.push(() => {
         for (const change of actorChanges)
           if (change.targetGame === 'oot' && change.targetActorId === 2) {
@@ -3516,7 +3537,8 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
           const map = scene.maps[change.mapIndex], actor = map.actors.find(a => a.offset === change.actorOffset)!;
           const placement = {
             ...change, scene: scene.scene, ...(scene.grotto !== undefined ? { grotto: scene.grotto } : {}), roomStart: map.start, roomEnd: map.end, raw: actor.raw,
-            dryAquatic: isDryAquatic(change.targetGame, change.targetActorId, actor.offset) || undefined
+            dryAquatic: change.ignoreRestrictions && mmAquaticTarget(change.targetGame, change.targetActorId, change.targetParams) &&
+              !mmAquaticSlot(actor.offset) || undefined
           };
           output.push({
             source: sourceKey(change),
