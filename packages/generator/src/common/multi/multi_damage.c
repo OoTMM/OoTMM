@@ -12,40 +12,108 @@
 #define DAMAGE_AMOUNT_MASK ((1u << DAMAGE_AMOUNT_BITS) - 1)
 #define GLOOM_BITS 5
 #define GLOOM_MASK ((1u << GLOOM_BITS) - 1)
-#define DAMAGE_AUX 0x40000000u
 #define KNOCKBACK_TYPE_SHIFT (DAMAGE_AMOUNT_BITS + GLOOM_BITS)
 
 #define ELEMENTAL_HIT (3u << KNOCKBACK_TYPE_SHIFT)
 #define ELEMENTAL_FORCE_SHIFT (DAMAGE_AMOUNT_BITS + 2)
 #define PRECISE_LAUNCH 0xe000u
 
-#define LINK_RELEASE 0x1fd
-#define LINK_GRAB    0x1fe
-#define LINK_DEATH   0x1ff
-#define GRAB_REFRESH 20
-#define GRAB_TIMEOUT 80
+#define LINK_GRABBED 1
+#define LINK_GRAB_START 2
+#define LINK_DEATH 0x1ff
+#define GRAB_REFRESH 10
+#define GRAB_TIMEOUT 30
 #define NAYRUS_LOVE_DURATION 1200
-
-static MultiDamageHit* sImpact;
-static MultiDamageHit* sAwaitingLaunch;
-static u8 sDeathHandled;
-static u8 sLocalGrab;
-static u8 sGrabRefresh;
-static u16 sGrabEvent;
-static void* sLinkedGrabAction;
 
 typedef struct
 {
-    u8 timer;
-    u8 blocked;
+    u16 hit;
+    u16 force;
 }
-LinkedGrab;
+MultiDamageHit;
 
-static LinkedGrab sGrabs[ARRAY_COUNT(gSharedCustomSave.damage.pendingForce)];
-
-static int linkedEventsEnabled(void)
+typedef struct
 {
-    return Config_Flag(CFG_DAMAGE_LINK) || Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) || Config_Flag(CFG_DEATH_LINK);
+    MultiDamageHit hits[128];
+    u8 head;
+    u8 count;
+}
+MultiDamageQueue;
+
+typedef struct
+{
+    u16 id;
+    u16 color;
+    u16 sequence;
+    u8 ttl;
+    u8 grabbed;
+}
+LinkedPlayer;
+
+typedef struct
+{
+    MultiDamageQueue incoming;
+    MultiDamageQueue outgoing;
+    LinkedPlayer peers[128];
+    u8 deathPending;
+}
+MultiLinkState;
+
+_Static_assert(MULTI_LINK_HANDOFF + sizeof(MultiLinkState) <= ROOM_MUSIC_HANDOFF, "Multiplayer state overlaps room music");
+
+static MultiLinkState sLinks;
+static MultiDamageHit* sImpact;
+static MultiDamageHit* sAwaitingLaunch;
+static MultiPacketPositionOut sLivePacket;
+static u8 sRepeat;
+static u8 sDeathHandled;
+static u8 sLocalGrab;
+static u8 sGrabRefresh;
+static void* sLinkedGrabAction;
+
+static void clearOutgoing(void)
+{
+    sLinks.outgoing.count = 0;
+    sImpact = NULL;
+    sAwaitingLaunch = NULL;
+    sRepeat = 0;
+}
+
+void Multi_OnSceneInit(void)
+{
+    Multi_ResetWisps();
+    sLinkedGrabAction = NULL;
+    sAwaitingLaunch = NULL;
+    sImpact = NULL;
+    sLocalGrab = 0;
+    sGrabRefresh = 0;
+    sRepeat = 0;
+    for (u32 i = 0; i < ARRAY_COUNT(sLinks.peers); ++i)
+        sLinks.peers[i].grabbed = 0;
+}
+
+void Multi_ResetDamage(void)
+{
+    gMulti.live = 0;
+    memset(&sLinks, 0, sizeof(sLinks));
+    clearOutgoing();
+    sLocalGrab = 0;
+    sGrabRefresh = 0;
+}
+
+static MultiDamageHit* queuePush(MultiDamageQueue* queue)
+{
+    if (queue->count >= ARRAY_COUNT(queue->hits))
+        return NULL;
+    int index = (queue->head + queue->count) % ARRAY_COUNT(queue->hits);
+    ++queue->count;
+    return &queue->hits[index];
+}
+
+static void queuePop(MultiDamageQueue* queue)
+{
+    queue->head = (queue->head + 1) % ARRAY_COUNT(queue->hits);
+    --queue->count;
 }
 
 static int nayrusLoveActive(void)
@@ -75,21 +143,6 @@ static int hitKnockback(u16 hit)
     return hit >> KNOCKBACK_TYPE_SHIFT;
 }
 
-static MultiDamageHit* queuePush(MultiDamageQueue* queue)
-{
-    if (queue->count >= ARRAY_COUNT(queue->hits))
-        return NULL;
-    int index = (queue->head + queue->count) % ARRAY_COUNT(queue->hits);
-    ++queue->count;
-    return &queue->hits[index];
-}
-
-static void queuePop(MultiDamageQueue* queue)
-{
-    queue->head = (queue->head + 1) % ARRAY_COUNT(queue->hits);
-    --queue->count;
-}
-
 static u16 packForce(const PlayerHitParams* hit)
 {
     int speed = hit->speed * 4.f + 0.5f;
@@ -114,9 +167,7 @@ static int packPreciseLaunch(MultiDamageHit* entry, const PlayerHitParams* hit)
 
 void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int effect)
 {
-    MultiDamageSave* damage = &gSharedCustomSave.damage;
-
-    if (amount < 0)
+    if (!gComboCtx.isMultiConnected || !gMulti.live || sDeathHandled || amount < 0)
         return;
 
     if (!Config_Flag(CFG_DAMAGE_LINK))
@@ -131,8 +182,6 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int ef
     if (!amount && !type && !effect)
         return;
 
-    if (!damage->nextSequence && !damage->send.count && !damage->eventId && gComboCtx.isMultiConnected)
-        damage->nextSequence = gComboCtx.multiSeqGame;
     MultiDamageHit* entry;
     if (sAwaitingLaunch && !amount && type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE)
     {
@@ -141,279 +190,162 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int ef
         sAwaitingLaunch = NULL;
     }
     else
-        entry = queuePush(&damage->send);
-    if (entry)
-    {
-        entry->hit = MIN(amount, MAX_DAMAGE);
-        if (!effect && type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE && packPreciseLaunch(entry, hit))
-            return;
-        entry->force = type ? packForce(hit) : 0;
-        if (effect)
-            entry->hit |= ELEMENTAL_HIT | (type << ELEMENTAL_FORCE_SHIFT) | (effect << DAMAGE_AMOUNT_BITS);
-        else if (type)
-            entry->hit |= (type << KNOCKBACK_TYPE_SHIFT) | (CLAMP(hit->invincibility, 0, 31) << DAMAGE_AMOUNT_BITS);
-        else if (!knockback)
-            entry->hit |= MIN(gloom, MAX_HEARTS) << DAMAGE_AMOUNT_BITS;
-        else
-            sImpact = entry;
+        entry = queuePush(&sLinks.outgoing);
+    if (!entry)
         return;
-    }
-
-    damage->outgoing += amount;
-    damage->outgoingGloom = MIN(MAX_HEARTS, damage->outgoingGloom + gloom);
-}
-
-static u32 nextDamageEvent(MultiDamageSave* damage)
-{
-    u32 id = MULTI_EVENT_DAMAGE | ((damage->nextSequence & 0x3fff) << 16);
-    if (!damage->sentForce && (damage->sendDeath || sGrabEvent))
-    {
-        ++damage->nextSequence;
-        if (damage->sendDeath)
-        {
-            damage->sendDeath = 0;
-            return id | LINK_DEATH;
-        }
-        id |= sGrabEvent;
-        sGrabEvent = 0;
-        return id;
-    }
-    if (damage->send.count)
-    {
-        MultiDamageHit* entry = &damage->send.hits[damage->send.head];
-        if (hitKnockback(entry->hit) && !damage->sentForce)
-        {
-            damage->sentForce = 1;
-            return id | DAMAGE_AUX | entry->force;
-        }
-        if (hitElement(entry->hit) && !Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
-            id |= DAMAGE_AUX;
-        damage->sentForce = 0;
-        ++damage->nextSequence;
-        queuePop(&damage->send);
-        return id | entry->hit;
-    }
-
-    u32 amount = MIN(damage->outgoing, MAX_DAMAGE);
-    ++damage->nextSequence;
-    id |= (damage->outgoingGloom << DAMAGE_AMOUNT_BITS) | amount;
-    damage->outgoingGloom = 0;
-    damage->outgoing -= amount;
-    return id;
-}
-
-static void sendDamage(void)
-{
-    MultiDamageSave* damage = &gSharedCustomSave.damage;
-    MultiPacketWalEventOut pkt;
-    if (!gComboCtx.isMultiConnected || !linkedEventsEnabled())
+    entry->hit = MIN(amount, MAX_DAMAGE);
+    if (!effect && type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE && packPreciseLaunch(entry, hit))
         return;
-    if (!damage->eventId)
-    {
-        if (!damage->sendDeath && !sGrabEvent && ((!damage->send.count && !damage->outgoing) ||
-            sAwaitingLaunch == &damage->send.hits[damage->send.head]))
-            return;
-        damage->eventId = nextDamageEvent(damage);
-        damage->token = gSharedCustomSave.multi.ackToken++;
-    }
-    else if (gMulti.ttlDamage)
-    {
-        --gMulti.ttlDamage;
-        return;
-    }
-    pkt.wal.header.op = MULTI_OP_WAL;
-    pkt.wal.type = WAL_EVENT;
-    pkt.wal.token = damage->token;
-    pkt.eventId = damage->eventId;
-    if (Multi_SendPacket(&pkt.wal.header, sizeof(pkt)))
-        gMulti.ttlDamage = TTL_RESEND;
+    entry->force = type ? packForce(hit) : 0;
+    if (effect)
+        entry->hit |= ELEMENTAL_HIT | (type << ELEMENTAL_FORCE_SHIFT) | (effect << DAMAGE_AMOUNT_BITS);
+    else if (type)
+        entry->hit |= (type << KNOCKBACK_TYPE_SHIFT) | (CLAMP(hit->invincibility, 0, 31) << DAMAGE_AMOUNT_BITS);
+    else if (!knockback)
+        entry->hit |= MIN(gloom, MAX_HEARTS) << DAMAGE_AMOUNT_BITS;
     else
+        sImpact = entry;
+}
+
+static int sendLivePacket(void)
+{
+    if (!sRepeat)
+        return 0;
+    --sRepeat;
+    if (!Multi_SendPacket(&sLivePacket.header, sizeof(sLivePacket)))
         Multi_Disconnect();
+    return 1;
+}
+
+static int sendLiveHit(u16 hit, u16 force, int grabbed)
+{
+    sLivePacket.header.op = MULTI_OP_POSITION;
+    sLivePacket.key = MULTI_POSITION_LINK;
+    if (grabbed)
+        sLivePacket.key |= LINK_GRABBED | (sLocalGrab ? 0 : LINK_GRAB_START);
+    sLivePacket.x = gComboCtx.multiSeqGame;
+    sLivePacket.y = hit;
+    sLivePacket.z = force;
+    sLocalGrab = grabbed;
+    sGrabRefresh = GRAB_REFRESH;
+    sRepeat = 2;
+    return sendLivePacket();
 }
 
 void Multi_CheckDeath(PlayState* play)
 {
-    if (!Config_Flag(CFG_DEATH_LINK))
-        return;
     if (gSave.info.playerData.health > 0)
     {
         if (play->gameOverCtx.state == GAMEOVER_INACTIVE)
             sDeathHandled = 0;
         return;
     }
+    sLinks.incoming.count = 0;
+    sLinks.deathPending = 0;
     if (sDeathHandled || gSaveContext.fileNum >= 2 || gSaveContext.gameMode != GAMEMODE_NORMAL ||
         g.isCredits || !play->state.running || !gSave.info.playerData.healthCapacity)
         return;
 
     sDeathHandled = 1;
-    gSharedCustomSave.damage.receiveDeath = 0;
-    gSharedCustomSave.damage.sendDeath = 1;
-    if (!gSharedCustomSave.damage.eventId)
-        sendDamage();
+    MultiDamageHit fatal = { 0 };
+    if (Config_Flag(CFG_DEATH_LINK))
+        fatal.hit = LINK_DEATH;
+    else if (sLinks.outgoing.count)
+        fatal = sLinks.outgoing.hits[(sLinks.outgoing.head + sLinks.outgoing.count - 1) % ARRAY_COUNT(sLinks.outgoing.hits)];
+    clearOutgoing();
+    if (fatal.hit && gComboCtx.isMultiConnected && gMulti.live)
+        sendLiveHit(fatal.hit, fatal.force, 0);
 }
 
-static void updateLocalGrab(Player* player)
+int Multi_SendDamage(PlayState* play)
 {
-    int grabbed = player && !sLinkedGrabAction && (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED) &&
-        gSave.info.playerData.health > 0 && gComboCtx.isMultiConnected;
+    Player* player = GET_PLAYER(play);
+    int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
+    int grabbed = knockback && player && !sLinkedGrabAction && (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED) &&
+        gSave.info.playerData.health > 0;
+    if (!gComboCtx.isMultiConnected || !gMulti.live || !player || player->actor.id != ACTOR_PLAYER)
+    {
+        sLocalGrab = grabbed;
+        return 0;
+    }
+
+    sAwaitingLaunch = NULL;
+#if defined(GAME_OOT)
+    if (player->knockbackType == 2 && !player->knockbackDamage)
+#else
+    if (player->unk_B75 == 3 && !player->unk_B74)
+#endif
+        sAwaitingLaunch = sImpact;
+    sImpact = NULL;
     if (sGrabRefresh)
         --sGrabRefresh;
-    if (grabbed && (!sLocalGrab || !sGrabRefresh))
+    MultiDamageHit* entry = &sLinks.outgoing.hits[sLinks.outgoing.head];
+    if (sLinks.outgoing.count && entry != sAwaitingLaunch)
     {
-        sGrabEvent = LINK_GRAB;
-        sGrabRefresh = GRAB_REFRESH;
+        queuePop(&sLinks.outgoing);
+        return sendLiveHit(entry->hit, entry->force, grabbed);
     }
-    else if (!grabbed && sLocalGrab)
-        sGrabEvent = LINK_RELEASE;
-    sLocalGrab = grabbed;
+    if (grabbed != sLocalGrab || (grabbed && !sGrabRefresh))
+        return sendLiveHit(0, 0, grabbed);
+    return sendLivePacket();
 }
 
-void Multi_SendDamage(PlayState* play)
+void Multi_ReceiveDamage(const MultiPacketPositionIn* pkt)
 {
-    if (Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
-        updateLocalGrab(GET_PLAYER(play));
-    sAwaitingLaunch = NULL;
-    if (sImpact)
-    {
-        Player* player = GET_PLAYER(play);
-#if defined(GAME_OOT)
-        if (player && player->knockbackType == 2 && !player->knockbackDamage)
-#else
-        if (player && player->unk_B75 == 3 && !player->unk_B74)
-#endif
-            sAwaitingLaunch = sImpact;
-        sImpact = NULL;
-    }
-    sendDamage();
-}
-
-void Multi_FlushDamage(void)
-{
-    MultiDamageSave* damage = &gSharedCustomSave.damage;
-
-    if (!linkedEventsEnabled())
+    if (!gComboCtx.isMultiConnected)
+        return;
+    if (pkt->y == LINK_DEATH ? !Config_Flag(CFG_DEATH_LINK) :
+        !Config_Flag(CFG_DAMAGE_LINK) && !Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
         return;
 
-    sImpact = NULL;
-    sAwaitingLaunch = NULL;
-    gMulti.ttlDamage = 0;
-    while (gComboCtx.isMultiConnected && (damage->eventId || damage->outgoing || damage->send.count || damage->sendDeath || sGrabEvent))
+    LinkedPlayer* peer = NULL;
+    for (u32 i = 0; i < ARRAY_COUNT(sLinks.peers); ++i)
     {
-        sendDamage();
-        damage->eventId = 0;
+        LinkedPlayer* p = &sLinks.peers[i];
+        if (!p->ttl)
+            peer = p;
+        else if (p->id == pkt->id && p->color == pkt->color)
+        {
+            if (p->sequence == (u16)pkt->x)
+                return;
+            peer = p;
+            break;
+        }
+    }
+    if (!peer)
+        return;
+
+    peer->id = pkt->id;
+    peer->color = pkt->color;
+    peer->sequence = pkt->x;
+    peer->ttl = GRAB_TIMEOUT;
+    if (!gMulti.live || sDeathHandled || !(pkt->key & LINK_GRABBED))
+        peer->grabbed = 0;
+    else if (pkt->key & LINK_GRAB_START)
+        peer->grabbed = 1;
+
+    if (!gMulti.live || sDeathHandled)
+        return;
+    if (pkt->y == LINK_DEATH)
+        sLinks.deathPending = 1;
+    else if (pkt->y && (pkt->y & DAMAGE_AMOUNT_MASK) <= MAX_DAMAGE)
+    {
+        MultiDamageHit* entry = queuePush(&sLinks.incoming);
+        if (entry)
+            *entry = (MultiDamageHit){ pkt->y, pkt->z };
     }
 }
 
-static MultiDamageForce* findSender(const MultiPacketWalEventIn* pkt)
+static int inLivePlay(PlayState* play)
 {
-    MultiDamageForce* freeSlot = NULL;
-    for (int i = 0; i < ARRAY_COUNT(gSharedCustomSave.damage.pendingForce); ++i)
-    {
-        MultiDamageForce* force = &gSharedCustomSave.damage.pendingForce[i];
-        if (!force->eventId && !sGrabs[i].timer)
-            freeSlot = force;
-        else if (force->from == pkt->wal.from && !memcmp(force->playerName, pkt->wal.playerName, sizeof(force->playerName)))
-            return force;
-    }
-    if (freeSlot)
-    {
-        freeSlot->from = pkt->wal.from;
-        memcpy(freeSlot->playerName, pkt->wal.playerName, sizeof(freeSlot->playerName));
-    }
-    return freeSlot;
-}
-
-int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
-{
-    MultiDamageSave* damage = &gSharedCustomSave.damage;
-    MultiDamageForce* force = NULL;
-    int amount = pkt->eventId & DAMAGE_AMOUNT_MASK;
-    u16 hit = amount;
-    u8 from = pkt->wal.from;
-
-    if (from == Multi_WorldID() && !pkt->wal.playerName[0])
-        return 1;
-
-    u32 event = pkt->eventId & (DAMAGE_AUX | 0xffff);
-    if (event == LINK_DEATH && Config_Flag(CFG_DEATH_LINK))
-    {
-        if (!sDeathHandled && gSave.info.playerData.health > 0)
-            damage->receiveDeath = 1;
-        return 1;
-    }
-    int damageLink = Config_Flag(CFG_DAMAGE_LINK);
-    int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
-    if (!damageLink && !knockback)
-        return 1;
-    int shielded = nayrusLoveActive();
-    if (knockback && (event == LINK_GRAB || event == LINK_RELEASE))
-    {
-        force = findSender(pkt);
-        if (force)
-        {
-            LinkedGrab* grab = &sGrabs[force - damage->pendingForce];
-            grab->blocked = shielded || (grab->timer && grab->blocked);
-            grab->timer = event == LINK_GRAB ? GRAB_TIMEOUT : 0;
-        }
-        return 1;
-    }
-    if (knockback && (pkt->eventId & DAMAGE_AUX))
-    {
-        force = findSender(pkt);
-        if (force)
-        {
-            force->eventId = pkt->eventId;
-            force->blocked = shielded;
-        }
-        return 1;
-    }
-
-    int type = hitKnockback(pkt->eventId);
-    int effect = HIT_SPECIAL_EFFECT_NONE;
-    if (knockback || ((pkt->eventId & DAMAGE_AUX) && !type))
-        effect = hitElement(pkt->eventId);
-    if (knockback && Player_IsKnockbackResponse(type))
-    {
-        force = findSender(pkt);
-        if (force && (force->eventId >> 16) != ((pkt->eventId | DAMAGE_AUX) >> 16))
-            force = NULL;
-    }
-    if (shielded || (force && force->blocked))
-    {
-        if (force)
-            force->eventId = 0;
-        return 1;
-    }
-    if (!damageLink && !force)
-        return 1;
-    if (force)
-        hit = (u16)pkt->eventId;
-    else if (effect)
-        hit |= ELEMENTAL_HIT | (effect << DAMAGE_AMOUNT_BITS);
-    else if (Player_GloomWholeHearts(amount) && (!knockback || !type))
-    {
-        hit |= pkt->eventId & (GLOOM_MASK << DAMAGE_AMOUNT_BITS);
-    }
-
-    if ((!amount && !force && !effect) || amount > MAX_DAMAGE)
-        return 1;
-
-    MultiDamageHit* entry = queuePush(&damage->receive);
-    if (!entry)
-        return 0;
-    entry->hit = hit;
-    entry->force = force ? (u16)force->eventId : 0;
-    if (force)
-        force->eventId = 0;
-    return 1;
+    return gComboCtx.isMultiConnected && gMulti.live && play->state.running && !g.isCredits &&
+        gSave.info.playerData.health > 0 && play->gameOverCtx.state == GAMEOVER_INACTIVE &&
+        gSaveContext.gameMode == GAMEMODE_NORMAL && !play->transitionTrigger && !play->transitionMode;
 }
 
 static int canApplyDamage(PlayState* play, Player* player, int hasReaction)
 {
-    if ((player->invincibilityTimer || nayrusLoveActive()) && !gSharedCustomSave.damage.receiveDeath)
-        return 0;
-    if (gSave.info.playerData.health <= 0 || play->gameOverCtx.state != GAMEOVER_INACTIVE ||
-        gSaveContext.gameMode || play->pauseCtx.state || play->transitionTrigger || play->transitionMode)
+    if (player->invincibilityTimer || nayrusLoveActive() || play->pauseCtx.state)
         return 0;
     if (player->stateFlags1 & (PLAYER_ACTOR_STATE_DEATH | PLAYER_ACTOR_STATE_TALKING |
         PLAYER_ACTOR_STATE_EPONA | PLAYER_ACTOR_STATE_GET_ITEM | PLAYER_ACTOR_STATE_FROZEN))
@@ -438,31 +370,42 @@ static int canApplyDamage(PlayState* play, Player* player, int hasReaction)
     return 1;
 }
 
-static void updateLinkedGrab(PlayState* play, Player* player)
+static void updateLinkedGrab(PlayState* play, Player* player, int live)
 {
     int held = 0;
-    for (int i = 0; i < ARRAY_COUNT(sGrabs); ++i)
+    for (u32 i = 0; i < ARRAY_COUNT(sLinks.peers); ++i)
     {
-        LinkedGrab* grab = &sGrabs[i];
-        if (!grab->timer)
-            continue;
-        if (nayrusLoveActive())
-            grab->blocked = 1;
-        if (--grab->timer && !grab->blocked)
-            held = 1;
+        LinkedPlayer* peer = &sLinks.peers[i];
+        if (peer->ttl && !--peer->ttl)
+            peer->grabbed = 0;
+        held |= peer->grabbed;
     }
-    if (gSharedCustomSave.damage.receiveDeath || gSave.info.playerData.health <= 0)
+    if (!held && !sLinkedGrabAction)
+        return;
+    if (!live || sLinks.deathPending || nayrusLoveActive() || !Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
         held = 0;
 
-    if (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED)
+    if (player && (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED))
     {
         if (sLinkedGrabAction && player->actionFunc == sLinkedGrabAction)
             player->av2.actionVar2 = held ? 0 : 101;
-        return;
+        else
+            held = 0;
     }
-    sLinkedGrabAction = NULL;
-    if (held && canApplyDamage(play, player, 1) && play->grabPlayer && play->grabPlayer(play, player))
-        sLinkedGrabAction = player->actionFunc;
+    else
+    {
+        if (held && !sLinkedGrabAction && canApplyDamage(play, player, 1) &&
+            play->grabPlayer && play->grabPlayer(play, player))
+            sLinkedGrabAction = player->actionFunc;
+        else
+        {
+            sLinkedGrabAction = NULL;
+            held = 0;
+        }
+    }
+    if (!held)
+        for (u32 i = 0; i < ARRAY_COUNT(sLinks.peers); ++i)
+            sLinks.peers[i].grabbed = 0;
 }
 
 static void checkBurning(PlayState* play, Player* player)
@@ -486,64 +429,45 @@ static void checkBurning(PlayState* play, Player* player)
 
 void Multi_ApplyDamage(PlayState* play)
 {
-    MultiDamageSave* damage = &gSharedCustomSave.damage;
-    MultiDamageHit* entry = NULL;
-    int amount = damage->incoming;
-    int gloom = damage->incomingGloom;
-    int type = 0;
-    int effect = HIT_SPECIAL_EFFECT_NONE;
-    int invincibility = 0;
-    u16 force = 0;
-    Player* player;
-
     int damageLink = Config_Flag(CFG_DAMAGE_LINK);
     int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
-    if (!damageLink && !knockback && !damage->receiveDeath)
+    if (!damageLink && !knockback && !Config_Flag(CFG_DEATH_LINK))
         return;
-    player = GET_PLAYER(play);
-    if (!player || player->actor.id != ACTOR_PLAYER)
+    Player* player = GET_PLAYER(play);
+    if (player && player->actor.id != ACTOR_PLAYER)
+        player = NULL;
+    int live = player && inLivePlay(play);
+    updateLinkedGrab(play, player, live);
+    if (!live)
         return;
-    if (knockback)
-        updateLinkedGrab(play, player);
-    if (damage->receiveDeath)
+    if (sLinks.deathPending)
     {
-        if (!canApplyDamage(play, player, 0) || sLinkedGrabAction)
-            return;
-        damage->receiveDeath = 0;
-        sDeathHandled = 1;
-        if (nayrusLoveActive())
-            gSaveContext.nayrusLoveTimer = NAYRUS_LOVE_DURATION;
-        gSave.info.playerData.health = 0;
+        if (!sLinkedGrabAction && canApplyDamage(play, player, 0))
+        {
+            clearOutgoing();
+            sLinks.incoming.count = 0;
+            sLinks.deathPending = 0;
+            sDeathHandled = 1;
+            gSave.info.playerData.health = 0;
+        }
         return;
     }
     if (damageLink)
         checkBurning(play, player);
-    if (!amount && !damage->receive.count)
+    if (!sLinks.incoming.count)
         return;
 
-    if (!amount)
-    {
-        entry = &damage->receive.hits[damage->receive.head];
-        amount = entry->hit & DAMAGE_AMOUNT_MASK;
-        type = hitKnockback(entry->hit);
-        effect = hitElement(entry->hit);
-        int extra = (entry->hit >> DAMAGE_AMOUNT_BITS) & GLOOM_MASK;
-        force = entry->force;
-        gloom = Player_GloomWholeHearts(amount);
-        if (isPreciseLaunch(entry->hit) || effect)
-            invincibility = 20;
-        else if (type)
-            invincibility = extra;
-        else if (gloom)
-            gloom = MAX(gloom, extra);
-    }
-    if (!damageLink)
-    {
-        amount = 0;
-        gloom = 0;
-        effect = HIT_SPECIAL_EFFECT_NONE;
-    }
-    else if (effect == HIT_SPECIAL_EFFECT_ICE)
+    MultiDamageHit entry = sLinks.incoming.hits[sLinks.incoming.head];
+    int amount = damageLink ? entry.hit & DAMAGE_AMOUNT_MASK : 0;
+    int type = knockback ? hitKnockback(entry.hit) : 0;
+    int effect = damageLink ? hitElement(entry.hit) : HIT_SPECIAL_EFFECT_NONE;
+    int extra = (entry.hit >> DAMAGE_AMOUNT_BITS) & GLOOM_MASK;
+    int gloom = Player_GloomWholeHearts(amount);
+    int invincibility = isPreciseLaunch(entry.hit) || effect ? 20 : extra;
+    u16 force = entry.force;
+    if (gloom && !hitKnockback(entry.hit) && !hitElement(entry.hit))
+        gloom = MAX(gloom, extra);
+    if (effect == HIT_SPECIAL_EFFECT_ICE)
         type = PLAYER_HIT_RESPONSE_FROZEN;
     else if (effect == HIT_SPECIAL_EFFECT_ELECTRIC && !type)
         type = PLAYER_HIT_RESPONSE_ELECTRIFIED;
@@ -551,14 +475,10 @@ void Multi_ApplyDamage(PlayState* play)
         !canApplyDamage(play, player, type || effect) ||
         (effect && !Player_CanApplyEffect(play, player, effect)))
         return;
+    queuePop(&sLinks.incoming);
+    if (!amount && !type && !effect)
+        return;
 
-    if (entry)
-        queuePop(&damage->receive);
-    else
-    {
-        damage->incoming = 0;
-        damage->incomingGloom = 0;
-    }
     int lost = MIN(gSave.info.playerData.health, amount);
     gSave.info.playerData.health -= lost;
     Player_ApplyGloom(lost, gloom);
@@ -578,9 +498,9 @@ void Multi_ApplyDamage(PlayState* play)
         {
             f32 speed = (force >> 8) * 0.25f;
             f32 lift = (s8)force * 0.25f;
-            if (isPreciseLaunch(entry->hit))
+            if (isPreciseLaunch(entry.hit))
             {
-                u32 packed = (((entry->hit >> DAMAGE_AMOUNT_BITS) & 15) << 16) | force;
+                u32 packed = (((entry.hit >> DAMAGE_AMOUNT_BITS) & 15) << 16) | force;
                 speed = (packed >> 10) * (1.f / 32.f);
                 lift = (packed & 1023) * (1.f / 16.f);
             }

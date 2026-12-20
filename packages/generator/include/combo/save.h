@@ -34,50 +34,6 @@ typedef struct
 }
 MultiSave;
 
-typedef struct
-{
-    u16 hit;
-    u16 force;
-}
-MultiDamageHit;
-
-typedef struct
-{
-    MultiDamageHit hits[128];
-    u8 head;
-    u8 count;
-}
-MultiDamageQueue;
-
-typedef struct
-{
-    u32 eventId;
-    u8 from;
-    u8 playerName[8];
-    u8 blocked;
-}
-MultiDamageForce;
-
-typedef struct
-{
-    u32 outgoing;
-    u32 nextSequence;
-    u32 eventId;
-    u32 token;
-    u16 incoming;
-    u8  incomingGloom;
-    u8  outgoingGloom;
-    MultiDamageQueue send;
-    MultiDamageQueue receive;
-    MultiDamageForce pendingForce[128];
-    u8 sentForce;
-    u8 sendDeath;
-    u8 receiveDeath;
-}
-MultiDamageSave;
-
-ASSERT_SIZE(MultiDamageSave, 0xc1c);
-
 typedef struct ALIGNED(16)
 {
     OotCustomSave   oot;
@@ -129,7 +85,6 @@ typedef struct ALIGNED(16)
     u8              storedRuto;
     s16             stickTimer;
     u8              homeLocks[16];
-    MultiDamageSave damage;
     RespawnData     interiorEntrance;
     u16             dungeonControls;
 }

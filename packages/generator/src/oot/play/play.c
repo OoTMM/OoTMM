@@ -616,7 +616,7 @@ void hookPlay_Init(PlayState* play)
     gMarkCollectibles = 0;
     gMarkSwitch0 = 0;
     gMarkSwitch1 = 0;
-    Multi_ResetWisps();
+    Multi_OnSceneInit();
     Inventory_ReobtainProgressiveShields();
     Play_ApplyClock();
 

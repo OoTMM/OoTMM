@@ -17,7 +17,8 @@
 #define WAL_ITEM    0x01
 #define WAL_EVENT   0x02
 
-#define MULTI_EVENT_DAMAGE 0x80000000u
+#define MULTI_EVENT_LEGACY_DAMAGE 0x80000000u
+#define MULTI_POSITION_LINK 0x7ff0
 #define TTL_RESEND 60
 
 typedef struct PACKED
@@ -163,7 +164,7 @@ typedef struct
 {
     u16 ttl;
     u16 ttlResend;
-    u16 ttlDamage;
+    u8 live;
 }
 MultiState;
 
@@ -173,8 +174,9 @@ int Multi_SendPacket(MultiPacketHeader* pkt, u32 size);
 void Multi_SendPosition(PlayState* play);
 void Multi_UpdateWisps(void);
 void Multi_UpdateWisp(PlayState* play, MultiPacketPositionIn* pkt);
-void Multi_SendDamage(PlayState* play);
-int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt);
+int Multi_SendDamage(PlayState* play);
+void Multi_ReceiveDamage(const MultiPacketPositionIn* pkt);
+void Multi_ResetWisps(void);
 void Multi_ApplyDamage(PlayState* play);
 
 #endif
