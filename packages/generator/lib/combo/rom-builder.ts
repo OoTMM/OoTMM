@@ -1,3 +1,4 @@
+import { encodeYaz0 } from './optimizations/yaz0';
 import type { Game } from '@ootmm/data';
 import type { DmaDataRecord } from './dma';
 
@@ -139,6 +140,7 @@ type HeadroomEstimator = (exclude?: ReadonlySet<string>) => Promise<number>;
 
 export class RomBuilder {
   private files: RomFile[];
+  optimalYaz0 = false;
   private out: Uint8Array;
   private paddr: number;
   private vaddr: number;
@@ -185,6 +187,7 @@ export class RomBuilder {
     }
 
     const clone = new RomBuilder();
+    clone.optimalYaz0 = this.optimalYaz0;
     clone.files = this.files.map(file => ({
       ...file,
       injected: false,
@@ -225,7 +228,7 @@ export class RomBuilder {
         continue;
       }
 
-      const compressedData = await compressFile(file.data);
+      const compressedData = this.optimalYaz0 ? encodeYaz0(file.data) : await compressFile(file.data);
       files += (compressedData.length + 0xf) & ~0xf;
     }
 
@@ -284,7 +287,7 @@ export class RomBuilder {
       case 'compressed': {
         const uncompressedSize = file.data.length;
         const uncompressedSizeAligned = (uncompressedSize + 0xf) & ~0xf;
-        const compressedData = await compressFile(file.data);
+        const compressedData = this.optimalYaz0 ? encodeYaz0(file.data) : await compressFile(file.data);
         const compressedSize = compressedData.length;
         const compressedSizeAligned = (compressedSize + 0xf) & ~0xf;
         if (file.paddr === undefined) {
