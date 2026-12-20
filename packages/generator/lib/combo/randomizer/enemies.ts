@@ -3436,8 +3436,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       patch.meta.enemyShuffle.mm = {
         replaced,
         arenaReplaced: 0,
-        algorithm: 'MM scene object groups',
-        placementMode: settings.enemyShuffleMmMode ?? 'grouped',
+        algorithm: settings.enemyShuffleMmMode === 'grouped' ? 'MM scene object groups' : 'MM individual placements with adaptive grouping',
+        placementMode: settings.enemyShuffleMmMode ?? 'individual',
         plan: plan.filter(row => row.placement),
       };
     }
