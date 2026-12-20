@@ -4906,6 +4906,56 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
   return [...rows.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
 
+export function enemyPlandoSlotIds(settings: Settings): string[] {
+  const slots = new Set<string>();
+  const sources = { ...settings, plando: { ...settings.plando, enemies: undefined } };
+  const addNamed = (game: Game, key: string) => {
+    const id = namedSpawnId(game, key);
+    if (spawnEncounterAllows(id, sources, game))
+      slots.add(id);
+  };
+  if (enemyShuffleEnabled(settings, 'oot')) {
+    const option = settings.mqDungeons;
+    const layouts = [resolvedMq(settings)];
+    if (option.type === 'random' || option.type === 'random-mixed') {
+      const { set, unset } = option.type === 'random-mixed' ? option : { set: [], unset: [] };
+      layouts[0] = resolvedMq(settings, new Set(set));
+      layouts.push(resolvedMq(settings, new Set(Object.keys(DUNGEONS).filter(key => !unset.some(value => value === key)))));
+    }
+    for (const mq of layouts) {
+      for (const [location] of ootSourceGroups(ENEMIES, sources, mq))
+        if (!location.broken)
+          slots.add(ootSpawnRegistryId(location));
+      for (const source of ENEMY_GOLD_SKULLTULA_SOURCES)
+        if (settings.enemyShuffleGoldSkulltulas && source.game === 'oot' && goldSkulltulaInLayout(source, mq))
+          addNamed('oot', source.key);
+    }
+    if (!settings.enemyShuffleOotExcludeScriptedSpawns)
+      for (const slot of OOT_DESERT_LEEVER_SLOTS)
+        addNamed('oot', slot.key);
+    addNamed('oot', 'oot-dead-hand-encounter');
+    addNamed('oot', 'oot-dark-link-encounter');
+  }
+  if (enemyShuffleEnabled(settings, 'mm')) {
+    const { native } = mmSourceRoster(ENEMIES);
+    for (const scene of MM_ENEMY_SCENES)
+      if (!mmSceneSkipped(scene.scene))
+        for (const [entry] of mmSourceGroups(scene, native, sources, settings.enemyShuffleMmMode === 'grouped'))
+          slots.add(mmSpawnRegistryId(scene, entry.actor));
+    for (const source of SCRIPTED_MM_ENEMIES)
+      if (scriptedMmSourceEnabled(sources, source))
+        addNamed('mm', source.key);
+    addNamed('mm', KEETA_GUARDS.key);
+    for (const source of ENEMY_GOLD_SKULLTULA_SOURCES)
+      if (settings.enemyShuffleGoldSkulltulas && source.game === 'mm')
+        addNamed('mm', source.key);
+  }
+  for (const source of NATIVE_FIGHT_RESTORATION_SOURCES)
+    if (restorationSourceEnabled(sources, source))
+      addNamed(source.game, source.key);
+  return [...slots];
+}
+
 let spawnRegistryValidated = false;
 
 export function makeEnemyPlan(settings: Settings, random: Random, layouts: {
