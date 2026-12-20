@@ -4,7 +4,7 @@ import { ENTRANCES, type EntranceData } from '@ootmm/data';
 import { test, expect } from 'vitest';
 
 import type { Item, ItemPlacement, PlayerItems } from '../../src';
-import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState } from '../../src';
+import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState, dungeonControlProgram } from '../../src';
 import { makeDeps, makeState } from '../expr/helpers';
 import { isPlainDoor, physicalRoom } from '../../src/world/door-rooms';
 import { homeKeys, keyHome } from '../../src/world/home-keys';
@@ -205,6 +205,24 @@ test('GTG lava separates the Hammer ledge from the Lizalfos side', async () => {
   expect(back.eval(makeState(), makeDeps()).result).toBe(true);
   expect(back.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_BOOTS_HOVER, 1]]) }), makeDeps()).result).toBe(true);
   expect(across.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_HOOKSHOT, 2]]) }), makeDeps()).result).toBe(true);
+});
+
+test.each(['none', 'ownDungeon'] as const)('Snowhead pillar controls only require the switch solution with doors set to %s', async erDoors => {
+  const opts = options({ seed: 'SNOWHEAD-PILLAR', settings: { erDoors, spellFireMm: true } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const items = new Map([Items.MM_MASK_GORON, Items.MM_SPELL_FIRE, Items.MM_MAGIC_UPGRADE].map(item => [item, 1]));
+  const events = new Set(['MM_MAGIC']);
+  const raise = world.areas['MM Snowhead Temple Switch Cage'].events.MM_SNOWHEAD_RAISE_PILLAR;
+  const control = world.dungeonControlRules!.MM_SNOWHEAD_RAISE_PILLAR;
+  for (const rule of [raise, control]) {
+    expect(rule.eval(makeState({ items, events }), makeDeps()).result).toBe(true);
+    for (const missing of [Items.MM_MASK_GORON, Items.MM_SPELL_FIRE]) {
+      const partial = new Map(items);
+      partial.delete(missing);
+      expect(rule.eval(makeState({ items: partial, events }), makeDeps()).result).toBe(false);
+    }
+  }
+  expect(dungeonControlProgram(world)).toBeDefined();
 });
 
 test('GTG silver block can only be pushed from the Wolfos side of the pit', async () => {
