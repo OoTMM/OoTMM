@@ -331,15 +331,22 @@ int comboEnemyFamilyRewardReady(const EnemyFamily* family)
     return 1;
 }
 
-void comboEnemyFamilySpawned(Actor* actor)
+static void familyAddActor(Actor* actor, int root)
 {
-    if (!sFamily || !actor || (actor->category == ACTORCAT_ITEMACTION && !(sFamily->flags & ENEMY_FAMILY_GOLD_SKULLTULA)) || actor->id == ACTOR_EN_ELF || actor->id == ACTOR_EN_ITEM00)
+    if (!sFamily || !actor)
+        return;
+    if (sFamily->flags & ENEMY_FAMILY_COMBAT_CHILDREN)
+    {
+        if (!root && actor->category != ACTORCAT_ENEMY && actor->category != ACTORCAT_BOSS)
+            return;
+    }
+    else if ((actor->category == ACTORCAT_ITEMACTION && !(sFamily->flags & ENEMY_FAMILY_GOLD_SKULLTULA)) || actor->id == ACTOR_EN_ELF || actor->id == ACTOR_EN_ITEM00)
         return;
 #if defined(GAME_OOT)
     if ((actor->id == ACTOR_EN_DEKUNUTS && actor->params == 10) || actor->id == ACTOR_OOT_DEKU_FLOWER)
         return;
 #else
-    if ((actor->id == 0xc60 && actor->params == 10) || (actor->id == 0x183 && actor->params == 0x80))
+    if ((actor->id == 0xc60 && actor->params == 10) || (actor->id == ACTOR_OBJ_ETCETERA && ((u16)actor->params >> 7) <= 1))
         return;
 #endif
     FamilyChild* child = familyChild(actor, 1);
@@ -361,6 +368,11 @@ void comboEnemyFamilySpawned(Actor* actor)
     ++sFamily->live;
     if (!sCollecting)
         familyBind(child);
+}
+
+void comboEnemyFamilySpawned(Actor* actor)
+{
+    familyAddActor(actor, 0);
 }
 
 static void familyRemoveChild(FamilyChild* child)
@@ -545,7 +557,7 @@ void comboEnemyFamilyClear(EnemyFamily* family)
 
 static Actor* familyFinishSpawn(EnemyFamily* family, Actor* actor, EnemyFamily* previous, int collecting)
 {
-    comboEnemyFamilySpawned(actor);
+    familyAddActor(actor, 1);
     FamilyVirtualFloor* floor = familyFloor(family, 0);
     if (floor && actor)
     {
