@@ -784,6 +784,21 @@ u32 Play_GrottoExitEntrance(PlayState* play)
     return ENTR_OOT_INTERNAL_EXIT_GROTTO;
 }
 
+void Play_RestoreFaroresWind(const OotFaroreWind* fw)
+{
+    OotRespawnData* marker = &gSaveContext.respawn[RESPAWN_MODE_TOP];
+    marker->data = 0x28;
+    marker->pos.x = fw->pos.x;
+    marker->pos.y = fw->pos.y;
+    marker->pos.z = fw->pos.z;
+    marker->yaw = fw->yaw;
+    marker->playerParams = fw->playerParams;
+    marker->entrance = fw->entrance;
+    marker->roomIndex = fw->roomIndex;
+    marker->tempSwitchFlags = fw->tempSwitchFlags;
+    marker->tempCollectFlags = fw->tempCollectFlags;
+}
+
 void Play_FastInit(GameState* gs)
 {
     u32 entrance;
@@ -832,16 +847,7 @@ void Play_FastInit(GameState* gs)
 
         if (fw->set)
         {
-            gSaveContext.respawn[RESPAWN_MODE_TOP].data = 0x28;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].pos.x = fw->pos.x;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].pos.y = fw->pos.y;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].pos.z = fw->pos.z;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].yaw = fw->yaw;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].playerParams = fw->playerParams;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].entrance = fw->entrance;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].roomIndex = fw->roomIndex;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].tempSwitchFlags = fw->tempSwitchFlags;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].tempCollectFlags = fw->tempCollectFlags;
+            Play_RestoreFaroresWind(fw);
         }
         else
         {

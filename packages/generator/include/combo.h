@@ -124,6 +124,9 @@ void LoadIconItem24Mm(void* dst, int id);
 
 #if defined(GAME_OOT)
 extern u16 gBlastMaskDelayAcc;
+void Play_RestoreFaroresWind(const OotFaroreWind* fw);
+#else
+OotFaroreWind* Play_GetCrossFarore(u8 fwAge);
 #endif
 
 /* Switch */

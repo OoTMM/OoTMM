@@ -121,24 +121,30 @@ static u32 Play_SetDefaultGrottoRespawn(void)
 #endif
 
 #if defined(GAME_MM)
-static u32 Play_HandleCrossFaroreEntrance(void)
+OotFaroreWind* Play_GetCrossFarore(u8 fwAge)
 {
-    u32 entrance;
-
-    u8 fwAge = comboMmFwAge();
     OotFaroreWind* fw = Age_GetFaroreOot(fwAge);
-    if (fw->set <= 0 || fw->entrance == ENTR_FW_CROSS)
+    if (fw->set <= 0 || fw->entrance == ENTR_FW_CROSS || (u16)fw->entrance == 0xffff)
     {
         gCustomSave.fw[fwAge].data = 0;
         gSaveContext.respawn[RESPAWN_MODE_HUMAN].data = 0;
+        return NULL;
+    }
+    return fw;
+}
 
+static u32 Play_HandleCrossFaroreEntrance(void)
+{
+    u8 fwAge = comboMmFwAge();
+    OotFaroreWind* fw = Play_GetCrossFarore(fwAge);
+    if (!fw)
+    {
         gIsEntranceOverride = 0;
         return gSave.entrance;
     }
-    entrance = fw->entrance | MASK_FOREIGN_ENTRANCE;
     gComboCtx.isFwSpawn = 1;
     gComboCtx.fwSpawnAge = fwAge;
-    return entrance;
+    return fw->entrance | MASK_FOREIGN_ENTRANCE;
 }
 
 static u32 Play_SetDefaultGrottoRespawn(void)

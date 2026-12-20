@@ -1714,6 +1714,11 @@ void Player_SetFaroresWindRespawnPoint(PlayState* play, s32 respawnMode, s32 pla
     Play_SetupRespawnPoint(play, respawnMode, playerParams);
     /* End displaced code */
 
+    OotRespawnData* down = &gSaveContext.respawn[RESPAWN_MODE_DOWN];
+    if (Config_Flag(CFG_ER_DOORS) && !g.inGrotto &&
+        (!down->playerParams || (u16)down->entrance != gSave.entrance || down->roomIndex != play->roomCtx.curRoom.num))
+        Play_SetupRespawnPoint(play, RESPAWN_MODE_DOWN, 0xdff);
+
     memcpy(&gCustomSave.fwRespawnDungeonEntrance[gSave.age], &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], sizeof(OotRespawnData));
 }
 
@@ -1725,7 +1730,26 @@ void Player_AfterBeginFaroresWindTransition(PlayState* play)
     Interface_SetSubTimerToFinalSecond(play);
     /* End displaced code */
 
-    memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[gSave.age], sizeof(OotRespawnData));
+    gIsEntranceOverride = 0;
+    if (play->nextEntrance == 0xffff)
+    {
+        if (gSave.info.fw.set > 0 && (u16)gSave.info.fw.entrance != 0xffff)
+        {
+            Play_RestoreFaroresWind(&gSave.info.fw);
+            play->nextEntrance = gSave.info.fw.entrance;
+        }
+        else
+        {
+            gSave.info.fw.set = 0;
+            gSaveContext.respawn[RESPAWN_MODE_TOP].data = 0;
+            gSaveContext.respawnFlag = 0;
+            if (!Entrance_TryReturnToDungeon(play))
+                play->nextEntrance = gSave.entrance;
+            return;
+        }
+    }
+    if (play->nextEntrance != ENTR_FW_CROSS)
+        memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[gSave.age], sizeof(OotRespawnData));
 }
 
 PATCH_CALL(0x8084e540, Player_AfterBeginFaroresWindTransition);

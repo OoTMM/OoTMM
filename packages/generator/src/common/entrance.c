@@ -108,7 +108,7 @@ void Entrance_RestoreDungeonRespawn(void)
 int Entrance_TryReturnToDungeon(PlayState* play)
 {
     const RespawnData* dungeon = &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
-    if (!dungeon->playerParams)
+    if (!dungeon->playerParams || (u16)dungeon->entrance == 0xffff)
         return 0;
     gIsEntranceOverride = 0;
     play->transitionTrigger = TRANS_TRIGGER_START;

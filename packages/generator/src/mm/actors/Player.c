@@ -833,14 +833,17 @@ void Player_Action_FaroresWindText(Player* this, PlayState* play)
 
         if (play->msgCtx.choiceIndex == 0)
         {
+            gIsEntranceOverride = 0;
             gSaveContext.respawnFlag = 8;
             play->transitionTrigger = TRANS_TRIGGER_START;
             play->nextEntrance = gSaveContext.respawn[RESPAWN_MODE_HUMAN].entrance;
             play->transitionType = TRANS_TYPE_FADE_WHITE_FAST;
             u8 fwAge = comboMmFwAge();
-            /* Restore Game Over / Soar to Entrance respawn data. */
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], &gCustomSave.fwRespawnTop[fwAge], sizeof(RespawnData));
-            memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[fwAge], sizeof(RespawnData));
+            if (play->nextEntrance != ENTR_FW_CROSS)
+            {
+                memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], &gCustomSave.fwRespawnTop[fwAge], sizeof(RespawnData));
+                memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[fwAge], sizeof(RespawnData));
+            }
 
             /* TODO cancel timers? */
 
@@ -872,13 +875,7 @@ static s32 Player_HasValidFaroresWind(void)
         return 0;
     if (fw->entrance != ENTR_FW_CROSS)
         return 1;
-    OotFaroreWind* foreignFw = Age_GetFaroreOot(fwAge);
-    if (foreignFw->set > 0 && foreignFw->entrance != ENTR_FW_CROSS)
-        return 1;
-    fw->data = 0;
-    gSaveContext.respawn[RESPAWN_MODE_HUMAN].data = 0;
-
-    return 0;
+    return Play_GetCrossFarore(fwAge) != NULL;
 }
 
 typedef void (*Player_func_8082DAD4)(Player*);
