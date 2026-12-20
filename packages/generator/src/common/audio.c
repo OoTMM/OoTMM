@@ -56,6 +56,8 @@ CustomAudioTables;
 
 CustomAudioTables gCustomAudioTables;
 
+#define SEQ_BANK_LIST_OFFSET(id) (256 * sizeof(u16) + (id) * 2)
+
 u8 gAudioLoadStatusSeq[0x100];
 u8 gAudioLoadStatusFont[0xf0];
 extern u8 gAudioLoadStatusFontSample[0x30];
@@ -245,23 +247,23 @@ void AudioCustom_Init(void)
     for (int i = 0; i < 256; ++i)
     {
         tmp = (u16*)(seqBanks + i * 2);
-        *tmp = 512 + i * 2;
+        *tmp = SEQ_BANK_LIST_OFFSET(i);
     }
 
     /* Load native banks */
     LoadFile(banks, CUSTOM_SEQ_BANKS_NATIVE_VROM, 0x80);
     for (int i = 0; i < 0x80; ++i)
     {
-        seqBanks[512 + i * 2 + 0] = 1;
-        seqBanks[512 + i * 2 + 1] = banks[i];
+        seqBanks[SEQ_BANK_LIST_OFFSET(i)] = 1;
+        seqBanks[SEQ_BANK_LIST_OFFSET(i) + 1] = banks[i];
     }
 
     /* Load foreign banks */
     LoadFile(banks, CUSTOM_SEQ_BANKS_FOREIGN_VROM, 0x80);
     for (int i = 0; i < 0x80; ++i)
     {
-        seqBanks[512 + 0x80 * 2 + i * 2 + 0] = 1;
-        seqBanks[512 + 0x80 * 2 + i * 2 + 1] = foreignBank(banks[i]);
+        seqBanks[SEQ_BANK_LIST_OFFSET(0x80 + i)] = 1;
+        seqBanks[SEQ_BANK_LIST_OFFSET(0x80 + i) + 1] = foreignBank(banks[i]);
     }
 
     /* Sequence 0 is special */
@@ -420,6 +422,8 @@ static int sSavedHome = -1;
 static u8 sRoomSequence;
 static u8 sSceneSequence;
 
+#define ROOM_SEQUENCE_PROXY 0x1c
+
 void Audio_InitRoomMusic(void)
 {
 #if defined(GAME_MM)
@@ -445,16 +449,24 @@ void Audio_SetRoomMusic(PlayState* play, int home)
     if (home < 0 || home >= ARRAY_COUNT(kHomeMusic) || !kHomeMusic[home])
     {
         sMusicHome = sSavedHome = -1;
-        return;
+        sRoomSequence = 0;
     }
-    if (sMusicHome != home)
-        gSaveContext.seqId = 0xff;
-    sMusicHome = home;
-    sRoomSequence = kHomeMusic[home] ^ NATIVE_GAME_BIT;
-    sSceneSequence = sRoomSequence & 0x80 ? 0x1c : sRoomSequence;
-    play->sceneSequences.seqId = sSceneSequence;
-    if (sSavedHome != home || Audio_RoomMusicPlaying())
-        sSavedHome = -1;
+    else
+    {
+        if (sMusicHome != home || !(MAIN_PLAYER[0] & 0x80))
+            gSaveContext.seqId = 0xff;
+        sMusicHome = home;
+        sRoomSequence = kHomeMusic[home] ^ NATIVE_GAME_BIT;
+        sSceneSequence = (sRoomSequence & MASK_FOREIGN_BGM) ? ROOM_SEQUENCE_PROXY : sRoomSequence;
+        play->sceneSequences.seqId = sSceneSequence;
+        if (sSavedHome != home || Audio_RoomMusicPlaying())
+            sSavedHome = -1;
+    }
+#if defined(GAME_MM)
+    u16* banks = (u16*)gCustomAudioTables.seqBanks;
+    banks[ROOM_SEQUENCE_PROXY] = (sRoomSequence & MASK_FOREIGN_BGM) ?
+        banks[sRoomSequence] : SEQ_BANK_LIST_OFFSET(ROOM_SEQUENCE_PROXY);
+#endif
 }
 
 static void transferScript(RoomScript* saved, u8* live, int restore)
@@ -470,10 +482,18 @@ static void transferScript(RoomScript* saved, u8* live, int restore)
         dst->stack[i] += base;
 }
 
-static void transferPlayback(int restore)
+static void transferField(void* saved, void* live, size_t size, int restore)
+{
+    if (restore)
+        memcpy(live, saved, size);
+    else
+        memcpy(saved, live, size);
+}
+
+static __attribute__((noinline)) void transferPlayback(int restore)
 {
     RoomPlayback* p = sRoomPlayback;
-#define TRANSFER(field, ptr) do { if (restore) memcpy(ptr, &field, sizeof(field)); else memcpy(&field, ptr, sizeof(field)); } while (0)
+#define TRANSFER(field, ptr) transferField(&field, ptr, sizeof(field), restore)
     transferScript(&p->script, MAIN_PLAYER + 0x78, restore);
     TRANSFER(p->policy, MAIN_PLAYER + 2);
     TRANSFER(p->tempo, MAIN_PLAYER + 8);
@@ -489,7 +509,10 @@ static void transferPlayback(int restore)
         u8* channel = ((u8**)(MAIN_PLAYER + 0x38))[i];
         TRANSFER(c->flags, channel);
         if (restore)
+        {
+            channel[0] &= ~0x10;
             channel[7] = MAIN_PLAYER[5];
+        }
         if (!(channel[0] & 0x80))
             continue;
         TRANSFER(c->params, channel + 0x10 + CHANNEL_OFFSET / 2);

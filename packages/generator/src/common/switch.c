@@ -81,6 +81,8 @@ NORETURN void comboGameSwitch(PlayState* play, u32 entrance)
     {
         gSharedCustomSave.oot.playerForm = 0;
         Save_DoSave(play, SF_OWL);
+        if (Audio_RoomMusicPlaying())
+            Audio_SaveRoomMusic();
     }
     System_DisableInterrupts();
     waitSubsystems();

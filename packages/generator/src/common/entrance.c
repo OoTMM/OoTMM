@@ -285,9 +285,16 @@ s32 Entrance_GetTransitionFlags(u16 entrance)
 #else
     int door = g.nextEntrance >= 0x20000 && g.nextEntrance < 0x30000;
 #endif
-    if (door && gIsEntranceOverride && gPlay->nextEntrance == ENTR_EXTENDED &&
-        Audio_RoomMusicPlaying() && !(comboEntranceOverride(g.nextEntrance) & MASK_FOREIGN_ENTRANCE))
-        flags |= 0x8000;
+    if (door && gIsEntranceOverride && gPlay->nextEntrance == ENTR_EXTENDED && Audio_RoomMusicPlaying())
+    {
+        u32 dest = comboEntranceOverrideRaw(Entrance_ToAbsolute(g.nextEntrance));
+        if (dest != ENTR_INVALID)
+        {
+            u32 home = comboEntranceOverrideRaw(0x20000000 | (dest ^ 1));
+            if (home != ENTR_INVALID && home == Door_RoomHome(gPlay))
+                flags |= 0x8000;
+        }
+    }
     if (!(flags & 0x8000))
         Audio_SaveRoomMusic();
     return flags;
