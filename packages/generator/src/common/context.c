@@ -23,11 +23,14 @@ void Context_Init(void)
     else
     {
         gComboCtx.valid = 1;
+        if (gComboCtx.hasLinkState && gComboCtx.isMultiConnected)
+            Multi_ImportLinks();
     }
     bzero(&gComboCtxRead, sizeof(gComboCtx));
 }
 
 void Context_Export(void)
 {
+    Multi_ExportLinks();
     memcpy(&gComboCtxWrite, &gComboCtx, sizeof(gComboCtx));
 }

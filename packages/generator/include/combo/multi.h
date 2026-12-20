@@ -12,6 +12,8 @@ struct PlayerHitParams;
 void    Multi_DrawWisps(PlayState* play);
 void    Multi_OnSceneInit(void);
 void    Multi_ResetDamage(void);
+void    Multi_ImportLinks(void);
+void    Multi_ExportLinks(void);
 void    Multi_Update(PlayState* play);
 void    Multi_Disconnect(void);
 

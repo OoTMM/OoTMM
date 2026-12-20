@@ -101,6 +101,21 @@ void Multi_ResetDamage(void)
     sGrabRefresh = 0;
 }
 
+void Multi_ExportLinks(void)
+{
+    gComboCtx.hasLinkState = gMulti.live && gComboCtx.isMultiConnected && gComboCtx.saveIndex < 2 &&
+        (Config_Flag(CFG_DAMAGE_LINK) || Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) || Config_Flag(CFG_DEATH_LINK));
+    if (gComboCtx.hasLinkState)
+        memcpy((void*)MULTI_LINK_HANDOFF, &sLinks, sizeof(sLinks));
+}
+
+void Multi_ImportLinks(void)
+{
+    memcpy(&sLinks, (const void*)MULTI_LINK_HANDOFF, sizeof(sLinks));
+    gMulti.live = 1;
+    gComboCtx.hasLinkState = 0;
+}
+
 static MultiDamageHit* queuePush(MultiDamageQueue* queue)
 {
     if (queue->count >= ARRAY_COUNT(queue->hits))
