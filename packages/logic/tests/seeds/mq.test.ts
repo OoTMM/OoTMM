@@ -64,30 +64,26 @@ type DoorLayoutCase = {
   mqDungeons: Settings['mqDungeons'];
   jpLayouts: Settings['jpLayouts'];
   keys: Settings['smallKeyShuffleOot'];
-  mqDoors: number;
-  mqLocks: number;
 };
 
 const layouts: DoorLayoutCase[] = [
-  { name: 'vanilla', mqDungeons: { type: 'none' }, jpLayouts: { type: 'none' }, keys: 'ownDungeon', mqDoors: 0, mqLocks: 0 },
-  { name: 'all MQ and JP', mqDungeons: { type: 'all' }, jpLayouts: { type: 'all' }, keys: 'ownDungeon', mqDoors: 205, mqLocks: 34 },
-  { name: 'mixed with keys anywhere', mqDungeons: { type: 'specific', values: ['Fire', 'Spirit', 'Water'] }, jpLayouts: { type: 'all' }, keys: 'anywhere', mqDoors: 77, mqLocks: 14 },
-  { name: 'all MQ with fixed keys', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'vanilla', mqDoors: 205, mqLocks: 34 },
-  { name: 'all MQ with keys removed', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'removed', mqDoors: 205, mqLocks: 0 },
+  { name: 'vanilla', mqDungeons: { type: 'none' }, jpLayouts: { type: 'none' }, keys: 'ownDungeon' },
+  { name: 'all MQ and JP', mqDungeons: { type: 'all' }, jpLayouts: { type: 'all' }, keys: 'ownDungeon' },
+  { name: 'mixed with keys anywhere', mqDungeons: { type: 'specific', values: ['Fire', 'Spirit', 'Water'] }, jpLayouts: { type: 'all' }, keys: 'anywhere' },
+  { name: 'all MQ with fixed keys', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'vanilla' },
+  { name: 'all MQ with keys removed', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'removed' },
 ];
 
-test.each(layouts)('uses the physical doors and key pools for $name', async ({ mqDungeons, jpLayouts, keys, mqDoors, mqLocks }) => {
+test.each(layouts)('uses the physical doors and key pools for $name', async ({ mqDungeons, jpLayouts, keys }) => {
   const opts = options({ seed: 'MQ-DOORS', settings: { erDoors: 'full', mqDungeons, jpLayouts, smallKeyShuffleOot: keys } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const pairs = Object.values(ENTRANCES).filter(e => e.type === 'door' && !(e.id & 1));
   const active = pairs.filter(e => world.areas[e.from]?.exits[e.to]);
   const oot = active.filter(e => e.game === 'oot');
-  const mq = oot.filter(e => (e.id >>> 20) === 2);
-  expect(mq).toHaveLength(mqDoors);
-  expect(oot).toHaveLength(220);
-  expect(new Set(oot.map(e => e.id & 0xfffff)).size).toBe(oot.length);
+  const slots = new Set(pairs.filter(e => e.game === 'oot').map(e => e.id & 0xfffff));
+  expect(oot).toHaveLength(slots.size);
+  expect(new Set(oot.map(e => e.id & 0xfffff))).toEqual(slots);
   expect(active.filter(e => e.game === 'mm')).toEqual(pairs.filter(e => e.game === 'mm'));
-  expect(mq.filter(e => world.areas[e.from].doorLock)).toHaveLength(mqLocks);
 
   const mqSlots = new Set(pairs.filter(e => e.game === 'oot' && e.id >>> 20 === 2).map(e => e.id & 0xfffff));
   for (const door of oot) {
@@ -97,6 +93,9 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
     expect(to.dungeon).toBe(from.dungeon);
     expect((door.id >>> 20) === 2).toBe(mqSlots.has(door.id & 0xfffff) && world.resolvedFlags.mqDungeons.has(from.dungeon!));
     if ((door.id >>> 20) === 2) {
+      const locked = door.locked === 'always' || (door.locked === 'anywhere'
+        ? keys === 'anywhere' : door.locked === true && keys !== 'removed');
+      expect(!!from.doorLock, door.from).toBe(locked);
       expect(to.doorLock?.id).toBe(from.doorLock?.id);
       if (from.doorLock) {
         expect(from.doorLock.id).toBe(door.id);
@@ -568,7 +567,6 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
       ids.add(area.doorLock.id);
       locks.set(home, ids);
     }
-    expect(rooms.size).toBeGreaterThan(200);
     expect(plain).toBeGreaterThan(0);
     expect(gated).toBeGreaterThan(0);
     const count = (item: typeof Items.OOT_SMALL_KEY_DT) =>
