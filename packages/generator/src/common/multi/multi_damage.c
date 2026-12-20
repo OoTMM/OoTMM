@@ -43,6 +43,11 @@ LinkedGrab;
 
 static LinkedGrab sGrabs[ARRAY_COUNT(gSharedCustomSave.damage.pendingForce)];
 
+static int linkedEventsEnabled(void)
+{
+    return Config_Flag(CFG_DAMAGE_LINK) || Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) || Config_Flag(CFG_DEATH_LINK);
+}
+
 static int nayrusLoveActive(void)
 {
     int timer = gSaveContext.nayrusLoveTimer;
@@ -111,9 +116,15 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int ef
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
 
-    if (amount < 0 || !Config_Flag(CFG_DAMAGE_LINK))
+    if (amount < 0)
         return;
 
+    if (!Config_Flag(CFG_DAMAGE_LINK))
+    {
+        amount = 0;
+        gloom = 0;
+        effect = HIT_SPECIAL_EFFECT_NONE;
+    }
     int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
     int type = knockback && hit && Player_IsKnockbackResponse(hit->type) ?
         hit->type : PLAYER_HIT_RESPONSE_NONE;
@@ -195,7 +206,7 @@ static void sendDamage(void)
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
     MultiPacketWalEventOut pkt;
-    if (!gComboCtx.isMultiConnected || !(Config_Flag(CFG_DAMAGE_LINK) || Config_Flag(CFG_DEATH_LINK)))
+    if (!gComboCtx.isMultiConnected || !linkedEventsEnabled())
         return;
     if (!damage->eventId)
     {
@@ -280,7 +291,7 @@ void Multi_FlushDamage(void)
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
 
-    if (!(Config_Flag(CFG_DAMAGE_LINK) || Config_Flag(CFG_DEATH_LINK)))
+    if (!linkedEventsEnabled())
         return;
 
     sImpact = NULL;
@@ -330,10 +341,11 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
             damage->receiveDeath = 1;
         return 1;
     }
-    if (!Config_Flag(CFG_DAMAGE_LINK))
+    int damageLink = Config_Flag(CFG_DAMAGE_LINK);
+    int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
+    if (!damageLink && !knockback)
         return 1;
     int shielded = nayrusLoveActive();
-    int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
     if (knockback && (event == LINK_GRAB || event == LINK_RELEASE))
     {
         force = findSender(pkt);
@@ -372,6 +384,8 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
             force->eventId = 0;
         return 1;
     }
+    if (!damageLink && !force)
+        return 1;
     if (force)
         hit = (u16)pkt->eventId;
     else if (effect)
@@ -482,12 +496,14 @@ void Multi_ApplyDamage(PlayState* play)
     u16 force = 0;
     Player* player;
 
-    if (!(Config_Flag(CFG_DAMAGE_LINK) || Config_Flag(CFG_DEATH_LINK)))
+    int damageLink = Config_Flag(CFG_DAMAGE_LINK);
+    int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
+    if (!damageLink && !knockback && !damage->receiveDeath)
         return;
     player = GET_PLAYER(play);
     if (!player || player->actor.id != ACTOR_PLAYER)
         return;
-    if (Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
+    if (knockback)
         updateLinkedGrab(play, player);
     if (damage->receiveDeath)
     {
@@ -500,9 +516,8 @@ void Multi_ApplyDamage(PlayState* play)
         gSave.info.playerData.health = 0;
         return;
     }
-    if (!Config_Flag(CFG_DAMAGE_LINK))
-        return;
-    checkBurning(play, player);
+    if (damageLink)
+        checkBurning(play, player);
     if (!amount && !damage->receive.count)
         return;
 
@@ -515,21 +530,23 @@ void Multi_ApplyDamage(PlayState* play)
         int extra = (entry->hit >> DAMAGE_AMOUNT_BITS) & GLOOM_MASK;
         force = entry->force;
         gloom = Player_GloomWholeHearts(amount);
-        if (isPreciseLaunch(entry->hit))
+        if (isPreciseLaunch(entry->hit) || effect)
             invincibility = 20;
-        else if (effect)
-        {
-            invincibility = 20;
-            if (effect == HIT_SPECIAL_EFFECT_ICE)
-                type = PLAYER_HIT_RESPONSE_FROZEN;
-            else if (effect == HIT_SPECIAL_EFFECT_ELECTRIC && !type)
-                type = PLAYER_HIT_RESPONSE_ELECTRIFIED;
-        }
         else if (type)
             invincibility = extra;
         else if (gloom)
             gloom = MAX(gloom, extra);
     }
+    if (!damageLink)
+    {
+        amount = 0;
+        gloom = 0;
+        effect = HIT_SPECIAL_EFFECT_NONE;
+    }
+    else if (effect == HIT_SPECIAL_EFFECT_ICE)
+        type = PLAYER_HIT_RESPONSE_FROZEN;
+    else if (effect == HIT_SPECIAL_EFFECT_ELECTRIC && !type)
+        type = PLAYER_HIT_RESPONSE_ELECTRIFIED;
     if (((type || effect) && (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED)) ||
         !canApplyDamage(play, player, type || effect) ||
         (effect && !Player_CanApplyEffect(play, player, effect)))
