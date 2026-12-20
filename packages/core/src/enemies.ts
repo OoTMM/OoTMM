@@ -5489,7 +5489,7 @@ export function enemyIsCarnivorousLily(game: string, actorId: number): boolean {
   return enemySpawnMacroMatches('carnivorous-lily', { target: { game, actorId } });
 }
 
-type WaterSurfaceSlot = { original: string; surfaceY: number; collisionRanges: readonly (readonly number[])[] };
+export type WaterSurfaceSlot = { original: string; surfaceY: number; collisionHeader: number };
 
 export function ootWaterSurfaceSlot(key: OotEnemySlot & { mq?: boolean }): WaterSurfaceSlot | undefined {
   return (ENEMY_WATER_SURFACE_SLOTS.oot as Readonly<Record<string, WaterSurfaceSlot>>)[[+!!key.mq, key.scene, key.room, key.setup, key.slot].join('/')];

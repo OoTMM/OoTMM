@@ -33,11 +33,13 @@ import {
   type EnemyDefinition, type EnemyPlan, type Settings, type Monitor, type BigOctoArenaCombatTargetKey, type NativeArenaCombatTargetKey, type NativeMinibossVariantKey, type OotEnemizerReplacement, type OotEnemizerChoice,
 } from '@ootmm/core';
 import { debugEnemyForms, installDebugEnemyCatalog } from '../enemies/debug-catalog';
+import { waterSurfaceY, type WaterScene } from '../enemies/water-surface';
 import {
   verifyOotEnemySourceCorrections, validateNativePeahatPlacement, reviewedNativeLayoutFile, installedEnemyDependency, readOverlayLayout, nativeCombatProfileCategory, verifyNativeEnemyPortSource, verifyEnemyRoomEntryHook, installOotEnemyNativeArena, prepareForeignEnemies,
   type ForeignEnemyPlacement, type ForeignEnemyProgram, type NativeEnemyPort,
 } from '../enemies/overlay';
 import {
+  applyOverlappingEdits,
   bufEqual,
   matchesRomBytes,
   bufReadI16BE,
@@ -75,8 +77,9 @@ function verifyMmSkullwalltulaSlot(rom: Uint8Array, placement: NonNullable<Enemy
     throw new Error('MM native Skullwalltula requires a certified authored wall slot without cutscene');
 }
 
-function mmSpawnEntryChanges(rom: Uint8Array, placement: NonNullable<EnemyPlan[number]['placement']>, delta?: readonly number[]): Change[] {
-  const { actorOffset, sourceActorId, targetActorId, targetGame } = placement;
+function mmSpawnEntryChanges(scene: WaterScene, placement: NonNullable<EnemyPlan[number]['placement']>, delta?: readonly number[]): Change[] {
+  const { rom } = scene;
+  const { actorOffset, sourceActorId, targetActorId, targetGame, targetParams } = placement;
   const changes = (delta ?? []).map((amount, axis) => {
     const offset = actorOffset + 2 + axis * 2;
     const value = bufReadI16BE(rom, offset) + amount;
@@ -84,6 +87,16 @@ function mmSpawnEntryChanges(rom: Uint8Array, placement: NonNullable<EnemyPlan[n
       throw new Error('MM spawn position outside signed coordinate range');
     return { offset, value: value & 0xffff };
   });
+  const surface = (enemyIsCarnivorousLily(targetGame, targetActorId) || isSwampBigOcto(targetActorId, targetParams))
+    && mmWaterSurfaceSlot(actorOffset);
+  if (surface) {
+    if (!matchesRomBytes(rom, actorOffset, surface.original))
+      throw Error('Water-surface source actor changed');
+    const actor = Uint8Array.from(placement.raw);
+    for (const change of changes)
+      bufWriteU16BE(actor, change.offset - actorOffset, change.value);
+    changes.push({ offset: actorOffset + 4, value: waterSurfaceY(scene, surface, placement.room, actor) & 0xffff });
+  }
   if (sourceActorId === 0x19 && (targetGame !== 'mm' || targetActorId !== sourceActorId)) {
     const offset = actorOffset + 10;
     const rotation = bufReadU16BE(rom, offset);
@@ -132,10 +145,8 @@ function planExactMmPlacements(rom: Uint8Array, plan: EnemyPlan, foreign: Readon
     writes.set(actorOffset, (bufReadU16BE(rom, actorOffset) & 0xf000) | actorId);
     writes.set(actorOffset + 14, targetParams);
     const { spawnOffset } = spawnEncounter(enemyPlanEncounterId(row));
-    for (const change of mmSpawnEntryChanges(rom, placement, preserveAnchor ? undefined : spawnOffset))
+    for (const change of mmSpawnEntryChanges({ rom, addresses: addresses.mm, patch }, placement, preserveAnchor ? undefined : spawnOffset))
       writes.set(change.offset, change.value);
-    if ((enemyIsCarnivorousLily(targetGame, targetActorId) || isSwampBigOcto(targetActorId, targetParams)) && mmWaterSurfaceSlot(actorOffset))
-      writes.set(actorOffset + 4, waterSurfacePlacementY('mm', rom, actorOffset, mmWaterSurfaceSlot(actorOffset)!, addresses, patch) & 0xffff);
     if (targetGame === 'mm' && targetActorId === 0x1a8)
       writes.set(actorOffset + 4, nativeBigOctoPlacementY(rom, actorOffset, addresses, patch) & 0xffff);
     if (!preserveAnchor && !dryAquatic && mmAquaticTarget(targetGame, targetActorId, targetParams) &&
@@ -171,7 +182,7 @@ function needsGroundPlacement(host: Game, source: number, target: EnemyDefinitio
 
 const ENEMY_NATIVE_EMPTY = 130;
 
-function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patchfile): NativePlacementRecord[] {
+function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patchfile, addresses: GameAddresses): NativePlacementRecord[] {
   const relocations = patch.meta.enemyRoomRelocations ?? [];
   return plan.flatMap(row => {
     const placement = row.placement;
@@ -223,12 +234,10 @@ function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patch
       verifyMmSkullwalltulaSlot(rom, placement);
 
     const changes = [
-      ...mmSpawnEntryChanges(rom, placement, preserveAnchor ? undefined : spawnOffset),
+      ...mmSpawnEntryChanges({ rom, addresses: addresses.mm, patch }, placement, preserveAnchor ? undefined : spawnOffset),
       { offset: actorOffset, value: (bufReadU16BE(rom, actorOffset) & 0xf000) | runtimeId },
       { offset: actorOffset + 14, value: targetParams },
     ];
-    if ((enemyIsCarnivorousLily(targetGame, targetActorId) || isSwampBigOcto(targetActorId, targetParams)) && mmWaterSurfaceSlot(actorOffset))
-      changes.push({ offset: actorOffset + 4, value: waterSurfacePlacementY('mm', rom, actorOffset, mmWaterSurfaceSlot(actorOffset)!) & 0xffff });
     if (targetActorId === 0x1a8)
       changes.push({ offset: actorOffset + 4, value: nativeBigOctoPlacementY(rom, actorOffset) & 0xffff });
     else if (!preserveAnchor && !dryAquatic && mmAquaticTarget(targetGame, targetActorId, targetParams) &&
@@ -376,7 +385,7 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
           continue;
         }
       }
-      const entry = prepareOotEnemizerActor(choice, original, key, imported);
+      const entry = prepareOotEnemizerActor(choice, original, key, imported, { rom, addresses: addresses.oot, patch });
       if (!entry)
         continue;
       const previous = writes.get(resolved.vrom);
@@ -486,7 +495,7 @@ function ootFlareReplacementPosition(source: Uint8Array, targetActorId: number,
 }
 
 function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array, key: OotEnemizerPhysicalKey,
-  imported?: { actorId: number; params?: number }): OotEnemizerEntryResult | undefined {
+  imported?: { actorId: number; params?: number }, scene?: WaterScene): OotEnemizerEntryResult | undefined {
   if (original.length !== 16)
     throw Error('Invalid OoT ActorEntry length');
   const locationKey = ootEnemizerLocationKey(key);
@@ -548,7 +557,8 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
   if (waterSurface) {
     if (!matchesRomBytes(original, 0, waterSurface.original))
       throw Error('OoT water-surface actor entry changed');
-    bufWriteU16BE(out, 4, waterSurface.surfaceY & 0xffff);
+    const y = scene ? waterSurfaceY(scene, waterSurface, key.room, out) : waterSurface.surfaceY;
+    bufWriteU16BE(out, 4, y & 0xffff);
   }
   const attached = id === 0x37 || id === 0x95 || !!ceiling;
   const grounded = needsGroundPlacement('oot', bufReadU16BE(original, 0), target);
@@ -577,15 +587,6 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
   }
   const operation = traits | raycast | adjustment;
   return { replacement: out, operation, switchFlag, targetId: id, targetParams: params };
-}
-
-function applyOverlappingEdits(bytes: Uint8Array, offset: number, edits: readonly { addr: number; data: Uint8Array }[], size = bytes.length) {
-  for (const { addr, data } of edits) {
-    const start = Math.max(offset, addr);
-    const end = Math.min(offset + size, addr + data.length);
-    if (start < end)
-      bytes.set(data.subarray(start - addr, end - addr), start - offset);
-  }
 }
 
 function installVirtualFloorRaycast(game: Game, rom: Uint8Array, addresses: GameAddresses, patch: Patchfile): void {
@@ -959,15 +960,7 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
       if (row.targetId !== row.ootPlacement.choice.target.actorId + (imported ? 0xc00 : 0))
         throw new Error('OoT selected actor identity mismatch');
       const expected = prepareOotEnemizerActor(row.ootPlacement.choice, row.original, row.ootPlacement.key,
-        imported ? { actorId: row.targetId, params: row.targetParams } : undefined);
-      if ((imported && enemyIsCarnivorousLily('mm', choice.target.actorId)) || isSwampBigOcto(row.targetId, row.targetParams)) {
-        const surface = ootWaterSurfaceSlot(row.ootPlacement.key);
-        if (surface)
-          verifyPlacementGeometry('oot', rom, surface.collisionRanges, {
-            changed: 'OoT water-surface geometry changed', missingAddresses: 'Missing OoT water-surface addresses',
-            modified: 'Staged patch modifies certified OoT water-surface geometry',
-          }, addresses, patch);
-      }
+        imported ? { actorId: row.targetId, params: row.targetParams } : undefined, { rom, addresses: addresses.oot, patch });
       if (!expected || expected.operation !== row.operation || expected.targetParams !== row.targetParams ||
         !bufEqual(expected.replacement, row.replacement))
         throw new Error('OoT selected placement bytes mismatch');
@@ -1208,17 +1201,6 @@ function verifyPlacementGeometry(game: Game, rom: Uint8Array, ranges: readonly (
         throw new Error(errors.modified);
     }
   }
-}
-
-function waterSurfacePlacementY(game: Game, rom: Uint8Array, offset: number,
-  slot: NonNullable<ReturnType<typeof mmWaterSurfaceSlot>>, addresses?: GameAddresses, patch?: Patchfile): number {
-  if (!matchesRomBytes(rom, offset, slot.original))
-    throw Error('Water-surface source actor changed');
-  verifyPlacementGeometry(game, rom, slot.collisionRanges, {
-    changed: 'Water-surface collision geometry changed', missingAddresses: 'Missing water-surface geometry addresses',
-    modified: 'Staged patch modifies certified water-surface geometry',
-  }, addresses, patch);
-  return slot.surfaceY;
 }
 
 function mmAquaticPlacementY(rom: Uint8Array, offset: number, addresses?: GameAddresses, patch?: Patchfile): number {
@@ -3382,7 +3364,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         if (!options?.length)
           continue;
         const alternatives = options.flatMap(option => {
-          const entry = prepareOotEnemizerActor(option, seed.original, key);
+          const entry = prepareOotEnemizerActor(option, seed.original, key, undefined, { rom: roms.oot.rom, addresses: addresses.oot, patch });
           return entry?.operation ? [{ ...seed, ...entry }] : [];
         });
         if (!alternatives.length)
@@ -3408,7 +3390,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     }
     if (game === 'mm' && plan.some(row => row.placement)) {
       const replaced = applyExactMmPlacements(roms.mm.rom, addresses, patch, placed, foreignTargets);
-      const activationRecords = exactMmActivationRecords(roms.mm.rom, plan, patch);
+      const activationRecords = exactMmActivationRecords(roms.mm.rom, plan, patch, addresses);
       exactRecords.push(...activationRecords);
       exactApplied = true;
       const byOffset = new Map(activationRecords.map(record => [record.instanceSource === undefined ? record.sourceVrom ?? record.vrom : record.vrom, record]));
@@ -3419,7 +3401,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         if (!seed)
           continue;
         const alternatives = exactMmActivationRecords(roms.mm.rom,
-          row.chaoticMmChoices.map(placement => ({ ...row, target: placement.targetKey, placement })), patch);
+          row.chaoticMmChoices.map(placement => ({ ...row, target: placement.targetKey, placement })), patch, addresses);
         if (alternatives.length) {
           const pool = [{ ...seed }, ...alternatives];
           const placements = [row.placement, ...row.chaoticMmChoices];
