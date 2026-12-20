@@ -374,4 +374,6 @@ static u32 ActorLoadTrimmed(u32 start,u32 end,void* vstart,void* vend,void* data
     return result;
 }
 PATCH_CALL(0x8002520c, ActorLoadTrimmed);
+extern void compact(u8*, u8*, u16*);
+EXPORT_SYMBOL(OOT_COMPACT_COLLISION, compact);
 #endif
