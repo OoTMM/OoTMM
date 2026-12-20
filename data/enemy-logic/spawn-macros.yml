@@ -35,7 +35,9 @@
   - large-enemies
   - { game: mm, actor: [Armos, Beamos, Freezard] }
   - { game: oot, actor: [Armos, Withered Baba, Freezard, Hint Scrub, Business Scrub] }
-  # Only the frozen and red-ice forms of Wallmaster and ReDead block chests here.
+  - frozen-enemies
+
+"frozen-enemies":
   - { game: mm, actor: Wallmaster, params: [0x7f81, 0x7e81] }
   - { game: oot, actor: Wallmaster, params: [0x7f80, 0x7e80] }
   - { game: mm, actor: ReDead, params: [0x7f04, 0x7e04] }

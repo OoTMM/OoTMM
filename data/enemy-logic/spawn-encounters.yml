@@ -856,11 +856,13 @@ spawns:
       slots: [62, 63, 64, 65, 66, 67, 68, 69, 70, 119, 120, 121, 122, 123, 124, 125, 126, 127]
 
   MM_ZORA_CAPE:
-    - { room: 0, enemy: Like Like, slots: [0, 1, 2, 3, 8, 15, 16, 18] }
+    - { room: 0, enemy: Like Like, slots: [0, 1, 2, 3, 8, 15, 16] }
+    - { room: 0, enemy: Like Like, slots: [18], deny: frozen-enemies }
     - { room: 0, enemy: Leever, slots: [4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 31] }
     - { room: 0, enemy: Guay, slots: [17] }
     - { room: 0, enemy: Skullfish, slots: [22, 23] }
-    - { room: 0, setup: 1, enemy: Like Like, slots: [1, 2, 3, 4, 9, 16, 17, 19] }
+    - { room: 0, setup: 1, enemy: Like Like, slots: [1, 2, 3, 4, 9, 16, 17] }
+    - { room: 0, setup: 1, enemy: Like Like, slots: [19], deny: frozen-enemies }
     - { room: 0, setup: 1, enemy: Leever, slots: [5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 31] }
     - { room: 0, setup: 1, enemy: Guay, slots: [18] }
     - { room: 0, setup: 1, enemy: Skullfish, slots: [23, 24] }
