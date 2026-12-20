@@ -161,6 +161,9 @@ void AudioCustom_Init(void)
     LoadFile(gCustomAudioTables.audio->entries + 0, CUSTOM_AUDIO_TABLE_NATIVE_VROM, 8 * sizeof(AudioTableEntry));
     LoadFile(gCustomAudioTables.audio->entries + 8, CUSTOM_AUDIO_TABLE_FOREIGN_VROM, 8 * sizeof(AudioTableEntry));
 
+    gCustomAudioTables.seq->entries[FANFARE_MASK].cachePolicy =
+        gCustomAudioTables.seq->entries[FANFARE_MAJOR].cachePolicy;
+
     /* Fix foreign audio tables */
     for (int i = 0; i < 8; ++i)
     {
@@ -305,6 +308,8 @@ static const u8 kHomeMusic[] = {
 
 #if defined(GAME_OOT)
 # define MAIN_PLAYER ((u8*)(0x80125630 + 0x3530))
+# define FONT_CACHE ((AudioPersistentCache*)(0x80125630 + 0x2b30))
+# define POP_CACHE 0x800b3a70
 # define INIT_SEQUENCE 0x800b7694
 # define SET_LAYER 0x800bec98
 # define SET_INSTRUMENT 0x800c0558
@@ -314,6 +319,8 @@ static const u8 kHomeMusic[] = {
 # define NATIVE_GAME_BIT 0
 #else
 # define MAIN_PLAYER ((u8*)(0x80200c70 + 0x4460))
+# define FONT_CACHE ((AudioPersistentCache*)(0x80200c70 + 0x2b60))
+# define POP_CACHE 0x8018b7bc
 # define INIT_SEQUENCE 0x8018fad0
 # define SET_LAYER 0x80197880
 # define SET_INSTRUMENT 0x80199198
@@ -321,6 +328,39 @@ static const u8 kHomeMusic[] = {
 # define CHANNEL_OFFSET 4
 # define LAYER_OFFSET 16
 # define NATIVE_GAME_BIT 0x80
+#endif
+
+typedef struct
+{
+    u32 count;
+    u8 pool[0x10];
+    struct
+    {
+        u32 addr;
+        u32 size;
+        s16 type;
+        s16 id;
+    } entries[16];
+}
+AudioPersistentCache;
+
+static void Audio_PopFanfareCache(int table)
+{
+    if (table == 1 && FONT_CACHE->count)
+    {
+        int font = FONT_CACHE->entries[FONT_CACHE->count - 1].id;
+        u8* sub = MAIN_PLAYER + SEQ_PLAYER_BGM_SUB * 0x160;
+        if (((MAIN_PLAYER[0] & 0x80) && MAIN_PLAYER[5] == font) ||
+            ((sub[0] & 0x80) && sub[5] == font))
+            return;
+    }
+    ((void (*)(int))POP_CACHE)(table);
+}
+
+#if defined(GAME_OOT)
+PATCH_CALL(0x800baefc, Audio_PopFanfareCache);
+#else
+PATCH_CALL(0x80193684, Audio_PopFanfareCache);
 #endif
 
 typedef struct
