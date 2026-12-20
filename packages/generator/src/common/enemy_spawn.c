@@ -245,6 +245,9 @@ static ActorProfile* enemyLoadProfile(ActorOvl* entry, u32 manifestVrom, int* al
     }
 #if defined(GAME_MM)
     comboEnemyArenaTrimOverlay(code, manifest.fileSize, manifest.memorySize);
+#elif defined(OOTMM_OPTIMIZATIONS)
+    extern void comboReleaseRelocations(void*,u32,u32);
+    comboReleaseRelocations(code, manifest.fileSize, manifest.memorySize);
 #endif
     entry->vromStart = manifestVrom;
     entry->vromEnd = dma.vend;
