@@ -31,11 +31,13 @@ void FOREIGN_ENEMY_API_ICE_SHATTER(PlayState*, Actor*, Vec3f*, s32, s32, f32, f3
 #define OCTO_LIGHT_ARROW DMG_ARROW_LIGHT
 #define Octo_DrawDamageEffects FOREIGN_ENEMY_API_DAMAGE_EFFECTS
 #define Octo_ShatterIce FOREIGN_ENEMY_API_ICE_SHATTER
+#define Octo_SpawnDust func_8002829C
 #else
 #define OCTO_ICE_ARROW DMG_ICE_ARROW
 #define OCTO_LIGHT_ARROW DMG_LIGHT_ARROW
 #define Octo_DrawDamageEffects Actor_DrawDamageEffects
 #define Octo_ShatterIce Actor_SpawnIceEffects
+#define Octo_SpawnDust func_800B0DE0
 #endif
 
 static DamageTable sGroundDamage = {{
@@ -201,11 +203,11 @@ static void Octo_Die(BigOcto* octo, PlayState* play)
     {
         if (--octo->timer == 6)
         {
-            Actor_PlaySfx(actor, NA_SE_EN_OCTAROCK_DEAD2);
-            Vec3f pos = actor->world.pos, vel = {0}, accel = {0,.1f,0};
+            Vec3f pos = actor->world.pos;
             Color_RGBA8 prim = {255,255,255,255}, env = {100,255,255,255};
-            pos.y += actor->scale.y * 4500.f;
-            EffectSsDtBubble_SpawnCustomColor(play, &pos, &vel, &accel, &prim, &env, 1200, 20, 0);
+            pos.y += actor->scale.y * (150.f / .033f);
+            Octo_SpawnDust(play, &pos, &gZeroVec3f, &gZeroVec3f, &prim, &env, 1200, 20);
+            Actor_PlaySfx(actor, NA_SE_EN_OCTAROCK_DEAD2);
         }
         return;
     }
