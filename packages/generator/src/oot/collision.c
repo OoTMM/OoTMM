@@ -12,7 +12,7 @@ static s32 CollisionCheck_NoSharedFlagsVsCylinder(ColliderElement* at, ColliderE
     Actor* attacker = atCol->actor;
     Actor* target = acCyl->base.actor;
     if (target && OotForm_IsAttack(attacker, FORM_MM_ATTACK_NORMAL_ROLL) &&
-        (target->id == ACTOR_EN_WOOD02 || target->id == ACTOR_EN_ISHI ||
+        (target->id == ACTOR_EN_GS || target->id == ACTOR_EN_WOOD02 || target->id == ACTOR_EN_ISHI ||
          target->id == ACTOR_OBJ_BOMBIWA || target->id == ACTOR_OBJ_HAMISHI))
         return 1;
     if (target && target->id == ACTOR_EN_WOOD02 && OotForm_IsAttack(attacker, FORM_MM_ATTACK_GORON_SPIKES))
@@ -95,6 +95,13 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
         u8 entry;
 
         flags = elem->acHitElem->atDmgInfo.dmgFlags;
+        if (col->actor->id == ACTOR_EN_GS && elem->acHit)
+        {
+            if (OotForm_IsAttack(elem->acHit->actor, FORM_MM_ATTACK_GORON_SPIKES))
+                flags = DMG_ARROW_NORMAL;
+            else if (OotForm_IsAttack(elem->acHit->actor, FORM_MM_ATTACK_GORON_POUND))
+                flags = DMG_HAMMER_SWING;
+        }
         for (i = 0; i < 32; i++, flags >>= 1)
         {
             if (flags == 1)
