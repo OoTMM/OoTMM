@@ -320,6 +320,8 @@ static const u8 kHomeMusic[] = {
 # define SET_LAYER 0x800bec98
 # define SET_INSTRUMENT 0x800c0558
 # define GET_INSTRUMENT 0x800c04e4
+# define GET_TUNED_SAMPLE 0x800bca1c
+# define START_LAYER_NOTE 0x800bf524
 # define CHANNEL_OFFSET 0
 # define LAYER_OFFSET 0
 # define NATIVE_GAME_BIT 0
@@ -334,6 +336,8 @@ static const u8 kHomeMusic[] = {
 # define SET_LAYER 0x80197880
 # define SET_INSTRUMENT 0x80199198
 # define GET_INSTRUMENT 0x80199124
+# define GET_TUNED_SAMPLE 0x801954cc
+# define START_LAYER_NOTE 0x8019815c
 # define CHANNEL_OFFSET 4
 # define LAYER_OFFSET 16
 # define NATIVE_GAME_BIT 0x80
@@ -523,6 +527,36 @@ static ROOM_AUDIO void transferField(void* saved, void* live, size_t size, int r
         memcpy(saved, live, size);
 }
 
+static ROOM_AUDIO void restoreHeldNote(u8* channel, u8* layer, int channelInst)
+{
+    int inst = layer[2] == 0xff ? channelInst : layer[2];
+    u8* instrument;
+    void* tuned;
+    u8* sample;
+    u32* loop;
+
+    if (sBridge < BRIDGE_PLAY || (layer[0] & 0x28) != 8)
+        return;
+    if (layer[2] == 0xff && !(channel[0] & 8))
+        return;
+    if (inst < 2 || inst >= 128)
+        return;
+    instrument = layer[2] == 0xff ? *(u8**)(channel + 0x48 + CHANNEL_OFFSET)
+                                 : *(u8**)(layer + 0x48 + LAYER_OFFSET);
+    if (!instrument)
+        return;
+    tuned = ((void* (*)(void*, int))GET_TUNED_SAMPLE)(instrument, layer[4]);
+    sample = *(u8**)tuned;
+    if (!sample || !(sample[0] & 1))
+        return;
+    loop = *(u32**)(sample + 8);
+    if (!loop || !loop[2])
+        return;
+    *(void**)(layer + 0x4c + LAYER_OFFSET) = tuned;
+    layer[0] &= ~2;
+    ((int (*)(void*, int))START_LAYER_NOTE)(layer, 1);
+}
+
 static ROOM_AUDIO __attribute__((noinline)) void transferPlayback(int restore)
 {
     RoomPlayback* p = sRoomPlayback;
@@ -581,6 +615,8 @@ static ROOM_AUDIO __attribute__((noinline)) void transferPlayback(int restore)
             if (restore && layer[2] >= 2 && layer[2] < 128)
                 ((int (*)(void*, int, void*, void*))GET_INSTRUMENT)(channel, layer[2] - 2,
                     layer + 0x48 + LAYER_OFFSET, layer + 0x18 + LAYER_OFFSET);
+            if (restore)
+                restoreHeldNote(channel, layer, c->params[10]);
         }
     }
 #undef TRANSFER
