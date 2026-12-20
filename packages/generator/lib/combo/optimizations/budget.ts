@@ -7,6 +7,18 @@ function requireLayout(ok: unknown): asserts ok {
   if (!ok) throw new UnknownLayout();
 }
 
+function ootPauseBytes(builder: RomBuilder, scene: number) {
+  const size = (name: string) => builder.fileByNameRequired('oot/' + name).data.length;
+  const dungeon = scene <= 0x09 || (scene >= 0x11 && scene <= 0x18);
+  const map = size(dungeon ? 'icon_item_dungeon_static' : 'icon_item_field_static');
+  const icons = size('icon_item_static') + size('icon_item_24_static') + size('icon_item_nes_static');
+  const playerPixels = 64 * 112;
+  const player = playerPixels * 2 + 0x5000 + 0x90;
+  const names = 0x400 + 0xa00;
+  const padding = 0x30;
+  return padding + player + icons + map + names + playerPixels;
+}
+
 function header(data: Uint8Array, segment: number, setup: number, payload: Uint8Array, mm: boolean) {
   const rooms: [number, number][] = [];
   const ids: number[] = [];
@@ -129,7 +141,11 @@ export function budgetObjects(builder: RomBuilder, game: Game) {
       } else {
         const cap = id === 0x4f ? 1150 : [0x17, 0x44, 0x19].includes(id) ? 1050 : 1000;
         const layers = [0, 1, 2, 3].map(layer => requirements(data, layer));
-        const rates = layers.map(r => Math.max(0, cap - Math.ceil(r.fixed / 1024) - 8));
+        const pauseKiB = Math.ceil(ootPauseBytes(builder, id) / 1024);
+        const rates = layers.map(({ fixed }) => {
+          const gameplayKiB = Math.ceil(fixed / 1024) + 8;
+          return Math.max(0, cap - Math.max(gameplayKiB, pauseKiB));
+        });
         const min = Math.min(...rates), end = layers[0].end;
         requireLayout(end >= 72 && end <= 104 && Math.max(...rates) - min <= 255);
         requireLayout(read(data, end) === 0x14000000 && read(data, end + 4) === 0);
