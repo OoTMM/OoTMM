@@ -62,6 +62,7 @@
           "{workspaceRoot}/third_party/**/*",
           "{workspaceRoot}/roms/**/*",
           "{projectRoot}/data/**/*",
+          "{projectRoot}/optimizations/**/*",
           "{projectRoot}/include/**/*",
           "{projectRoot}/src/**/*",
           "{projectRoot}/CMakeLists.txt",
@@ -75,6 +76,7 @@
         "outputs": [
           "{projectRoot}/dist/**/*",
           "{projectRoot}/include/combo/custom.h",
+          "{projectRoot}/optimizations/include/combo/custom.h",
           "{projectRoot}/include/combo/custom_animations.h"
         ]
       },
