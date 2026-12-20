@@ -207,6 +207,11 @@ typedef struct PlayerHitParams
 }
 PlayerHitParams;
 
+static inline int Player_IsKnockbackResponse(s32 type)
+{
+    return type == 1 || type == 2;
+}
+
 s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const PlayerHitParams* hit);
 void Player_ApplyDamage(PlayState* play, Player* player, s32 type, f32 speed, f32 velocityY, s16 yaw, s32 invincibility);
 void Player_ApplyLinkedKnockback(PlayState* play, Player* player, int type, f32 speed, f32 velocityY, int invincibility);

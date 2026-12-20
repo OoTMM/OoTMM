@@ -144,7 +144,7 @@ void Play_UpdateTraps(PlayState* play)
         return;
 #endif
 
-    g.sharedTrapActive = Config_Flag(CFG_SHARED_TRAPS);
+    g.sharedTrapActive = Config_Flag(CFG_SHARED_TRAPS) || type == TRAP_KNOCKBACK;
     if (kTrapHandlers[type](play, player))
     {
         gSharedCustomSave.traps[type]--;

@@ -181,6 +181,8 @@ s32 Play_ApplyPlayerDamage(PlayState* play, Player* this, s32 damage)
 
 s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const PlayerHitParams* hit)
 {
+    PlayerHitParams launch;
+
     if (sLinkedKnockback)
         return true;
 
@@ -194,12 +196,18 @@ s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const Pla
 #endif
         if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || (player->stateFlags1 & launchStates))
         {
-            PlayerHitParams launch = *hit;
+            launch = *hit;
             launch.type = 1;
-            return applyPlayerDamage(play, player, -damage, &launch);
+            hit = &launch;
         }
     }
-    return applyPlayerDamage(play, player, -damage, hit);
+
+    int before = gSave.info.playerData.health;
+    s32 alive = applyPlayerDamage(play, player, -damage, hit);
+    if (before > 0 && before == gSave.info.playerData.health && !g.sharedTrapActive &&
+        player == GET_PLAYER(play) && Player_IsKnockbackResponse(hit->type))
+        Multi_QueueDamage(0, 0, hit);
+    return alive;
 }
 
 void Player_ApplyDamage(PlayState* play, Player* player, s32 type, f32 speed, f32 velocityY, s16 yaw, s32 invincibility)
