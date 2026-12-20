@@ -42,7 +42,7 @@ void Dpad_EquipWeapon(PlayState* play, int right)
         MmShield_Unequip(play);
     else
         MmShield_Equip(play, sShield);
-    PlaySound(0x4808);
+    PlaySound(NA_SE_PL_CHANGE_ARMS);
 }
 
 u16 Dpad_IconKey(u8 item)
