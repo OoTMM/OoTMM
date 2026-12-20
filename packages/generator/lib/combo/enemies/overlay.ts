@@ -37,6 +37,7 @@ import {
   OOT_GAMEPLAY_POLICY,
   scriptedMmSource,
   scriptedMmTargetAllowed,
+  enemyPlanEncounterId,
   standaloneEnemyTransfer,
   assertForeignEnemyExclusive,
   enemyDefinition,
@@ -1802,7 +1803,8 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
       continue;
     const source = enemyDefinition(pair.source), target = enemyDefinition(pair.target);
     const exactStandalone = !!pair.ootr || !!pair.placement || !!pair.field || !!pair.kind;
-    const scripted = pair.kind === 'scripted' && !!scriptedMmSource(source.key) && scriptedMmTargetAllowed(target, true, source);
+    const scripted = pair.kind === 'scripted' && !!scriptedMmSource(source.key) &&
+      scriptedMmTargetAllowed(target, true, source, settings?.plando.enemies?.[enemyPlanEncounterId(pair)] === pair.target);
     if (pair.kind === 'scripted' && !scripted)
       throw new Error('Unreviewed scripted MM encounter target');
     if (!exactStandalone && !scripted && !enemyEncounterCompatible(source.game, source.actorId, target.game, target.actorId))

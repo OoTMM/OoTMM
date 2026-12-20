@@ -1075,14 +1075,14 @@ const SCRIPTED_MM_ENEMIES: readonly EnemyDefinition[] = SCRIPTED_MM_FAMILIES.map
   };
 });
 
-export function scriptedMmTargetAllowed(target: EnemyDefinition, crossGame: boolean, source?: EnemyDefinition): boolean {
+export function scriptedMmTargetAllowed(target: EnemyDefinition, crossGame: boolean, source?: EnemyDefinition, ignoreRestrictions = false): boolean {
   if (target.arenaOnly || target.targetAllowed === false || enemyNeverShuffled(target.game, target.actorId) ||
     enemyCanRespawn(target.game, target.actorId, target.spawnParams) || enemyIsPerched(target.game, target.actorId, target.spawnParams))
     return false;
-  if (target.game === 'mm' && target.actorId === 0x16f && target.spawnParams !== 0x14)
+  if (!ignoreRestrictions && target.game === 'mm' && target.actorId === 0x16f && target.spawnParams !== 0x14)
     return false;
   if (target.game === 'mm')
-    return !target.foreignOnly && !!nativeEnemyOnDemandObjects('mm', target.actorId, target.spawnParams);
+    return !target.foreignOnly && (ignoreRestrictions && target.objectId === 1 || !!nativeEnemyOnDemandObjects('mm', target.actorId, target.spawnParams));
   return crossGame && !target.nativeOnly && foreignEnemyRuntimeReady('oot', target.actorId, target.spawnParams) &&
     !nativeEnemyCounterparts('oot', target.actorId, 'mm', target.spawnParams).length;
 }
@@ -3850,6 +3850,11 @@ function mmAllocationError(message: string, scene: MmScene, rows: readonly MmMem
   });
 }
 
+function goldSkulltulaInLayout(source: typeof ENEMY_GOLD_SKULLTULA_SOURCES[number], mq: ReadonlySet<string>) {
+  const dungeon = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC'][source.scene];
+  return source.game !== 'oot' || !dungeon || source.slots[0].mq === mq.has(DUNGEONS[dungeon]);
+}
+
 export function enemyGoldSkulltulaTargetPool(settings: Settings, source: typeof ENEMY_GOLD_SKULLTULA_SOURCES[number]): EnemyDefinition[] {
   const locations = source.slots.map(slot => ({ ...slot, game: source.game, scene: source.scene }));
   if (!locations.every(where => enemySpawnSourceAllowed(settings, where, { ...where, key: source.key, encounterId: namedSpawnId(source.game, source.key) })))
@@ -3858,6 +3863,9 @@ export function enemyGoldSkulltulaTargetPool(settings: Settings, source: typeof 
   if (!spawnEncounterAllows(id, settings, source.game))
     return [];
   const encounter = spawnEncounter(id);
+  const planned = plannedEnemy(settings, id);
+  if (planned)
+    return [planned];
   const targets = dynamicEnemyPool(settings, source.game, source.game === 'oot' ? 0x95 : 0x39, source.scene, encounter.minibossEncounter)
     .filter(target => !(target.game === 'oot' && target.actorId === 0x63))
     .filter(target => encounter.spawnHabitat === undefined || target.habitat === encounter.spawnHabitat)
@@ -3893,10 +3901,25 @@ function supplementalEnemyTargets(settings: Settings, binding: Pick<EnemyReplace
   if (!points.every(point => enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) })))
     return [];
   const name = enemyPlacementLogicName({ ...binding, target: source.key });
+  const planned = plannedEnemy(settings, namedSpawnId(source.game, source.key));
+  if (planned)
+    return [planned];
   const eligible = targets.filter(target => enemyTargetCompatible(settings, name, target) && points.every(point => enemySpawnTargetAllowed(point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) }, target, settings)));
   if (!eligible.length && enemyCompatibilityRule(settings, name))
     throw new Error('No compatible weighted enemy for ' + binding.source);
   return eligible;
+}
+
+function restorationSourceEnabled(settings: Settings, source: typeof NATIVE_FIGHT_RESTORATION_SOURCES[number]) {
+  const id = namedSpawnId(source.game, source.key);
+  return enemyShuffleEnabled(settings, source.game) && nativeFightRestorationRoomAllowed(source.key, 2, settings) &&
+    enemySourceAllowedBySettings(source.game, source.actorId, settings, source.params[0], spawnEncounter(id).minibossEncounter);
+}
+
+function scriptedMmSourceEnabled(settings: Settings, source: EnemyDefinition) {
+  const id = namedSpawnId(source.game, source.key);
+  return enemySourceAllowedBySettings(source.game, source.actorId, settings, source.spawnParams, spawnEncounter(id).minibossEncounter) &&
+    enemySpawnMacroMatches('mm-scripted-source', { source, settings });
 }
 
 function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random, constraints: readonly SupplementalMemoryConstraint[] = [], jointRequests?: MmEncounterChoice[][], mq: ReadonlySet<string> = new Set()) {
@@ -3915,15 +3938,17 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     ootGroups.set(scene, groups);
   };
   const requests: MmEncounterChoice[][] = [];
-  const choose = (rows: readonly EnemyDefinition[], host: Game, binding?: Pick<EnemyReplacement, 'source' | 'kind'>) => {
-    const allowed = rows.filter(row => !enemyCanRespawn(row.game, row.actorId, row.spawnParams) &&
+  const choose = (rows: readonly EnemyDefinition[], host: Game, binding: Pick<EnemyReplacement, 'source' | 'kind'>) => {
+    const planned = plannedEnemy(settings, namedSpawnId(host, binding.source));
+    const allowed = planned ? rows : rows.filter(row => !enemyCanRespawn(row.game, row.actorId, row.spawnParams) &&
       !enemyShuffleExcluded(settings, row, host));
     if (!allowed.length)
       return undefined;
-    const weights = enemyFormWeights(allowed, row => row, target => enemyWeight(settings, host, target));
-    if (binding) {
+    const weight = (target: EnemyShuffleIdentity) => enemyWeight(settings, host, target) || 1;
+    const weights = enemyFormWeights(allowed, row => row, weight);
+    if (binding.kind !== 'arena') {
       const choices = allowed.map((target, i) => ({
-        value: { ...binding, target: target.key }, family: enemyWeightFamily(target), weight: weights[i], familyWeight: enemyWeight(settings, host, target)
+        value: { ...binding, target: target.key }, family: enemyWeightFamily(target), weight: weights[i], familyWeight: weight(target)
       }));
       if (host === 'oot') {
         const [selected] = solveWeightedMemory([choices], max => random.next() % max, ([row]) =>
@@ -3935,20 +3960,18 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     }
     return pickEnemyWeighted(allowed, weights, max => random.next() % max);
   };
-  const enabled = (game: Game) => (settings.games === 'ootmm' || settings.games === game) &&
-    (game === 'oot' ? settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMm || settings.enemyShuffleMmMinibossOnly);
+  const enabled = (game: Game) => enemyShuffleEnabled(settings, game);
   if (enabled('oot')) {
     for (const source of ['oot-dead-hand-encounter', 'oot-dark-link-encounter']) {
       const targets = supplementalEnemyTargets(settings, { source, kind: 'arena' },
         dynamicEnemyPool(settings, 'oot', source === 'oot-dead-hand-encounter' ? 0xa4 : 0x33, OOT_ENCOUNTER_MEMORY_ROOMS[source].map(([scene]) => scene), spawnEncounter(namedSpawnId('oot', source)).minibossEncounter), mq);
-      const target = choose(targets, 'oot');
+      const target = choose(targets, 'oot', { source, kind: 'arena' });
       if (target)
         output.push({ source, target: target.key, kind: 'arena' });
     }
   }
   for (const source of NATIVE_FIGHT_RESTORATION_SOURCES) {
-    if (!enabled(source.game) || !enemySourceAllowedBySettings(source.game, source.actorId, settings, source.params[0], spawnEncounter(namedSpawnId(source.game, source.key)).minibossEncounter) ||
-      !nativeFightRestorationRoomAllowed(source.key, 2, settings))
+    if (!restorationSourceEnabled(settings, source))
       continue;
     const scenes = source.game === 'oot' ? OOT_ENCOUNTER_MEMORY_ROOMS[source.key].map(([scene]) => scene) :
       MM_NATIVE_SCENES.filter(scene => scene.maps.some(map => map.actors.some(actor =>
@@ -3972,8 +3995,7 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     if (guard)
       output.push({ source: KEETA_GUARDS.key, target: guard.key, kind: 'keeta-guards' });
     for (const source of SCRIPTED_MM_ENEMIES) {
-      if (!enemySourceAllowedBySettings(source.game, source.actorId, settings, source.spawnParams, spawnEncounter(namedSpawnId(source.game, source.key)).minibossEncounter) ||
-        !enemySpawnMacroMatches('mm-scripted-source', { source, settings }))
+      if (!scriptedMmSourceEnabled(settings, source))
         continue;
       const scenes = MM_NATIVE_SCENES.filter(scene => scene.maps.some(map => map.actors.some(actor =>
         actor.actorId === source.actorId && enemyScriptedRootOffsets[scene.scene]?.includes(actor.offset)))).map(scene => scene.scene);
@@ -3988,11 +4010,8 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     for (const source of ENEMY_GOLD_SKULLTULA_SOURCES) {
       if (!enabled(source.game))
         continue;
-      if (source.game === 'oot' && source.scene <= 9) {
-        const dungeon = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC'][source.scene];
-        if (source.slots[0].mq !== mq.has(DUNGEONS[dungeon]))
-          continue;
-      }
+      if (!goldSkulltulaInLayout(source, mq))
+        continue;
       const candidates = enemyGoldSkulltulaTargetPool(settings, source);
       if (source.game === 'oot') {
         addOotGroup(source.scene, { sources: [source.key], rooms: [...new Set(source.slots.map(slot => slot.room))],
@@ -4011,8 +4030,15 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
           source: { key: slot.key, actorId: 0x1c, params: 0 },
         })).filter(point => {
           const id = namedSpawnId('oot', point.slot.key);
-          return spawnEncounterAllows(id, settings, 'oot') && spawnEncounter(id).minibossEncounter === sourceIsMiniboss &&
-            enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: namedSpawnId(point.location.game, point.source.key) });
+          if (!spawnEncounterAllows(id, settings, 'oot') || spawnEncounter(id).minibossEncounter !== sourceIsMiniboss ||
+            !enemySpawnSourceAllowed(settings, point.location, { ...point.source, encounterId: id }))
+            return false;
+          const planned = plannedEnemy(settings, id);
+          if (planned) {
+            addOotGroup(scene, { sources: [point.slot.key], rooms: [point.slot.room], kind: 'desert-spawner', mq: false }, [planned]);
+            return false;
+          }
+          return true;
         });
         if (!points.length)
           continue;
@@ -4920,7 +4946,8 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
       return [{ row: child, split: true, finish: () => { row.splitChildren = row.splitChildren!.map((value, i) => i === index ? child.target : value); } }];
     })),
   ]).filter(group => group.some(({ row }) => enemyDefinition(row.target).key.includes('-red-ice-')));
-  for (const group of shuffle(random, entries)) {
+  const planned = new Set(entries.filter(group => group.some(({ row, split }) => !split && plannedEnemy(settings, enemyPlanEncounterId(row)))));
+  for (const group of shuffle(random, entries).sort((a, b) => +planned.has(b) - +planned.has(a))) {
     const rooms = new Map<string, number>();
     const add = (game: Game, scene: number, room: number, count = 1, grotto?: number) => {
       const key = `${game}/${scene}/${room}/${grotto ?? ''}`;
@@ -4964,7 +4991,7 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
         }
       }
     }
-    if ([...rooms].every(([key, count]) => count === 1 && !used.has(key))) {
+    if (planned.has(group) || [...rooms].every(([key, count]) => count === 1 && !used.has(key))) {
       for (const key of rooms.keys())
         used.add(key);
       continue;

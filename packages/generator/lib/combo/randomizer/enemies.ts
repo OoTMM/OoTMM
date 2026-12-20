@@ -25,7 +25,7 @@ import {
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
   nativeMinibossVariant, nativeArenaCombatTarget, enemyDefinition,
-  enemyCanRespawn, enemyShuffleExcluded, enemyGoldSkulltulaTargetPool, nativeEnemyOnDemandObjects, mmAquaticTarget, tentacleSlot,
+  enemyCanRespawn, enemyGoldSkulltulaTargetPool, nativeEnemyOnDemandObjects, mmAquaticTarget, tentacleSlot,
   enemyIsElevatedSource, enemyPreservesNativeHeight, enemySpawnsWithGravity,
   bossRemainsPreviewId, ODOLWA_BUG, BIG_OCTO, mmAquaticSlot, isSwampBigOcto, enemyIsCarnivorousLily, ootWaterSurfaceSlot, mmWaterSurfaceSlot, tentacleSlotAt, MM_NATIVE_SCENES, isOotEnemizerNativeExtensionChoice, ootNativeChoiceAllows,
   OOT_ENEMIZER, ENEMY_SOURCE_ADDITIONS, ootEnemizerLocationKey, ootFormMemory, ootEnemizerChoiceTarget,
@@ -1799,7 +1799,7 @@ function verifyScriptedMmRecord(rom: Uint8Array, sourceVrom: number, original: U
     throw new Error('Unverified scripted MM source or arena');
   const source = ENEMIES.find(row => scriptedMmSource(row.key)?.actorId === sourceId);
   const target = ENEMIES.find(row => row.game === (targetId >= 0xc00 ? 'oot' : 'mm') &&
-    row.actorId === (targetId >= 0xc00 ? targetId - 0xc00 : targetId) && row.spawnParams === targetParams && scriptedMmTargetAllowed(row, true, source));
+    row.actorId === (targetId >= 0xc00 ? targetId - 0xc00 : targetId) && row.spawnParams === targetParams && scriptedMmTargetAllowed(row, true, source, true));
   if (!source || !(target || targetId < 0xc00 && nativeResourceTarget('mm', targetId, targetParams)))
     throw new Error('Unreviewed scripted MM target');
   if (targetId >= 0xc00 && !patch.symPatches.has('FOREIGN_ENEMY_REGISTRY_MM'))
@@ -3046,8 +3046,6 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
     for (let i = 0; i < selected.length; i++) {
       const row = selected[i], source = ENEMY_GOLD_SKULLTULA_SOURCES.find(s => s.key === row.source)!;
       const target = enemyDefinition(row.target);
-      if (enemyShuffleExcluded(settings, target, game))
-        throw Error(`Excluded Gold Skulltula replacement: ${source.key} -> ${target.key}`);
       if (!enemyGoldSkulltulaTargetPool(settings, source).some(candidate => candidate.game === target.game &&
         candidate.actorId === target.actorId && candidate.spawnParams === target.spawnParams))
         throw Error(`Invalid Gold Skulltula replacement for this source/settings: ${source.key} -> ${target.key}`);
@@ -3476,7 +3474,8 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       if (game === 'mm')
         for (const pair of supplementalPlan.filter(pair => pair.kind === 'scripted')) {
           const source = scriptedMmSource(pair.source), target = enemyDefinition(pair.target);
-          if (!source || !scriptedMmTargetAllowed(target, true, source) || !verifyScriptedMmNativeSource(rom, source.actorId, addresses, patch))
+          const planned = settings.plando.enemies?.[enemyPlanEncounterId(pair)] === pair.target;
+          if (!source || !scriptedMmTargetAllowed(target, true, source, planned) || !verifyScriptedMmNativeSource(rom, source.actorId, addresses, patch))
             continue;
 
           if (enemyKeepsNativeEncounter('mm', source.actorId, source.spawnParams, target))
@@ -3498,8 +3497,6 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
               continue;
             verifyScriptedMmController(rom, addresses, patch);
 
-            if (!imported && !nativeEnemyOnDemandObjects(game, target.actorId))
-              continue;
             const virtualFloor = enemyPlanVirtualFloor(pair) || aliases.some(arena => scriptedMmArenaFloor(pair, arena));
             records.push({ ...nativePlacementRecord(rom, offset, 128, [], imported?.actorId ?? target.actorId, target.spawnParams), virtualFloor });
             supplementalEdits.add(`mm/${offset}`);
