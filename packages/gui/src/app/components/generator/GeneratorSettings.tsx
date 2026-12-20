@@ -64,7 +64,7 @@ const PageMain = settingsPage(['main'], [
       { mode: 'Mode' },
       { players: 'Players', teams: 'Teams' },
       { trapsLink: 'Link traps across worlds' },
-      { damageLink: 'Damage Link' },
+      { damageLink: 'Damage Link', knockbackLink: 'Knockback Link' },
     ],
   },
   {

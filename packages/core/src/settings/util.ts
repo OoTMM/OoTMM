@@ -144,16 +144,18 @@ export function validateSettings(settings: Settings) {
 }
 
 function applyBaseSettings(dest: SettingsBase, src: PartialDeep<SettingsBase>) {
+  const damageLink: unknown = src.damageLink;
+  if (damageLink === 'off' || damageLink === 'damage' || damageLink === 'knockback') {
+    dest.damageLink = damageLink !== 'off';
+    dest.knockbackLink = damageLink === 'knockback';
+  }
+
   for (const setting of SETTINGS) {
     const { key } = setting;
     if (src.hasOwnProperty(key)) {
       let newValue = src[setting.key];
-      if (typeof newValue === 'boolean') {
-        if (key === 'damageLink')
-          newValue = newValue ? 'damage' : 'off';
-        else if (key === 'gloomHeartsOnDeath')
-          newValue = newValue ? 'on' : 'off';
-      }
+      if (key === 'gloomHeartsOnDeath' && typeof newValue === 'boolean')
+        newValue = newValue ? 'on' : 'off';
       switch (setting.type) {
       case 'enum':
         if (setting.values.some(v => v.value === newValue)) {
