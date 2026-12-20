@@ -187,11 +187,22 @@ void ZoraFin_Destroy(Actor* thisx, PlayState* play)
         this->grabbed->flags &= ~ACTOR_FLAG_HOOKSHOT_ATTACHED;
 }
 
+static int ZoraFin_CanPassThrough(PlayState* play, Actor* fin, s32 bgId, Vec3f* hitPos)
+{
+    DynaPolyActor* dyna;
+
+    if (Actor_HitJabuWall(play, fin, fin->wallPoly, bgId, hitPos) ||
+        SurfaceType_IsIgnoredByProjectiles(&play->colCtx, fin->wallPoly, bgId))
+        return true;
+
+    dyna = bgId != BGCHECK_SCENE ? DynaPoly_GetActor(&play->colCtx, bgId) : NULL;
+    return dyna && dyna->actor.id == ACTOR_BG_BDAN_OBJECTS && dyna->actor.params == 0;
+}
+
 void ZoraFin_Fly(ZoraFin* this, PlayState* play)
 {
     Actor* targetActor;
     Player* player = GET_PLAYER(play);
-    s32 sp74;
     s16 sp72;
     s16 sp70;
     s16 sp6E;
@@ -267,24 +278,13 @@ void ZoraFin_Fly(ZoraFin* this, PlayState* play)
     if (DECR(this->flightTimer) != 0)
     {
         s32 bgId;
-        Vec3f sp50;
+        Vec3f hitPos;
 
-        sp74 = BgCheck_EntityLineTest1(&play->colCtx, &this->actor.prevPos, &this->actor.world.pos, &sp50,
-                                       &this->actor.wallPoly, true, true, true, true, &bgId);
-        if (sp74)
+        if (BgCheck_EntityLineTest1(&play->colCtx, &this->actor.prevPos, &this->actor.world.pos, &hitPos,
+                                    &this->actor.wallPoly, true, true, true, true, &bgId) &&
+            !ZoraFin_CanPassThrough(play, &this->actor, bgId, &hitPos))
         {
-            if (SurfaceType_IsIgnoredByProjectiles(&play->colCtx, this->actor.wallPoly, bgId))
-            {
-                sp74 = false;
-            }
-            else
-            {
-                CollisionCheck_SpawnShieldParticlesMetal(play, &sp50);
-            }
-        }
-
-        if (sp74)
-        {
+            CollisionCheck_SpawnShieldParticlesMetal(play, &hitPos);
             this->actor.world.rot.x = -this->actor.world.rot.x;
             this->actor.world.rot.y += 0x8000;
             this->moveTo = &player->actor;

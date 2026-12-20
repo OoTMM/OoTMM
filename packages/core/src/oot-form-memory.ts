@@ -18,7 +18,7 @@ export const OOT_FORM_ACTORS = [
   { name: 'Deku_Bubble', id: 0x79, overlay: 3296, instance: 484 },
   { name: 'En_M_Fire1', id: 0x56, overlay: 416, instance: 396 },
   { name: 'Goron_Impact', id: 0xa0, overlay: 2032, instance: 1120 },
-  { name: 'Zora_Fin', id: 0x7a, overlay: 3120, instance: 492 },
+  { name: 'Zora_Fin', id: 0x7a, overlay: 3168, instance: 492 },
   { name: 'Sword_Beam', id: 0x7f, overlay: 2240, instance: 432 },
   { name: 'Deku_Flower', id: 0x7b, overlay: 3344, instance: 496 },
 ] as const;
