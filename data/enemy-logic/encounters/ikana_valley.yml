@@ -1,3 +1,20 @@
+MM_GHOST_HUT:
+  game: mm
+  layout: mm
+  areaSet: overworld
+  vanilla: can_kill_poe_sisters
+  cases:
+    - template: "$AMY && $BETH && $JOELLE && $MEG"
+      groups:
+        AMY: { kind: scripted, source: mm-poe-hut-amy, vanilla: base_can_kill_poe_sisters }
+        BETH: { kind: scripted, source: mm-poe-hut-beth, vanilla: base_can_kill_poe_sisters }
+        JOELLE: { kind: scripted, source: mm-poe-hut-joelle, vanilla: base_can_kill_poe_sisters }
+        MEG: { kind: scripted, source: mm-poe-hut-meg, vanilla: base_can_kill_poe_sisters }
+  waves:
+    1: [AMY]
+    2: [BETH, JOELLE]
+    3: [MEG]
+
 MM_SAKON_HIDEOUT:
   game: mm
   layout: mm

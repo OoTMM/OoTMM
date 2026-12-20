@@ -1070,6 +1070,31 @@ named:
       - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 2, slot: 0 }
     sharedController: true
 
+  mm-poe-hut-amy:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+
+  mm-poe-hut-beth:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+
+  mm-poe-hut-joelle:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+
+  mm-poe-hut-meg:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+    minibossEncounter: true
+
   mm-regular-big-poe-restored:
     enemy: Big Poe
     locations:
@@ -5391,6 +5416,12 @@ policies:
     rooms:
       - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 2, slots: [0] }
     spawns: [mm-pirate-fighter-restored]
+    allow: [all-enemies]
+
+  "mm/Ghost Hut/Poe Sisters":
+    rooms:
+      - { scene: MM_GHOST_HUT, room: 0, slots: [0] }
+    spawns: [mm-poe-hut-amy, mm-poe-hut-beth, mm-poe-hut-joelle, mm-poe-hut-meg]
     allow: [all-enemies]
 
   "mm/Ikana Graveyard/Keeta Chase - Guard Spawner 0/0":

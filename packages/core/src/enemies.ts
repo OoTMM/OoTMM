@@ -462,6 +462,11 @@ const MM_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
   { key: 'mm-native-big-deku-baba', name: 'Large Deku Baba', game: 'mm', actorId: 0x33, objectId: 0x31, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 1, killMacro: 'can_kill_baba_sticks', logicMacros: [], soulMacro: 'soul_deku_baba' },
 ];
 
+export const MM_POE_HUT_SLOTS: readonly EnemyDefinition[] = [3, 2, 1, 0].map(type => {
+  const sister = MM_NATIVE_EXTRA_VARIANTS.find(row => row.key === `mm-poe-sister-native-${type}`)!;
+  return { ...sister, key: 'mm-poe-hut-' + sister.name.toLowerCase(), targetAllowed: false };
+});
+
 const OOT_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
   ...['Sharp', 'Flat'].map((name, index) => ({
     key: `oot-composer-poe-native-${name.toLowerCase()}`, name, game: 'oot' as const,
@@ -2575,6 +2580,8 @@ type MmSceneProblem = {
 function mmEncounterRoots(scene: MmScene, map: MmMap, row: EnemyReplacement): MmActor[] {
   if (!row.kind || row.kind === 'variant')
     return [];
+  if (row.kind === 'poe-hut')
+    return scene.scene === 0x51 ? map.actors.filter(actor => actor.actorId === 0x1de && actor.params === 0) : [];
   if (row.kind === 'gold') {
     const source = ENEMY_GOLD_SKULLTULA_SOURCES.find(s => s.key === row.source)!;
     return source.game !== 'mm' || source.scene !== scene.scene ? [] :
@@ -3887,7 +3894,7 @@ function supplementalEnemyTargets(settings: Settings, binding: Pick<EnemyReplace
       : mmEncounterRoots(scene, map, { ...binding, target: source.key }))
       .map(actor => ({
         location: { game: 'mm' as const, scene: scene.scene, room: map.room, setup: map.setup, slot: actor.slot },
-        source: { key: source.key, actorId: source.actorId, habitat: source.habitat, params: binding.kind === 'keeta-guards' ? source.spawnParams : actor.params },
+        source: { key: source.key, actorId: source.actorId, habitat: source.habitat, params: binding.kind === 'keeta-guards' || binding.kind === 'poe-hut' ? source.spawnParams : actor.params },
       }))))
     : (OOT_ENCOUNTER_MEMORY_ROOMS[source.key] ?? []).filter(([scene, room]) => {
       const dungeon = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC'][scene];
@@ -3994,6 +4001,16 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     const guard = choose(supplementalEnemyTargets(settings, guardBinding, dynamicEnemyPool(settings, 'mm', 0xed, 0x43, spawnEncounter(namedSpawnId('mm', KEETA_GUARDS.key)).minibossEncounter), mq), 'mm', guardBinding);
     if (guard)
       output.push({ source: KEETA_GUARDS.key, target: guard.key, kind: 'keeta-guards' });
+    for (const source of MM_POE_HUT_SLOTS) {
+      const binding = { source: source.key, kind: 'poe-hut' as const };
+      const miniboss = spawnEncounter(namedSpawnId('mm', source.key)).minibossEncounter;
+      if (!enemySourceAllowedBySettings('mm', source.actorId, settings, source.spawnParams, miniboss))
+        continue;
+      const pool = dynamicEnemyPool(settings, 'mm', source.actorId, 0x51, miniboss);
+      const targets = supplementalEnemyTargets(settings, binding, pool, mq).map(target =>
+        target.key === 'mm-poe-sisters-encounter-native-target' ? enemyDefinition('mm-poe-sister-native-0') : target);
+      choose(targets, 'mm', binding);
+    }
     for (const source of SCRIPTED_MM_ENEMIES) {
       if (!scriptedMmSourceEnabled(settings, source))
         continue;
@@ -4219,6 +4236,7 @@ export const ENEMIES: readonly EnemyDefinition[] = [
     params: [], spawnParams: 0, killMacro: 'can_kill_leevers', logicMacros: [], soulMacro: 'soul_leever',
   })),
   KEETA_GUARDS,
+  ...MM_POE_HUT_SLOTS,
   ...ENEMY_GOLD_SKULLTULA_SOURCES.map(row => ({
     key: row.key, name: 'Gold Skulltula', game: row.game,
     actorId: row.game === 'oot' ? 0x95 : 0x50, objectId: row.game === 'oot' ? 0x24 : 0x20,
@@ -4237,7 +4255,7 @@ type EnemyReplacement = {
   duplicateGroup?: string;
   adaptiveGroup?: string;
   protectedPick?: boolean;
-  kind?: 'arena' | 'variant' | 'restore' | 'scripted' | 'keeta-guards' | 'gold' | 'desert-spawner' | 'field-spawner' | 'forest-bow' | 'burial-spawner';
+  kind?: 'arena' | 'variant' | 'restore' | 'scripted' | 'keeta-guards' | 'poe-hut' | 'gold' | 'desert-spawner' | 'field-spawner' | 'forest-bow' | 'burial-spawner';
   placement?: MmPlacement;
   ootr?: OotEnemizerChoice;
   field?: OotEnemizerChoice;
@@ -4885,7 +4903,7 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
     if (!points.length)
       points.push({ game: source.game });
     add(namedSpawnId(source.game, source.key), source.game, source.actorId, source.key, points,
-      kind === 'arena' || kind === 'restore' || kind === 'scripted' || kind === 'keeta-guards');
+      kind === 'arena' || kind === 'restore' || kind === 'scripted' || kind === 'keeta-guards' || kind === 'poe-hut');
   };
   for (const key of ['oot-dead-hand-encounter', 'oot-dark-link-encounter'])
     named(enemyDefinition(key), 'arena');
@@ -4894,6 +4912,8 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
   for (const source of SCRIPTED_MM_ENEMIES)
     named(source, 'scripted');
   named(KEETA_GUARDS, 'keeta-guards');
+  for (const source of MM_POE_HUT_SLOTS)
+    named(source, 'poe-hut');
   for (const source of ENEMY_GOLD_SKULLTULA_SOURCES) {
     const actorId = source.game === 'oot' ? 0x95 : 0x39;
     const points = source.slots.map(slot => ({ ...slot, game: source.game, scene: source.scene }));
@@ -4946,6 +4966,8 @@ export function enemyPlandoSlotIds(settings: Settings): string[] {
       if (scriptedMmSourceEnabled(sources, source))
         addNamed('mm', source.key);
     addNamed('mm', KEETA_GUARDS.key);
+    for (const source of MM_POE_HUT_SLOTS)
+      addNamed('mm', source.key);
     for (const source of ENEMY_GOLD_SKULLTULA_SOURCES)
       if (settings.enemyShuffleGoldSkulltulas && source.game === 'mm')
         addNamed('mm', source.key);
@@ -5250,7 +5272,7 @@ export function enemySoulSpecializations(macros: Readonly<Record<string, string>
 }
 
 export function scopedEnemyEncounter(pair: EnemyReplacement): boolean {
-  return pair.kind === 'forest-bow' || pair.kind === 'scripted' || pair.kind === 'arena' || pair.kind === 'restore' && pair.source === 'oot-gerudo-fighter-restored';
+  return pair.kind === 'forest-bow' || pair.kind === 'poe-hut' || pair.kind === 'scripted' || pair.kind === 'arena' || pair.kind === 'restore' && pair.source === 'oot-gerudo-fighter-restored';
 }
 
 function enemyFightLogicName(source: string) {

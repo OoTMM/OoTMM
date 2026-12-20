@@ -20,7 +20,7 @@ import {
 } from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
-  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ENEMY_MEMORY_POLICY,
+  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ENEMY_MEMORY_POLICY,
   enemyKeepsNativeEncounter, mmScriptedReleasedObjects, enemyWeight, enemyFormWeights, ootNativeEnemyDefinitionKey, ARWING_ENEMIES, enemySpawnMacroMatches,
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
@@ -3271,6 +3271,19 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   installGoldSkulltulaChoices(plan, roms, patch, supplementalRooms, foreignTargets, settings);
   installLilySourceChoices(plan, roms.mm.rom, patch, supplementalRooms, foreignTargets);
   installDesertLeeverShuffle(patch, plan, supplementalRooms, foreignTargets);
+  const poeHut = new Uint8Array(MM_POE_HUT_SLOTS.length * 8);
+  MM_POE_HUT_SLOTS.forEach((slot, i) => {
+    const row = plan.find(row => row.kind === 'poe-hut' && row.source === slot.key);
+    if (!row)
+      return;
+    const choice = dynamicEnemyChoice('mm', enemyDefinition(row.target), foreignTargets);
+    [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), 1].forEach((value, field) =>
+      bufWriteU16BE(poeHut, i * 8 + field * 2, value));
+    if (!isEmptyEnemyPlacement(row))
+      supplementalRooms.push({ game: 'mm', source: row.source, target: row.target, scene: 0x51, room: 0 });
+  });
+  if (poeHut.some(value => value))
+    patch.addSymbolPatch('ENEMY_MM_POE_HUT_CHOICES', poeHut);
   const guards = plan.find(row => row.kind === 'keeta-guards');
   if (guards) {
     const target = enemyDefinition(guards.target);
