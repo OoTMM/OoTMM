@@ -1207,58 +1207,32 @@ void KaleidoScope_DrawIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width, u1
     }
 }
 
-static Vtx sQuestEquipVtx[MM_QUEST_EQUIP_MAX][MM_QUEST_VTX_MAX][8];
-
-static Vtx* KaleidoScope_GetQuestEquipVtx(PlayState* play, s32 equipType, u32 slot, s32 vtxType)
+static Vtx* KaleidoScope_GetQuestEquipVtx(PlayState* play, u32 slot, s32 vtxType)
 {
-    Vtx* questVtx;
-    const Vtx* src;
+    const Vtx* questVtx = KaleidoScope_GetQuestVtx(play);
     Vtx* dst;
-    s32 frame;
 
-    questVtx = KaleidoScope_GetQuestVtx(play);
     if (!questVtx)
         return NULL;
 
-    frame = play->state.gfxCtx->displayListCounter & 1;
-    dst = &sQuestEquipVtx[equipType][vtxType][frame * 4];
+    dst = GRAPH_ALLOC(play->state.gfxCtx, 4 * sizeof(Vtx));
+    memcpy(dst, questVtx + slot * 4, 4 * sizeof(Vtx));
 
-    if (vtxType == MM_QUEST_VTX_SMALL_OUTLINE)
-        src = &sQuestEquipVtx[equipType][MM_QUEST_VTX_SMALL][frame * 4];
-    else
-        src = questVtx + slot * 4;
-
-    for (s32 i = 0; i < 4; i++)
-        dst[i] = src[i];
-
-    if (vtxType == MM_QUEST_VTX_SMALL)
+    if (vtxType == MM_QUEST_VTX_SMALL || vtxType == MM_QUEST_VTX_SMALL_OUTLINE)
     {
         dst[0].v.ob[0] += 16;
         dst[2].v.ob[0] += 16;
         dst[0].v.ob[1] -= 16;
         dst[1].v.ob[1] -= 16;
     }
-    else if (vtxType == MM_QUEST_VTX_PRIMARY_OUTLINE)
+    if (vtxType != MM_QUEST_VTX_SMALL)
     {
-        dst[0].v.ob[0] -= 2;
-        dst[2].v.ob[0] -= 2;
-        dst[1].v.ob[0] += 2;
-        dst[3].v.ob[0] += 2;
-        dst[0].v.ob[1] += 2;
-        dst[1].v.ob[1] += 2;
-        dst[2].v.ob[1] -= 2;
-        dst[3].v.ob[1] -= 2;
-    }
-    else if (vtxType == MM_QUEST_VTX_SMALL_OUTLINE)
-    {
-        dst[0].v.ob[0] -= 1;
-        dst[2].v.ob[0] -= 1;
-        dst[1].v.ob[0] += 1;
-        dst[3].v.ob[0] += 1;
-        dst[0].v.ob[1] += 1;
-        dst[1].v.ob[1] += 1;
-        dst[2].v.ob[1] -= 1;
-        dst[3].v.ob[1] -= 1;
+        s32 border = vtxType == MM_QUEST_VTX_PRIMARY_OUTLINE ? 2 : 1;
+        for (s32 i = 0; i < 4; ++i)
+        {
+            dst[i].v.ob[0] += (i & 1) ? border : -border;
+            dst[i].v.ob[1] += (i & 2) ? -border : border;
+        }
     }
 
     return dst;
@@ -1329,7 +1303,7 @@ static void KaleidoScope_DrawQuestEquipCustom(GraphicsContext* gfxCtx, s32 equip
 
     if (selected == equipped)
     {
-        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, equipType, slot, MM_QUEST_VTX_PRIMARY_OUTLINE);
+        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, slot, MM_QUEST_VTX_PRIMARY_OUTLINE);
         KaleidoScope_DrawEquippedOutline(gfxCtx, outlineVtx);
     }
 
@@ -1344,12 +1318,12 @@ static void KaleidoScope_DrawQuestEquipCustom(GraphicsContext* gfxCtx, s32 equip
     KaleidoScope_DrawTexQuadRGBA32Raw(gfxCtx, GetItemTexture(selectedItem), 32, 32, 0);
     if (secondary == none || secondary == selected || secondaryItem == ITEM_NONE)
         return;
-    smallVtx = KaleidoScope_GetQuestEquipVtx(play, equipType, slot, MM_QUEST_VTX_SMALL);
+    smallVtx = KaleidoScope_GetQuestEquipVtx(play, slot, MM_QUEST_VTX_SMALL);
     if (!smallVtx)
         return;
     if (secondary == equipped)
     {
-        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, equipType, slot, MM_QUEST_VTX_SMALL_OUTLINE);
+        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, slot, MM_QUEST_VTX_SMALL_OUTLINE);
         KaleidoScope_DrawEquippedOutline(gfxCtx, outlineVtx);
     }
     OPEN_DISPS(gfxCtx);
