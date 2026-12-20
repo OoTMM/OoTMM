@@ -310,6 +310,7 @@ static const u8 kHomeMusic[] = {
 
 #if defined(GAME_OOT)
 # define MAIN_PLAYER ((u8*)(0x80125630 + 0x3530))
+# define ROOM_AUDIO
 # define FONT_CACHE ((AudioPersistentCache*)(0x80125630 + 0x2b30))
 # define POP_CACHE 0x800b3a70
 # define INIT_SEQUENCE 0x800b7694
@@ -321,6 +322,7 @@ static const u8 kHomeMusic[] = {
 # define NATIVE_GAME_BIT 0
 #else
 # define MAIN_PLAYER ((u8*)(0x80200c70 + 0x4460))
+# define ROOM_AUDIO __attribute__((section(".room_audio")))
 # define FONT_CACHE ((AudioPersistentCache*)(0x80200c70 + 0x2b60))
 # define POP_CACHE 0x8018b7bc
 # define INIT_SEQUENCE 0x8018fad0
@@ -346,7 +348,7 @@ typedef struct
 }
 AudioPersistentCache;
 
-static void Audio_PopFanfareCache(int table)
+static ROOM_AUDIO void Audio_PopFanfareCache(int table)
 {
     if (table == 1 && FONT_CACHE->count)
     {
@@ -438,13 +440,13 @@ void Audio_InitRoomMusic(void)
     gComboCtx.musicDungeon = 0;
 }
 
-int Audio_RoomMusicPlaying(void)
+ROOM_AUDIO int Audio_RoomMusicPlaying(void)
 {
     return sMusicHome >= 0 && gSaveContext.seqId == sSceneSequence &&
         (MAIN_PLAYER[0] & 0x80) && MAIN_PLAYER[4] == sRoomSequence;
 }
 
-void Audio_SetRoomMusic(PlayState* play, int home)
+ROOM_AUDIO void Audio_SetRoomMusic(PlayState* play, int home)
 {
     if (home < 0 || home >= ARRAY_COUNT(kHomeMusic) || !kHomeMusic[home])
     {
@@ -469,7 +471,7 @@ void Audio_SetRoomMusic(PlayState* play, int home)
 #endif
 }
 
-static void transferScript(RoomScript* saved, u8* live, int restore)
+static ROOM_AUDIO void transferScript(RoomScript* saved, u8* live, int restore)
 {
     u32 base = *(u32*)(MAIN_PLAYER + 0x18);
     RoomScript* dst = restore ? (RoomScript*)live : saved;
@@ -482,7 +484,7 @@ static void transferScript(RoomScript* saved, u8* live, int restore)
         dst->stack[i] += base;
 }
 
-static void transferField(void* saved, void* live, size_t size, int restore)
+static ROOM_AUDIO void transferField(void* saved, void* live, size_t size, int restore)
 {
     if (restore)
         memcpy(live, saved, size);
@@ -490,7 +492,7 @@ static void transferField(void* saved, void* live, size_t size, int restore)
         memcpy(saved, live, size);
 }
 
-static __attribute__((noinline)) void transferPlayback(int restore)
+static ROOM_AUDIO __attribute__((noinline)) void transferPlayback(int restore)
 {
     RoomPlayback* p = sRoomPlayback;
 #define TRANSFER(field, ptr) transferField(&field, ptr, sizeof(field), restore)
@@ -553,7 +555,7 @@ static __attribute__((noinline)) void transferPlayback(int restore)
 #undef TRANSFER
 }
 
-void Audio_SaveRoomMusic(void)
+ROOM_AUDIO void Audio_SaveRoomMusic(void)
 {
     sSavedHome = -1;
     if (!sRoomPlayback || sMusicHome < 0)
@@ -567,14 +569,14 @@ void Audio_SaveRoomMusic(void)
     osSetIntMask(mask);
 }
 
-void Audio_ExportRoomMusic(void)
+ROOM_AUDIO void Audio_ExportRoomMusic(void)
 {
     gComboCtx.musicDungeon = sSavedHome + 1;
     if (sSavedHome >= 0)
         memcpy((void*)ROOM_MUSIC_HANDOFF, sRoomPlayback, sizeof(RoomPlayback));
 }
 
-void Audio_InitRoomSequence(int player, int seq, int arg)
+ROOM_AUDIO void Audio_InitRoomSequence(int player, int seq, int arg)
 {
     int room = player == 0 && sMusicHome >= 0 && seq == sSceneSequence;
     if (room)

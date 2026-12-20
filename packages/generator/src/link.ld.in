@@ -40,9 +40,20 @@ SECTIONS
 
   .item_names 0 : { KEEP(*(.item_names)); }
 
-  . = 0x80800000;
-
-  .patch : { KEEP(SORT(*)(.patch)); }
+#ifdef GAME_MM
+  .patch 0x801d1e80 : {
+    LONG(1) LONG(__room_audio_start) LONG(__room_audio_end - __room_audio_start)
+    __room_audio_start = .;
+    KEEP(*(.room_audio))
+    __room_audio_end = .;
+    . = ALIGN(8);
+    KEEP(SORT(*)(.patch));
+  }
+  ASSERT(__room_audio_end <= 0x801d2e80, "Room audio exceeds the unused MM waveform table")
+#else
+  .patch 0x80800000 : { KEEP(SORT(*)(.patch)); }
+#endif
+  . = 0x80800000 + SIZEOF(.patch);
   .symbols_addr : { KEEP(SORT(*)(.symbols_addr)); }
   .symbols_name : { KEEP(SORT(*)(.symbols_name)); }
 
