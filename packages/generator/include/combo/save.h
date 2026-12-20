@@ -54,6 +54,7 @@ typedef struct
     u32 eventId;
     u8 from;
     u8 playerName[8];
+    u8 blocked;
 }
 MultiDamageForce;
 

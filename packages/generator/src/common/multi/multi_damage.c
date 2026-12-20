@@ -24,6 +24,7 @@
 #define LINK_DEATH   0x1ff
 #define GRAB_REFRESH 20
 #define GRAB_TIMEOUT 80
+#define NAYRUS_LOVE_DURATION 1200
 
 static MultiDamageHit* sImpact;
 static MultiDamageHit* sAwaitingLaunch;
@@ -32,7 +33,21 @@ static u8 sLocalGrab;
 static u8 sGrabRefresh;
 static u16 sGrabEvent;
 static void* sLinkedGrabAction;
-static u8 sGrabTimers[ARRAY_COUNT(gSharedCustomSave.damage.pendingForce)];
+
+typedef struct
+{
+    u8 timer;
+    u8 blocked;
+}
+LinkedGrab;
+
+static LinkedGrab sGrabs[ARRAY_COUNT(gSharedCustomSave.damage.pendingForce)];
+
+static int nayrusLoveActive(void)
+{
+    int timer = gSaveContext.nayrusLoveTimer;
+    return timer > 0 && timer <= NAYRUS_LOVE_DURATION && gSave.info.playerData.health > 0;
+}
 
 static int isPreciseLaunch(u16 hit)
 {
@@ -284,7 +299,7 @@ static MultiDamageForce* findSender(const MultiPacketWalEventIn* pkt)
     for (int i = 0; i < ARRAY_COUNT(gSharedCustomSave.damage.pendingForce); ++i)
     {
         MultiDamageForce* force = &gSharedCustomSave.damage.pendingForce[i];
-        if (!force->eventId && !sGrabTimers[i])
+        if (!force->eventId && !sGrabs[i].timer)
             freeSlot = force;
         else if (force->from == pkt->wal.from && !memcmp(force->playerName, pkt->wal.playerName, sizeof(force->playerName)))
             return force;
@@ -317,19 +332,27 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
     }
     if (!Config_Flag(CFG_DAMAGE_LINK))
         return 1;
+    int shielded = nayrusLoveActive();
     int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
     if (knockback && (event == LINK_GRAB || event == LINK_RELEASE))
     {
         force = findSender(pkt);
         if (force)
-            sGrabTimers[force - damage->pendingForce] = event == LINK_GRAB ? GRAB_TIMEOUT : 0;
+        {
+            LinkedGrab* grab = &sGrabs[force - damage->pendingForce];
+            grab->blocked = shielded || (grab->timer && grab->blocked);
+            grab->timer = event == LINK_GRAB ? GRAB_TIMEOUT : 0;
+        }
         return 1;
     }
     if (knockback && (pkt->eventId & DAMAGE_AUX))
     {
         force = findSender(pkt);
         if (force)
+        {
             force->eventId = pkt->eventId;
+            force->blocked = shielded;
+        }
         return 1;
     }
 
@@ -342,6 +365,12 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
         force = findSender(pkt);
         if (force && (force->eventId >> 16) != ((pkt->eventId | DAMAGE_AUX) >> 16))
             force = NULL;
+    }
+    if (shielded || (force && force->blocked))
+    {
+        if (force)
+            force->eventId = 0;
+        return 1;
     }
     if (force)
         hit = (u16)pkt->eventId;
@@ -367,7 +396,7 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
 
 static int canApplyDamage(PlayState* play, Player* player, int hasReaction)
 {
-    if (player->invincibilityTimer && !gSharedCustomSave.damage.receiveDeath)
+    if ((player->invincibilityTimer || nayrusLoveActive()) && !gSharedCustomSave.damage.receiveDeath)
         return 0;
     if (gSave.info.playerData.health <= 0 || play->gameOverCtx.state != GAMEOVER_INACTIVE ||
         gSaveContext.gameMode || play->pauseCtx.state || play->transitionTrigger || play->transitionMode)
@@ -398,9 +427,14 @@ static int canApplyDamage(PlayState* play, Player* player, int hasReaction)
 static void updateLinkedGrab(PlayState* play, Player* player)
 {
     int held = 0;
-    for (int i = 0; i < ARRAY_COUNT(sGrabTimers); ++i)
+    for (int i = 0; i < ARRAY_COUNT(sGrabs); ++i)
     {
-        if (sGrabTimers[i] && --sGrabTimers[i])
+        LinkedGrab* grab = &sGrabs[i];
+        if (!grab->timer)
+            continue;
+        if (nayrusLoveActive())
+            grab->blocked = 1;
+        if (--grab->timer && !grab->blocked)
             held = 1;
     }
     if (gSharedCustomSave.damage.receiveDeath || gSave.info.playerData.health <= 0)
@@ -461,6 +495,8 @@ void Multi_ApplyDamage(PlayState* play)
             return;
         damage->receiveDeath = 0;
         sDeathHandled = 1;
+        if (nayrusLoveActive())
+            gSaveContext.nayrusLoveTimer = NAYRUS_LOVE_DURATION;
         gSave.info.playerData.health = 0;
         return;
     }
