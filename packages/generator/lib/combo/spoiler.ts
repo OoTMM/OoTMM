@@ -3,8 +3,8 @@ import type { EntranceData } from '@ootmm/data';
 import type { PlayerItem, LogicResult, LogicResultWorld, HintGossipFoolish, HintGossipPath, HintGossipItemExact, HintGossipItemRegion, AnalysisPath, SphereEntryEvent, Location } from '@ootmm/logic';
 
 import { sortBy } from 'lodash-es';
-import { ENTRANCES, REGIONS, entranceRustyKeys, hintLocations, SCENES } from '@ootmm/data';
-import { SETTINGS, TRICKS, MM_GENERIC_GROTTOS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS, enemyDefinition, ENEMIES, ENEMY_SCRIPTED_ROOMS, ENEMY_GOLD_SKULLTULA_SOURCES, OOT_DESERT_LEEVER_SLOTS, OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_ENCOUNTER_MEMORY_ROOMS } from '@ootmm/core';
+import { ENTRANCES, REGIONS, entranceRustyKeys, hintLocations } from '@ootmm/data';
+import { SETTINGS, TRICKS, MM_GENERIC_GROTTOS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS, enemyDefinition, enemySceneName, ENEMIES, ENEMY_SCRIPTED_ROOMS, ENEMY_GOLD_SKULLTULA_SOURCES, OOT_DESERT_LEEVER_SLOTS, OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_ENCOUNTER_MEMORY_ROOMS } from '@ootmm/core';
 import { DUNGEONS, DUNGEONS_BY_KEY, PATH_EVENT_DATA, BOSS_METADATA_BY_DUNGEON, ANALYSIS_EVENTS, WORLD_FLAGS, locationData, makeLocation } from '@ootmm/logic';
 
 import { itemName } from './names';
@@ -769,16 +769,8 @@ export function makeEntranceSpoilerLog(result: LogicResult, options: Options): s
   return writer.emit();
 }
 
-const ENEMY_SCENE_NAMES = new Map(Object.entries(SCENES).map(([key, id]) => [
-  `${key.slice(0, key.indexOf('_')).toLowerCase()}/${id}`,
-  key.slice(key.indexOf('_') + 1).toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, ch => ch.toUpperCase()),
-]));
-
-ENEMY_SCENE_NAMES.set('oot/65', 'Royal Family’s Tomb');
-ENEMY_SCENE_NAMES.set('mm/86', 'Ikana Castle Throne Room');
-
 function enemyRoomLabel(game: string, scene: number, room: number, setup?: number, slot?: number) {
-  const name = ENEMY_SCENE_NAMES.get(`${game}/${scene}`);
+  const name = enemySceneName(game, scene);
   const id = `0x${scene.toString(16).padStart(2, '0')}`;
   return [name ? `${name} (${id})` : `Scene ${id}`, `room ${room}`,
   setup === undefined ? undefined : `setup ${setup}`,
