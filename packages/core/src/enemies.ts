@@ -30,6 +30,7 @@ import { Random, shuffle } from './random';
 import { mmRoomOverlapStates, ootRoomOverlapStates } from './enemy-room-overlap';
 import { ENEMY_OOT_POSITIONS } from './enemy-position-data';
 import {
+  findSpawnEncounter,
   spawnEncounter,
   spawnEncounterAllows,
   validateSpawnRegistry,
@@ -981,6 +982,50 @@ export function isMinibossEnemy(game: Game, actorId: number, params?: number): b
 
 function minibossOnly(settings: Partial<Settings>, game: Game): boolean {
   return !!(game === 'oot' ? settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMmMinibossOnly);
+}
+
+export function enemyShuffleEnabled(settings: Settings, game: Game): boolean {
+  return (settings.games === 'ootmm' || settings.games === game) &&
+    (minibossOnly(settings, game) || (game === 'oot' ? settings.enemyShuffleOot : settings.enemyShuffleMm));
+}
+
+const plandoTargets = new Map<Game, ReadonlyMap<string, EnemyDefinition>>();
+
+function allPlandoTargets(game: Game) {
+  let targets = plandoTargets.get(game);
+  if (!targets) {
+    targets = new Map(enemyShuffleTargets(game, true).map(enemy => [enemy.key, enemy]));
+    plandoTargets.set(game, targets);
+  }
+  return targets;
+}
+
+function plandoTargetEnabled(settings: Settings, host: Game, target: EnemyDefinition) {
+  if (!enemyShuffleEnabled(settings, host))
+    return false;
+  const miniboss = isMinibossEnemy(target.game, target.actorId, target.spawnParams);
+  if (minibossOnly(settings, host))
+    return miniboss;
+  return (settings.crossGameEnemies || (target.donor ?? target.game) === host) &&
+    (settings.enemyShuffleMinibosses || !miniboss);
+}
+
+export function enemyPlandoTargets(settings: Settings, game: Game) {
+  return [...allPlandoTargets(game).values()].filter(target => plandoTargetEnabled(settings, game, target));
+}
+
+export function isEnemyPlandoEntry(id: string, key: unknown): boolean {
+  const slot = findSpawnEncounter(id);
+  return !!slot?.sourceKey && !slot.excluded && typeof key === 'string' && allPlandoTargets(slot.game).has(key);
+}
+
+function plannedEnemy(settings: Settings, id: string) {
+  const key = settings.plando.enemies?.[id];
+  if (!key)
+    return undefined;
+  const game = spawnEncounter(id).game;
+  const target = allPlandoTargets(game).get(key);
+  return target && plandoTargetEnabled(settings, game, target) ? enemyDefinition(key) : undefined;
 }
 
 export function enemyKeepsNativeEncounter(game: Game, actorId: number, params: number | undefined,
