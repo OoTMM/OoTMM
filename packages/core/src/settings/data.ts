@@ -3261,7 +3261,7 @@ export const SETTINGS = [{
   name: 'Damage Link',
   category: 'main',
   type: 'enum',
-  description: 'Shares hits and their fire, ice and shock effects with teammates. Each player takes ongoing burn and freeze damage locally. Enabling knockback also launches teammates in a random direction with the same strength.',
+  description: 'Shares hits and their fire, ice and shock effects with teammates. Each player takes ongoing burn and freeze damage locally. Enabling knockback also shares enemy grabs and launches teammates in a random direction with the same strength.',
   values: [
     { value: 'off', name: 'Off' },
     { value: 'damage', name: 'Damage only' },

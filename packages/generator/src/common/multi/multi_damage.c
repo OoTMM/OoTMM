@@ -19,8 +19,18 @@
 #define ELEMENTAL_FORCE_SHIFT (DAMAGE_AMOUNT_BITS + 2)
 #define PRECISE_LAUNCH 0xe000u
 
+#define LINK_RELEASE 0x1fd
+#define LINK_GRAB    0x1fe
+#define GRAB_REFRESH 20
+#define GRAB_TIMEOUT 80
+
 static MultiDamageHit* sImpact;
 static MultiDamageHit* sAwaitingLaunch;
+static u8 sLocalGrab;
+static u8 sGrabRefresh;
+static u16 sGrabEvent;
+static void* sLinkedGrabAction;
+static u8 sGrabTimers[ARRAY_COUNT(gSharedCustomSave.damage.pendingForce)];
 
 static int isPreciseLaunch(u16 hit)
 {
@@ -128,6 +138,13 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int ef
 static u32 nextDamageEvent(MultiDamageSave* damage)
 {
     u32 id = MULTI_EVENT_DAMAGE | ((damage->nextSequence & 0x3fff) << 16);
+    if (!damage->sentForce && sGrabEvent)
+    {
+        ++damage->nextSequence;
+        id |= sGrabEvent;
+        sGrabEvent = 0;
+        return id;
+    }
     if (damage->send.count)
     {
         MultiDamageHit* entry = &damage->send.hits[damage->send.head];
@@ -160,8 +177,8 @@ static void sendDamage(void)
         return;
     if (!damage->eventId)
     {
-        if ((!damage->send.count && !damage->outgoing) ||
-            sAwaitingLaunch == &damage->send.hits[damage->send.head])
+        if (!sGrabEvent && ((!damage->send.count && !damage->outgoing) ||
+            sAwaitingLaunch == &damage->send.hits[damage->send.head]))
             return;
         damage->eventId = nextDamageEvent(damage);
         damage->token = gSharedCustomSave.multi.ackToken++;
@@ -181,8 +198,26 @@ static void sendDamage(void)
         Multi_Disconnect();
 }
 
+static void updateLocalGrab(Player* player)
+{
+    int grabbed = player && !sLinkedGrabAction && (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED) &&
+        gSave.info.playerData.health > 0 && gComboCtx.isMultiConnected;
+    if (sGrabRefresh)
+        --sGrabRefresh;
+    if (grabbed && (!sLocalGrab || !sGrabRefresh))
+    {
+        sGrabEvent = LINK_GRAB;
+        sGrabRefresh = GRAB_REFRESH;
+    }
+    else if (!grabbed && sLocalGrab)
+        sGrabEvent = LINK_RELEASE;
+    sLocalGrab = grabbed;
+}
+
 void Multi_SendDamage(PlayState* play)
 {
+    if (Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
+        updateLocalGrab(GET_PLAYER(play));
     sAwaitingLaunch = NULL;
     if (sImpact)
     {
@@ -208,7 +243,7 @@ void Multi_FlushDamage(void)
     sImpact = NULL;
     sAwaitingLaunch = NULL;
     gMulti.ttlDamage = 0;
-    while (gComboCtx.isMultiConnected && (damage->eventId || damage->outgoing || damage->send.count))
+    while (gComboCtx.isMultiConnected && (damage->eventId || damage->outgoing || damage->send.count || sGrabEvent))
     {
         sendDamage();
         damage->eventId = 0;
@@ -221,7 +256,7 @@ static MultiDamageForce* findSender(const MultiPacketWalEventIn* pkt)
     for (int i = 0; i < ARRAY_COUNT(gSharedCustomSave.damage.pendingForce); ++i)
     {
         MultiDamageForce* force = &gSharedCustomSave.damage.pendingForce[i];
-        if (!force->eventId)
+        if (!force->eventId && !sGrabTimers[i])
             freeSlot = force;
         else if (force->from == pkt->wal.from && !memcmp(force->playerName, pkt->wal.playerName, sizeof(force->playerName)))
             return force;
@@ -245,9 +280,17 @@ int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt)
     if (from == Multi_WorldID() && !pkt->wal.playerName[0])
         return 1;
 
+    u32 event = pkt->eventId & (DAMAGE_AUX | 0xffff);
     if (!Config_Flag(CFG_DAMAGE_LINK))
         return 1;
     int knockback = Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK);
+    if (knockback && (event == LINK_GRAB || event == LINK_RELEASE))
+    {
+        force = findSender(pkt);
+        if (force)
+            sGrabTimers[force - damage->pendingForce] = event == LINK_GRAB ? GRAB_TIMEOUT : 0;
+        return 1;
+    }
     if (knockback && (pkt->eventId & DAMAGE_AUX))
     {
         force = findSender(pkt);
@@ -318,6 +361,28 @@ static int canApplyDamage(PlayState* play, Player* player, int hasReaction)
     return 1;
 }
 
+static void updateLinkedGrab(PlayState* play, Player* player)
+{
+    int held = 0;
+    for (int i = 0; i < ARRAY_COUNT(sGrabTimers); ++i)
+    {
+        if (sGrabTimers[i] && --sGrabTimers[i])
+            held = 1;
+    }
+    if (gSave.info.playerData.health <= 0)
+        held = 0;
+
+    if (player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED)
+    {
+        if (sLinkedGrabAction && player->actionFunc == sLinkedGrabAction)
+            player->av2.actionVar2 = held ? 0 : 101;
+        return;
+    }
+    sLinkedGrabAction = NULL;
+    if (held && canApplyDamage(play, player, 1) && play->grabPlayer && play->grabPlayer(play, player))
+        sLinkedGrabAction = player->actionFunc;
+}
+
 static void checkBurning(PlayState* play, Player* player)
 {
     if (!player->isBurning)
@@ -354,6 +419,8 @@ void Multi_ApplyDamage(PlayState* play)
     player = GET_PLAYER(play);
     if (!player || player->actor.id != ACTOR_PLAYER)
         return;
+    if (Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
+        updateLinkedGrab(play, player);
     checkBurning(play, player);
     if (!amount && !damage->receive.count)
         return;
