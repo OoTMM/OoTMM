@@ -213,6 +213,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     MULTIPLAYER: settings.mode !== 'single',
     DAMAGE_LINK: settings.mode !== 'single' && (settings.damageLink === 'damage' || settings.damageLink === 'knockback'),
     DAMAGE_LINK_KNOCKBACK: settings.mode !== 'single' && settings.damageLink === 'knockback',
+    DEATH_LINK: settings.mode !== 'single' && settings.deathLink,
     SHARED_TRAPS: settings.mode === 'coop' || (settings.mode === 'multi' && settings.trapsLink),
     MM_OPEN_WF: world.resolvedFlags.openDungeonsMm.has('WF'),
     MM_OPEN_SH: world.resolvedFlags.openDungeonsMm.has('SH'),

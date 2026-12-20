@@ -88,7 +88,7 @@ static s32 changeHealth(s16 amount, const PlayerHitParams* hit, int effect)
     {
         int lost = before - gSave.info.playerData.health;
         int gloom = Player_GloomWholeHearts(lost);
-        if (!g.sharedTrapActive && !sLocalDamage)
+        if (!g.sharedTrapActive && !sLocalDamage && (gSave.info.playerData.health || !Config_Flag(CFG_DEATH_LINK)))
             Multi_QueueDamage(lost, gloom, hit, effect);
         Player_ApplyGloom(lost, gloom);
     }

@@ -319,6 +319,7 @@ int Save_TryPermadeath(PlayState* play)
     u32 slot = gSaveContext.fileNum;
     int state = play->gameOverCtx.state;
 
+    Multi_CheckDeath(play);
     if (state == GAMEOVER_INACTIVE)
     {
         deathHandled = 0;

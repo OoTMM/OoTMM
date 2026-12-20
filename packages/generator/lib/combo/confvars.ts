@@ -371,6 +371,7 @@ export const CONFVARS = [
   ...ROOM_PRESETS.map(([preset]) => preset),
   'ENEMY_INFINITE_RANGE',
   'ER_DOORS_HINTS',
+  'DEATH_LINK',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];

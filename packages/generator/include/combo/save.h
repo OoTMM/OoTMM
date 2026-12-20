@@ -70,8 +70,12 @@ typedef struct
     MultiDamageQueue receive;
     MultiDamageForce pendingForce[128];
     u8 sentForce;
+    u8 sendDeath;
+    u8 receiveDeath;
 }
 MultiDamageSave;
+
+ASSERT_SIZE(MultiDamageSave, 0xc1c);
 
 typedef struct ALIGNED(16)
 {

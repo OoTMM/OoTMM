@@ -3270,6 +3270,14 @@ export const SETTINGS = [{
   default: 'off',
   cond: (s: any) => s.mode !== 'single',
 }, {
+  key: 'deathLink',
+  name: 'Death Link',
+  category: 'main',
+  type: 'boolean',
+  description: 'When one player reaches zero health, everyone else does too. Bottled fairies can still revive each player individually. Works independently of Damage Link.',
+  default: false,
+  cond: (s: any) => s.mode !== 'single',
+}, {
   key: 'songOfDoubleTimeOot',
   name: 'Song of Double Time (OoT)',
   category: 'items.extensions.oot',
