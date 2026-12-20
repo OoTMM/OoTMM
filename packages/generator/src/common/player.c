@@ -212,6 +212,18 @@ static int hitEffect(Player* player, int type)
     return HIT_SPECIAL_EFFECT_NONE;
 }
 
+static f32 throwLift(Player* player, f32 lift)
+{
+    if (!(player->stateFlags2 & PLAYER_ACTOR_STATE2_GRABBED) || lift <= 0.f || !player->actor.floorPoly)
+        return lift;
+
+    f32 height = player->actor.world.pos.y - player->actor.floorHeight;
+    if (height <= 0.f)
+        return lift;
+    height = MIN(height, 180.f);
+    return (lift + 0.5f + sqrtf(SQ(lift - 0.5f) + height * (4.f / 3.f))) * 0.5f;
+}
+
 s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const PlayerHitParams* hit)
 {
     PlayerHitParams launch;
@@ -219,7 +231,13 @@ s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const Pla
     if (sLocalDamage)
         return true;
 
-    if (hit->type == PLAYER_HIT_RESPONSE_NONE && Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) &&
+    if (hit->type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE && Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK))
+    {
+        launch = *hit;
+        launch.velocityY = throwLift(player, hit->velocityY);
+        hit = &launch;
+    }
+    else if (hit->type == PLAYER_HIT_RESPONSE_NONE && Config_Flag(CFG_DAMAGE_LINK_KNOCKBACK) &&
         !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
 #if defined(GAME_OOT)

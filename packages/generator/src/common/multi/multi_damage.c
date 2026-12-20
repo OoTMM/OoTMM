@@ -17,16 +17,27 @@
 
 #define ELEMENTAL_HIT (3u << KNOCKBACK_TYPE_SHIFT)
 #define ELEMENTAL_FORCE_SHIFT (DAMAGE_AMOUNT_BITS + 2)
+#define PRECISE_LAUNCH 0xe000u
+
+static MultiDamageHit* sImpact;
+static MultiDamageHit* sAwaitingLaunch;
+
+static int isPreciseLaunch(u16 hit)
+{
+    return (hit & PRECISE_LAUNCH) == PRECISE_LAUNCH;
+}
 
 static int hitElement(u16 hit)
 {
-    if ((hit & ELEMENTAL_HIT) != ELEMENTAL_HIT)
+    if ((hit & PRECISE_LAUNCH) != ELEMENTAL_HIT)
         return HIT_SPECIAL_EFFECT_NONE;
     return (hit >> DAMAGE_AMOUNT_BITS) & 3;
 }
 
 static int hitKnockback(u16 hit)
 {
+    if (isPreciseLaunch(hit))
+        return PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE;
     if (hitElement(hit))
         return (hit >> ELEMENTAL_FORCE_SHIFT) & 3;
     return hit >> KNOCKBACK_TYPE_SHIFT;
@@ -54,6 +65,21 @@ static u16 packForce(const PlayerHitParams* hit)
     return (CLAMP(speed, 0, 255) << 8) | (u8)CLAMP(velocity, -128, 127);
 }
 
+static int packPreciseLaunch(MultiDamageHit* entry, const PlayerHitParams* hit)
+{
+    if (hit->invincibility != 20 || hit->speed < 0.f || hit->speed >= 32.f ||
+        hit->velocityY < 0.f || hit->velocityY >= 64.f)
+        return 0;
+    int speed = MIN(1023, (int)(hit->speed * 32.f + 0.5f));
+    int lift = MIN(1023, (int)(hit->velocityY * 16.f + 0.5f));
+    if (!(speed & 7) && !(lift & 3) && lift <= 508)
+        return 0;
+    u32 packed = (speed << 10) | lift;
+    entry->hit |= PRECISE_LAUNCH | ((packed >> 16) << DAMAGE_AMOUNT_BITS);
+    entry->force = (u16)packed;
+    return 1;
+}
+
 void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int effect)
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
@@ -69,10 +95,20 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int ef
 
     if (!damage->nextSequence && !damage->send.count && !damage->eventId && gComboCtx.isMultiConnected)
         damage->nextSequence = gComboCtx.multiSeqGame;
-    MultiDamageHit* entry = queuePush(&damage->send);
+    MultiDamageHit* entry;
+    if (sAwaitingLaunch && !amount && type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE)
+    {
+        entry = sAwaitingLaunch;
+        amount = entry->hit & DAMAGE_AMOUNT_MASK;
+        sAwaitingLaunch = NULL;
+    }
+    else
+        entry = queuePush(&damage->send);
     if (entry)
     {
         entry->hit = MIN(amount, MAX_DAMAGE);
+        if (!effect && type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE && packPreciseLaunch(entry, hit))
+            return;
         entry->force = type ? packForce(hit) : 0;
         if (effect)
             entry->hit |= ELEMENTAL_HIT | (type << ELEMENTAL_FORCE_SHIFT) | (effect << DAMAGE_AMOUNT_BITS);
@@ -80,6 +116,8 @@ void Multi_QueueDamage(int amount, int gloom, const PlayerHitParams* hit, int ef
             entry->hit |= (type << KNOCKBACK_TYPE_SHIFT) | (CLAMP(hit->invincibility, 0, 31) << DAMAGE_AMOUNT_BITS);
         else if (!knockback)
             entry->hit |= MIN(gloom, MAX_HEARTS) << DAMAGE_AMOUNT_BITS;
+        else
+            sImpact = entry;
         return;
     }
 
@@ -114,7 +152,7 @@ static u32 nextDamageEvent(MultiDamageSave* damage)
     return id;
 }
 
-void Multi_SendDamage(void)
+static void sendDamage(void)
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
     MultiPacketWalEventOut pkt;
@@ -122,7 +160,8 @@ void Multi_SendDamage(void)
         return;
     if (!damage->eventId)
     {
-        if (!damage->send.count && !damage->outgoing)
+        if ((!damage->send.count && !damage->outgoing) ||
+            sAwaitingLaunch == &damage->send.hits[damage->send.head])
             return;
         damage->eventId = nextDamageEvent(damage);
         damage->token = gSharedCustomSave.multi.ackToken++;
@@ -142,6 +181,23 @@ void Multi_SendDamage(void)
         Multi_Disconnect();
 }
 
+void Multi_SendDamage(PlayState* play)
+{
+    sAwaitingLaunch = NULL;
+    if (sImpact)
+    {
+        Player* player = GET_PLAYER(play);
+#if defined(GAME_OOT)
+        if (player && player->knockbackType == 2 && !player->knockbackDamage)
+#else
+        if (player && player->unk_B75 == 3 && !player->unk_B74)
+#endif
+            sAwaitingLaunch = sImpact;
+        sImpact = NULL;
+    }
+    sendDamage();
+}
+
 void Multi_FlushDamage(void)
 {
     MultiDamageSave* damage = &gSharedCustomSave.damage;
@@ -149,10 +205,12 @@ void Multi_FlushDamage(void)
     if (!Config_Flag(CFG_DAMAGE_LINK))
         return;
 
+    sImpact = NULL;
+    sAwaitingLaunch = NULL;
     gMulti.ttlDamage = 0;
     while (gComboCtx.isMultiConnected && (damage->eventId || damage->outgoing || damage->send.count))
     {
-        Multi_SendDamage();
+        sendDamage();
         damage->eventId = 0;
     }
 }
@@ -309,7 +367,9 @@ void Multi_ApplyDamage(PlayState* play)
         int extra = (entry->hit >> DAMAGE_AMOUNT_BITS) & GLOOM_MASK;
         force = entry->force;
         gloom = Player_GloomWholeHearts(amount);
-        if (effect)
+        if (isPreciseLaunch(entry->hit))
+            invincibility = 20;
+        else if (effect)
         {
             invincibility = 20;
             if (effect == HIT_SPECIAL_EFFECT_ICE)
@@ -353,6 +413,12 @@ void Multi_ApplyDamage(PlayState* play)
         {
             f32 speed = (force >> 8) * 0.25f;
             f32 lift = (s8)force * 0.25f;
+            if (isPreciseLaunch(entry->hit))
+            {
+                u32 packed = (((entry->hit >> DAMAGE_AMOUNT_BITS) & 15) << 16) | force;
+                speed = (packed >> 10) * (1.f / 32.f);
+                lift = (packed & 1023) * (1.f / 16.f);
+            }
             Player_ApplyLinkedHit(play, player, type, speed, lift, invincibility);
             return;
         }

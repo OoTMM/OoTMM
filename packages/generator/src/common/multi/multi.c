@@ -445,7 +445,10 @@ void Multi_Update(PlayState* play)
     {
         Multi_Resend();
         Multi_QueryWal();
-        Multi_SendDamage();
+    }
+    Multi_SendDamage(play);
+    if (gComboCtx.isMultiConnected)
+    {
         Multi_SendPosition(play);
     }
 

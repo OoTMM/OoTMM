@@ -173,7 +173,7 @@ int Multi_SendPacket(MultiPacketHeader* pkt, u32 size);
 void Multi_SendPosition(PlayState* play);
 void Multi_UpdateWisps(void);
 void Multi_UpdateWisp(PlayState* play, MultiPacketPositionIn* pkt);
-void Multi_SendDamage(void);
+void Multi_SendDamage(PlayState* play);
 int Multi_ReceiveDamage(const MultiPacketWalEventIn* pkt);
 void Multi_ApplyDamage(PlayState* play);
 
