@@ -11,6 +11,7 @@
 #include <combo/oot/actors/Bg_Bdan_Switch.h>
 #include <combo/oot/actors/Obj_Lightswitch.h>
 #include <combo/oot/actors/En_Go2.h>
+#include <combo/oot/actors/Fishing.h>
 
 static Actor *csActor = NULL;
 
@@ -176,6 +177,9 @@ static s32 OnePointCutscene_ShouldCutscenePlay(PlayState *play, Actor *actor)
 
 s16 OnePointCutscene_InitHook(PlayState *play, s16 csId, s16 timer, Actor *actor, s16 parentCamId)
 {
+    if (csId == 9806 && play->sceneId == SCE_OOT_FISHING_POND && play->gameOverCtx.state == GAMEOVER_DEATH_START)
+        Fishing_EndOnDeath(play);
+
     csActor = actor;
     if (!OnePointCutscene_ShouldCutscenePlay(play, actor))
         return SUBCAM_NONE;

@@ -2,6 +2,7 @@
 #include <combo/traps.h>
 
 #if defined(GAME_OOT)
+# include <combo/oot/actors/Fishing.h>
 # include <combo/oot/form_combat.h>
 #endif
 
@@ -124,6 +125,8 @@ void Play_UpdateTraps(PlayState* play)
     if (Player_InCsMode(play) || Message_GetState(&play->msgCtx))
         return;
 #if defined(GAME_OOT)
+    if (Fishing_IsActive(play, player))
+        return;
     u8 form = OotPlayerForm();
     if ((type == TRAP_FIRE && (form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_ZORA)) ||
         (type == TRAP_ICE && form == ITEM_OOT_FORM_ZORA))
