@@ -1028,4 +1028,6 @@
 - { id: MM_KEY_RING_SS, type: KEY, add: [MM_KEY_RING, 8], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Secret Shrine)" }
 - { id: OOT_SMALL_KEY_TOWER, type: KEY, add: [OOT_SMALL_KEY, SCE_OOT_GANON_TOWER], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "a <C0>Small Key (Ganon's Tower)" }
 - { id: OOT_KEY_RING_TOWER, type: KEY, add: [OOT_KEY_RING, SCE_OOT_GANON_TOWER], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Ganon's Tower)" }
+- { id: MM_SMALL_KEY_IST, type: KEY, add: [MM_SMALL_KEY, 9], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Inverted Stone Tower)" }
+- { id: MM_KEY_RING_IST, type: KEY, add: [MM_KEY_RING, 9], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Inverted Stone Tower)" }
 - { id: MM_SCOOP, flags: 0x00 } # Scoop, MUST be the last entry

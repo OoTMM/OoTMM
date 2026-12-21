@@ -163,6 +163,7 @@ export const SMALL_KEYS_MM = new Set([
   Items.MM_SMALL_KEY_SH,
   Items.MM_SMALL_KEY_GB,
   Items.MM_SMALL_KEY_ST,
+  Items.MM_SMALL_KEY_IST,
 ]);
 
 export const KEY_RINGS_MM = new Set([
@@ -175,6 +176,7 @@ export const KEY_RINGS_MM = new Set([
   Items.MM_KEY_RING_SH,
   Items.MM_KEY_RING_GB,
   Items.MM_KEY_RING_ST,
+  Items.MM_KEY_RING_IST,
 ]);
 
 export const BOSS_KEYS_OOT = new Set([

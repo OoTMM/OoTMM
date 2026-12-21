@@ -37,8 +37,7 @@ test.each([false, true])('dungeon soul checks use the item in the pool (shared=%
   const { worlds: [world], allItems } = await worldState(new Monitor({ onLog: () => {} }), opts);
 
   const wizzrobe = sharedSoulsEnemy ? Items.SHARED_SOUL_ENEMY_WIZZROBE : Items.MM_SOUL_ENEMY_WIZZROBE;
-  const fireArrow = 'MM Snowhead Temple Fire Arrow';
-  expect(world.areas['MM Snowhead Temple Lower Wizzrobe Room'].locations[fireArrow]).toBe(exprHas(wizzrobe, 1));
+  expect(world.exprParsers.mm.parse('can_clear_encounter(MM_SNOWHEAD_FIRE_ARROW_WIZZROBE)')).toBe(exprHas(wizzrobe, 1));
   expect(world.exprParsers.mm.parse('soul_enemy(MM_SOUL_ENEMY_WIZZROBE)')).toBe(exprHas(wizzrobe, 1));
   expect(allItems.get(makePlayerItem(wizzrobe, 0))).toBe(1);
 

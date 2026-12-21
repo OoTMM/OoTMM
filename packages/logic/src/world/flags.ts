@@ -52,7 +52,7 @@ function resolveWorldFlag<T extends WorldFlag>(settings: Settings, random: Rando
       if (flag === 'smallKeyRingOot')
         values = values.filter(d => !['DT', 'DC', 'JJ', 'IC', 'Tower'].includes(d));
       if (flag === 'smallKeyRingMm')
-        values = values.filter(d => !['SSH', 'OSH', 'BtW', 'ACoI', 'SS'].includes(d));
+        values = values.filter(d => !['SSH', 'OSH', 'BtW', 'ACoI', 'SS', 'IST'].includes(d));
     }
     let set: string[] = [];
     let unset: string[] = [];

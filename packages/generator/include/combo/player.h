@@ -27,6 +27,12 @@
 #define PLAYER_ACTOR_STATE_CUTSCENE_FROZEN      0x20000000
 #define PLAYER_ACTOR_STATE_GROTTO               0x80000000
 
+#if defined(GAME_OOT)
+# define PLAYER_ACTOR_STATE2_GRABBED PLAYER_STATE2_GRABBED
+#else
+# define PLAYER_ACTOR_STATE2_GRABBED PLAYER_STATE2_MM_80
+#endif
+
 typedef enum PlayerCsAction {
     /*   -1 */ PLAYER_CSACTION_NEG1 = -1, // Specific to Kafei, any negative number works
     /* 0x00 */ PLAYER_CSACTION_NONE,
@@ -197,6 +203,15 @@ int Player_GloomWholeHearts(int damage);
 void Player_ApplyGloom(int damage, int wholeHearts);
 void Player_ClampHealth(void);
 
+typedef enum
+{
+    PLAYER_HIT_RESPONSE_NONE,
+    PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE,
+    PLAYER_HIT_RESPONSE_KNOCKBACK_SMALL,
+    PLAYER_HIT_RESPONSE_FROZEN,
+    PLAYER_HIT_RESPONSE_ELECTRIFIED,
+} PlayerHitResponse;
+
 typedef struct PlayerHitParams
 {
     s32 type;
@@ -207,9 +222,17 @@ typedef struct PlayerHitParams
 }
 PlayerHitParams;
 
+static inline int Player_IsKnockbackResponse(s32 type)
+{
+    return type == PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE || type == PLAYER_HIT_RESPONSE_KNOCKBACK_SMALL;
+}
+
 s32 Player_ApplyHitDamage(PlayState* play, Player* player, s32 damage, const PlayerHitParams* hit);
 void Player_ApplyDamage(PlayState* play, Player* player, s32 type, f32 speed, f32 velocityY, s16 yaw, s32 invincibility);
-void Player_ApplyLinkedKnockback(PlayState* play, Player* player, int type, f32 speed, f32 velocityY, int invincibility);
+void Player_ApplyLinkedHit(PlayState* play, Player* player, int type, f32 speed, f32 velocityY, int invincibility);
+int Player_CanApplyEffect(PlayState* play, Player* player, int effect);
+int Player_IsFireproof(Player* player);
+void Player_StartBurning(Player* player);
 void Player_UseItem(PlayState* play, Player* link, s16 itemId);
 s32 Player_CheckHostileLockOn(Player* link);
 s32 Player_IsChildWithHylianShield(Player* link);

@@ -100,26 +100,40 @@ static void goronFinisherDistortion(Camera* camera)
     view->distortionSpeed = 1.5f;
 }
 
-static int goronPunchBreakableWall(Actor* actor)
+static void goronPunchImpact(PlayState* play, Player* p, Vec3f* pos, Vec3s rotation, int totem)
 {
-    return actor && (actor->id == ACTOR_BG_BOMBWALL ||
-        (actor->id == ACTOR_BG_BREAKWALL && (((u16)actor->params >> 13) & 3) != 3));
+    if (!play->actorCtx.freezeFlashTimer)
+        play->actorCtx.freezeFlashTimer = 1;
+    Rumble_Request(0.f, 255, 20, 150);
+    ((void (*)(PlayState*, s32, s32, s32))OverlayAddr(0x80840a6c))(play, 27767, 7, 20);
+    if (!totem)
+        Actor_PlaySfx(&p->actor, NA_SE_IT_HAMMER_HIT);
+    Actor_Spawn(&play->actorCtx, play, ACTOR_OOT_GORON_IMPACT,
+        pos->x, pos->y, pos->z, rotation.x, rotation.y, rotation.z, 500);
 }
 
 static int goronPunchRecoil(FormStrike* this, PlayState* play, Player* p)
 {
     if (this->base.action < FORM_ACTION_PUNCH_LEFT || this->base.action > FORM_ACTION_FINISHER ||
-        !this->base.meleePose || this->recovering || !this->sweep[0].active)
+        !this->base.meleePose || this->recovering || !this->sweep[0].active || this->base.punchImpacted)
         return 0;
     const PunchAnimation* sequence = &kPunches[0][this->combo];
     if (this->punchHitFrame < sequence->firstHit || this->punchHitFrame > sequence->lastHit)
         return 0;
+    if (this->base.punchTargetId)
+    {
+        Vec3f pos;
+        Math_Vec3s_ToVec3f(&pos, &this->base.punchContact);
+        goronPunchImpact(play, p, &pos, (Vec3s){ -0x4000, this->punchYaw, 0 },
+            this->base.punchTargetId == ACTOR_BG_HIDAN_DALM);
+        this->base.punchImpacted = 1;
+        return 0;
+    }
     int bounced = 0;
     for (int i = 0; i < 2; ++i)
     {
         Collider* blade = &this->blade[i].base;
-        if ((blade->atFlags & AT_BOUNCED) &&
-            !((blade->atFlags & AT_HIT) && goronPunchBreakableWall(blade->at)))
+        if (blade->atFlags & AT_BOUNCED)
             bounced = 1;
     }
     if (!bounced)
@@ -147,20 +161,14 @@ static int goronPunchRecoil(FormStrike* this, PlayState* play, Player* p)
             if ((this->blade[i].base.atFlags & AT_HIT) && this->blade[i].base.at == &wallActor->actor)
                 wallHit = 1;
         }
-        if (!wallHit && wallActor && goronPunchBreakableWall(&wallActor->actor) &&
+        if (!wallHit && wallActor && OotForm_IsPunchBreakable(&wallActor->actor) &&
             this->punchHitFrame < sequence->lastHit)
             return 0;
-        if (!play->actorCtx.freezeFlashTimer)
-            play->actorCtx.freezeFlashTimer = 1;
-        Rumble_Request(0.f, 255, 20, 150);
-        ((void (*)(PlayState*, s32, s32, s32))OverlayAddr(0x80840a6c))(play, 27767, 7, 20);
-        Actor_PlaySfx(&p->actor, NA_SE_IT_HAMMER_HIT);
         MtxF wall;
         Vec3s rotation;
         func_80038A28(poly, pos.x, pos.y, pos.z, &wall);
         Matrix_MtxFToYXZRotS(&wall, &rotation, 1);
-        Actor_Spawn(&play->actorCtx, play, ACTOR_OOT_GORON_IMPACT,
-            pos.x, pos.y, pos.z, rotation.x, rotation.y, rotation.z, 500);
+        goronPunchImpact(play, p, &pos, rotation, 0);
         if (wallHit)
             return 0;
     }

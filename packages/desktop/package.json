@@ -4,13 +4,14 @@
   "description": "",
   "type": "module",
   "scripts": {
-    "build": "neu update && ./build.sh && neu build --release && node ./scripts/split-zips.mjs"
+    "build": "neu update && ./build.sh && neu build --release && tsx ./scripts/split-zips.ts"
   },
   "author": "Nax",
   "license": "MIT",
   "devDependencies": {
     "@neutralinojs/neu": "catalog:",
-    "@ootmm/gui": "workspace:*"
+    "@ootmm/gui": "workspace:*",
+    "jszip": "catalog:"
   },
   "nx": {
     "targets": {

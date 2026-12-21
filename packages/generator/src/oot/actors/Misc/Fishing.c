@@ -1,6 +1,20 @@
 #include <combo.h>
 #include <combo/item.h>
 #include <combo/draw.h>
+#include <combo/inventory.h>
+#include <combo/oot/actors/Fishing.h>
+
+void Fishing_EndOnDeath(PlayState* play)
+{
+    if (gActorOvl[ACTOR_EN_FISHING].data)
+    {
+        s16* playingState = actorAddr(ACTOR_EN_FISHING, 0x80a47f1c);
+        *playingState = 0;
+    }
+    play->interfaceCtx.unk_260 = 0;
+    if (gSave.info.equips.buttonItems[0] == ITEM_OOT_FISHING_POLE)
+        ReloadSword(play);
+}
 
 int Fishing_HasGivenItem(Actor* this)
 {

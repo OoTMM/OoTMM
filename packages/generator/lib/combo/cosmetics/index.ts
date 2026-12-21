@@ -3,7 +3,7 @@ import type { Game } from '@ootmm/data';
 import type { ColorArg, BufferPath, Options, Cosmetics } from '@ootmm/core';
 
 import { GAMES } from '@ootmm/data';
-import { MM_MODEL_ENEMY_RESERVE, EQUIPMENT_TARGETS, COLORS, Monitor, Random, randString, sample, shuffle } from '@ootmm/core';
+import { MM_COSMETIC_SHARED_EXPANSION, MM_MODEL_ENEMY_RESERVE, EQUIPMENT_TARGETS, COLORS, Monitor, Random, randString, sample, shuffle } from '@ootmm/core';
 import { recolorImage } from '../image';
 import { getDecompressedGameFile } from '../compact';
 import type { DecompressedRoms } from '../decompress';
@@ -94,9 +94,6 @@ function resolveColor(random: Random, c: ColorArg, auto?: () => number | null): 
 }
 
 const MM_ADULT_BASE_OBJECT_BUDGET = 0x00040000;
-const MM_OBJECT_BANK_EXPANSION = 0x00020000;
-const MM_OBJECT_BANK_SAFETY = 0x00008000;
-const MM_COSMETIC_SHARED_EXPANSION = MM_OBJECT_BANK_EXPANSION - MM_OBJECT_BANK_SAFETY;
 
 const MM_DIRECT_OBJECTS = new Set(['eq_master_sword', 'eq_biggoron_sword', 'eq_biggoron_sword_broken',
   'eq_boomerang', 'eq_boomerang_flight', 'eq_hammer', 'eq_slingshot', 'eq_ocarina_fairy', 'eq_shield_deku', 'eq_shield_hylian_adult',
@@ -113,6 +110,7 @@ class CosmeticsPass {
     private mmEnemyModelReserve: number | undefined,
     private symbols: Record<Game, Map<string, number[]>>,
     private directRoots: DirectEquipmentRoots = {},
+    private optimizeModels = false,
   ) {
     this.assetsPromise = null;
     this.logWriter = new LogWriter();
@@ -357,21 +355,50 @@ class CosmeticsPass {
     );
   }
 
+  private installOotModel(age: 'child' | 'adult', data: Uint8Array) {
+    const name = age === 'child' ? 'oot/objects/object_link_child' : 'oot/objects/object_link_boy';
+    const original = this.builder.fileByNameRequired(name);
+    if (data === original.data) return;
+
+    const id = age === 'child' ? 0x15 : 0x14;
+    const table = this.builder.fileByNameRequired('oot/code').data;
+    const entry = 0xe7f58 + id * 8;
+    const start = bufReadU32BE(table, entry);
+    const end = bufReadU32BE(table, entry + 4);
+    const relocated = data.length > original.data.length;
+    if (this.optimizeModels && (start !== original.vaddr || end - start !== original.data.length))
+      throw new Error('Unexpected OoT player object table entry for ' + name);
+
+    const range = relocated
+      ? this.addNewFile(data, true, 'custom/cosmetic_oot_link_' + age)
+      : [start, start + data.length];
+    if (relocated) this.builder.removeFile(name);
+    else original.data = data;
+
+    if (relocated || this.optimizeModels)
+      table.set(toU32Buffer(range), entry);
+    if (!this.optimizeModels || (!relocated && range[1] === end)) return;
+
+    for (const address of this.symbols.mm.get('FOREIGN_ENEMY_OBJECT_TABLE_MM_V1') ?? []) {
+      const file = this.builder.fileByVRAM('mm', address);
+      if (!file) throw new Error('Missing MM foreign object table');
+      const offset = address - file.vram!.mm![0] + id * 8;
+      const mask = 0x04000000;
+      if (bufReadU32BE(file.data, offset) !== (start | mask) ||
+          bufReadU32BE(file.data, offset + 4) !== (end | mask))
+        throw new Error('Unexpected MM foreign object entry for ' + name);
+      file.data.set(toU32Buffer(relocated ? range : range.map(v => v | mask)), offset);
+    }
+  }
+
   private async patchOotChildModel(modelInput: ResolvedPlayerModel | null, equipment: Map<string, EquipmentResolvedOverride>) {
     const original = this.builder.fileByNameRequired('oot/objects/object_link_child');
 
     if (!modelInput) {
-      const patched = applyEquipmentOverridesToOotModel(original.data, 'child', equipment.values());
+      const patched = applyEquipmentOverridesToOotModel(original.data, 'child', equipment.values(), this.optimizeModels);
       if (patched !== original.data)
         this.patchDarkLink('oot', 'child', patched, true);
-      if (patched === original.data || patched.length === original.data.length) {
-        original.data = patched;
-      } else {
-        const code = this.builder.fileByNameRequired('oot/code');
-        const object = this.addNewFile(patched, true, 'custom/cosmetic_oot_link_child');
-        code.data.set(toU32Buffer(object), 0xe7f58 + 8 * 0x15);
-        this.builder.removeFile('oot/objects/object_link_child');
-      }
+      this.installOotModel('child', patched);
       return;
     }
 
@@ -385,7 +412,7 @@ class CosmeticsPass {
     const before = model.data.length;
     model = compactOotPlayerModel(
       model, original.data, 'child', OOT_CHILD_MODEL_SIZE,
-      equipmentResult.preservedPieces);
+      equipmentResult.preservedPieces, this.optimizeModels);
     if (model.compaction) {
       this.logCompaction('OoT', 'child', before, model.compaction.usedSize, model.compaction.replacedPieces);
       if (equipmentResult.preservedPieces.length > 0) {
@@ -393,15 +420,7 @@ class CosmeticsPass {
       }
     }
 
-    if (model.data.length <= original.data.length) {
-      original.data = model.data;
-    } else {
-      const code = this.builder.fileByNameRequired('oot/code');
-      const object = this.addNewFile(model.data, true, 'custom/cosmetic_oot_link_child');
-      code.data.set(toU32Buffer(object), 0xe7f58 + 8 * 0x15);
-      this.builder.removeFile('oot/objects/object_link_child');
-      this.monitor.log(`OoT child final player model/equipment relocated at 0x${model.data.length.toString(16)} bytes after compaction.`);
-    }
+    this.installOotModel('child', model.data);
     this.patchDarkLink('oot', 'child', model.data);
     enableModelOotLinkChild(this.builder, model.dfAddr, !!model.hasCombinedFirstPersonArm);
   }
@@ -410,17 +429,10 @@ class CosmeticsPass {
     const original = this.builder.fileByNameRequired('oot/objects/object_link_boy');
 
     if (!modelInput) {
-      const patched = applyEquipmentOverridesToOotModel(original.data, 'adult', equipment.values());
+      const patched = applyEquipmentOverridesToOotModel(original.data, 'adult', equipment.values(), this.optimizeModels);
       if (patched !== original.data)
         this.patchDarkLink('oot', 'adult', patched, true);
-      if (patched === original.data || patched.length === original.data.length) {
-        original.data = patched;
-      } else {
-        const code = this.builder.fileByNameRequired('oot/code');
-        const object = this.addNewFile(patched, true, 'custom/cosmetic_oot_link_adult');
-        code.data.set(toU32Buffer(object), 0xe7f58 + 8 * 0x14);
-        this.builder.removeFile('oot/objects/object_link_boy');
-      }
+      this.installOotModel('adult', patched);
       return;
     }
 
@@ -433,7 +445,7 @@ class CosmeticsPass {
     const before = model.data.length;
     model = compactOotPlayerModel(
       model, original.data, 'adult', OOT_ADULT_MODEL_SIZE,
-      equipmentResult.preservedPieces);
+      equipmentResult.preservedPieces, this.optimizeModels);
     if (model.compaction) {
       this.logCompaction('OoT', 'adult', before, model.compaction.usedSize, model.compaction.replacedPieces);
       if (equipmentResult.preservedPieces.length > 0) {
@@ -441,15 +453,7 @@ class CosmeticsPass {
       }
     }
 
-    if (model.data.length <= original.data.length) {
-      original.data = model.data;
-    } else {
-      const code = this.builder.fileByNameRequired('oot/code');
-      const object = this.addNewFile(model.data, true, 'custom/cosmetic_oot_link_adult');
-      code.data.set(toU32Buffer(object), 0xe7f58 + 8 * 0x14);
-      this.builder.removeFile('oot/objects/object_link_boy');
-      this.monitor.log(`OoT adult final player model/equipment relocated at 0x${model.data.length.toString(16)} bytes after compaction.`);
-    }
+    this.installOotModel('adult', model.data);
     this.patchDarkLink('oot', 'adult', model.data);
     enableModelOotLinkAdult(this.builder, model.dfAddr, !!model.hasCombinedFirstPersonArm);
   }
@@ -592,7 +596,7 @@ class CosmeticsPass {
     const childObjectBudget = Math.min(stockChildFootprint + childExpansion, playerLimit ?? Infinity);
 
     if (!modelInput) {
-      const patched = applyEquipmentOverridesToMmModel(original.data, equipment.values());
+      const patched = applyEquipmentOverridesToMmModel(original.data, equipment.values(), this.optimizeModels);
       if (patched !== original.data)
         this.patchDarkLink('mm', 'child', patched, true);
       const patchedFootprint = align(patched.length, 16);
@@ -622,7 +626,7 @@ class CosmeticsPass {
     const equipmentResult = applyEquipmentOverridesToPreparedMmModel(model.data, equipment.values(), mmEquipmentKeepRoots(equipment.values()));
     model = { ...model, data: equipmentResult.data };
     const before = model.data.length;
-    model = compactMmPlayerModel(model, original.data, 'child', childObjectBudget, equipmentResult.preservedPieces);
+    model = compactMmPlayerModel(model, original.data, 'child', childObjectBudget, equipmentResult.preservedPieces, this.optimizeModels);
     this.patchSymbol('MM_CHILD_FPS_FOREARM', toU32Buffer([model.firstPersonForearm ?? 0]), ['mm']);
     if (model.compaction) {
       this.logCompaction('MM', 'child', before, model.compaction.usedSize, model.compaction.replacedPieces, model.compaction.downsampledTextureCount);
@@ -634,7 +638,12 @@ class CosmeticsPass {
     patchMmChildModelTables(childTables.data, code.data, model);
     this.patchDarkLink('mm', 'child', model.data);
     if (model.data.length <= original.data.length) {
-      original.data = model.data;
+      if (this.optimizeModels && model.data.length < original.data.length) {
+        original.data = new Uint8Array(original.data.length);
+        original.data.set(model.data);
+      } else {
+        original.data = model.data;
+      }
     } else {
       const object = this.addNewFile(model.data, true, 'custom/cosmetic_mm_link_child');
       code.data.set(toU32Buffer(object), 0x11cc80 + 8 * 0x11);
@@ -671,7 +680,7 @@ class CosmeticsPass {
       const equipmentResult = applyEquipmentOverridesToPreparedMmModel(model.data, equipment.values(), mmEquipmentKeepRoots(equipment.values()));
       model = { ...model, data: equipmentResult.data };
       const before = model.data.length;
-      model = compactMmPlayerModel(model, vanilla.data, 'adult', adultObjectBudget, equipmentResult.preservedPieces);
+      model = compactMmPlayerModel(model, vanilla.data, 'adult', adultObjectBudget, equipmentResult.preservedPieces, this.optimizeModels);
       if (model.compaction) {
         this.logCompaction('MM', 'adult', before, model.compaction.usedSize, model.compaction.replacedPieces, model.compaction.downsampledTextureCount);
         if (equipmentResult.preservedPieces.length > 0) {
@@ -693,7 +702,7 @@ class CosmeticsPass {
     const equipmentResult = applyEquipmentOverridesToPreparedMmModel(model.data, equipment.values(), mmEquipmentKeepRoots(equipment.values()));
     model = { ...model, data: equipmentResult.data };
     const before = model.data.length;
-    model = compactMmPlayerModel(model, vanilla.data, 'adult', adultObjectBudget, equipmentResult.preservedPieces);
+    model = compactMmPlayerModel(model, vanilla.data, 'adult', adultObjectBudget, equipmentResult.preservedPieces, this.optimizeModels);
     this.patchSymbol('MM_ADULT_FPS_FOREARM', toU32Buffer([model.firstPersonForearm ?? 0]), ['mm']);
     if (model.compaction) {
       this.logCompaction('MM', 'adult', before, model.compaction.usedSize, model.compaction.replacedPieces, model.compaction.downsampledTextureCount);
@@ -707,9 +716,23 @@ class CosmeticsPass {
     this.replaceCustomObject('custom/mm_adult_link', model.data);
   }
 
+  private keepRangesMatch(table: Uint8Array, base: Uint8Array, patched: Uint8Array) {
+    if (table.length < 16 || bufReadU32BE(table, 0) !== 0x454b5041) return false;
+    const end = 16 + bufReadU32BE(table, 12) * 24;
+    if (end > table.length) return false;
+    for (let i = 16; i < end; i += 24) {
+      if (bufReadU32BE(table, i) !== 0x1001) continue;
+      const start = bufReadU32BE(table, i + 4);
+      const stop = start + bufReadU32BE(table, i + 8);
+      if (stop > base.length) return false;
+      for (let j = start; j < stop; ++j) if (base[j] !== patched[j]) return false;
+    }
+    return true;
+  }
+
   private patchMmGameplayKeepEquipment(equipment: Map<string, EquipmentResolvedOverride>): number {
     const keep = this.builder.fileByNameRequired('mm/objects/gameplay_keep');
-    const patched = applyEquipmentOverridesToMmGameplayKeep(keep.data, equipment.values());
+    const patched = applyEquipmentOverridesToMmGameplayKeep(keep.data, equipment.values(), this.optimizeModels);
     if (patched === keep.data)
       return 0;
 
@@ -718,9 +741,15 @@ class CosmeticsPass {
     const growth = Math.max(0, patchedFootprint - originalFootprint);
 
     const code = this.builder.fileByNameRequired('mm/code');
-    const object = this.addNewFile(patched, true, 'custom/cosmetic_mm_gameplay_keep');
-    code.data.set(toU32Buffer(object), 0x11cc80 + 8 * 0x01);
-    this.builder.removeFile('mm/objects/gameplay_keep');
+    const foreign = this.optimizeModels && this.builder.fileByName('oot/enemy-keep-assets');
+    if (this.optimizeModels && patched.length === keep.data.length &&
+        (!foreign || this.keepRangesMatch(foreign.data, keep.data, patched))) {
+      keep.data = patched;
+    } else {
+      const object = this.addNewFile(patched, true, 'custom/cosmetic_mm_gameplay_keep');
+      code.data.set(toU32Buffer(object), 0x11cc80 + 8 * 0x01);
+      if (!foreign) this.builder.removeFile('mm/objects/gameplay_keep');
+    }
 
     this.monitor.log(
       `MM gameplay_keep equipment footprint: 0x${originalFootprint.toString(16)} -> ` +
@@ -943,12 +972,15 @@ class CosmeticsPass {
   }
 }
 
-export async function cosmetics(monitor: Monitor, opts: Options, builder: RomBuilder, symbols: Record<Game, Map<string, number[]>>, mmEnemyModelReserve?: number, directRoots?: DirectEquipmentRoots) {
-  const x = new CosmeticsPass(monitor, opts, builder, mmEnemyModelReserve, symbols, directRoots);
+export async function cosmetics(monitor: Monitor, opts: Options, builder: RomBuilder, symbols: Record<Game, Map<string, number[]>>, mmEnemyModelReserve?: number, directRoots?: DirectEquipmentRoots, optimizeModels = false) {
+  const x = new CosmeticsPass(monitor, opts, builder, mmEnemyModelReserve, symbols, directRoots, optimizeModels);
   return x.run();
 }
 
 export async function measureMmModelGrowth(monitor: Monitor, opts: Options, roms: DecompressedRoms, patch: Patchfile) {
+  const c = opts.cosmetics;
+  if (!c.modelMmChildLink && !c.modelMmAdultLink && !c.equipmentMm.length)
+    return 0;
   const builder = new RomBuilder();
   for (const name of ['code', 'objects/gameplay_keep', 'objects/object_link_child']) {
     builder.addFile({ game: 'mm', name: 'mm/' + name, type: 'uncompressed', data: getDecompressedGameFile(roms, 'mm', name).slice() });
@@ -959,5 +991,5 @@ export async function measureMmModelGrowth(monitor: Monitor, opts: Options, roms
       throw new Error('Missing MM cosmetic input: ' + name);
     builder.addFile({ game: 'custom', name: file.name, vaddr: file.vrom, type: 'uncompressed', data: file.data.slice() });
   }
-  return new CosmeticsPass(monitor, opts, builder, MM_MODEL_ENEMY_RESERVE, { oot: new Map(), mm: new Map() }, patch.meta.directEquipmentRoots).applyMmModels();
+  return new CosmeticsPass(monitor, opts, builder, MM_MODEL_ENEMY_RESERVE, { oot: new Map(), mm: new Map() }, patch.meta.directEquipmentRoots, opts.settings.optimizeCollision).applyMmModels();
 }

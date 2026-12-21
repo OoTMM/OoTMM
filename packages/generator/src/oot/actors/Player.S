@@ -507,6 +507,14 @@ PATCH_START 0x8084d2b4
    nop
 PATCH_END
 
+PATCH_START 0x808464dc
+  lw      a0, 0x00c8(sp)
+  jal     Player_FormLedgeClimbType
+   move   a1, s0
+  b       .+(0x80846564-0x808464e8)
+   sb     v0, 0x00c7(sp)
+PATCH_END
+
 PATCH_START 0x808465fc
   lw      a2, 0x00c0 (sp)
   lw      a0, 0x00c8 (sp)
@@ -670,8 +678,12 @@ Player_EnvironmentalDamageS0:
    move a2,s0
 
 Player_EnvironmentalBurnDamage:
-  j Player_InflictEnvironmentalDamage
+  j Player_InflictStatusDamage
    lw a2,0x7c(sp)
+
+Player_EnvironmentalIceDamage:
+  j Player_InflictStatusDamage
+   move a2,s0
 
 PATCH_START 0x80836410
   jal Player_EnvironmentalDamageS0
@@ -686,7 +698,7 @@ PATCH_START 0x80846fd4
 PATCH_END
 
 PATCH_START 0x8084dcac
-  jal Player_EnvironmentalDamageS0
+  jal Player_EnvironmentalIceDamage
 PATCH_END
 
 /* The environmental damage hooks */
@@ -757,7 +769,10 @@ PATCH_START 0x80854aa0
   .int 0
 PATCH_END
 
-/* ztarget now call form-aware handlers. */
+PATCH_START 0x808540b8
+  .int 0
+PATCH_END
+
 PATCH_START 0x808540f4
   .int 0
 PATCH_END

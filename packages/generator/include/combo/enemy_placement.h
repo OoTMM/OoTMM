@@ -20,6 +20,23 @@
 
 #define ENEMY_FLYING_ENGAGEMENT_RANGE 480.f
 
+static inline void comboEnemyStaggerIronKnuckleWalk(Actor* actor, SkelAnime* skelAnime)
+{
+    static const u8 frames[] = { 0, 8, 4, 12, 2, 10, 6, 14 };
+    unsigned count = 0;
+
+#if defined(GAME_OOT)
+    for (Actor* other = actor->next; other; other = other->next)
+#else
+    for (Actor* other = actor->prev; other; other = other->prev)
+#endif
+    {
+        if (other->id == ACTOR_EN_IK && other->room == actor->room && other->update)
+            ++count;
+    }
+    skelAnime->curFrame = frames[count % ARRAY_COUNT(frames)];
+}
+
 static inline int comboEnemyCanEngage(int inRange)
 {
     return inRange || Config_Flag(CFG_ENEMY_INFINITE_RANGE);

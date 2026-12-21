@@ -253,11 +253,15 @@ export type SpawnRegistryRow = EnemySpawnEncounter;
 
 const registry = rules.encounters ?? {};
 
+export function findSpawnEncounter(id: string): SpawnRegistryRow | undefined {
+  return Object.hasOwn(registry, id) ? registry[id] : undefined;
+}
+
 export function spawnEncounter(id: string): SpawnRegistryRow {
-  if (!registry || !Object.hasOwn(registry, id))
+  const row = findSpawnEncounter(id);
+  if (!row)
     throw new Error('Unclassified enemy spawn: ' + id + '; add the encounter to spawn-encounters.yml.');
-  const row = registry[id];
-  if (!row || typeof row.minibossEncounter !== 'boolean' || typeof row.excluded !== 'boolean')
+  if (typeof row.minibossEncounter !== 'boolean' || typeof row.excluded !== 'boolean')
     throw new Error('Invalid enemy spawn classification: ' + id);
   return row;
 }

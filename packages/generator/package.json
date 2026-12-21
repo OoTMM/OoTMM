@@ -2,7 +2,7 @@
   "name": "@ootmm/generator",
   "version": "1.0.0",
   "scripts": {
-    "build": "tsx ./lib/build.ts",
+    "build": "cmake -P ./lib/build.cmake",
     "start": "tsx ./lib/cli.ts",
     "start:config": "tsx ./lib/cli.ts --config ../../config.yml",
     "typecheck": "tsc --noEmit"
@@ -62,6 +62,7 @@
           "{workspaceRoot}/third_party/**/*",
           "{workspaceRoot}/roms/**/*",
           "{projectRoot}/data/**/*",
+          "{projectRoot}/optimizations/**/*",
           "{projectRoot}/include/**/*",
           "{projectRoot}/src/**/*",
           "{projectRoot}/CMakeLists.txt",
@@ -75,6 +76,7 @@
         "outputs": [
           "{projectRoot}/dist/**/*",
           "{projectRoot}/include/combo/custom.h",
+          "{projectRoot}/optimizations/include/combo/custom.h",
           "{projectRoot}/include/combo/custom_animations.h"
         ]
       },

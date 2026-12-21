@@ -101,7 +101,7 @@ typedef struct
     u8 barrierMagicTimer;
     u8 waterFadeOwned;
     u8 waterFadeAlpha;
-    u16 waterFailFrames;
+    s16 waterFailFrames;
 } FormStrike;
 
 static inline DynaPolyActor* dekuFlowerForEntry(PlayState* play, Player* p)

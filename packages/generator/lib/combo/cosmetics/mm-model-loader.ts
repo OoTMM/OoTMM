@@ -941,6 +941,7 @@ function buildMmCompactionAttempt(
   maxSize: number | undefined,
   replacedPieces: string[],
   preservedEquipment: ReadonlySet<string>,
+  shareVertices: boolean,
   aggressiveTextures = false,
   downsampleTextureLevels = 0,
   downsampleMinBytes = 0x400,
@@ -974,7 +975,7 @@ function buildMmCompactionAttempt(
   const expressionLayout = mmExpressionReservedRanges(expression, skeletonCountForLayout);
 
   const graph = new PlayerModelGraphCompactor(source, LUT_END, {
-    quantizeCi8ToCi4: false,
+    quantizeCi8ToCi4: sourceQuantizeCi8ToCi4,
     reduceIntensityTextures: aggressiveTextures,
     downsampleTextureLevels,
     downsampleMinBytes,
@@ -1020,7 +1021,7 @@ function buildMmCompactionAttempt(
     if (part)
       graph.addDisplayListRoot(part, { preserveGeometry: true, preserveTextureDimensions: true, preserveCi8: true });
   }
-  const packed = graph.build(LUT_END);
+  const packed = graph.build(LUT_END, shareVertices);
   const packedTailEnd = align16(LUT_END + packed.data.length);
   const skeletonStart = expressionLayout.skeletonStart ?? packedTailEnd;
   const tableStart = expressionLayout.tableStart ?? align16(skeletonStart + skeleton.count * 0x10);
@@ -1042,7 +1043,7 @@ function buildMmCompactionAttempt(
     vanillaGraph.addDisplayListRoot(target);
     vanillaTargets.set(name, target);
   }
-  const vanillaPacked = vanillaGraph.build(afterSkeleton);
+  const vanillaPacked = vanillaGraph.build(afterSkeleton, shareVertices);
 
   const usedSize = align16(afterSkeleton + vanillaPacked.data.length);
   if (maxSize !== undefined && usedSize > maxSize) {
@@ -1143,6 +1144,7 @@ export function compactMmPlayerModel(
   age: MmModelAge,
   maxSize?: number,
   preserveEquipmentPieces: Iterable<string> = [],
+  shareVertices = false,
 ): PreparedMmModel {
   const outputBudget =
     age === 'adult'
@@ -1170,6 +1172,7 @@ export function compactMmPlayerModel(
     undefined,
     vanillaEquipment,
     preserve,
+    shareVertices,
     false,
     0,
     0x400,
@@ -1197,6 +1200,7 @@ export function compactMmPlayerModel(
     undefined,
     vanillaEquipment,
     preserve,
+    shareVertices,
     false,
     0,
     0x400,
@@ -1223,7 +1227,7 @@ export function compactMmPlayerModel(
   const deficit = best.usedSize - outputBudget;
   for (const levels of [1, 2]) {
     const attempt = buildMmCompactionAttempt(
-      prepared, vanilla, age, undefined, vanillaEquipment, preserve,
+      prepared, vanilla, age, undefined, vanillaEquipment, preserve, shareVertices,
       false, levels, 0x100, deficit, 'preserve-face',
       true, false, levels, 0x100, deficit, 'none', 4,
     );

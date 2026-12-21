@@ -1036,6 +1036,9 @@ void comboTextAppendItemName(char** b, s16 gi, int flags)
 
 static const char* nameOverride(s16 gi)
 {
+    if (gi == GI_MM_BOSS_KEY_ST && Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        return "the " TEXT_C0 "Boss Key (Inverted Stone Tower)";
+
     if (Config_Flag(CFG_SHARED_SOULS_NPC))
     {
         switch (gi)

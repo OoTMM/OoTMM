@@ -17,7 +17,7 @@ typedef void (*EntryPoint)(void)  __attribute__ ((noreturn));
 #endif
 #define FOREIGN_DRAM   (0x80000000 | FOREIGN_OFF)
 
-static void waitSubsystems(void)
+static void waitSubsystems(int buffered)
 {
     u32 tmp;
 
@@ -39,14 +39,12 @@ static void waitSubsystems(void)
     }
     IO_WRITE(MI_BASE_REG, 0x800);
 
-    for (;;)
+    if (!buffered)
     {
-        tmp = IO_READ(AI_STATUS_REG);
-        if (!(tmp & 0xc0000001))
-            break;
+        while (IO_READ(AI_STATUS_REG) & 0xc0000001) {}
+        IO_WRITE(AI_CONTROL_REG, 0);
     }
     IO_WRITE(AI_STATUS_REG, 0);
-    IO_WRITE(AI_CONTROL_REG, 0);
 
     for (;;)
     {
@@ -76,14 +74,17 @@ NORETURN void comboGameSwitch(PlayState* play, u32 entrance)
 {
     gComboCtx.entrance = entrance;
     gComboCtx.saveIndex = gSaveContext.fileNum;
+    gComboCtx.musicBuffered = 0;
 
     if (play)
     {
         gSharedCustomSave.oot.playerForm = 0;
+        Audio_BeginRoomMusicBuffer(entrance);
         Save_DoSave(play, SF_OWL);
+        Audio_FinishRoomMusicBuffer();
     }
     System_DisableInterrupts();
-    waitSubsystems();
+    waitSubsystems(gComboCtx.musicBuffered);
     comboGameSwitch2();
 }
 

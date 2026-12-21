@@ -1,4 +1,4 @@
-import { homeKeyPlan, homeKeys, keyHome as budget, needsBossKey } from './home-keys';
+import { homeKeyPlan, homeKeys, needsBossKey } from './home-keys';
 import { physicalRoom } from './door-rooms';
 import { sample, shuffle, type Random, type Settings } from '@ootmm/core';
 import type { World, WorldArea } from './types';
@@ -10,6 +10,7 @@ import { itemByID, type Item } from '../items';
 const doors = new Map(Object.values(ENTRANCES).filter(e => e.type === 'door').map(e => [e.from, e]));
 
 export function buildDoorAreas(world: World, settings: Settings) {
+  const mixed = settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms;
   for (const [room, parent] of Object.entries(world.areas)) {
     for (const [exit, requirement] of Object.entries(parent.exits)) {
       const door = doors.get(exit);
@@ -20,6 +21,7 @@ export function buildDoorAreas(world: World, settings: Settings) {
 
       const node: WorldArea = {
         ...parent, boss: false, locations: {}, events: {}, gossip: {},
+        doorRoom: physicalRoom(door.id) ?? room,
         exits: { [room]: exprTrue(), [door.to]: requirement },
       };
       world.areas[exit] = node;
@@ -27,11 +29,11 @@ export function buildDoorAreas(world: World, settings: Settings) {
 
       const shuffle = door.game === 'oot' ? settings.smallKeyShuffleOot : settings.smallKeyShuffleMm;
       const locked = door.locked === 'always' || (door.locked === 'anywhere' ?
-        shuffle === 'anywhere' : door.locked === true && (shuffle !== 'removed' || (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms)));
+        shuffle === 'anywhere' : door.locked === true && (shuffle !== 'removed' || mixed));
       if (locked) {
         if (!parent.dungeon)
           throw new Error(`No key pool for ${exit}`);
-        const pool = parent.dungeon === 'IST' ? 'ST' : parent.dungeon.toUpperCase();
+        const pool = !mixed && parent.dungeon === 'IST' ? 'ST' : parent.dungeon.toUpperCase();
         const key = itemByID(gameId(door.game, 'SMALL_KEY_' + pool, '_'));
         const ring = itemByID(gameId(door.game, 'KEY_RING_' + pool, '_'));
         node.doorLock = { id: door.id & ~1, room, key, ring };
@@ -47,11 +49,12 @@ type Layout = Partial<Record<Entrance, Entrance>>;
 type RoomBudget = {
   allowance: Map<Item, number>;
   spare: Map<string, number>;
+  sharedStoneTower: number;
   puzzleCosts: Map<string, number>;
 };
 
 export function roomExchanges(world: World, active: ReadonlySet<Entrance>, random: Random, decoupled: boolean,
-  slots: ReadonlySet<string>, settings: Settings, { spare, puzzleCosts, allowance }: RoomBudget) {
+  slots: ReadonlySet<string>, settings: Settings, { spare, puzzleCosts, allowance, sharedStoneTower }: RoomBudget) {
   const endpoints = new Map<string, Entrance>();
   const fixed = new Set<string>();
   for (const name of active) {
@@ -239,8 +242,8 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     for (;;) {
       const free = new Map(spare);
       for (const [a, b] of pairs) {
-        const left = budget(a.dungeon);
-        const right = budget(b.dungeon);
+        const left = a.dungeon;
+        const right = b.dungeon;
         free.set(left, (free.get(left) ?? 0) + b.checks - a.checks);
         free.set(right, (free.get(right) ?? 0) + a.checks - b.checks);
       }
@@ -253,8 +256,9 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
         }
         free.set(home, (plan.ids.get(home)?.size ?? 0) > 31 ? -1 : available);
       }
-      const short = (a: Group, b: Group) => budget(a.dungeon) !== budget(b.dungeon) &&
-        (a.checks > b.checks || b.locks || b.boss) && (free.get(budget(a.dungeon)) ?? 0) < 0;
+      const towerShort = (free.get('ST') ?? 0) + (free.get('IST') ?? 0) < sharedStoneTower;
+      const short = (a: Group, b: Group) => (a.checks > b.checks || b.locks || b.boss) &&
+        ((free.get(a.dungeon) ?? 0) < 0 || (towerShort && (a.dungeon === 'ST' || a.dungeon === 'IST')));
       const conflicts = pairs.filter(([a, b]) => short(a, b) || short(b, a));
       if (!conflicts.length)
         return;
@@ -331,7 +335,13 @@ export function physicalEntrances(world: World) {
   return result;
 }
 
-export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, starts: readonly Entrance[], decoupled: boolean, slots: ReadonlySet<string>, dungeon: string, random: Random) {
+export function isDoorSelfLoop(world: World, src: Entrance, dst: Entrance) {
+  const a = ENTRANCES[src], b = ENTRANCES[dst];
+  return a.type === 'door' && b.type === 'door' && world.areas[a.from].doorRoom === world.areas[b.to].doorRoom;
+}
+
+export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, starts: readonly Entrance[], settings: Settings, slots: ReadonlySet<string>, dungeon: string, random: Random) {
+  const decoupled = settings.erDecoupled;
   const groups = new Map<string, Entrance[]>();
   const links = new Map<Entrance, Entrance>();
   const source = new Map<string, Entrance>();
@@ -372,7 +382,7 @@ export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, star
   };
   const changes: Layout[] = [];
   for (const [home, group] of groups) {
-    if (budget(home) !== dungeon)
+    if (home !== dungeon)
       continue;
     const roots = starts.map(id => ENTRANCES[id].to).filter(x => world.areas[x]?.dungeon === home);
     if (!roots.length)
@@ -405,6 +415,8 @@ export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, star
       for (const b of shuffle(random, group)) {
         const y = links.get(b)!;
         if (a === b || ENTRANCES[y].reverse === a || ENTRANCES[x].reverse === b)
+          continue;
+        if (!settings.erSelfLoops && (isDoorSelfLoop(world, a, y) || isDoorSelfLoop(world, b, x)))
           continue;
         connect(a, y);
         connect(b, x);

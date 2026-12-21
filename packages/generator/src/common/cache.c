@@ -64,7 +64,11 @@ static void* loadCacheFile(u32 vrom, u32 offset, s32 size)
     addr = malloc(sz);
     if (!addr)
         return NULL;
-    comboDmaLoadFilePartial(addr, vrom, offset, sz);
+    if (comboDmaLoadFilePartial(addr, vrom, offset, sz) != sz)
+    {
+        free(addr);
+        return NULL;
+    }
     sCacheVroms[slot] = vrom + offset;
     sCacheSizes[slot] = size;
     sCacheAddrs[slot] = addr;

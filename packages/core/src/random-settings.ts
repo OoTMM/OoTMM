@@ -51,6 +51,7 @@ export async function applyRandomSettings(rnd: OptionRandomSettings, oldSettings
   base.tricks = oldSettings.tricks;
   base.hints = oldSettings.hints;
   base.games = oldSettings.games;
+  base.optimizeCollision = oldSettings.optimizeCollision;
   base.mode = oldSettings.mode;
   base.players = oldSettings.players;
   base.teams = oldSettings.teams;

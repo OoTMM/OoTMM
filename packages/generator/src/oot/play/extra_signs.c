@@ -32,6 +32,9 @@ void ComboPlay_SpawnExtraSigns(PlayState* play)
 
         if (play->sceneId == SCE_OOT_TEMPLE_SPIRIT && play->roomCtx.curRoom.num == 5)
             ComboPlay_SpawnExtraSign(play, 265.f, 333.f, -1120.f, -0x2000, ENKANBAN_SPIRIT_LIGHT);
+
+        if (play->sceneId == SCE_OOT_INSIDE_GANON_CASTLE && play->roomCtx.curRoom.num == 1 && gComboConfig.ganonTrialMask)
+            ComboPlay_SpawnExtraSign(play, 90.f, 150.f, 285.f, -0x2800, ENKANBAN_GANON_TRIALS);
     }
 
     if (Config_Flag(CFG_ER_GROTTOS))

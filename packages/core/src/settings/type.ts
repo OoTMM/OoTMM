@@ -65,6 +65,7 @@ export type SettingsBase = UnionToIntersection<SettingShapes>;
 
 type SettingsPlando = {
   enemyTargets?: Partial<Record<'oot' | 'mm', string>>;
+  enemies?: Record<string, string>;
   locations: {[k: string]: string | null};
   entrances: Record<Entrance, Entrance>;
   songEvents: PlandoSongEvents;

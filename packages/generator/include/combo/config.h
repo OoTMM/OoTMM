@@ -70,6 +70,8 @@ typedef struct
     u8              waterHighDoorRegion;
     u8              snowheadPillarDoorRegion;
     u8              dungeonControls[DC_SIZE];
+    u8              ganonTrialMask;
+    u8              ganonTrialDungeons[6];
 }
 ComboConfig;
 

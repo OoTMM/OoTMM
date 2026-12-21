@@ -12,6 +12,15 @@
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
+#ifdef OOTMM_OPTIMIZATIONS
+void comboDecodeSpell(void* dst, u32 vrom, u32 size, u32 w);
+#define PACKED_OFFSET ((sizeof(MagicWind) + 15) & ~15)
+#define PACKED_TEX ((u8*)this + PACKED_OFFSET)
+#define SPELL_TEXTURE 0x06000000
+#else
+#define SPELL_TEXTURE (0x06000000 | CUSTOM_KEEP_MAGIC_WIND_TEXTURE)
+#endif
+
 void MagicWind_Init(Actor* thisx, PlayState* play);
 void MagicWind_Destroy(Actor* thisx, PlayState* play);
 void MagicWind_Update(Actor* thisx, PlayState* play);
@@ -31,9 +40,9 @@ static Gfx sInnerCylinderDL[33] = {
     gsDPPipeSync(),
     gsDPSetTextureLUT(G_TT_NONE),
     gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
-    gsDPLoadTextureBlock(0x06000000 | CUSTOM_KEEP_MAGIC_WIND_TEXTURE, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadTextureBlock(SPELL_TEXTURE, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
                          6, 6, G_TX_NOLOD, G_TX_NOLOD),
-    gsDPLoadMultiBlock(0x06000000 | CUSTOM_KEEP_MAGIC_WIND_TEXTURE, 0x0100, 1, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR |
+    gsDPLoadMultiBlock(SPELL_TEXTURE, 0x0100, 1, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR |
                        G_TX_WRAP, 6, 6, 14, 14),
     gsDPSetCombineLERP(TEXEL1, PRIMITIVE, PRIM_LOD_FRAC, TEXEL0, TEXEL1, TEXEL0, PRIM_LOD_FRAC, TEXEL0, PRIMITIVE,
                        ENVIRONMENT, COMBINED, ENVIRONMENT, COMBINED, 0, SHADE, 0),
@@ -58,9 +67,9 @@ static Gfx sOuterCylinderDL[33] = {
     gsDPPipeSync(),
     gsDPSetTextureLUT(G_TT_NONE),
     gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
-    gsDPLoadTextureBlock(0x06000000 | CUSTOM_KEEP_MAGIC_WIND_TEXTURE, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadTextureBlock(SPELL_TEXTURE, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
                          6, 6, G_TX_NOLOD, G_TX_NOLOD),
-    gsDPLoadMultiBlock(0x06000000 | CUSTOM_KEEP_MAGIC_WIND_TEXTURE, 0x0100, 1, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR |
+    gsDPLoadMultiBlock(SPELL_TEXTURE, 0x0100, 1, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR |
                        G_TX_WRAP, 6, 6, 15, 15),
     gsDPSetCombineLERP(TEXEL1, PRIMITIVE, PRIM_LOD_FRAC, TEXEL0, TEXEL1, TEXEL0, PRIM_LOD_FRAC, TEXEL0, PRIMITIVE,
                        ENVIRONMENT, COMBINED, ENVIRONMENT, COMBINED, 0, SHADE, 0),
@@ -144,6 +153,9 @@ void MagicWind_SetupAction(MagicWind* this, MagicWindFunc actionFunc) {
 
 void MagicWind_Init(Actor* thisx, PlayState* play) {
     MagicWind* this = (MagicWind*)thisx;
+#ifdef OOTMM_OPTIMIZATIONS
+    comboDecodeSpell(PACKED_TEX, PACKED_WIND_VROM, 4096, 64);
+#endif
     Player* player = GET_PLAYER(play);
 
     if (!SkelCurve_Init(play, &this->skelCurve, &sSkel, &sAnim)) {
@@ -267,7 +279,11 @@ void MagicWind_Draw(Actor* thisx, PlayState* play) {
 
     OPEN_DISPS(gfxCtx);
 
+#ifndef OOTMM_OPTIMIZATIONS
     gSPSegment(POLY_XLU_DISP++, 0x06, g.customKeep);
+#else
+    gSPSegment(POLY_XLU_DISP++, 0x06, PACKED_TEX);
+#endif
 
     if (this->actionFunc != MagicWind_WaitForTimer) {
         POLY_XLU_DISP = Gfx_SetupDL(POLY_XLU_DISP, 25); /* SETUPDL_25 */
@@ -282,7 +298,11 @@ ActorProfile Magic_Wind_InitVars = {
     ACTORCAT_ITEMACTION,
     FLAGS,
     1,
+#ifndef OOTMM_OPTIMIZATIONS
     sizeof(MagicWind),
+#else
+    PACKED_OFFSET + 4096,
+#endif
     (ActorFunc)MagicWind_Init,
     (ActorFunc)MagicWind_Destroy,
     (ActorFunc)MagicWind_Update,

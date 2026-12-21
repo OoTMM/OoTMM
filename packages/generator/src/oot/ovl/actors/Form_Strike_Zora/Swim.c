@@ -463,6 +463,8 @@ static int swimImpact(FormCombatActor* combat, PlayState* play, Player* player)
         if (actor->wallBgId != BGCHECK_SCENE)
         {
             DynaPolyActor* dyna = DynaPoly_GetActor(&play->colCtx, actor->wallBgId);
+            if (dyna && dyna->actor.id == ACTOR_BG_MIZU_UZU)
+                return 0;
             if (dyna && dyna->actor.id == ACTOR_OBJ_KIBAKO2)
                 dyna->actor.home.rot.z = 1;
         }

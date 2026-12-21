@@ -1,6 +1,6 @@
 import type { Options, OptionsInput, Settings, MonitorCallbacks } from '@ootmm/core';
 
-import { mmModelEnemyReserve, Monitor, Random, applyRandomSettings, options, resolveMmAgeRequirements } from '@ootmm/core';
+import { MM_COSMETIC_SHARED_EXPANSION, Monitor, Random, applyRandomSettings, options, resolveMmAgeRequirements } from '@ootmm/core';
 import { logic } from '@ootmm/logic';
 import { codegen } from '#generator-platform';
 import { custom } from './custom';
@@ -125,12 +125,12 @@ export class Generator {
         await codegen(this.monitor);
       }
       const patchfile = new Patchfile;
-      await custom(this.monitor, roms, patchfile);
+      await custom(this.monitor, roms, patchfile, this.opts.settings.optimizeCollision);
 
       /* Run logic */
-      const mmModelReserve = mmModelEnemyReserve(this.opts.cosmetics) && this.opts.settings.games !== 'oot'
+      const mmModelReserve = this.opts.settings.games !== 'oot'
         && (this.opts.settings.enemyShuffleMm || this.opts.settings.enemyShuffleMmMinibossOnly || this.opts.settings.enemyShuffleGoldSkulltulas)
-        ? await measureMmModelGrowth(this.monitor, this.opts, roms, patchfile) : 0;
+        ? Math.max(MM_COSMETIC_SHARED_EXPANSION, await measureMmModelGrowth(this.monitor, this.opts, roms, patchfile)) : 0;
       if (mmModelReserve)
         this.monitor.log(`Reserving ${mmModelReserve} bytes for MM player cosmetics during enemy placement`);
       const logicResult = await logic(this.monitor, { ...this.opts, mmModelReserve });

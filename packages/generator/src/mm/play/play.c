@@ -645,7 +645,7 @@ void hookPlay_Init(PlayState* play)
     gMarkCollectibles = 0;
     gMarkSwitch0 = 0;
     gMarkSwitch1 = 0;
-    Multi_ResetWisps();
+    Multi_OnSceneInit();
     Inventory_ReobtainProgressiveShields();
 
     if (Config_Flag(CFG_ER_OVERWORLD) || Config_Flag(CFG_ER_INDOORS))

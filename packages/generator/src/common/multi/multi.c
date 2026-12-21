@@ -94,7 +94,6 @@ static void Multi_ProcessMessagesDisconnected(void)
     gComboCtx.isMultiConnected = 1;
     gComboCtx.multiSeqGame = pkt->seqGame;
     gComboCtx.multiSeqNet = pkt->seqNet;
-    gMulti.ttlDamage = 0;
 
     return;
 }
@@ -243,8 +242,8 @@ static int MultiProcessMessageEventWAL(MultiPacketWalEventIn* pkt, int size)
     PlayState* play;
     u8 type;
 
-    if (pkt->eventId & MULTI_EVENT_DAMAGE)
-        return Multi_ReceiveDamage(pkt);
+    if (pkt->eventId & MULTI_EVENT_LEGACY_DAMAGE)
+        return 1;
 
     if (!Item_IsPlayerSelf(pkt->wal.from))
         return 1;
@@ -293,13 +292,6 @@ static int MultiProcessMessageWAL(MultiPacketWalInHeader* pkt, int size)
 
 static void MultiProcessAck(MultiPacketWalAckIn* pkt)
 {
-    if (gSharedCustomSave.damage.eventId && pkt->token == gSharedCustomSave.damage.token)
-    {
-        gSharedCustomSave.damage.eventId = 0;
-        gMulti.ttlDamage = 0;
-        return;
-    }
-
     if (pkt->token != gSharedCustomSave.multi.sendBufferToken)
         return;
 
@@ -326,7 +318,10 @@ static int MultiProcessMessage(MultiPacketHeader* pkt, int size)
         if (size < sizeof(MultiPacketPositionIn))
             return 0;
         MultiPacketPositionIn* posPkt = (MultiPacketPositionIn*)pkt;
-        Multi_UpdateWisp(gPlay, posPkt);
+        if ((posPkt->key & 0xfffc) == MULTI_POSITION_LINK)
+            Multi_ReceiveDamage(posPkt);
+        else
+            Multi_UpdateWisp(gPlay, posPkt);
         break;
     }
 
@@ -436,27 +431,29 @@ void Multi_Update(PlayState* play)
     if (!gComboCtx.isMultiConnected && IPC_IsConnected())
         Multi_TryConnect();
 
+    int connected = gComboCtx.isMultiConnected;
     if (IPC_IsConnected())
-    {
         Multi_ProcessMessages();
-    }
 
     if (gComboCtx.isMultiConnected)
     {
         Multi_Resend();
         Multi_QueryWal();
-        Multi_SendDamage();
+    }
+    if (!Multi_SendDamage(play) && gComboCtx.isMultiConnected)
+    {
         Multi_SendPosition(play);
     }
 
     Multi_ApplyDamage(play);
+    gMulti.live = connected && gComboCtx.isMultiConnected;
     Multi_UpdateWisps();
 }
 
 void Multi_Disconnect(void)
 {
     gComboCtx.isMultiConnected = 0;
-    gMulti.ttlDamage = 0;
+    Multi_ResetDamage();
     gMulti.ttl = 0;
 }
 

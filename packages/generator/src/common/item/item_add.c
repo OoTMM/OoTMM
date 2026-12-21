@@ -1760,21 +1760,14 @@ static int addSmallKeyOot(u16 dungeonId)
 
 int addSmallKeyMm(u16 dungeonId)
 {
-    s8 keyCount;
+    s8* keyCount = MmKeyCount(dungeonId);
 
     /* Max keys */
     if (gMmSave.info.inventory.dungeonItems[dungeonId].maxKeys >= g.maxKeysMm[dungeonId])
         return 0;
 
-    keyCount = gMmSave.info.inventory.dungeonKeys[dungeonId];
-    if (keyCount < 0)
-        keyCount = 1;
-    else
-        keyCount++;
-    gMmSave.info.inventory.dungeonKeys[dungeonId] = keyCount;
-    gMmSave.info.inventory.dungeonItems[dungeonId].maxKeys++;
-
-    return gMmSave.info.inventory.dungeonItems[dungeonId].maxKeys;
+    *keyCount = *keyCount < 0 ? 1 : *keyCount + 1;
+    return ++gMmSave.info.inventory.dungeonItems[dungeonId].maxKeys;
 }
 
 static int addItemSmallKeyOot(PlayState* play, u8 itemId, s16 gi, u16 param)

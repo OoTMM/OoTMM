@@ -354,15 +354,6 @@ typedef struct Player
 }
 Player;
 
-typedef enum
-{
-    PLAYER_HIT_RESPONSE_NONE,
-    PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE,
-    PLAYER_HIT_RESPONSE_KNOCKBACK_SMALL,
-    PLAYER_HIT_RESPONSE_FROZEN,
-    PLAYER_HIT_RESPONSE_ELECTRIFIED,
-} PlayerHitResponse;
-
 _Static_assert(sizeof(Player) == 0xa84, "Player size is wrong");
 enum
 {

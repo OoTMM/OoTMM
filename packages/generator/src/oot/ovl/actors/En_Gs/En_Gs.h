@@ -29,6 +29,7 @@ typedef struct EnGs {
     /* 0x01FC */ f32 unk_1FC;
     /* 0x0200 */ u16 unk_200;
     XflagID xflag;
+    u8 goronHitTimer;
 } EnGs;
 
 #endif

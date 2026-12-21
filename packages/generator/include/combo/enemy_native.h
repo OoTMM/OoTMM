@@ -55,6 +55,7 @@ typedef struct EnemyFamily
 #define ENEMY_FAMILY_NO_CLEAR 2
 #define ENEMY_FAMILY_FIELD_STALCHILD 4
 #define ENEMY_FAMILY_DESERT_LEEVER 8
+#define ENEMY_FAMILY_COMBAT_CHILDREN 32
 Actor* comboEnemyFamilySpawn(EnemyFamily*, ActorContext*, ActorEntry*, PlayState*, u32);
 Actor* comboEnemyFamilySpawnVanillaChild(EnemyFamily*, ActorContext*, Actor*, PlayState*, s16,
                                         f32, f32, f32, s16, s16, s16, s32);

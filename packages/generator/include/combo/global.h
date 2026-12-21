@@ -28,7 +28,7 @@ typedef struct
     u8                      menuCursor;
     u8                      menuCursorMax;
     u8                      maxKeysOot[0x11];
-    u8                      maxKeysMm[9];
+    u8                      maxKeysMm[10];
     u8                      sceneSetupId;
     u32                     nextEntrance;
     s8                      prevRoom;
@@ -38,8 +38,7 @@ typedef struct
     u8                      triggerPocketEgg:1;
 #endif
     u8                      sharedTrapActive:1;
-    u8                      sharedTrapBurning:1;
-    void*                   sharedTrapAction;
+    u8                      damageLinkBurning:1;
 }
 ComboGlobal;
 

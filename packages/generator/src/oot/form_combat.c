@@ -79,6 +79,28 @@ FormCombatActor* OotForm_CombatActor(PlayState* play)
     return actor && actor->update && actor->params == OotPlayerForm() ? (FormCombatActor*)actor : NULL;
 }
 
+static void formBreakableCsAction(PlayState* play, Actor* actor, u8 action)
+{
+    if (action == PLAYER_CSACTION_END)
+    {
+        if (GET_PLAYER(play)->csActor != actor)
+            return;
+    }
+    else
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->mmAttack == FORM_MM_ATTACK_GORON_PUNCH &&
+            combat->action >= FORM_ACTION_PUNCH_LEFT && combat->action <= FORM_ACTION_FINISHER &&
+            combat->punchTargetId == (actor ? actor->id : ACTOR_BG_BREAKWALL))
+            return;
+    }
+    Player_SetCsActionWithHaltedActors(play, actor, action);
+}
+
+PATCH_CALL(0x808d797c, formBreakableCsAction);
+PATCH_CALL(0x808d7a74, formBreakableCsAction);
+PATCH_CALL(0x8090163c, formBreakableCsAction);
+
 int OotForm_DeitySpinState(PlayState* play, Actor* effect, f32* charge)
 {
     if (OotPlayerForm() != ITEM_OOT_FORM_FIERCE_DEITY)

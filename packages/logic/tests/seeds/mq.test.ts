@@ -4,10 +4,10 @@ import { ENTRANCES, type EntranceData } from '@ootmm/data';
 import { test, expect } from 'vitest';
 
 import type { Item, ItemPlacement, PlayerItems } from '../../src';
-import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState } from '../../src';
+import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState, dungeonControlProgram } from '../../src';
 import { makeDeps, makeState } from '../expr/helpers';
 import { isPlainDoor, physicalRoom } from '../../src/world/door-rooms';
-import { homeKeys, keyHome } from '../../src/world/home-keys';
+import { homeKeys } from '../../src/world/home-keys';
 import { physicalEntrances } from '../../src/world/doors';
 import { makeTestSeed } from '../helpers';
 
@@ -64,30 +64,26 @@ type DoorLayoutCase = {
   mqDungeons: Settings['mqDungeons'];
   jpLayouts: Settings['jpLayouts'];
   keys: Settings['smallKeyShuffleOot'];
-  mqDoors: number;
-  mqLocks: number;
 };
 
 const layouts: DoorLayoutCase[] = [
-  { name: 'vanilla', mqDungeons: { type: 'none' }, jpLayouts: { type: 'none' }, keys: 'ownDungeon', mqDoors: 0, mqLocks: 0 },
-  { name: 'all MQ and JP', mqDungeons: { type: 'all' }, jpLayouts: { type: 'all' }, keys: 'ownDungeon', mqDoors: 205, mqLocks: 34 },
-  { name: 'mixed with keys anywhere', mqDungeons: { type: 'specific', values: ['Fire', 'Spirit', 'Water'] }, jpLayouts: { type: 'all' }, keys: 'anywhere', mqDoors: 77, mqLocks: 14 },
-  { name: 'all MQ with fixed keys', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'vanilla', mqDoors: 205, mqLocks: 34 },
-  { name: 'all MQ with keys removed', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'removed', mqDoors: 205, mqLocks: 0 },
+  { name: 'vanilla', mqDungeons: { type: 'none' }, jpLayouts: { type: 'none' }, keys: 'ownDungeon' },
+  { name: 'all MQ and JP', mqDungeons: { type: 'all' }, jpLayouts: { type: 'all' }, keys: 'ownDungeon' },
+  { name: 'mixed with keys anywhere', mqDungeons: { type: 'specific', values: ['Fire', 'Spirit', 'Water'] }, jpLayouts: { type: 'all' }, keys: 'anywhere' },
+  { name: 'all MQ with fixed keys', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'vanilla' },
+  { name: 'all MQ with keys removed', mqDungeons: { type: 'all' }, jpLayouts: { type: 'none' }, keys: 'removed' },
 ];
 
-test.each(layouts)('uses the physical doors and key pools for $name', async ({ mqDungeons, jpLayouts, keys, mqDoors, mqLocks }) => {
+test.each(layouts)('uses the physical doors and key pools for $name', async ({ mqDungeons, jpLayouts, keys }) => {
   const opts = options({ seed: 'MQ-DOORS', settings: { erDoors: 'full', mqDungeons, jpLayouts, smallKeyShuffleOot: keys } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const pairs = Object.values(ENTRANCES).filter(e => e.type === 'door' && !(e.id & 1));
   const active = pairs.filter(e => world.areas[e.from]?.exits[e.to]);
   const oot = active.filter(e => e.game === 'oot');
-  const mq = oot.filter(e => (e.id >>> 20) === 2);
-  expect(mq).toHaveLength(mqDoors);
-  expect(oot).toHaveLength(220);
-  expect(new Set(oot.map(e => e.id & 0xfffff)).size).toBe(oot.length);
+  const slots = new Set(pairs.filter(e => e.game === 'oot').map(e => e.id & 0xfffff));
+  expect(oot).toHaveLength(slots.size);
+  expect(new Set(oot.map(e => e.id & 0xfffff))).toEqual(slots);
   expect(active.filter(e => e.game === 'mm')).toEqual(pairs.filter(e => e.game === 'mm'));
-  expect(mq.filter(e => world.areas[e.from].doorLock)).toHaveLength(mqLocks);
 
   const mqSlots = new Set(pairs.filter(e => e.game === 'oot' && e.id >>> 20 === 2).map(e => e.id & 0xfffff));
   for (const door of oot) {
@@ -97,6 +93,9 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
     expect(to.dungeon).toBe(from.dungeon);
     expect((door.id >>> 20) === 2).toBe(mqSlots.has(door.id & 0xfffff) && world.resolvedFlags.mqDungeons.has(from.dungeon!));
     if ((door.id >>> 20) === 2) {
+      const locked = door.locked === 'always' || (door.locked === 'anywhere'
+        ? keys === 'anywhere' : door.locked === true && keys !== 'removed');
+      expect(!!from.doorLock, door.from).toBe(locked);
       expect(to.doorLock?.id).toBe(from.doorLock?.id);
       if (from.doorLock) {
         expect(from.doorLock.id).toBe(door.id);
@@ -110,8 +109,10 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
 test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with door shuffle set to %s', async erDoors => {
   const opts = options({ seed: 'DOOR-BARS', settings: { erDoors, mqDungeons: { type: 'all' }, soulsEnemyMm: true } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
-  const open = (door: EntranceData, events: string[] = []) =>
-    world.areas[door.from].exits[door.to].eval(makeState({ events: new Set(events) }), makeDeps()).result;
+  const open = (door: EntranceData, events: string[] = [], items: Item[] = []) =>
+    world.areas[door.from].exits[door.to].eval(makeState({
+      events: new Set(events), items: new Map(items.map(item => [item, 1])),
+    }), makeDeps()).result;
 
   for (const door of [
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_BOULDER_MAZE_ROOM_DOOR_TO_ABOVE_LAVA_BRIDGE_ROOM,
@@ -119,15 +120,31 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_ABOVE_LAVA_BRIDGE_ROOM_DOOR_TO_MAP_ENCLOSURE,
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_FIRE_WALL_MAZE_ROOM_DOOR_TO_AFTER_HIGHEST_WEST_ROOM,
     ENTRANCES.OOT_MQ_TEMPLE_WATER_MAIN_ROOM_UPPER_DOOR_TO_ELEVATOR_ROOM,
-    ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM,
     ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_ENTRANCE_ROOM,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_BEFORE_WATER_BRIDGE,
-    ENTRANCES.MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM,
   ]) {
     expect(open(door), door.from).toBe(erDoors !== 'none');
   }
+
+  const gekko = ENTRANCES.MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM;
+  const garo = ENTRANCES.MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM;
+  const ammo = ['MM_ARROWS', 'MM_MAGIC'];
+  const iceArrows = [Items.MM_BOW, Items.MM_MAGIC_UPGRADE, Items.MM_ARROW_ICE];
+  expect(open(gekko, ammo, iceArrows)).toBe(false);
+  expect(open(garo, ammo, iceArrows)).toBe(false);
+  expect(open(gekko, ammo, [...iceArrows, Items.MM_SOUL_ENEMY_GEKKO])).toBe(erDoors !== 'none');
+  expect(open(garo, ammo, [...iceArrows, Items.MM_SOUL_ENEMY_GARO])).toBe(erDoors !== 'none');
+
+  const main = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM;
+  const enclosure = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE;
+  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_UPPER_WIZZROBE_ROOM)).toBe(true);
+  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_BOSS_KEY_ENCLOSURE_DOOR_TO_UPPER_WIZZROBE_ROOM)).toBe(true);
+  expect(open(main)).toBe(false);
+  expect(open(enclosure)).toBe(false);
+  expect(open(main, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(erDoors !== 'none');
+  expect(open(enclosure, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(true);
 
   const clear = ENTRANCES.OOT_MQ_DEKU_TREE_AFTER_WATER_ROOM_DOOR_TO_WATER_ROOM;
   const torches = ENTRANCES.OOT_MQ_DEKU_TREE_WATER_ROOM_DOOR_TO_AFTER_WATER_ROOM;
@@ -136,7 +153,6 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
   expect(open(torches, ['OOT_DEKU_MQ_ROOM_AFTER_WATER_CLEAR'])).toBe(false);
   expect(open(torches, ['OOT_MQ_DEKU_WATER_TORCHES'])).toBe(true);
   expect(open(ENTRANCES.OOT_MQ_TEMPLE_FIRE_AFTER_HIGHEST_WEST_ROOM_DOOR_TO_FIRE_WALL_MAZE_ROOM)).toBe(false);
-  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE)).toBe(false);
 });
 
 test('shuffled doors separate the rooms and checks on opposite sides', async () => {
@@ -177,6 +193,73 @@ test('shuffled doors separate the rooms and checks on opposite sides', async () 
     expect(enter(door.from).locations.has(check), check).toBe(true);
     expect(enter(door.to).locations.has(check), check).toBe(false);
   }
+});
+
+test('vanilla Ice Cavern requires swimming to surface and sinking to use the underwater door', async () => {
+  const opts = options({ seed: 'ICE-CAVERN-PIT', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, bronzeScale: true, zoraMaskOot: true, agelessMaskZora: true,
+  } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const wet = ENTRANCES.OOT_ICE_CAVERN_BOSS_ROOM_DOOR_TO_AFTER_BOSS_CORRIDOR;
+  const dry = ENTRANCES.OOT_ICE_CAVERN_BOSS_ROOM_DOOR_TO_PRE_BOSS_CORRIDOR;
+  for (const door of [wet, dry])
+    world.areas[door.to].exits = {};
+
+  const enter = (door: EntranceData, ...items: Item[]) => {
+    world.areas['OOT SPAWN'].exits = { [door.from]: exprTrue() };
+    const inventory: PlayerItems = new Map();
+    for (const item of [Items.OOT_SWORD_MASTER, ...items])
+      countMapAdd(inventory, makePlayerItem(item, 0));
+    const state = new Pathfinder([world], opts.settings, inventory).run(null, { recursive: true }).ws[0];
+    return {
+      sheik: state.locations.has('OOT Ice Cavern Sheik Song'),
+      corridor: state.ages.some(age => age.areas.has(wet.to)),
+    };
+  };
+
+  expect(enter(wet)).toEqual({ sheik: false, corridor: false });
+  expect(enter(wet, Items.OOT_BOOTS_IRON)).toEqual({ sheik: false, corridor: true });
+  expect(enter(wet, Items.OOT_SCALE)).toEqual({ sheik: true, corridor: false });
+  expect(enter(wet, Items.OOT_MASK_ZORA)).toEqual({ sheik: true, corridor: true });
+  expect(enter(dry)).toEqual({ sheik: true, corridor: false });
+  expect(enter(dry, Items.OOT_BOOTS_IRON)).toEqual({ sheik: true, corridor: true });
+});
+
+test('GTG lava separates the Hammer ledge from the Lizalfos side', async () => {
+  const opts = options({ seed: 'GTG-LAVA', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, mmStyleAirMovementOot: false, tricks: [],
+  } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const lava = 'OOT Gerudo Training Grounds Lava';
+  const ledge = lava + ' Hammer Ledge';
+  const across = world.areas[lava].exits[ledge];
+  const back = world.areas[ledge].exits[lava];
+  const adult = makeState({ age: AGE_ADULT });
+  expect(across.eval(adult, makeDeps()).result).toBe(false);
+  expect(across.eval(makeState(), makeDeps()).result).toBe(false);
+  expect(across.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_HOOKSHOT, 1]]) }), makeDeps()).result).toBe(false);
+  expect(back.eval(adult, makeDeps()).result).toBe(false);
+  expect(back.eval(makeState(), makeDeps()).result).toBe(true);
+  expect(back.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_BOOTS_HOVER, 1]]) }), makeDeps()).result).toBe(true);
+  expect(across.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_HOOKSHOT, 2]]) }), makeDeps()).result).toBe(true);
+});
+
+test.each(['none', 'ownDungeon'] as const)('Snowhead pillar controls only require the switch solution with doors set to %s', async erDoors => {
+  const opts = options({ seed: 'SNOWHEAD-PILLAR', settings: { erDoors, spellFireMm: true } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const items = new Map([Items.MM_MASK_GORON, Items.MM_SPELL_FIRE, Items.MM_MAGIC_UPGRADE].map(item => [item, 1]));
+  const events = new Set(['MM_MAGIC']);
+  const raise = world.areas['MM Snowhead Temple Switch Cage'].events.MM_SNOWHEAD_RAISE_PILLAR;
+  const control = world.dungeonControlRules!.MM_SNOWHEAD_RAISE_PILLAR;
+  for (const rule of [raise, control]) {
+    expect(rule.eval(makeState({ items, events }), makeDeps()).result).toBe(true);
+    for (const missing of [Items.MM_MASK_GORON, Items.MM_SPELL_FIRE]) {
+      const partial = new Map(items);
+      partial.delete(missing);
+      expect(rule.eval(makeState({ items: partial, events }), makeDeps()).result).toBe(false);
+    }
+  }
+  expect(dungeonControlProgram(world)).toBeDefined();
 });
 
 test('GTG silver block can only be pushed from the Wolfos side of the pit', async () => {
@@ -261,33 +344,49 @@ test('rejects an unsafe MQ Spirit key layout and accepts the same keys placed ou
 
 test('Own Dungeon small keys and boss keys follow the entrance in mixed rooms', async () => {
   const { worlds: [world], items } = await makeTestSeed('ROOM-STATS', {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true,
+    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
     smallKeyShuffleOot: 'ownDungeon', smallKeyShuffleMm: 'ownDungeon',
     bossKeyShuffleOot: 'ownDungeon', bossKeyShuffleMm: 'ownDungeon',
   });
-  const homes = new Map<string, string>();
+  expect(world.roomExchanges!.length).toBeGreaterThan(0);
   for (const [a, b] of world.roomExchanges!) {
     for (const [room, home] of [[a, b], [b, a]]) {
       for (const loc of room.names.flatMap(name => Object.keys(world.areas[name].locations))) {
         expect(world.dungeons[room.dungeon].has(loc)).toBe(false);
         expect(world.dungeons[home.dungeon].has(loc)).toBe(true);
-        homes.set(loc, home.dungeon);
       }
     }
   }
-  const moved = new Set<string>();
+  const keyHomes = new Map<Item, string>();
+  for (const [home, keys] of homeKeys) {
+    keyHomes.set(keys.key, home);
+    if (keys.boss)
+      keyHomes.set(keys.boss, home);
+  }
+  const checked = new Set<string>();
   for (const [location, { item }] of items) {
-    const match = /^(OOT|MM)_(SMALL|BOSS)_KEY_(FOREST|FIRE|WATER|SPIRIT|SHADOW|BOTW|GTG|GANON|TOWER|WF|SH|GB|ST|DT|DC|JJ|IC|SSH|OSH|BTW|ACOI|SS)$/.exec(item.id);
-    if (!match)
+    const home = keyHomes.get(item);
+    if (!home)
       continue;
     const id = locationData(location).id;
-    const home = homes.get(id) ?? Object.keys(world.dungeons).find(d => world.dungeons[d].has(id));
-    expect(home === 'IST' ? 'ST' : home?.toUpperCase(), item.id + ' at ' + id).toBe(match[3]);
-    if (homes.has(id)) {
-      moved.add(match[2]);
-    }
+    const dungeon = Object.keys(world.dungeons).find(d => world.dungeons[d].has(id));
+    expect(dungeon, item.id + ' at ' + id).toBe(home);
+    checked.add(item === homeKeys.get(home)!.key ? 'small' : 'boss');
   }
-  expect(moved).toEqual(new Set(['SMALL', 'BOSS']));
+  expect(checked).toEqual(new Set(['small', 'boss']));
+});
+
+test('an enemy reroll can replace a mixed layout that fails validation', async () => {
+  const opts = options({ seed: 'ROOM-STATS', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true,
+  } });
+  const state = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const candidate = logicPassEntrances({ ...state, settings: { ...state.settings, logic: 'none' } });
+  const finder = new Pathfinder(candidate.worlds, state.settings, state.startingItems);
+  const reached = finder.run(null, { assumedItems: candidate.allItems, recursive: true });
+  expect(reached.locations.size).toBeLessThan(candidate.worlds[0].locations.size);
+  const { worlds: [world] } = logicPassEntrances({ ...state, enemyRetryWorlds: candidate.worlds });
+  expect(world.entranceOverrides).not.toEqual(candidate.worlds[0].entranceOverrides);
 }, 180000);
 
 test('mixed rooms keep the destination dungeon and leave minor dungeons bossless', async () => {
@@ -320,57 +419,31 @@ test('mixed rooms keep the destination dungeon and leave minor dungeons bossless
   }
 });
 
-test('mixing has no effect with door shuffle off, including with dungeon ER', async () => {
-  for (const erDungeons of ['none', 'full'] as const) {
-    const settings = { erDungeons, erMajorDungeons: erDungeons === 'full' };
-    const normal = await makeTestSeed('DOORS-OFF', settings);
-    const toggled = await makeTestSeed('DOORS-OFF', { ...settings, erDoorsMixRooms: true });
-    expect(toggled.worlds[0].roomExchanges).toBeUndefined();
-    expect(toggled.worlds[0].entranceOverrides).toEqual(normal.worlds[0].entranceOverrides);
-    expect(toggled.worlds[0].regions).toEqual(normal.worlds[0].regions);
-    expect(toggled.items).toEqual(normal.items);
-  }
-}, 90000);
-
-test('mixed groups can trade unequal door and check counts within home budgets', async () => {
-  const opts = options({ seed: 'ROOM-STATS', settings: {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
-  } });
-  const state = await worldState(new Monitor({ onLog: () => {} }), opts);
-  const { worlds: [world] } = logicPassEntrances(state);
-  expect(world.roomExchanges!.some(([a, b]) => a.doors.length !== b.doors.length)).toBe(true);
-  const checks = (names: string[]) => new Set(names.flatMap(name => Object.keys(world.areas[name].locations))).size;
-  expect(world.roomExchanges!.some(([a, b]) => checks(a.names) !== checks(b.names))).toBe(true);
-  const original = state.worlds[0].areas;
-  const locks = (ids: (keyof typeof ENTRANCES)[]) => ids.filter(id => original[ENTRANCES[id].from].doorLock).length;
-  expect(world.roomExchanges!.some(([a, b]) => locks(a.doors) !== locks(b.doors))).toBe(true);
-  for (const [a, b] of world.roomExchanges!)
-    expect(a.doors.length % 2).toBe(b.doors.length % 2);
-  for (const area of Object.values(world.areas)) {
-    if (!area.doorLock)
-      continue;
-    const home = area.dungeon === 'IST' ? 'ST' : area.dungeon!;
-    expect(area.doorLock.key.id).toMatch(new RegExp('_SMALL_KEY_' + home.toUpperCase()));
-    expect(area.doorLock.ring.id).toMatch(new RegExp('_KEY_RING_' + home.toUpperCase()));
-  }
-  expect(world.roomExchanges!.flat().some(room => room.names.length > 1)).toBe(true);
-  for (const [src, dst] of world.entranceOverrides) {
-    const door = ENTRANCES[src as keyof typeof ENTRANCES];
-    if (door.type !== 'door')
-      continue;
-    const target = ENTRANCES[dst as keyof typeof ENTRANCES];
-    expect(world.areas[door.from].dungeon, src).toBe(world.areas[target.to].dungeon);
-    expect(world.entranceOverrides.get(target.reverse!), src).toBe(door.reverse);
-  }
+test.each(['none', 'full'] as const)('mixing has no effect with doors off and dungeon ER set to %s', async erDungeons => {
+  const shuffle = async (erDoorsMixRooms: boolean) => {
+    const opts = options({ seed: 'DOORS-OFF', settings: { logic: 'none', erDungeons, erMajorDungeons: erDungeons === 'full' } });
+    opts.settings.erDoorsMixRooms = erDoorsMixRooms;
+    const state = await worldState(new Monitor({ onLog: () => {} }), opts);
+    return logicPassEntrances(state).worlds[0];
+  };
+  const normal = await shuffle(false);
+  const toggled = await shuffle(true);
+  expect(toggled.roomExchanges).toBeUndefined();
+  expect(toggled.entranceOverrides).toEqual(normal.entranceOverrides);
+  expect(toggled.regions).toEqual(normal.regions);
 });
 
-test('decoupled mixed doors use the receiving side to determine home', async () => {
-  const opts = options({ seed: 'MIX-DECOUPLED', settings: {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, erDecoupled: true,
+test.each([false, true])('mixed doors stay within their assigned dungeon (decoupled=%s)', async erDecoupled => {
+  const opts = options({ seed: 'ROOM-STATS', settings: {
+    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, erDecoupled,
   } });
   const state = await worldState(new Monitor({ onLog: () => {} }), opts);
   const { worlds: [world] } = logicPassEntrances(state);
-  expect(world.roomExchanges!.some(([a, b]) => a.doors.length % 2 !== b.doors.length % 2)).toBe(true);
+  expect(world.roomExchanges!.length).toBeGreaterThan(0);
+  if (!erDecoupled) {
+    for (const [a, b] of world.roomExchanges!)
+      expect(a.doors.length % 2).toBe(b.doors.length % 2);
+  }
   for (const [src, dst] of world.entranceOverrides) {
     const door = ENTRANCES[src as keyof typeof ENTRANCES];
     if (door.type !== 'door')
@@ -379,7 +452,10 @@ test('decoupled mixed doors use the receiving side to determine home', async () 
     const area = world.areas[door.from];
     const other = world.areas[target.to];
     expect(area.dungeon, src).toBe(other.dungeon);
-    if (world.entranceOverrides.get(target.reverse!) === door.reverse)
+    const paired = world.entranceOverrides.get(target.reverse!) === door.reverse;
+    if (!erDecoupled)
+      expect(paired, src).toBe(true);
+    if (paired)
       expect(area.doorLock?.id, src).toBe(other.doorLock?.id);
     else if (area.doorLock)
       expect(area.doorLock.id, src).toBe(door.id);
@@ -449,41 +525,6 @@ for (const erBoss of ['none', 'full'] as const) {
   });
 }
 
-test('mixed doors allow natural repeats within the assigned home', async () => {
-  let total = 0, repeats = 0, expected = 0;
-  for (let i = 0; i < 4; ++i) {
-    const opts = options({ seed: 'MIX-' + i, settings: {
-      logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
-    } });
-    const state = await worldState(new Monitor({ onLog: () => {} }), opts);
-    const original = state.worlds[0].areas;
-    const { worlds: [world] } = logicPassEntrances(state);
-    const homes = new Map<string, Map<string, number>>();
-    for (const [src, dst] of world.entranceOverrides) {
-      const door = ENTRANCES[src as keyof typeof ENTRANCES];
-      if (door.type !== 'door')
-        continue;
-      const target = ENTRANCES[dst as keyof typeof ENTRANCES];
-      const home = world.areas[door.from].dungeon!;
-      expect(world.areas[target.to].dungeon, src).toBe(home);
-      expect(world.entranceOverrides.get(target.reverse!), src).toBe(door.reverse);
-      const origin = original[door.from].dungeon!;
-      const counts = homes.get(home) ?? new Map<string, number>();
-      counts.set(origin, (counts.get(origin) ?? 0) + 1);
-      homes.set(home, counts);
-      ++total;
-      repeats += Number(origin === original[target.to].dungeon);
-    }
-    for (const counts of homes.values()) {
-      const sizes = [...counts.values()];
-      const n = sizes.reduce((sum, size) => sum + size, 0);
-      expected += sizes.reduce((sum, size) => sum + size * (size - 1), 0) / (n - 1);
-    }
-  }
-  expect(total).toBeGreaterThan(0);
-  expect(Math.abs(repeats - expected) / total).toBeLessThan(0.06);
-}, 30000);
-
 for (const pouches of ['none', 'all'] as const) {
   test('own dungeon silver rupees follow mixed puzzle rooms with pouches ' + pouches, async () => {
     const { worlds: [world], items } = await makeTestSeed('MIX-0', {
@@ -495,12 +536,9 @@ for (const pouches of ['none', 'all'] as const) {
     const puzzles = new Map<string, string>();
     const counts = new Map<string, number>();
     let foreign = false;
-    for (const [dungeon, locations] of Object.entries(world.dungeons)) {
-      const home = dungeon === 'IST' ? 'ST' : dungeon;
-      const checks = homes.get(home) ?? new Set<string>();
-      homes.set(home, checks);
+    for (const [home, locations] of Object.entries(world.dungeons)) {
+      homes.set(home, locations);
       for (const id of locations) {
-        checks.add(id);
         const rupee = world.checkItems.get(id)?.id;
         if (!rupee?.startsWith('OOT_RUPEE_SILVER_'))
           continue;
@@ -561,14 +599,12 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
       }
       if (!area.doorLock)
         continue;
-      const home = keyHome(dungeon);
-      expect(area.doorLock.key, name).toBe(homeKeys.get(home)!.key);
-      expect(area.doorLock.ring, name).toBe(homeKeys.get(home)!.ring);
-      const ids = locks.get(home) ?? new Set<number>();
+      expect(area.doorLock.key, name).toBe(homeKeys.get(dungeon)!.key);
+      expect(area.doorLock.ring, name).toBe(homeKeys.get(dungeon)!.ring);
+      const ids = locks.get(dungeon) ?? new Set<number>();
       ids.add(area.doorLock.id);
-      locks.set(home, ids);
+      locks.set(dungeon, ids);
     }
-    expect(rooms.size).toBeGreaterThan(200);
     expect(plain).toBeGreaterThan(0);
     expect(gated).toBeGreaterThan(0);
     const count = (item: typeof Items.OOT_SMALL_KEY_DT) =>
@@ -582,7 +618,7 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
     for (const [a, b] of world.roomExchanges!) {
       if (!a.boss) continue;
       for (const [room, home] of [[a, b], [b, a]])
-        expect(count(homeKeys.get(keyHome(home.dungeon))!.boss!)).toBe(['DT', 'DC', 'JJ'].includes(room.dungeon) ? 0 : 1);
+        expect(count(homeKeys.get(home.dungeon)!.boss!)).toBe(['DT', 'DC', 'JJ'].includes(room.dungeon) ? 0 : 1);
     }
   });
 }

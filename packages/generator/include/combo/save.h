@@ -34,45 +34,6 @@ typedef struct
 }
 MultiSave;
 
-typedef struct
-{
-    u16 hit;
-    u16 force;
-}
-MultiDamageHit;
-
-typedef struct
-{
-    MultiDamageHit hits[128];
-    u8 head;
-    u8 count;
-}
-MultiDamageQueue;
-
-typedef struct
-{
-    u32 eventId;
-    u8 from;
-    u8 playerName[8];
-}
-MultiDamageForce;
-
-typedef struct
-{
-    u32 outgoing;
-    u32 nextSequence;
-    u32 eventId;
-    u32 token;
-    u16 incoming;
-    u8  incomingGloom;
-    u8  outgoingGloom;
-    MultiDamageQueue send;
-    MultiDamageQueue receive;
-    MultiDamageForce pendingForce[128];
-    u8 sentForce;
-}
-MultiDamageSave;
-
 typedef struct ALIGNED(16)
 {
     OotCustomSave   oot;
@@ -124,13 +85,22 @@ typedef struct ALIGNED(16)
     u8              storedRuto;
     s16             stickTimer;
     u8              homeLocks[16];
-    MultiDamageSave damage;
     RespawnData     interiorEntrance;
     u16             dungeonControls;
+    s8              invertedStoneTowerKeys;
 }
 SharedCustomSave;
 
 extern SharedCustomSave gSharedCustomSave;
+
+#define MM_KEY_POOL_IST 9
+
+static inline s8* MmKeyCount(int pool)
+{
+    if (pool == MM_KEY_POOL_IST)
+        return &gSharedCustomSave.invertedStoneTowerKeys;
+    return &gMmSave.info.inventory.dungeonKeys[pool];
+}
 
 #define SF_OWL          0x01
 #define SF_NOCOMMIT     0x02

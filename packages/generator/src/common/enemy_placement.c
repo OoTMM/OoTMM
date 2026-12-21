@@ -520,6 +520,30 @@ PATCH_CALL(0x80a75780, nativeDrySkullfishBg);
 PATCH_CALL(0x80a750c4, nativeDrySkullfishWater);
 PATCH_CALL(0x80a7547c, nativeDrySkullfishWater);
 
+typedef struct
+{
+    Actor actor;
+    u8 pad[0x2d0 - sizeof(Actor)];
+    s16 targetRotY;
+    s16 isCharging;
+} NativeHiploop;
+
+_Static_assert(__builtin_offsetof(NativeHiploop, isCharging) == 0x2d2, "Hiploop charge flag offset");
+
+static void shuffledHiploopChargeOrigin(Vec3f* target, Vec3f* origin)
+{
+    NativeHiploop* hiploop = (NativeHiploop*)((u8*)origin - __builtin_offsetof(Actor, world.pos));
+
+    if (sNativeScope && sNativeScope->actor == &hiploop->actor && hiploop->isCharging)
+    {
+        hiploop->targetRotY = hiploop->actor.world.rot.y;
+        hiploop->actor.speed = 0.f;
+    }
+    Math_Vec3f_Copy(target, origin);
+}
+
+PATCH_CALL(0x80b1ecb0, shuffledHiploopChargeOrigin);
+
 static s32 shuffledHiploopWater(PlayState* play, CollisionContext* col, f32 x, f32 z, f32* y, WaterBox** box)
 {
     if (sNativeScope && sNativeScope->actor && sNativeScope->actor->id == ACTOR_EN_PP)
@@ -2345,6 +2369,8 @@ static ActorEntry* sAllocationRetryList;
 static EnemyRoom sRooms[32];
 #if defined(GAME_OOT)
 static EnemyEncounter sEncounters[224];
+#elif defined(OOTMM_OPTIMIZATIONS) && defined(DEBUG)
+static EnemyEncounter sEncounters[256] __attribute__((section(".mm_enemy_state")));
 #else
 static EnemyEncounter sEncounters[256];
 #endif

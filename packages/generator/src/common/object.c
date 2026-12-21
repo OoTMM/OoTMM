@@ -254,8 +254,14 @@ void comboLoadCustomKeep(void)
     u32 customKeepSize;
 
     customKeepSize = comboDmaLoadFile(NULL, CUSTOM_KEEP_VROM);
+#if defined(OOTMM_OPTIMIZATIONS) && defined(GAME_MM)
+    customKeepSize += comboDmaLoadFile(NULL, PACKED_BOOT_VROM);
+#endif
     g.customKeep = malloc(customKeepSize);
     comboDmaLoadFile(g.customKeep, CUSTOM_KEEP_VROM);
+#if defined(OOTMM_OPTIMIZATIONS) && defined(GAME_MM)
+    comboDmaLoadFile((u8*)g.customKeep + PACKED_KEEP_SPLIT, PACKED_BOOT_VROM);
+#endif
 }
 
 #if defined(GAME_OOT)
@@ -687,14 +693,22 @@ static int objectGetExtendedSlot(u16 objectId)
 #if defined(GAME_MM)
         if (objectId == 0x105f)
         {
+#ifndef OOTMM_OPTIMIZATIONS
             if (size != 0x14f0)
+#else
+            if (size != 0x14f0 && size != 0x14d0)
+#endif
                 return -1;
             size += 4 * sizeof(Gfx);
         }
 #else
         if (objectId == 0x11c4)
         {
+#ifndef OOTMM_OPTIMIZATIONS
             if (size != 0x7730)
+#else
+            if (size != 0x7730 && size != 0x7630)
+#endif
                 return -1;
             size += 12 * sizeof(Gfx);
         }
@@ -733,10 +747,18 @@ static int objectGetExtendedSlot(u16 objectId)
             }
 #if defined(GAME_MM)
             if (objectId == 0x105f)
+#ifndef OOTMM_OPTIMIZATIONS
                 memset((u8*)data + 0x14f0, 0, 4 * sizeof(Gfx));
 #else
+                memset((u8*)data + sourceSize, 0, 4 * sizeof(Gfx));
+#endif
+#else
             if (objectId == 0x11c4)
+#ifndef OOTMM_OPTIMIZATIONS
                 memset((u8*)data + 0x7730, 0, 12 * sizeof(Gfx));
+#else
+                memset((u8*)data + sourceSize, 0, 12 * sizeof(Gfx));
+#endif
 #endif
 #if defined(GAME_OOT)
             if (!nativeEnemyModel && sNativeObjectLifecycleOotV1 && objectId < 0x1000)

@@ -82,79 +82,6 @@ static void KaleidoScope_InvalidateNamedItem(PlayState* play)
         MM_PAUSE_ITEM_NONE;
 }
 
-static s32 sQuestEquipProxyActive;
-static s32 sQuestEquipProxyActive;
-static u8 sQuestSavedNativeSword;
-
-static void KaleidoScope_BeginQuestEquipProxy(PlayState* play)
-{
-    MmSwordId sword;
-    MmShieldId shield;
-
-    if (!play || play->pauseCtx.state == 0)
-        return;
-
-    if (!sQuestEquipProxyActive)
-        sQuestSavedNativeSword = gMmSave.info.itemEquips.sword;
-
-    MmSword_EnsureState();
-    MmShield_EnsureState();
-
-    sword = MmSword_GetSelected();
-    shield = MmShield_GetSelected();
-
-    switch (sword)
-    {
-        case MM_SWORD_KOKIRI:
-            gMmSave.info.itemEquips.sword = 1;
-            break;
-        case MM_SWORD_RAZOR:
-            gMmSave.info.itemEquips.sword = 2;
-            break;
-        case MM_SWORD_GILDED:
-        case MM_SWORD_MASTER:
-        case MM_SWORD_GIANTS_KNIFE:
-        case MM_SWORD_BIGGORON:
-            gMmSave.info.itemEquips.sword = 3;
-            break;
-        default:
-            gMmSave.info.itemEquips.sword = 0;
-            break;
-    }
-
-    switch (shield)
-    {
-        case MM_SHIELD_DEKU:
-        case MM_SHIELD_HERO:
-        case MM_SHIELD_HYLIAN:
-            gMmSave.info.itemEquips.shield = 1;
-            break;
-        case MM_SHIELD_MIRROR:
-            gMmSave.info.itemEquips.shield = 2;
-            break;
-        default:
-            gMmSave.info.itemEquips.shield = 0;
-            break;
-    }
-
-    sQuestEquipProxyActive = 1;
-}
-
-static void KaleidoScope_EndQuestEquipProxy(void)
-{
-    Player* player;
-    if (!sQuestEquipProxyActive)
-        return;
-
-    player = gPlay ? GET_PLAYER(gPlay) : NULL;
-    if (player &&player->transformation == MM_PLAYER_FORM_FIERCE_DEITY && MmSword_GetEquipped() == MM_SWORD_NONE)
-        gMmSave.info.itemEquips.sword =sQuestSavedNativeSword;
-    else
-        MmSword_RefreshNativeEquip(NULL);
-    MmShield_RefreshNativeEquip(NULL);
-    sQuestEquipProxyActive = 0;
-}
-
 void MmShield_Unequip(PlayState* play)
 {
     MmShield_EnsureState();
@@ -190,10 +117,7 @@ static void KaleidoScope_CycleQuestEquip(PlayState* play, s32 equipType)
     }
 
     if (changed)
-    {
-        KaleidoScope_BeginQuestEquipProxy(play);
         KaleidoScope_InvalidateNamedItem(play);
-    }
     PlaySound(changed ? 0x4809 : 0x4806);
 }
 
@@ -226,12 +150,10 @@ static void KaleidoScope_EquipQuestItem(PlayState* play, s32 equipType)
 
     if (selected != equipped)
     {
-        KaleidoScope_EndQuestEquipProxy();
         if (equipType == MM_QUEST_EQUIP_SWORD)
             MmSword_Equip(play, (MmSwordId)selected);
         else
             MmShield_Equip(play, (MmShieldId)selected);
-        KaleidoScope_BeginQuestEquipProxy(play);
         KaleidoScope_InvalidateNamedItem(play);
     }
     PlaySound(0x4808);
@@ -244,13 +166,6 @@ void KaleidoScope_BeforeUpdateCustomMm(PlayState* play)
     u16 slot;
     s32 equipType;
     s32 equipped;
-    s32 keepFormSword;
-    Player* player;
-
-    if (pauseCtx->state != 0)
-        KaleidoScope_BeginQuestEquipProxy(play);
-    else
-        KaleidoScope_EndQuestEquipProxy();
 
     if (pauseCtx->state != 6 || pauseCtx->mainState != 0 || pauseCtx->pageIndex != PAUSE_QUEST)
         return;
@@ -281,19 +196,15 @@ void KaleidoScope_BeforeUpdateCustomMm(PlayState* play)
         equipped = (equipType == MM_QUEST_EQUIP_SWORD) ? (MmSword_GetEquipped() != MM_SWORD_NONE) : (MmShield_GetEquipped() != MM_SHIELD_NONE);
         if (equipped)
         {
-            player = GET_PLAYER(play);
-            keepFormSword = equipType == MM_QUEST_EQUIP_SWORD && player && player->transformation == MM_PLAYER_FORM_FIERCE_DEITY;
-            if (!keepFormSword)
-                KaleidoScope_EndQuestEquipProxy();
             if (equipType == MM_QUEST_EQUIP_SWORD)
             {
+                Player* player = GET_PLAYER(play);
                 gSharedCustomSave.mm.humanAgeLoadouts[gMmSave.linkAge].sword = MM_SWORD_NONE;
-                if (!keepFormSword)
+                if (!player || player->transformation != MM_PLAYER_FORM_FIERCE_DEITY)
                     MmSword_RefreshNativeEquip(play);
             }
             else
                 MmShield_Unequip(play);
-            KaleidoScope_BeginQuestEquipProxy(play);
             KaleidoScope_InvalidateNamedItem(play);
             PlaySound(0x4808);
         }
@@ -345,9 +256,6 @@ void KaleidoScope_AfterUpdateCustomMm(PlayState* play)
                 pauseCtx->cursorColorIndex = 4;
         }
     }
-
-    if (sQuestEquipProxyActive && pauseCtx->state == 0)
-        KaleidoScope_EndQuestEquipProxy();
 }
 
 static u8 KaleidoScope_CustomMaskToItem(s32 customMask)
@@ -769,6 +677,37 @@ void KaleidoScope_ShowItemMessage(PlayState* play, u16 messageId, u8 yPosition)
 }
 
 typedef void (*KaleidoScopeHandler)(PlayState*);
+
+static void KaleidoScope_WithQuestEquipment(PlayState* play, u32 overlayAddr)
+{
+    KaleidoScopeHandler handler = OverlayAddr(overlayAddr);
+    MmItemEquips* equips = &gMmSave.info.itemEquips;
+    u8 savedSword = equips->sword;
+    u8 savedShield = equips->shield;
+    MmSwordId sword = MmSword_GetSelected();
+    MmShieldId shield = MmShield_GetSelected();
+
+    equips->sword = sword > MM_SWORD_GILDED ? MM_SWORD_GILDED : sword;
+    equips->shield = shield == MM_SHIELD_MIRROR ? 2 : (shield != MM_SHIELD_NONE);
+    handler(play);
+    equips->sword = savedSword;
+    equips->shield = savedShield;
+}
+
+static void KaleidoScope_DrawQuestStatus(PlayState* play)
+{
+    KaleidoScope_WithQuestEquipment(play, 0x808160a0);
+}
+
+PATCH_CALL(0x80822b60, KaleidoScope_DrawQuestStatus);
+PATCH_CALL(0x8082321c, KaleidoScope_DrawQuestStatus);
+
+static void KaleidoScope_UpdateQuestCursor(PlayState* play)
+{
+    KaleidoScope_WithQuestEquipment(play, 0x80817b5c);
+}
+
+PATCH_CALL(0x8082ae10, KaleidoScope_UpdateQuestCursor);
 
 static void KaleidoScope_DrawMapDungeonMenu(PlayState* play, u32 overlayAddr)
 {
@@ -1268,58 +1207,32 @@ void KaleidoScope_DrawIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width, u1
     }
 }
 
-static Vtx sQuestEquipVtx[MM_QUEST_EQUIP_MAX][MM_QUEST_VTX_MAX][8];
-
-static Vtx* KaleidoScope_GetQuestEquipVtx(PlayState* play, s32 equipType, u32 slot, s32 vtxType)
+static Vtx* KaleidoScope_GetQuestEquipVtx(PlayState* play, u32 slot, s32 vtxType)
 {
-    Vtx* questVtx;
-    const Vtx* src;
+    const Vtx* questVtx = KaleidoScope_GetQuestVtx(play);
     Vtx* dst;
-    s32 frame;
 
-    questVtx = KaleidoScope_GetQuestVtx(play);
     if (!questVtx)
         return NULL;
 
-    frame = play->state.gfxCtx->displayListCounter & 1;
-    dst = &sQuestEquipVtx[equipType][vtxType][frame * 4];
+    dst = GRAPH_ALLOC(play->state.gfxCtx, 4 * sizeof(Vtx));
+    memcpy(dst, questVtx + slot * 4, 4 * sizeof(Vtx));
 
-    if (vtxType == MM_QUEST_VTX_SMALL_OUTLINE)
-        src = &sQuestEquipVtx[equipType][MM_QUEST_VTX_SMALL][frame * 4];
-    else
-        src = questVtx + slot * 4;
-
-    for (s32 i = 0; i < 4; i++)
-        dst[i] = src[i];
-
-    if (vtxType == MM_QUEST_VTX_SMALL)
+    if (vtxType == MM_QUEST_VTX_SMALL || vtxType == MM_QUEST_VTX_SMALL_OUTLINE)
     {
         dst[0].v.ob[0] += 16;
         dst[2].v.ob[0] += 16;
         dst[0].v.ob[1] -= 16;
         dst[1].v.ob[1] -= 16;
     }
-    else if (vtxType == MM_QUEST_VTX_PRIMARY_OUTLINE)
+    if (vtxType != MM_QUEST_VTX_SMALL)
     {
-        dst[0].v.ob[0] -= 2;
-        dst[2].v.ob[0] -= 2;
-        dst[1].v.ob[0] += 2;
-        dst[3].v.ob[0] += 2;
-        dst[0].v.ob[1] += 2;
-        dst[1].v.ob[1] += 2;
-        dst[2].v.ob[1] -= 2;
-        dst[3].v.ob[1] -= 2;
-    }
-    else if (vtxType == MM_QUEST_VTX_SMALL_OUTLINE)
-    {
-        dst[0].v.ob[0] -= 1;
-        dst[2].v.ob[0] -= 1;
-        dst[1].v.ob[0] += 1;
-        dst[3].v.ob[0] += 1;
-        dst[0].v.ob[1] += 1;
-        dst[1].v.ob[1] += 1;
-        dst[2].v.ob[1] -= 1;
-        dst[3].v.ob[1] -= 1;
+        s32 border = vtxType == MM_QUEST_VTX_PRIMARY_OUTLINE ? 2 : 1;
+        for (s32 i = 0; i < 4; ++i)
+        {
+            dst[i].v.ob[0] += (i & 1) ? border : -border;
+            dst[i].v.ob[1] += (i & 2) ? -border : border;
+        }
     }
 
     return dst;
@@ -1390,7 +1303,7 @@ static void KaleidoScope_DrawQuestEquipCustom(GraphicsContext* gfxCtx, s32 equip
 
     if (selected == equipped)
     {
-        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, equipType, slot, MM_QUEST_VTX_PRIMARY_OUTLINE);
+        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, slot, MM_QUEST_VTX_PRIMARY_OUTLINE);
         KaleidoScope_DrawEquippedOutline(gfxCtx, outlineVtx);
     }
 
@@ -1405,12 +1318,12 @@ static void KaleidoScope_DrawQuestEquipCustom(GraphicsContext* gfxCtx, s32 equip
     KaleidoScope_DrawTexQuadRGBA32Raw(gfxCtx, GetItemTexture(selectedItem), 32, 32, 0);
     if (secondary == none || secondary == selected || secondaryItem == ITEM_NONE)
         return;
-    smallVtx = KaleidoScope_GetQuestEquipVtx(play, equipType, slot, MM_QUEST_VTX_SMALL);
+    smallVtx = KaleidoScope_GetQuestEquipVtx(play, slot, MM_QUEST_VTX_SMALL);
     if (!smallVtx)
         return;
     if (secondary == equipped)
     {
-        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, equipType, slot, MM_QUEST_VTX_SMALL_OUTLINE);
+        outlineVtx = KaleidoScope_GetQuestEquipVtx(play, slot, MM_QUEST_VTX_SMALL_OUTLINE);
         KaleidoScope_DrawEquippedOutline(gfxCtx, outlineVtx);
     }
     OPEN_DISPS(gfxCtx);

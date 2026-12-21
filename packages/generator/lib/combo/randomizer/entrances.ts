@@ -71,7 +71,7 @@ export class RandomizerPatcherEntrances {
         const param = GI[lock.key].addParam;
         const mm = lock.key.startsWith('MM_');
         const index = mm ? Number(param) : SCENES[param.replace(/^SCE_/, '') as keyof typeof SCENES];
-        if (!Number.isInteger(index) || index < 0 || index >= (mm ? 9 : 14))
+        if (!Number.isInteger(index) || index < 0 || index >= (mm ? 10 : 14))
           throw new Error('Invalid home key: ' + lock.key);
         const pool = (mm ? 0x80 : 0) | index;
         const ids = totals.get(pool) ?? new Set<number>();

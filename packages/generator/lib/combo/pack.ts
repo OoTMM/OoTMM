@@ -1,10 +1,14 @@
+import { compactOverlays } from './optimizations/overlays';
+import { budgetObjects } from './optimizations/budget';
+import { compactAssets } from './optimizations/assets';
+import { installRuntime } from "./optimizations/runtime";
 import type { Game } from '@ootmm/data';
 import type { Options } from '@ootmm/core';
 import type { DecompressedRoms } from './decompress';
 import type { GameAddresses } from './addresses';
 
 import { GAMES, FILES } from '@ootmm/data';
-import { Monitor } from '@ootmm/core';
+import { mmPatchModelReserve, Monitor } from '@ootmm/core';
 
 import { CONFIG } from './config';
 import { cosmetics } from './cosmetics';
@@ -69,7 +73,7 @@ const ALIASES_OOT = [
   'dummy/bump_texture_static',
 ];
 
-function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder) {
+function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder, optimized: boolean) {
   const config = CONFIG[game];
   const rom = roms[game].rom;
   const compressedDma = new DmaData(roms[game].dma);
@@ -83,7 +87,9 @@ function extractFiles(game: Game, roms: DecompressedRoms, romBuilder: RomBuilder
       romBuilder.addFile({ type: 'dummy', data: new Uint8Array(0), name, game, index: i, vaddr: uncompressedEntry.virtStart, vsize: uncompressedEntry.virtEnd - uncompressedEntry.virtStart, vram: {} });
       continue;
     }
-    const data = rom.subarray(uncompressedEntry.virtStart, uncompressedEntry.virtEnd);
+    const source = rom.subarray(uncompressedEntry.virtStart, uncompressedEntry.virtEnd);
+    const runtimeEdit = optimized && (name === 'oot/code' || name === game + '/boot' || name === 'mm/actors/ovl_Effect_Ss_Dust');
+    const data = name === 'mm/code' || runtimeEdit ? new Uint8Array(source) : source;
     const type = compressedEntry.physEnd === 0 ? 'uncompressed' : 'compressed';
     const legacyPaddr = ['Audiobank', 'Audioseq', 'Audiotable'].includes(FILES[game][i])
       ? NATIVE_AUDIO_PHYSICAL_BASE[game] + uncompressedEntry.virtStart : undefined;
@@ -193,12 +199,14 @@ type PackOutput = {
 export async function pack(args: PackArgs): Promise<PackOutput> {
   const { monitor, roms, patchfile } = args;
   const romBuilder = new RomBuilder();
+  const runtime = patchfile.meta.runtimeOptimizations?.version;
+  const optimized = runtime === 1 || runtime === 2;
 
   monitor.log("Pack: Building ROM");
 
   /* Extract every file */
   for (const game of GAMES) {
-    extractFiles(game, roms, romBuilder);
+    extractFiles(game, roms, romBuilder, optimized);
   }
 
   /* Dummy out removed files */
@@ -289,11 +297,16 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     applyWholeFileDedupe(builder);
   }
 
+  if (optimized) {
+    await compactAssets(romBuilder, message => monitor.log(message));
+    const scenes = budgetObjects(romBuilder, 'mm');
+    monitor.log(`Sized object buffers for ${scenes} mm scenes`);
+  }
+
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");
-  const memory = patchfile.meta.enemyMemoryBudget;
-  const modelReserve = memory?.mm?.length ? memory.mmModelReserve ?? 0 : undefined;
-  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
+  const modelReserve = mmPatchModelReserve(patchfile.meta.enemyMemoryBudget, patchfile.meta.enemyObjectBufferBudgets?.verified);
+  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots, optimized);
 
   const removed = new Set(patchfile.removedFiles);
   for (const game of GAMES) {
@@ -313,6 +326,16 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
       if (range)
         validateOverlayRelocations(entry.name, file.data, range[0], range[1]);
     }
+  }
+
+  if (optimized) {
+    romBuilder.optimalYaz0 = runtime === 2;
+    await installRuntime(romBuilder, patchfile);
+    if (runtime === 2) {
+      for (const game of GAMES) monitor.log(compactOverlays(romBuilder, game));
+    }
+    const scenes = budgetObjects(romBuilder, 'oot');
+    monitor.log(`Sized object buffers for ${scenes} oot scenes`);
   }
 
   async function finish() {

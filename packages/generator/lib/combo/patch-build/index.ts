@@ -30,6 +30,7 @@ export type BuildPatchfileIn = {
 };
 
 function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
+  const doors = doorShuffleFlags(settings);
   const groups: {[k in PatchGroup]: boolean} = {
     OOT_HOOKSHOT_ANYWHERE: settings.hookshotAnywhereOot !== 'off',
     OOT_CLIMB_ANYWHERE: settings.climbMostSurfacesOot !== 'off',
@@ -62,7 +63,8 @@ function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
     OOT_AGELESS_CHILD_TRADE: settings.agelessChildTrade,
     OOT_BLUE_FIRE_ARROWS: settings.blueFireArrows,
     OOT_SUNLIGHT_ARROWS: settings.sunlightArrows,
-    ...doorShuffleFlags(settings),
+    ...doors,
+    GAME_SWITCH_BUFFER: doors.ER_DOORS_MIX_ROOMS || settings.damageLink || settings.knockbackLink || settings.deathLink,
     OOT_PERSISTENT_SPIRIT_MIRRORS: settings.erDoors !== 'none' || world.roomPresets?.has('PRESET_SPIRIT_MIRRORS') === true,
     ER: isEntranceShuffle(settings),
     OOT_SILVER_RUPEE_SHUFFLE: settings.silverRupeeShuffle !== 'vanilla',
@@ -120,10 +122,16 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
   const patchedFiles = new Set<string>();
   let ovlAddr = 0xe0000000;
 
-  const fileResolver = new FileResolver();
+  const optimized = args.settings.optimizeCollision;
+  const fileResolver = new FileResolver(optimized ? 'optimized/' : '');
+  const routines = optimized
+    ? JSON.parse(new TextDecoder().decode(await fileResolver.fetch('runtime.json')))
+    : undefined;
 
   for (let world = 0; world < args.settings.players; ++world) {
     const p = args.patch.dup();
+    if (optimized)
+      p.meta.runtimeOptimizations = { version: 2, ootCollision: true, mmCollision: true, routines };
     const groups = asmPatchGroups(args.logic.worlds[world], args.settings);
 
     for (const game of GAMES) {
@@ -154,7 +162,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
       p.addNewFile({ name: `${game}/item_names`, vrom: layout.itemNamesVrom, data: itemNames, compressed: false });
 
       /* Handle extra overlays */
-      const allOverlays = await fileResolver.glob(/ovl\/(oot|mm)\/.+\.zovlx$/);
+      const allOverlays = await fileResolver.glob(/^ovl\/(oot|mm)\/.+\.zovlx$/);
       const overlays = allOverlays.filter((f) => f.startsWith(`ovl/${game}`));
       const formMemory = ootFormMemory(args.settings, 2);
       const formBanks = new Uint8Array(4 * 32);
@@ -416,7 +424,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
 
     if (GAMES.some(game => p.symbols[game].has('DEBUG_WARP_TABLE'))) {
       const vrom = 0xd9008000;
-      const data = await fileResolver.fetch('debug_warps.bin');
+      const data = await new FileResolver().fetch('debug_warps.bin');
       p.addNewFile({ name: 'debug/warps', vrom, data, compressed: false });
       const pointer = new Uint8Array(4);
       bufWriteU32BE(pointer, 0, vrom);

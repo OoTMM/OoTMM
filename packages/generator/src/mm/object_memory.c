@@ -40,9 +40,17 @@ u32 comboMmObjectBufferSize(TwoHeadArena* tha, u32 original)
         header[0] != 0x4f424d31 || header[1] != 1 || header[2] != 113 || header[3] != 16 ||
         comboDmaLoadFilePartial(row, dma.vstart, 16 + play->sceneId * 16, sizeof(row)) != sizeof(row) ||
         row[3] != 1 || !row[0] || row[0] >= original ||
+#ifndef OOTMM_OPTIMIZATIONS
         !row[1] || row[1] > 35 || !row[2] || row[2] > 35)
+#else
+        !row[1] || row[1] > 35 || (row[2] > 35 && row[2] != 0x80000000u))
+#endif
         return expanded;
 
+#ifdef OOTMM_OPTIMIZATIONS
+    if (row[2] == 0x80000000u)
+        row[2] = gSave.info.inventory.quest.songEpona;
+#endif
     for (u32 i = 0; i < ARRAY_COUNT(forms); ++i)
     {
         size = comboLoadObject(NULL, forms[i]);

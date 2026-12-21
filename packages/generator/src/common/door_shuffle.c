@@ -211,7 +211,15 @@ static u16 Door_UnbarShutter(PlayState* play, u16 params)
     if ((params & 0x380) == 0x180 &&
         (Config_Flag(CFG_ER_DOORS_OVERWORLD) ||
          (play->sceneId != SCE_MM_OPENING && play->sceneId != SCE_MM_SAKON_HIDEOUT)))
+    {
+        /* Miniboss exits must still wait for the room clear flag. */
+        u32 id = Door_Id(play, params >> 10, 0);
+        if (id == ENTR_MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM ||
+            id == ENTR_MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM ||
+            id == ENTR_MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM)
+            return (params & ~0x380) | 0x80;
         return params & ~0x380;
+    }
 #endif
     return params;
 }
@@ -290,7 +298,7 @@ static s8* Door_KeyPool(u32 lock)
     if (lock != ENTR_INVALID)
     {
         if (lock & 0x80)
-            return &gMmSave.info.inventory.dungeonKeys[lock & 0x7f];
+            return MmKeyCount(lock & 0x7f);
         return &gOotSave.info.inventory.dungeonKeys[lock & 0x7f];
     }
 #if defined(GAME_OOT)
