@@ -2,6 +2,7 @@ import CRC32 from 'crc-32';
 import type { RomBuilder, RomFile } from '../rom-builder';
 import { FileResolver } from '../file-resolver';
 import { bufReadU32BE as read, bufWriteU32BE as write } from '../util/buffer';
+import { actorEditOffset, rebindGomessBats, rebindOotActorHelpers } from './actor-references';
 import { compactBank, type Layout } from './layout';
 
 type Layouts = { banks: Layout[], debugOffsets: Record<string, number[]>, edits: Record<string, [number, number, number][]> };
@@ -43,7 +44,7 @@ function rebindSparks(builder: RomBuilder, keep: Uint8Array) {
   }
 }
 
-function rebindObjects(builder: RomBuilder, plans: Layout[], edits: Layouts['edits']) {
+function rebindObjects(builder: RomBuilder, plans: Layout[], edits: Layouts['edits'], offsets: Layouts['debugOffsets']) {
   const changed = new Map<RomFile, Uint8Array>();
   const archives = new Map<RomFile, { start: number, data: Uint8Array }>();
   const files = builder.allFiles();
@@ -67,12 +68,17 @@ function rebindObjects(builder: RomBuilder, plans: Layout[], edits: Layouts['edi
     const file = byName.get(name);
     if (!file || file.type === 'dummy') continue;
     const copy = new Uint8Array(file.data);
-    for (const [i, expected, next] of changes) {
+    for (const [index, [offset, expected, next]] of changes.entries()) {
+      const i = actorEditOffset(name, copy.length, index, offsets[name]?.[index] ?? offset);
       if (i + 4 > copy.length || read(copy, i) !== expected) return name + ' at 0x' + i.toString(16);
       write(copy, i, next);
     }
+    if (name === 'ovl/mm/mm_ovl_Standalone_Gomess.zovlx' && !rebindGomessBats(copy, 'mm')) return name;
+    if (name === 'ovl/oot/oot_ovl_Native_Enemy_mm_en_death.zovlx' && !rebindGomessBats(copy, 'oot')) return name;
     actors.set(file, copy);
   }
+
+  if (!rebindOotActorHelpers(builder.fileByNameRequired('oot/payload').data)) return 'OoT actor helpers';
 
   for (const game of ['oot', 'mm']) {
     const other = game === 'oot' ? 'mm' : 'oot';
@@ -124,19 +130,9 @@ function rebindObjects(builder: RomBuilder, plans: Layout[], edits: Layouts['edi
 export async function compactAssets(builder: RomBuilder, log: (message: string) => void) {
   const bytes = await new FileResolver().fetch('n64-layouts.json');
   const { banks, edits, debugOffsets }: Layouts = JSON.parse(new TextDecoder().decode(bytes));
-  if (builder.fileByName('debug/warps')) {
-    for (const [name, offsets] of Object.entries(debugOffsets))
-      edits[name].forEach((entry, i) => { entry[0] = offsets[i]; });
-  }
-  const fighter = 'ovl/mm/mm_ovl_Native_Enemy_oot_en_geldb.zovlx';
-  const length = builder.fileByName(fighter)?.data.length;
-  if (length === 0x4d40 || length === 0x4da0) {
-    edits[fighter].forEach((entry, i) => {
-      entry[0] += length === 0x4da0 ? 16 : i < 12 ? -44 : -96;
-    });
-  }
   const objects = banks.filter(([name]) => name.includes('/objects/'));
-  const skipped = rebindObjects(builder, objects, edits);
+  const debug = builder.fileByName('debug/warps');
+  const skipped = rebindObjects(builder, objects, edits, debug ? debugOffsets : {});
   if (skipped) log('Keeping original object layouts due to changes in ' + skipped);
 
   const files = builder.allFiles();
