@@ -46,12 +46,6 @@ MM_SNOWHEAD_FIRE_ARROW_WIZZROBE:
           kind: scripted
           source: mm-wizrobe-scripted
           room: {scene: 33, room: 6, setup: 0, slots: [0]}
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: mm-predicate
-          predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
-          rooms: ["mm/SH/Snowhead Temple Lower Wizzrobe Room"]
 
 MM_SNOWHEAD_DINOLFOS:
   game: mm
@@ -79,9 +73,3 @@ MM_SNOWHEAD_BOSS_KEY_WIZZROBE:
           kind: scripted
           source: mm-wizrobe-scripted
           room: {scene: 33, room: 12, setup: 0, slots: [0]}
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: mm-predicate
-          predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
-          rooms: ["mm/SH/Snowhead Temple Upper Wizzrobe Room"]
