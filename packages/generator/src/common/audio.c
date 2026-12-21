@@ -451,6 +451,9 @@ static u32 sMusicDestination = ENTR_INVALID;
 static u8* sPcm;
 static u32 sWritten;
 static u32 sQueued;
+static int sLiveReady;
+
+static s32 sBlendOffset;
 
 void Audio_InitRoomMusic(void)
 {
@@ -654,6 +657,9 @@ typedef struct
     u32 tailEnd;
 }
 RoomPcmQueue;
+#define PCM_QUEUE ((volatile RoomPcmQueue*)ROOM_PCM_QUEUE_READ)
+#define PCM_LOW ((u32)PCM_START & 0x1fffffff)
+#define PCM_HIGH_RELEASE (PCM_LOW + 2 * ROOM_PCM_CHUNK)
 static u32 sHeadSize;
 _Static_assert((PCM_BLOCK | ROOM_PCM_CHUNK) % 64 == 0, "PCM buffer alignment");
 _Static_assert(ROOM_PCM_BASE + PCM_BLOCK < 0x807da800, "Second block overlaps MM framebuffer");
@@ -674,6 +680,7 @@ static inline u32 roomPcmCapacity(void)
 void AudioMgr_HandleRetrace(void* mgr);
 void AudioThread_SetFadeOutTimer(s32 player, s32 ticks);
 void Audio_SequencePlayerProcessSequence(u8* player);
+void Audio_SequencePlayerProcessSound(u8* player);
 
 static ROOM_AUDIO int waitForSlot(void)
 {
@@ -686,22 +693,58 @@ static ROOM_AUDIO int waitForSlot(void)
     return 1;
 }
 
-static ROOM_AUDIO s16* blendRoomAudio(s16* data, u32 size)
+static ROOM_AUDIO void takeRoomAudio(void)
 {
-    u32 bytes = PCM_OVERLAP - sWritten;
-    s16* tail = (s16*)(sPcm + sWritten);
+    u32 mask = osSetIntMask(1);
+    u32 next = PCM_QUEUE->next;
+    u32 remaining = PCM_QUEUE->end - next;
+#if defined(GAME_OOT)
+    if (PCM_QUEUE->tail)
+        remaining += PCM_QUEUE->tailEnd - PCM_QUEUE->tail;
+#else
+    if (PCM_QUEUE->tail || next < PCM_HIGH_RELEASE)
+        next = 0;
+#endif
+    if (next && remaining > ROOM_PCM_PRIME)
+    {
+        sBlendOffset = -(s32)remaining;
+        PCM_QUEUE->next = 0;
+    }
+    osSetIntMask(mask);
+}
+
+static __attribute__((noinline)) s16* blendRoomAudio(s16* data, u32 size)
+{
+    u32 bytes = PCM_OVERLAP - sBlendOffset;
+    s16* tail = (s16*)((u32)sPcm + sBlendOffset);
     s16* out = bytes > 3 * PCM_MAX_FRAME ? tail : data;
+#if defined(GAME_OOT)
+    s16* highEnd = NULL;
+    if ((u32)tail < (u32)PCM_START)
+    {
+        highEnd = (s16*)(PCM_QUEUE->end | 0x80000000);
+        tail = (s16*)((u32)highEnd - ((u32)PCM_START - (u32)tail));
+        out = (u32)highEnd - (u32)tail < size ? (s16*)PCM_HEAD : tail;
+    }
+#endif
     if (bytes > size)
         bytes = size;
     osInvalDCache(data, size);
     for (int i = 0; i < bytes / 2; ++i)
     {
-        s32 old = tail[i];
-        out[i] = old + (data[i] - old) * (s32)(sWritten / 2 + i) / (PCM_OVERLAP / 2);
+        s32 pos = sBlendOffset / 2 + i;
+#if defined(GAME_OOT)
+        if (tail == highEnd)
+            tail = (s16*)PCM_START;
+#endif
+        s32 old = *tail++;
+        if (pos > 0)
+            old -= old * pos / (PCM_OVERLAP / 2);
+        out[i] = CLAMP(old + data[i], -32768, 32767);
     }
-    sWritten += bytes;
+    sBlendOffset += bytes;
     osWritebackDCache(out, bytes);
-    if (sWritten == PCM_OVERLAP)
+    if (sBlendOffset == PCM_OVERLAP)
     {
 #if defined(GAME_OOT)
         Audio_ReleasePcm();
@@ -732,21 +775,39 @@ ROOM_AUDIO int Audio_RoomSubmit(void* data, u32 size)
         }
         return 0;
     }
-    if (state == BRIDGE_BLEND)
+    if (state >= BRIDGE_PLAY)
     {
+        if (state == BRIDGE_PLAY && sLiveReady && !sBlendOffset)
+            takeRoomAudio();
+        if (state != BRIDGE_BLEND && sBlendOffset >= 0)
+            return 0;
         if (!waitForSlot())
             return -1;
         data = blendRoomAudio(data, size);
     }
-    else if (state >= BRIDGE_PLAY)
-        return 0;
     return osAiSetNextBuffer(data, size);
 }
 
-ROOM_AUDIO void Audio_RoomProcessSequence(u8* player)
+void Audio_RoomProcessSequence(u8* player)
 {
-    if (sBridge != BRIDGE_PLAY || player != MAIN_PLAYER || sMusicHome < 0 || player[4] != sRoomSequence)
+    int state = sBridge;
+    if (state < BRIDGE_PLAY || player != MAIN_PLAYER || sMusicHome < 0 || player[4] != sRoomSequence)
+    {
         Audio_SequencePlayerProcessSequence(player);
+        Audio_SequencePlayerProcessSound(player);
+        return;
+    }
+
+    if (state != BRIDGE_PLAY)
+        Audio_SequencePlayerProcessSequence(player);
+    f32* scale = (f32*)(player + 0x2c);
+    f32 saved = *scale;
+    s32 pos = state == BRIDGE_PLAY ? 0 : sBlendOffset + ROOM_PCM_PRIME / 2;
+    *scale = saved * sqrtf(CLAMP(pos, 0, PCM_OVERLAP) * (1.f / PCM_OVERLAP));
+    player[0] |= 4;
+    Audio_SequencePlayerProcessSound(player);
+    *scale = saved;
+    player[0] |= 4;
 }
 
 static ROOM_AUDIO int renderRoomAudio(void* mgr)
@@ -818,10 +879,14 @@ ROOM_AUDIO void Audio_RoomRetrace(void* mgr)
         return;
     if (state == BRIDGE_PLAY)
     {
-        const volatile RoomPcmQueue* queue = (const volatile RoomPcmQueue*)ROOM_PCM_QUEUE_READ;
-        u32 next = queue->next;
-        u32 remaining = queue->tailEnd - next;
-        if (!next || (remaining <= ROOM_PCM_PRIME &&
+        u32 next = PCM_QUEUE->next;
+        u32 remaining = PCM_QUEUE->tailEnd - next;
+        if (sBlendOffset < 0)
+        {
+            if (sBlendOffset >= -2 * (s32)PCM_MAX_FRAME)
+                sBridge = BRIDGE_PRIME;
+        }
+        else if (!next || (remaining <= ROOM_PCM_PRIME &&
             remaining + (IO_READ(AI_STATUS_REG) & AI_STATUS_FIFO_FULL ? ROOM_PCM_CHUNK : 0) +
             IO_READ(AI_LEN_REG) <= ROOM_PCM_PRIME))
             sBridge = BRIDGE_PRIME;
@@ -843,10 +908,8 @@ void Sched_FlushTaskQueue(void);
 
 ROOM_AUDIO void Audio_WaitForRoomFramebuffer(void)
 {
-    const volatile RoomPcmQueue* queue = (const volatile RoomPcmQueue*)ROOM_PCM_QUEUE_READ;
-    const u32 safe = ((u32)PCM_START & 0x1fffffff) + 2 * ROOM_PCM_CHUNK;
     u32 start = osGetCount();
-    while (queue->tail || (queue->next && queue->next < safe))
+    while (PCM_QUEUE->tail || (PCM_QUEUE->next && PCM_QUEUE->next < PCM_HIGH_RELEASE))
     {
         if (osGetCount() - start > OS_USEC_TO_CYCLES(2200000))
             break;
@@ -935,6 +998,8 @@ ROOM_AUDIO void Audio_InitRoomSequence(int player, int seq, int arg)
     if (room)
         seq = sRoomSequence;
     ((void (*)(int, int, int))INIT_SEQUENCE)(player, seq, arg);
+    if (sBridge == BRIDGE_PLAY && sMusicHome >= 0 && (room || player == SEQ_PLAYER_SFX))
+        sLiveReady = 1;
     if (room && sSavedHome == sMusicHome && (MAIN_PLAYER[0] & 0x80) && MAIN_PLAYER[4] == seq)
     {
         transferPlayback(1);

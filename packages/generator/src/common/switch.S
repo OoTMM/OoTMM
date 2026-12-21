@@ -71,6 +71,8 @@ PATCH_START 0x800ba764
 PATCH_END
 PATCH_START 0x800c1b8c
   jal Audio_RoomProcessSequence
+   move a0,s0
+  nop /* Audio_RoomProcessSequence also processes the player's sound. */
 PATCH_END
 #else
 PATCH_START 0x80172f8c
@@ -81,6 +83,8 @@ PATCH_START 0x80192da4
 PATCH_END
 PATCH_START 0x8019aaa4
   jal Audio_RoomProcessSequence
+   move a0,s0
+  nop
 PATCH_END
 #endif
 PATCH_GROUP_END

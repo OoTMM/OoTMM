@@ -153,6 +153,7 @@ osAiSetNextBuffer = 0x80194790;
 AudioMgr_HandleRetrace = 0x80172c68;
 AudioThread_SetFadeOutTimer = 0x801936d8;
 Audio_SequencePlayerProcessSequence = 0x8019a0bc;
+Audio_SequencePlayerProcessSound = 0x80196bc8;
 
 CollisionCheck_SetInfo2 = 0x800e755c;
 CollisionHeader_GetVirtual = 0x800c9564;
