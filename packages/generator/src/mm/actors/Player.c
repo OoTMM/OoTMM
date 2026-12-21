@@ -352,8 +352,6 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Actor* hand = this->actor.parent;
     int heldByHand = hand && hand->id == 0xca5 && (this->stateFlags2 & PLAYER_STATE2_MM_80);
     Dpad_Update(play);
-    if (this->transformation == MM_PLAYER_FORM_DEKU && (this->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
-        this->remainingHopsCounter = 0;
     comboMmDarkLinkUpdatePlayer(this, play);
     Player_CheckEntranceWaterVoid(this, play);
     if (heldByHand && this->actor.parent == hand && !(this->stateFlags2 & PLAYER_STATE2_MM_80))
@@ -1178,6 +1176,13 @@ void Player_AfterInit(PlayState* play)
     Map_SetAreaEntrypoint(play);
 
     Player* player = GET_PLAYER(play);
+
+    if (g.doorArrival && player->transformation == MM_PLAYER_FORM_DEKU &&
+        (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+    {
+        player->remainingHopsCounter = 5;
+        player->stateFlags1 &= ~PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
+    }
 
     if (gSaveContext.nayrusLoveTimer != 0)
     {

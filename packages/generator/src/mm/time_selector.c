@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/config.h>
+#include <combo/dma.h>
 #include <combo/text.h>
 #include <combo/mm/regs.h>
 #include <combo/mm/interface.h>
@@ -20,6 +21,9 @@
 #define DT_FAST_FORWARD_SPEED 400
 #define DT_SELECTOR_BOX_Y 90
 #define DT_EN_TEST6_TIMER_OFFSET 0x27a
+#define WEEK_STATIC_FILE_ID 1127
+#define WEEK_STATIC_TEX_SIZE (48 * 27)
+#define DO_ACTION_OFFSET_DAY_NUMBER (5 * DO_ACTION_TEX_SIZE)
 
 typedef enum {
     DT_STATE_NONE,
@@ -30,7 +34,6 @@ typedef enum {
 
 static DoubleTimeState sDtState;
 static u8 sDtClockTextureDay;
-static u8 sDtSceneFlagsBackup[sizeof(gSave.info.permanentSceneFlags)];
 static s16 sDtHoldFrames, sDtOldTimeSpeed, sDtStickRepeatTimer;
 static s8 sDtStickRepeatDir;
 static s32 sDtDisplayedHalf = -1;
@@ -90,9 +93,9 @@ static u32 DtGetAvailabilityHalf(u32 ticks) {
 static void DtLoadClockDayTexture(PlayState* play, u32 day) {
     if (sDtClockTextureDay == day)
         return;
-    memcpy(sDtSceneFlagsBackup, gSave.info.permanentSceneFlags, sizeof(sDtSceneFlagsBackup));
-    Interface_NewDay(play, day);
-    memcpy(gSave.info.permanentSceneFlags, sDtSceneFlagsBackup, sizeof(sDtSceneFlagsBackup));
+    u32 index = day >= 1 && day <= 3 ? day - 1 : 0;
+    LoadFile(play->interfaceCtx.doActionSegment + DO_ACTION_OFFSET_DAY_NUMBER,
+             gDmaData[WEEK_STATIC_FILE_ID].vstart + index * WEEK_STATIC_TEX_SIZE, WEEK_STATIC_TEX_SIZE);
     sDtClockTextureDay = day;
 }
 

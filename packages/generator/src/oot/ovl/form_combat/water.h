@@ -179,6 +179,8 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
         (p->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_TALKING | PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2)))
         return;
 #if FORM_MASK == ITEM_OOT_FORM_DEKU
+    if (OotForm_CutsceneFrame())
+        return;
     Form_DekuUpdateAirPose(&this->base, p);
     if (this->base.action == FORM_ACTION_DEKU_HOP_SPIN &&
         ((link->bgCheckFlags & BGCHECKFLAG_GROUND) ||
@@ -188,25 +190,29 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
         link->shape.rot.y = p->yaw;
     }
 #endif
-    if ((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) && (FORM_MASK == ITEM_OOT_FORM_GORON || !*hops))
-    {
-        beginWaterFailure(this, play, p);
-        return;
-    }
+    f32 threshold = ((f32*)p->ageProperties)[0x2c / sizeof(f32)];
 #if FORM_MASK == ITEM_OOT_FORM_DEKU
-    if (link->depthInWater > 0.f &&
-        !dekuWaterIsDeep(play, p))
+    int grounded = link->bgCheckFlags & BGCHECKFLAG_GROUND;
+    if (grounded ? link->depthInWater <= threshold : !dekuWaterIsDeep(play, p))
     {
-        if (link->bgCheckFlags & BGCHECKFLAG_GROUND)
+        if (grounded)
         {
+            if (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER)
+            {
+                p->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
+                p->stateFlags2 &= ~PLAYER_STATE2_10;
+                Player_SetupActionOoT(play, p, Player_GetIdleActionOoT(), 0);
+                LinkAnimation_PlayOnce(play, &p->skelAnime, Player_GetIdleAnimOoT(p));
+            }
             *hops = 5;
             gOotFormWaterHopActive = 0;
-            this->base.waterPose = NULL;
+            if (link->depthInWater > 0.f)
+                this->base.waterPose = NULL;
         }
         return;
     }
 #endif
-    if (link->depthInWater > ((f32*)p->ageProperties)[0x2c / sizeof(f32)] &&
+    if (((p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) || link->depthInWater > threshold) &&
         (FORM_MASK == ITEM_OOT_FORM_GORON || !*hops))
     {
         beginWaterFailure(this, play, p);
@@ -235,7 +241,7 @@ static int waterOwnsAction(FormCombatActor* combat, PlayState* play, Player* p)
     }
 #if FORM_MASK == ITEM_OOT_FORM_DEKU
     int swimming = p->stateFlags1 & PLAYER_ACTOR_STATE_WATER;
-    if (failing || swimming || (p->actor.depthInWater > threshold && dekuWaterIsDeep(play, p)))
+    if (failing || swimming || p->actor.depthInWater > threshold)
     {
         if (!failing && gOotFormRemainingHops)
         {

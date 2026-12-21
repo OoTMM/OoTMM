@@ -195,7 +195,7 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
     UpdateEquipment(play, player);
     if (item == ITEM_OOT_FORM_FIERCE_DEITY && OotForm_DeitySwordInHand(player))
         player->modelAnimType = 3;
-    if (sFastHold && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+    if (sFastHold && item != ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
         LinkAnimationHeader* swim = item == ITEM_OOT_FORM_ZORA ?
             (LinkAnimationHeader*)&gPlayerAnim_form_zora_swim_wait : (LinkAnimationHeader*)gPlayerAnim_link_swimer_swim_wait;
@@ -228,7 +228,7 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
             ((FormAnim*)(FORM_STATE->ageProperties + 0xa4))[i] = &FORM_STATE->interactions[i + 1];
         player->ageProperties = FORM_STATE->ageProperties;
     }
-    if (item == ITEM_OOT_FORM_ZORA)
+    if (item == ITEM_OOT_FORM_ZORA || item == ITEM_OOT_FORM_DEKU)
         OotForm_PrepareCombat(play, player);
 }
 
@@ -325,17 +325,9 @@ void OotForm_Init(PlayState* play, Player* player)
     sAnimation = NULL;
     sRollShadowDraw = NULL;
     if (gCustomSave.playerForm)
-    {
-        if (!OotForm_MaskAllowed(play, item))
-            item = ITEM_NONE;
-        OotForm_SetNow(play, player, item);
-        if (item == ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
-        {
-            player->av2.actionVar2 = 0;
-            player->speedXZ = 0.f;
-            gOotFormRemainingHops = 0;
-        }
-    }
+        OotForm_SetNow(play, player, OotForm_MaskAllowed(play, item) ? item : ITEM_NONE);
+    if (OotPlayerForm() == ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+        player->stateFlags1 &= ~PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
 }
 
 static void stopMaskMovement(Player* player)
