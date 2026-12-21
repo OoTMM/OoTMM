@@ -53,6 +53,20 @@ MM_SNOWHEAD_FIRE_ARROW_WIZZROBE:
           predicate: "soul_enemy(SOUL_ENEMY_WIZZROBE)"
           rooms: ["mm/SH/Snowhead Temple Lower Wizzrobe Room"]
 
+MM_SNOWHEAD_DINOLFOS:
+  game: mm
+  layout: mm
+  areaSet: SH
+  vanilla: "can_kill_dinolfos"
+  cases:
+    - template: "$CLEAR"
+      groups:
+        CLEAR:
+          kind: slots
+          rooms:
+            - {scene: 33, room: 11, setup: 0, slots: [2, 3]}
+          eventVanilla: "can_kill_dinolfos"
+
 MM_SNOWHEAD_BOSS_KEY_WIZZROBE:
   game: mm
   layout: mm
