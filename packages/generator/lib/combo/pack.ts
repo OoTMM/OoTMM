@@ -297,10 +297,16 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     applyWholeFileDedupe(builder);
   }
 
+  if (optimized) {
+    await compactAssets(romBuilder, message => monitor.log(message));
+    const scenes = budgetObjects(romBuilder, 'mm');
+    monitor.log(`Sized object buffers for ${scenes} mm scenes`);
+  }
+
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");
   const modelReserve = mmPatchModelReserve(patchfile.meta.enemyMemoryBudget, patchfile.meta.enemyObjectBufferBudgets?.verified);
-  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots);
+  const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots, optimized);
 
   const removed = new Set(patchfile.removedFiles);
   for (const game of GAMES) {
@@ -324,13 +330,12 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
 
   if (optimized) {
     romBuilder.optimalYaz0 = runtime === 2;
-    await compactAssets(romBuilder, message => monitor.log(message));
     await installRuntime(romBuilder, patchfile);
-    for (const game of GAMES) {
-      if (runtime === 2) monitor.log(compactOverlays(romBuilder, game));
-      const scenes = budgetObjects(romBuilder, game);
-      monitor.log(`Sized object buffers for ${scenes} ${game} scenes`);
+    if (runtime === 2) {
+      for (const game of GAMES) monitor.log(compactOverlays(romBuilder, game));
     }
+    const scenes = budgetObjects(romBuilder, 'oot');
+    monitor.log(`Sized object buffers for ${scenes} oot scenes`);
   }
 
   async function finish() {

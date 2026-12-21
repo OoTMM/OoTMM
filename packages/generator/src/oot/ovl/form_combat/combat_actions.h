@@ -570,7 +570,8 @@ static void Form_UpdateAim(FormCombatActor* combat, Player* player, Input* input
         {
             combat->aimYaw = player->actor.shape.rot.y;
             Math_SmoothStepToS(&combat->aimPitch, input->rel.stick_y * 240, 14, 0xfa0, 30);
-            input->rel.stick_y = input->cur.stick_y = 0;
+            if (combat->action != FORM_ACTION_FIN_AIM || !(input->press.button & A_BUTTON))
+                input->rel.stick_y = input->cur.stick_y = 0;
         }
         else if (!bubble || !combat->bubbleAimDelay)
         {

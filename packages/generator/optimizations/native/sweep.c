@@ -5,8 +5,8 @@ typedef struct {float x,y,z;} P;
 typedef struct {S x,y,z;} V;
 typedef struct {H type,a,b,c;S nx,ny,nz,d;} Poly;
 typedef struct {H id,next;} Node;
-typedef struct {int pad[4];V*v;int n;Poly*p;} Header;
-typedef struct {Header*g;B pad[68];Node*nodes;} Ctx;
+typedef struct {int pad[4];V*v;H polyCount,pad2;Poly*p;} Header;
+typedef struct {Header*g;B pad[64];H capacity,count;Node*nodes;} Ctx;
 typedef int (*Check)(Poly*,V*,float,float,float*);
 #ifdef MM
 #define X ((Check)0x800c06a8)
@@ -36,11 +36,15 @@ __attribute__((section(".wall"))) int collide(H*l,Ctx*c,H flags,float*x,float*z,
     unsigned rejected=0;
     for(int pass=0;pass<2;pass++){
         unsigned bit=1;
+        unsigned remaining=c->count;
+        if(remaining>c->capacity)break;
         for(H k=l[1];;){
             Poly*p;float nx,nz,dist,inv,s,f,ny;
             {
                 if(k==stop)break;
+                if(k>=c->count || !remaining--)break;
                 Node*t=c->nodes+k;
+                if(t->id>=g->polyCount)break;
                 H prev=k;
                 k=t->next;
                 unsigned current=bit;

@@ -29,7 +29,6 @@ void Debug_Input(void);
 void Debug_Update(void);
 
 extern const DebugMenuEntry kDebugMenuWarp[];
-extern DebugMenuEntry gDebugWarpEntries[];
 
 # define CHEAT_ON(x) (BITMAP8_GET(gSharedCustomSave.cheats, x))
 # define CHEAT_CLEAR(x) (BITMAP8_CLEAR(gSharedCustomSave.cheats, x))

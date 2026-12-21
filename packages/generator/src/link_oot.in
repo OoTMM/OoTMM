@@ -22,6 +22,7 @@ osWritebackDCacheAll = 0x800d5aa0;
 osGetCount = 0x80004d50;
 osAiSetNextBuffer = 0x800bbe80;
 AudioMgr_HandleRetrace = 0x800a0318;
+AudioThread_SetFadeOutTimer = 0x800baf18;
 Audio_SequencePlayerProcessSequence = 0x800c1318;
 DMARomToRam = 0x8000085c;
 Audio_SetMainBgmTempoFreqAfterFanfare = 0x800c64a0;

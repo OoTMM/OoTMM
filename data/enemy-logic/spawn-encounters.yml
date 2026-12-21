@@ -5567,6 +5567,13 @@ policies:
     when: { not: { field: location.scene, oneOf: [MM_GREAT_BAY_COAST, MM_ZORA_CAPE] } }
     preserve: true
 
+  "mm/Great Bay Coast Like Like elevator":
+    rooms:
+      - { scene: MM_GREAT_BAY_COAST, room: 0 }
+    spawns: [mm/Like Like]
+    when: { field: settings.tricks, contains: MM_GBC_COW_LIKELIKE_ELEVATOR }
+    preserve: true
+
   "mm/Preserved Leever placements":
     rooms:
       - { game: mm }

@@ -76,7 +76,17 @@ void CollisionCheck_ApplyDamageCustom(PlayState* play, CollisionCheckContext* co
 
     if (col->actor == NULL || !(col->acFlags & AC_HIT))
         return;
-    if (!(elem->acElemFlags & ACELEM_HIT) || (elem->acElemFlags & ACELEM_NO_DAMAGE))
+    if (!(elem->acElemFlags & ACELEM_HIT))
+        return;
+
+    if (OotForm_IsPunchBreakable(col->actor) && elem->acHit &&
+        OotForm_IsAttack(elem->acHit->actor, FORM_MM_ATTACK_GORON_PUNCH))
+    {
+        FormCombatActor* combat = (FormCombatActor*)elem->acHit->actor;
+        combat->punchTargetId = col->actor->id;
+        combat->punchContact = elem->acDmgInfo.hitPos;
+    }
+    if (elem->acElemFlags & ACELEM_NO_DAMAGE)
         return;
 
     beamDamage = CollisionCheck_GetSwordBeamDamage(elem, col->actor->category == ACTORCAT_BOSS);

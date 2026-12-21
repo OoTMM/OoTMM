@@ -1,6 +1,7 @@
 .set noreorder
 .set noat
 .set mips3
+#include "slots.h"
 #ifdef MM
 #define BG 0x884
 #define OFF 0x158
@@ -22,7 +23,8 @@
 .globl farAway
 farAway:
  lw $t0,20($s0)
- lbu $t1,81($a2)
+ slot_count $t1,81,$a2
+ sb $t1,288($sp)
  move $t2,$a2
  lwc1 $f4,0($t0)
  move INDEX,$zero
@@ -46,6 +48,20 @@ farAway:
 2:
  j LOOP
   nop
+
+.section .ceiling,"ax"
+#ifdef MM
+ slot_count $t0,81,$s3
+ sb $t0,136($sp)
+ j 0x800c8ab8
+  move $s6,$zero
+#else
+ slot_count $s8,81,$s3
+ j 0x80033508
+  lw $s7,152($sp)
+#endif
+
+.section .cylinder,"ax"
 .globl farCylinder
 farCylinder:
  lh $t0,70($a2)

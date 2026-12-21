@@ -5,6 +5,7 @@
 
 #if defined(GAME_OOT)
 # define NA_SE_VO_LI_DAMAGE_S                   0x6805
+# define NA_SE_VO_LI_FALL_L                     0x6808
 # define NA_SE_VO_LI_AUTO_JUMP                  0x6814
 # define NA_SE_VO_LI_DAMAGE_S_KID               0x6825
 # define NA_SE_VO_LI_TAKEN_AWAY                  0x680c

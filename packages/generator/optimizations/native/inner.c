@@ -2,10 +2,10 @@ typedef unsigned short H;
 typedef unsigned char B;
 typedef struct{float x,y,z;}P;
 typedef struct{short x,y,z;}V;
-typedef struct{short id;H next;}N;
+typedef struct{H id,next;}N;
 typedef struct{H t,a,b,c;}Poly;
-typedef struct{int pad[4];V*v;int pad1;char*p;}Header;
-typedef struct{Header*h; int pad[17];N*n;B*seen;}Ctx;
+typedef struct{int pad[4];V*v;H polyCount,pad1;char*p;}Header;
+typedef struct{Header*h; int pad[16];H capacity,count;N*n;B*seen;}Ctx;
 typedef struct{H*l,*ss;Ctx*c;H a,b;P*x,*y,*out;Poly**p;float best,dist;int flags;B*actor;}Line;
 typedef struct{Poly*p;V*v;P*x,*y,*out;int one;float dist;}Test;
 #define SEG ((int(*)(Test*))0x800c07f0)
@@ -27,8 +27,12 @@ __attribute__((section(".loop"))) int inner(Line*q){
     H no=q->a<<13,yes=q->b<<13;
     int skip=q->actor?q->actor[2]!=2:q->a!=1;
     int result=0;B mark=MARK;
+    unsigned left=c->count;
+    if(left>c->capacity)return 0;
     do{
+        if(k>=c->count||!left--)break;
         N*n=c->n+k;int i=n->id;k=n->next;
+        if(i>=c->h->polyCount)break;
         if(seen[i]==mark)continue;
         Poly*p=(Poly*)(base+16*i);
         if((p->a&no)||(yes&&!(p->a&yes))||(skip&&(p->b&0x8000)))continue;

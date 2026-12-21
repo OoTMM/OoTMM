@@ -86,6 +86,7 @@ export function budgetObjects(builder: RomBuilder, game: Game) {
   const payload = builder.fileByNameRequired(game + '/payload').data;
   const files = new Map(builder.allFiles().filter(f => f.game === game).map(f => [f.vaddr!, f]));
   const table = builder.fileByName('mm/object-buffer-budgets')?.data;
+  const config = !mm && builder.allFiles().find(f => f.vaddr === 0xf0200000)?.data;
   if (mm && (!table || table.length !== 114 * 16 || read(table, 0) !== 0x4f424d31 || read(table, 4) !== 1)) return 0;
 
   function size(id: number) {
@@ -97,11 +98,37 @@ export function budgetObjects(builder: RomBuilder, game: Game) {
     return (n + 15) & ~15;
   }
 
-  function requirements(data: Uint8Array, layer: number) {
+  function mqRoomBytes(scene: number) {
+    const dungeon = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13].indexOf(scene);
+    if (dungeon < 0) return 0;
+    const mqOffset = 0x98;
+    requireLayout(config && config.length >= mqOffset + 4);
+    if (!(read(config, mqOffset) & (1 << dungeon))) return 0;
+
+    const rooms = builder.fileByName('custom/mq_rooms')?.data;
+    requireLayout(rooms && rooms.length >= 0x20);
+    const directoryEnd = (read(rooms, 0) + 1) * 0x20;
+    requireLayout(directoryEnd <= rooms.length);
+    let high = 0;
+    for (let p = 0x20; p < directoryEnd; p += 0x20) {
+      if (rooms[p + 8] !== dungeon) continue;
+      const start = read(rooms, p + 4), length = read(rooms, p);
+      const count = half(rooms, p + 14), offset = half(rooms, p + 16);
+      if (!count) continue;
+      requireLayout(start >= directoryEnd && start + length <= rooms.length);
+      requireLayout(count <= 15 && offset + count * 2 <= length);
+      let cost = 0;
+      for (let i = 0; i < count; i++) cost += size(half(rooms, start + offset + i * 2));
+      high = Math.max(high, cost);
+    }
+    return high;
+  }
+
+  function requirements(data: Uint8Array, layer: number, mqBytes = 0) {
     const scene = header(data, 2, layer, payload, mm);
     requireLayout(scene.players === 1 && scene.rooms.length);
     const base = size(1) + (scene.keep ? size(scene.keep) : 0);
-    let high = 0, slots = 0, horse = false, forms = 0;
+    let high = mqBytes, slots = 0, horse = false, forms = 0;
     for (const [start, end] of scene.rooms) {
       const room = files.get(start);
       requireLayout(room && room.name?.includes('_room_') && room.data.length === end - start);
@@ -140,7 +167,8 @@ export function budgetObjects(builder: RomBuilder, game: Game) {
         [base, 1 + forms, reserve, 1].forEach((v, j) => write(table, p + j * 4, v));
       } else {
         const cap = id === 0x4f ? 1150 : [0x17, 0x44, 0x19].includes(id) ? 1050 : 1000;
-        const layers = [0, 1, 2, 3].map(layer => requirements(data, layer));
+        const mqBytes = mqRoomBytes(id);
+        const layers = [0, 1, 2, 3].map(layer => requirements(data, layer, mqBytes));
         const pauseKiB = Math.ceil(ootPauseBytes(builder, id) / 1024);
         const rates = layers.map(({ fixed }) => {
           const gameplayKiB = Math.ceil(fixed / 1024) + 8;

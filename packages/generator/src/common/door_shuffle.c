@@ -295,7 +295,7 @@ static s8* Door_KeyPool(u32 lock)
     if (lock != ENTR_INVALID)
     {
         if (lock & 0x80)
-            return &gMmSave.info.inventory.dungeonKeys[lock & 0x7f];
+            return MmKeyCount(lock & 0x7f);
         return &gOotSave.info.inventory.dungeonKeys[lock & 0x7f];
     }
 #if defined(GAME_OOT)

@@ -24,7 +24,7 @@ export const PAYLOAD_LAYOUT = {
   },
 } as const;
 
-export const MM_OVERLAY_LOADER = 0x8077df10;
+export const MM_OVERLAY_LOADER = 0x8077e500 - 0x530;
 export const MM_STATIC_LIMIT = MM_OVERLAY_LOADER - PAYLOAD_LAYOUT.mm.vram;
 
 type GameConfig = {

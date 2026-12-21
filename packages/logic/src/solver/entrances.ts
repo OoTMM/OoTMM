@@ -1,4 +1,4 @@
-import { homeKeyPlan, homeKeys, keyHome } from '../world/home-keys';
+import { homeKeyPlan, homeKeys } from '../world/home-keys';
 import { Items, makePlayerItem } from '../items';
 import type { Settings, Region } from '@ootmm/core';
 import type { Location } from '../types';
@@ -1422,7 +1422,9 @@ class WorldShuffler {
         const group = this.doorGroups.get(src);
         if (!group || this.usedEntrancesSrc.has(src))
           continue;
-        const home = !mix && group === 'Tower' ? 'Ganon' : keyHome(group);
+        let home = group;
+        if (!mix && group === 'Tower') home = 'Ganon';
+        if (!mix && group === 'IST') home = 'ST';
         if (home !== retry.dungeon)
           this.overrideEntrance(src, target as Entrance);
       }
@@ -1587,9 +1589,11 @@ class LogicPassEntrances {
         const loc = makeLocation(id, i);
         if (!fixedLocations.has(loc))
           continue;
-        /* A vanilla Castle key chest moved into the Tower serves the Tower's locks. */
-        const item = original === Items.OOT_SMALL_KEY_GANON && world.dungeons.Tower.has(id)
-          ? Items.OOT_SMALL_KEY_TOWER : original;
+        let item = original;
+        if (original === Items.OOT_SMALL_KEY_GANON && world.dungeons.Tower.has(id))
+          item = Items.OOT_SMALL_KEY_TOWER;
+        if (original === Items.MM_SMALL_KEY_ST && world.dungeons.IST.has(id))
+          item = Items.MM_SMALL_KEY_IST;
         const remaining = remainingCounts.get(item)!;
         if (remaining > 0) {
           if (item !== original)

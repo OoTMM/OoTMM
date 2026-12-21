@@ -1,6 +1,7 @@
 .set noreorder
 .set noat
 .set mips3
+#include "slots.h"
 .section .bands,"ax"
  lui $t0,0x8078
  addiu $t0,$t0,-64
@@ -14,7 +15,7 @@
  sw $zero,28($t0)
  addiu $t8,$a0,-80
  sw $t8,32($t0)
- lbu $t1,1($a0)
+ move $t1,$s7
  li $t2,1
 outer:
  lh $t3,88($a0)
@@ -51,27 +52,21 @@ inner:
 #define FLAGS 0x1b9c
 #endif
  addiu $t0,$a0,BG
- lbu $t1,1($a1)
+ slot_count $t1,1,$a1
+ move $t6,$t1
 1:
  lw $t2,0($t0)
  beq $t2,$a2,check
   lw $t2,100($t0)
  beq $t2,$a2,check
-  lw $t2,200($t0)
- beq $t2,$a2,check
-  lw $t2,300($t0)
- beq $t2,$a2,check
-  lw $t2,400($t0)
- beq $t2,$a2,check
-  addiu $t1,$t1,-5
+  addiu $t1,$t1,-2
  bgtz $t1,1b
-  addiu $t0,$t0,500
+  addiu $t0,$t0,200
  b done
 check:
   addiu $t0,$a0,BG
  beqz $a2,done
-  lbu $t6,1($a1)
- addiu $t1,$a1,0x138c
+  addiu $t1,$a1,0x138c
  addiu $t3,$a0,FLAGS
  li $t7,1
 again:

@@ -102,14 +102,48 @@ int btnPressed(u16 but)
 }
 
 static const DebugMenuFunc kDebugMenuFuncs[];
-static DebugMenuEntry* sDebugEnemyEntries;
+
+static DebugMenuEntry* sDebugEntries;
+
+static int loadMenuEntries(u32 vrom, u32 offset, u32 size)
+{
+    if (!vrom || size < 16 || size > 0x4000 || sDebugEntries)
+        return 0;
+
+    DebugMenuEntry* entries = malloc(size);
+    if (!entries)
+        return 0;
+    if (comboDmaLoadFilePartial(entries, vrom, offset, size) != size)
+        goto fail;
+
+    const char* base = (const char*)entries;
+    u32 pool = (u32)entries[0].name;
+    if (pool < 2 * sizeof(*entries) || pool >= size || pool % sizeof(*entries) || base[size - 1])
+        goto fail;
+    u32 count = pool / sizeof(*entries) - 1;
+    if (entries[count].name)
+        goto fail;
+    for (u32 i = 0; i < count; ++i)
+    {
+        u32 name = (u32)entries[i].name;
+        if (name < pool || name >= size)
+            goto fail;
+        entries[i].name = base + name;
+    }
+    sDebugEntries = entries;
+    return 1;
+
+fail:
+    free(entries);
+    return 0;
+}
 
 static void setPage(int page)
 {
-    if (page != DEBUGMENU_PAGE_ENEMIES && sDebugEnemyEntries)
+    if (sDebugEntries && (sDebugPage == DEBUGMENU_PAGE_ENEMIES || sDebugPage == DEBUGMENU_PAGE_WARP2))
     {
-        free(sDebugEnemyEntries);
-        sDebugEnemyEntries = NULL;
+        free(sDebugEntries);
+        sDebugEntries = NULL;
     }
     sDebugPage = page;
     kDebugMenuFuncs[page](1);
@@ -529,25 +563,11 @@ static void DebugHandler_Enemies(int trigger)
     {
         sCursor[2] = sScroll[2] = 0;
         sEnemySpawnStatus = NULL;
-        if (sDebugEnemyEntries || !sDebugEnemyTableVrom)
-            return;
-        u32 size = comboDmaLoadFile(NULL, sDebugEnemyTableVrom);
-        if (size < 16 || size > 0x4000)
-            return;
-        DebugMenuEntry* entries = malloc(size);
-        if (!entries)
-            return;
-        if (comboDmaLoadFile(entries, sDebugEnemyTableVrom) != size)
-        {
-            free(entries);
-            return;
-        }
-        for (DebugMenuEntry* row = entries; row->name; ++row)
-            row->name = (const char*)entries + (u32)row->name;
-        sDebugEnemyEntries = entries;
+        if (sDebugEnemyTableVrom)
+            loadMenuEntries(sDebugEnemyTableVrom, 0, comboDmaLoadFile(NULL, sDebugEnemyTableVrom));
         return;
     }
-    if (!sDebugEnemyEntries)
+    if (!sDebugEntries)
     {
         debugDrawStr(2, 0, "Enemy catalog load failed");
         if (btnPressed(B_BUTTON))
@@ -555,7 +575,7 @@ static void DebugHandler_Enemies(int trigger)
         return;
     }
     u32 data;
-    switch (menu(sDebugEnemyEntries, &sCursor[2], &sScroll[2], &data))
+    switch (menu(sDebugEntries, &sCursor[2], &sScroll[2], &data))
     {
     case OPTION_OK:
         sEnemySpawnStatus = Debug_SpawnEnemy(data);
@@ -580,11 +600,8 @@ static void DebugHandler_Warp(int trigger)
     case OPTION_OK:
     {
         u32 size = kDebugMenuWarp[sCursor[1] + 1].data - data;
-        if (!sDebugWarpVrom || comboDmaLoadFilePartial(gDebugWarpEntries, sDebugWarpVrom, data, size) != size ||
-            !gDebugWarpEntries[0].name)
+        if (!loadMenuEntries(sDebugWarpVrom, data, size))
             return;
-        for (DebugMenuEntry* row = gDebugWarpEntries; row->name; ++row)
-            row->name = (const char*)gDebugWarpEntries + (u32)row->name;
         sCursor[2] = 0;
         sScroll[2] = 0;
         setPage(DEBUGMENU_PAGE_WARP2);
@@ -604,7 +621,7 @@ static void DebugHandler_Warp2(int trigger)
     if (trigger)
         return;
 
-    ret = menu(gDebugWarpEntries, &sCursor[2], &sScroll[2], &entrance);
+    ret = menu(sDebugEntries, &sCursor[2], &sScroll[2], &entrance);
     if (ret == OPTION_CANCEL)
     {
         setPage(DEBUGMENU_PAGE_WARP);
@@ -614,7 +631,7 @@ static void DebugHandler_Warp2(int trigger)
     if (ret != OPTION_OK)
         return;
 
-    sDebugPage = DEBUGMENU_PAGE_NONE;
+    setPage(DEBUGMENU_PAGE_NONE);
 #if defined(GAME_MM)
     entrance ^= MASK_FOREIGN_ENTRANCE;
 #endif
@@ -1075,8 +1092,9 @@ static void cheatAllSmallKeys(void)
         u8 count = g.maxKeysMm[dungeon];
         if (!count)
             continue;
-        if (gMmSave.info.inventory.dungeonKeys[dungeon] < count)
-            gMmSave.info.inventory.dungeonKeys[dungeon] = count;
+        s8* keys = MmKeyCount(dungeon);
+        if (*keys < count)
+            *keys = count;
         if (gMmSave.info.inventory.dungeonItems[dungeon].maxKeys < count)
             gMmSave.info.inventory.dungeonItems[dungeon].maxKeys = count;
     }

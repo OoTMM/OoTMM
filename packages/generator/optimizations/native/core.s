@@ -1,6 +1,7 @@
 .set noreorder
 .set noat
 .set mips3
+#include "slots.h"
 .section .regslot,"ax"
  move $t0,$zero
  lw $t8,44($sp)
@@ -19,12 +20,22 @@
 2:
  lbu $t6,1($t8)
  sh $t7,0x138c($v1)
- sltu $t6,$t0,$t6
- bnez $t6,3f
+ addiu $t6,$t6,-1
+ sltu $t6,$t6,$t0
+ beqz $t6,3f
   addiu $t7,$t0,1
  sb $t7,1($t8)
 3:
  li $t7,100
  multu $t7,$t0
  mflo $t9
- nop
+
+.section .updateSlots,"ax"
+ slot_count $s7,1,$s3
+ j 0x800c7424
+  move $s0,$s7
+
+.section .waterSlots,"ax"
+ slot_count $a2,81,$a1
+ j 0x800c9f08
+  lui $t2,2

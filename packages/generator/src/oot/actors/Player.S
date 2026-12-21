@@ -507,6 +507,14 @@ PATCH_START 0x8084d2b4
    nop
 PATCH_END
 
+PATCH_START 0x808464dc
+  lw      a0, 0x00c8(sp)
+  jal     Player_FormLedgeClimbType
+   move   a1, s0
+  b       .+(0x80846564-0x808464e8)
+   sb     v0, 0x00c7(sp)
+PATCH_END
+
 PATCH_START 0x808465fc
   lw      a2, 0x00c0 (sp)
   lw      a0, 0x00c8 (sp)
@@ -761,7 +769,10 @@ PATCH_START 0x80854aa0
   .int 0
 PATCH_END
 
-/* ztarget now call form-aware handlers. */
+PATCH_START 0x808540b8
+  .int 0
+PATCH_END
+
 PATCH_START 0x808540f4
   .int 0
 PATCH_END

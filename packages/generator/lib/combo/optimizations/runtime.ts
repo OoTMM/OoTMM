@@ -3,6 +3,7 @@ import type { Patchfile } from '../patch-build/patchfile';
 import type { RomBuilder } from '../rom-builder';
 import { MM_OVERLAY_LOADER, MM_STATIC_LIMIT } from '../config';
 import { FileResolver } from '../file-resolver';
+import CRC32 from 'crc-32';
 import { bufReadU32BE as read, bufWriteU32BE as write } from '../util/buffer';
 
 type Routines = { parts: Record<string, string>; symbols: Record<string, number> };
@@ -26,7 +27,23 @@ function locate(data: Uint8Array, ...pattern: number[]) {
   return result;
 }
 
-function install(builder: RomBuilder, game: Game, routines: Routines, collision: boolean, compact: number, packed: boolean) {
+const mmActorCode = [
+  [0x800b6cd4, 408, 0x0a9ef8b9, 'actorVectors'],
+  [0x800b963c,  76, 0x72e71dd0, 'actorDistance'],
+  [0x800ffa60,  52, 0xb95d08f2, 'vectorYaw'],
+  [0x8018020c,  40, 0xd852f97e, 'matrixPut'],
+  [0x8012bf78,  32, 0xdadc2a78, 'setupDL'],
+  [0x80181a40,  88, 0xbd76c21e, 'matrixAlloc'],
+  [0x800ba2d8,  36, 0xfa4c4cec, 'actorCull'],
+] as const;
+
+const mmDrawCode = [
+  [0x80134774, 540, 0x10a9d710, 'standard'],
+  [0x80139c18,  72, 0xcfab5b1f, 'skinAlloc'],
+  [0x801801e8,  36, 0xd30f4301, 'matrixGet'],
+] as const;
+
+function install(builder: RomBuilder, game: Game, routines: Routines, packed: boolean, collision: boolean, compact?: number) {
   const mm = game === 'mm';
   const code = builder.fileByNameRequired(game + '/code').data;
   const file = builder.fileByNameRequired(game + '/payload');
@@ -93,7 +110,9 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
   body(lookup, 52, words(get(lookup), jump(blend + 0x360), get(lookup + 4)));
 
   if (mm) {
-    if (payload.length > (packed ? MM_STATIC_LIMIT : 0x7ed00)) throw Error('MM runtime no longer fits its reserved tail');
+    const loader = symbol['mm.loader'] ?? 0x8077df10;
+    if (loader !== MM_OVERLAY_LOADER && loader !== 0x8077df10) throw Error('Unknown MM loader address');
+    if (payload.length > (packed ? Math.min(MM_STATIC_LIMIT, loader - ram) : 0x7ed00)) throw Error('MM runtime no longer fits its reserved tail');
     const extended = new Uint8Array(0x7fff0);
     extended.set(payload);
     const motion = part('motion');
@@ -124,7 +143,7 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
 
     edit(mm ? 0x800badc8 : 0x8002520c, jump(symbol[game + '.oldLoader'], true), jump(symbol[game + '.native'], true));
     if (mm) {
-      body(MM_OVERLAY_LOADER, 0x530, 'text', 0);
+      body(symbol['mm.loader'] ?? 0x8077df10, 0x530, 'text', 0);
       edit(0x800bad90, jump(0x80102c60, true), jump(symbol.route, true));
       const crc = part('crc');
       if (crc.length > 96 || get(symbol.comboEnemyCrc32) >>> 16 !== 0x3c07)
@@ -178,6 +197,11 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
     }
   }
 
+  if (!mm && compact) {
+    if (compact < ram) throw Error('Invalid OoT collision compactor');
+    at(compact);
+    edit(0x8002f01c, jump(0x8002e70c, true), jump(compact, true));
+  }
   if (!collision) return;
 
   if (packed && symbol[game + '.maskBuckets'])
@@ -189,15 +213,25 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
   const register = mm ? 0x800c619c : 0x800313b8;
   body(register, 92, 'regslot', 0x4825);
   check(register + 92, 0x03192021);
-  const loops = mm ? [[0x800c7b4c, 6], [0x800c878c, 21], [0x800c8b80, 19], [0x800c9068, 20]]
-    : [[0x8003266c, 6], [0x80033204, 21], [0x80033500, 19], [0x80033a1c, 20]];
-  for (const [pc, src] of loops) {
-    const dst = pc === 0x80033500 ? 30 : 1;
-    edit(pc, 0x24000032 + (dst << 16), 0x90000051 + (dst << 16) + (src << 21));
-  }
+  const limits = mm
+    ? [[0x800c7b4c, 288], [0x800c878c, 160], [0x800c8b80, 136], [0x800c9068, 160]]
+    : [[0x8003266c, 288], [0x80033204, 160], [0x80033a1c, 152]];
+  for (const [pc, frameSize] of limits)
+    edit(pc, 0x24010032, 0x93a10000 | frameSize);
+
   const cyl = mm ? 0x8017f47c : 0x800a9dd0;
-  body(cyl, 464, 'cyl', 0x27bdffe8);
-  body(cyl + 320, 144, part('fast').subarray(0, 92));
+  body(cyl, 192, 'cyl', 0x27bdffe8);
+  body(cyl + 192, 32, 'ceiling');
+  if (mm) {
+    check(0x800c8ab4, 0x00008825);
+    edit(0x800c8ab0, 0x0000b025, jump(cyl + 192));
+    body(cyl + 224, 48, 'updateSlots');
+    body(cyl + 272, 48, 'waterSlots');
+  } else {
+    check(0x80033504, 0x8fb70098);
+    body(0x80033500, 8, words(jump(cyl + 192), 0), 0x241e0032);
+  }
+  body(cyl + 320, 144, 'fast');
   body(mm ? 0x800c79a8 : 0x800324d4, 8, words(jump(cyl + 320), 0x8e060004), 0x8e060004);
   body(mm ? 0x800c734c : 0x80032024, 152, 'clearfast');
   body(mm ? 0x8017ba4c : 0x800a69a4, 132, 'plane', 0x27bdffd8);
@@ -234,15 +268,133 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
   const move = mm ? 0x800e7c6c : 0x80050970;
   spare(move, 316, 'move', 0xafb7003c);
   body(mm ? 0x800c8580 : 0x8003300c, 8, words(jump(move), 0), 0x27bdff60);
-  body(mm ? 0x800c8eec : 0x800338a8, 8, words(jump(move + 48), 0), mm ? 0x27bdff60 : 0x27bdff68);
+  body(mm ? 0x800c8eec : 0x800338a8, 8, words(jump(move + 72), 0), mm ? 0x27bdff60 : 0x27bdff68);
+  function label(name: string) {
+    const addr = symbol[game + '.lists.' + name];
+    const valid = mm ? (addr >= 0x800f4c14 && addr < 0x800f4e20 || addr >= 0x801748a8 && addr < 0x80174a40)
+      : (addr >= 0x8002cc80 && addr < 0x8002cfa8 || addr >= 0x800ab850 && addr < 0x800ab8d8);
+    if (!valid) throw Error('Invalid ' + game + ' list label ' + name);
+    return addr;
+  }
+  function guardList(pc: number, name: string, first: number, second: number, delay = second) {
+    check(pc + 4, second);
+    body(pc, 8, words(jump(label(name)), delay), first);
+  }
+  function protectOwners(target: (name: string) => number) {
+    const enter = ram + locate(payload, 0x8c500000, 0xafbf0024, 0xafb30020, 0xafb10018,
+      mm ? 0x56000008 : 0x5600000c, 0x8e020004);
+    const leave = ram + locate(payload, 0x8c500000, 0xafbf001c, 0xafb20018, mm ? 0x56000007 : 0x5600000b, 0x8e020004);
+    body(enter, 8, words(0xafbf0024, jump(target('owner_enter_init'), true)));
+    body(enter + 16, 8, words(jump(target('owner_enter'), true), 0x27a80028));
+    body(leave, 8, words(0xafbf001c, jump(target('owner_leave_init'), true)));
+    body(leave + 12, 8, words(jump(target('owner_leave'), true), 0x27a80020));
+    const unlink = ram + locate(payload, 0x8c430000, 0x54640005, 0x24620024, 0x8c640024, 0xac440000);
+    const free = get(unlink + 20);
+    if (free >>> 26 !== 2) throw Error('Unknown ' + game + ' collider release');
+    edit(target('owner_free'), jump(0x80000000), free);
+    body(unlink, 8, words(jump(target('owner_unlink')), 0));
+  }
+
+  const allocator = mm ? 0x800bfccc : 0x8002b4ac;
+  const allocatorExit = mm ? 0x800bfc50 : 0x8002b430;
+  check(allocator - 0xb4, jump(allocator, true));
+  check(allocator + 0x18, 0xac8e0004);
+  check(allocatorExit, 0x8fbf0014);
+  edit(allocator + 0x10, 0x006f082a, 0x004f082b);
+  edit(allocator + 0x14, 0x14200003, 0x54200003);
+  edit(allocator + 0x1c, 0x03e00008, jump(allocatorExit));
+
   if (!mm) {
-    at(compact);
-    edit(0x8002f01c, 0x0c00b9c3, jump(compact, true));
-    body(0x8002c714, 2196, 'wall', 0x27bdfef8);
+    const start = 0x8002cc80;
+    body(0x8002c714, start - 0x8002c714, 'wall', 0x27bdfef8);
+    body(start, 0x8002cfa8 - start, 'lists');
+    if (part('matrix').length > 0x194) throw Error('OoT matrix routine overlaps collision writers');
+    body(0x800ab850, 0x88, 'writers', 0);
+    const epoch = get(0x8002d204);
+    if (epoch >>> 26 !== 2) throw Error('Missing OoT polygon epoch hook');
+    edit(label('line_epoch'), jump(0x80000000), epoch);
+
+    if (packed && compact && get(compact + 0x334) === 0x1000ffa4) {
+      check(compact + 0x1c8, 0x55a20041);
+      check(compact + 0x26c, 0x8fbf0034);
+      check(compact + 0x338, 0x02e03025);
+      if (part('fix').length > 336 || part('text').length > 400)
+        throw Error('Legacy OoT loader overlaps collision checks');
+      body(0x8008b200, 160, 'oldOwners', 0);
+      body(0x8008fc18, 128, 'oldUnlink', 0);
+      const legacy = (name: string) => {
+        const addr = symbol['oot.lists.' + name];
+        if (!(addr >= 0x8008b200 && addr < 0x8008b2a0 || addr >= 0x8008fc18 && addr < 0x8008fc98))
+          throw Error('Unknown legacy collision check ' + name);
+        return addr;
+      };
+      body(compact + 0x334, 8, words(jump(legacy('compact_link'), true), 0));
+
+      protectOwners(legacy);
+    }
+
+    guardList(0x8002d1f8, 'line_start', 0x27b30084, 0x00af8821);
+    guardList(0x8002d200, 'line_node', 0x86220000, epoch, 0);
+    guardList(0x8002c39c, 'floor_start', 0x00ae8821, 0x8cc80018);
+    guardList(0x8002c3a4, 'floor_node', 0x86220000, 0x32d80001, 0);
+    guardList(0x8002d04c, 'ceiling_start', 0x01cf8821, 0x8f040018);
+    guardList(0x8002d054, 'ceiling_node', 0x86220000, 0x02e02825, 0);
+    guardList(0x8002d590, 'sphere_start', 0x8c520010, 0x0100b825);
+    guardList(0x8002d598, 'sphere_node', 0x86220000, 0x00021900, 0);
+    guardList(0x8002f240, 'empty_cell', 0x1000fff0, 0xe7b0009c);
+    guardList(0x8002f284, 'occupied_cell', 0x1000ffdf, 0xe7a6009c);
+
+    guardList(0x80032344, 'dyn_floor', 0x86020000, 0x32ea0006, 0x0200c025);
+    guardList(0x800329e4, 'dyn_wall_z', 0x86220000, 0x8e4d13f0, 0x0220c025);
+    guardList(0x80032cdc, 'dyn_wall_x', 0x86220000, 0x8e4b13f0, 0x0220c025);
+    guardList(0x80033308, 'dyn_ceiling', 0x86220000, 0x02e02825, 0x0220c025);
+    guardList(0x8003366c, 'dyn_line', 0x86420000, 0x0002c100, 0x0240c025);
+    guardList(0x80033acc, 'dyn_sphere', 0x86020000, 0x02a03025, 0x0200c025);
+
+    guardList(0x8002c078, 'insert_start', 0x340cffff, 0x8fae002c);
+    guardList(0x8002c16c, 'insert_next', 0x95230002, 0x26240044);
+    guardList(0x800317ac, 'dynamic_mesh', 0x92af0000, 0x31f80001, 0x92af0000);
+
     return;
   }
+  spare(0x800f4c14, 524, 'lists');
+  spare(0x801748a8, 408, 'writers');
+  if (packed && symbol['mm.maskBuckets']) {
+    const mask = symbol['mm.maskBuckets'];
+    const hi = (mask + 0x8000) >>> 16;
+    const lo = mask & 0xffff;
+    for (const [lui, load, next] of [[0x3c030000, 0x8c650000, 0x00021902], [0x3c030000, 0x8c640000, 0xac500004],
+      [0x3c020000, 0x8c430000, 0xafb2001c], [0x3c020000, 0x8c430000, 0xafb10014]]) {
+      const pc = ram + locate(payload, lui + hi, load + lo, next);
+      body(pc, 8, words(0, 0x2400001f | (load & 0x1f0000)));
+    }
+    protectOwners(label);
+  }
+  guardList(0x800c1c10, 'ceiling_start', 0x01f88821, 0x8f240018);
+  guardList(0x800c1c18, 'ceiling_node', 0x86220000, 0x00024100, 0);
+  guardList(0x800c215c, 'sphere_start', 0x8c520010, 0x01004825);
+  guardList(0x800c2164, 'sphere_node', 0x86220000, 0x00022100, 0);
+  guardList(0x800c0bdc, 'insert_start', 0x340cffff, 0x8fae002c);
+  guardList(0x800c0cd0, 'insert_next', 0x95230002, 0x26240044);
+  guardList(0x800c777c, 'dyn_floor', 0x86220000, 0x00029100, 0x0220c025);
+  guardList(0x800c7ee0, 'dyn_wall_z', 0x86220000, 0x8e4d13f0, 0x0220c025);
+  guardList(0x800c8214, 'dyn_wall_x', 0x86220000, 0x8e4913f0, 0x0220c025);
+  guardList(0x800c8890, 'dyn_ceiling', 0x86220000, 0x00025100, 0x0220c025);
+  guardList(0x800c8c68, 'dyn_line', 0x86220000, 0x8c6c13f0, 0x0220c025);
+  guardList(0x800c9130, 'dyn_sphere', 0x86220000, 0x0002c900, 0x0220c025);
+
+  check(0x800c690c, 0xafad0074);
+  check(0x800c693c, 0x14200012);
+  check(0x800c69a8, 0x10200010);
+  check(0x800c6a0c, 0x50200010);
+  check(0x800c7318, 0x8fbf005c);
+  body(0x800c6944, 68, 'meshFail', 0x3c05801e);
+  body(0x800c69b0, 8 + 0x2c, words(jump(0x800c6944), 0), 0x3c05801e);
+  body(0x800c6a14, 8, words(jump(0x800c6944), 0), 0x0c021e29);
+
   edit(0x800c9ecc, 0xafa40000, 0x00807825);
-  edit(0x800c9f00, 0x8faf0000, 0x90a60051);
+  check(0x800c9f04, 0x3c0a0002);
+  body(0x800c9f00, 8, words(jump(cyl + 272), 0), 0x8faf0000);
   if (routines.parts.water && routines.parts.angle) {
     check(0x800ca05c, 0x948e0012);
     body(0x800ca000, 92, 'water', 0x00004025);
@@ -273,20 +425,34 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
   const hook = 0x80000000 + ((get(0x800c1dec) & 0x3ffffff) << 2);
   check(hook + 4, jump(0x800c1df4));
   const inner = part('inner');
-  const hi = routines.parts.below ? 0x3c021076 : 0x3c041076;
-  const lo = routines.parts.below ? 0x90555432 : 0x90945432;
+  const hi = 0x3c021076;
+  const lo = 0x90425432;
   write(inner, locate(inner, hi), (hi & 0xffff0000) | (get(hook) & 0xffff));
   write(inner, locate(inner, lo), (lo & 0xffff0000) | (get(hook + 8) & 0xffff));
   body(0x800c1d7c, 652, inner, 0x27bdff70);
   body(0x800c07f0, 264, 'sign', 0x27bdffb0);
   spare(0x800e2824, 260, 'bands', 0x00a08025);
   body(0x800c7540, 8, words(jump(0x800e2824), 0x02602025), 0x8fbf003c);
-  body(0x800c741c, 32, words(0x92700001, 0x2671000c, 0x2408ffff, 0xa6280002,
+  body(0x800c741c, 32, words(jump(cyl + 224), 0x2671000c, 0x2408ffff, 0xa6280002,
     0xae280004, 0x2610ffff, 0x1600fffc, 0x26310064), 0x00008025);
-  edit(0x800c74c4, 0x2a410032, 0x92610001);
-  edit(0x800c74cc, 0x1420ffdf, 0x1641ffdf);
-  edit(0x800c74e8, 0x24170032, 0x92770001);
+  edit(0x800c74c4, 0x2a410032, 0);
+  edit(0x800c74cc, 0x1420ffdf, 0x1657ffdf);
+  edit(0x800c74e8, 0x24170032, 0);
   if (packed) {
+    const matches = ([pc, size, crc, name]: readonly [number, number, number, string]) =>
+      routines.parts['mm.' + name] && (CRC32.buf(code.subarray(pc - base, pc - base + size)) >>> 0) === crc;
+    if (mmActorCode.every(matches)) {
+      for (const [pc, size, , name] of mmActorCode) body(pc, size, name);
+    }
+    if (mmDrawCode.every(matches) && get(0x80181804) === 0x00a01025) {
+      for (const [pc, size, , name] of mmDrawCode) body(pc, size, name);
+    }
+    if (routines.parts['mm.project'] && routines.parts.water && routines.parts.angle &&
+        part('angle').length <= 0x8017ffa0 - 0x8017fee4 && get(0x800ba4e0) === jump(0x80138ba0, true) &&
+        get(0x800ba4d8) === 0x26050024 && get(0x800ba4dc) === 0x260600ec && get(0x800ba4e4) === 0x260700f8) {
+      body(0x8017ffa0, 0x801800cc - 0x8017ffa0, 'project');
+      body(0x800ba4e0, 4, words(jump(0x8017ffa0, true)));
+    }
     body(symbol.comboCollisionAC, 280, 'ac', 0x3c020001);
     body(0x80139af0, 296, 'mask');
     check(symbol.comboEnemyDamageMask + 4, 0);
@@ -299,8 +465,62 @@ function install(builder: RomBuilder, game: Game, routines: Routines, collision:
 export async function installRuntime(builder: RomBuilder, patch: Patchfile) {
   const config = patch.meta.runtimeOptimizations;
   if (config?.version !== 1 && config?.version !== 2) return;
-  const routines: Routines = config.routines ??
-    JSON.parse(new TextDecoder().decode(await new FileResolver('optimized/').fetch('runtime.json')));
-  for (const game of ['oot', 'mm'] as const)
-    install(builder, game, routines, config.collision === true, patch.symbols.oot.get('OOT_COMPACT_COLLISION')?.[0] ?? 0, config.version === 2);
+  const ootCollision = (config.ootCollision ?? config.collision) === true;
+  const mmCollision = (config.mmCollision ?? config.collision) === true;
+  const compact = (config.ootCompactCollision ?? ootCollision) === true
+    ? patch.symbols.oot.get('OOT_COMPACT_COLLISION')?.[0] : undefined;
+  let bundle: Routines | undefined;
+  const bundled = async (): Promise<Routines> =>
+    bundle ??= JSON.parse(new TextDecoder().decode(await new FileResolver('optimized/').fetch('runtime.json')));
+  let routines: Routines = config.routines ?? await bundled();
+
+  if ((ootCollision || mmCollision) && !routines.parts.updateSlots) {
+    const current = await bundled();
+    const parts = { ...routines.parts };
+    for (const key of ['regslot', 'updateSlots', 'waterSlots', 'bands', 'ray', 'cell', 'soft', 'far',
+      'oot.fast', 'oot.move', 'oot.ceiling', 'oot.clearfast',
+      'mm.fast', 'mm.move', 'mm.ceiling', 'mm.clearfast'])
+      parts[key] = current.parts[key];
+    routines = { ...routines, parts };
+  }
+  if (ootCollision && !routines.parts['oot.lists']) {
+    const current = await bundled();
+    const parts = { ...routines.parts };
+    const symbols = { ...routines.symbols };
+    for (const key of ['oot.wall', 'oot.lists', 'oot.writers', 'oot.oldOwners', 'oot.oldUnlink']) parts[key] = current.parts[key];
+    for (const [name, addr] of Object.entries(current.symbols))
+      if (name.startsWith('oot.lists.')) symbols[name] = addr;
+    routines = { parts, symbols };
+  }
+  if (mmCollision && !routines.parts['mm.lists']) {
+    const current = await bundled();
+    const parts = { ...routines.parts };
+    const symbols = { ...routines.symbols };
+    for (const key of ['mm.lists', 'mm.writers', 'mm.meshFail', 'mm.wall', 'inner', 'below', 'floor', 'get',
+      'ray', 'cell', 'soft', 'far', 'motion', 'hooks', 'oldac', 'edges', 'body', 'guard', 'planes', 'point'])
+      parts[key] = current.parts[key];
+    for (const [name, addr] of Object.entries(current.symbols))
+      if (name.startsWith('mm.lists.') || ['dispatch', 'walls', 'setup', 'line', 'floorCheck'].includes(name))
+        symbols[name] = addr;
+    routines = { parts, symbols };
+  }
+  if (mmCollision && config.version === 2 && routines.parts.body?.length === 0x830 * 2 &&
+      (CRC32.str(routines.parts.body) >>> 0) === 0xb6fd75a0) {
+    const current = await bundled();
+    if (current.symbols.floorCheck === routines.symbols.floorCheck &&
+        current.parts.edges === routines.parts.edges && current.parts.planes === routines.parts.planes &&
+        current.parts.guard === routines.parts.guard && current.parts.point === routines.parts.point) {
+      routines = { ...routines, parts: { ...routines.parts, body: current.parts.body } };
+    }
+  }
+  const actorParts = [...mmActorCode, ...mmDrawCode].map(entry => 'mm.' + entry[3]);
+  actorParts.push('mm.project');
+  if (mmCollision && config.version === 2 && actorParts.some(key => !routines.parts[key])) {
+    const current = await bundled();
+    const parts = { ...routines.parts };
+    for (const key of actorParts) parts[key] ??= current.parts[key];
+    routines = { ...routines, parts };
+  }
+  install(builder, 'oot', routines, config.version === 2, ootCollision, compact);
+  install(builder, 'mm', routines, config.version === 2, mmCollision);
 }

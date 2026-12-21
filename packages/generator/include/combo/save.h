@@ -87,10 +87,20 @@ typedef struct ALIGNED(16)
     u8              homeLocks[16];
     RespawnData     interiorEntrance;
     u16             dungeonControls;
+    s8              invertedStoneTowerKeys;
 }
 SharedCustomSave;
 
 extern SharedCustomSave gSharedCustomSave;
+
+#define MM_KEY_POOL_IST 9
+
+static inline s8* MmKeyCount(int pool)
+{
+    if (pool == MM_KEY_POOL_IST)
+        return &gSharedCustomSave.invertedStoneTowerKeys;
+    return &gMmSave.info.inventory.dungeonKeys[pool];
+}
 
 #define SF_OWL          0x01
 #define SF_NOCOMMIT     0x02

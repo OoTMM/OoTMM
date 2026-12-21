@@ -113,6 +113,9 @@ typedef struct FormCombatActor
     const ComboImportedPlayerAnimationHeader* meleePose;
     u8 meleeFrame;
     u8 poseUpperBody;
+    s16 punchTargetId;
+    Vec3s punchContact;
+    u8 punchImpacted;
     const Vec3s* drawPose;
     f32 zoraFinFrame;
     SkelAnime rootMotion;
@@ -159,6 +162,12 @@ typedef struct FormCombatActor
     u8 deitySpinReleased;
     int (*tryZoraJumpKick)(struct FormCombatActor*, PlayState*, Player*);
 } FormCombatActor;
+
+static inline int OotForm_IsPunchBreakable(const Actor* actor)
+{
+    return actor && (actor->id == ACTOR_BG_BOMBWALL || actor->id == ACTOR_BG_HIDAN_DALM ||
+        (actor->id == ACTOR_BG_BREAKWALL && (((u16)actor->params >> 13) & 3) != 3));
+}
 
 static inline int OotForm_IsAttack(const Actor* attacker, u8 mmAttack)
 {

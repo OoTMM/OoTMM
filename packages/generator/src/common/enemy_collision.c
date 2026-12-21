@@ -318,6 +318,10 @@ static void enemyRegisteredCollider(Collider* source)
 }
 #endif
 
+#ifdef OOTMM_OPTIMIZATIONS
+# define INDEX_COLLIDERS_BY_OWNER
+#endif
+
 typedef struct EnemyMaskView
 {
     struct EnemyMaskView* next;
@@ -327,13 +331,13 @@ typedef struct EnemyMaskView
     u32 sourceAc;
     u8 native;
     u8 hitActive;
-#ifdef OOTMM_OPTIMIZATIONS
+#ifdef INDEX_COLLIDERS_BY_OWNER
     u8 capturedPower;
 #endif
     ColliderElement* nativeHit;
     ColliderElement* capturedHit;
     u32 capturedFlags;
-#ifndef OOTMM_OPTIMIZATIONS
+#ifndef INDEX_COLLIDERS_BY_OWNER
     u8 capturedPower;
 #else
     struct EnemyMaskView* nextOwner;
@@ -342,22 +346,60 @@ typedef struct EnemyMaskView
 } EnemyMaskView;
 static EnemyMaskView* sMaskViews;
 
-#ifdef OOTMM_OPTIMIZATIONS
+#ifdef INDEX_COLLIDERS_BY_OWNER
 static EnemyMaskView* sMaskOwners[32];
 static volatile u32 sMaskBucketMask;
+#if defined(GAME_OOT)
+static u32 sMaskViewCount;
+#endif
 
 static EnemyMaskView** enemyMaskBucket(Actor* actor)
 {
     u32 key = ((u32)actor >> 4) ^ ((u32)actor >> 10);
+#if defined(GAME_OOT)
+    return &sMaskOwners[key & sMaskBucketMask & (ARRAY_COUNT(sMaskOwners) - 1)];
+#else
     return &sMaskOwners[key & sMaskBucketMask];
+#endif
 }
 
 static void enemyUnlinkMask(EnemyMaskView* view)
 {
     EnemyMaskView** link = enemyMaskBucket(view->owner);
+#if defined(GAME_OOT)
+    u32 remaining = sMaskViewCount;
+    int found = 0;
+    while (*link && remaining--)
+    {
+        if (*link == view)
+        {
+            *link = view->nextOwner;
+            found = 1;
+        }
+        else
+            link = &(*link)->nextOwner;
+    }
+    if (!found || *link)
+    {
+        EnemyMaskView** head = enemyMaskBucket(view->owner);
+        link = head;
+        remaining = sMaskViewCount;
+        for (EnemyMaskView* v = sMaskViews; v && remaining--; v = v->next)
+        {
+            if (enemyMaskBucket(v->owner) != head)
+                continue;
+            *link = v;
+            link = &v->nextOwner;
+        }
+        *link = NULL;
+    }
+    if (sMaskViewCount)
+        --sMaskViewCount;
+#else
     while (*link != view)
         link = &(*link)->nextOwner;
     *link = view->nextOwner;
+#endif
     free(view);
 }
 
@@ -522,7 +564,7 @@ static void enemyForgetMask(ColliderElement* element)
                 element->acDmgInfo.dmgFlags = view->sourceAc;
             }
             *link = view->next;
-#ifndef OOTMM_OPTIMIZATIONS
+#ifndef INDEX_COLLIDERS_BY_OWNER
             free(view);
 #else
             enemyUnlinkMask(view);
@@ -620,10 +662,13 @@ static int enemyTrackMask(Actor* owner, ColliderElement* element)
     view->capturedHit = NULL;
     view->capturedFlags = 0;
     view->capturedPower = 0;
-#ifdef OOTMM_OPTIMIZATIONS
+#ifdef INDEX_COLLIDERS_BY_OWNER
     EnemyMaskView** bucket = enemyMaskBucket(owner);
     view->nextOwner = *bucket;
     *bucket = view;
+# if defined(GAME_OOT)
+    ++sMaskViewCount;
+# endif
 #endif
     view->next = sMaskViews;
     sMaskViews = view;
@@ -682,8 +727,11 @@ static int enemyPrepareCollider(Collider* source)
 
 void comboEnemyCollisionEnter(Actor* actor)
 {
-#ifndef OOTMM_OPTIMIZATIONS
+#ifndef INDEX_COLLIDERS_BY_OWNER
     for (EnemyMaskView* view = sMaskViews; view; view = view->next)
+#elif defined(GAME_OOT)
+    u32 remaining = sMaskViewCount;
+    for (EnemyMaskView* view = *enemyMaskBucket(actor); view && remaining--; view = view->nextOwner)
 #else
     for (EnemyMaskView* view = *enemyMaskBucket(actor); view; view = view->nextOwner)
 #endif
@@ -702,8 +750,11 @@ void comboEnemyCollisionEnter(Actor* actor)
 
 void comboEnemyCollisionLeave(Actor* actor)
 {
-#ifndef OOTMM_OPTIMIZATIONS
+#ifndef INDEX_COLLIDERS_BY_OWNER
     for (EnemyMaskView* view = sMaskViews; view; view = view->next)
+#elif defined(GAME_OOT)
+    u32 remaining = sMaskViewCount;
+    for (EnemyMaskView* view = *enemyMaskBucket(actor); view && remaining--; view = view->nextOwner)
 #else
     for (EnemyMaskView* view = *enemyMaskBucket(actor); view; view = view->nextOwner)
 #endif
@@ -729,7 +780,7 @@ void comboEnemyCollisionRelease(Actor* actor)
         {
             enemyRestoreHit(view);
             *link = view->next;
-#ifndef OOTMM_OPTIMIZATIONS
+#ifndef INDEX_COLLIDERS_BY_OWNER
             free(view);
 #else
             enemyUnlinkMask(view);
@@ -746,8 +797,11 @@ void comboEnemyCollisionReset(void)
 #if defined(GAME_MM)
     comboEnemyAttackReset();
 #endif
-#ifdef OOTMM_OPTIMIZATIONS
+#ifdef INDEX_COLLIDERS_BY_OWNER
     memset(sMaskOwners, 0, sizeof(sMaskOwners));
+# if defined(GAME_OOT)
+    sMaskViewCount = 0;
+# endif
 #endif
     while (sMaskViews)
     {

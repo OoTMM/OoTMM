@@ -188,8 +188,6 @@ async function genEntrances() {
   }
   debug.raw(`  { NULL, ${offset} },`);
   debug.raw('};');
-  const maxSize = Math.max(...groups.map(group => group.length));
-  debug.raw(`ALIGNED(16) DebugMenuEntry gDebugWarpEntries[${maxSize} / sizeof(DebugMenuEntry)];`);
   debug.raw('#endif');
   await debug.emit();
   await mkdir('build/assets', { recursive: true });

@@ -147,6 +147,7 @@ static void afterPlayerUpdate(FormCombatActor* combat, PlayState* play, Player* 
         {
             memset(p->flameTimers, 40, sizeof(p->flameTimers));
             p->isBurning = 1;
+            OotForm_PlayVoice(p, NA_SE_VO_LI_FALL_L);
         }
     }
     combat->interrupted = 0;

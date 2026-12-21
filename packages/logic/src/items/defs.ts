@@ -1219,6 +1219,8 @@ const ITEM_IDS = [
   'MM_KEY_RING_SS',
   'OOT_SMALL_KEY_TOWER',
   'OOT_KEY_RING_TOWER',
+  'MM_SMALL_KEY_IST',
+  'MM_KEY_RING_IST',
 ] as const;
 
 export type ItemID = typeof ITEM_IDS[number];

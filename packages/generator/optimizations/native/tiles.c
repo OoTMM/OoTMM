@@ -5,9 +5,9 @@ typedef short s16;
 typedef struct {float x,y,z;} P;
 typedef struct {s16 x,y,z;} V;
 typedef struct {u16 type,a,b,c;s16 nx,ny,nz,d;} Poly;
-typedef struct {s16 id; u16 next;} Node;
-typedef struct {u8 pad[16]; V* v; u32 word; Poly* p; u32* types;} Header;
-typedef struct {Header*g;u8 pad[68];Node* nodes;} Ctx;
+typedef struct {u16 id,next;} Node;
+typedef struct {u8 pad[16]; V* v; u16 polyCount,pad2; Poly* p; u32* types;} Header;
+typedef struct {Header*g;u8 pad[64];u16 capacity,count;Node* nodes;} Ctx;
 typedef struct {u16 floor,wall,ceil;} List;
 typedef struct {s16 top;u16 id;} Test;
 typedef struct {u32 coords; u16 head; u8 count,near; Test hits[5];} Tile;
@@ -19,7 +19,7 @@ static u32 seq;
 #define WALL ((int(*)(List*,Ctx*,u16,float*,float*,P*,float,Poly**,u8*))0x800c12a4)
 #define COMPACT ((void(*)(Ctx*,u8*,List*))0x8077f2c0)
 #define EXACT ((int(*)(Poly*,V*,float,float,float*,float))0x800c0474)
-#define FILL __attribute__((section(".fill"),noinline))
+#define FILL __attribute__((section(".fill"),noinline,optimize("no-tree-dominator-opts")))
 #define SIZE 64
 #define NUM 128
 __attribute__((section(".initgrid"))) void setup(Ctx*c,u8*play,List*heads){
@@ -53,8 +53,12 @@ FILL static void populate(Ctx*c, Tile*t,List*key,int x,int z){
     x*=SIZE;z*=SIZE;
     for(int w=0;w<2;w++){
         int top=-32768;
+        u32 left=c->count;
+        if(left>c->capacity)goto fallback;
         for(u32 k=w?list->wall:list->floor;k!=65535;k=c->nodes[k].next){
+            if(k>=c->count||!left--)goto fallback;
             int ix=c->nodes[k].id;
+            if(ix>=g->polyCount)goto fallback;
             Poly*p=g->p+ix;
             V*a=g->v+(p->a&8191),*b=g->v+(p->b&8191),*v=g->v+p->c;
             if(w&&!outside(a->x,b->x,v->x,x,44)&&!outside(a->z,b->z,v->z,z,44)) {
@@ -75,12 +79,16 @@ FILL static void populate(Ctx*c, Tile*t,List*key,int x,int z){
                 else if ((i&&j)||(j&&m)||(i&&m))
                     ix|=((!i?1:!j?2:3)<<11)|((i|j|m)<0?0x2000:0);
             }
-            if(count==5){t->near=255;t->count=6;return;}
+            if(count==5)goto fallback;
             t->hits[count++]=(Test){top,ix};
             if(t->near>10-2*count)t->near=255;
         }
     }
     t->count=count;
+    return;
+fallback:
+    t->near=255;
+    t->count=6;
 }
 static __attribute__((section(".guard"),noinline)) Tile* lookup(Ctx*c,List*l,P*p){
     int x=(int)p->x>>6,z=(int)p->z>>6;
@@ -135,7 +143,9 @@ __attribute__((section(".floor"))) float floorCheck(List*l,Ctx*c,u16 mask,Poly**
             for(int i=0;i<t->count;i++){
                 Test test=t->hits[i];float hit;
                 if(pos->y<test.top)continue;
-                Poly*p=c->g->p+(test.id&0x7ff);
+                u16 id=test.id&0x7ff;
+                if(id>=c->g->polyCount)goto full;
+                Poly*p=c->g->p+id;
                 int inside=test.id&0x8000;
                 if(!inside)inside=classify(p,c->g->v,pos,test.id>>11);
                 if(inside<0)continue;
@@ -150,6 +160,7 @@ __attribute__((section(".floor"))) float floorCheck(List*l,Ctx*c,u16 mask,Poly**
             return best;
         }
     }
+full:
     return OLD(l,c,mask,out,pos,flags,radius,best,actor);
 }
 typedef struct {List*l;u16*ss;Ctx*c;u16 mask,mask2;P*a,*b,*result;Poly**out;float best,dist;int flags;void*actor;} Line;
@@ -157,14 +168,16 @@ typedef struct {List*l;u16*ss;Ctx*c;u16 mask,mask2;P*a,*b,*result;Poly**out;floa
 static __attribute__((section(".planes"),noinline)) int clear(Ctx*c,List*l,P*p,float r,P*a){
     Tile*t=lookup(c,l,p);
     if(!t->near)return 1;
-    if(t->near==255)return 0;
+    if(t->near>10)return 0;
     const u16* end=(const u16*)(t+1);
     Poly* polys=c->g->p;
     if(a)r=__builtin_fabsf(a->x-p->x)+__builtin_fabsf(a->z-p->z)+0.25f;
     else r+=0.125f;
     float scale=1.0f/32767.0f;
     for(int i=0;i<t->near;i++){
-        Poly* wall=polys+end[-1-i];
+        u16 id=end[-1-i];
+        if(id>=c->g->polyCount)return 0;
+        Poly* wall=polys+id;
         if(wall->ny)return 0;
         float nx=wall->nx*scale,nz=wall->nz*scale;
         float norm=nx*nx+nz*nz;

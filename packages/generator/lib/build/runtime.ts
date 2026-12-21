@@ -51,30 +51,46 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
     for (const section of sections.split(' ')) extract(obj, section, (game ? game + '.' : '') + section);
   }
 
+  assembly('mm-actor', 'actorDistance actorVectors vectorYaw matrixPut setupDL matrixAlloc actorCull project skinAlloc matrixGet', 'mm');
   for (const game of ['oot', 'mm']) {
     const mm = game === 'mm';
     const key = game + '.';
-    for (const [name, sections] of [['skeleton', 'rig copy'], ['posemath', 'rot'], ['matrix', 'matrix'],
-      ['broad', 'fast'], ['mover', 'move'], ['bands', 'clearfast']]) assembly(name, sections, game);
+    for (const [name, sections] of [['skeleton', mm ? 'rig copy standard' : 'rig copy'], ['posemath', 'rot'], ['matrix', 'matrix']])
+      assembly(name, sections, game);
     const [seg, blend, cut, plane, wall] = mm ?
       ['8017d2fc', '80135448', '8017d220', '8017ba4c', '800c12a4'] :
       ['800a7fc8', '8008afb8', '800a7eec', '800a69a4', '8002c714'];
     link([compile('round.c', game, '-O2')],
       'cut = 0x' + cut + '; .seg 0x' + seg + ' : { *(.seg) } .blend 0x' + blend +
       ' : { *(.blend) *(.rodata*) . = 0x300; *(.lerp) }', 'seg blend', key);
+    for (const [name, sections] of [['broad', 'fast ceiling'], ['mover', 'move'], ['bands', 'clearfast']])
+      assembly(name, sections, game);
     const math = compile('math.c', game, '-O2', ['-fno-math-errno']);
     extract(math, 'cyl', 'cyl');
     link([math], '.plane 0x' + plane + ' : { *(.plane) *(.rodata*) }', 'plane', key);
     link([compile('sweep.c', game, '-Os', ['-fno-math-errno'])],
       '.wall 0x' + wall + ' : { *(.wall) *(.text*) *(.rodata*) }', 'wall', key);
 
+    if (mm) {
+      const lists = link([compile('mm-lists.s', game)], '.lists 0x800f4c14 : { *(.lists) } ' +
+        '.writers 0x801748a8 : { *(.writers) } .meshFail 0x800c6944 : { *(.meshFail) }',
+        'lists writers meshFail', key);
+      for (const [label, addr] of Object.entries(lists)) symbols['mm.lists.' + label] = addr;
+    } else {
+      const lists = link([compile('oot-lists.s', game)], '.lists 0x8002cc80 : { *(.lists) } ' +
+        '.writers 0x800ab850 : { *(.writers) } ' +
+        '.oldOwners 0x8008b200 : { *(.oldOwners) } .oldUnlink 0x8008fc18 : { *(.oldUnlink) }',
+        'lists writers oldOwners oldUnlink', key);
+      for (const [label, addr] of Object.entries(lists)) symbols['oot.lists.' + label] = addr;
+    }
+
     const payload = addresses(path.join(buildDir, game));
     function address(name: string) {
       if (!payload[name]) throw new Error('Missing ' + game + ' symbol ' + name);
       return '0x' + payload[name].toString(16);
     }
-    symbols[key + 'maskBuckets'] = Number(address('sMaskBucketMask'));
     const flags = ['-DTRIM_ADDR=' + address(mm ? 'comboEnemyArenaTrimOverlay' : 'comboReleaseRelocations')];
+    symbols[key + 'maskBuckets'] = Number(address('sMaskBucketMask'));
     if (mm) {
       flags.push('-DPLAY_ADDR=' + address('gPlay'), '-DALLOC_R=' + address('enemyArenaAllocR'));
       for (const name of ['comboEnemyDamageMask', 'comboCollisionAC', 'comboEnemyCrc32']) {
@@ -90,7 +106,10 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
       '*(.text*) *(.rodata*) *(.data*) *(.bss*) }', mm ? 'text' : 'fix text', key);
     symbols[key + 'native'] = loader.native;
     symbols[key + 'oldLoader'] = Number(address(mm ? 'enemyActorOverlayLoad' : 'ActorLoadTrimmed'));
-    if (mm) symbols.route = loader.route;
+    if (mm) {
+      symbols.route = loader.route;
+      symbols['mm.loader'] = MM_OVERLAY_LOADER;
+    }
     if (parts[key + 'text'].length / 2 > (mm ? 0x530 : 528) || (!mm && parts['oot.fix'].length > 992))
       throw new Error('Oversize ' + game + ' overlay decoder');
   }
@@ -104,27 +123,35 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
     '.sampleState 0x80194930 : { *(.sampleState) *(.rodata*) } .channelOps 0x80194c40 : { *(.channelOps) } ' +
     '.channelSound 0x80196a00 : { *(.channelSound) } .channel 0x801992f4 : { *(.channel) }',
     'book sampleEffects envelope block sampleState channelOps channelSound channel');
-  assembly('core', 'regslot');
+  assembly('core', 'regslot updateSlots waterSlots');
   assembly('pair', 'pair sine');
   assembly('bands', 'bands');
   assembly('inner', 'sign');
-  link([compile('inner.c')], '.inner 0x800c1d7c : { *(.loop) } .below 0x800c1a80 : { *(.below) }', 'inner below');
+  const small = ['-fno-guess-branch-probability'];
+  link([compile('inner.c', 'mm', '-Os', small)], '.inner 0x800c1d7c : { *(.loop) } .below 0x800c1a80 : { *(.below) }', 'inner below');
   extract(compile('oot-decode.s', 'oot'), 'text', 'decoder');
   extract(compile('budget.s', 'oot'), 'text', 'budget');
   const dyna = compile('dyna.s');
   link([compile('hot.s'), dyna], '.scan 0x800c734c : { *(.scan) *(.flags) } ' +
     '.animation 0x80134654 : { *(.animation) }', 'animation');
-  link([compile('floor.c', 'mm', '-O2'), dyna],
+  link([compile('floor.c', 'mm', '-O2', ['-fno-reorder-blocks']), dyna],
     '.floor 0x8077ed00 : { *(.floor) *(.rodata*) } .get 0x800c6248 : { *(.get) }', 'floor get');
-  link([compile('ray.c')], '.ray 0x800c3d50 : { *(.ray) } .cell 0x800e263c : { *(.cell) } ' +
+  link([compile('ray.c', 'mm', '-Os', small)], '.ray 0x800c3d50 : { *(.ray) } .cell 0x800e263c : { *(.cell) } ' +
     '.soft 0x800e2560 : { *(.soft) } .far 0x800e665c : { *(.far) *(.rodata*) }', 'ray cell soft far');
-  const motion = link(['compact.c', 'motion.s', 'sample.c'].map(n => compile(n, 'mm', '-Os', ['-DLEAN'])),
-    '.motion 0x8077f2c0 : { *(.entry) *(.dispatch) *(.sample) *(.text*) *(.rodata*) *(.data*) ' +
+  const motion = link([compile('compact.c', 'mm', '-Os', ['-DLEAN', ...small, '-fno-tree-forwprop']),
+    compile('motion.s'), compile('sample.c', 'mm', '-Os', ['-DLEAN'])],
+    '.motion 0x8077f2c0 : { *(.entry) *(.dispatch) . = 0x3f0; *(.sample) *(.text*) *(.rodata*) *(.data*) ' +
     '*(.bss*) . = ALIGN(16); end = .; }', 'motion');
+  const tileReturn = '. = 0x808; LONG(0x03e00008) LONG(0) ';
   const tiles = link([compile('tiles.c')], '.hooks 0x800c0e7c : { *(.initgrid) *(.walls) } ' +
     '.oldac 0x800e652c : { *(.shortline) } .edges 0x800e2748 : { *(.edges) } ' +
-    '.guard 0x80135608 : { *(.guard) } .planes 0x800c1844 : { *(.planes) *(.outside) } .point 0x80144ca0 : { *(.point) *(.rodata*) } .body 0x8077f790 : { *(.floor) *(.fill) *(.edge) *(.text*) *(.rodata*) *(.data*) . = 0x824; *(.bss*) ' +
+    '.guard 0x80135608 : { *(.guard) } .planes 0x800c1844 : { *(.planes) *(.outside) } .point 0x80144ca0 : { *(.point) *(.rodata*) } .body 0x8077f790 : { *(.floor) *(.fill) *(.edge) *(.text*) *(.rodata*) *(.data*) ' +
+    tileReturn + '. = 0x824; *(.bss*) ' +
     '. = ALIGN(16); end = .; }', 'hooks oldac edges body point guard planes');
+  for (const [section, bytes] of Object.entries({ 'mm.lists': 524, 'mm.writers': 408, 'mm.meshFail': 68,
+    'mm.wall': 1440, inner: 652, below: 232, floor: 1472, ray: 496, planes: 572, point: 472 })) {
+    if (parts[section].length > 2 * bytes) throw new Error('Oversize MM routine ' + section);
+  }
   if (motion.sample !== 0x8077f6b0 || motion.end > 0x8077f790 || tiles.end > 0x8077ffc0 || tiles.active !== 0x8077ffb8 ||
       tiles.floorCheck !== 0x8077f790 || tiles.setup !== 0x800c0e7c || tiles.line !== 0x800e652c)
     throw new Error('Unexpected MM runtime layout');

@@ -131,7 +131,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
   for (let world = 0; world < args.settings.players; ++world) {
     const p = args.patch.dup();
     if (optimized)
-      p.meta.runtimeOptimizations = { version: 2, collision: true, routines };
+      p.meta.runtimeOptimizations = { version: 2, ootCollision: true, mmCollision: true, routines };
     const groups = asmPatchGroups(args.logic.worlds[world], args.settings);
 
     for (const game of GAMES) {

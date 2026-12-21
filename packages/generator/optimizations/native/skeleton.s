@@ -20,7 +20,8 @@
 #define ROT 0x800ab1bc
 #define PACK 0x800ab6bc
 #endif
-.section .rig,"ax"
+
+.macro drawLimbs standard,rotation,postList
  addiu $sp,$sp,-56
  sw $s0,16($sp)
  sw $s1,20($sp)
@@ -30,7 +31,9 @@
  sw $s5,36($sp)
  sw $s6,40($sp)
  sw $s7,44($sp)
+.if !\standard
  sw $s8,48($sp)
+.endif
  sw $ra,52($sp)
  move $s0,$a0
  move $s1,$a2
@@ -40,8 +43,11 @@
  lw $s5,80($sp)
  lw $s6,84($sp)
  lui $s7,CURHI
- bal visit
+ bal visit\@
   addiu $s7,$s7,CURLO
+.if \standard
+ move $v0,$s6
+.endif
  lw $s0,16($sp)
  lw $s1,20($sp)
  lw $s2,24($sp)
@@ -50,17 +56,23 @@
  lw $s5,36($sp)
  lw $s6,40($sp)
  lw $s7,44($sp)
+.if !\standard
  lw $s8,48($sp)
+.endif
  lw $ra,52($sp)
  jr $ra
   addiu $sp,$sp,56
-visit:
+visit\@:
  addiu $sp,$sp,-72
  sw $ra,68($sp)
-next:
+next\@:
  sw $a1,60($sp)
  jal PUSH
+.if \standard
+  sw $s6,64($sp)
+.else
   lw $s8,0($s0)
+.endif
  lw $a1,60($sp)
  sll $t0,$a1,2
  addu $t0,$t0,$s1
@@ -95,38 +107,60 @@ next:
  lwr $t2,3($t1)
  lhu $t3,4($t1)
  lw $t4,8($t0)
- sw $t2,24($sp)
- sh $t3,28($sp)
+ sw $t2,\rotation($sp)
+ sh $t3,\rotation+4($sp)
  swc1 $f0,32($sp)
  swc1 $f2,36($sp)
  swc1 $f4,40($sp)
  sw $t4,44($sp)
- beqz $s3,draw
+ beqz $s3,draw\@
+.if \standard
+  addiu $t1,$sp,\rotation
+ addiu $t2,$sp,64
+ sw $t2,24($sp)
+.else
   sw $t4,48($sp)
- addiu $t1,$sp,24
+ addiu $t1,$sp,\rotation
+.endif
  sw $t1,16($sp)
  sw $s5,20($sp)
  move $a0,$s0
  addiu $a2,$sp,44
  jalr $s3
   addiu $a3,$sp,32
- bnez $v0,post
+ bnez $v0,post\@
   nop
-draw:
+draw\@:
  addiu $a0,$sp,32
  jal ROT
-  addiu $a1,$sp,24
+  addiu $a1,$sp,\rotation
  lw $t0,44($sp)
+.if \standard
+ beqz $t0,post\@
+  lw $a0,0($s0)
+ lw $s6,64($sp)
+ lui $t3,0xda38
+ ori $t3,$t3,3
+ jal 0x80181a40
+  sw $t3,0($s6)
+ lw $t0,44($sp)
+ lui $t4,0xde00
+ sw $v0,4($s6)
+ sw $t4,8($s6)
+ sw $t0,12($s6)
+ addiu $s6,$s6,16
+ sw $s6,64($sp)
+.else
  lw $t1,48($sp)
  or $t1,$t0,$t1
- beqz $t1,post
+ beqz $t1,post\@
   lw $a0,0($s7)
  jal PACK
   lw $a1,0($s6)
  lw $t0,44($sp)
  move $t1,$v0
  addiu $t2,$t1,64
- beqz $t0,post
+ beqz $t0,post\@
   sw $t2,0($s6)
  lw $t2,OPA($s8)
  lui $t3,0xda38
@@ -138,33 +172,50 @@ draw:
  sw $t0,12($t2)
  addiu $t2,$t2,16
  sw $t2,OPA($s8)
-post:
- beqz $s4,child
+.endif
+post\@:
+ beqz $s4,child\@
   lw $a1,60($sp)
  sw $s5,16($sp)
+.if \standard
+ addiu $t1,$sp,64
+ sw $t1,20($sp)
+.endif
  move $a0,$s0
- addiu $a2,$sp,48
+ addiu $a2,$sp,\postList
  jalr $s4
-  addiu $a3,$sp,24
-child:
+  addiu $a3,$sp,\rotation
+child\@:
+.if \standard
+ lw $s6,64($sp)
+.endif
  lw $t0,56($sp)
  li $t1,255
  lbu $a1,6($t0)
- beq $a1,$t1,pop
+ beq $a1,$t1,pop\@
   lw $t1,0($s7)
- bal visit
+ bal visit\@
   nop
  lw $t0,56($sp)
  lw $t1,0($s7)
-pop:
+pop\@:
  lbu $a1,7($t0)
  addiu $t1,$t1,-64
  li $t2,255
- bne $a1,$t2,next
+ bne $a1,$t2,next\@
   sw $t1,0($s7)
  lw $ra,68($sp)
  jr $ra
   addiu $sp,$sp,72
+.endm
+
+.section .rig,"ax"
+ drawLimbs 0,24,48
+#ifdef MM
+.section .standard,"ax"
+ drawLimbs 1,48,44
+#endif
+
 .section .copy,"ax"
  lui $t0,CURHI
  lw $a1,CURLO($t0)

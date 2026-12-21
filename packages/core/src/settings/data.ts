@@ -570,6 +570,7 @@ export const SETTINGS = [{
     { value: 'BtW', name: "Beneath the Well" },
     { value: 'ACoI', name: "Ikana Castle" },
     { value: 'SS', name: "Secret Shrine" },
+    { value: 'IST', name: "Inverted Stone Tower Temple (mixed rooms)" },
   ],
   cond: hasMM,
   default: 'none'
@@ -4390,7 +4391,7 @@ export const SETTINGS = [{
   name: 'Mix Rooms Between Dungeons',
   category: 'entrances',
   type: 'boolean',
-  description: "Exchange rooms and connected groups across dungeons and games. Music, Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings.",
+  description: "Exchange rooms and connected groups across dungeons and games. Music, Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings, as do regular and inverted Stone Tower. Only Inverted Stone Tower can require the Stone Tower Boss Key.",
   default: false,
   cond: (x: any) => x.erDoors === 'ownDungeon',
 }, {

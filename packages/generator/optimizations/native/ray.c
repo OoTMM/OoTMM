@@ -22,6 +22,7 @@ GROUP(".far") int far(C*c,P*p){
     unsigned*bands=(unsigned*)0x8077ffc0;
     if(!((B*)c)[80]&&bands[8]==(unsigned)c&&!(bands[(x>>12)&7]&(1u<<((x>>7)&31))))return 1;
     int n=((B*)c)[81];
+    if((unsigned)(n-1)>=50)n=50;
     for(B*b=(B*)c+168;n--;b+=100){
         int r=*(H*)(b+6)+2;
         if((unsigned)(*(short*)b-x+r)<=2*r)return 0;
@@ -44,7 +45,9 @@ GROUP(".ray") float ray(void*play,C*c,H mask,H**out,int*id,P*pos,void*a,int flag
             y=FLOOR(l,c,mask,out,pos,flags,dist,-32000,a);
             if(y>-32000)break;
         }
+        float previous=probe.y;
         probe.y-=c->step.y;
+        if(!(probe.y<previous))break;
     }
     if(!(skip&1)&&!far(c,pos)){
         Ray r={play,c,mask,out,y,pos,id,50,a,flags,dist};

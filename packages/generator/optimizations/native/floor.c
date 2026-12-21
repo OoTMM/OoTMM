@@ -4,9 +4,9 @@ typedef short s16;
 typedef struct {s16 x,y,z;} Vertex;
 typedef struct {float x,y,z;} Point;
 typedef struct {u16 type,a,b,c;s16 nx,ny,nz,d;} Poly;
-typedef struct {s16 id; u16 next;} Node;
-typedef struct {unsigned char pad[16]; Vertex* v; u32 word; Poly* p; u32* types;} Geometry;
-typedef struct {Geometry*g;unsigned char pad[68];Node* nodes;} Context;
+typedef struct {u16 id,next;} Node;
+typedef struct {unsigned char pad[16]; Vertex* v; u16 polyCount,pad2; Poly* p; u32* types;} Geometry;
+typedef struct {Geometry*g;unsigned char pad[64];u16 capacity,count;Node* nodes;} Context;
 typedef int (*Test)(Point*,Point*,Point*,float,float,float,float,float,float,float*,float);
 #ifndef HARNESS
 #define TRI ((Test)0x8017c494)
@@ -37,8 +37,12 @@ __attribute__((section(".floor"))) float ray(Context*ctx,u16 ignore,u16*list,Pol
         lx=ceili(x)-radius;hx=floori(x)+radius;
         lz=ceili(z)-radius;hz=floori(z)+radius;
     }
+    u32 left=ctx->count;
+    if(left>ctx->capacity)return best;
     for(;k!=65535;){
+        if(k>=ctx->count||!left--)break;
         Node n=ctx->nodes[k];k=n.next;
+        if(n.id>=g->polyCount)break;
         Poly*p=g->p+n.id;
         if((p->a&reject)||((p->b&0x8000)&&skip)||(positive&&p->ny<0)||
             (extra&&(g->types[p->type*2]&0x40000000)))continue;

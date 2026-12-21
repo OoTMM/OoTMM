@@ -1,6 +1,7 @@
 .set noreorder
 .set noat
 .set mips3
+#include "slots.h"
 .section .move,"ax"
 #ifdef MM
 #define WALL 0x800c8588
@@ -11,6 +12,8 @@
 #endif
 .globl gwall
 gwall:
+ slot_count $t1,81,$a0
+ sb $t1,0($sp)
  lw $t0,16($sp)
  lwc1 $f2,20($sp)
  lwc1 $f0,0($t0)
@@ -23,8 +26,11 @@ gwall:
   li $t4,1
  b test
   addiu $t3,$t3,4
+ .org 72
 .globl gline
 gline:
+ slot_count $t1,81,$a0
+ sb $t1,0($sp)
  lwc1 $f0,0($a2)
  lwc1 $f2,0($a3)
  trunc.w.s $f0,$f0
@@ -57,7 +63,7 @@ test:
   nop
 scan:
 #endif
- lbu $t1,81($a0)
+ lbu $t1,0($sp)
  move $t2,$a0
 1:
  lh $t5,168($t2)

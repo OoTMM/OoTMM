@@ -60,6 +60,7 @@ void compact(u8* ctx,u8* play,u16* heads){
                 dst[k].poly=p; dst[k].next=next;
                 table[slot]=k;
             }
+            if(p>=np || (next!=NIL && next>=k))return;
             next=k;
         }
         roots[l]=next;

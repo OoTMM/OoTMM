@@ -779,8 +779,9 @@ void OotForm_AfterUpdate(PlayState* play, Player* player)
         instrument = 1;
     if (!instrument && sInstrument.instrumentFrame)
     {
-        instrument = player->skelAnime.animation == OOT_ANIM_OCARINA_END ||
-            (sInstrument.closing && player->skelAnime.animation == (void*)sAnimation);
+        instrument = (!activeCombat || activeCombat->action == FORM_ACTION_IDLE) &&
+            (player->skelAnime.animation == OOT_ANIM_OCARINA_END ||
+             (sInstrument.closing && player->skelAnime.animation == (void*)sAnimation));
         if (!instrument)
             sInstrument.closing = sInstrument.instrumentFrame = 0;
     }

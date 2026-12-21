@@ -7,7 +7,7 @@ import type { Item, ItemPlacement, PlayerItems } from '../../src';
 import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState, dungeonControlProgram } from '../../src';
 import { makeDeps, makeState } from '../expr/helpers';
 import { isPlainDoor, physicalRoom } from '../../src/world/door-rooms';
-import { homeKeys, keyHome } from '../../src/world/home-keys';
+import { homeKeys } from '../../src/world/home-keys';
 import { physicalEntrances } from '../../src/world/doors';
 import { makeTestSeed } from '../helpers';
 
@@ -333,7 +333,7 @@ test('Own Dungeon small keys and boss keys follow the entrance in mixed rooms', 
       continue;
     const id = locationData(location).id;
     const dungeon = Object.keys(world.dungeons).find(d => world.dungeons[d].has(id));
-    expect(dungeon && keyHome(dungeon), item.id + ' at ' + id).toBe(home);
+    expect(dungeon, item.id + ' at ' + id).toBe(home);
     checked.add(item === homeKeys.get(home)!.key ? 'small' : 'boss');
   }
   expect(checked).toEqual(new Set(['small', 'boss']));
@@ -499,12 +499,9 @@ for (const pouches of ['none', 'all'] as const) {
     const puzzles = new Map<string, string>();
     const counts = new Map<string, number>();
     let foreign = false;
-    for (const [dungeon, locations] of Object.entries(world.dungeons)) {
-      const home = dungeon === 'IST' ? 'ST' : dungeon;
-      const checks = homes.get(home) ?? new Set<string>();
-      homes.set(home, checks);
+    for (const [home, locations] of Object.entries(world.dungeons)) {
+      homes.set(home, locations);
       for (const id of locations) {
-        checks.add(id);
         const rupee = world.checkItems.get(id)?.id;
         if (!rupee?.startsWith('OOT_RUPEE_SILVER_'))
           continue;
@@ -565,12 +562,11 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
       }
       if (!area.doorLock)
         continue;
-      const home = keyHome(dungeon);
-      expect(area.doorLock.key, name).toBe(homeKeys.get(home)!.key);
-      expect(area.doorLock.ring, name).toBe(homeKeys.get(home)!.ring);
-      const ids = locks.get(home) ?? new Set<number>();
+      expect(area.doorLock.key, name).toBe(homeKeys.get(dungeon)!.key);
+      expect(area.doorLock.ring, name).toBe(homeKeys.get(dungeon)!.ring);
+      const ids = locks.get(dungeon) ?? new Set<number>();
       ids.add(area.doorLock.id);
-      locks.set(home, ids);
+      locks.set(dungeon, ids);
     }
     expect(plain).toBeGreaterThan(0);
     expect(gated).toBeGreaterThan(0);
@@ -585,7 +581,7 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
     for (const [a, b] of world.roomExchanges!) {
       if (!a.boss) continue;
       for (const [room, home] of [[a, b], [b, a]])
-        expect(count(homeKeys.get(keyHome(home.dungeon))!.boss!)).toBe(['DT', 'DC', 'JJ'].includes(room.dungeon) ? 0 : 1);
+        expect(count(homeKeys.get(home.dungeon)!.boss!)).toBe(['DT', 'DC', 'JJ'].includes(room.dungeon) ? 0 : 1);
     }
   });
 }

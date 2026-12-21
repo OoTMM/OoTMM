@@ -475,6 +475,19 @@ static void Player_FormTargetRoll(Player* player, PlayState* play)
 }
 PATCH_CALL(0x80839fe0, Player_FormTargetRoll);
 
+static void Player_FormForwardRoll(Player* player, PlayState* play)
+{
+    if (player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA)
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->zoraFinArmed &&
+            ((s32 (*)(Player*, PlayState*))OverlayAddr(0x80839e84))(player, play))
+            return;
+    }
+    Player_FormSetupRoll(player, play);
+}
+PATCH_CALL(0x80839d78, Player_FormForwardRoll);
+
 static void Player_FormUpdateZTargeting(Player* player, PlayState* play)
 {
     TargetContext* target = &play->actorCtx.targetCtx;
@@ -724,6 +737,17 @@ static void Player_FormBgCheck(PlayState* play, Actor* actor, f32 wallHeight, f3
     gFormPlayerBgCheck(play, actor, wallHeight, wallRadius, ceilingHeight, flags);
 }
 PATCH_CALL(0x80845e28, Player_FormBgCheck);
+
+s32 Player_FormLedgeClimbType(PlayState* play, Player* player)
+{
+    const f32* age = player->ageProperties;
+
+    if (player->yDistToLedge >= age[0x14 / 4] ||
+        (player == GET_PLAYER(play) && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
+         !gOotFormZoraSink && OotForm_ZoraSwimming() >= FORM_SWIM_ENTER))
+        return 4;
+    return player->yDistToLedge >= age[0x18 / 4] ? 3 : 2;
+}
 
 typedef s32 (*RegisterCollider)(PlayState*, CollisionCheckContext*, Collider*);
 

@@ -1,3 +1,4 @@
+import { shareVertexBatches } from './vertex-packing';
 import { align16, objectValue } from '../util';
 import { isPak as isPlayerModelPak, decompressPakEntry, readPakEntries } from './pak';
 import { modelImageLoad } from '../image';
@@ -1742,7 +1743,7 @@ export function writeCompactedPlayerModel(
 }
 
 export class PlayerModelGraphCompactor {
-  private readonly source: Uint8Array;
+  private source: Uint8Array;
   private readonly preserveBefore: number;
   private readonly options: {
     quantizeCi8ToCi4: boolean;
@@ -3608,7 +3609,11 @@ export class PlayerModelGraphCompactor {
     return holes;
   }
 
-  build(outBase: number): PlayerModelGraphBuild {
+  build(outBase: number, shareVertices = false): PlayerModelGraphBuild {
+    if (shareVertices && !this.geometryFinalized && !this.options.geometryPositionStep) {
+      this.finalizeImages();
+      this.source = shareVertexBatches(this.source, this.preserveBefore, this.listSizes, this.vertexReferences, this.ranges);
+    }
     this.finalizeGeometry();
     this.finalizeImages();
 

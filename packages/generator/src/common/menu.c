@@ -97,6 +97,7 @@ static const DungeonDef kDungeonDefsMm[] = {
     { "Snowhead",       1,                              DUNGEONID_TEMPLE_SNOWHEAD, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
     { "Great Bay",      2,                              DUNGEONID_TEMPLE_GREAT_BAY, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
     { "Stone Tower",    3,                              DUNGEONID_TEMPLE_STONE_TOWER, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
+    { "Inv. Tower",     MM_KEY_POOL_IST,                DUNGEONID_TEMPLE_STONE_TOWER_INVERTED, DD_MM | DD_BOSS_KEY },
     { "Clock Town",     0,                              -1, DD_MISC },
 };
 
@@ -115,8 +116,6 @@ static const DungeonDef* homeDefinition(int dungeon)
             return &kSideDungeonsMm[i];
     if (dungeon < 0)
         return NULL;
-    if (dungeon == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
-        dungeon = DUNGEONID_TEMPLE_STONE_TOWER;
     for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
         if (kDungeonDefsOot[i].dungeonId == dungeon)
             return &kDungeonDefsOot[i];
@@ -133,7 +132,7 @@ int Menu_HomeKeys(int dungeon)
         return -1;
     if (!(def->flags & DD_MM))
         return g.maxKeysOot[def->id] ? gOotSave.info.inventory.dungeonKeys[def->id] : -1;
-    return g.maxKeysMm[def->id] ? gMmSave.info.inventory.dungeonKeys[def->id] : -1;
+    return g.maxKeysMm[def->id] ? *MmKeyCount(def->id) : -1;
 }
 
 static const DungeonDef kDungeonDataTokens = { "Tokens", 1, -1, DD_MISC };
@@ -148,7 +147,8 @@ static const DungeonDef kDungeonDefsCoins[] = {
 
 static const DungeonDef kDungeonDefClocks = { "Clocks", 7, -1, DD_MISC };
 
-static const DungeonDef* gDungeonDefs[32];
+static const DungeonDef* gDungeonDefs[ARRAY_COUNT(kDungeonDefsOot) + ARRAY_COUNT(kDungeonDefsMm) +
+    ARRAY_COUNT(kSideDungeonsMm) + 3 + ARRAY_COUNT(kDungeonDefsCoins)];
 static int gDungeonDefCount = 0;
 
 static void addDefs(const DungeonDef* defs, int count)
@@ -341,7 +341,10 @@ void menuInit()
         for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
             if (kDungeonDefsOot[i].id != SCE_OOT_GANON_TOWER || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
                 addDefs(kDungeonDefsOot + i, 1);
-    if (!Config_Flag(CFG_ONLY_OOT)) addDefs(kDungeonDefsMm, ARRAY_COUNT(kDungeonDefsMm));
+    if (!Config_Flag(CFG_ONLY_OOT))
+        for (int i = 0; i < ARRAY_COUNT(kDungeonDefsMm); ++i)
+            if (kDungeonDefsMm[i].id != MM_KEY_POOL_IST || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+                addDefs(kDungeonDefsMm + i, 1);
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && !Config_Flag(CFG_ONLY_OOT))
         for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
             if (g.maxKeysMm[kSideDungeonsMm[i].id])
@@ -1006,6 +1009,10 @@ static void dungeonDataMm(DungeonData* out, const DungeonDef* def)
     out->maxKeys = g.maxKeysMm[def->id];
     out->keys = gMmSave.info.inventory.dungeonItems[def->id].maxKeys;
     out->bossKey = gMmSave.info.inventory.dungeonItems[def->id].bossKey;
+    if (def->id == MM_KEY_POOL_IST)
+        out->bossKey = gMmSave.info.inventory.dungeonItems[3].bossKey;
+    else if (def->dungeonId == DUNGEONID_TEMPLE_STONE_TOWER && Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        out->bossKey = 0;
     out->fairies = gMmSave.info.inventory.strayFairies[def->id];
     out->map = gMmSave.info.inventory.dungeonItems[def->id].map;
     out->compass = gMmSave.info.inventory.dungeonItems[def->id].compass;
@@ -1280,7 +1287,8 @@ static void printDungeonData(PlayState* play, int base, int index)
 
     x = -110.f;
     y = 42.f - 12 * index;
-    if (def->dungeonId != -1 && gComboConfig.preCompleted & (1 << def->dungeonId))
+    int dungeon = def->dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED ? DUNGEONID_TEMPLE_STONE_TOWER : def->dungeonId;
+    if (dungeon != -1 && gComboConfig.preCompleted & (1 << dungeon))
     {
         cr = 0x3f;
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cr, cr, cr, 255);
