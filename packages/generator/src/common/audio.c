@@ -841,7 +841,7 @@ extern volatile u8 gViConfigUseBlack;
 extern void* volatile gSchedPendingSwap;
 void Sched_FlushTaskQueue(void);
 
-void Audio_WaitForRoomFramebuffer(void)
+ROOM_AUDIO void Audio_WaitForRoomFramebuffer(void)
 {
     const volatile RoomPcmQueue* queue = (const volatile RoomPcmQueue*)ROOM_PCM_QUEUE_READ;
     const u32 safe = ((u32)PCM_START & 0x1fffffff) + 2 * ROOM_PCM_CHUNK;
