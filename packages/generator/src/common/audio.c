@@ -4,6 +4,7 @@
 #include <combo/dungeon.h>
 #include <combo/entrance.h>
 #include <combo/dma.h>
+#include <combo/io.h>
 #include <combo/global.h>
 #include <combo/custom.h>
 #if defined(GAME_MM)
@@ -140,6 +141,44 @@ static u8 foreignBank(u8 bankId)
 
 int EnemyAudio_Init(AudioTableEntry* sequence);
 
+static void resolveAudioTable(AudioTable* table, const DmaEntry* files, u32 count)
+{
+    for (int i = 0; i < table->header.count; ++i)
+    {
+        AudioTableEntry* e = &table->entries[i];
+        u32 addr = e->romAddr;
+        if (addr < VROM_CUSTOM_OFFSET || (!e->size && table != gCustomAudioTables.seq))
+            continue;
+        for (u32 j = 0; j < count; ++j)
+        {
+            const DmaEntry* file = &files[j];
+            if (addr == file->vstart || (addr > file->vstart && addr < file->vend))
+            {
+                e->romAddr = file->pstart + (addr - file->vstart);
+                break;
+            }
+        }
+    }
+}
+
+static void resolveCustomAudio(void)
+{
+    ALIGNED(16) DmaEntry files[16];
+    u32 addr = IO_ReadPhysU32(COMBO_META_ROM + 0x00);
+    u32 count = IO_ReadPhysU32(COMBO_META_ROM + 0x04);
+
+    while (count)
+    {
+        u32 n = count < ARRAY_COUNT(files) ? count : ARRAY_COUNT(files);
+        DMARomToRam(addr | PI_DOM1_ADDR2, files, n * sizeof(DmaEntry));
+        resolveAudioTable(gCustomAudioTables.seq, files, n);
+        resolveAudioTable(gCustomAudioTables.bank, files, n);
+        resolveAudioTable(gCustomAudioTables.audio, files, n);
+        addr += n * sizeof(DmaEntry);
+        count -= n;
+    }
+}
+
 void AudioCustom_Init(void)
 {
     AudioTableEntry* e;
@@ -200,49 +239,7 @@ void AudioCustom_Init(void)
     }
 
     foreignEnemyAudio = EnemyAudio_Init(gCustomAudioTables.seq->entries);
-
-    /* Resolve virtual sequence addresses (for custom music) */
-    for (int i = 0; i < 256; ++i)
-    {
-        DmaEntry dmaEntry;
-        AudioTableEntry* e;
-
-        e = gCustomAudioTables.seq->entries + i;
-        if (e->romAddr >= 0x08000000)
-        {
-            if (comboDmaLookup(&dmaEntry, e->romAddr))
-            {
-                e->romAddr = dmaEntry.pstart + (e->romAddr - dmaEntry.vstart);
-            }
-        }
-    }
-
-    /* Resolve virtual bank addresses (for custom music) */
-    for (int i = 0; i < 0xf0; ++i)
-    {
-        DmaEntry dmaEntry;
-        AudioTableEntry* e;
-
-        e = gCustomAudioTables.bank->entries + i;
-        if (e->size && e->romAddr >= 0x08000000)
-        {
-            if (comboDmaLookup(&dmaEntry, e->romAddr))
-            {
-                e->romAddr = dmaEntry.pstart + (e->romAddr - dmaEntry.vstart);
-            }
-        }
-    }
-
-    /* Resolve virtual bank addresses (for Voice data) */
-    for (int i = 0; i < 0x10; ++i)
-    {
-        DmaEntry dmaEntry;
-        AudioTableEntry* e;
-        e = gCustomAudioTables.audio->entries + i;
-        if (e->size && e->romAddr >= 0x08000000)
-            if (comboDmaLookup(&dmaEntry, e->romAddr))
-                e->romAddr = dmaEntry.pstart + (e->romAddr - dmaEntry.vstart);
-    }
+    resolveCustomAudio();
 
     /* Build the custom bank table */
     for (int i = 0; i < 256; ++i)
@@ -843,6 +840,19 @@ ROOM_AUDIO void Audio_SetRoomMusicDestination(u32 entrance)
 extern volatile u8 gViConfigUseBlack;
 extern void* volatile gSchedPendingSwap;
 void Sched_FlushTaskQueue(void);
+
+void Audio_WaitForRoomFramebuffer(void)
+{
+    const volatile RoomPcmQueue* queue = (const volatile RoomPcmQueue*)ROOM_PCM_QUEUE_READ;
+    const u32 safe = ((u32)PCM_START & 0x1fffffff) + 2 * ROOM_PCM_CHUNK;
+    u32 start = osGetCount();
+    while (queue->tail || (queue->next && queue->next < safe))
+    {
+        if (osGetCount() - start > OS_USEC_TO_CYCLES(2200000))
+            break;
+        Sleep_Usec(8000);
+    }
+}
 
 static int parkRoomFramebuffer(void)
 {
