@@ -287,6 +287,8 @@ static int ladderTopExit(PlayState* play, Player* player)
 
 static void Form_TriggerVoidOut(PlayState* play)
 {
+    if (play->transitionTrigger != TRANS_TRIGGER_OFF || play->transitionMode != TRANS_MODE_OFF)
+        return;
     Play_TriggerVoidOut(play);
     gSaveContext.respawnFlag = -4;
     play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
@@ -299,16 +301,18 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
         player->skelAnime.animation == (void*)&gPlayerAnim_form_deku_zora_burn)
     {
         LinkAnimation_Update(play, &player->skelAnime);
-        if (++player->av2.actionVar2 >= 10 && play->transitionTrigger == TRANS_TRIGGER_OFF &&
-            play->transitionMode == TRANS_MODE_OFF)
+        if (++player->av2.actionVar2 >= 10)
             Form_TriggerVoidOut(play);
         return 1;
     }
+#if FORM_MASK == ITEM_OOT_FORM_DEKU || FORM_MASK == ITEM_OOT_FORM_GORON
     if (combat->action == FORM_ACTION_WATER_FAIL)
     {
         LinkAnimation_Update(play, &player->skelAnime);
+        waterFailure((FormStrike*)combat, play, player);
         return 1;
     }
+#endif
     if (player->stateFlags1 & PLAYER_STATE1_DEAD)
         return 0;
     if (FORM_MASK == ITEM_OOT_FORM_ZORA && Player_IsFrozenInIceOoT(player))
@@ -318,16 +322,16 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
         player->actor.speed = player->speedXZ = 0.f;
         if (player->av1.actionVar1 < 6)
         {
+            if (!player->av1.actionVar1)
+                player->actor.velocity.y = 0.f;
             ++player->av1.actionVar1;
         }
         else if (player->av2.actionVar2 < 50)
         {
             ++player->av2.actionVar2;
         }
-        else if (play->transitionTrigger == TRANS_TRIGGER_OFF)
-        {
+        else
             Form_TriggerVoidOut(play);
-        }
         return 1;
     }
 #if FORM_MASK == ITEM_OOT_FORM_ZORA
