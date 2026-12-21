@@ -212,8 +212,11 @@ static u16 Door_UnbarShutter(PlayState* play, u16 params)
         (Config_Flag(CFG_ER_DOORS_OVERWORLD) ||
          (play->sceneId != SCE_MM_OPENING && play->sceneId != SCE_MM_SAKON_HIDEOUT)))
     {
-        if (play->sceneId == SCE_MM_TEMPLE_SNOWHEAD &&
-            (params >> 10) == ((ENTR_MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM >> 1) & 0x7f))
+        /* Miniboss exits must still wait for the room clear flag. */
+        u32 id = Door_Id(play, params >> 10, 0);
+        if (id == ENTR_MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM ||
+            id == ENTR_MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM ||
+            id == ENTR_MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM)
             return (params & ~0x380) | 0x80;
         return params & ~0x380;
     }

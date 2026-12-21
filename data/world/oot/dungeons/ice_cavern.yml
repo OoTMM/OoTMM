@@ -118,12 +118,22 @@
 
 "Ice Cavern End":
   dungeon: IC
+  exits:
+    "Ice Cavern End Water Pit": "event(ICE_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   doors:
-    "Ice Cavern Boss Room Door to After Boss Corridor": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
-    "Ice Cavern Boss Room Door to Pre-Boss Corridor": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
+    "Ice Cavern Boss Room Door to Pre-Boss Corridor": "event(ICE_FINAL_ROOM_CLEAR)"
+  events:
+    ICE_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
   locations:
-    "Ice Cavern Iron Boots": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
-    "Ice Cavern Sheik Song": "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS) && soul_npc(SOUL_NPC_SHEIK)"
+    "Ice Cavern Iron Boots": "event(ICE_FINAL_ROOM_CLEAR)"
+    "Ice Cavern Sheik Song": "event(ICE_FINAL_ROOM_CLEAR) && soul_npc(SOUL_NPC_SHEIK)"
+
+"Ice Cavern End Water Pit":
+  dungeon: IC
+  exits:
+    "Ice Cavern End": "can_swim"
+  doors:
+    "Ice Cavern Boss Room Door to After Boss Corridor": "can_sink"
 
 "Ice Cavern Pre-Boss Corridor":
   dungeon: IC

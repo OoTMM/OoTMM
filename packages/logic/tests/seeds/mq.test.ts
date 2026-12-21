@@ -109,8 +109,10 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
 test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with door shuffle set to %s', async erDoors => {
   const opts = options({ seed: 'DOOR-BARS', settings: { erDoors, mqDungeons: { type: 'all' }, soulsEnemyMm: true } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
-  const open = (door: EntranceData, events: string[] = []) =>
-    world.areas[door.from].exits[door.to].eval(makeState({ events: new Set(events) }), makeDeps()).result;
+  const open = (door: EntranceData, events: string[] = [], items: Item[] = []) =>
+    world.areas[door.from].exits[door.to].eval(makeState({
+      events: new Set(events), items: new Map(items.map(item => [item, 1])),
+    }), makeDeps()).result;
 
   for (const door of [
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_BOULDER_MAZE_ROOM_DOOR_TO_ABOVE_LAVA_BRIDGE_ROOM,
@@ -122,13 +124,18 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
     ENTRANCES.MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_ENTRANCE_ROOM,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_BEFORE_WATER_BRIDGE,
-    ENTRANCES.MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM,
   ]) {
     expect(open(door), door.from).toBe(erDoors !== 'none');
   }
 
   const gekko = ENTRANCES.MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM;
-  expect(world.areas[gekko.from].exits[gekko.to].type).toBe(erDoors === 'none' ? 'false' : 'true');
+  const garo = ENTRANCES.MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM;
+  const ammo = ['MM_ARROWS', 'MM_MAGIC'];
+  const iceArrows = [Items.MM_BOW, Items.MM_MAGIC_UPGRADE, Items.MM_ARROW_ICE];
+  expect(open(gekko, ammo, iceArrows)).toBe(false);
+  expect(open(garo, ammo, iceArrows)).toBe(false);
+  expect(open(gekko, ammo, [...iceArrows, Items.MM_SOUL_ENEMY_GEKKO])).toBe(erDoors !== 'none');
+  expect(open(garo, ammo, [...iceArrows, Items.MM_SOUL_ENEMY_GARO])).toBe(erDoors !== 'none');
 
   const main = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM;
   const enclosure = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE;
@@ -186,6 +193,36 @@ test('shuffled doors separate the rooms and checks on opposite sides', async () 
     expect(enter(door.from).locations.has(check), check).toBe(true);
     expect(enter(door.to).locations.has(check), check).toBe(false);
   }
+});
+
+test('vanilla Ice Cavern requires swimming to surface and sinking to use the underwater door', async () => {
+  const opts = options({ seed: 'ICE-CAVERN-PIT', settings: {
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, bronzeScale: true, zoraMaskOot: true, agelessMaskZora: true,
+  } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const wet = ENTRANCES.OOT_ICE_CAVERN_BOSS_ROOM_DOOR_TO_AFTER_BOSS_CORRIDOR;
+  const dry = ENTRANCES.OOT_ICE_CAVERN_BOSS_ROOM_DOOR_TO_PRE_BOSS_CORRIDOR;
+  for (const door of [wet, dry])
+    world.areas[door.to].exits = {};
+
+  const enter = (door: EntranceData, ...items: Item[]) => {
+    world.areas['OOT SPAWN'].exits = { [door.from]: exprTrue() };
+    const inventory: PlayerItems = new Map();
+    for (const item of [Items.OOT_SWORD_MASTER, ...items])
+      countMapAdd(inventory, makePlayerItem(item, 0));
+    const state = new Pathfinder([world], opts.settings, inventory).run(null, { recursive: true }).ws[0];
+    return {
+      sheik: state.locations.has('OOT Ice Cavern Sheik Song'),
+      corridor: state.ages.some(age => age.areas.has(wet.to)),
+    };
+  };
+
+  expect(enter(wet)).toEqual({ sheik: false, corridor: false });
+  expect(enter(wet, Items.OOT_BOOTS_IRON)).toEqual({ sheik: false, corridor: true });
+  expect(enter(wet, Items.OOT_SCALE)).toEqual({ sheik: true, corridor: false });
+  expect(enter(wet, Items.OOT_MASK_ZORA)).toEqual({ sheik: true, corridor: true });
+  expect(enter(dry)).toEqual({ sheik: true, corridor: false });
+  expect(enter(dry, Items.OOT_BOOTS_IRON)).toEqual({ sheik: true, corridor: true });
 });
 
 test('GTG lava separates the Hammer ledge from the Lizalfos side', async () => {

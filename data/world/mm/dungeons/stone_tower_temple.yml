@@ -230,7 +230,7 @@
     "WARP_SONGS": "true"
   doors:
     "Stone Tower Temple Light Arrow Room Door to Before Water Bridge": "can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
-    "Stone Tower Temple Light Arrow Room Door to Wind Room": "!setting(erDoors, none) || can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
+    "Stone Tower Temple Light Arrow Room Door to Wind Room": "!setting(erDoors, none) && can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
   locations:
     "Stone Tower Temple Light Arrow": "can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
 
