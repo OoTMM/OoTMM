@@ -1,5 +1,13 @@
 #include <combo.h>
 
+PATCH_GROUP PG_ER_DOORS
+/* Tail-call from func_808A0900 with the actor and the original side test. */
+PATCH_START 0x808a096c
+  j DoorShutter_UseBackSide
+   move a1,v0
+PATCH_END
+PATCH_GROUP_END
+
 /* Remove secret shrine requirements */
 PATCH_START 0x808a11b0
   li t6,0x280

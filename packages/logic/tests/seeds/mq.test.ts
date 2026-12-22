@@ -106,7 +106,9 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
   }
 });
 
-test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with door shuffle set to %s', async erDoors => {
+const doorShuffleModes = ['none', 'ownDungeon', 'ownGame', 'full'] as const;
+
+test.each(doorShuffleModes)('permanent bars and puzzle shutters with door shuffle set to %s', async erDoors => {
   const opts = options({ seed: 'DOOR-BARS', settings: { erDoors, mqDungeons: { type: 'all' }, soulsEnemyMm: true } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const open = (door: EntranceData, events: string[] = [], items: Item[] = []) =>
@@ -120,12 +122,26 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_ABOVE_LAVA_BRIDGE_ROOM_DOOR_TO_MAP_ENCLOSURE,
     ENTRANCES.OOT_MQ_TEMPLE_FIRE_FIRE_WALL_MAZE_ROOM_DOOR_TO_AFTER_HIGHEST_WEST_ROOM,
     ENTRANCES.OOT_MQ_TEMPLE_WATER_MAIN_ROOM_UPPER_DOOR_TO_ELEVATOR_ROOM,
-    ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE,
-    ENTRANCES.MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM,
+  ]) {
+    expect(open(door), door.from).toBe(erDoors !== 'none');
+  }
+
+  const bridge = world.areas['MM Stone Tower Temple Water Bridge'];
+  const defeatEyegore = bridge.events.MM_STONE_TOWER_BRIDGE_OPEN;
+  const goron = Items.MM_MASK_GORON;
+  const eyegore = Items.MM_SOUL_ENEMY_EYEGORE;
+  expect(defeatEyegore.eval(makeState({ items: new Map([[goron, 1]]) }), makeDeps()).result).toBe(false);
+  expect(defeatEyegore.eval(makeState({ items: new Map([[goron, 1], [eyegore, 1]]) }), makeDeps()).result).toBe(true);
+  const fromEntrance = ENTRANCES.MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM;
+  expect(open(fromEntrance)).toBe(erDoors !== 'none');
+  expect(open(fromEntrance, ['MM_STONE_TOWER_BRIDGE_OPEN'])).toBe(true);
+  expect(open(ENTRANCES.MM_TEMPLE_STONE_TOWER_BEFORE_WATER_BRIDGE_DOOR_TO_EYEGORE_BRIDGE_ROOM)).toBe(true);
+  for (const door of [
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_ENTRANCE_ROOM,
     ENTRANCES.MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_BEFORE_WATER_BRIDGE,
   ]) {
-    expect(open(door), door.from).toBe(erDoors !== 'none');
+    expect(open(door, [], [goron, eyegore]), door.from).toBe(false);
+    expect(open(door, ['MM_STONE_TOWER_BRIDGE_OPEN']), door.from).toBe(true);
   }
 
   const gekko = ENTRANCES.MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM;
@@ -139,10 +155,14 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
 
   const main = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM;
   const enclosure = ENTRANCES.MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE;
+  const gate = ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE;
+  expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_BOSS_KEY_ENCLOSURE_DOOR_TO_MAIN_ROOM)).toBe(true);
   expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_UPPER_WIZZROBE_ROOM)).toBe(true);
   expect(open(ENTRANCES.MM_TEMPLE_SNOWHEAD_BOSS_KEY_ENCLOSURE_DOOR_TO_UPPER_WIZZROBE_ROOM)).toBe(true);
   expect(open(main)).toBe(false);
   expect(open(enclosure)).toBe(false);
+  expect(open(gate)).toBe(false);
+  expect(open(gate, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(erDoors !== 'none');
   expect(open(main, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(erDoors !== 'none');
   expect(open(enclosure, ['MM_SHT_WIZZROBE_CLEAR'])).toBe(true);
 
@@ -157,7 +177,7 @@ test.each(['none', 'full'] as const)('permanent bars and puzzle shutters with do
 
 test('shuffled doors separate the rooms and checks on opposite sides', async () => {
   const opts = options({ seed: 'DOOR-ACCESS', settings: {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true, silverRupeeShuffle: 'anywhere',
+    erDoors: 'ownDungeon', erDoorsMixRooms: true, silverRupeeShuffle: 'anywhere', shufflePotsMm: 'dungeons',
     tricks: ['OOT_DC_JUMP', 'OOT_HAMMER_WALLS'],
   } });
   const { worlds: [world], startingItems, pool } = await worldState(new Monitor({ onLog: () => {} }), opts);
@@ -181,6 +201,19 @@ test('shuffled doors separate the rooms and checks on opposite sides', async () 
   expect(upper.locations.has(bridge)).toBe(true);
   expect(upper.ages.some(age => age.areas.has(stairs))).toBe(false);
 
+  const snowheadLanding = (id: number) => {
+    const door = Object.values(ENTRANCES).find(e => e.game === 'mm' && e.id === id)!;
+    return enter(door.to).locations;
+  };
+  const inside = snowheadLanding(0x23c24);
+  const outside = snowheadLanding(0x23c25);
+  const chest = 'MM Snowhead Temple Boss Key';
+  const pot = 'MM Snowhead Temple Pot Central Room Near Boss Key 2';
+  expect(inside.has(chest)).toBe(true);
+  expect(inside.has(pot)).toBe(false);
+  expect(outside.has(chest)).toBe(false);
+  expect(outside.has(pot)).toBe(true);
+
   const maze = enter('OOT Gerudo Training Grounds Maze Side');
   expect(maze.locations.has('OOT Gerudo Training Grounds SR Lava Back Center')).toBe(true);
   expect(maze.ages.some(age => age.areas.has('OOT Gerudo Training Grounds Hammer'))).toBe(false);
@@ -192,6 +225,23 @@ test('shuffled doors separate the rooms and checks on opposite sides', async () 
   ] as const) {
     expect(enter(door.from).locations.has(check), check).toBe(true);
     expect(enter(door.to).locations.has(check), check).toBe(false);
+  }
+});
+
+test.each(['vanilla', 'MQ'])('GTG maze doors land in the correct cages in %s', async layout => {
+  const mq = layout === 'MQ';
+  const opts = options({ seed: 'GTG-MAZE', settings: { erDoors: 'full', mqDungeons: { type: mq ? 'all' : 'none' } } });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+  const cages = mq
+    ? ['Left Room 2', 'Left Room 3', 'Left Room 4', 'Left Room 5', 'Left Room 6', 'Center Room']
+    : ['Second Left Cage', 'Third Left Cage', 'Fourth Left Cage', 'Fifth Left Cage', 'Sixth Left Cage', 'Central Cage'];
+  const doors = new Map(Object.values(ENTRANCES).filter(e => e.game === 'oot' && e.type === 'door').map(e => [e.id, e]));
+  for (let i = 0; i < cages.length - 1; i++) {
+    const id = (mq ? 0x200822 : 0x100822) + i * 2;
+    const inward = doors.get(id)!;
+    const outward = doors.get(id + 1)!;
+    expect(world.areas[inward.to].exits['OOT Gerudo Training Grounds Maze ' + cages[i + 1]], inward.to).toBeDefined();
+    expect(world.areas[outward.to].exits['OOT Gerudo Training Grounds Maze ' + cages[i]], outward.to).toBeDefined();
   }
 });
 
@@ -244,20 +294,31 @@ test('GTG lava separates the Hammer ledge from the Lizalfos side', async () => {
   expect(across.eval(makeState({ age: AGE_ADULT, items: new Map([[Items.OOT_HOOKSHOT, 2]]) }), makeDeps()).result).toBe(true);
 });
 
-test.each(['none', 'ownDungeon'] as const)('Snowhead pillar controls only require the switch solution with doors set to %s', async erDoors => {
-  const opts = options({ seed: 'SNOWHEAD-PILLAR', settings: { erDoors, spellFireMm: true } });
+test.each(doorShuffleModes)('Snowhead separates cage access from pillar controls with doors set to %s', async erDoors => {
+  const opts = options({ seed: 'SNOWHEAD-PILLAR', settings: {
+    erDoors, spellFireMm: true, hammerMm: true, erDungeons: 'ownGame', erMajorDungeons: true,
+    tricks: ['MM_SHT_HOT_WATER', 'MM_SHT_STICKS_RUN'],
+  } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
-  const items = new Map([Items.MM_MASK_GORON, Items.MM_SPELL_FIRE, Items.MM_MAGIC_UPGRADE].map(item => [item, 1]));
-  const events = new Set(['MM_MAGIC']);
+  const state = (items: Item[], events: string[] = []) => makeState({
+    items: new Map(items.map(item => [item, 1])), events: new Set(events),
+  });
+  const door = ENTRANCES.MM_TEMPLE_SNOWHEAD_PILLARS_ROOM_DOOR_TO_SWITCH_CAGE;
+  const enter = world.areas[door.from].exits[door.to];
+  const fire = state([Items.MM_SPELL_FIRE, Items.MM_MAGIC_UPGRADE], ['MM_MAGIC']);
+  const hotWater = ['MM_HOT_WATER_NORTH_WINTER', 'MM_HOT_WATER_NORTH_SPRING'];
+  expect(enter.eval(state([Items.MM_MASK_GORON, Items.MM_HAMMER]), makeDeps()).result).toBe(false);
+  expect(enter.eval(fire, makeDeps()).result).toBe(true);
+  expect(enter.eval(state([Items.MM_BOTTLE_EMPTY], hotWater), makeDeps()).result).toBe(false);
+  const stickRun = state([Items.MM_BOTTLE_EMPTY], [...hotWater, 'MM_SHT_STICK_RUN']);
+  expect(enter.eval(stickRun, makeDeps()).result).toBe(erDoors === 'none');
+
   const raise = world.areas['MM Snowhead Temple Switch Cage'].events.MM_SNOWHEAD_RAISE_PILLAR;
   const control = world.dungeonControlRules!.MM_SNOWHEAD_RAISE_PILLAR;
   for (const rule of [raise, control]) {
-    expect(rule.eval(makeState({ items, events }), makeDeps()).result).toBe(true);
-    for (const missing of [Items.MM_MASK_GORON, Items.MM_SPELL_FIRE]) {
-      const partial = new Map(items);
-      partial.delete(missing);
-      expect(rule.eval(makeState({ items: partial, events }), makeDeps()).result).toBe(false);
-    }
+    expect(rule.eval(fire, makeDeps()).result).toBe(false);
+    expect(rule.eval(state([Items.MM_MASK_GORON]), makeDeps()).result).toBe(true);
+    expect(rule.eval(state([Items.MM_HAMMER]), makeDeps()).result).toBe(true);
   }
   expect(dungeonControlProgram(world)).toBeDefined();
 });

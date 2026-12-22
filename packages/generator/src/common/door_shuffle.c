@@ -212,8 +212,15 @@ static u16 Door_UnbarShutter(PlayState* play, u16 params)
         (Config_Flag(CFG_ER_DOORS_OVERWORLD) ||
          (play->sceneId != SCE_MM_OPENING && play->sceneId != SCE_MM_SAKON_HIDEOUT)))
     {
-        /* Miniboss exits must still wait for the room clear flag. */
         u32 id = Door_Id(play, params >> 10, 0);
+        if (id == (ENTR_MM_TEMPLE_SNOWHEAD_MAIN_ROOM_DOOR_TO_BOSS_KEY_ENCLOSURE & ~1) &&
+            !Flags_GetClear(play, 12))
+            return params;
+        if (id == ENTR_MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM ||
+            id == ENTR_MM_TEMPLE_STONE_TOWER_EYEGORE_BRIDGE_ROOM_DOOR_TO_BEFORE_WATER_BRIDGE)
+            return (params & ~0x3ff) | 0x100 | 0x1c;
+
+        /* Miniboss exits must still wait for the room clear flag. */
         if (id == ENTR_MM_TEMPLE_SNOWHEAD_UPPER_WIZZROBE_ROOM_BARRED_DOOR_TO_MAIN_ROOM ||
             id == ENTR_MM_TEMPLE_GREAT_BAY_GEKKO_ROOM_BARRED_DOOR_TO_COMPASS_ROOM ||
             id == ENTR_MM_TEMPLE_STONE_TOWER_LIGHT_ARROW_ROOM_DOOR_TO_WIND_ROOM)
@@ -290,6 +297,15 @@ void DoorShutter_GetPlayerPos(DoorShutter* door, Vec3f* relative, Vec3f* pos)
     unlocked = Door_IsLockOpen(Door_SameRoomLock(gPlay, index, relative->z));
     if (unlocked >= 0)
         door->unlockTimer = unlocked ? 0 : 10;
+}
+#else
+int DoorShutter_UseBackSide(Actor* actor, int backSide)
+{
+    /* This shutter faces away from Eyegore. Check the switch only on the bridge side. */
+    if (Door_Id(gPlay, (u16)actor->params >> 10, 0) ==
+        ENTR_MM_TEMPLE_STONE_TOWER_ENTRANCE_ROOM_DOOR_TO_EYEGORE_BRIDGE_ROOM)
+        return !backSide;
+    return backSide;
 }
 #endif
 

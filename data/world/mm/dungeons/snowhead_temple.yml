@@ -138,7 +138,7 @@
     "Snowhead Temple Pillars Room Lower": "true"
     "WARP_SONGS": "true"
   doors:
-    "Snowhead Temple Pillars Room Door to Switch Cage": "can_use_fire_short_range || trick_sht_hot_water_er"
+    "Snowhead Temple Pillars Room Door to Switch Cage": "can_use_fire_short_range || (event(SHT_STICK_RUN) && trick(MM_SHT_STICKS_RUN) && trick_sht_hot_water_er && setting(erDoors, none))"
     "Snowhead Temple Pillars Room North Door to Main Room": "true"
     "Snowhead Temple Pillars Room West Door to Main Room": "true"
   locations:
@@ -157,7 +157,7 @@
   doors:
     "Snowhead Temple Switch Cage Door to Pillars Room": "true"
   events:
-    SNOWHEAD_RAISE_PILLAR: "(has_mask_goron || can_hammer) && (can_use_fire_short_range || (event(SHT_STICK_RUN) && trick(MM_SHT_STICKS_RUN) && trick_sht_hot_water_er))"
+    SNOWHEAD_RAISE_PILLAR: "has_mask_goron || can_hammer"
 
 "Snowhead Temple Pillars Room Lower":
   dungeon: SH
@@ -425,7 +425,7 @@
     "Snowhead Temple Main Room Dinolfos Ledge": "event(SNOWHEAD_RAISE_PILLAR) || hookshot_anywhere"
   doors:
     "Snowhead Temple Main Room Door to Upper Wizzrobe Room": "true"
-    "Snowhead Temple Main Room Door to Boss Key Enclosure": "!setting(erDoors, none) || event(SHT_WIZZROBE_CLEAR)"
+    "Snowhead Temple Main Room Door to Boss Key Enclosure": "!setting(erDoors, none) && event(SHT_WIZZROBE_CLEAR)"
   locations:
     "Snowhead Temple Pot Central Room Near Boss Key 1": "true"
     "Snowhead Temple Pot Central Room Near Boss Key 2": "true"
