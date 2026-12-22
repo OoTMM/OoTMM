@@ -159,6 +159,7 @@ function EnemySettings() {
           <Setting setting="enemyShuffleMmMinibossOnly" label="Minibosses only" />
         </div>
         <Setting setting="enemyShuffleMmMode" label="Enemy placement" />
+        <Setting setting="enemyShuffleMmPoeHut" label="Shuffle Poe Hut" />
         <Setting setting="enemyShuffleLaggySpawns" label="Shuffle dense enemy groups (may cause lag)" />
       </SettingsGroup>
 

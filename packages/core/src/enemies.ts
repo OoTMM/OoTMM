@@ -467,6 +467,10 @@ export const MM_POE_HUT_SLOTS: readonly EnemyDefinition[] = [3, 2, 1, 0].map(typ
   return { ...sister, key: 'mm-poe-hut-' + sister.name.toLowerCase(), targetAllowed: false };
 });
 
+function poeHutSlots(settings: Settings) {
+  return settings.enemyShuffleMmPoeHut ? MM_POE_HUT_SLOTS : [];
+}
+
 const OOT_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
   ...['Sharp', 'Flat'].map((name, index) => ({
     key: `oot-composer-poe-native-${name.toLowerCase()}`, name, game: 'oot' as const,
@@ -4009,7 +4013,7 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     const guard = choose(supplementalEnemyTargets(settings, guardBinding, dynamicEnemyPool(settings, 'mm', 0xed, 0x43, spawnEncounter(namedSpawnId('mm', KEETA_GUARDS.key)).minibossEncounter), mq), 'mm', guardBinding);
     if (guard)
       output.push({ source: KEETA_GUARDS.key, target: guard.key, kind: 'keeta-guards' });
-    for (const source of MM_POE_HUT_SLOTS) {
+    for (const source of poeHutSlots(settings)) {
       const binding = { source: source.key, kind: 'poe-hut' as const };
       const miniboss = spawnEncounter(namedSpawnId('mm', source.key)).minibossEncounter;
       if (!enemySourceAllowedBySettings('mm', source.actorId, settings, source.spawnParams, miniboss))
@@ -4974,7 +4978,7 @@ export function enemyPlandoSlotIds(settings: Settings): string[] {
       if (scriptedMmSourceEnabled(sources, source))
         addNamed('mm', source.key);
     addNamed('mm', KEETA_GUARDS.key);
-    for (const source of MM_POE_HUT_SLOTS)
+    for (const source of poeHutSlots(settings))
       addNamed('mm', source.key);
     for (const source of ENEMY_GOLD_SKULLTULA_SOURCES)
       if (settings.enemyShuffleGoldSkulltulas && source.game === 'mm')

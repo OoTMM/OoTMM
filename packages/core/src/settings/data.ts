@@ -298,6 +298,14 @@ export const SETTINGS = [{
   default: 'individual',
   cond: (s: any) => hasMM(s) && s.enemyShuffleMm,
 }, {
+  key: 'enemyShuffleMmPoeHut',
+  name: 'Shuffle Poe Hut (MM)',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Shuffle the Poe Sisters in the Poe Hut according to your MM enemy and miniboss settings.',
+  default: false,
+  cond: (s: any) => hasMM(s) && (s.enemyShuffleMm || s.enemyShuffleMmMinibossOnly),
+}, {
   key: 'optimizeCollision',
   name: 'Experimental Optimizations',
   category: 'enemies',
