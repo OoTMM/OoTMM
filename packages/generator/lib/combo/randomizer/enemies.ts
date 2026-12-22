@@ -3191,7 +3191,7 @@ function ootCombatTimerRooms(placements: readonly OotTimerLocation[], rooms: rea
   return masks.map((mask, scene) => (mask & ~blocked[scene]) >>> 0);
 }
 
-function installOotCombatRoomTimers(plan: EnemyPlan, rom: Uint8Array, addresses: GameAddresses, patch: Patchfile) {
+function installOotCombatRoomTimers(plan: EnemyPlan, rom: Uint8Array, patch: Patchfile) {
   const placements = plan.flatMap(row => row.ootr ? [row.ootr.location,
   ...row.ootr.aliases.map(([scene, room, setup]) => ({ mq: false, scene, room, setup }))] : []);
   if (!placements.length)
@@ -3228,12 +3228,9 @@ function installOotCombatRoomTimers(plan: EnemyPlan, rom: Uint8Array, addresses:
   const masks = ootCombatTimerRooms(placements, rooms);
   if (!masks.some(mask => mask !== 0))
     return;
-  const timerClear = patch.symbols.oot.get('ENEMY_OOT_ROOMTIMER_CLEAR');
-  if (timerClear?.length !== 1 || patch.symbols.oot.get('ENEMY_OOT_COMBAT_TIMER_ROOMS_V1')?.length !== 1)
+  if (patch.symbols.oot.get('ENEMY_OOT_COMBAT_TIMER_ROOMS_V1')?.length !== 1)
     throw Error('Missing shuffled combat room timer runtime');
   patch.addSymbolPatch('ENEMY_OOT_COMBAT_TIMER_ROOMS_V1', toU32Buffer(masks));
-  const address = addresses.oot.fileFromRAM(0x80b25440);
-  patch.addPatch(address.name, address.offset, toU32Buffer([0x0c000000 | ((timerClear[0] >>> 2) & 0x03ffffff)]));
 }
 
 export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses: GameAddresses, patch: Patchfile, settings: Settings, monitor?: Monitor, mmModelReserve = 0) {
@@ -3247,7 +3244,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   const formMemory = ootFormMemory(settings, 2);
   if (formMemory.bankBytes || plan.some(row => row.ootr))
     installOotEnemyNativeArena(roms.oot.rom, addresses, patch);
-  installOotCombatRoomTimers(plan, roms.oot.rom, addresses, patch);
+  installOotCombatRoomTimers(plan, roms.oot.rom, patch);
   monitor?.log('Preparing enemy models and effects');
   const mqScenes = patch.newFiles.find(file => file.name === 'custom/mq_scenes');
   if (!mqScenes)

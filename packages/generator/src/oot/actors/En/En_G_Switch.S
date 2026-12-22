@@ -1,5 +1,10 @@
 #include <combo.h>
 
+PATCH_START 0x80a70c7c
+  lh a1,0x144(s0)
+  jal Flags_SetSwitch
+PATCH_END
+
 /* Silver rupee shuffle */
 PATCH_GROUP PG_OOT_SILVER_RUPEE_SHUFFLE
 
