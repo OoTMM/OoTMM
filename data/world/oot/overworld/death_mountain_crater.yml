@@ -50,7 +50,7 @@
   events:
     RED_BOULDER_BROKEN: "is_adult && can_hammer_or_keg"
   locations:
-    "Death Mountain Crater Volcano HP": "(trick(OOT_VOLCANO_HOVERS) && (has_hover_boots || (is_adult && can_jump_slash && air_movement) || hookshot_anywhere)) || glitch_megaflip"
+    "Death Mountain Crater Volcano HP": "(trick(OOT_VOLCANO_HOVERS) && has_hover_boots) || (is_adult && can_jump_slash && air_movement) || hookshot_anywhere || glitch_megaflip"
     "Death Mountain Crater Pot 1": "true"
     "Death Mountain Crater Pot 2": "true"
     "Death Mountain Crater Pot 3": "true"
@@ -69,7 +69,7 @@
   events:
     RED_BOULDER_BROKEN: "is_adult && can_hammer_or_keg"
   locations:
-    "Death Mountain Crater Volcano HP": "(trick(OOT_VOLCANO_HOVERS) && (has_hover_boots || (is_adult && can_jump_slash && air_movement) || hookshot_anywhere)) || glitch_megaflip"
+    "Death Mountain Crater Volcano HP": "(trick(OOT_VOLCANO_HOVERS) && has_hover_boots) || (is_adult && can_jump_slash && air_movement) || hookshot_anywhere || glitch_megaflip"
     "Death Mountain Crater Pot 1": "true"
     "Death Mountain Crater Pot 2": "true"
     "Death Mountain Crater Pot 3": "true"
