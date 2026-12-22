@@ -3717,7 +3717,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
       const original = (report.scene === 0x2d ? 1470 : 1380) * 1024 + mmModelReserve;
       const used = row ? row.baseBytes + row.playerSlots * (ENEMY_MEMORY_POLICY.playerObjectBound + mmModelReserve) +
         row.horseSlots * ENEMY_MEMORY_POLICY.horseObjectBound + 0x1000 : original;
-      const verifiedSavings = Math.max(0, original - used);
+      const verifiedSavings = Math.max(0, original - Math.max(used, ENEMY_MEMORY_POLICY.mmPauseBytes));
       if (verifiedSavings < report.objectSavings) {
         report.budget -= report.objectSavings - verifiedSavings;
         report.objectSavings = verifiedSavings;

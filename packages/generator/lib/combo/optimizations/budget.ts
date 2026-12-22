@@ -1,3 +1,4 @@
+import { ENEMY_MEMORY_POLICY } from '@ootmm/core';
 import type { Game } from '@ootmm/data';
 import type { RomBuilder } from '../rom-builder';
 import { bufReadU16BE as half, bufReadU32BE as read, bufWriteU16BE as putHalf, bufWriteU32BE as write } from '../util/buffer';
@@ -17,6 +18,27 @@ function ootPauseBytes(builder: RomBuilder, scene: number) {
   const names = 0x400 + 0xa00;
   const padding = 0x30;
   return padding + player + icons + map + names + playerPixels;
+}
+
+export function reserveMmPauseSpace(builder: RomBuilder) {
+  const table = builder.fileByName('mm/object-buffer-budgets')?.data;
+  if (!table || table.length !== 114 * 16 || read(table, 0) !== 0x4f424d31 || read(table, 4) !== 1) return;
+  const code = builder.fileByNameRequired('mm/code').data;
+  const modelSize = (id: number) => {
+    const off = 0xc58c80 - 0xb3c000 + id * 8;
+    return (read(code, off + 4) - read(code, off) + 15) & ~15;
+  };
+  const adult = builder.fileByName('custom/mm_adult_link_runtime') ?? builder.fileByNameRequired('custom/mm_adult_link');
+  const player = Math.max((adult.data.length + 15) & ~15, ...[0x10, 0x11, 0x14c, 0x14d, 0x154, 0x192].map(modelSize));
+  const horse = modelSize(0x7d);
+  for (let p = 16; p < table.length; p += 16) {
+    const base = read(table, p);
+    if (!base || read(table, p + 12) !== 1) continue;
+    const players = read(table, p + 4);
+    const horses = read(table, p + 8) & 0x7fffffff;
+    const minimum = ENEMY_MEMORY_POLICY.mmPauseBytes - players * player - horses * horse - 0x1000;
+    if (base < minimum) write(table, p, minimum);
+  }
 }
 
 function header(data: Uint8Array, segment: number, setup: number, payload: Uint8Array, mm: boolean) {

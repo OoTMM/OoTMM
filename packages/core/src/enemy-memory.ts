@@ -56,6 +56,7 @@ const facts = ENEMY_MEMORY_FACTS as {
 };
 
 export const ENEMY_MEMORY_POLICY = {
+  mmPauseBytes: 0x95ec0 + 30 * 0x1000 + 0x7700 + 0x14af0 + 0x8a00 + 0xa00 + 0x2e0,
   mmRecovered: 0x39000 + 2 * 0x25800,
   engineAllowance: 0x20000,
   gameplayReserve: 0x18000,

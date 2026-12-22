@@ -2676,7 +2676,7 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
   const bound = objectBound ? Math.max(catalogBound, objectBound.baseBytes + objectBound.playerSlots * playerBound +
     objectBound.horseSlots * p.horseObjectBound + 0x1000) : originalPool + modelReserve;
   const objectSavings = keep && ![0x08, 0x20, 0x24, 0x43, 0x4f, 0x69].includes(scene.scene)
-    ? Math.max(0, originalPool + modelReserve - bound) : 0;
+    ? Math.max(0, originalPool + modelReserve - Math.max(bound, p.mmPauseBytes)) : 0;
   const extra = p.mmRecovered - p.engineAllowance - p.gameplayReserve - p.fragmentationReserve - modelReserve;
   const days = (actor: MmActor) => (((actor.raw[9] & 7) << 7) | (actor.raw[13] & 0x7f)) || 0x3ff;
   const rowByMap = scene.maps.map(() => new Map<number, number>());

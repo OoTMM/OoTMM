@@ -1,5 +1,5 @@
 import { compactOverlays } from './optimizations/overlays';
-import { budgetObjects } from './optimizations/budget';
+import { budgetObjects, reserveMmPauseSpace } from './optimizations/budget';
 import { compactAssets } from './optimizations/assets';
 import { installRuntime } from "./optimizations/runtime";
 import type { Game } from '@ootmm/data';
@@ -314,6 +314,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   monitor.log("Pack: Cosmetics");
   const modelReserve = mmPatchModelReserve(patchfile.meta.enemyMemoryBudget, patchfile.meta.enemyObjectBufferBudgets?.verified);
   const { log: cosmeticLog, voices } = await cosmetics(monitor, args.opts, romBuilder, patchfile.symbols, modelReserve, patchfile.meta.directEquipmentRoots, optimized);
+  reserveMmPauseSpace(romBuilder);
 
   const removed = new Set(patchfile.removedFiles);
   for (const game of GAMES) {

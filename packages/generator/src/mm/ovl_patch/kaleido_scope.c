@@ -815,6 +815,9 @@ static const u8 sNativeQuestAgeIcons[] = {
 
 static u32 sNativeQuestGrayIconAddr[ARRAY_COUNT(sNativeQuestAgeIcons)];
 
+_Static_assert(ITEM_MM_CUSTOM_MAX - ITEM_MM_CUSTOM_MIN + 1 + ARRAY_COUNT(sNativeQuestAgeIcons) == 30,
+               "Update ENEMY_MEMORY_POLICY.mmPauseBytes for the extra pause icons");
+
 static u32 sCustomIcons[] = {
     ITEM_MM_SPELL_WIND,
     ITEM_MM_SPELL_LOVE,
