@@ -158,7 +158,7 @@
   doors:
     "Snowhead Temple Switch Cage Door to Pillars Room": "true"
   events:
-    SNOWHEAD_RAISE_PILLAR: "(has_mask_goron || can_hammer) && (!setting(erDoors, none) || (can_use_fire_arrows || scarecrow_hookshot || (has_explosives && can_hookshot) || (event(SHT_FARORE_MAP) && (has_mask_goron || can_hookshot || short_hook_anywhere || has_hover_boots))))" #This is very strict right now until the flags for the event are implemented
+    SNOWHEAD_RAISE_PILLAR: "has_mask_goron || can_hammer"
 
 "Snowhead Temple Pillars Room Lower":
   dungeon: SH
