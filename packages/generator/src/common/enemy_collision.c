@@ -499,11 +499,25 @@ static u8 enemyMmAttackPower(Actor* attacker, ColliderElement* attack)
 }
 #endif
 
+#if defined(GAME_MM)
+#define OOT_DARK_LINK_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x033)
+#endif
+
+static u32 enemyIncomingFlags(Actor* owner, Actor* attacker, ColliderElement* attack)
+{
+#if defined(GAME_MM)
+    if (owner && owner->id == OOT_DARK_LINK_ID && attacker && attacker->id == ACTOR_EN_M_FIRE1 &&
+        attack->atDmgInfo.dmgFlags == DMG_UNK_0x12)
+        return DMG_DEKU_NUT;
+#endif
+    return enemySourceAttackFlags(attacker, attack);
+}
+
 static int enemySourceHitAllowed(Actor* attacker, ColliderElement* attack, ColliderElement* target)
 {
     for (EnemyMaskView* view = sMaskViews; view; view = view->next)
         if (view->element == target)
-            return !!(enemySourceAttackFlags(attacker, attack) & (view->native ? view->sourceAc : target->acDmgInfo.dmgFlags));
+            return !!(enemyIncomingFlags(view->owner, attacker, attack) & (view->native ? view->sourceAc : target->acDmgInfo.dmgFlags));
     return 1;
 }
 
@@ -516,7 +530,7 @@ void comboEnemyCaptureHit(ColliderElement* target)
         {
             view->capturedHit = target->acHitElem;
             Actor* attacker = target->acHit ? target->acHit->actor : NULL;
-            view->capturedFlags = enemySourceAttackFlags(attacker, target->acHitElem);
+            view->capturedFlags = enemyIncomingFlags(view->owner, attacker, target->acHitElem);
 #if defined(GAME_OOT)
             view->capturedPower = enemyMmAttackPower(attacker, target->acHitElem);
 #else
@@ -765,6 +779,10 @@ void comboEnemyCollisionLeave(Actor* actor)
             view->sourceAc = view->element->acDmgInfo.dmgFlags;
             view->element->atDmgInfo.dmgFlags = comboEnemyDamageMask(view->sourceAt);
             view->element->acDmgInfo.dmgFlags = comboEnemyDamageMask(view->sourceAc);
+#if defined(GAME_MM)
+            if (actor->id == OOT_DARK_LINK_ID && (view->sourceAc & DMG_DEKU_NUT))
+                view->element->acDmgInfo.dmgFlags |= DMG_UNK_0x12;
+#endif
             view->native = 1;
         }
     enemySphereLeave(actor);
@@ -1226,7 +1244,7 @@ int comboEnemyApplySourceDamage(Collider* col, ColliderElement* elem)
     sourceFlags = enemySourceAttackFlags(attacker, attack);
 #else
     damage = comboEnemyAttackDamage(attack);
-    sourceFlags = comboEnemyAttackFlags(attack);
+    sourceFlags = enemyIncomingFlags(col->actor, elem->acHit ? elem->acHit->actor : NULL, attack);
 #endif
     if (table)
     {
