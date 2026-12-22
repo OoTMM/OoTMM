@@ -335,9 +335,13 @@ export function physicalEntrances(world: World) {
   return result;
 }
 
-export function isDoorSelfLoop(world: World, src: Entrance, dst: Entrance) {
+export function isBlockedDoorLink(world: World, settings: Settings, src: Entrance, dst: Entrance) {
   const a = ENTRANCES[src], b = ENTRANCES[dst];
-  return a.type === 'door' && b.type === 'door' && world.areas[a.from].doorRoom === world.areas[b.to].doorRoom;
+  if (a.type !== 'door' || b.type !== 'door')
+    return false;
+  if (a.reverse === dst)
+    return !settings.erSelfLoops;
+  return !settings.erDoorsSameRoom && world.areas[a.from].doorRoom === world.areas[b.to].doorRoom;
 }
 
 export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, starts: readonly Entrance[], settings: Settings, slots: ReadonlySet<string>, dungeon: string, random: Random) {
@@ -414,9 +418,9 @@ export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, star
       const x = links.get(a)!;
       for (const b of shuffle(random, group)) {
         const y = links.get(b)!;
-        if (a === b || ENTRANCES[y].reverse === a || ENTRANCES[x].reverse === b)
+        if (a === b || isBlockedDoorLink(world, settings, a, y) || isBlockedDoorLink(world, settings, b, x))
           continue;
-        if (!settings.erSelfLoops && (isDoorSelfLoop(world, a, y) || isDoorSelfLoop(world, b, x)))
+        if (!decoupled && (ENTRANCES[a].reverse === x) !== (ENTRANCES[b].reverse === y))
           continue;
         connect(a, y);
         connect(b, x);

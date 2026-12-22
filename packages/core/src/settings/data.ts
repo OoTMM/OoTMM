@@ -4249,7 +4249,7 @@ export const SETTINGS = [{
   name: 'Allow Self-Loops',
   category: 'entrances',
   type: 'boolean',
-  description: 'Allow entrances to loop back to the same map and shuffled doors to lead back into the same room, including when mixing rooms between dungeons.',
+  description: 'Allow entrances to loop back to the same map and shuffled doors to lead back through themselves.',
   default: false,
 }, {
   key: 'erNoPolarity',
@@ -4402,6 +4402,14 @@ export const SETTINGS = [{
   description: "Exchange rooms and connected groups across dungeons and games. Music, Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings, as do regular and inverted Stone Tower. Only Inverted Stone Tower can require the Stone Tower Boss Key.",
   default: false,
   cond: (x: any) => x.erDoors === 'ownDungeon',
+}, {
+  key: 'erDoorsSameRoom',
+  name: 'Allow Same-Room Door Connections',
+  category: 'entrances',
+  type: 'boolean',
+  description: 'Allow shuffled doors to lead to a different doorway in the same room, including when mixing rooms between dungeons.',
+  default: false,
+  cond: (x: any) => x.erDoors !== 'none',
 }, {
   key: 'erDoorsOverworld',
   name: 'Include Overworld Doors',

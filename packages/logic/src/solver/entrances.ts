@@ -14,7 +14,7 @@ import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
 import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError } from '../error';
 import { makeLocation } from '../locations';
-import { retryDoorLinks, isDoorSelfLoop, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
+import { retryDoorLinks, isBlockedDoorLink, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
 import { dungeonSpareSlots, logicPassSolverValidate } from './solve';
 
 type EntrancePolarity = 'in' | 'out' | 'any';
@@ -782,11 +782,13 @@ class WorldShuffler {
     throw new LogicEntranceError(`Unbalanced pool: ${name}`);
   }
 
-  private isSelfLoop(src: Entrance, dst: Entrance) {
+  private isBlockedLoop(src: Entrance, dst: Entrance) {
     const dstEntrance = ENTRANCES[dst];
     const srcEntrance = ENTRANCES[src];
-    if (isDoorSelfLoop(this.world, src, dst))
-      return true;
+    if (srcEntrance.type === 'door' && dstEntrance.type === 'door')
+      return isBlockedDoorLink(this.world, this.settings, src, dst);
+    if (this.settings.erSelfLoops)
+      return false;
     const map = srcEntrance.fromMap;
     if (map !== 'NONE') {
       if (dstEntrance.toMap !== map) {
@@ -814,10 +816,12 @@ class WorldShuffler {
       return false;
     }
 
-    return this.entrancePolarityMatch(src, dst) && (this.settings.erSelfLoops || !this.isSelfLoop(src, dst));
+    return this.entrancePolarityMatch(src, dst) && !this.isBlockedLoop(src, dst);
   }
 
   private requiredDoorRoom(pool: EntrancePoolSets) {
+    if (this.settings.erDoorsSameRoom || this.settings.erSelfLoops)
+      return;
     const counts = new Map<number | string, number>();
     const count = (area: string) => {
       const room = this.world.areas[area].doorRoom!;
@@ -829,7 +833,7 @@ class WorldShuffler {
       count(ENTRANCES[dst].to);
     for (const [room, ends] of counts) {
       if (ends > pool.src.size)
-        throw new LogicEntranceError('Too few doors outside a room to avoid self-loops');
+        throw new LogicEntranceError('Too few doors outside a room to avoid same-room connections');
       if (ends === pool.src.size)
         return room;
     }
@@ -868,7 +872,7 @@ class WorldShuffler {
     const src = sample(this.random, pool.src);
 
     /* Build the candidates list */
-    const required = poolName === 'DOORS' && this.settings.erDoors === 'ownDungeon' && !this.settings.erSelfLoops
+    const required = poolName === 'DOORS' && this.settings.erDoors === 'ownDungeon'
       ? this.requiredDoorRoom(pool) : undefined;
     const anyRoom = required === undefined || this.world.areas[ENTRANCES[src].from].doorRoom === required;
     const dstCandidates = [...pool.dst].filter(x =>
@@ -989,7 +993,7 @@ class WorldShuffler {
             groups[key][side].add(entrance);
           }
         }
-        if (exchanges && !this.settings.erSelfLoops) {
+        if (exchanges) {
           for (const group of Object.values(groups))
             this.requiredDoorRoom(group);
         }
@@ -1382,7 +1386,7 @@ class WorldShuffler {
     for (const [src, dst] of Object.entries(this.settings.plando.entrances)) {
       if (!this.allEntrances.includes(src as Entrance)
         || !this.allEntrances.includes(dst)
-        || (!this.settings.erSelfLoops && isDoorSelfLoop(this.world, src as Entrance, dst))
+        || isBlockedDoorLink(this.world, this.settings, src as Entrance, dst)
         || (this.settings.erDoors === 'ownDungeon' && this.doorGroups.get(src as Entrance) !== this.doorGroups.get(dst))
         || this.usedEntrancesSrc.has(src as Entrance)
         || this.usedEntrancesDst.has(dst))
