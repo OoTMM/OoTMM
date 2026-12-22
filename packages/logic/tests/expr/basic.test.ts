@@ -57,7 +57,7 @@ describe('enemy logic across worlds', () => {
         { key, actorId, habitat, params: 2, encounterId: `mm/normal/${scene}/0/${setup}/${slot}` },
         enemyDefinition(target), settings);
       for (const enemy of ['redead', 'wallmaster']) {
-        expect(allowed(heartSlot, `mm-${enemy}`)).toBe(true);
+        expect(allowed(heartSlot, `mm-${enemy}`)).toBe(enemy === 'wallmaster');
         for (const ice of ['frozen', 'red-ice']) {
           const target = `mm-${ice}-${enemy}-native-target`;
           expect(allowed(heartSlot, target)).toBe(false);

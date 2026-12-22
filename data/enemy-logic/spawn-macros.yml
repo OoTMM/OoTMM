@@ -37,6 +37,10 @@
   - { game: oot, actor: [Armos, Withered Baba, Freezard, Hint Scrub, Business Scrub] }
   - frozen-enemies
 
+"redeads-and-gibdos":
+  - { game: mm, actor: ReDead }
+  - { game: oot, actor: ReDead }
+
 "frozen-enemies":
   - { game: mm, actor: Wallmaster, params: [0x7f81, 0x7e81] }
   - { game: oot, actor: Wallmaster, params: [0x7f80, 0x7e80] }
