@@ -137,9 +137,9 @@
     "Snowhead Temple Pillars Room Lower": "true"
     "WARP_SONGS": "true"
   doors:
-    "Snowhead Temple Pillars Room Door to Switch Cage": "can_use_fire_short_range || trick_sht_hot_water_er"
-    "Snowhead Temple Pillars Room North Door to Main Room": "true"
-    "Snowhead Temple Pillars Room West Door to Main Room": "true"
+    "Snowhead Temple Pillars Room Door to Switch Cage": "can_use_fire_short_range || (event(SHT_STICK_RUN) && trick(MM_SHT_STICKS_RUN) && trick_sht_hot_water_er && setting(erDoors, none))"
+    "Snowhead Temple Pillars Room North Door to Main Room": "can_use_fire_short_range || trick_sht_hot_water"
+    "Snowhead Temple Pillars Room West Door to Main Room": "can_use_fire_short_range || trick_sht_hot_water"
   events:
     SHT_PILLAR_ROOM_FREEZARDS: "can_clear_encounter(MM_SNOWHEAD_PILLAR_FREEZARDS)"
   locations:
@@ -158,7 +158,7 @@
   doors:
     "Snowhead Temple Switch Cage Door to Pillars Room": "true"
   events:
-    SNOWHEAD_RAISE_PILLAR: "(has_mask_goron || can_hammer) && (!setting(erDoors, none) || ((can_use_fire_short_range || (event(SHT_STICK_RUN) && trick(MM_SHT_STICKS_RUN) && trick_sht_hot_water_er)) && (can_use_fire_arrows || scarecrow_hookshot || (has_explosives && can_hookshot) || (event(SHT_FARORE_MAP) && (has_mask_goron || can_hookshot || short_hook_anywhere || has_hover_boots)))))" #This is very strict right now until the flags for the event are implemented
+    SNOWHEAD_RAISE_PILLAR: "(has_mask_goron || can_hammer) && (!setting(erDoors, none) || (can_use_fire_arrows || scarecrow_hookshot || (has_explosives && can_hookshot) || (event(SHT_FARORE_MAP) && (has_mask_goron || can_hookshot || short_hook_anywhere || has_hover_boots))))" #This is very strict right now until the flags for the event are implemented
 
 "Snowhead Temple Pillars Room Lower":
   dungeon: SH
