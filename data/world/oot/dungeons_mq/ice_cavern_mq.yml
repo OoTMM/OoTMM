@@ -52,12 +52,12 @@
     "MQ Ice Cavern Icicle Main Room 3": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Main Room 4": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Main Room 5": "break_icicle_ice_cavern"
-    "MQ Ice Cavern Red Ice Main Room 1": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Main Room 2": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Main Room 3": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Main Room 4": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Main Room 5": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Main Room 6": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Lower Main Room 1": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Lower Main Room 2": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Lower Main Room 3": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Upper Main Room 1": "has_blue_fire && (is_adult || climb_anywhere || hookshot_anywhere)"
+    "MQ Ice Cavern Red Ice Upper Main Room 2": "has_blue_fire && (is_adult || climb_anywhere || hookshot_anywhere)"
+    "MQ Ice Cavern Red Ice Upper Main Room 3": "has_blue_fire && (is_adult || climb_anywhere || hookshot_anywhere)"
 
 "Ice Cavern Map Room":
   dungeon: IC
@@ -98,6 +98,9 @@
     "MQ Ice Cavern Icicle Compass Room 3": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Compass Room 4": "break_icicle_ice_cavern"
     "MQ Ice Cavern Red Ice Compass Room": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Upper Main Room 1": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Upper Main Room 2": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Upper Main Room 3": "has_blue_fire"
 
 "Ice Cavern Vanilla Push Block Room":
   dungeon: IC
@@ -110,9 +113,9 @@
     ICE_MQ_SECOND_CRYSTAL: "has_ranged_weapon || has_explosives || (is_adult && (has(SWORD_BIGGORON) || can_use_mask_blast))" #Biggoron Jump Slash as Adult hits it, so does Adult Blast Mask.
   locations:
     "MQ Ice Cavern GS Clear Blocks": "gs && event(ICE_MQ_SECOND_CRYSTAL) && can_damage_skull"
-    "MQ Ice Cavern Red Ice Block Room 1": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Block Room 2": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Block Room 3": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Block Room 1": "has_blue_fire && (is_adult || hookshot_anywhere || climb_anywhere || (can_play_time && has_hover_boots))"
+    "MQ Ice Cavern Red Ice Block Room 2": "has_blue_fire && (is_adult || hookshot_anywhere || climb_anywhere || (can_play_time && has_hover_boots))"
+    "MQ Ice Cavern Red Ice Block Room 3": "has_blue_fire && (is_adult || hookshot_anywhere || climb_anywhere || (can_play_time && has_hover_boots))"
 
 "Ice Cavern Vanilla Push Block Room Scarecrow Ledge":
   dungeon: IC
@@ -129,6 +132,9 @@
   locations:
     "MQ Ice Cavern Pot Final Corridor 1": "true"
     "MQ Ice Cavern Pot Final Corridor 2": "true"
+    "MQ Ice Cavern Red Ice Block Room 1": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Block Room 2": "has_blue_fire"
+    "MQ Ice Cavern Red Ice Block Room 3": "has_blue_fire"
 
 "Ice Cavern Serenade Room":
   dungeon: IC
