@@ -462,6 +462,12 @@ const MM_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
   { key: 'mm-native-big-deku-baba', name: 'Large Deku Baba', game: 'mm', actorId: 0x33, objectId: 0x31, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 1, killMacro: 'can_kill_baba_sticks', logicMacros: [], soulMacro: 'soul_deku_baba' },
 ];
 
+export const MM_SKULLFISH_SPAWNERS = [
+  { key: 'mm-cape-waterfall-skullfish', name: 'Waterfall Skullfish spawner', scene: 0x38, params: 0x107f },
+  { key: 'mm-cape-bay-skullfish', name: 'Bay Skullfish spawner', scene: 0x38, params: 0x105e },
+  { key: 'mm-fortress-skullfish', name: 'Fortress Skullfish spawner', scene: 0x3b, params: 0x104a },
+] as const;
+
 export const MM_POE_HUT_SLOTS: readonly EnemyDefinition[] = [3, 2, 1, 0].map(type => {
   const sister = MM_NATIVE_EXTRA_VARIANTS.find(row => row.key === `mm-poe-sister-native-${type}`)!;
   return { ...sister, key: 'mm-poe-hut-' + sister.name.toLowerCase(), targetAllowed: false };
@@ -1096,7 +1102,7 @@ export function scriptedMmTargetAllowed(target: EnemyDefinition, crossGame: bool
     !nativeEnemyCounterparts('oot', target.actorId, 'mm', target.spawnParams).length;
 }
 
-function dynamicEnemyPool(settings: Settings, host: Game, sourceId: number, scene: number | readonly number[] | undefined, sourceIsMiniboss: boolean): EnemyDefinition[] {
+function dynamicEnemyPool(settings: Settings, host: Game, sourceId: number, scene: number | readonly number[] | undefined, sourceIsMiniboss: boolean, habitat: 'standard' | 'underwater' = 'standard'): EnemyDefinition[] {
   const scenes = scene === undefined ? [] : typeof scene === 'number' ? [scene] : scene;
   const keys = new Set(enemyShuffleRoster(host, settings.crossGameEnemies).flatMap(row => row.legacyKeys));
   const forms = new Map<string, EnemyDefinition>();
@@ -1125,7 +1131,8 @@ function dynamicEnemyPool(settings: Settings, host: Game, sourceId: number, scen
       continue;
     if (isSwampBigOcto(enemy.actorId, enemy.spawnParams))
       continue;
-    if (!enemySpawnMacroMatches('dynamic-habitat-allowed', { target: { ...enemy, params: enemy.spawnParams }, settings }))
+    if (habitat === 'underwater' ? enemy.habitat !== 'underwater' :
+      !enemySpawnMacroMatches('dynamic-habitat-allowed', { target: { ...enemy, params: enemy.spawnParams }, settings }))
       continue;
     if (isMinibossEnemy(enemy.game, enemy.actorId, enemy.spawnParams) && !settings.enemyShuffleMinibosses && !minibossOnly(settings, host) ||
       !minibossPlacementAllowed(settings, host, sourceId, enemy, sourceIsMiniboss))
@@ -2593,6 +2600,10 @@ type MmSceneProblem = {
 function mmEncounterRoots(scene: MmScene, map: MmMap, row: EnemyReplacement): MmActor[] {
   if (!row.kind || row.kind === 'variant')
     return [];
+  if (row.kind === 'skullfish-spawner') {
+    const slot = MM_SKULLFISH_SPAWNERS.find(slot => slot.key === row.source)!;
+    return scene.scene === slot.scene ? map.actors.filter(actor => actor.actorId === 0x5b && actor.params === slot.params) : [];
+  }
   if (row.kind === 'poe-hut')
     return scene.scene === 0x51 ? map.actors.filter(actor => actor.actorId === 0x1de && actor.params === 0) : [];
   if (row.kind === 'gold') {
@@ -4013,6 +4024,14 @@ function makeSupplementalEnemyPlan(defs: readonly EnemyDefinition[], settings: S
     const guard = choose(supplementalEnemyTargets(settings, guardBinding, dynamicEnemyPool(settings, 'mm', 0xed, 0x43, spawnEncounter(namedSpawnId('mm', KEETA_GUARDS.key)).minibossEncounter), mq), 'mm', guardBinding);
     if (guard)
       output.push({ source: KEETA_GUARDS.key, target: guard.key, kind: 'keeta-guards' });
+    for (const slot of MM_SKULLFISH_SPAWNERS) {
+      const binding = { source: slot.key, kind: 'skullfish-spawner' as const };
+      const source = enemyDefinition(slot.key);
+      if (!enemySourceAllowedBySettings('mm', source.actorId, settings, source.spawnParams, false))
+        continue;
+      const pool = dynamicEnemyPool(settings, 'mm', source.actorId, slot.scene, false, 'underwater');
+      choose(supplementalEnemyTargets(settings, binding, pool, mq), 'mm', binding);
+    }
     for (const source of poeHutSlots(settings)) {
       const binding = { source: source.key, kind: 'poe-hut' as const };
       const miniboss = spawnEncounter(namedSpawnId('mm', source.key)).minibossEncounter;
@@ -4248,6 +4267,11 @@ export const ENEMIES: readonly EnemyDefinition[] = [
     params: [], spawnParams: 0, killMacro: 'can_kill_leevers', logicMacros: [], soulMacro: 'soul_leever',
   })),
   KEETA_GUARDS,
+  ...MM_SKULLFISH_SPAWNERS.map(({ key, name }) => ({
+    key, name, game: 'mm' as const, actorId: 0x180, objectId: 0x16b,
+    habitat: 'underwater' as const, targetAllowed: false, params: [], spawnParams: 1,
+    killMacro: 'can_kill_skullfish', soulMacro: 'soul_skull_fish', logicMacros: [],
+  })),
   ...MM_POE_HUT_SLOTS,
   ...ENEMY_GOLD_SKULLTULA_SOURCES.map(row => ({
     key: row.key, name: 'Gold Skulltula', game: row.game,
@@ -4267,7 +4291,7 @@ type EnemyReplacement = {
   duplicateGroup?: string;
   adaptiveGroup?: string;
   protectedPick?: boolean;
-  kind?: 'arena' | 'variant' | 'restore' | 'scripted' | 'keeta-guards' | 'poe-hut' | 'gold' | 'desert-spawner' | 'field-spawner' | 'forest-bow' | 'burial-spawner';
+  kind?: 'arena' | 'variant' | 'restore' | 'scripted' | 'keeta-guards' | 'poe-hut' | 'skullfish-spawner' | 'gold' | 'desert-spawner' | 'field-spawner' | 'forest-bow' | 'burial-spawner';
   placement?: MmPlacement;
   ootr?: OotEnemizerChoice;
   field?: OotEnemizerChoice;
@@ -4915,7 +4939,7 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
     if (!points.length)
       points.push({ game: source.game });
     add(namedSpawnId(source.game, source.key), source.game, source.actorId, source.key, points,
-      kind === 'arena' || kind === 'restore' || kind === 'scripted' || kind === 'keeta-guards' || kind === 'poe-hut');
+      kind === 'arena' || kind === 'restore' || kind === 'scripted' || kind === 'keeta-guards' || kind === 'poe-hut' || kind === 'skullfish-spawner');
   };
   for (const key of ['oot-dead-hand-encounter', 'oot-dark-link-encounter'])
     named(enemyDefinition(key), 'arena');
@@ -4924,6 +4948,8 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
   for (const source of SCRIPTED_MM_ENEMIES)
     named(source, 'scripted');
   named(KEETA_GUARDS, 'keeta-guards');
+  for (const slot of MM_SKULLFISH_SPAWNERS)
+    named(enemyDefinition(slot.key), 'skullfish-spawner');
   for (const source of MM_POE_HUT_SLOTS)
     named(source, 'poe-hut');
   for (const source of ENEMY_GOLD_SKULLTULA_SOURCES) {
@@ -4978,6 +5004,8 @@ export function enemyPlandoSlotIds(settings: Settings): string[] {
       if (scriptedMmSourceEnabled(sources, source))
         addNamed('mm', source.key);
     addNamed('mm', KEETA_GUARDS.key);
+    for (const slot of MM_SKULLFISH_SPAWNERS)
+      addNamed('mm', slot.key);
     for (const source of poeHutSlots(settings))
       addNamed('mm', source.key);
     for (const source of ENEMY_GOLD_SKULLTULA_SOURCES)

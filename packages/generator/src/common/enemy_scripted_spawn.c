@@ -414,14 +414,25 @@ typedef struct
 {
     EnemyFamily family;
     Actor* parent;
-} KeetaGuard;
+} SpawnerChild;
 
-static KeetaGuard sGuards[16];
+typedef struct
+{
+    u16 scene, params, id, targetParams, operation;
+} SkullfishChoice;
+
+static SkullfishChoice sSkullfishChoices[3] __attribute__((section(".data")));
+EXPORT_SYMBOL(ENEMY_MM_SKULLFISH_CHOICES, sSkullfishChoices);
+static SpawnerChild sSkullfish[ARRAY_COUNT(sSkullfishChoices)];
+static SpawnerChild sGuards[16];
 static u16 sGuardTarget[4] __attribute__((section(".data")));
 EXPORT_SYMBOL(ENEMY_MM_KEETA_GUARDS_V1, sGuardTarget);
 
-void comboEnemyKeetaGuardsReset(void)
+void comboEnemyMmSpawnerReset(void)
 {
+    for (u32 i = 0; i < ARRAY_COUNT(sSkullfish); ++i)
+        comboEnemyFamilyClear(&sSkullfish[i].family);
+    memset(sSkullfish, 0, sizeof(sSkullfish));
     for (u32 i = 0; i < ARRAY_COUNT(sGuards); ++i)
         comboEnemyFamilyClear(&sGuards[i].family);
     memset(sGuards, 0, sizeof(sGuards));
@@ -429,7 +440,7 @@ void comboEnemyKeetaGuardsReset(void)
 
 static void guardComplete(EnemyFamily* family, PlayState* play)
 {
-    KeetaGuard* guard = (KeetaGuard*)family;
+    SpawnerChild* guard = (SpawnerChild*)family;
     for (Actor* parent = play->actorCtx.actors[ACTORCAT_PROP].first; parent; parent = parent->next)
     {
         if (parent != guard->parent || parent->id != ACTOR_EN_ENCOUNT4 || !parent->update)
@@ -454,7 +465,7 @@ static Actor* keetaGuardSpawn(ActorContext* ctx, Actor* parent, PlayState* play,
         return Actor_SpawnAsChild(ctx, parent, play, id, x, y, z, rx, ry, rz, params);
     for (u32 i = 0; i < ARRAY_COUNT(sGuards); ++i)
     {
-        KeetaGuard* guard = &sGuards[i];
+        SpawnerChild* guard = &sGuards[i];
         if (guard->parent)
             continue;
         ActorEntry entry = { .id = sGuardTarget[0], .params = sGuardTarget[1],
@@ -470,6 +481,55 @@ static Actor* keetaGuardSpawn(ActorContext* ctx, Actor* parent, PlayState* play,
 }
 
 PATCH_CALL(0x809c454c, keetaGuardSpawn);
+
+static void skullfishComplete(EnemyFamily* family, PlayState* play)
+{
+    SpawnerChild* child = (SpawnerChild*)family;
+    for (Actor* parent = play->actorCtx.actors[ACTORCAT_PROP].first; parent; parent = parent->next)
+    {
+        if (parent != child->parent || parent->id != ACTOR_EN_ENCOUNT1 || !parent->update)
+            continue;
+        s16* active = (s16*)((u8*)parent + 0x14e);
+        if (*active > 0)
+            --*active;
+        break;
+    }
+    memset(child, 0, sizeof(*child));
+}
+
+static Actor* skullfishSpawn(ActorContext* ctx, Actor* parent, PlayState* play, s16 id,
+                             f32 x, f32 y, f32 z, s16 rx, s16 ry, s16 rz, s32 params)
+{
+    for (u32 i = 0; i < ARRAY_COUNT(sSkullfishChoices); ++i)
+    {
+        const SkullfishChoice* choice = &sSkullfishChoices[i];
+        if (id != ACTOR_EN_PR2 || choice->scene != play->sceneId || choice->params != parent->params)
+            continue;
+        SpawnerChild* child = &sSkullfish[i];
+        WaterBox* box;
+        f32 surface = y;
+        if (child->parent || choice->operation == ENEMY_NATIVE_EMPTY ||
+            !WaterBox_GetSurface1(play, &play->colCtx, x, z, &surface, &box) || y >= surface)
+            return NULL;
+        ActorEntry entry = { .id = choice->id, .params = choice->targetParams,
+            .pos = { x, y, z }, .rot = { 7, 0x7f, 0x7f } };
+        child->family.flags = ENEMY_FAMILY_SKULLFISH | ENEMY_FAMILY_NO_CLEAR;
+        child->family.complete = skullfishComplete;
+        u8 lackSoul = g.roomEnemyLackSoul;
+        u32 segment = gSegments[6];
+        Actor* actor = comboEnemyFamilySpawn(&child->family, ctx, &entry, play, choice->operation);
+        gSegments[6] = segment;
+        g.roomEnemyLackSoul = lackSoul;
+        if (!actor || (!actor->init && !actor->update))
+            return NULL;
+        child->parent = parent;
+        actor->room = parent->room;
+        return actor;
+    }
+    return Actor_SpawnAsChild(ctx, parent, play, id, x, y, z, rx, ry, rz, params);
+}
+
+PATCH_CALL(0x808e0d3c, skullfishSpawn);
 
 typedef struct
 {

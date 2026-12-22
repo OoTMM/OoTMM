@@ -20,7 +20,7 @@ import {
 } from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
-  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ENEMY_MEMORY_POLICY,
+  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, MM_SKULLFISH_SPAWNERS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ENEMY_MEMORY_POLICY,
   enemyKeepsNativeEncounter, mmScriptedReleasedObjects, enemyWeight, enemyFormWeights, ootNativeEnemyDefinitionKey, ARWING_ENEMIES, enemySpawnMacroMatches,
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
@@ -2790,7 +2790,7 @@ function installEnemySplits(game: Game, patch: Patchfile, choices: ReadonlyMap<n
   patch.addSymbolPatch(symbol, toU32Buffer([vrom]));
 }
 
-function dynamicEnemyChoice(host: Game, target: EnemyDefinition, foreign: ReadonlyMap<string, ForeignEnemyPlacement>) {
+function dynamicEnemyChoice(host: Game, target: EnemyDefinition, foreign: ReadonlyMap<string, ForeignEnemyPlacement>, underwater = false) {
   if (target.actorId === 0xffff)
     return { id: 0xffff, params: 0, operation: ENEMY_NATIVE_EMPTY };
   if (target.game !== host) {
@@ -2818,7 +2818,7 @@ function dynamicEnemyChoice(host: Game, target: EnemyDefinition, foreign: Readon
   }
   if (host === 'oot' && ['Octorok', 'Stinger', 'Stingray'].includes(target.name))
     operation = 28;
-  if (host === 'mm' && mmAquaticTarget(host, id, params))
+  if (!underwater && host === 'mm' && mmAquaticTarget(host, id, params))
     operation = 29;
   const attached = host === 'oot' ? [0x37, 0x95].includes(id) : [0x24, 0x50].includes(id);
   if (!attached)
@@ -3270,6 +3270,19 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   installGoldSkulltulaChoices(plan, roms, patch, supplementalRooms, foreignTargets, settings);
   installLilySourceChoices(plan, roms.mm.rom, patch, supplementalRooms, foreignTargets);
   installDesertLeeverShuffle(patch, plan, supplementalRooms, foreignTargets);
+  const skullfish = new Uint8Array(MM_SKULLFISH_SPAWNERS.length * 10);
+  MM_SKULLFISH_SPAWNERS.forEach((slot, i) => {
+    const row = plan.find(row => row.kind === 'skullfish-spawner' && row.source === slot.key);
+    if (!row)
+      return;
+    const choice = dynamicEnemyChoice('mm', enemyDefinition(row.target), foreignTargets, true);
+    [slot.scene, slot.params, choice.id, choice.params, choice.operation].forEach((value, field) =>
+      bufWriteU16BE(skullfish, i * 10 + field * 2, value));
+    if (!isEmptyEnemyPlacement(row))
+      supplementalRooms.push({ game: 'mm', source: row.source, target: row.target, scene: slot.scene, room: 0 });
+  });
+  if (skullfish.some(value => value))
+    patch.addSymbolPatch('ENEMY_MM_SKULLFISH_CHOICES', skullfish);
   const poeHut = new Uint8Array(MM_POE_HUT_SLOTS.length * 8);
   MM_POE_HUT_SLOTS.forEach((slot, i) => {
     const row = plan.find(row => row.kind === 'poe-hut' && row.source === slot.key);

@@ -1055,6 +1055,26 @@ named:
     sharedController: true
     minibossEncounter: true
 
+  mm-cape-waterfall-skullfish:
+    enemy: Skullfish
+    locations:
+      - { scene: MM_ZORA_CAPE, room: 0, slot: 49 }
+      - { scene: MM_ZORA_CAPE, room: 0, setup: 1, slot: 49 }
+    sharedController: true
+
+  mm-cape-bay-skullfish:
+    enemy: Skullfish
+    locations:
+      - { scene: MM_ZORA_CAPE, room: 0, slot: 52 }
+      - { scene: MM_ZORA_CAPE, room: 0, setup: 1, slot: 52 }
+    sharedController: true
+
+  mm-fortress-skullfish:
+    enemy: Skullfish
+    locations:
+      - { scene: MM_PIRATE_FORTRESS_ENTRANCE, room: 0, slot: 2 }
+    sharedController: true
+
   mm-keeta-guards:
     enemy: Stalchild
     locations:
@@ -5417,6 +5437,13 @@ policies:
       - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 2, slots: [0] }
     spawns: [mm-pirate-fighter-restored]
     allow: [all-enemies]
+
+  "mm/Respawning Skullfish":
+    rooms:
+      - { scene: MM_ZORA_CAPE, room: 0, slots: [49, 52] }
+      - { scene: MM_PIRATE_FORTRESS_ENTRANCE, room: 0, slots: [2] }
+    spawns: [mm-cape-waterfall-skullfish, mm-cape-bay-skullfish, mm-fortress-skullfish]
+    allow: water
 
   "mm/Ghost Hut/Poe Sisters":
     rooms:
