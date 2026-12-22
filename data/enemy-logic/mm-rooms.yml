@@ -191,8 +191,7 @@
 "mm/SH/Snowhead Temple Map Room":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 9, enemies: [Real Bombchu, Freezard] }
 
-"mm/SH/Snowhead Temple Map Room Upper":
-  - { scene: MM_TEMPLE_SNOWHEAD, room: 9, enemies: [Real Bombchu, Freezard] }
+"mm/SH/Snowhead Temple Center Level 2 East":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
 "mm/SH/Snowhead Temple Center Level 1":
@@ -216,25 +215,25 @@
 "mm/SH/Snowhead Temple Dual Switches Unlocked":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 8, enemies: [Boe] }
 
-"mm/SH/Snowhead Temple Center Level 2 Dual":
+"mm/SH/Snowhead Temple Center Level 2 South":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
-"mm/SH/Snowhead Temple Center Level 2 Iced":
+"mm/SH/Snowhead Temple Center Level 2 North":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
-"mm/SH/Snowhead Temple Fire Arrow":
+"mm/SH/Snowhead Temple Center Level 2 West":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
-"mm/SH/Snowhead Temple Center Level 3 Snow":
+"mm/SH/Snowhead Temple Center Level 3 West":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
-"mm/SH/Snowhead Temple Center Level 3 Iced":
+"mm/SH/Snowhead Temple Center Level 3 North":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
 "mm/SH/Snowhead Temple Snow Room":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 10, enemies: [Eeno] }
 
-"mm/SH/Snowhead Temple Boss Key Room":
+"mm/SH/Snowhead Temple Main Room Boss Key Ledge":
   - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
 
 "mm/SH/Snowhead Temple Center Level 4":
