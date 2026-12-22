@@ -2,7 +2,7 @@ import CRC32 from 'crc-32';
 import type { RomBuilder, RomFile } from '../rom-builder';
 import { FileResolver } from '../file-resolver';
 import { bufReadU32BE as read, bufWriteU32BE as write } from '../util/buffer';
-import { actorEditOffset, rebindGomessBats, rebindOotActorHelpers } from './actor-references';
+import { actorEditOffset, rebindGomessBats, rebindObjectHelpers } from './actor-references';
 import { compactBank, type Layout } from './layout';
 import { rebindDeathMountainTrail, rebindDodongoLava } from './room-references';
 
@@ -79,7 +79,10 @@ function rebindObjects(builder: RomBuilder, plans: Layout[], edits: Layouts['edi
     actors.set(file, copy);
   }
 
-  if (!rebindOotActorHelpers(builder.fileByNameRequired('oot/payload').data)) return 'OoT actor helpers';
+  const hearts = changed.get(byName.get('mm/objects/object_gi_hearts')!);
+  const zf = changed.get(byName.get('oot/objects/object_zf')!);
+  if (!hearts || !zf || !rebindObjectHelpers(builder.fileByNameRequired('oot/payload').data,
+      builder.fileByNameRequired('mm/payload').data, hearts, zf)) return 'object helpers';
 
   for (const game of ['oot', 'mm']) {
     const other = game === 'oot' ? 'mm' : 'oot';
