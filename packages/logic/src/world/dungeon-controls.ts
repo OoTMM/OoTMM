@@ -15,7 +15,7 @@ export const MAP_CONTROLS = [
 
 const controlEvents = new Set<string>([
   ...MAP_CONTROLS.flatMap(([, ...events]) => events),
-  'OOT_TIME_TRAVEL_AT_WILL', 'MM_SHT_STICK_RUN',
+  'OOT_TIME_TRAVEL_AT_WILL',
 ]);
 
 const westSwitch = 'OOT_FOREST_TWISTED_HALL';
