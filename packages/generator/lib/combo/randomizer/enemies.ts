@@ -1736,6 +1736,8 @@ function planNativeFightRestoration(game: Game, rom: Uint8Array, loc: NativeFigh
     [12, mm ? bufReadU16BE(original, 12) & 0x7f : 0],
     [14, target.spawnParams],
   ];
+  if (sourceKey === 'oot-gerudo-fighter-restored')
+    fields.push([4, bufReadI16BE(original, 4) - 300]);
   const changes: Change[] = [];
   for (const [field, replacement] of fields) {
     const value = replacement & 0xffff;

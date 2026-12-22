@@ -635,6 +635,12 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
         !(player->stateFlags1 & PLAYER_STATE1_SHIELDING))
         player->modelAnimType = item == ITEM_OOT_FORM_FIERCE_DEITY ? 3 : 0;
     FormCombatActor* combat = OotForm_PrepareCombat(play, player);
+    if (player->textboxBtnCooldownTimer)
+    {
+        input->cur.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
+        input->press.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
+    }
+
     u16 exitButtons = 0;
     if (player->unk_6ad == 1 && inFirstPersonAction(player))
     {

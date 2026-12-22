@@ -196,7 +196,7 @@ type PackOutput = {
   cosmeticLog: string | null;
 }
 
-export async function pack(args: PackArgs): Promise<PackOutput> {
+export function prepareRomFiles(args: Pick<PackArgs, 'monitor' | 'roms' | 'patchfile'>) {
   const { monitor, roms, patchfile } = args;
   const romBuilder = new RomBuilder();
   const runtime = patchfile.meta.runtimeOptimizations?.version;
@@ -269,6 +269,13 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
       }
     }
   }
+
+  return { romBuilder, runtime, optimized };
+}
+
+export async function pack(args: PackArgs): Promise<PackOutput> {
+  const { monitor, roms, patchfile } = args;
+  const { romBuilder, runtime, optimized } = prepareRomFiles(args);
 
   async function prepareStorage(builder: RomBuilder, log?: (message: string) => void) {
     prepareSoulPreviewSources(builder, patchfile);

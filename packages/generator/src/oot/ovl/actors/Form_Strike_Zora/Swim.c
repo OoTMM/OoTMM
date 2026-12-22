@@ -332,11 +332,6 @@ void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* playe
     sSwimInput = *input;
     if (player->stateFlags1 & (PLAYER_STATE1_5 | PLAYER_STATE1_29))
         memset(&sSwimInput, 0, sizeof(sSwimInput));
-    else if (player->unk_88e)
-    {
-        sSwimInput.cur.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
-        sSwimInput.press.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
-    }
     sInputOwner = combat;
     sInputFrame = play->gameplayFrames;
     sReleasedBoots = 0;

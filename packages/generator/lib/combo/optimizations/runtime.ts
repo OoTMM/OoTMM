@@ -1,7 +1,8 @@
 import type { Game } from '@ootmm/data';
 import type { Patchfile } from '../patch-build/patchfile';
 import type { RomBuilder } from '../rom-builder';
-import { MM_OVERLAY_LOADER, MM_STATIC_LIMIT } from '../config';
+import { MM_OVERLAY_LOADER, MM_OVERLAY_LOADER_SIZE } from '../config';
+import { prepareMmMaskCache } from './mask-cache';
 import { FileResolver } from '../file-resolver';
 import CRC32 from 'crc-32';
 import { bufReadU32BE as read, bufWriteU32BE as write } from '../util/buffer';
@@ -50,7 +51,9 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
   const base = mm ? 0x800a5ac0 : 0x800110a0;
   const ram = mm ? 0x80700000 : 0x80400000;
   let payload = file.data;
+  const staticEnd = ram + payload.length;
   const symbol = routines.symbols;
+  const loader = symbol['mm.loader'] ?? 0x8077df10;
 
   function part(name: string) {
     const hex = routines.parts[game + '.' + name] ?? routines.parts[name];
@@ -110,9 +113,8 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
   body(lookup, 52, words(get(lookup), jump(blend + 0x360), get(lookup + 4)));
 
   if (mm) {
-    const loader = symbol['mm.loader'] ?? 0x8077df10;
     if (loader !== MM_OVERLAY_LOADER && loader !== 0x8077df10) throw Error('Unknown MM loader address');
-    if (payload.length > (packed ? Math.min(MM_STATIC_LIMIT, loader - ram) : 0x7ed00)) throw Error('MM runtime no longer fits its reserved tail');
+    if (staticEnd > (packed ? loader : 0x8077ed00)) throw Error('MM runtime no longer fits its reserved tail');
     const extended = new Uint8Array(0x7fff0);
     extended.set(payload);
     const motion = part('motion');
@@ -143,7 +145,7 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
 
     edit(mm ? 0x800badc8 : 0x8002520c, jump(symbol[game + '.oldLoader'], true), jump(symbol[game + '.native'], true));
     if (mm) {
-      body(symbol['mm.loader'] ?? 0x8077df10, 0x530, 'text', 0);
+      body(loader, MM_OVERLAY_LOADER_SIZE, 'text', 0);
       edit(0x800bad90, jump(0x80102c60, true), jump(symbol.route, true));
       const crc = part('crc');
       if (crc.length > 96 || get(symbol.comboEnemyCrc32) >>> 16 !== 0x3c07)
@@ -454,9 +456,12 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
       body(0x800ba4e0, 4, words(jump(0x8017ffa0, true)));
     }
     body(symbol.comboCollisionAC, 280, 'ac', 0x3c020001);
-    body(0x80139af0, 296, 'mask');
-    check(symbol.comboEnemyDamageMask + 4, 0);
-    edit(symbol.comboEnemyDamageMask, 0x1080001b, jump(0x80139af0));
+    const maskRoutine = part('mask');
+    if (prepareMmMaskCache(maskRoutine, staticEnd, loader)) {
+      body(0x80139af0, 296, maskRoutine);
+      check(symbol.comboEnemyDamageMask + 4, 0);
+      edit(symbol.comboEnemyDamageMask, 0x1080001b, jump(0x80139af0));
+    }
     body(0x8017a304, 308, 'zx', 0xafa7000c);
     body(0x800bffc4, 120, 'miny', 0x24090006);
   }

@@ -11,7 +11,7 @@ enum
 
 static int Form_CanQueueJumpAttack(Player* p)
 {
-    return !p->unk_88e && gSave.info.playerData.health &&
+    return !p->textboxBtnCooldownTimer && gSave.info.playerData.health &&
         !(p->stateFlags1 & (PLAYER_STATE1_5 | PLAYER_STATE1_29));
 }
 

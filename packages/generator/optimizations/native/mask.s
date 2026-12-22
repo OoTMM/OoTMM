@@ -20,9 +20,9 @@
  sll $t5,$t4,1
  addu $t4,$t4,$t5
  sll $t4,$t4,2
- lui $t5,0x8078
+ lui $t5,%hi(MASK_CACHE)
  addu $t4,$t4,$t5
- addiu $t4,$t4,-7104
+ addiu $t4,$t4,%lo(MASK_CACHE)
  lw $t5,0($t4)
  lw $t6,4($t4)
  bne $t5,$a0,miss

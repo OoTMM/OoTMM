@@ -35,6 +35,7 @@ function orderedStream(src: Uint8Array, body: number, count: number, bss: number
 
 export function encodeOverlay(src: Uint8Array, base: number, capacity: number, profile: number,
   game: Game, actor: number, absolute: boolean): Overlay | undefined {
+  if (game === 'oot' && actor === 0x33) return;
   if (src.length < 24 || (src.length & 15) || (base & 15)) return;
   const tail = read(src, src.length - 4);
   const body = src.length - tail;

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { MM_OVERLAY_LOADER } from '../combo/config';
+import { MM_MASK_CACHE, MM_OVERLAY_LOADER, MM_OVERLAY_LOADER_SIZE } from '../combo/config';
 
 type Symbols = Record<string, number>;
 
@@ -98,6 +98,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
       }
       extract(compile('ac.s', game, '-Os', ['-DAC_LIST=' + address('sCollidersAC')]), 'text', 'ac');
       extract(compile('mask.s', game, '-Os', ['-DLOADED=' + address('sLoadedVrom'),
+        '-DMASK_CACHE=' + MM_MASK_CACHE,
         '-DTABLES=' + address('gForeignEnemyDamageTablesVrom'),
         '-DMASK_BODY=' + (symbols.comboEnemyDamageMask + 8)]), 'text', 'mask');
     }
@@ -110,7 +111,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
       symbols.route = loader.route;
       symbols['mm.loader'] = MM_OVERLAY_LOADER;
     }
-    if (parts[key + 'text'].length / 2 > (mm ? 0x530 : 528) || (!mm && parts['oot.fix'].length > 992))
+    if (parts[key + 'text'].length / 2 > (mm ? MM_OVERLAY_LOADER_SIZE : 528) || (!mm && parts['oot.fix'].length > 992))
       throw new Error('Oversize ' + game + ' overlay decoder');
   }
 

@@ -3,6 +3,8 @@
 #include <combo/custom.h>
 #include <combo/matrix.h>
 
+#define REMAINS_SIZE 0.7f
+
 enum { REMAINS_ORB = 4 };
 enum { FLY, DAMAGED, STUNNED, DYING, ORB_FLY, ORB_BURST };
 
@@ -33,8 +35,9 @@ static const Color_RGBA8 sColors[] = {
 static void Remains_Init(Actor* actor, PlayState* play)
 {
     BossRemains* mask = (BossRemains*)actor;
-    bossSpawnBody(actor, play, &mask->body, 50, 100);
-    mask->body.dim.yShift = -50;
+    const s16 radius = 50 * REMAINS_SIZE;
+    bossSpawnBody(actor, play, &mask->body, radius, 2 * radius);
+    mask->body.dim.yShift = -radius;
     if (actor->params == REMAINS_ORB)
     {
         Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_PROP);
@@ -57,7 +60,7 @@ static void Remains_Init(Actor* actor, PlayState* play)
         Actor_SetScale(actor, 3.5f);
         return;
     }
-    Actor_SetScale(actor, .03f);
+    Actor_SetScale(actor, .03f * REMAINS_SIZE);
     ActorShape_Init(&actor->shape, 0.f, ActorShadow_DrawCircle, 40.f);
     actor->gravity = -.75f;
     actor->colChkInfo.damageTable = &sDamage;
@@ -134,7 +137,8 @@ static void Remains_Die(BossRemains* mask, PlayState* play)
     Actor* actor = &mask->actor;
     Math_ApproachS(&actor->shape.rot.x, -0x4000, 1, 0x500);
     Actor_MoveWithGravity(actor);
-    Actor_UpdateBgCheckInfo(play, actor, 24.f, 25.f, 30.f, UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_FLOOR);
+    Actor_UpdateBgCheckInfo(play, actor, 24.f * REMAINS_SIZE, 25.f * REMAINS_SIZE, 30.f * REMAINS_SIZE,
+                            UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_FLOOR);
     if (!(actor->bgCheckFlags & BGCHECKFLAG_GROUND))
     {
         actor->shape.rot.z += 0x200;
@@ -143,12 +147,12 @@ static void Remains_Die(BossRemains* mask, PlayState* play)
         return;
     }
     Vec3f pos = actor->world.pos, velocity = {0}, accel = {0.f,.03f,0.f};
-    pos.x += (Rand_ZeroOne() - .5f) * 70.f;
-    pos.z += (Rand_ZeroOne() - .5f) * 70.f;
-    pos.y += Rand_ZeroOne() * 10.f;
+    pos.x += (Rand_ZeroOne() - .5f) * (70.f * REMAINS_SIZE);
+    pos.z += (Rand_ZeroOne() - .5f) * (70.f * REMAINS_SIZE);
+    pos.y += Rand_ZeroOne() * (10.f * REMAINS_SIZE);
     EffectSsKFire_Spawn(play, &pos, &velocity, &accel, 30 + Rand_ZeroOne() * 30.f, 0);
     BossMmSfx(actor, MM_SFX_EXTINCT - SFX_FLAG);
-    if (Math_StepToF(&actor->scale.z, 0.f, .001f))
+    if (Math_StepToF(&actor->scale.z, 0.f, .001f * REMAINS_SIZE))
         bossSpawnDrop(actor, play, 0);
 }
 
@@ -179,7 +183,8 @@ static void Remains_Fly(BossRemains* mask, PlayState* play)
     actor->world.pos.x += forward * Math_SinS(actor->world.rot.y);
     actor->world.pos.z += forward * Math_CosS(actor->world.rot.y);
     actor->world.pos.y += actor->speed * Math_SinS(actor->world.rot.x);
-    Actor_UpdateBgCheckInfo(play, actor, 22.f, 25.f, 30.f, UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_CEILING | UPDBGCHECKINFO_FLAG_FLOOR);
+    Actor_UpdateBgCheckInfo(play, actor, 22.f * REMAINS_SIZE, 25.f * REMAINS_SIZE, 30.f * REMAINS_SIZE,
+                            UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_CEILING | UPDBGCHECKINFO_FLAG_FLOOR);
     if (!mask->fireTimer && comboEnemyCanEngage(actor->xzDistToPlayer < 650.f))
     {
         mask->fireTimer = 100 + Rand_ZeroOne() * 200.f;
@@ -217,7 +222,8 @@ static void Remains_Update(Actor* actor, PlayState* play)
         if (mask->state == DAMAGED)
         {
             Actor_MoveWithGravity(actor);
-            Actor_UpdateBgCheckInfo(play, actor, 24.f, 25.f, 30.f, UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_FLOOR);
+            Actor_UpdateBgCheckInfo(play, actor, 24.f * REMAINS_SIZE, 25.f * REMAINS_SIZE, 30.f * REMAINS_SIZE,
+                                    UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_FLOOR);
         }
         if (!--mask->moveTimer)
             mask->state = FLY;

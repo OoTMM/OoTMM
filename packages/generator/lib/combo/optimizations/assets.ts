@@ -4,6 +4,7 @@ import { FileResolver } from '../file-resolver';
 import { bufReadU32BE as read, bufWriteU32BE as write } from '../util/buffer';
 import { actorEditOffset, rebindGomessBats, rebindOotActorHelpers } from './actor-references';
 import { compactBank, type Layout } from './layout';
+import { rebindDeathMountainTrail, rebindDodongoLava } from './room-references';
 
 type Layouts = { banks: Layout[], debugOffsets: Record<string, number[]>, edits: Record<string, [number, number, number][]> };
 
@@ -159,6 +160,16 @@ export async function compactAssets(builder: RomBuilder, log: (message: string) 
     }
     for (const v of referenced) {
       const { file, data } = rooms.get(v)!;
+      if (file.name === 'oot/scenes/spot16_room_0')
+        rebindDeathMountainTrail(builder.fileByNameRequired('oot/code').data, data);
+      if (file.name === 'oot/scenes/ddan_boss_room_1') {
+        const boss = builder.fileByNameRequired('oot/actors/ovl_Boss_Dodongo');
+        if (boss.type !== 'dummy') {
+          const actor = new Uint8Array(boss.data);
+          rebindDodongoLava(actor, data);
+          boss.data = actor;
+        }
+      }
       file.data = data;
       file.vsize = undefined;
       count++;

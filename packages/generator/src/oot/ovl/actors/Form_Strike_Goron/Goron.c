@@ -441,7 +441,12 @@ static void updateFormInput(FormStrike* this, PlayState* play, Player* p, Input*
         this->base.meleeFrame = frame;
     }
     else if (!goronRoll(this, play, p, input))
-        punch(this, play, p, input);
+    {
+        if (p->interactRangeActor && p->gi > GI_NONE && p->gi != GI_OOT_UNK_7E)
+            finish(this, play, p);
+        else
+            punch(this, play, p, input);
+    }
 }
 
 static void afterFormMovement(FormStrike* this, PlayState* play, Player* p)
