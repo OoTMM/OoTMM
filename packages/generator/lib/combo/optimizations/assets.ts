@@ -131,7 +131,9 @@ function rebindObjects(builder: RomBuilder, plans: Layout[], edits: Layouts['edi
 export async function compactAssets(builder: RomBuilder, log: (message: string) => void) {
   const bytes = await new FileResolver().fetch('n64-layouts.json');
   const { banks, edits, debugOffsets }: Layouts = JSON.parse(new TextDecoder().decode(bytes));
-  const objects = banks.filter(([name]) => name.includes('/objects/'));
+  // The Adult Mask reloads adult Epona into the child horse's persistent slot.
+  // Shrinking it by 0x3c0 would overwrite the next room object on age change.
+  const objects = banks.filter(([name]) => name.includes('/objects/') && name !== 'mm/objects/object_horse_link_child');
   const debug = builder.fileByName('debug/warps');
   const skipped = rebindObjects(builder, objects, edits, debug ? debugOffsets : {});
   if (skipped) log('Keeping original object layouts due to changes in ' + skipped);
