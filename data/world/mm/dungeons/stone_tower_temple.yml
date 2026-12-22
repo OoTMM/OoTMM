@@ -270,8 +270,8 @@
     "Stone Tower Temple Center West": "short_hook_anywhere || (can_goron_bomb_jump && can_use_ice_arrows)"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Eyegore Bridge Room Door to Entrance Room": "!setting(erDoors, none) || can_clear_encounter(MM_STONE_TOWER_EYEGORE)"
-    "Stone Tower Temple Eyegore Bridge Room Door to Before Water Bridge": "!setting(erDoors, none) || can_clear_encounter(MM_STONE_TOWER_EYEGORE)"
+    "Stone Tower Temple Eyegore Bridge Room Door to Entrance Room": "event(STONE_TOWER_BRIDGE_OPEN)"
+    "Stone Tower Temple Eyegore Bridge Room Door to Before Water Bridge": "event(STONE_TOWER_BRIDGE_OPEN)"
   events:
     STONE_TOWER_BRIDGE_OPEN: "can_clear_encounter(MM_STONE_TOWER_EYEGORE)"
   locations:

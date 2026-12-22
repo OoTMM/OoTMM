@@ -674,7 +674,7 @@ function patchMmAdultVoiceSequence(
     ['adultPush', [[7, 0x00, 82]]],
     ['adultHookshotHang', [[6, 0x00, 95]]],
     ['adultLandDamage', [[24, 0x00, 110]]],
-    ['adultNull1B', [[60, 0x00, 100]]],
+    ['adultMagicStart', [[60, 0x00, 100]]],
     ['adultMagicAttack', [[61, 0x00, 110]]],
     ['adultDemoDamage', [[13, 0x00, 113]]],
   ] as const;
@@ -725,7 +725,7 @@ function patchMmAdultVoiceSequence(
     'adultSwordN', 'adultSwordL', 'adultLash', 'adultHang', 'adultClimbEnd', 'adultDamageS', 'adultFreeze', 'adultFallS',
     'adultFallL', 'adultBreathRest', 'adultBreathDrink', 'adultDown', 'adultTakenAway', 'adultDamageS', 'adultSneeze', 'adultSweat',
     'adultDrink', 'adultRelax', 'adultSwordPutaway', 'adultGroan', 'adultAutoJump', 'adultMagicNale', 'adultSurprise', 'adultMagicFrol',
-    'adultPush', 'adultHookshotHang', 'adultLandDamage', 'adultNull1B', 'adultMagicAttack', 'adultFallL', 'adultDemoDamage', 'adultSwordN',
+    'adultPush', 'adultHookshotHang', 'adultLandDamage', 'adultMagicStart', 'adultMagicAttack', 'adultFallL', 'adultDemoDamage', 'adultSwordN',
   ] as const;
 
   const body = b.finish();
@@ -1531,7 +1531,13 @@ class CustomAssetsBuilder {
 
     const forms = new ObjectEditor(0x06);
     forms.loadSegment(0x04, await getObjectBuffer(this.roms, 'mm', 'objects/gameplay_keep'));
-    for (const dl of [0x0406fe20, 0x0406ff68, 0x0406f380, 0x0406f9f0, 0x0406fae0, 0x0400ed80, 0x04011bd0, 0x04027ca0]) {
+    forms.submitListAddr(0x0406fe20);
+    forms.submitListAddr(0x0406ff68);
+    const bubbleMaterial = new Uint8Array(forms.listData(0x0406f380)!);
+    bufWriteU32BE(bubbleMaterial, 0x9c, ((144 + 63) << 14) | ((104 + 63) << 2));
+    forms.submitList(bubbleMaterial);
+
+    for (const dl of [0x0406f9f0, 0x0406fae0, 0x0400ed80, 0x04011bd0, 0x04027ca0]) {
       forms.submitListAddr(dl);
     }
     for (const limbs of [0x040114f0, 0x040127c0]) {
