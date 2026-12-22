@@ -2432,13 +2432,22 @@ export function mmPlacementTypeAllows(source: Pick<MmEnemy, 'type'> & Partial<Pi
   return enemySpawnMacroMatches('mm-placement-type', { source, target: { ...target, params: target.variables?.[0] } });
 }
 
+function submergedLikeLike(actor: MmActor) {
+  return actor.actorId === 0x6c && !!mmAquaticSlot(actor.offset);
+}
+
+function mmSlotTypeAllows({ actor, source }: MmSourceSlot, target: MmEnemy) {
+  return mmPlacementTypeAllows(source, target) ||
+    (submergedLikeLike(actor) && enemyDefinition(target.key).habitat === 'underwater');
+}
+
 function solveMmSceneGrouped(scene: MmScene, nativeRoster: readonly MmEnemy[], targetRoster: readonly MmEnemy[], next: (max: number) => number, groupAllows: MmTargetGroupAllows, ignoreRestrictions: boolean, weight: (target: EnemyShuffleIdentity) => number, supplemental: EnemyPlan, memoryOptions: Settings, queue?: MmSceneProblem[]): MmActorChange[] {
   if (mmSceneSkipped(scene.scene))
     return [];
   const groups = new Map<string | MmEnemy, MmSourceSlot[]>();
   for (const entry of mmSourceGroups(scene, nativeRoster, memoryOptions, true).flat()) {
     const { actor, source } = entry;
-    const groupKey = entry.planned ?? `${source.objectId}/${mmSpawnIsMinibossEncounter(scene, actor)}`;
+    const groupKey = entry.planned ?? `${source.objectId}/${mmSpawnIsMinibossEncounter(scene, actor)}/${submergedLikeLike(actor)}`;
     const entries = groups.get(groupKey) ?? [];
     entries.push(entry);
     groups.set(groupKey, entries);
@@ -2453,8 +2462,8 @@ function solveMmSceneGrouped(scene: MmScene, nativeRoster: readonly MmEnemy[], t
       return { pool: [planned] };
     const sources = [...new Set(row.entries.map(e => e.source))];
     const compatible = targetRoster.filter(target => groupAllows(sources, target, undefined, row.entries.map(entry => entry.actor)) &&
-      row.entries.every(({ actor, source }) => groupAllows([source], target, actor) &&
-        (ignoreRestrictions || mmPlacementTypeAllows(source, target))));
+      row.entries.every(entry => groupAllows([entry.source], target, entry.actor) &&
+        (ignoreRestrictions || mmSlotTypeAllows(entry, target))));
     return groupedEnemyPool(compatible, row.copies,
       target => ({ ...target, spawnParams: target.variables[0] }), weight, next);
   });
@@ -3018,8 +3027,8 @@ function solveMmSceneIndividual(scene: MmScene, nativeRoster: readonly MmEnemy[]
   const pools = rows.map(row => {
     if (row.planned)
       return [row.planned];
-    const pool = targets.filter(target => (ignoreRestrictions || mmPlacementTypeAllows(row.source, target)) &&
-      row.entries.every(entry => allows([entry.source], target, entry.actor)));
+    const pool = targets.filter(target => row.entries.every(entry =>
+      (ignoreRestrictions || mmSlotTypeAllows(entry, target)) && allows([entry.source], target, entry.actor)));
     return mmWeightedOrder(pool, next, target => weight(target, row.source));
   });
   const skipped = rows.flatMap((row, i) => pools[i].length ? [] :

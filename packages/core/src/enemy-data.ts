@@ -18314,6 +18314,18 @@ export const enemy_oot_source_corrections = [
 export const enemy_placement_data = {
   'aquatic': {
     'slots': [
+      ...[40980892, 40982760].map(offset => ({
+        offset, original: '006c10c3fd0311c10001007f007c0002', spawnY: -733,
+        collisionRanges: [
+          [40878120, 8, 886991335],
+          [40917656, 44, 4268919650],
+          [40912328, 2606, 2309746237],
+          [40914936, 4, 2309087696],
+          [40914942, 2552, 1990931371],
+          [40893832, 18496, 3499919732],
+          [40917496, 160, 1996987705],
+        ],
+      })),
       {
         'offset': 49057896,
         'original': '012d0b90ffec037e0007007f007f0002',
