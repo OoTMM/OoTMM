@@ -10,7 +10,7 @@
 #include "combo/actors.h"
 #include "combo/inventory.h"
 
-#define ADULT_MASK_SKIP_BUTTONS (BTN_A | BTN_B | BTN_CUP | BTN_CLEFT | BTN_CDOWN | BTN_CRIGHT)
+#define ADULT_MASK_SKIP_BUTTONS (BTN_A | BTN_B | BTN_CUP | BTN_CLEFT | BTN_CDOWN | BTN_CRIGHT | BTN_DLEFT)
 #define ADULT_MASK_ITEM_ICON_SIZE 0x1000
 
 #define Player_GetIdleAnim ((Player_GetIdleAnimFunc)OverlayAddr(0x8082ED20))
@@ -23,7 +23,6 @@
 #define Player_StopCutscene ((Player_StopCutsceneFunc)OverlayAddr(0x80838760))
 #define Player_Anim_PlayOnceAdjusted_Ovl ((Player_Anim_PlayOnceAdjustedFunc)OverlayAddr(0x8082DB90))
 #define Player_Anim_PlayOnceMorphAdjusted_Ovl ((Player_Anim_PlayOnceMorphAdjustedFunc)OverlayAddr(0x8082E4A4))
-#define Player_StartMaskTransformCs ((Player_StartMaskTransformCsFunc)OverlayAddr(0x808323C0))
 #define Player_UpdateMaskTransformEffects ((Player_UpdateMaskTransformEffectsFunc)OverlayAddr(0x80855218))
 #define Player_DrawMaskTransformEffects ((Player_DrawMaskTransformEffectsFunc)OverlayAddr(0x808550D0))
 #define D_8085D910 ((struct_8085D910*)OverlayAddr(0x8085D910))
@@ -38,7 +37,6 @@ extern PlayerAnimationHeader gPlayerAnim_cl_maskoff;
 extern void Play_EnableMotionBlurPriority(s32 priority);
 extern void Play_DisableMotionBlurPriority(void);
 extern void ComboPlayer_ApplyAgeModelTables(void);
-extern s32 Camera_ChangeMode(Camera* camera, s16 mode);
 extern void func_800E0348(Camera* camera);
 extern void func_80123140(PlayState* play, Player* player);
 extern f32 Player_GetHeight(Player* player);
@@ -82,10 +80,7 @@ static void AdultMask_ClearState(void);
 static void AdultMask_StartEndingAnim(Player* player, PlayState* play);
 static void AdultMask_PlayerReloadUpdateWrapper(Actor* thisx, PlayState* play);
 
-static PlayerAnimationHeader sAdultMask_ClMaskOffHeader = {
-    { 10 },
-    { (void*)0x0702C1A0 },
-};
+static PlayerAnimationHeader sAdultMask_ClMaskOffHeader;
 
 static void AdultMask_DrawObject(PlayState* play, void* object, u32 dl)
 {
@@ -569,9 +564,9 @@ static void AdultMask_UpdateTransformCameraAndEffects(Player* player, PlayState*
     Camera* cam;
     s32 prevPlayerForm;
     s32 prevSaveForm;
-    Player_StartMaskTransformCs(player, player->csId);
+    MaskCamera_Request(player, player->csId);
     cam = Play_GetCamera(play, play->activeCamId);
-    Camera_ChangeMode(cam, camMode);
+    MaskCamera_ChangeMode(cam, camMode);
     player->stateFlags2 |= PLAYER_STATE2_MM_40;
     player->actor.shape.rot.y = Camera_GetCamDirYaw(cam) + 0x8000;
     prevPlayerForm = player->transformation;
@@ -602,7 +597,7 @@ static void AdultMask_SkipTransformLoopToFlash(Player* player, PlayState* play, 
     sAdultMaskInterrupted = 1;
     AdultMask_StopTransformLoopSfx();
     currentCsId = CutsceneManager_GetCurrentCsId();
-    if (currentCsId == player->csId) {
+    if (player->csId > CS_ID_NONE && currentCsId == player->csId) {
         subCamId = CutsceneManager_GetCurrentSubCamId(player->csId);
         if (subCamId != SUB_CAM_ID_DONE && subCamId != CS_ID_NONE)
             func_800E0348(Play_GetCamera(play, subCamId));
@@ -668,6 +663,7 @@ static void AdultMask_UpdateEndingAnim(Player* player, PlayState* play)
 
 static void AdultMask_StartEndingAnim(Player* player, PlayState* play)
 {
+    sAdultMask_ClMaskOffHeader = *(PlayerAnimationHeader*)SEGMENTED_TO_VIRTUAL(&gPlayerAnim_cl_maskoff);
     PlayerAnimationHeader* endingAnim = sAdultMaskTargetAdult ? &gPlayerAnim_cl_setmaskend : &sAdultMask_ClMaskOffHeader;
     sAdultMaskCutsceneMode = ADULT_MASK_CS_ENDING_ANIM;
     sAdultMaskTimer = 0;
@@ -735,9 +731,9 @@ static void AdultMask_SetStartCamera(Player* player, PlayState* play, s32 camMod
     Camera* cam;
 
     player->csId = play->playerCsIds[5];
-    Player_StartMaskTransformCs(player, player->csId);
+    MaskCamera_Request(player, player->csId);
     cam = Play_GetCamera(play, play->activeCamId);
-    Camera_ChangeMode(cam, camMode);
+    MaskCamera_ChangeMode(cam, camMode);
     player->actor.shape.rot.y = Camera_GetCamDirYaw(cam) + 0x8000;
 }
 

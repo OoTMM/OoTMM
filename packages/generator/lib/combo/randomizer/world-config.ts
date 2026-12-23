@@ -129,6 +129,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     OOT_AGELESS_SLINGSHOT: settings.agelessSlingshot,
     OOT_BOW_SLINGSHOT_BREAK_HIVES: settings.bowSlingshotBreakHives,
     OOT_AGELESS_BOOTS: settings.agelessBoots,
+    OOT_AGELESS_TUNICS: settings.agelessTunics,
     OOT_AGELESS_STRENGTH: settings.agelessStrength,
     OOT_AGELESS_SWORDS: settings.agelessSwords,
     OOT_AGELESS_SHIELDS: settings.agelessShields,

@@ -86,6 +86,15 @@ void Player_UseItem(PlayState* play, Player* link, s16 itemId)
     case ITEM_OOT_BOOTS_HOVER:
         Player_UseBoots(play, link, 3);
         break;
+    case ITEM_OOT_TUNIC_GORON:
+    case ITEM_OOT_TUNIC_ZORA:
+    {
+        int tunic = itemId - ITEM_OOT_TUNIC_KOKIRI + 1;
+        gSave.info.equips.equipment.tunics = gSave.info.equips.equipment.tunics == tunic ? 1 : tunic;
+        UpdateEquipment(play, link);
+        PlaySound(0x835);
+        break;
+    }
     default:
         Player_UseItemImpl = OverlayAddr(0x80834000);
         Player_UseItemImpl(play, link, itemId);
@@ -415,6 +424,7 @@ PATCH_FUNC(0x80840c3c, Player_BiggoronSwordHealthWrapper);
 
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
+    Dpad_Update(play);
     Input* input;
     Input* kamaroInput;
     updateKokiriSwordLength();
@@ -437,7 +447,6 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     }
     Player_HandleBronzeScale(this, play);
     Ocarina_HandleCustomSongs(this, play);
-    Dpad_Update(play);
     Dpad_Use(play, DPF_EQUIP);
 }
 

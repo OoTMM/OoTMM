@@ -406,6 +406,9 @@ class CosmeticsPass {
     if (colorOotShieldMirror !== null) this.patchOotShieldMirror(colorOotShieldMirror);
 
     /* Patch D-Pad */
+    if (c.dpadEquipment) {
+      this.patchSymbol('DPAD_EQUIPMENT', new Uint8Array([0x01]));
+    }
     if (colorDpad !== null) {
       this.patchSymbol('DPAD_COLOR', colorBufferRGB(colorDpad));
     }

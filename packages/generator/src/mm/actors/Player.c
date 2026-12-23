@@ -285,6 +285,7 @@ static void Player_SyncCustomSwordSpecialMaskB(
 
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
+    Dpad_Update(play);
     ArrowCycle_Handle(this, play);
     Player_HandleBurningDekuShield(this, play);
     Player_ClearCustomMaskSpoofBeforeUpdate(this);
@@ -308,7 +309,6 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Player_UpdateCustomMaskBehavior(this);
     Player_SyncCustomSwordSpecialMaskB(this, play, 1);
     Player_HandleBronzeScale(this, play);
-    Dpad_Update(play);
     Ocarina_HandleWarp(this, play);
 }
 
@@ -316,7 +316,7 @@ int Player_DpadHook(Player* this, PlayState* play)
 {
     if (Player_UsingItem(this))
         return 1;
-    return Dpad_Use(play, DPF_ITEMS);
+    return Dpad_Use(play, DPF_ITEMS | DPF_EQUIP);
 }
 
 void Player_DrawHookshotReticleCustom(PlayState* play, Player* player)
