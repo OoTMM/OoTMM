@@ -496,7 +496,6 @@
 "can_reach_gerudo_valley_crate": "(is_child && soul_cucco) || can_longshot || can_use_deku_flower || climb_anywhere"
 "can_reach_lost_woods_gs_ledge": "can_ride_bean(BEAN_LOST_WOODS_LATE) || can_use_deku_flower || climb_anywhere"
 "can_reach_zora_river_hp": "(is_child && soul_cucco) || can_boomerang || has_hover_boots || air_movement || can_use_deku_flower || climb_anywhere || hookshot_anywhere || glitch_megaflip"
-"can_reach_botw_dead_hand": "can_crawl && event(BOTW_WATER_DRAINED)"
 "water_temple_gate_open": "event(WATER_TEMPLE_GATE_OPEN) || setting(openDungeonsOot, Water)"
 "can_hookshot_from_water_mq_2f": "can_hookshot_underwater || (can_hookshot && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)))"
 "lake_water_control": "(setting(erBoss, none) && setting(regionState, dungeonBeaten) && event(BOSS_MORPHA)) || event(CLEAR_STATE_LAKE)"
