@@ -11,6 +11,19 @@ PATCH_START 0x808b86f4
 PATCH_END
 
 PATCH_GROUP PG_ER_DOORS
+/* DoorShutter_SetupDoor: resolve the back side after the room and key */
+PATCH_START 0x808b8424
+  sw a2,0x18(sp)
+  sw t0,0x10(sp)
+  jal DoorShutter_BackType
+   move a0,a2
+  lw t0,0x10(sp)
+  lw a2,0x18(sp)
+  .rept 4
+    nop
+  .endr
+PATCH_END
+
 /* DoorShutter_Unbar: select Idle or UnbarredCheckSwitchFlag for this side.
  * Keep the relocated action addresses and the original beqz to Idle. */
 PATCH_START 0x808b92dc

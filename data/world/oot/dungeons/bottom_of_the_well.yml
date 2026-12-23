@@ -24,7 +24,7 @@
     "Bottom of the Well Basement Platform": "has_lens || climb_anywhere || hookshot_anywhere"
     "Bottom of the Well Main Room Pit": "true"
   doors:
-    "Bottom of the Well Main Room Door to Basement": "true"
+    "Bottom of the Well Main Room Door to Basement": "setting(erDoors, none) || silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
     "Bottom of the Well Main Room Door to Three Holes Room": "can_crawl"
     "Bottom of the Well Main Room Door to Big Hole Room": "has_lens"
     "Bottom of the Well Main Room Door to Flying Pots Room": "has_lens"
