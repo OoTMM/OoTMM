@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/dungeon.h>
+#include <combo/sr.h>
 #include <combo/config.h>
 #include <combo/entrance.h>
 #include <combo/actor.h>
@@ -88,6 +89,22 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
     return Flags_GetSwitch(play, flag);
 }
 
+static int DoorShutter_IsWellGate(DoorShutter* door)
+{
+    return gPlay->sceneId == SCE_OOT_BOTTOM_OF_THE_WELL &&
+        !Config_IsMq(MQ_BOTTOM_OF_THE_WELL) &&
+        DOORSHUTTER_GET_SWITCH_FLAG(&door->dyna.actor) == gSilverRupeeData[SR_BOTW].flag;
+}
+
+int DoorShutter_BackType(DoorShutter* door)
+{
+    if (door->doorType == 7)
+        return DoorShutter_IsWellGate(door) ? 2 : 1;
+    if (door->doorType == 5)
+        return 3;
+    return 0;
+}
+
 int DoorShutter_ShouldCheckSwitch(DoorShutter* door)
 {
     Actor* actor = &door->dyna.actor;
@@ -97,7 +114,7 @@ int DoorShutter_ShouldCheckSwitch(DoorShutter* door)
     if (door->doorType == 7)
     {
         TransitionActorEntry* entry = &gPlay->transiActorCtx.list[GET_TRANSITION_ACTOR_INDEX(actor)];
-        return actor->room != entry->sides[0].room;
+        return actor->room != entry->sides[0].room || DoorShutter_IsWellGate(door);
     }
     return door->doorType > 1;
 }

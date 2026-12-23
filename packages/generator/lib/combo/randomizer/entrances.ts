@@ -1,4 +1,4 @@
-import { DUNGEONS_BY_KEY, type LogicResult, type LogicResultWorld } from '@ootmm/logic';
+import { DUNGEONS_BY_KEY, passageHomes, type LogicResult, type LogicResultWorld } from '@ootmm/logic';
 
 import { GI } from '../data';
 import { ENTRANCES, SCENES } from '@ootmm/data';
@@ -44,14 +44,19 @@ export class RandomizerPatcherEntrances {
     }
     for (const [name, target] of this.world.bossPads ?? [])
       data.push([(entranceId(name) | 0x10000000) >>> 0, entranceId(target)]);
+    const homes = new Map<number, { game: string; dungeon: number }>();
     for (const [name, home] of this.world.doorHomes ?? []) {
       const dungeon = DUNGEONS_BY_KEY.get(home);
       if (!dungeon) throw new Error('Unknown room home: ' + home);
       data.push([(entranceId(name) | 0x20000000) >>> 0, dungeon.id]);
       const door = ENTRANCES[name as keyof typeof ENTRANCES];
+      if (door.type === 'door')
+        homes.set(door.id, { game: door.game, dungeon: dungeon.id });
       if (door.type === 'door' && door.locked && !this.world.doorLocks?.has(door.from))
         data.push([(entranceId(name) | 0x40000000) >>> 0, 0xffff]);
     }
+    for (const [id, home] of passageHomes(homes))
+      data.push([(id | 0x20000000 | (home.game === 'mm' ? 0x80000000 : 0)) >>> 0, home.dungeon]);
     const locks = this.world.doorLocks;
     if (locks) {
       const slots = new Map<number, number>();

@@ -122,7 +122,7 @@
   exits:
     "Bottom of the Well Main Room": "has_lens"
   doors:
-    "Bottom of the Well Main Room Door to Basement": "false" #can clear encounter?
+    "Bottom of the Well Main Room Door to Basement": "!setting(erDoors, none) && silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
   locations:
     "Bottom of the Well Pot Main Room Hidden 1": "true"
     "Bottom of the Well Pot Main Room Hidden 2": "true"

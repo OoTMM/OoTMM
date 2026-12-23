@@ -188,6 +188,11 @@ function(build game)
   endif()
   add_executable(${game} ${SOURCES} ${OVL_OBJECTS})
   target_compile_options(${game} PRIVATE "-ffunction-sections" "-fdata-sections")
+  if(game STREQUAL "mm")
+    target_compile_options(${game} PRIVATE
+      "$<$<COMPILE_LANGUAGE:C>:--param=jump-table-max-growth-ratio-for-size=100>"
+      "$<$<COMPILE_LANGUAGE:C>:-fno-inline-small-functions>")
+  endif()
   target_link_options(${game} PRIVATE "-Wl,--gc-sections")
   set_target_properties(${game} PROPERTIES LINK_DEPENDS "${ldscript}")
   add_dependencies(${game} ldscript_${game})

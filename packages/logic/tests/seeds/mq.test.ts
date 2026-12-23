@@ -6,7 +6,7 @@ import { test, expect } from 'vitest';
 import type { Item, ItemPlacement, PlayerItems } from '../../src';
 import { logicPassEntrances, AGE_ADULT, ItemGroups, Items, Pathfinder, exprTrue, locationData, makeLocation, makePlayerItem, worldState, dungeonControlProgram } from '../../src';
 import { makeDeps, makeState } from '../expr/helpers';
-import { isPlainDoor, physicalRoom } from '../../src/world/door-rooms';
+import { isPlainDoor, passageHomes, physicalRoom } from '../../src/world/door-rooms';
 import { homeKeys } from '../../src/world/home-keys';
 import { physicalEntrances } from '../../src/world/doors';
 import { makeTestSeed } from '../helpers';
@@ -104,6 +104,20 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
       }
     }
   }
+});
+
+test.each([0x116900, 0x216900])('Forest well inherits the mixed garden home in scene %i', base => {
+  const doors = new Map<number, number>();
+  for (const door of Object.values(ENTRANCES)) {
+    if (door.type === 'door' && (door.id & ~0xff) === base) {
+      const room = physicalRoom(door.id)! & 0xff;
+      doors.set(door.id, room === 7 || room === 8 ? 5 : 3);
+    }
+  }
+  const passages = passageHomes(doors);
+  expect(passages.get(base | 0x24) ?? passages.get(base | 0x26)).toBe(5);
+  for (const id of passages.keys())
+    expect(doors.has(id)).toBe(false);
 });
 
 const doorShuffleModes = ['none', 'ownDungeon', 'ownGame', 'full'] as const;

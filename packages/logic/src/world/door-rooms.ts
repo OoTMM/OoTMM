@@ -42,6 +42,32 @@ export function physicalRoom(id: number) {
   return room === undefined ? undefined : (scene << 8) | room;
 }
 
+export function passageHomes<T>(doors: ReadonlyMap<number, T>) {
+  const homes = new Map<number, T>();
+  const passages = new Map<number, T>();
+  for (const [id, home] of doors) {
+    const room = physicalRoom(id);
+    if (room !== undefined)
+      homes.set(room, home);
+  }
+
+  for (const [room, home] of homes) {
+    const base = room & ~0xff;
+    const sides = rooms[room >>> 8];
+    for (let i = 0; i < sides.length; ++i) {
+      if (sides[i] !== (room & 0xff))
+        continue;
+      const other = base | (i ^ 1);
+      const next = base | sides[i ^ 1];
+      if (homes.has(next) || doors.has(base | i) || doors.has(other))
+        continue;
+      homes.set(next, home);
+      passages.set(other, home);
+    }
+  }
+  return passages;
+}
+
 const plainDoors: Record<number, number[]> = {
   0x226: [4, 9, 12],
   0x22a: [2, 5, 6, 7, 11],
