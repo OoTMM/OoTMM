@@ -116,6 +116,8 @@
     "Bottom of the Well Main Room": "(is_child && (can_swim || (has_iron_boots && hookshot_anywhere))) || can_form_deku"
   doors:
     "Bottom of the Well Main Room Door to Deadhand Room": "true"
+  locations:
+    "Bottom of the Well Underwater 2": "(event(BOTW_WATER_DRAINED) || can_sink) && can_crawl"
 
 "Bottom of the Well Basement Exit":
   dungeon: BotW
