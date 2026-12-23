@@ -72,6 +72,43 @@ static u32 Door_Id(PlayState* play, u32 index, u32 side)
 static int sHomeRoom = -1;
 static int sHomeDungeon;
 
+static int Door_FindRoomHome(PlayState* play, int room)
+{
+    u8 queue[128];
+    u8 visited[16] = { 0 };
+    int count = 1;
+
+    queue[0] = room;
+    BITMAP8_SET(visited, room);
+    for (int n = 0; n < count; ++n)
+    {
+        room = queue[n];
+        for (int i = 0; i < play->transiActorCtx.numActors; ++i)
+        {
+            TransitionActorEntry* door = &play->transiActorCtx.list[i];
+            int side = door->sides[0].room == room;
+            int next;
+            u32 value;
+
+            if (!side && door->sides[1].room != room)
+                continue;
+            value = comboEntranceOverride(0x20000000 | Door_Id(play, i, side));
+            if (value != ENTR_INVALID)
+                return Entrance_ToAbsolute(value);
+
+            next = door->sides[side].room;
+            if (next >= 0 && !BITMAP8_GET(visited, next))
+            {
+                if (comboEntranceOverride(0x20000000 | Door_Id(play, i, !side)) != ENTR_INVALID)
+                    continue;
+                BITMAP8_SET(visited, next);
+                queue[count++] = next;
+            }
+        }
+    }
+    return -1;
+}
+
 int Door_RoomHome(PlayState* play)
 {
     int room = play->roomCtx.curRoom.num;
@@ -81,20 +118,7 @@ int Door_RoomHome(PlayState* play)
         return sHomeDungeon;
 
     sHomeRoom = room;
-    sHomeDungeon = -1;
-    for (int i = 0; i < play->transiActorCtx.numActors; ++i)
-    {
-        TransitionActorEntry* door = &play->transiActorCtx.list[i];
-        u32 value;
-        if (door->sides[0].room != room && door->sides[1].room != room)
-            continue;
-        value = comboEntranceOverride(0x20000000 | Door_Id(play, i, door->sides[0].room == room));
-        if (value != ENTR_INVALID)
-        {
-            sHomeDungeon = Entrance_ToAbsolute(value);
-            break;
-        }
-    }
+    sHomeDungeon = Door_FindRoomHome(play, room);
     return sHomeDungeon;
 }
 

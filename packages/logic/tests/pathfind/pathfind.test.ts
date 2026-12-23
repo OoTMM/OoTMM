@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { ItemPlacement, Location, World, WorldArea } from '../../src';
 
 import { makeSettings, Monitor, Random } from '@ootmm/core';
@@ -7,7 +7,7 @@ import { EntranceConnectivity, EntranceTrial } from '../../src/solver/entrances'
 import {
   AGE_ADULT, AGE_CHILD, MM_TIME_SLICES, Items, Pathfinder, makePlayerItem, makeLocation,
   exprAge, exprAnd, exprEnemy, exprEvent, exprFalse, exprFlagOff, exprFlagOn, exprHas, exprMmTime, exprOotTime, exprOr, exprTrue,
-  logicPassAnalysisFoolish, logicPassItemProperties, logicPassSolver, logicPassSolverValidate,
+  logicPassAnalysis, logicPassAnalysisFoolish, logicPassItemProperties, logicPassSolver, logicPassSolverValidate,
 } from '../../src';
 
 /*
@@ -67,6 +67,51 @@ function makeWorld(areas: World['areas'], locations: string[] = []): World {
     exprParsers: {} as any,
   };
 }
+
+describe('playthrough analysis', () => {
+  function input() {
+    const world = makeWorld({
+      'OOT SPAWN': makeArea({
+        locations: { [LOC_A]: exprTrue() },
+        events: { OOT_GANON: exprHas(Items.OOT_BOW, 1) },
+      }),
+    }, [LOC_A]);
+    return {
+      settings: SETTINGS, worlds: [world], random: new Random(), startingItems: new Map(),
+      monitor: new Monitor({ onLog: () => {} }),
+      items: new Map([[makeLocation(LOC_A, 0), makePlayerItem(Items.OOT_BOW, 0)]]),
+      ...logicPassItemProperties({ settings: SETTINGS }),
+    };
+  }
+
+  it('restores omitted checks if a recursive shortcut cannot be replayed sphere by sphere', () => {
+    const run = Pathfinder.prototype.run;
+    let calls = 0;
+    const spy = vi.spyOn(Pathfinder.prototype, 'run').mockImplementation(function (this: Pathfinder, state, opts) {
+      if (++calls > 30)
+        throw new Error('Playthrough did not converge');
+      const result = run.call(this, state, opts);
+      if (opts?.recursive && opts.restrictedLocations)
+        result.goal = true;
+      return result;
+    });
+    try {
+      const { analysis } = logicPassAnalysis(input());
+      expect(analysis.spheres).toEqual([
+        [{ type: 'location', location: makeLocation(LOC_A, 0) }],
+        [{ type: 'event', event: 'OOT_GANON', playerId: 0 }],
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('stops if even the unrestricted world cannot reach the goal', () => {
+    const state = input();
+    state.worlds[0].areas['OOT SPAWN'].events = {};
+    expect(() => logicPassAnalysis(state)).toThrow('Playthrough stalled');
+  });
+});
 
 it('a single starting check can lead to the last two Song of Time notes', async () => {
   const settings = makeSettings({ goal: 'ganon', songs: 'notes', erDoors: 'full' });

@@ -42,6 +42,7 @@
 
 "Jabu-Jabu Parasite Fork":
   events:
+    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     PARASITE: "event(RED_PARASITE) && event(BLUE_PARASITE) && event(GREEN_PARASITE)"
   dungeon: JJ
   doors:
@@ -132,6 +133,7 @@
 "Jabu-Jabu Big Octo":
   dungeon: JJ
   events:
+    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     BIG_OCTO: "soul_octorok && event(PARASITE) && event(RUTO_AVAILABLE) && (can_use_sword || can_use_sticks)"
   doors:
     "Jabu-Jabu Octo Room Door to After Octo Room": "event(BIG_OCTO) || climb_anywhere"

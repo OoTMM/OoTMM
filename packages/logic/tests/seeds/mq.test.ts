@@ -108,6 +108,27 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
 
 const doorShuffleModes = ['none', 'ownDungeon', 'ownGame', 'full'] as const;
 
+test.each(doorShuffleModes)('Jabu rooms provide Ruto locally with door shuffle set to %s', async erDoors => {
+  for (const mq of [false, true]) {
+    const opts = options({ seed: 'DOOR-RUTO', settings: {
+      erDoors, soulsNpcOot: true, mqDungeons: { type: mq ? 'all' : 'none' },
+    } });
+    const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
+    const available = (area: string, soul: boolean) =>
+      world.areas['OOT Jabu-Jabu ' + area].events.OOT_RUTO_AVAILABLE?.eval(makeState({
+        items: new Map(soul ? [[Items.OOT_SOUL_NPC_RUTO, 1]] : []),
+      }), makeDeps()).result ?? false;
+
+    for (const area of mq ? ['Big Octo Room'] : ['Parasite Fork', 'Big Octo']) {
+      expect(available(area, false)).toBe(false);
+      expect(available(area, true)).toBe(erDoors !== 'none');
+    }
+    const original = mq ? 'Ruto Section Bottom Floor' : 'Hole Room';
+    expect(available(original, false)).toBe(false);
+    expect(available(original, true)).toBe(true);
+  }
+});
+
 test.each(doorShuffleModes)('permanent bars and puzzle shutters with door shuffle set to %s', async erDoors => {
   const opts = options({ seed: 'DOOR-BARS', settings: { erDoors, mqDungeons: { type: 'all' }, soulsEnemyMm: true } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);

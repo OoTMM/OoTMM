@@ -175,6 +175,7 @@
   doors:
     "MQ Jabu-Jabu Octo Room Door to Basement": "true"
   events:
+    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     JABU_BIG_OCTO: "soul_octorok && (can_use_sticks || has_weapon) && event(RUTO_AVAILABLE)"
 
 "Jabu-Jabu Above Big Octo Fight":
