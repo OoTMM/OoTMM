@@ -14,7 +14,7 @@
   dungeon: BotW
   exits:
     "Bottom of the Well": "can_crawl"
-    "Bottom of the Well Main Room": "get_past_skulltulas_no_stone || climb_anywhere" #can clear encounter?
+    "Bottom of the Well Main Room": "get_past_skulltulas_no_stone || climb_anywhere || setting(enemyShuffleOot)"
 
 "Bottom of the Well Main Room":
   dungeon: BotW
