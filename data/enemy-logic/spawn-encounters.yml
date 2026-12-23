@@ -404,7 +404,7 @@ spawns:
     - { room: 21, enemy: Stalfos, slots: [16, 17] }
 
   OOT_BOTTOM_OF_THE_WELL:
-    - { room: 0, enemy: Skulltula, slots: [0, 1, 2, 3] }
+    - { room: 0, enemy: Skulltula, slots: [0, 1, 2, 3], deny: large-enemies }
     - { room: 0, enemy: Wallmaster, slots: [4] }
     - { room: 0, enemy: Like Like, slots: [5] }
     - { room: 0, enemy: Bubble, slots: [33] }
@@ -418,10 +418,10 @@ spawns:
 
   OOT_BOTTOM_OF_THE_WELL_MQ:
     - { room: 0, enemy: Skullwalltula, slots: [0, 1] }
-    - { room: 0, enemy: Skulltula, slots: [2] }
+    - { room: 0, enemy: Skulltula, slots: [2], deny: large-enemies }
     - { room: 0, enemy: Wallmaster, slots: [3], deny: chest-blockers }
     - { room: 0, enemy: ReDead, slots: [4] }
-    - { room: 1, enemy: Skulltula, slots: [1, 2, 3] }
+    - { room: 1, enemy: Skulltula, slots: [1, 2, 3], deny: large-enemies }
     - { room: 1, enemy: Wallmaster, slots: [4] }
     - { room: 1, enemy: ReDead, slots: [5, 6, 7, 8, 9] }
     - { room: 2, enemy: ReDead, slots: [0] }
