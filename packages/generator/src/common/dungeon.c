@@ -1,6 +1,18 @@
 #include <combo.h>
 #include <combo/dungeon.h>
 #include <combo/config.h>
+#include <combo/entrance.h>
+
+int Dungeon_HasMmClock(PlayState* play)
+{
+    int home = Door_RoomHome(play);
+    if (home < 0)
+        home = Dungeon_Current(play);
+
+    return (home >= DUNGEONID_TEMPLE_WOODFALL && home <= DUNGEONID_SPIDER_HOUSE_OCEAN) ||
+           (home >= DUNGEONID_BENEATH_THE_WELL && home <= DUNGEONID_PIRATE_FORTRESS) ||
+           (home == DUNGEONID_MOON && Config_Flag(CFG_ER_DOORS_MOON));
+}
 
 void Dungeon_SetFlags(int dungeonId, int flags)
 {

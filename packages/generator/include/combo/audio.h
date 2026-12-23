@@ -37,6 +37,9 @@ void    Audio_SetCutsceneFlag(int flag);
 u16     Audio_GetActiveSeqId(int channel);
 void    Audio_DisplayMusicName(PlayState* play);
 void    Audio_SetRoomMusic(PlayState* play, int home);
+#if defined(GAME_OOT)
+void    Audio_FinalHours(PlayState* play);
+#endif
 void    Audio_InitRoomMusic(void);
 void    Audio_SaveRoomMusic(void);
 void    Audio_BeginRoomMusicBuffer(u32 entrance);

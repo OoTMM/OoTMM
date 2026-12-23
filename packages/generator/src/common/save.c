@@ -391,7 +391,7 @@ void Save_CopyMM(int fileIndexDst, int fileIndexSrc)
     copyRawSave(0x18000 + 0x4000 * fileIndexDst, 0x18000 + 0x4000 * fileIndexSrc, 0x4000);
 }
 
-void comboHandleAutoInvertClockSpeed(void)
+int Time_InvertedSpeed(void)
 {
     s32 invertSpeed;
 
@@ -407,8 +407,13 @@ void comboHandleAutoInvertClockSpeed(void)
     if(Config_Flag(CFG_MM_CLOCK_SPEED_SUPERFAST))
         invertSpeed = -12;
 
+    return invertSpeed;
+}
+
+void comboHandleAutoInvertClockSpeed(void)
+{
     if (Config_Flag(CFG_MM_AUTO_INVERT_ALWAYS) || (Config_Flag(CFG_MM_AUTO_INVERT_FIRST_CYCLE) && gMmSave.info.playerData.songOfTimeCount == 0))
-        gMmSave.daySpeed = invertSpeed;
+        gMmSave.daySpeed = Time_InvertedSpeed();
 }
 
 void comboClearCustomRespawn(CustomRespawnMode customRespawnMode)

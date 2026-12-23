@@ -50,6 +50,14 @@ void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
     }
 }
 
+void Interface_PrepareMoonCrash(void)
+{
+    gSave.day = 4;
+    gSave.daysElapsed = 4;
+    gSave.cutscene = 0;
+    gSave.time = CLOCK_TIME(6, 0) + 10;
+}
+
 void Interface_SkipMoonCrash(PlayState* play)
 {
     if(play->actorCtx.flags & (1 << 1))
@@ -60,15 +68,14 @@ void Interface_SkipMoonCrash(PlayState* play)
         gSave.daysElapsed = 0;
         play->nextEntrance = ENTR_MM_CLOCK_TOWER_MOON_CRASH;
         Sram_SaveEndOfCycle(play);
+        gSave.cutscene = 0;
+        gSave.time = CLOCK_TIME(6, 0) + 10;
     }
     else
     {
-        gSave.day = 4;
-        gSave.daysElapsed = 4;
-        play->nextEntrance = 0x54c0;
+        Interface_PrepareMoonCrash();
+        play->nextEntrance = ENTR_MM_TERMINA_FIELD_MOON_CRASH;
     }
-    gSave.cutscene = 0;
-    gSave.time = CLOCK_TIME(6, 0) + 10;
     play->transitionTrigger = TRANS_TRIGGER_START;
     play->transitionType = TRANS_TYPE_FADE_WHITE;
 }

@@ -372,6 +372,7 @@ export const CONFVARS = [
   'ENEMY_INFINITE_RANGE',
   'ER_DOORS_HINTS',
   'DEATH_LINK',
+  'ER_DOORS_MOON',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];

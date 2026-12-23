@@ -280,7 +280,9 @@ void AudioCustom_Init(void)
     }
 }
 
+#define MUSIC_FINAL_HOURS 30
 static const u8 kHomeMusic[] = {
+    [MUSIC_FINAL_HOURS] = MASK_FOREIGN_BGM | NA_BGM_MM_FINAL_HOURS,
     [DUNGEONID_DEKU_TREE] = 0x1c,
     [DUNGEONID_DODONGOS_CAVERN] = 0x18,
     [DUNGEONID_JABU_JABU] = 0x26,
@@ -354,7 +356,7 @@ typedef struct
 }
 AudioPersistentCache;
 
-static ROOM_AUDIO void Audio_PopFanfareCache(int table)
+static void Audio_PopFanfareCache(int table)
 {
     if (table == 1 && FONT_CACHE->count)
     {
@@ -433,6 +435,12 @@ static u8 sSceneSequence;
 
 #define ROOM_SEQUENCE_PROXY 0x1c
 
+static int RoomFinalHours(int home)
+{
+    return home >= 0 && home < ARRAY_COUNT(kHomeMusic) &&
+        (kHomeMusic[home] & MASK_FOREIGN_BGM) && gMmSave.day == 3 && gMmSave.time < 0x4000;
+}
+
 enum
 {
     BRIDGE_IDLE,
@@ -483,8 +491,12 @@ ROOM_AUDIO int Audio_RoomMusicPlaying(void)
 ROOM_AUDIO void Audio_SetRoomMusic(PlayState* play, int home)
 {
     sMusicDestination = ENTR_INVALID;
+    if (RoomFinalHours(home))
+        home = MUSIC_FINAL_HOURS;
     if (home < 0 || home >= ARRAY_COUNT(kHomeMusic) || !kHomeMusic[home])
     {
+        if (sMusicHome == MUSIC_FINAL_HOURS)
+            gSaveContext.seqId = (u8)NA_BGM_DISABLED;
         sMusicHome = sSavedHome = -1;
         sRoomSequence = 0;
     }
@@ -505,6 +517,20 @@ ROOM_AUDIO void Audio_SetRoomMusic(PlayState* play, int home)
         banks[sRoomSequence] : SEQ_BANK_LIST_OFFSET(ROOM_SEQUENCE_PROXY);
 #endif
 }
+
+#if defined(GAME_OOT)
+void Audio_FinalHours(PlayState* play)
+{
+    if (sMusicHome != MUSIC_FINAL_HOURS)
+        Audio_SetRoomMusic(play, MUSIC_FINAL_HOURS);
+    else if (Audio_GetActiveSeqId(SEQ_PLAYER_BGM_MAIN) == ROOM_SEQUENCE_PROXY &&
+             (!(MAIN_PLAYER[0] & 0x80) || MAIN_PLAYER[4] == sRoomSequence))
+        return;
+
+    gSaveContext.seqId = sSceneSequence;
+    Audio_PlaySequenceWithSeqPlayerIO(SEQ_PLAYER_BGM_MAIN, sSceneSequence, 2, 7, -1);
+}
+#endif
 
 static ROOM_AUDIO void transferScript(RoomScript* saved, u8* live, int restore)
 {
@@ -994,7 +1020,17 @@ void Audio_ExportRoomMusic(void)
 
 ROOM_AUDIO void Audio_InitRoomSequence(int player, int seq, int arg)
 {
-    int room = player == 0 && sMusicHome >= 0 && seq == sSceneSequence;
+#if defined(GAME_MM)
+    if (player == SEQ_PLAYER_BGM_MAIN && seq == NA_BGM_MM_FINAL_HOURS &&
+        sMusicHome != MUSIC_FINAL_HOURS && RoomFinalHours(sMusicHome))
+    {
+        sMusicHome = MUSIC_FINAL_HOURS;
+        sSavedHome = -1;
+        sRoomSequence = sSceneSequence = NA_BGM_MM_FINAL_HOURS;
+        gSaveContext.seqId = sSceneSequence;
+    }
+#endif
+    int room = player == SEQ_PLAYER_BGM_MAIN && sMusicHome >= 0 && seq == sSceneSequence;
     if (room)
         seq = sRoomSequence;
     ((void (*)(int, int, int))INIT_SEQUENCE)(player, seq, arg);

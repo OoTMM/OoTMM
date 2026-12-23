@@ -7,12 +7,20 @@ void Interface_Update(PlayState* play);
 void Interface_AgonyIconTick(void);
 void Interface_AgonyIconDraw(PlayState* play);
 void Interface_AfterDraw(void);
+#if defined(GAME_OOT)
+int Interface_MmClockActive(PlayState* play);
+void Interface_UpdateMmClock(PlayState* play);
+int Interface_StartMmTimeSong(PlayState* play, int inverted);
+int Interface_UpdateMmTimeSong(PlayState* play);
+#endif
 
 void Interface_SetSubTimerToFinalSecond(PlayState* play);
 
 #if defined(GAME_MM)
 void Interface_NewDay(PlayState* play, int day);
 void Interface_SetHudVisibility(u16 hudVisibility);
+#define ENTR_MM_TERMINA_FIELD_MOON_CRASH 0x54c0
+void Interface_PrepareMoonCrash(void);
 void Interface_SkipMoonCrash(PlayState* play);
 void Rupees_ChangeBy(s16 rupeeChange);
 

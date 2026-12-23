@@ -25,18 +25,14 @@ export function needsBossKey(physical: string, home: string, settings: Settings)
     ? keys.boss : undefined;
 }
 
-export function homeKeyPlan(world: World, pairs: RoomExchange[], settings: Settings, layout?: World) {
+export function homeKeyPlan(world: World, assignments: RoomExchange[], settings: Settings, layout?: World) {
   const homes = new Map<Entrance, string>();
   const approaches = new Map<string, string>();
-  function assign(room: RoomExchange[0], home: string) {
+  for (const [room, home] of assignments) {
     for (const id of room.doors)
-      homes.set(id, home);
+      homes.set(id, home.dungeon);
     if (room.boss)
-      approaches.set(home, room.dungeon);
-  }
-  for (const [a, b] of pairs) {
-    assign(a, b.dungeon);
-    assign(b, a.dungeon);
+      approaches.set(home.dungeon, room.dungeon);
   }
   const locks = new Map<string, WorldArea['doorLock']>();
   const ids = new Map<string, Set<number>>();

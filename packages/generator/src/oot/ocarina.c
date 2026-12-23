@@ -7,6 +7,8 @@
 #include <combo/actor.h>
 #include <combo/math.h>
 #include <combo/audio.h>
+#include <combo/interface.h>
+#include <combo/context.h>
 
 typedef enum {
     CUSTOM_SONG_NONE,
@@ -20,7 +22,11 @@ typedef enum {
     CUSTOM_SONG_GORON_HALF,
     CUSTOM_SONG_ZORA,
     CUSTOM_SONG_ORDER,
+    CUSTOM_SONG_INVERTED_TIME,
     CUSTOM_SONG_MAX,
+    CUSTOM_SONG_MM_TIME_PROMPT,
+    CUSTOM_SONG_TIME_CHOICE,
+    CUSTOM_SONG_RESET_CYCLE,
 } CustomOcarinaSong;
 
 extern u32 gOcarinaPressedButtons;
@@ -49,6 +55,22 @@ static OcarinaSongButtons sSongElegy = {
         OCARINA_BTN_C_RIGHT,
         OCARINA_BTN_C_UP,
         OCARINA_BTN_C_LEFT,
+    }
+};
+
+static OcarinaSongButtons sSongTime = {
+    6,
+    {
+        OCARINA_BTN_C_RIGHT, OCARINA_BTN_A, OCARINA_BTN_C_DOWN,
+        OCARINA_BTN_C_RIGHT, OCARINA_BTN_A, OCARINA_BTN_C_DOWN,
+    }
+};
+
+static OcarinaSongButtons sSongInvertedTime = {
+    6,
+    {
+        OCARINA_BTN_C_DOWN, OCARINA_BTN_A, OCARINA_BTN_C_RIGHT,
+        OCARINA_BTN_C_DOWN, OCARINA_BTN_A, OCARINA_BTN_C_RIGHT,
     }
 };
 
@@ -153,7 +175,17 @@ void Ocarina_CheckCustomSongs(void)
         comboCheckSong(&sSongElegy, CUSTOM_SONG_ELEGY);
     }
 
-    if (gSave.info.inventory.quest.songTime && Config_Flag(CFG_OOT_SONG_OF_DOUBLE_TIME))
+    if (Interface_MmClockActive(gPlay))
+    {
+        if (gMmSave.info.inventory.quest.songTime)
+        {
+            if (!gSave.info.inventory.quest.songTime && gPlay->msgCtx.ocarinaAction == OCARINA_ACTION_FREE_PLAY)
+                comboCheckSong(&sSongTime, CUSTOM_SONG_TIME);
+            comboCheckSong(&sSongDoubleTime, CUSTOM_SONG_DOUBLE_TIME);
+            comboCheckSong(&sSongInvertedTime, CUSTOM_SONG_INVERTED_TIME);
+        }
+    }
+    else if (gSave.info.inventory.quest.songTime && Config_Flag(CFG_OOT_SONG_OF_DOUBLE_TIME))
     {
         comboCheckSong(&sSongDoubleTime, CUSTOM_SONG_DOUBLE_TIME);
     }
@@ -337,6 +369,15 @@ static OcarinaNote sOcarinaCustomSongNotes[CUSTOM_SONG_MAX - 1][20] = {
         { OCARINA_PITCH_NONE, 0, 96, 0, 0, 0 },
 
     },
+    {
+        { OCARINA_PITCH_F4, 32, 84, 0, 0, 0 },
+        { OCARINA_PITCH_D4, 65, 88, 0, 0, 0 },
+        { OCARINA_PITCH_A4, 33, 80, 0, 0, 0 },
+        { OCARINA_PITCH_F4, 32, 84, 0, 0, 0 },
+        { OCARINA_PITCH_D4, 65, 88, 0, 0, 0 },
+        { OCARINA_PITCH_A4, 99, 84, 0, 0, 0 },
+        { OCARINA_PITCH_NONE, 0, 90, 0, 0, 0 },
+    },
 };
 
 void Ocarina_AfterStart()
@@ -377,6 +418,14 @@ void Ocarina_AfterStart()
                 break;
             case CUSTOM_SONG_ELEGY:
                 check = gCustomSave.hasElegy;
+                break;
+            case CUSTOM_SONG_TIME:
+                check = !gSave.info.inventory.quest.songTime && gMmSave.info.inventory.quest.songTime &&
+                    Interface_MmClockActive(gPlay) && gPlay->msgCtx.ocarinaAction == OCARINA_ACTION_FREE_PLAY;
+                break;
+            case CUSTOM_SONG_DOUBLE_TIME:
+            case CUSTOM_SONG_INVERTED_TIME:
+                check = gMmSave.info.inventory.quest.songTime && Interface_MmClockActive(gPlay);
                 break;
             case CUSTOM_SONG_ORDER:
                 check = gCustomSave.hasSongOrder;
@@ -590,6 +639,27 @@ static void changeAgeMessage(PlayState* play, s32 toChild)
     comboTextAppendStr(&b, TEXT_CZ "?" TEXT_NL TEXT_NL TEXT_COLOR_GREEN TEXT_CHOICE2 "OK" TEXT_NL "No" TEXT_END);
 }
 
+static void resetCycleMessage(PlayState* play)
+{
+    char* b = play->msgCtx.font.msgBuf;
+    comboTextAppendHeader(&b);
+    comboTextAppendStr(&b, "Save and reset the MM cycle?" TEXT_NL
+        "Return to your MM entry point." TEXT_NL TEXT_CHOICE2 TEXT_COLOR_GREEN
+        "Cancel" TEXT_NL "Reset cycle" TEXT_END);
+    play->msgCtx.choiceIndex = 0;
+    sInCustomSong = CUSTOM_SONG_RESET_CYCLE;
+}
+
+static void timeChoiceMessage(PlayState* play)
+{
+    char* b = play->msgCtx.font.msgBuf;
+    comboTextAppendHeader(&b);
+    comboTextAppendStr(&b, "Song of Time" TEXT_NL TEXT_CHOICE3 TEXT_COLOR_GREEN);
+    comboTextAppendStr(&b, gSave.age == AGE_CHILD ? "Become an adult" : "Become a child");
+    comboTextAppendStr(&b, TEXT_NL "Reset MM cycle" TEXT_NL "Cancel" TEXT_END);
+    sInCustomSong = CUSTOM_SONG_TIME_CHOICE;
+}
+
 static void soaringNoStatuesMessage(PlayState* play)
 {
     char* b;
@@ -759,11 +829,27 @@ void Ocarina_HandleLastPlayedSong(PlayState* play, Player* player, s16 lastPlaye
         case CUSTOM_SONG_SOARING:
             SetupSoaring(play);
             break;
+        case CUSTOM_SONG_TIME:
+            PlayerDisplayTextBox(play, 0x88d, NULL);
+            resetCycleMessage(play);
+            break;
         case CUSTOM_SONG_ELEGY:
             HandleElegy(play);
             break;
         case CUSTOM_SONG_DOUBLE_TIME:
-            SetupSongOfDoubleTime(play);
+        case CUSTOM_SONG_INVERTED_TIME:
+            if (Interface_MmClockActive(play))
+            {
+                int inverted = sInCustomSong == CUSTOM_SONG_INVERTED_TIME;
+                sInCustomSong = Interface_StartMmTimeSong(play, inverted) ? CUSTOM_SONG_MM_TIME_PROMPT : CUSTOM_SONG_NONE;
+            }
+            else if (sInCustomSong == CUSTOM_SONG_DOUBLE_TIME)
+                SetupSongOfDoubleTime(play);
+            else
+            {
+                play->msgCtx.ocarinaMode = OCARINA_MODE_04;
+                sInCustomSong = CUSTOM_SONG_NONE;
+            }
             break;
         case CUSTOM_SONG_HEALING:
         case CUSTOM_SONG_AWAKENING:
@@ -779,6 +865,7 @@ void Ocarina_HandleLastPlayedSong(PlayState* play, Player* player, s16 lastPlaye
     }
 
     s32 canChangeAge;
+    int canReset;
 
     switch (lastPlayedSong)
     {
@@ -795,10 +882,9 @@ void Ocarina_HandleLastPlayedSong(PlayState* play, Player* player, s16 lastPlaye
 #if defined(DEBUG)
         canChangeAge = 1;
 #endif
-        if (play->msgCtx.ocarinaAction != 0x29) /* OCARINA_ACTION_FREE_PLAY_DONE */
-        {
-            canChangeAge = 0;
-        }
+        if (play->msgCtx.ocarinaAction != OCARINA_ACTION_FREE_PLAY_DONE)
+            break;
+        canReset = gMmSave.info.inventory.quest.songTime && Interface_MmClockActive(play);
         if (canChangeAge)
         {
             switch (play->sceneId)
@@ -842,7 +928,7 @@ void Ocarina_HandleLastPlayedSong(PlayState* play, Player* player, s16 lastPlaye
                 break;
             }
         }
-        if (canChangeAge)
+        if (canChangeAge || canReset)
         {
             ActorContext* actorCtx;
             Actor* actor;
@@ -858,19 +944,23 @@ void Ocarina_HandleLastPlayedSong(PlayState* play, Player* player, s16 lastPlaye
 
                     timeblock = (Actor_ObjTimeblockWarp2Block*)actor;
                     if (timeblock->demoEffectTimer != 0)
-                    {
-                        canChangeAge = 0;
-                        break;
-                    }
+                        return;
                 }
                 actor = actor->next;
             }
         }
-        if (canChangeAge)
+        if (canChangeAge || canReset)
         {
             PlayerDisplayTextBox(play, 0x88d, NULL);
-            changeAgeMessage(play, !gSaveContext.save.age);
-            sInCustomSong = CUSTOM_SONG_TIME;
+            if (canReset && canChangeAge)
+                timeChoiceMessage(play);
+            else if (canReset)
+                resetCycleMessage(play);
+            else
+            {
+                changeAgeMessage(play, !gSaveContext.save.age);
+                sInCustomSong = CUSTOM_SONG_TIME;
+            }
         }
         break;
     }
@@ -921,24 +1011,40 @@ void ageSwap(PlayState* play)
 
 static void HandleSongOfTime(PlayState* play)
 {
-    int msgState;
+    int state = Message_GetState(&play->msgCtx);
+    int action = sInCustomSong;
+    int choice = play->msgCtx.choiceIndex;
 
-    msgState = Message_GetState(&play->msgCtx);
-    if (msgState == 2)
+    if (action != CUSTOM_SONG_TIME && state == TEXT_STATE_CHOICE &&
+        (play->state.input[0].press.button & B_BUTTON))
     {
-        /* Stop ocarina */
-        sInCustomSong = CUSTOM_SONG_NONE;
-
-        if (play->msgCtx.choiceIndex == 0)
-        {
-            ageSwap(play);
-        }
-        else
-        {
-            PlaySound(0x480A);
-            play->msgCtx.ocarinaMode = 4; /* OCARINA_MODE_END */
-        }
+        Message_Close(play);
+        choice = -1;
     }
+    else if (state != TEXT_STATE_CLOSING)
+        return;
+
+    if (action == CUSTOM_SONG_TIME_CHOICE && choice == 1)
+    {
+        Message_ContinueTextbox(play, 0x88d);
+        resetCycleMessage(play);
+        return;
+    }
+    sInCustomSong = CUSTOM_SONG_NONE;
+    if (action != CUSTOM_SONG_RESET_CYCLE && choice == 0)
+    {
+        ageSwap(play);
+        return;
+    }
+    play->msgCtx.ocarinaMode = OCARINA_MODE_04;
+    if (action == CUSTOM_SONG_RESET_CYCLE && choice == 1 &&
+        Interface_MmClockActive(play) && gMmSave.info.inventory.quest.songTime)
+    {
+        gComboCtx.pendingCycleReset = 1;
+        comboTransition(play, MASK_FOREIGN_ENTRANCE | ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER);
+    }
+    else
+        PlaySound(0x480A);
 }
 
 extern Vec3f gPlayerLastSafePos;
@@ -1084,10 +1190,16 @@ void Ocarina_HandleCustomSongs(Player* player, PlayState* play)
         HandleSoaring(play);
         break;
     case CUSTOM_SONG_TIME:
+    case CUSTOM_SONG_TIME_CHOICE:
+    case CUSTOM_SONG_RESET_CYCLE:
         HandleSongOfTime(play);
         break;
     case CUSTOM_SONG_DOUBLE_TIME:
         HandleSongOfDoubleTime(play);
+        break;
+    case CUSTOM_SONG_MM_TIME_PROMPT:
+        if (!Interface_MmClockActive(play) || !Interface_UpdateMmTimeSong(play))
+            sInCustomSong = CUSTOM_SONG_NONE;
         break;
     }
 }
@@ -1103,6 +1215,7 @@ static s16 sCustomSongActorEffectIds[CUSTOM_SONG_MAX - 1] = {
     ACTOR_CUSTOM_OCEFF_WIPE5,
     ACTOR_CUSTOM_OCEFF_WIPE5,
     ACTOR_CUSTOM_OCEFF_WIPE5,
+    ACTOR_OCEFF_WIPE,
 };
 
 static u16 sCustomSongActorEffectParams[CUSTOM_SONG_MAX - 1] = {
@@ -1115,7 +1228,8 @@ static u16 sCustomSongActorEffectParams[CUSTOM_SONG_MAX - 1] = {
     1,
     1,
     2,
-    4
+    4,
+    1,
 };
 
 void Ocarina_ResetOcarinaNoteState()
@@ -1165,6 +1279,7 @@ static u16 sOcarinaCustomSongFanfares[CUSTOM_SONG_MAX - 1] = {
     FANFARE_SONG_GORON_HALF,
     FANFARE_SONG_ZORA,
     FANFARE_SONG_ORDER,
+    FANFARE_MM(NA_BGM_MM_INVERTED_SONG_OF_TIME),
 };
 
 void Ocarina_PlayFanfare(u16 seqId)
@@ -1263,6 +1378,7 @@ const char* sCustomSongPlayedText[CUSTOM_SONG_MAX - 1] = {
     TEXT_COLOR_RED "Goron Lullaby Intro",
     TEXT_COLOR_RED "New Wave Bossa Nova",
     TEXT_COLOR_RED "Oath to Order",
+    TEXT_COLOR_RED "Inverted Song of Time",
 };
 
 void Ocarina_DisplaySongPlayedTextbox(PlayState* play, u16 textId)

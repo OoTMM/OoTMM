@@ -1,3 +1,4 @@
+import { exprTransform } from '../world/optimizer';
 import { homeKeyPlan, homeKeys } from '../world/home-keys';
 import { Items, makePlayerItem } from '../items';
 import type { Settings, Region } from '@ootmm/core';
@@ -373,6 +374,7 @@ class WorldShuffler {
   private usedEntrancesSrc: Set<Entrance>;
   private usedEntrancesDst: Set<Entrance>;
   private sotExpr: Expr;
+  private ootCycleReset?: Expr;
   private connectivity?: EntranceConnectivity;
   private readonly worlds: World[];
   private readonly pathfinder: Pathfinder;
@@ -448,6 +450,18 @@ class WorldShuffler {
     return expr;
   }
 
+  private ootCycleResetExpr() {
+    const { oot, mm } = this.world.exprParsers;
+    return this.ootCycleReset ??= exprAnd([
+      mm.parse('has_song_time'),
+      oot.parse('has_ocarina && ocarina_button_a && ocarina_button_right && ocarina_button_down'),
+    ]);
+  }
+
+  private addOotCycleReset(area: WorldArea) {
+    area.events.MM_ACCESS = this.ootCycleResetExpr();
+  }
+
   private songOfTime(e: Expr): Expr {
     let result = this.withReset.get(e);
     if (!result) {
@@ -511,7 +525,13 @@ class WorldShuffler {
     if (physical !== original)
       expr = homeBossKey(expr, BOSS_METADATA_BY_ENTRANCE.get(physical)!.dungeon, BOSS_METADATA_BY_ENTRANCE.get(original)!.dungeon, this.settings);
 
-    if (entranceReplacement.game === 'mm' && !(entranceReplacement.flags.includes('no-sot'))) {
+    const dungeon = world.roomExchanges && entranceReplacement.type === 'door'
+      ? world.areas[entranceReplacement.to].dungeon : undefined;
+    const mmClock = (dungeon && homeKeys.get(dungeon)?.isMm) ?? (entranceReplacement.game === 'mm');
+    if (!mmClock && entranceOriginal.type === 'door' && entranceOriginal.game === 'mm' && dungeon) {
+      expr = exprTransform(expr, e => e.type === 'event' && e.event === 'MM_ACCESS' ? exprTrue() : null);
+    }
+    if (mmClock && !entranceReplacement.flags.includes('no-sot')) {
       /* Add MM Access rule */
       let mmAccessExpr = expr;
       const existing = areaFrom.exits['MM ACCESS'];
@@ -520,8 +540,9 @@ class WorldShuffler {
       }
       areaFrom.exits['MM ACCESS'] = mmAccessExpr;
 
-      /* Account for song of time */
-      expr = this.songOfTime(expr);
+      expr = entranceReplacement.game === 'oot'
+        ? exprAnd([expr, exprOr([this.sotExpr, this.ootCycleResetExpr()])])
+        : this.songOfTime(expr);
     }
 
     const previous = areaFrom.exits[entranceReplacement.to];
@@ -569,6 +590,8 @@ class WorldShuffler {
         /* Patch dungeon and region */
         world.areas[a].dungeon = bossSrc.dungeon;
         world.areas[a].region = DUNGEONS_REGIONS[bossSrc.dungeon];
+        if (world.areas[a].game === 'oot' && ENTRANCES[original].game === 'mm')
+          this.addOotCycleReset(world.areas[a]);
 
         /* Patch locations */
         for (const loc of Object.keys(world.areas[a].locations)) {
@@ -587,7 +610,10 @@ class WorldShuffler {
     for (const name of changed)
       world.areas[name] = base.areas[name];
     changed.length = 0;
-    delete world.areas['ASSUMED'];
+    if (base.areas['ASSUMED'])
+      world.areas['ASSUMED'] = base.areas['ASSUMED'];
+    else
+      delete world.areas['ASSUMED'];
     const spawn = base.areas['OOT SPAWN'];
     world.areas['OOT SPAWN'] = { ...spawn, exits: { ...spawn.exits }, events: { ...spawn.events } };
     const assumedSets: Set<Entrance>[] = [];
@@ -614,7 +640,7 @@ class WorldShuffler {
     }
 
     if (assumedSets.length) {
-      const assumedExits: {[k: string]: Expr} = {};
+      const assumedExits: {[k: string]: Expr} = { ...base.areas['ASSUMED']?.exits };
       for (const s of assumedSets) {
         for (const e of s) {
           const ee = ENTRANCES[e];
@@ -660,14 +686,17 @@ class WorldShuffler {
     const newWorld = cloneWorld(this.world);
     const sources = new Map<Entrance, Entrance>();
     if (exchanges) {
+      applyRoomHomes(newWorld, this.world, exchanges);
       overrides = { ...overrides };
-      for (const [a, b] of exchanges) {
-        if (!a.boss || !b.boss)
-          continue;
-        sources.set(a.boss, b.boss);
-        sources.set(b.boss, a.boss);
-        overrides[a.boss] ??= a.boss;
-        overrides[b.boss] ??= b.boss;
+      for (const [room, home] of exchanges) {
+        if (this.world.areas[room.names[0]].game === 'oot' && this.world.areas[home.area].game === 'mm') {
+          for (const name of room.names)
+            this.addOotCycleReset(newWorld.areas[name]);
+        }
+        if (room.boss && home.boss) {
+          sources.set(home.boss, room.boss);
+          overrides[home.boss] ??= home.boss;
+        }
       }
     }
 
@@ -717,6 +746,10 @@ class WorldShuffler {
       }
     }
 
+    if (exchanges) {
+      for (const [name, lock] of homeKeyPlan(this.world, exchanges, this.settings, newWorld).locks)
+        newWorld.areas[name].doorLock = lock;
+    }
     return newWorld;
   }
 
@@ -951,7 +984,7 @@ class WorldShuffler {
   }
 
   private placePools(poolDescrs: EntrancePoolDescrs, plan?: ReturnType<typeof roomExchanges>) {
-    const exchanges = plan?.pairs;
+    const exchanges = plan?.assignments;
     const pools: EntrancePools = {};
 
     /* Get entrances */
@@ -979,11 +1012,9 @@ class WorldShuffler {
       this.placePoolSet(pools);
       const makeGroups = () => {
         const homes = new Map(this.doorGroups);
-        for (const [a, b] of exchanges ?? []) {
-          for (const door of a.doors)
-            homes.set(door, b.dungeon);
-          for (const door of b.doors)
-            homes.set(door, a.dungeon);
+        for (const [room, home] of exchanges ?? []) {
+          for (const door of room.doors)
+            homes.set(door, home.dungeon);
         }
         const groups: EntrancePools = {};
         for (const side of ['src', 'dst'] as const) {
@@ -1001,16 +1032,17 @@ class WorldShuffler {
       };
       let groups = makeGroups();
       if (plan && this.settings.logic === 'allLocations') {
-        for (;;) {
-          const world = this.changedWorld(this.overrides, groups, plan.pairs);
-          applyRoomHomes(world, this.world, plan.pairs, this.settings);
+        for (let attempt = 0; ; attempt++) {
+          const world = this.changedWorld(this.overrides, groups, plan.assignments);
           if (this.isValidShuffle(world, groups, new EntranceTrial()))
             break;
           this.worlds[this.worldId] = this.changeWorldAssumePools(world, groups);
           const reachable = this.pathfinder.run(null, { singleWorld: this.worldId, assumedItems: this.allItems, recursive: true });
           const missing = new Set([...world.locations].filter(id => !reachable.locations.has(makeLocation(id, this.worldId))));
-          if (!plan.repair(missing))
+          const repaired = attempt < 10 && plan.repair(missing);
+          if (!repaired)
             throw new LogicEntranceError('Unreachable locations in mixed dungeon assignment');
+          plan.assignments.splice(0, plan.assignments.length, ...repaired);
           groups = makeGroups();
         }
       }
@@ -1035,11 +1067,8 @@ class WorldShuffler {
     this.backtrackCount = 0;
     const overrides: EntranceOverrides = {};
     let world = this.changedWorld(this.overrides, exchanges ? { ...pending, ...pools } : pools, exchanges);
-    if (exchanges) {
-      applyRoomHomes(world, this.world, exchanges, this.settings);
-      if (this.settings.logic !== 'none')
-        world = this.changeWorldAssumePools(world, pending!);
-    }
+    if (exchanges && this.settings.logic !== 'none')
+      world = this.changeWorldAssumePools(world, pending!);
     if (this.settings.logic === 'allLocations' && this.settings.erDoors !== 'none' && !this.settings.erDecoupled)
       this.connectivity = new EntranceConnectivity(world);
     if (this.placePoolsRecursive(world, pools, overrides) !== 'placed') {
@@ -1370,9 +1399,6 @@ class WorldShuffler {
   run(fixed?: World, retry?: { world: World; dungeon: string }) {
     if (fixed) {
       const world = this.changedWorld(Object.fromEntries(fixed.entranceOverrides) as EntranceOverrides, undefined, fixed.roomExchanges);
-      if (fixed.roomExchanges) {
-        applyRoomHomes(world, this.world, fixed.roomExchanges, this.settings);
-      }
       return { world, changed: true };
     }
     this.overrides = {};
@@ -1406,14 +1432,13 @@ class WorldShuffler {
 
     if (movable && retry?.world.roomExchanges) {
       const previous = retry.world;
-      const pairs = previous.roomExchanges!;
+      const assignments = previous.roomExchanges!;
       const base = Object.fromEntries(previous.entranceOverrides) as EntranceOverrides;
       for (let i = 0; i < 6; ++i) {
         const changes = retryDoorLinks(previous, movable, DUNGEON_ENTRANCES, this.settings, this.slots, retry.dungeon, this.random);
         if (!changes.length)
           break;
-        const world = this.changedWorld(Object.assign({}, base, ...changes), undefined, pairs);
-        applyRoomHomes(world, this.world, pairs, this.settings);
+        const world = this.changedWorld(Object.assign({}, base, ...changes), undefined, assignments);
         if (this.isValidShuffle(world, {}, new EntranceTrial()))
           return { world, changed: true };
       }
@@ -1436,10 +1461,8 @@ class WorldShuffler {
     const plan = movable ? roomExchanges(this.world, movable, this.random, this.settings.erDecoupled, this.slots,
       this.settings, dungeonSpareSlots(this.world, this.slots, this.settings, this.pool, this.worldId)) : undefined;
     this.placePools(this.makePools(), plan);
-    const exchanges = plan?.pairs;
+    const exchanges = plan?.assignments;
     const world = this.changedWorld(this.overrides, undefined, exchanges);
-    if (exchanges)
-      applyRoomHomes(world, this.world, exchanges, this.settings);
     return { world, changed: this.worldChanged };
   }
 };

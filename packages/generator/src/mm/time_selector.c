@@ -8,17 +8,12 @@
 #include <combo/mm/environment.h>
 #include <combo/common/ocarina.h>
 #include <combo/entrance.h>
+#include <combo/time_selector.h>
 
-#define DT_SNAP_MINUTES 30u
-#define DT_MINUTES_PER_DAY 1440u
-#define DT_HALF_TICKS 0x8000u
-#define DT_HALF_COUNT 6u
-#define DT_MAX_TICKS 0x2c000u
 #define DT_BASE_TEXT_ID 0x1b91
 #define DT_FINAL_NIGHT_FAIL_TEXT_ID 0x1b94
 #define DT_RESTRICTED_TEXT_ID 0x1b95
 #define DT_CLOCK_DRAW_TEXT_ID 0x0100
-#define DT_FAST_FORWARD_SPEED 400
 #define DT_SELECTOR_BOX_Y 90
 #define DT_EN_TEST6_TIMER_OFFSET 0x27a
 #define WEEK_STATIC_FILE_ID 1127
@@ -32,63 +27,17 @@ typedef enum {
     DT_STATE_FAST_FORWARD,
 } DoubleTimeState;
 
+static TimeSelector sDt;
 static DoubleTimeState sDtState;
 static u8 sDtClockTextureDay;
-static s16 sDtHoldFrames, sDtOldTimeSpeed, sDtStickRepeatTimer;
-static s8 sDtStickRepeatDir;
+static s16 sDtOldTimeSpeed;
 static s32 sDtDisplayedHalf = -1;
-static u32 sDtStartTicks, sDtTargetTicks;
 static u8 sDtTextDirty;
 static u8 sDtNativeDoubleTime;
 static u8 sDtNativeSawActor;
 static u8 sDtSceneReloadsOnBoundary;
-static int DtIsNight(u16 time) { return time < CLOCK_TIME(6, 0) || time >= CLOCK_TIME(18, 0); }
-static u32 DtTicksToMinutes(u32 ticks) { return (ticks * DT_MINUTES_PER_DAY) >> 16; }
-static u32 DtMinutesToTicks(u32 minutes) { return ((minutes << 16) + DT_MINUTES_PER_DAY - 1) / DT_MINUTES_PER_DAY; }
-static int DtSameHalf(u32 a, u32 b) { return a / DT_HALF_TICKS == b / DT_HALF_TICKS; }
-
 u8 gDoubleTimeTargetPending;
 u8 gDoubleTimeTargetDayChanged;
-
-static u32 DtCurrentTicks(void) {
-    return ((gSave.day - 1) << 16) + (u16)(gSave.time - CLOCK_TIME(6, 0));
-}
-
-static void DtTicksToDayTime(u32 ticks, u32* day, u16* time) {
-    *day = (ticks >> 16) + 1;
-    *time = (u16)((ticks & 0xffff) + CLOCK_TIME(6, 0));
-}
-
-static u32 DtNextSnapTicks(u32 ticks) {
-    u32 m = DtTicksToMinutes(ticks);
-    u32 snap = ((m + DT_SNAP_MINUTES - 1) / DT_SNAP_MINUTES) * DT_SNAP_MINUTES;
-    u32 result = DtMinutesToTicks(snap);
-    if (result <= ticks)
-        result = DtMinutesToTicks(snap + DT_SNAP_MINUTES);
-    return result > DT_MAX_TICKS ? DT_MAX_TICKS : result;
-}
-
-static u32 DtPrevSnapTicks(u32 ticks) {
-    u32 m = DtTicksToMinutes(ticks);
-    u32 snap = (m / DT_SNAP_MINUTES) * DT_SNAP_MINUTES;
-    u32 result = DtMinutesToTicks(snap);
-    if (result < ticks)
-        return result;
-    return snap < DT_SNAP_MINUTES ? 0 : DtMinutesToTicks(snap - DT_SNAP_MINUTES);
-}
-
-static u32 DtGetLandingTicks(u32 ticks) {
-    if (ticks && (!(ticks % DT_HALF_TICKS) || ticks == DT_MAX_TICKS))
-        return DtMinutesToTicks(DtTicksToMinutes(ticks) - 1);
-    return ticks;
-}
-
-static u32 DtGetAvailabilityHalf(u32 ticks) {
-    u32 half = ticks / DT_HALF_TICKS;
-    if (ticks && !(ticks % DT_HALF_TICKS))
-        half--;
-    return half >= DT_HALF_COUNT ? DT_HALF_COUNT - 1 : half;
-}
 
 static void DtLoadClockDayTexture(PlayState* play, u32 day) {
     if (sDtClockTextureDay == day)
@@ -99,39 +48,12 @@ static void DtLoadClockDayTexture(PlayState* play, u32 day) {
     sDtClockTextureDay = day;
 }
 
-static void DtAppendDayName(char** b, u32 day, u16 time) {
-    static const char* names[2][3] = {
-        { "First Day", "Second Day", "Final Day" },
-        { "Night of the First Day", "Night of the Second Day", "Night of the Final Day" },
-    };
-    comboTextAppendStr(b, names[DtIsNight(time)][day - 1]);
-}
-static void DtAppendTime(char** b, u16 time) {
-    char tmp[9];
-    char* p = tmp;
-    u32 m = ((u32)time * DT_MINUTES_PER_DAY) >> 16;
-    u32 h24 = m / 60, h = h24 % 12, min = m % 60;
-    if (!h)
-        h = 12;
-    if (h >= 10)
-        *p++ = '0' + h / 10;
-    *p++ = '0' + h % 10;
-    *p++ = ':';
-    *p++ = '0' + min / 10;
-    *p++ = '0' + min % 10;
-    *p++ = ' ';
-    *p++ = h24 >= 12 ? 'P' : 'A';
-    *p++ = 'M';
-    *p = '\0';
-    comboTextAppendStr(b, tmp);
-}
-
 static void DtShowSelectorText(PlayState* play) {
     char* b;
     u32 day;
     u16 time;
     Message_ContinueTextbox(play, DT_BASE_TEXT_ID);
-    DtTicksToDayTime(sDtTargetTicks, &day, &time);
+    DtTicksToDayTime(sDt.targetTicks, &day, &time);
     b = play->msgCtx.font.textBuffer.schar;
     comboTextAppendHeader(&b);
     comboTextAppendStr(&b, "Select a time." TEXT_NL TEXT_COLOR_YELLOW);
@@ -139,7 +61,7 @@ static void DtShowSelectorText(PlayState* play) {
     comboTextAppendClearColor(&b);
     comboTextAppendStr(&b, TEXT_NL "Left/Right: Change" TEXT_NL "A: Confirm  B: Cancel" TEXT_NOCLOSE);
     play->msgCtx.ocarinaMode = OCARINA_MODE_PROCESS_DOUBLE_TIME;
-    sDtDisplayedHalf = sDtTargetTicks / DT_HALF_TICKS;
+    sDtDisplayedHalf = sDt.targetTicks / DT_HALF_TICKS;
     sDtTextDirty = 1;
 }
 
@@ -147,7 +69,7 @@ static void DtShowConfirmation(PlayState* play) {
     char* b;
     u32 day;
     u16 time;
-    DtTicksToDayTime(sDtTargetTicks, &day, &time);
+    DtTicksToDayTime(sDt.targetTicks, &day, &time);
     play->msgCtx.ocarinaMode = OCARINA_MODE_14;
     Message_ContinueTextbox(play, DT_BASE_TEXT_ID);
     b = play->msgCtx.font.textBuffer.schar;
@@ -163,76 +85,10 @@ static void DtShowConfirmation(PlayState* play) {
     sDtTextDirty = 1;
 }
 
-static int DtReadHorizontalInput(Input* input) {
-    s8 dir = 0;
-    if (input->cur.button & L_JPAD)
-        dir = -1;
-    else if (input->cur.button & R_JPAD)
-        dir = 1;
-    else if (input->rel.stick_x < -30)
-        dir = -1;
-    else if (input->rel.stick_x > 30)
-        dir = 1;
-    if (!dir) {
-        sDtStickRepeatDir = sDtStickRepeatTimer = sDtHoldFrames = 0;
-        return 0;
-    }
-    if (dir != sDtStickRepeatDir) {
-        sDtStickRepeatDir = dir;
-        sDtStickRepeatTimer = 6;
-        sDtHoldFrames = 0;
-        return dir;
-    }
-    if (sDtHoldFrames < 0x7fff)
-        sDtHoldFrames++;
-    if (sDtStickRepeatTimer > 0) {
-        sDtStickRepeatTimer--;
-        return 0;
-    }
-    sDtStickRepeatTimer = sDtHoldFrames < 6 ? 4 : sDtHoldFrames < 12 ? 2 : sDtHoldFrames < 20 ? 1 : 0;
-    return dir;
-}
-
-static void DtMoveTarget(PlayState* play, int dir) {
-    u32 old = sDtTargetTicks, next, half, target;
-    s32 i;
-    if (dir > 0) {
-        next = DtNextSnapTicks(old);
-        half = DtGetAvailabilityHalf(next);
-        if (!(gSharedCustomSave.mm.halfDays & (1u << half))) {
-            next = old;
-            for (i = (s32)(DtNextSnapTicks(old) / DT_HALF_TICKS) + 1; i < DT_HALF_COUNT; i++) {
-                if (!(gSharedCustomSave.mm.halfDays & (1u << i)))
-                    continue;
-                next = (u32)i * DT_HALF_TICKS;
-                break;
-            }
-        }
-        sDtTargetTicks = next;
-    } else {
-        next = old <= sDtStartTicks ? sDtStartTicks : DtPrevSnapTicks(old);
-        if (next <= sDtStartTicks) {
-            sDtTargetTicks = sDtStartTicks;
-        } else {
-            half = DtGetAvailabilityHalf(next);
-            if (gSharedCustomSave.mm.halfDays & (1u << half)) {
-                sDtTargetTicks = next;
-            } else {
-                sDtTargetTicks = sDtStartTicks;
-                for (i = (s32)half - 1; i >= 0; i--) {
-                    if (!(gSharedCustomSave.mm.halfDays & (1u << i)))
-                        continue;
-                    target = DtMinutesToTicks(DtTicksToMinutes(((u32)i + 1) * DT_HALF_TICKS) - DT_SNAP_MINUTES);
-                    sDtTargetTicks = target > sDtStartTicks ? target : sDtStartTicks;
-                    break;
-                }
-            }
-        }
-    }
-    if (sDtTargetTicks != old)
-        Audio_PlaySfx(NA_SE_SY_CURSOR);
-    DtLoadClockDayTexture(play, (sDtTargetTicks >> 16) + 1);
-    if ((s32)(sDtTargetTicks / DT_HALF_TICKS) != sDtDisplayedHalf)
+static void DtRefreshTarget(PlayState* play) {
+    Audio_PlaySfx(NA_SE_SY_CURSOR);
+    DtLoadClockDayTexture(play, (sDt.targetTicks >> 16) + 1);
+    if ((s32)(sDt.targetTicks / DT_HALF_TICKS) != sDtDisplayedHalf)
         DtShowSelectorText(play);
 }
 static int DtShouldRejectFourthDay(PlayState* play) {
@@ -255,9 +111,8 @@ static int DtShouldBegin(PlayState* play) {
 }
 
 static void DtBegin(PlayState* play) {
-    sDtStartTicks = sDtTargetTicks = DtCurrentTicks();
+    DtResetTarget(&sDt);
     sDtClockTextureDay = 0;
-    sDtStickRepeatDir = sDtStickRepeatTimer = sDtHoldFrames = 0;
     sDtDisplayedHalf = -1;
     sDtState = DT_STATE_SELECT;
     DtShowSelectorText(play);
@@ -275,9 +130,9 @@ static void DtCancel(PlayState* play) {
 static void DtConfigureFastForwardSpeed(void) {
     u32 now = DtCurrentTicks(), remaining;
     s32 speed;
-    if (now >= sDtTargetTicks)
+    if (now >= sDt.targetTicks)
         return;
-    remaining = sDtTargetTicks - now;
+    remaining = sDt.targetTicks - now;
     if (remaining > (u32)(DT_FAST_FORWARD_SPEED + gSave.daySpeed)) {
         R_TIME_SPEED = DT_FAST_FORWARD_SPEED;
         return;
@@ -289,7 +144,7 @@ static void DtConfigureFastForwardSpeed(void) {
 static void DtFinishFastForward(void) {
     u32 day;
     u16 time;
-    DtTicksToDayTime(sDtTargetTicks, &day, &time);
+    DtTicksToDayTime(sDt.targetTicks, &day, &time);
     gSave.day = day;
     gSave.time = time;
     gSave.isNight = DtIsNight(time);
@@ -298,7 +153,7 @@ static void DtFinishFastForward(void) {
 }
 
 static void DtStartFastForward(PlayState* play) {
-    sDtTargetTicks = DtGetLandingTicks(sDtTargetTicks);
+    sDt.targetTicks = DtGetLandingTicks(sDt.targetTicks);
     sDtOldTimeSpeed = R_TIME_SPEED;
     Message_Close(play);
     play->msgCtx.ocarinaMode = OCARINA_MODE_END;
@@ -309,7 +164,7 @@ static void DtStartFastForward(PlayState* play) {
 }
 
 static void DtUpdateFastForward(PlayState* play) {
-    if (DtCurrentTicks() >= sDtTargetTicks || !play->envCtx.sceneTimeSpeed) {
+    if (DtCurrentTicks() >= sDt.targetTicks || !play->envCtx.sceneTimeSpeed) {
         DtFinishFastForward();
         return;
     }
@@ -333,20 +188,12 @@ static s16 DtGetDoubleTimeTimer(Actor* actor) {
     return *(s16*)((u8*)actor + DT_EN_TEST6_TIMER_OFFSET);
 }
 
-static u32 DtGetFinalTargetTicks(void) {
-    u32 target = sDtTargetTicks;
-    if (target == DT_MAX_TICKS)
-        target = DtMinutesToTicks(DtTicksToMinutes(target) - 1);
-
-    return target;
-}
-
 static int DtSetDoubleTimeTarget(void) {
     u32 oldDay = gSave.day;
     u32 target, day;
     u16 time;
     
-    target = DtGetFinalTargetTicks();
+    target = DtGetFinalTargetTicks(&sDt);
     DtTicksToDayTime(target, &day, &time);
     if (day > 3)
         day = 3;
@@ -376,8 +223,8 @@ static void DtFinishNormalDoubleTime(PlayState* play, int nativeTransition) {
     int crossedHalf;
     int reload;
 
-    target = DtGetFinalTargetTicks();
-    crossedHalf = !DtSameHalf(sDtStartTicks, target);
+    target = DtGetFinalTargetTicks(&sDt);
+    crossedHalf = !DtSameHalf(sDt.startTicks, target);
     reload = nativeTransition || (crossedHalf && sDtSceneReloadsOnBoundary);
     DtSetDoubleTimeTarget();
     sDtNativeDoubleTime = 0;
@@ -419,7 +266,7 @@ static void DtStartNormalDoubleTime(PlayState* play) {
     gDoubleTimeTargetDayChanged = 0;
     gSaveContext.nextDayTime = NEXT_TIME_NONE;
     MM_CLEAR_EVENT_INF(EVENTINF_TRIGGER_DAYTELOP);
-    if (!DtSameHalf(sDtStartTicks, sDtTargetTicks))
+    if (!DtSameHalf(sDt.startTicks, sDt.targetTicks))
         gSave.time = gSave.isNight ? CLOCK_TIME(6, 0) : CLOCK_TIME(18, 0);
     gSaveContext.timerStates[TIMER_ID_MOON_CRASH] = 0;
     Message_Close(play);
@@ -427,11 +274,11 @@ static void DtStartNormalDoubleTime(PlayState* play) {
     sDtState = DT_STATE_NONE;
 }
 static void DtAcceptTarget(PlayState* play) {
-    if (sDtTargetTicks <= sDtStartTicks) {
+    if (sDt.targetTicks <= sDt.startTicks) {
         DtCancel(play);
         return;
     }
-    if (DtSameHalf(sDtStartTicks, sDtTargetTicks) && play->envCtx.sceneTimeSpeed)
+    if (DtSameHalf(sDt.startTicks, sDt.targetTicks) && play->envCtx.sceneTimeSpeed)
         DtStartFastForward(play);
     else
         DtStartNormalDoubleTime(play);
@@ -439,20 +286,13 @@ static void DtAcceptTarget(PlayState* play) {
 
 static void DtUpdateSelector(PlayState* play) {
     Input* input = &play->state.input[0];
-    int dir = DtReadHorizontalInput(input);
+    int dir = DtReadHorizontalInput(&sDt, input);
     if (input->press.button & B_BUTTON) {
         DtCancel(play);
         return;
     }
-    if (dir) {
-        s16 steps = sDtHoldFrames < 20 ? 1 : sDtHoldFrames < 30 ? 2 : sDtHoldFrames < 40 ? 4 : sDtHoldFrames < 50 ? 8 : 12;
-        for (s16 i = 0; i < steps; i++) {
-            u32 old = sDtTargetTicks;
-            DtMoveTarget(play, dir);
-            if (old == sDtTargetTicks)
-                break;
-        }
-    }
+    if (dir && DtMoveTarget(&sDt, dir))
+        DtRefreshTarget(play);
     if (input->press.button & A_BUTTON) {
         DtShowConfirmation(play);
         sDtState = DT_STATE_CONFIRM;
@@ -514,7 +354,7 @@ void DoubleTimeSelector_Draw(PlayState* play) {
     u8 stopped;
     if (!Config_Flag(CFG_MM_SONG_OF_DOUBLE_TIME_TIME_SELECTOR) || sDtState != DT_STATE_SELECT)
         return;
-    DtTicksToDayTime(sDtTargetTicks, &targetDay, &targetTime);
+    DtTicksToDayTime(sDt.targetTicks, &targetDay, &targetTime);
     oldDay = gSave.day;
     oldTime = gSave.time;
     oldNight = gSave.isNight;

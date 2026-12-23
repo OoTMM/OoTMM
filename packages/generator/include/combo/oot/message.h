@@ -265,6 +265,7 @@ ASSERT_SIZE(MessageContext, 0xe418);
 #define OCARINA_SONG_GORON              0x1d
 #define OCARINA_SONG_ZORA               0x1e
 #define OCARINA_SONG_ORDER              0x1f
+#define OCARINA_SONG_INVERTED_TIME      0x20
 
 void Message_UpdateOcarinaMemoryGame(PlayState* play);
 // u8 Message_ShouldAdvance(PlayState* play); // currently in api.h

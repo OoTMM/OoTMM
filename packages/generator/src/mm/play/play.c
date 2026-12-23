@@ -16,6 +16,8 @@
 #include <combo/mask.h>
 #include <combo/menu.h>
 #include <combo/dungeon_controls.h>
+#include <combo/dungeon.h>
+#include <combo/interface.h>
 #include <combo/message.h>
 #include <combo/mm/ocarina.h>
 #include <combo/multi.h>
@@ -457,8 +459,15 @@ static void Play_AfterInit(PlayState* play)
         }
     }
 
-    /* In ER, MM bosses in OoT dungeons don't require song of time */
-    if (gSave.entrance == g.initialEntrance)
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && Dungeon_Current(play) >= 0)
+    {
+        if (!Dungeon_HasMmClock(play))
+        {
+            play->envCtx.sceneTimeSpeed = 0;
+            R_TIME_SPEED = 0;
+        }
+    }
+    else if (gSave.entrance == g.initialEntrance)
     {
         switch (gSave.entrance)
         {
@@ -557,7 +566,7 @@ static void Play_AfterInit(PlayState* play)
     case SCE_MM_CUTSCENE_MAP:
         break;
     case SCE_MM_TERMINA_FIELD:
-        if (gSave.entrance == 0x54c0)
+        if (gSave.entrance == ENTR_MM_TERMINA_FIELD_MOON_CRASH)
             break;
         /* Fallthrough */
     default:
@@ -766,6 +775,32 @@ void hookPlay_Init(PlayState* play)
     DungeonControls_Init(play);
     Play_AfterInit(play);
 
+    if (gComboCtx.pendingCycleReset)
+    {
+        gComboCtx.pendingCycleReset = 0;
+        Sram_SaveEndOfCycle(play);
+        gSaveContext.timerStates[TIMER_ID_MOON_CRASH] = 0;
+        gSave.isNight = 0;
+        gSave.cutscene = 0;
+        PrepareSave(&play->sramCtx);
+        Save_Write();
+
+        gSave.entrance = Play_ApplyCustomEntrance(g.initialEntrance);
+        g.isNextEntranceInitialSong = gSave.entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER;
+        fixupOriginalSceneSetup();
+        play->state.nextGameStateInit = Play_Init;
+        play->state.nextGameStateSize = sizeof(PlayState);
+        play->state.running = 0;
+        return;
+    }
+
+    if (gComboCtx.pendingMoonCrash)
+    {
+        gComboCtx.pendingMoonCrash = 0;
+        Interface_SkipMoonCrash(play);
+        return;
+    }
+
     if (isEndOfGame)
     {
         /* End game */
@@ -941,11 +976,25 @@ void Play_FastInit(GameState* gs)
 
     /* Load the entrance */
     entrance = gComboCtx.entrance;
-    if (Config_Flag(CFG_ER_ANY))
-        g.initialEntrance = entrance;
-    else
+    int mixedDoor = Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && entrance >= 0x20000 && entrance <= 0x2ffff;
+    if (!Config_Flag(CFG_ER_ANY))
         g.initialEntrance = ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER;
-    entrance = Play_ApplyCustomEntrance(entrance);
+    else if ((mixedDoor || gComboCtx.pendingCycleReset || gComboCtx.pendingMoonCrash) &&
+             gComboCtx.mmInitialEntrancePlusOne)
+        g.initialEntrance = gComboCtx.mmInitialEntrancePlusOne - 1;
+    else
+        g.initialEntrance = entrance;
+    gComboCtx.mmInitialEntrancePlusOne = g.initialEntrance + 1;
+    if (gComboCtx.pendingMoonCrash && !Config_Flag(CFG_MM_MOON_CRASH_CYCLE))
+    {
+        gComboCtx.pendingMoonCrash = 0;
+        Interface_PrepareMoonCrash();
+        entrance = ENTR_MM_TERMINA_FIELD_MOON_CRASH;
+    }
+    else
+    {
+        entrance = Play_ApplyCustomEntrance(entrance);
+    }
     gSave.entrance = entrance;
     g.isNextEntranceInitialSong = (entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER);
 

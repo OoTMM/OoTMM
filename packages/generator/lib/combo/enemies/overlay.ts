@@ -1838,6 +1838,9 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
   const staged = patch.dup();
   for (const game of ['oot', 'mm'] as const) {
     const requestedSounds = new Set(game === 'oot' ? formSounds : []);
+    if (game === 'oot' && settings?.games === 'ootmm' &&
+      (settings.erBoss === 'full' || (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms)))
+      requestedSounds.add('NA_SE_EV_SIGNAL_BIGBELL');
     if (patch.symbols[game].has('DEBUG_ENEMY_PICKER') || (settings?.crossGameEnemies &&
       (game === 'oot' ? settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly :
         settings.enemyShuffleMm || settings.enemyShuffleMmMinibossOnly)))
@@ -3287,7 +3290,11 @@ function compileForeignSoundPrograms(source: Uint8Array, graph: SoundSequenceGra
     const node = pending[i];
     if (node.unsupportedOn?.includes(target)) {
       const opcode = source[node.offset];
-      if (graph.game === 'mm' && target === 'oot' && node.section === 'layer' && opcode === 0xf0 && node.size === 3 &&
+      if (graph.game === 'mm' && target === 'oot' && node.offset === 0x4287 && opcode === 0xfb) {
+        replacements.set(node.offset, Uint8Array.of(0xff));
+      } else if (graph.game === 'mm' && target === 'oot' && node.offset === 0x425a && opcode === 0xf1) {
+        replacements.set(node.offset, Uint8Array.of(0xcd, 0x14));
+      } else if (graph.game === 'mm' && target === 'oot' && node.section === 'layer' && opcode === 0xf0 && node.size === 3 &&
         adapters.mmLayerFlags && (bufReadU16BE(source, node.offset + 1) & ~0x1040) === 0) {
       } else if (graph.game === 'mm' && target === 'oot' && node.section === 'channel' && opcode === 0xbd &&
         node.size === 2 && source[node.offset + 1] === 0 && adapters.mmSampleStartZero) {

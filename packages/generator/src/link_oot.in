@@ -575,6 +575,7 @@ Math3D_Vec3fMagnitude = 0x800a5510;
 Math_SinF = 0x800a45fc;
 Player_IsBurningStickInRange = 0x80079a20;
 
+sQuakeRequestCount = 0x800f7d24;
 Quake_AddVecGeoToVec3f	  = 0x8007cdd0;
 Quake_UpdateShakeInfo	    = 0x8007ce50;
 Quake_CallbackType1	      = 0x8007d078;
