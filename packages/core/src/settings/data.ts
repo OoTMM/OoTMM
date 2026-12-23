@@ -1777,7 +1777,7 @@ export const SETTINGS = [{
 }, {
   key: 'mmStyleAirMovementOot',
   name: 'MM-style air movement in OoT',
-  category: 'main.nologic',
+  category: 'main.misc',
   type: 'boolean',
   description: 'Makes the air movement in OoT more like the air movement in MM.',
   default: false,
