@@ -48,7 +48,7 @@
     "Bottom of the Well Big Hole Room": "climb_anywhere"
     "Bottom of the Well Basement Platform": "climb_anywhere || hookshot_anywhere"
     "Bottom of the Well Basement Under Pits Room": "has_explosives_or_hammer || can_use_din || hookshot_anywhere || climb_anywhere"
-    "Bottom of the Well Basement Grass": "has_bombflowers || can_hammer || hookshot_anywhere || climb_anywhere"
+    "Bottom of the Well Basement Grass": "has_explosives_or_hammer || hookshot_anywhere || climb_anywhere"
   doors:
     "Bottom of the Well Basement Door to Main Room": "silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
   locations:
