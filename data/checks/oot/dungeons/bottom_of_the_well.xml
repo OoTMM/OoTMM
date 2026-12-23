@@ -23,11 +23,11 @@
     <sr location="Bottom of the Well SR 3" flag="0x07" item="RUPEE_SILVER_BOTW"/>
     <sr location="Bottom of the Well SR 4" flag="0x08" item="RUPEE_SILVER_BOTW"/>
     <sr location="Bottom of the Well SR 5" flag="0x09" item="RUPEE_SILVER_BOTW"/>
-    <xflag type="pot" location="Bottom of the Well Pot Main Room 1" room="0x0" actor="0x16" item="RECOVERY_HEART"/>
-    <xflag type="pot" location="Bottom of the Well Pot Main Room 2" room="0x0" actor="0x17" item="MAGIC_JAR_SMALL"/>
-    <xflag type="pot" location="Bottom of the Well Pot Main Room 3" room="0x0" actor="0x18" item="RECOVERY_HEART"/>
-    <xflag type="pot" location="Bottom of the Well Pot Main Room 4" room="0x0" actor="0x1a" item="STICK"/>
-    <xflag type="pot" location="Bottom of the Well Pot Main Room 5" room="0x0" actor="0x1b" item="MAGIC_JAR_SMALL"/>
+    <xflag type="pot" location="Bottom of the Well Pot Main Room Hidden 1" room="0x0" actor="0x16" item="RECOVERY_HEART"/>
+    <xflag type="pot" location="Bottom of the Well Pot Main Room Hidden 2" room="0x0" actor="0x17" item="MAGIC_JAR_SMALL"/>
+    <xflag type="pot" location="Bottom of the Well Pot Main Room Hidden 3" room="0x0" actor="0x18" item="RECOVERY_HEART"/>
+    <xflag type="pot" location="Bottom of the Well Pot Main Room 1" room="0x0" actor="0x1a" item="STICK"/>
+    <xflag type="pot" location="Bottom of the Well Pot Main Room 2" room="0x0" actor="0x1b" item="MAGIC_JAR_SMALL"/>
     <xflag type="pot" location="Bottom of the Well Pot Main Room Underwater" room="0x0" actor="0x1d" item="BOMB"/>
     <xflag type="pot" location="Bottom of the Well Pot Basement 01" room="0x1" actor="0x2c" item="RECOVERY_HEART"/>
     <xflag type="pot" location="Bottom of the Well Pot Basement 02" room="0x1" actor="0x2d" item="MAGIC_JAR_LARGE"/>
