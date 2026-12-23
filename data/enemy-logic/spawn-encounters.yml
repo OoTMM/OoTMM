@@ -614,7 +614,7 @@ spawns:
     - { room: 1, setup: 2, enemy: Deku Baba, slots: [2, 3, 4, 5, 6, 7] }
 
   OOT_SACRED_FOREST_MEADOW:
-    - { room: 0, enemy: Wolfos, slots: [1] }
+    - { room: 0, enemy: Wolfos, slots: [1], deny: frozen-enemies }
     - { room: 0, enemy: Deku Scrub, slots: [5, 6, 7, 8, 9, 10] }
     - { room: 0, setup: 2, enemy: Moblin, slots: [5, 6, 7, 8, 9, 10] }
 
