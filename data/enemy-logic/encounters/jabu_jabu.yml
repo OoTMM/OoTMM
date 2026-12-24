@@ -21,3 +21,15 @@ OOT_JABU_COMPASS_SHABOMS:
         ENEMY:
           kind: slots
           rooms: [JABU_COMPASS]
+
+OOT_JABU_PARASITE_BIRI:
+  game: oot
+  layout: vanilla
+  areaSet: JJ
+  vanilla: can_kill_biri
+  cases:
+    - template: "$ENEMY"
+      groups:
+        ENEMY:
+          kind: slots
+          rooms: [JABU_GREEN_PARASITE]

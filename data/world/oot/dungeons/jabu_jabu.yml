@@ -9,12 +9,12 @@
 "Jabu-Jabu Elevator":
   dungeon: JJ
   exits:
-    "Jabu-Jabu Tall Room Upper Elevator": "event(JABU_ELEVATOR) || climb_anywhere || hookshot_anywhere"
+    "Jabu-Jabu Tall Room Upper Elevator": "climb_anywhere || hookshot_anywhere"
   doors:
     "Jabu-Jabu Tall Room Door to Entrance Room": "true"
     "Jabu-Jabu Tall Room Door to Ruto Room": "true"
     "Jabu-Jabu Tall Room Door to Pre-Boss Room": "event(JABU_ELEVATOR) || (has_hover_boots && trick(OOT_JABU_BOSS_HOVER)) || ((has_hover_boots || air_movement || glitch_megaflip) && ((trick(OOT_JJB_BOXLESS) && can_jump_slash) || can_play_emptiness)) || climb_anywhere"
-    "Jabu-Jabu Tall Room Door to Water Level Room": "can_swim || can_sink"
+    "Jabu-Jabu Tall Room Door to Water Level Room": "can_swim_or_sink"
   locations:
     "Jabu-Jabu Scrub": "(can_swim && (is_child || can_dive_small || time_travel_at_will)) && business_scrub(0x20)"
     "Jabu-Jabu Small Crate 1": "true"
@@ -41,9 +41,10 @@
     "Jabu-Jabu Ruto Room Door to Branching Room": "true"
 
 "Jabu-Jabu Parasite Fork":
-  events:
-    PARASITE: "event(RED_PARASITE) && event(BLUE_PARASITE) && event(GREEN_PARASITE)"
   dungeon: JJ
+  events:
+    PARASITE: "event(RED_PARASITE) && event(BLUE_PARASITE) && event(GREEN_PARASITE)" ## This event seems superfluous; does just killing the green parasite not let you into the big octo room and fight the big octo?
+    RUTO_AVAILABLE: "soul_ruto && !setting(erDoors, none)"
   doors:
     "Jabu-Jabu Branching Room Door to Ruto Room": "true"
     "Jabu-Jabu Branching Room Door to North West Branch Room": "event(RED_PARASITE)"
@@ -61,7 +62,7 @@
 
 "Jabu-Jabu Map Room":
   events:
-    RED_PARASITE: "soul_enemy(SOUL_ENEMY_PARASITE) && can_boomerang"
+    RED_PARASITE: "can_kill_jabu_parasites"
   dungeon: JJ
   doors:
     "Jabu-Jabu West Branch Room Door to Branching Room": "true"
@@ -78,16 +79,16 @@
 "Jabu-Jabu Blue Parasite":
   dungeon: JJ
   events:
-    BLUE_PARASITE: "soul_enemy(SOUL_ENEMY_PARASITE) && can_boomerang"
+    BLUE_PARASITE: "can_kill_jabu_parasites"
   doors:
     "Jabu-Jabu North East Branch Room Door to Branching Room": "event(BLUE_PARASITE)"
 
 "Jabu-Jabu Green Parasite":
   dungeon: JJ
   events:
-    GREEN_PARASITE: "soul_enemy(SOUL_ENEMY_PARASITE) && can_boomerang"
+    GREEN_PARASITE: "can_kill_jabu_parasites"
   doors:
-    "Jabu-Jabu North Branch Room Door to Branching Room": "event(GREEN_PARASITE) && soul_biri"
+    "Jabu-Jabu North Branch Room Door to Branching Room": "event(GREEN_PARASITE) && can_clear_encounter(OOT_JABU_PARASITE_BIRI)"
 
 "Jabu-Jabu Basement":
   dungeon: JJ
@@ -111,11 +112,24 @@
     "Jabu-Jabu Pot Muscle Block Room 4": "can_boomerang || can_use_ice_arrow_platforms || climb_anywhere"
     "Jabu-Jabu Pot Muscle Block Room 5": "can_boomerang || can_use_ice_arrow_platforms || climb_anywhere"
 
-"Jabu-Jabu Water Switch Room":
+"Jabu-Jabu Water Switch Room Near Basement":
   dungeon: JJ
+  exits:
+    "Jabu-Jabu Water Switch Room Near Tall Room": "can_swim || is_adult || time_travel_at_will || has_hover_boots || air_movement"
   doors:
     "Jabu-Jabu Water Level Room Door to Basement": "true"
-    "Jabu-Jabu Water Level Room Door to Tall Room": "(can_swim || is_adult || time_travel_at_will || has_hover_boots || air_movement) && (has_ranged_weapon || has_bombs)"
+  locations:
+    "Jabu-Jabu GS Water Switch": "gs && (can_collect_distance || can_swim || has_hover_boots || climb_anywhere || air_movement)"
+    "Jabu-Jabu Pot Alcove 1": "can_swim || has_hover_boots || climb_anywhere || air_movement"
+    "Jabu-Jabu Pot Alcove 2": "can_swim || has_hover_boots || climb_anywhere || air_movement"
+    "Jabu-Jabu Pot Alcove 3": "can_swim || has_hover_boots || climb_anywhere || air_movement"
+
+"Jabu-Jabu Water Switch Room Near Tall Room":
+  dungeon: JJ
+  exits:
+    "Jabu-Jabu Water Switch Room Near Basement": "can_swim || is_adult || time_travel_at_will || has_hover_boots || air_movement"
+  doors:
+    "Jabu-Jabu Water Level Room Door to Tall Room": "has_ranged_weapon || has_bombs"
   locations:
     "Jabu-Jabu GS Water Switch": "gs && (can_collect_distance || can_swim || has_hover_boots || climb_anywhere || air_movement)"
     "Jabu-Jabu Pot Alcove 1": "can_swim || has_hover_boots || climb_anywhere || air_movement"
@@ -133,6 +147,7 @@
   dungeon: JJ
   events:
     BIG_OCTO: "soul_octorok && event(PARASITE) && event(RUTO_AVAILABLE) && (can_use_sword || can_use_sticks)"
+    RUTO_AVAILABLE: "soul_ruto && !setting(erDoors, none)"
   doors:
     "Jabu-Jabu Octo Room Door to After Octo Room": "event(BIG_OCTO) || climb_anywhere"
     "Jabu-Jabu Octo Room Door to Basement": "event(BIG_OCTO)"
@@ -141,11 +156,19 @@
     "Jabu-Jabu Pot Big Octo Room 2": "event(BIG_OCTO) || climb_anywhere"
     "Jabu-Jabu Pot Big Octo Room 3": "event(BIG_OCTO) || climb_anywhere"
 
-"Jabu-Jabu After Octo Room":
+"Jabu-Jabu After Octo Room Before Muscle Blocks":
   dungeon: JJ
+  exits:
+    "Jabu-Jabu After Octo Room After Muscle Blocks": "can_boomerang || can_use_deku_flower || hookshot_anywhere"
   doors:
     "Jabu-Jabu After Octo Room Door to Octo Room": "true"
-    "Jabu-Jabu After Octo Room Door to Tall Room": "can_boomerang || can_use_deku_flower || hookshot_anywhere"
+
+"Jabu-Jabu After Octo Room After Muscle Blocks":
+  dungeon: JJ
+  exits:
+    "Jabu-Jabu After Octo Room Before Muscle Blocks": "true"
+  doors:
+    "Jabu-Jabu After Octo Room Door to Tall Room": "true"
 
 "Jabu-Jabu Pre-Boss Room":
   dungeon: JJ

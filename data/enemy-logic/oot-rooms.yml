@@ -64,6 +64,9 @@ JABU_BOOMERANG:
 JABU_COMPASS:
   - { scene: OOT_INSIDE_JABU_JABU, room: 12, enemies: [Shabom], vanilla: base_can_kill_shaboms }
 
+JABU_GREEN_PARASITE:
+  - { scene: OOT_INSIDE_JABU_JABU, room: 8, enemies: [Biri], vanilla: base_can_kill_biri }
+
 JABU_MQ_FALLING_LIKELIKE:
   - { scene: OOT_INSIDE_JABU_JABU_MQ, room: 11, enemies: [Like Like], vanilla: base_can_kill_like_like }
 
