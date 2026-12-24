@@ -736,6 +736,18 @@ static void nativePlacementRestoreClubAnchor(Actor* actor)
 }
 #endif
 
+static void nativePlacementSetCategory(PlayState* play, Actor* actor, u32 operation)
+{
+    if (operation == 15
+#if defined(GAME_MM)
+        || (actor->id == ACTOR_EN_BEE && actor->category == ACTORCAT_ITEMACTION)
+#else
+        || actor->id == ACTOR_EN_TORCH2
+#endif
+    )
+        Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_ENEMY);
+}
+
 static void nativePlacementInit(Actor* actor, PlayState* play)
 {
     NativePlacementState* state = nativePlacementState(actor);
@@ -758,12 +770,8 @@ static void nativePlacementInit(Actor* actor, PlayState* play)
 #endif
     sNativeScope = previous;
     state->init = NULL;
-    if (state->operation == 15 && actor->update)
-        Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_ENEMY);
-#if defined(GAME_OOT)
-    if (actor->id == ACTOR_EN_TORCH2 && actor->update)
-        Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_ENEMY);
-#endif
+    if (actor->update)
+        nativePlacementSetCategory(play, actor, state->operation);
     state->update = actor->update;
     state->fini = actor->fini;
     state->hadHealth |= actor->colChkInfo.health != 0;
@@ -1557,12 +1565,8 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
     if (!actor->init)
         nativePlacementRestoreClubAnchor(actor);
 #endif
-    if (base == 15 && !actor->init)
-        Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_ENEMY);
-#if defined(GAME_OOT)
-    if (actor->id == ACTOR_EN_TORCH2 && !actor->init)
-        Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_ENEMY);
-#endif
+    if (!actor->init)
+        nativePlacementSetCategory(play, actor, base);
     state->actor = actor;
     state->room = room;
     state->visit = sNativeVisits[room];
@@ -3443,6 +3447,10 @@ static Actor* enemyActorDelete(ActorContext* ctx, Actor* actor, PlayState* play)
 
 void enemyActorChangeCategory(PlayState* play, ActorContext* ctx, Actor* actor, u8 category)
 {
+#if defined(GAME_OOT)
+    if (actor->id == FOREIGN_ENEMY_ACTOR_BASE + 0x204 && category == ACTORCAT_ITEMACTION && comboEnemyCurrentCallback() == 0)
+        return;
+#endif
     Actor_ChangeCategory(play, ctx, actor, category);
 #if defined(GAME_OOT)
     if (actor->id == 0xd2d && actor->params == 2 && comboEnemyCurrentCallback() == 2)
