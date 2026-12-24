@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/actor_id.h>
 
 /* Expand the GI buffer */
 PATCH_START 0x808420c8
@@ -1470,7 +1471,36 @@ PATCH_START 0x808606d4
 .int 0
 PATCH_END
 
+Door_CheckHeldRuto:
+  lw    t9, 0x0a6c(a3)
+  andi  t9, t9, 0x800
+  beqz  t9, 1f
+   lb   at, 0x37c(a3)
+  slti  at, at, 2
+  bnez  at, 1f
+   nop
+  lw    at, 0x34c(a3)
+  beqz  at, 1f
+   nop
+  lh    at, 0(at)
+  xori  t9, at, ACTOR_DOOR_CARGO
+1:
+  jr    ra
+   li   at, 4
+
 PATCH_GROUP PG_ER_DOORS
+PATCH_START 0x80836650
+  jal Door_CheckHeldRuto
+PATCH_END
+PATCH_START 0x80836658
+  nop
+PATCH_END
+PATCH_START 0x80842a08
+  jal Door_CheckHeldRuto
+PATCH_END
+PATCH_START 0x80842a1c
+  nop
+PATCH_END
 PATCH_START 0x808367CC
   lb      a2, 0x037d (a3)
   move    a0, t5
