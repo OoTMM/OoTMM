@@ -43,8 +43,8 @@
 "Jabu-Jabu Parasite Fork":
   dungeon: JJ
   events:
+    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     PARASITE: "event(RED_PARASITE) && event(BLUE_PARASITE) && event(GREEN_PARASITE)"
-    RUTO_AVAILABLE: "soul_ruto && !setting(erDoors, none)"
   doors:
     "Jabu-Jabu Branching Room Door to Ruto Room": "true"
     "Jabu-Jabu Branching Room Door to North West Branch Room": "event(RED_PARASITE)"
@@ -148,7 +148,6 @@
   events:
     RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     BIG_OCTO: "soul_octorok && event(PARASITE) && event(RUTO_AVAILABLE) && (can_use_sword || can_use_sticks)"
-    RUTO_AVAILABLE: "soul_ruto && !setting(erDoors, none)"
   doors:
     "Jabu-Jabu Octo Room Door to After Octo Room": "event(BIG_OCTO) || climb_anywhere"
     "Jabu-Jabu Octo Room Door to Basement": "event(BIG_OCTO)"
