@@ -73,6 +73,8 @@ void comboEnemyVirtualFloorEnd(EnemyVirtualFloorScope*, Actor*);
 int comboEnemyVirtualFloorActive(void);
 void comboEnemyNativeCancelInit(Actor*, PlayState*);
 void comboEnemyFamilySpawned(Actor*);
+void comboEnemyGoldBatSpawned(EnemyFamily*, Actor*);
+void comboEnemyGoldBatUpdate(PlayState*, Actor*, Vec3f);
 int comboEnemyFamilySpawning(void);
 int comboEnemyFamilyIsGoldSkulltula(Actor*);
 #if defined(GAME_OOT)

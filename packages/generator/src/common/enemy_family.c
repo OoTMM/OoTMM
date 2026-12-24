@@ -365,6 +365,8 @@ static void familyAddActor(Actor* actor, int root)
     if (floor && !floor->root && (actor->id == floor->targetId || actor->category == ACTORCAT_ENEMY || actor->category == ACTORCAT_BOSS) &&
         actor->home.pos.x == floor->origin.x && actor->home.pos.z == floor->origin.z)
         floor->root = actor;
+    if (sFamily->flags & ENEMY_FAMILY_GOLD_SKULLTULA)
+        comboEnemyGoldBatSpawned(sFamily, actor);
     ++sFamily->live;
     if (!sCollecting)
         familyBind(child);
@@ -424,6 +426,8 @@ static void familyRun(Actor* actor, PlayState* play, int action)
         comboEnemyCheckFloorCrossing(play, actor, before);
     if (action != 2 && actor->update)
         familyFloorClamp(actor, play);
+    if (action == 0 && actor->update && (child->family->flags & ENEMY_FAMILY_GOLD_SKULLTULA))
+        comboEnemyGoldBatUpdate(play, actor, before);
     sFamily = previous;
     if (action == 0 && comboEnemyIsRedeadCorpse(actor) &&
         !(child->family->flags & (ENEMY_FAMILY_GOLD_SKULLTULA | ENEMY_FAMILY_FIELD_STALCHILD |
