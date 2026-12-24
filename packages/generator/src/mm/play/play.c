@@ -620,6 +620,7 @@ static void Play_ApplyRoomPresets(void)
     MmCycleSceneFlags* bay = &gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_GREAT_BAY];
     MmCycleSceneFlags* tower = &gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_STONE_TOWER];
     MmCycleSceneFlags* shrine = &gSaveContext.cycleSceneFlags[SCE_MM_SECRET_SHRINE];
+    MmCycleSceneFlags* well = &gSaveContext.cycleSceneFlags[SCE_MM_BENEATH_THE_WELL];
 
     if (Config_Flag(CFG_PRESET_WOODFALL_FLOWER))
     {
@@ -645,6 +646,17 @@ static void Play_ApplyRoomPresets(void)
     if (Config_Flag(CFG_PRESET_SHRINE_WIZZROBE)) shrine->clearedRoom |= 1u << 3;
     if (Config_Flag(CFG_PRESET_SHRINE_WART))     shrine->clearedRoom |= 1u << 4;
     if (Config_Flag(CFG_PRESET_SHRINE_GARO))     shrine->clearedRoom |= 1u << 5;
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_ENTRANCE))    well->switch1 |= (1u << 10) | (1u << 9);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_LEFT_WATER))  well->switch1 |= (1u << 6) | (1u << 5);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_BUG_AND_BOMB)) well->switch1 |= (1u << 1) | (1u << 2);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_RIGHT_WATER)) well->switch1 |= (1u << 8) | (1u << 7);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_RIGHT_BUG))   well->switch1 |= (1u << 3) | (1u << 4);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_MINI_BABA))
+    {
+        well->switch0 |= 1u << 31;
+        well->switch1 |= 1u << 0;
+    }
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_SPIKE_ROLLER)) well->switch0 |= 1u << 30;
 }
 
 u32 gGameEntrance;
