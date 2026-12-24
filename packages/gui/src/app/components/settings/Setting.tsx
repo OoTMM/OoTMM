@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Settings } from '@ootmm/generator';
 import { SETTINGS } from '@ootmm/generator';
+import { chestGameUsesDungeonKeys } from '@ootmm/core';
 
 import { InputField, SelectField, CheckboxField, Select, Tooltip, Label } from '@/app/components/ui';
 import { xor } from 'lodash-es';
@@ -80,8 +81,10 @@ function SettingSet({ setting, label }: { setting: string; label?: string }) {
   let valuesSet: string[];
   let valuesUnset: string[];
 
-  const options: { value: string, label: string }[] = (data as any).values.map((x: any) => ({ value: x.value, label: x.name }));
-  const values = options.map(x => x.value);
+  const options: { value: string; label: string; disabled: boolean }[] = (data as any).values.map((x: any) => ({
+    value: x.value, label: x.name, disabled: !!x.cond && !x.cond(settings),
+  }));
+  const values = options.filter(x => !x.disabled).map(x => x.value);
 
   if (s.type === 'specific') {
     valuesSet = values.filter(x => s.values.includes(x));
@@ -225,6 +228,7 @@ export function Setting({ setting, label }: SettingProps) {
   const patchSettings = useStore(state => state.patchSettings);
   const data = SETTINGS.find(x => x.key === setting)!;
   const settingLabel = label ?? data.name;
+  const dungeonKeys = data.key === 'smallKeyShuffleChestGame' && chestGameUsesDungeonKeys(settings);
 
   let content: ReactNode;
 
@@ -234,7 +238,7 @@ export function Setting({ setting, label }: SettingProps) {
       <SelectField
         value={settings[data.key] as string}
         label={settingLabel}
-        options={(data as any).values.map((x: any) => {
+        options={dungeonKeys ? [{ value: settings.smallKeyShuffleChestGame, label: 'Dungeon keys' }] : (data as any).values.map((x: any) => {
           const disabled = !!x.cond && !x.cond(settings);
           return {
             label: x.name,

@@ -19,10 +19,10 @@
   events:
     MAJORA_PRE_BOSS: "true"
   exits:
-    "Moon Trial Deku Entrance":  "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && masks(1)"
-    "Moon Trial Goron Entrance": "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && masks(2)"
+    "Moon Trial Deku Entrance":  "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && (event(MOON_FIELD_DEKU) || masks(1))"
+    "Moon Trial Goron Entrance": "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && (event(MOON_FIELD_GORON) || masks(2))"
     "Moon Trial Zora": "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && masks(3)"
-    "Moon Trial Link Entrance": "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && masks(4)"
+    "Moon Trial Link Entrance": "soul_npc(SOUL_NPC_MOON_CHILDREN) && can_leave_moon && (event(MOON_FIELD_LINK) || masks(4))"
     "Moon Butterflies": "butterfly"
     "Moon Boss": "soul_npc(SOUL_NPC_MOON_CHILDREN) && (setting(majoraChild, none) || (setting(majoraChild, custom) && special(MAJORA)))"
   locations:
@@ -47,6 +47,8 @@
 
 "Moon Trial Deku Entrance":
   region: MOON
+  events:
+    MOON_FIELD_DEKU: "false"
   exits:
     "Moon": "true"
   doors:
@@ -82,6 +84,8 @@
 
 "Moon Trial Goron Entrance":
   region: MOON
+  events:
+    MOON_FIELD_GORON: "false"
   exits:
     "Moon": "true"
   doors:
@@ -161,6 +165,8 @@
 
 "Moon Trial Link Entrance":
   region: MOON
+  events:
+    MOON_FIELD_LINK: "false"
   exits:
     "Moon": "true"
   doors:

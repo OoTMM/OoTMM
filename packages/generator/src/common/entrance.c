@@ -52,6 +52,11 @@ static void captureEntrance(RespawnData* dest)
 
 void Entrance_TrackInterior(void)
 {
+    if (Door_RoomHome(gPlay) >= 0)
+    {
+        Entrance_TrackDungeon();
+        return;
+    }
     if (!Config_Flag(CFG_ER_DOORS))
     {
         comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);

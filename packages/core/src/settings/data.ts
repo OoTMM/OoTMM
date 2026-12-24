@@ -7,6 +7,8 @@ function hasGame(x: any, g: Game) {
 const hasOoTMM = (x: any) => x.games === 'ootmm';
 const hasOoT = (x: any) => hasGame(x, 'oot');
 const hasMM = (x: any) => hasGame(x, 'mm');
+export const chestGameUsesDungeonKeys = (s: { erDoors: string; erDoorsOverworld: string }) =>
+  s.erDoors === 'mixedDungeons' && s.erDoorsOverworld === 'mixed';
 
 const SETTING_PRICE = {
   type: 'enum',
@@ -501,13 +503,13 @@ export const SETTINGS = [{
   name: 'Chest Game Small Key Shuffle',
   category: 'main.shuffle',
   type: 'enum',
-  description: 'Controls where Chest Game Small Keys can be',
+  description: 'Controls where Chest Game Small Keys can be found. When Mixed Dungeons includes overworld doors in the mixed pool, each Chest Game lock uses its assigned dungeon’s keys.',
   values: [
     { value: 'vanilla', name: 'Vanilla', description: 'Chest Minigame will behave as in vanilla' },
     { value: 'ownDungeon', name: 'Own Minigame', description: 'Chest Minigame Keys can be found inside the minigame' },
     { value: 'anywhere', name: 'Anywhere', description: 'Chest Minigame Keys can be found anywhere' },
   ],
-  cond: hasOoT,
+  cond: (s: any) => hasOoT(s) && !chestGameUsesDungeonKeys(s),
   default: 'vanilla'
 }, {
   key: 'bossKeyShuffleOot',
@@ -553,7 +555,7 @@ export const SETTINGS = [{
     { value: 'GTG', name: 'Gerudo Training Grounds' },
     { value: 'Ganon', name: 'Ganon\'s Castle' },
     { value: 'GF', name: 'Hideout' },
-    { value: 'TCG', name: 'Chest Game' },
+    { value: 'TCG', name: 'Chest Game', cond: (s: any) => !chestGameUsesDungeonKeys(s) },
     { value: 'DT', name: "Deku Tree" },
     { value: 'DC', name: "Dodongo's Cavern" },
     { value: 'JJ', name: "Jabu-Jabu" },
@@ -4413,7 +4415,7 @@ export const SETTINGS = [{
     { value: 'mixed', name: 'Overworld in Mixed Pool' },
     { value: 'separate', name: 'Overworld among Overworld' },
   ],
-  description: 'Mix overworld and interior doors with dungeon doors, or shuffle them only with other overworld and interior doors. Own Game keeps each game separate. Mixing can create shortcuts into dungeons.',
+  description: 'Mix overworld and interior doors with dungeon doors, or shuffle them only with other overworld and interior doors. Own Game keeps each game separate. Mixing can create shortcuts into dungeons. With Mixed Dungeons, interiors accessible only through shuffled doors inherit their assigned dungeon, including pre-completion, music, and clock behavior.',
   default: 'none',
   cond: (x: any) => x.erDoors !== 'none' && x.erDoors !== 'ownDungeon',
 }, {
@@ -4421,7 +4423,7 @@ export const SETTINGS = [{
   name: 'Include Moon Doors',
   category: 'entrances',
   type: 'boolean',
-  description: 'Include doors in the Deku, Goron, and Link trials. With Mixed Dungeons enabled, these rooms join regular dungeons. The Moon field and Zora trial stay outside the door shuffle. A trial shortcut can bypass Moon Access and let you fight Majora early. To require all four Remains, set Majora Child Requirements to Custom and select only Boss Remains with a count of 4.',
+  description: 'Include doors in the Deku, Goron, and Link trials. With Mixed Dungeons enabled, these rooms join regular dungeons. A pre-completed entrance room covers the field child’s mask payment. A pre-completed child room covers the payment inside the trial. The Fierce Deity check still requires collecting all 20 masks. The Moon field and Zora trial stay outside the door shuffle. A trial shortcut can bypass Moon Access and let you fight Majora early. To require all four Remains, set Majora Child Requirements to Custom and select only Boss Remains with a count of 4.',
   default: false,
   cond: (x: any) => hasMM(x) && x.erDoors !== 'none' && x.erDoors !== 'ownDungeon',
 }, {

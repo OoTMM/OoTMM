@@ -478,7 +478,7 @@ static void Play_AfterInit(PlayState* play)
         }
     }
 
-    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && Dungeon_Current(play) >= 0)
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && (Door_RoomHome(play) >= 0 || Dungeon_Current(play) >= 0))
     {
         sFreezeDungeonClock = !Dungeon_HasMmClock(play);
         if (sFreezeDungeonClock)

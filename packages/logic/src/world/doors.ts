@@ -1,7 +1,7 @@
 import { homeKeys, needsBossKey } from './home-keys';
 import { physicalRoom } from './door-rooms';
 import { LogicEntranceError } from '../error';
-import { sample, shuffle, type Random, type Settings } from '@ootmm/core';
+import { chestGameUsesDungeonKeys, sample, shuffle, type Random, type Settings } from '@ootmm/core';
 import type { World, WorldArea } from './types';
 
 import { ENTRANCES, gameId, type Entrance } from '@ootmm/data';
@@ -13,6 +13,9 @@ const doors = new Map(Object.values(ENTRANCES).filter(e => e.type === 'door').ma
 export function buildDoorAreas(world: World, settings: Settings) {
   const mixed = settings.erDoors === 'mixedDungeons';
   for (const [room, parent] of Object.entries(world.areas)) {
+    const chestGame = parent.dungeon === 'TCG' && chestGameUsesDungeonKeys(settings);
+    if (chestGame)
+      delete parent.events.OOT_CHEST_GAME_STARTED;
     for (const [exit, requirement] of Object.entries(parent.exits)) {
       const door = doors.get(exit);
       if (!door)
@@ -23,7 +26,7 @@ export function buildDoorAreas(world: World, settings: Settings) {
       const node: WorldArea = {
         ...parent, boss: false, locations: {}, events: {}, gossip: {},
         doorRoom: physicalRoom(door.id) ?? room,
-        exits: { [room]: exprTrue(), [door.to]: requirement },
+        exits: { [room]: exprTrue(), [door.to]: chestGame ? exprTrue() : requirement },
       };
       world.areas[exit] = node;
       parent.exits[exit] = exprTrue();
@@ -56,7 +59,8 @@ type RoomBudget = {
 };
 
 export function roomExchanges(world: World, active: ReadonlySet<Entrance>, random: Random, decoupled: boolean,
-  slots: ReadonlySet<string>, settings: Settings, { spare, puzzleCosts, allowance, sharedStoneTower }: RoomBudget) {
+  slots: ReadonlySet<string>, settings: Settings, { spare, puzzleCosts, allowance, sharedStoneTower }: RoomBudget,
+  completed?: ReadonlySet<string>, shortage = 0) {
   const endpoints = new Map<string, Entrance>();
   const fixed = new Set<string>();
   for (const name of active) {
@@ -144,13 +148,26 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
   const groups: Group[] = [];
   const extraRooms: Group[] = [];
   if (settings.erDoorsOverworld === 'mixed') {
+    const outsideAccess = new Set<string>();
+    for (const [name, area] of Object.entries(world.areas)) {
+      if (endpoints.has(name))
+        continue;
+      for (const exit of Object.keys(area.exits))
+        if (exit !== name) outsideAccess.add(exit);
+    }
     for (const [name, area] of Object.entries(world.areas)) {
       if (doors.has(name) || (area.dungeon && area.dungeon !== 'TCG') || area.region === 'MM_MOON')
         continue;
       const ends = Object.keys(area.exits).flatMap(exit => endpoints.get(exit) ?? []);
-      if (ends.length)
-        extraRooms.push({ names: [name], doors: ends, dungeon: 'Overworld', checks: 0, locks: 0,
-          balance: ends.length - 2, largest: ends.length });
+      if (!ends.length)
+        continue;
+      const outside = outsideAccess.has(name);
+      const dungeon = outside && area.dungeon !== 'TCG' ? 'Overworld' : 'Interior';
+      const checks = !outside
+        ? Object.keys(area.locations).filter(id => slots.has(id)).length : 0;
+      const locks = ends.filter(id => world.areas[ENTRANCES[id].from].doorLock).length;
+      extraRooms.push({ names: outside ? [] : [name], doors: ends, dungeon, checks, locks,
+        balance: ends.length - 2, largest: ends.length });
     }
   }
   const fixedDoors = new Map<string, { count: number; balance: number; largest: number }>();
@@ -259,6 +276,20 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     }
     for (const room of extraRooms)
       sample(random, bins).rooms.add(room);
+    if (completed?.size) {
+      const active = bins.filter(b => !completed.has(b.home.dungeon === 'IST' ? 'ST' : b.home.dungeon));
+      let remaining = shortage;
+      for (const bin of shuffle(random, bins)) {
+        if (!active.length || active.includes(bin)) continue;
+        for (const room of bin.rooms) {
+          if (remaining <= 0) break;
+          if (room.boss || room.checks <= 0) continue;
+          bin.rooms.delete(room);
+          sample(random, active).rooms.add(room);
+          remaining -= room.checks;
+        }
+      }
+    }
     type Bin = typeof bins[number];
     const refresh = (bin: Bin) => Object.assign(bin, evaluate(bin.home, bin.rooms));
     const towerCost = () => 4 * Math.max(0, sharedStoneTower - (byDungeon.get('ST')?.free ?? 0) - (byDungeon.get('IST')?.free ?? 0));

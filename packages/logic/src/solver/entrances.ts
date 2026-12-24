@@ -8,12 +8,12 @@ import type { PlayerItem, PlayerItems, ItemProperties } from '../items';
 import type { Expr } from '../expr';
 
 import { ENTRANCES } from '@ootmm/data';
-import { Monitor, Random, randomInt, sample } from '@ootmm/core';
+import { Monitor, Random, chestGameUsesDungeonKeys, randomInt, sample } from '@ootmm/core';
 import { exprAnd, exprEvent, exprOr, exprTrue } from '../expr';
 import { BOSS_INDEX_BY_DUNGEON, cloneWorld, DUNGEONS_REGIONS } from '../world';
 import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
-import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError } from '../error';
+import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError, PreCompletionCapacityError } from '../error';
 import { makeLocation } from '../locations';
 import { retryDoorLinks, isBlockedDoorLink, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
 import { dungeonSpareSlots, logicPassSolverValidate } from './solve';
@@ -399,6 +399,8 @@ class WorldShuffler {
       this.allItems = new Map([...allItems].filter(([item]) => item.player === worldId || item.player === 'all'));
     if (settings.erDoors === 'mixedDungeons') {
       this.allItems = new Map(this.allItems);
+      if (chestGameUsesDungeonKeys(settings))
+        this.allItems.set(makePlayerItem(Items.OOT_KEY_RING_TCG, worldId), 1);
       for (const keys of homeKeys.values()) {
         this.allItems.set(makePlayerItem(keys.key, worldId), 31);
         if (keys.boss)
@@ -693,7 +695,7 @@ class WorldShuffler {
       applyRoomHomes(newWorld, this.world, exchanges);
       overrides = { ...overrides };
       for (const [room, home] of exchanges) {
-        if (this.world.areas[room.names[0]].game === 'oot' && this.world.areas[home.area].game === 'mm') {
+        if (this.world.areas[room.names[0]]?.game === 'oot' && this.world.areas[home.area].game === 'mm') {
           for (const name of room.names)
             this.addOotCycleReset(newWorld.areas[name]);
         }
@@ -1425,7 +1427,7 @@ class WorldShuffler {
     this.worldChanged = false;
   }
 
-  run(fixed?: World, retry?: { world: World; dungeon: string }) {
+  run(fixed?: World, retry?: { world: World; dungeon: string }, capacity?: PreCompletionCapacityError) {
     if (fixed) {
       const world = this.changedWorld(Object.fromEntries(fixed.entranceOverrides) as EntranceOverrides, undefined, fixed.roomExchanges);
       return { world, changed: true };
@@ -1488,7 +1490,8 @@ class WorldShuffler {
       }
     }
     const plan = movable ? roomExchanges(this.world, movable, this.random, this.settings.erDecoupled, this.slots,
-      this.settings, dungeonSpareSlots(this.world, this.slots, this.settings, this.pool, this.worldId)) : undefined;
+      this.settings, dungeonSpareSlots(this.world, this.slots, this.settings, this.pool, this.worldId),
+      capacity?.completed[this.worldId], capacity?.shortage) : undefined;
     const exchanges = this.placePools(this.makePools(), plan);
     const world = this.changedWorld(this.overrides, undefined, exchanges);
     return { world, changed: this.worldChanged };
@@ -1702,6 +1705,7 @@ class LogicPassEntrances {
   }
 
   private retryDungeon?: string;
+  private capacity?: PreCompletionCapacityError;
 
   private runAttempt() {
     const previous = this.worlds;
@@ -1731,7 +1735,7 @@ class LogicPassEntrances {
         const shuffler = new WorldShuffler(this.input.random, i, worlds, settings, startingItems, this.input.allItems, needsStart && last, slots, this.input.pool);
         const fixed = this.input.enemyRetryWorlds?.[i];
         return shuffler.run(fixed?.roomExchanges && this.attempts > 1 ? undefined : fixed,
-          dungeon ? { world: previous[i], dungeon } : undefined);
+          dungeon ? { world: previous[i], dungeon } : undefined, this.capacity);
       };
       const independent = i > 0 && settings.erDoors !== 'none' && !(needsStart && last);
       const result = independent ? this.retry(shuffle) : shuffle();
@@ -1759,6 +1763,8 @@ class LogicPassEntrances {
       try {
         this.validate(layout);
       } catch (err) {
+        if (err instanceof PreCompletionCapacityError)
+          this.capacity = err;
         if (err instanceof DungeonPlacementError && this.attempts % 10 !== 0)
           this.retryDungeon = err.dungeon;
         throw err;

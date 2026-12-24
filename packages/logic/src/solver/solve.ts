@@ -9,7 +9,7 @@ import { Monitor, Random, sample, shuffle, countMapAdd, countMapArray, countMapC
 import { ItemHelpers, ItemGroups, Items, itemByID, makePlayerItem } from '../items';
 import { cloneWorld, preCompleteRoomEvents } from '../world';
 import { mustStartWithMasterSword } from '../helpers';
-import { DungeonPlacementError, LogicError, LogicSeedError } from '../error';
+import { DungeonPlacementError, LogicError, LogicSeedError, PreCompletionCapacityError } from '../error';
 import { exprTrue } from '../expr';
 import { isLocationChestFairy, isLocationOtherFairy, isLocationRenewable, locationData, makeLocation } from '../locations';
 import { Pathfinder } from '../pathfind';
@@ -353,7 +353,11 @@ export function dungeonSpareSlots(world: World, slots: ReadonlySet<string>, sett
       allowance.set(item, allowance.get(item)! + 1);
   }
   const spare = new Map<string, number>();
-  const cost = (item: Item) => staysInDungeon(item, settings) ? pool.get(makePlayerItem(item, player)) ?? 0 : 0;
+  const cost = (item: Item) => {
+    if (ItemHelpers.isDungeonStrayFairy(item) && settings.strayFairyChestShuffle === 'anywhere' && settings.strayFairyOtherShuffle === 'anywhere')
+      return 0;
+    return staysInDungeon(item, settings) ? pool.get(makePlayerItem(item, player)) ?? 0 : 0;
+  };
   const sharedStoneTower = ST_SHARED_ITEMS.reduce((total, item) => total + cost(item), 0);
   for (const [dungeon, items] of Object.entries(MIXED_DUNGEON_ITEMS)) {
     let count = [...(world.dungeons[dungeon] ?? [])].filter(id => slots.has(id)).length;
@@ -1043,6 +1047,16 @@ class LogicPassSolver {
           }
         }
       }
+    }
+
+    if (this.worlds.some(w => w.roomExchanges?.length && w.preCompleted.size)) {
+      const { required, nice, extra } = this.state.pools;
+      let needed = 0;
+      for (const pool of [required, nice, extra])
+        for (const count of pool.values()) needed += count;
+      const available = this.locations.length - this.state.items.size;
+      if (needed > available)
+        throw new PreCompletionCapacityError(this.worlds.map(w => w.preCompleted), needed - available);
     }
 
     /* We need to reset the pathfinder as we changed the starting items and the world */

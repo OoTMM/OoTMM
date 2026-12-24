@@ -1,4 +1,4 @@
-import type { Settings } from '@ootmm/core';
+import { chestGameUsesDungeonKeys, type Settings } from '@ootmm/core';
 import type { LogicResultWorld } from '@ootmm/logic';
 import type { Confvar } from '../confvars';
 import { isEntranceShuffle, mustStartWithMasterSword } from '@ootmm/logic';
@@ -11,6 +11,7 @@ export function doorShuffleFlags(settings: Settings) {
     ER_DOORS_MOON: enabled && settings.erDoorsMoon,
     ER_DOORS_MIX_ROOMS: settings.erDoors === 'mixedDungeons',
     ER_DOORS_HINTS: enabled && !ownDungeon,
+    OOT_CHEST_GAME_SHUFFLE: settings.smallKeyShuffleChestGame !== 'vanilla' || chestGameUsesDungeonKeys(settings),
   };
 }
 
@@ -20,6 +21,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     config.add(preset);
 
   const exprs: Partial<Record<Confvar, boolean>> = {
+    OOT_CHEST_GAME_DUNGEON_KEYS: chestGameUsesDungeonKeys(settings),
     OOT_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleOot,
     MM_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleMm,
     ENEMY_INFINITE_RANGE: settings.enemyShuffleInfiniteRange,
@@ -194,7 +196,6 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     OOT_AGE_CHANGE_NEEDS_OOT: settings.ageChange === 'oot',
     MM_PROGRESSIVE_GFS: settings.progressiveGFSMm === 'progressive',
     OOT_PROGRESSIVE_GFS: settings.progressiveGFSOot === 'progressive',
-    OOT_CHEST_GAME_SHUFFLE: settings.smallKeyShuffleChestGame !== 'vanilla',
     MM_CLIMB_MOST_SURFACES: settings.climbMostSurfacesMm,
     OOT_TRIAL_LIGHT: world.resolvedFlags.ganonTrials.has('Light'),
     OOT_TRIAL_FOREST: world.resolvedFlags.ganonTrials.has('Forest'),

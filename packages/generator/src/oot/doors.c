@@ -45,7 +45,7 @@ int comboDoorIsUnlocked(PlayState* play, Actor* actor)
 
     sceneId = play->sceneId;
     type = doorType(play, actor);
-    if (type == DOOR_SMALL_KEY)
+    if (type == DOOR_SMALL_KEY || sceneId == SCE_OOT_TREASURE_SHOP)
     {
         int unlocked = Door_HomeUnlocked(play, actor);
         if (unlocked >= 0)

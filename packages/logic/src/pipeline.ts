@@ -251,6 +251,7 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
           const home = w.areas[e.from]?.dungeon;
           return home && e.type === 'door' && physicalRoom(e.id) !== undefined ? [[name, home] as const] : [];
         }),
+        ...w.roomExchanges.flatMap(([room, home]) => room.doors.map(id => [id, home.dungeon] as const)),
         ...w.roomExchanges.flatMap(([room, home]) => room.boss ? [[room.boss, home.dungeon] as const] : []),
       ]),
       doorLocks: w.roomExchanges && new Map(Object.entries(w.areas).flatMap(([area, { doorLock }]) =>

@@ -71,7 +71,6 @@ function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
     OOT_FREE_SCARECROW: settings.freeScarecrowOot,
     MM_FREE_SCARECROW: settings.freeScarecrowMm,
     LENIENT_SPIKES: settings.lenientSpikes,
-    OOT_CHEST_GAME_SHUFFLE: settings.smallKeyShuffleChestGame !== 'vanilla',
     MM_CLIMB_MOST_SURFACES: settings.climbMostSurfacesMm,
     NO_BROKEN_ACTORS: !settings.restoreBrokenActors,
     OOT_FISHING_POND_SHUFFLE: settings.pondFishShuffle,
