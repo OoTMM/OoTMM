@@ -33,11 +33,70 @@ static s32 EnJs_CountGivenMasks(s32 child)
     return countMasks(child);
 }
 
+static int EnJs_FieldCredited(s32 field)
+{
+    switch (field)
+    {
+    case 1: return Config_Flag(CFG_PRESET_MOON_FIELD_DEKU);
+    case 2: return Config_Flag(CFG_PRESET_MOON_FIELD_GORON);
+    case 4: return Config_Flag(CFG_PRESET_MOON_FIELD_LINK);
+    default: return 0;
+    }
+}
+
+static int EnJs_TrialCredited(s32 field)
+{
+    switch (field)
+    {
+    case 1: return Config_Flag(CFG_PRESET_MOON_TRIAL_DEKU);
+    case 2: return Config_Flag(CFG_PRESET_MOON_TRIAL_GORON);
+    case 4: return Config_Flag(CFG_PRESET_MOON_TRIAL_LINK);
+    default: return 0;
+    }
+}
+
+void EnJs_StartFieldDialogue(PlayState* play, u16 textId, Actor* this)
+{
+    s32 field = this->params & 0xf;
+    char* b;
+
+    if (textId != 0x220b && EnJs_FieldCredited(field))
+    {
+        PlayerDisplayTextBox(play, 0x2215, this);
+        b = play->msgCtx.font.textBuffer.schar;
+        comboTextAppendHeader(&b);
+        comboTextAppendStr(&b, "Oh... It's you..." TEXT_NL "Hide-and-seek...again?" TEXT_NL
+            TEXT_COLOR_GREEN TEXT_CHOICE2 "Yes" TEXT_NL "No" TEXT_END);
+        return;
+    }
+
+    PlayerDisplayTextBox(play, textId, this);
+    if (textId == 0x220c && EnJs_TrialCredited(field))
+    {
+        s32 remaining = field - EnJs_CountGivenMasks(field);
+
+        b = play->msgCtx.font.textBuffer.schar;
+        comboTextAppendHeader(&b);
+        comboTextAppendStr(&b, "You...already found me..." TEXT_NL "Didn't you?" TEXT_BB
+            "Then...here in the grass..." TEXT_NL "Can I have " TEXT_COLOR_RED);
+        comboTextAppendNum(&b, remaining);
+        comboTextAppendClearColor(&b);
+        comboTextAppendStr(&b, remaining == 1 ? " mask" : " masks");
+        comboTextAppendStr(&b, "...?" TEXT_SIGNAL TEXT_END);
+    }
+}
+
+void EnJs_FinishFieldPayment(Actor* this)
+{
+    GET_PLAYER(gPlay)->actor.messageId = EnJs_TrialCredited(this->params & 0xf) ? 0x2215 : 0x2213;
+}
+
 void EnJs_StartTrialDialogue(PlayState* play, u16 textId, Actor* this)
 {
     s32 trial = this->params & 0xf;
     s32 field = trial - 4;
-    s32 remaining = field - EnJs_CountGivenMasks(field);
+    s32 remaining = EnJs_FieldCredited(field) ? 0 : field - EnJs_CountGivenMasks(field);
+    int credited = EnJs_TrialCredited(field);
 
     if (remaining > 0)
     {
@@ -46,15 +105,20 @@ void EnJs_StartTrialDialogue(PlayState* play, u16 textId, Actor* this)
         PlayerDisplayTextBox(play, 0x2219, this);
         b = play->msgCtx.font.textBuffer.schar;
         comboTextAppendHeader(&b);
-        comboTextAppendStr(&b, "You found me... already?" TEXT_NL "But... I still need " TEXT_COLOR_RED);
+        if (credited)
+            comboTextAppendStr(&b, "Here...I have enough..." TEXT_NL "But...out in the grass..." TEXT_BB "I still want... ");
+        else
+            comboTextAppendStr(&b, "You found me... already?" TEXT_NL "But... I still need ");
+        comboTextAppendStr(&b, TEXT_COLOR_RED);
         comboTextAppendNum(&b, remaining);
         comboTextAppendStr(&b, remaining == 1 ? " mask" : " masks");
         comboTextAppendClearColor(&b);
-        comboTextAppendStr(&b, TEXT_NL "out in the field..." TEXT_BB
+        comboTextAppendStr(&b, credited ? "..." : TEXT_NL "out in the field...");
+        comboTextAppendStr(&b, TEXT_BB
             "Shall we go back?" TEXT_NL TEXT_NL TEXT_COLOR_GREEN TEXT_CHOICE2 "Yes" TEXT_NL "No" TEXT_END);
         return;
     }
-    if (EnJs_CountGivenMasks(trial) >= field)
+    if (credited || EnJs_CountGivenMasks(trial) >= field)
         textId = 0x2219;
     PlayerDisplayTextBox(play, textId, this);
 }
@@ -250,3 +314,21 @@ static s32 EnJs_GetRemainingMasksFixed(void)
 }
 
 PATCH_FUNC(0x80968f48, EnJs_GetRemainingMasksFixed);
+
+s32 EnJs_FierceDeityMaskCount(void)
+{
+    s32 given = EnJs_CountGivenMasks(0);
+    s32 credit = 0;
+
+    for (s32 field = 1; field <= 4; ++field)
+    {
+        if (EnJs_FieldCredited(field))
+            credit += field - EnJs_CountGivenMasks(field);
+        if (EnJs_TrialCredited(field))
+            credit += field - EnJs_CountGivenMasks(field + 4);
+    }
+
+    if (credit && given + EnJs_GetRemainingMasksFixed() >= 20)
+        return given + credit;
+    return given;
+}

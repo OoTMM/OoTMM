@@ -1836,6 +1836,7 @@ s32 EnGeldB_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
         rot->x += this->headRot.y;
         rot->y += this->headRot.z;
     }
+#ifndef OOTMM_OPTIMIZATIONS
     else if (limbIndex == GERUDO_RED_LIMB_HEAD)
     {
         gDPPipeSync(POLY_OPA_DISP++);
@@ -1847,8 +1848,10 @@ s32 EnGeldB_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
         gDPSetEnvColor(POLY_OPA_DISP++, 140, 170, 230, 255);
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
     }
+#endif
     else
     {
+#ifndef OOTMM_OPTIMIZATIONS
         gDPPipeSync(POLY_OPA_DISP++);
         static const Color_RGBA8 colors[] = {
             { 140, 0, 0, 255 }, { 255, 130, 10, 255 },
@@ -1856,6 +1859,29 @@ s32 EnGeldB_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
         };
         const Color_RGBA8* color = &colors[this->color];
         gDPSetEnvColor(POLY_OPA_DISP++, color->r, color->g, color->b, color->a);
+#else
+        Gfx* opa = POLY_OPA_DISP;
+        gDPPipeSync(opa++);
+        if (limbIndex == GERUDO_RED_LIMB_HEAD)
+        {
+            gDPSetEnvColor(opa++, 80, 60, 10, 255);
+        }
+        else if ((limbIndex == GERUDO_RED_LIMB_R_SWORD) || (limbIndex == GERUDO_RED_LIMB_L_SWORD))
+        {
+            gDPSetEnvColor(opa++, 140, 170, 230, 255);
+            gDPSetPrimColor(opa++, 0, 0, 255, 255, 255, 255);
+        }
+        else
+        {
+            static const Color_RGBA8 colors[] = {
+                { 140, 0, 0, 255 }, { 255, 130, 10, 255 },
+                { 185, 130, 210, 255 }, { 135, 195, 80, 255 },
+            };
+            const Color_RGBA8* color = &colors[this->color];
+            gDPSetEnvColor(opa++, color->r, color->g, color->b, color->a);
+        }
+        POLY_OPA_DISP = opa;
+#endif
     }
     CLOSE_DISPS();
     return false;
@@ -1863,14 +1889,18 @@ s32 EnGeldB_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
 
 void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, void* thisx)
 {
+#ifndef OOTMM_OPTIMIZATIONS
     static Vec3f footOffset = { 300.0f, 0.0f, 0.0f };
     static Vec3f swordTipOffset = { 0.0f, -3000.0f, 0.0f };
     static Vec3f swordHiltOffset = { 400.0f, 0.0f, 0.0f };
+#endif
     static Vec3f swordQuadOffset1 = { 1600.0f, -4000.0f, 0.0f };
     static Vec3f swordQuadOffset0 = { -3000.0f, -2000.0f, 1300.0f };
     static Vec3f swordQuadOffset3 = { -3000.0f, -2000.0f, -1300.0f };
     static Vec3f swordQuadOffset2 = { 1000.0f, 1000.0f, 0.0f };
+#ifndef OOTMM_OPTIMIZATIONS
     static Vec3f zeroVec = { 0.0f, 0.0f, 0.0f };
+#endif
     Vec3f swordTip;
     Vec3f swordHilt;
     EnGeldB* this = (EnGeldB*)thisx;
@@ -1885,8 +1915,10 @@ void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
         Collider_SetQuadVertices(&this->swordCollider, &this->swordCollider.dim.quad[0],
                                  &this->swordCollider.dim.quad[1], &this->swordCollider.dim.quad[2],
                                  &this->swordCollider.dim.quad[3]);
+#ifndef OOTMM_OPTIMIZATIONS
         Matrix_MultVec3f(&swordTipOffset, &swordTip);
         Matrix_MultVec3f(&swordHiltOffset, &swordHilt);
+#endif
 
         if ((this->swordState < 0) || ((this->action != GELDB_SLASH) && (this->action != GELDB_SPIN_ATTACK)))
         {
@@ -1895,9 +1927,14 @@ void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
         }
         else if (this->swordState > 0)
         {
+#ifdef OOTMM_OPTIMIZATIONS
+            Matrix_MultVecY(-3000.0f, &swordTip);
+            Matrix_MultVecX(400.0f, &swordHilt);
+#endif
             FighterBlureVertex(Effect_GetByIndex(this->blureIndex), &swordTip, &swordHilt);
         }
     }
+#ifndef OOTMM_OPTIMIZATIONS
     else
     {
         Actor_SetFeetPos(&this->actor, limbIndex, GERUDO_RED_LIMB_L_FOOT, &footOffset, GERUDO_RED_LIMB_R_FOOT,
@@ -1909,8 +1946,18 @@ void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
         Matrix_MultVec3f(&footOffset, &this->leftFootPos);
     }
     else if (limbIndex == GERUDO_RED_LIMB_R_FOOT)
+#else
+    else if (limbIndex == GERUDO_RED_LIMB_L_FOOT || limbIndex == GERUDO_RED_LIMB_R_FOOT)
+#endif
     {
+#ifndef OOTMM_OPTIMIZATIONS
         Matrix_MultVec3f(&footOffset, &this->rightFootPos);
+#else
+        int foot = limbIndex == GERUDO_RED_LIMB_R_FOOT;
+        Vec3f* pos = foot ? &this->rightFootPos : &this->leftFootPos;
+        Matrix_MultVecX(300.0f, pos);
+        this->actor.shape.feetPos[foot] = *pos;
+#endif
     }
 
     if (this->iceTimer != 0)
@@ -1952,7 +1999,11 @@ void EnGeldB_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
         {
             Vec3f limbPos;
 
+#ifndef OOTMM_OPTIMIZATIONS
             Matrix_MultVec3f(&zeroVec, &limbPos);
+#else
+            Matrix_MultZero(&limbPos);
+#endif
             this->bodyPartsPos[bodyPart].x = limbPos.x;
             this->bodyPartsPos[bodyPart].y = limbPos.y;
             this->bodyPartsPos[bodyPart].z = limbPos.z;

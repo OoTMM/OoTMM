@@ -1,4 +1,4 @@
-import { homeKeys, keyHome } from '../world/home-keys';
+import { homeKeys } from '../world/home-keys';
 import type { Settings } from '@ootmm/core';
 import type { World } from '../world';
 import type { Location, ItemPlacement } from '../types';
@@ -9,7 +9,7 @@ import { Monitor, Random, sample, shuffle, countMapAdd, countMapArray, countMapC
 import { ItemHelpers, ItemGroups, Items, itemByID, makePlayerItem } from '../items';
 import { cloneWorld, preCompleteRoomEvents } from '../world';
 import { mustStartWithMasterSword } from '../helpers';
-import { DungeonPlacementError, LogicError, LogicSeedError } from '../error';
+import { DungeonPlacementError, LogicError, LogicSeedError, PreCompletionCapacityError } from '../error';
 import { exprTrue } from '../expr';
 import { isLocationChestFairy, isLocationOtherFairy, isLocationRenewable, locationData, makeLocation } from '../locations';
 import { Pathfinder } from '../pathfind';
@@ -45,6 +45,7 @@ const VALIDATION_CRITICAL_ITEMS = [
 
 const NORMAL_DUNGEONS_OOT = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Shadow', 'Spirit'];
 const NORMAL_DUNGEONS_MM = ['WF', 'SH', 'GB', 'ST'];
+const ST_SHARED_ITEMS: Item[] = [Items.MM_STRAY_FAIRY_ST, Items.MM_MAP_ST, Items.MM_COMPASS_ST];
 
 const DUNGEON_ITEMS = {
   DT: [
@@ -207,9 +208,7 @@ const DUNGEON_ITEMS = {
     Items.MM_SMALL_KEY_ST,
     Items.MM_KEY_RING_ST,
     Items.MM_BOSS_KEY_ST,
-    Items.MM_STRAY_FAIRY_ST,
-    Items.MM_MAP_ST,
-    Items.MM_COMPASS_ST
+    ...ST_SHARED_ITEMS,
   ],
   SSH: [
     Items.MM_SMALL_KEY_SSH,
@@ -235,6 +234,12 @@ const DUNGEON_ITEMS = {
   ],
   Moon: [],
 }
+
+const MIXED_DUNGEON_ITEMS = {
+  ...DUNGEON_ITEMS,
+  ST: [Items.MM_SMALL_KEY_ST, Items.MM_KEY_RING_ST],
+  IST: [Items.MM_SMALL_KEY_IST, Items.MM_KEY_RING_IST, Items.MM_BOSS_KEY_ST],
+};
 
 const REWARDS_DUNGEONS_OOT = [
   'DT',
@@ -308,14 +313,15 @@ function silverPuzzles(world: World) {
 }
 
 function dungeonItemsForWorld(world: World, settings: Settings): Record<string, Item[]> {
-  if (settings.silverRupeeShuffle !== 'ownDungeon' || !world.roomExchanges?.length)
+  if (!world.roomExchanges)
     return DUNGEON_ITEMS;
+  if (settings.silverRupeeShuffle !== 'ownDungeon' || !world.roomExchanges.length)
+    return MIXED_DUNGEON_ITEMS;
 
   const homes = new Map<string, string>();
   for (const [dungeon, locations] of Object.entries(world.dungeons)) {
-    const home = keyHome(dungeon);
     for (const id of locations)
-      homes.set(id, home);
+      homes.set(id, dungeon);
   }
   const targets = new Map<Item, string>();
   for (const { location, rupee, pouch } of silverPuzzles(world)) {
@@ -326,7 +332,7 @@ function dungeonItemsForWorld(world: World, settings: Settings): Record<string, 
     }
   }
   const result: Record<string, Item[]> = {};
-  for (const [dungeon, items] of Object.entries(DUNGEON_ITEMS)) {
+  for (const [dungeon, items] of Object.entries(MIXED_DUNGEON_ITEMS)) {
     result[dungeon] ??= [];
     for (const item of items)
       (result[targets.get(item) ?? dungeon] ??= []).push(item);
@@ -341,19 +347,23 @@ export function dungeonSpareSlots(world: World, slots: ReadonlySet<string>, sett
       if (item)
         allowance.set(item, staysInDungeon(item, settings) ? 0 : Infinity);
   }
-  for (const [id, item] of world.checkItems)
+  for (const [id, original] of world.checkItems) {
+    const item = original === Items.MM_SMALL_KEY_ST && world.dungeons.IST.has(id) ? Items.MM_SMALL_KEY_IST : original;
     if (allowance.has(item) && world.locations.has(id) && !slots.has(id))
       allowance.set(item, allowance.get(item)! + 1);
+  }
   const spare = new Map<string, number>();
-  for (const [dungeon, items] of Object.entries(DUNGEON_ITEMS)) {
-    const locations = new Set(world.dungeons[dungeon]);
-    if (dungeon === 'ST')
-      for (const id of world.dungeons.IST ?? [])
-        locations.add(id);
-    let count = [...locations].filter(id => slots.has(id)).length;
+  const cost = (item: Item) => {
+    if (ItemHelpers.isDungeonStrayFairy(item) && settings.strayFairyChestShuffle === 'anywhere' && settings.strayFairyOtherShuffle === 'anywhere')
+      return 0;
+    return staysInDungeon(item, settings) ? pool.get(makePlayerItem(item, player)) ?? 0 : 0;
+  };
+  const sharedStoneTower = ST_SHARED_ITEMS.reduce((total, item) => total + cost(item), 0);
+  for (const [dungeon, items] of Object.entries(MIXED_DUNGEON_ITEMS)) {
+    let count = [...(world.dungeons[dungeon] ?? [])].filter(id => slots.has(id)).length;
     for (const item of items)
-      if (!allowance.has(item) && staysInDungeon(item, settings))
-        count -= pool.get(makePlayerItem(item, player)) ?? 0;
+      if (!allowance.has(item))
+        count -= cost(item);
     spare.set(dungeon, Math.max(0, count));
   }
   const puzzleCosts = new Map<string, number>();
@@ -363,7 +373,7 @@ export function dungeonSpareSlots(world: World, slots: ReadonlySet<string>, sett
       puzzleCosts.set(location, count);
     }
   }
-  return { spare, puzzleCosts, allowance };
+  return { spare, puzzleCosts, allowance, sharedStoneTower };
 }
 
 function normalDungeons(settings: Settings) {
@@ -530,11 +540,13 @@ class LogicPassSolver {
           try {
             this.retry(() => this.fixDungeon(dungeon), 4);
           } catch (err) {
-            if (this.input.settings.erDoors === 'ownDungeon' && err instanceof LogicSeedError)
+            if ((this.input.settings.erDoors === 'ownDungeon' || this.input.settings.erDoors === 'mixedDungeons') && err instanceof LogicSeedError)
               throw new DungeonPlacementError(dungeon, err.message);
             throw err;
           }
         }
+        if (allDungeons.has('ST') && this.worlds.some(world => world.roomExchanges))
+          this.retry(() => this.fixDungeon('ST', true), 4);
       }, 4);
     } else {
       for (const dungeon of allDungeons)
@@ -742,24 +754,20 @@ class LogicPassSolver {
     });
   }
 
-  private fixDungeon(dungeon: string) {
+  private fixDungeon(dungeon: string, sharedStoneTower = false) {
     const { settings } = this.input;
-
-    if (dungeon === 'IST') {
-      return;
-    }
 
     const pool = countMapCombine(this.state.pools.required, this.state.pools.nice);
 
     for (let player = 0; player < settings.players; ++player) {
       const world = this.worlds[player];
-      if (dungeon === 'Tower' && !world.roomExchanges)
+      if ((dungeon === 'Tower' || dungeon === 'IST') && !world.roomExchanges)
         continue;
       let locationIds = world.dungeons[dungeon];
-      if (dungeon === 'ST') {
+      if (dungeon === 'ST' && (!world.roomExchanges || sharedStoneTower)) {
         locationIds = new Set([...locationIds, ...world.dungeons['IST']]);
       }
-      const items = this.dungeonItems[player][dungeon];
+      const items = sharedStoneTower ? ST_SHARED_ITEMS : this.dungeonItems[player][dungeon];
       for (const item of items) {
         const playerItem = makePlayerItem(item, player);
         if (!staysInDungeon(item, settings))
@@ -1026,6 +1034,7 @@ class LogicPassSolver {
         ['SH', [Items.MM_SMALL_KEY_SH, Items.MM_KEY_RING_SH, Items.MM_BOSS_KEY_SH]],
         ['GB', [Items.MM_SMALL_KEY_GB, Items.MM_KEY_RING_GB, Items.MM_BOSS_KEY_GB]],
         ['ST', [Items.MM_SMALL_KEY_ST, Items.MM_KEY_RING_ST, Items.MM_BOSS_KEY_ST]],
+        ['IST', [Items.MM_SMALL_KEY_IST, Items.MM_KEY_RING_IST]],
       ] as const;
 
       for(const [d, keys_sr] of KEYS_SILVER_RUPEES) {
@@ -1038,6 +1047,16 @@ class LogicPassSolver {
           }
         }
       }
+    }
+
+    if (this.worlds.some(w => w.roomExchanges?.length && w.preCompleted.size)) {
+      const { required, nice, extra } = this.state.pools;
+      let needed = 0;
+      for (const pool of [required, nice, extra])
+        for (const count of pool.values()) needed += count;
+      const available = this.locations.length - this.state.items.size;
+      if (needed > available)
+        throw new PreCompletionCapacityError(this.worlds.map(w => w.preCompleted), needed - available);
     }
 
     /* We need to reset the pathfinder as we changed the starting items and the world */
@@ -1328,7 +1347,7 @@ class LogicPassSolver {
         candidates = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: withKey, deferDoorChoices, singleWorld }).locations;
       }
 
-      if (this.attempts > 0 && this.input.settings.erDoors === 'ownDungeon' && this.input.settings.erDoorsMixRooms &&
+      if (this.attempts > 0 && this.input.settings.erDoors === 'mixedDungeons' &&
           restrictedLocations && ItemHelpers.isSmallKey(item) && pool.has(requiredItem)) {
         const earlyPool = new Map(pool);
         earlyPool.delete(requiredItem);

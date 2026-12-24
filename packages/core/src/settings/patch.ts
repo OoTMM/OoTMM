@@ -16,6 +16,7 @@ export type SettingsPatch = PartialDeep<Omit<Settings, 'junkLocations' | 'enemyS
   tricks?: SettingsArrayPatch<TrickKey>;
   plando?: {
     enemyTargets?: null | Partial<Record<'oot' | 'mm', string | null>>;
+    enemies?: null | Record<string, string | null>;
     locations?: null | {[k: string]: string | null};
     entrances?: null | Record<Entrance, Entrance | null>;
     songEvents?: {

@@ -37,8 +37,20 @@ void    Audio_SetCutsceneFlag(int flag);
 u16     Audio_GetActiveSeqId(int channel);
 void    Audio_DisplayMusicName(PlayState* play);
 void    Audio_SetRoomMusic(PlayState* play, int home);
+#if defined(GAME_OOT)
+void    Audio_FinalHours(PlayState* play);
+#endif
 void    Audio_InitRoomMusic(void);
 void    Audio_SaveRoomMusic(void);
+void    Audio_BeginRoomMusicBuffer(u32 entrance);
+void    Audio_FinishRoomMusicBuffer(void);
+void    Audio_SetRoomMusicDestination(u32 entrance);
+#if defined(GAME_OOT)
+int     Audio_ReservePcm(void);
+void    Audio_ReleasePcm(void);
+#else
+void    Audio_WaitForRoomFramebuffer(void);
+#endif
 int     Audio_RoomMusicPlaying(void);
 void    Audio_ExportRoomMusic(void);
 void    Audio_PlaySequenceWithSeqPlayerIO(u8 seqPlayerIndex, u16 seqId, u8 fadeInDuration, s8 ioPort, s8 ioData);

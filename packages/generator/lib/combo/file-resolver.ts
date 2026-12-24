@@ -21,16 +21,16 @@ async function getDataZip() {
 export class FileResolver {
   private zipPromise: Promise<JSZip>;
 
-  constructor() {
+  constructor(private readonly prefix = '') {
     this.zipPromise = getDataZip();
   }
 
   async fetch(filename: string): Promise<Uint8Array> {
     const zip = await this.zipPromise;
-    const file = zip.file(filename);
+    const file = zip.file(this.prefix + filename);
 
     if (!file) {
-      throw new Error(`File not found: ${filename}`);
+      throw new Error(`File not found: ${this.prefix}${filename}`);
     }
 
     return file.async('uint8array');
@@ -38,6 +38,9 @@ export class FileResolver {
 
   async glob(pattern: RegExp): Promise<string[]> {
     const zip = await this.zipPromise;
-    return zip.file(pattern).map(f => f.name);
+    return Object.keys(zip.files)
+      .filter(name => name.startsWith(this.prefix) && !zip.files[name].dir)
+      .map(name => name.slice(this.prefix.length))
+      .filter(name => pattern.test(name));
   }
 };

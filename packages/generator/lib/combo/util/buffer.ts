@@ -1,3 +1,12 @@
+export function applyOverlappingEdits(bytes: Uint8Array, offset: number, edits: readonly { addr: number; data: Uint8Array }[], size = bytes.length) {
+  for (const { addr, data } of edits) {
+    const start = Math.max(offset, addr);
+    const end = Math.min(offset + size, addr + data.length);
+    if (start < end)
+      bytes.set(data.subarray(start - addr, end - addr), start - offset);
+  }
+}
+
 export function bufReadI8(data: Uint8Array, offset: number) {
   const d = data[offset];
   return d < 0x80 ? d : d - 0x100;

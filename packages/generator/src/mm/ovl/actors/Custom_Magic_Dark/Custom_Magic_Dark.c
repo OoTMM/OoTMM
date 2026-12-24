@@ -8,6 +8,15 @@
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
+#ifdef OOTMM_OPTIMIZATIONS
+void comboDecodeSpell(void* dst, u32 vrom, u32 size, u32 w);
+#define PACKED_OFFSET ((sizeof(MagicDark) + 15) & ~15)
+#define PACKED_TEX ((u8*)this + PACKED_OFFSET)
+#define SPELL_TEXTURE 0x08000000
+#else
+#define SPELL_TEXTURE (0x08000000 | CUSTOM_KEEP_MAGIC_DARK_TEXTURE)
+#endif
+
 void MagicDark_Init(Actor* thisx, PlayState* play);
 void MagicDark_Destroy(Actor* thisx, PlayState* play);
 void MagicDark_OrbUpdate(Actor* thisx, PlayState* play);
@@ -27,7 +36,7 @@ static Gfx sDiamondMaterialDL[22] = {
     gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
     gsDPLoadTextureBlock(gameplay_keep_Tex_028BB8, G_IM_FMT_I, G_IM_SIZ_8b, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR
                          | G_TX_WRAP, 5, 5, G_TX_NOLOD, 1),
-    gsDPLoadMultiBlock(0x08000000 | CUSTOM_KEEP_MAGIC_DARK_TEXTURE, 0x0100, 1, G_IM_FMT_I, G_IM_SIZ_8b, 32, 64, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gsDPLoadMultiBlock(SPELL_TEXTURE, 0x0100, 1, G_IM_FMT_I, G_IM_SIZ_8b, 32, 64, 0, G_TX_NOMIRROR | G_TX_WRAP,
                        G_TX_MIRROR | G_TX_WRAP, 5, 6, 13, 13),
     gsDPSetCombineLERP(TEXEL1, PRIMITIVE, ENV_ALPHA, TEXEL0, TEXEL1, TEXEL0, ENVIRONMENT, TEXEL0, PRIMITIVE,
                        ENVIRONMENT, COMBINED, ENVIRONMENT, COMBINED, 0, PRIMITIVE, 0),
@@ -68,6 +77,9 @@ static f32 MagicDark_GetScale(Player* player)
 
 void MagicDark_Init(Actor* thisx, PlayState* play) {
     MagicDark* this = (MagicDark*)thisx;
+#ifdef OOTMM_OPTIMIZATIONS
+    comboDecodeSpell(PACKED_TEX, PACKED_DARK_VROM, 2048, 32);
+#endif
     Player* player = GET_PLAYER(play);
 
     this->scale = MagicDark_GetScale(player);
@@ -232,7 +244,11 @@ void MagicDark_DiamondDraw(Actor* thisx, PlayState* play) {
     u16 gameplayFrames = play->gameplayFrames;
 
     OPEN_DISPS(play->state.gfxCtx);
+#ifndef OOTMM_OPTIMIZATIONS
     gSPSegment(POLY_XLU_DISP++, 0x08, g.customKeep);
+#else
+    gSPSegment(POLY_XLU_DISP++, 0x08, PACKED_TEX);
+#endif
 
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
 
@@ -337,7 +353,11 @@ ActorProfile Magic_Dark_InitVars = {
     ACTORCAT_ITEMACTION,
     FLAGS,
     1,
+#ifndef OOTMM_OPTIMIZATIONS
     sizeof(MagicDark),
+#else
+    PACKED_OFFSET + 2048,
+#endif
     (ActorFunc)MagicDark_Init,
     (ActorFunc)MagicDark_Destroy,
     (ActorFunc)MagicDark_OrbUpdate,

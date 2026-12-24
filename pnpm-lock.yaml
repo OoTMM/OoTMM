@@ -224,6 +224,9 @@ importers:
       '@ootmm/gui':
         specifier: workspace:*
         version: link:../gui
+      jszip:
+        specifier: 'catalog:'
+        version: 3.10.2
 
   packages/generator:
     dependencies:

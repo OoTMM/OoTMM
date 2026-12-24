@@ -352,8 +352,6 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Actor* hand = this->actor.parent;
     int heldByHand = hand && hand->id == 0xca5 && (this->stateFlags2 & PLAYER_STATE2_MM_80);
     Dpad_Update(play);
-    if (this->transformation == MM_PLAYER_FORM_DEKU && (this->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
-        this->remainingHopsCounter = 0;
     comboMmDarkLinkUpdatePlayer(this, play);
     Player_CheckEntranceWaterVoid(this, play);
     if (heldByHand && this->actor.parent == hand && !(this->stateFlags2 & PLAYER_STATE2_MM_80))
@@ -833,14 +831,17 @@ void Player_Action_FaroresWindText(Player* this, PlayState* play)
 
         if (play->msgCtx.choiceIndex == 0)
         {
+            gIsEntranceOverride = 0;
             gSaveContext.respawnFlag = 8;
             play->transitionTrigger = TRANS_TRIGGER_START;
             play->nextEntrance = gSaveContext.respawn[RESPAWN_MODE_HUMAN].entrance;
             play->transitionType = TRANS_TYPE_FADE_WHITE_FAST;
             u8 fwAge = comboMmFwAge();
-            /* Restore Game Over / Soar to Entrance respawn data. */
-            memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], &gCustomSave.fwRespawnTop[fwAge], sizeof(RespawnData));
-            memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[fwAge], sizeof(RespawnData));
+            if (play->nextEntrance != ENTR_FW_CROSS)
+            {
+                memcpy(&gSaveContext.respawn[RESPAWN_MODE_TOP], &gCustomSave.fwRespawnTop[fwAge], sizeof(RespawnData));
+                memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[fwAge], sizeof(RespawnData));
+            }
 
             /* TODO cancel timers? */
 
@@ -872,13 +873,7 @@ static s32 Player_HasValidFaroresWind(void)
         return 0;
     if (fw->entrance != ENTR_FW_CROSS)
         return 1;
-    OotFaroreWind* foreignFw = Age_GetFaroreOot(fwAge);
-    if (foreignFw->set > 0 && foreignFw->entrance != ENTR_FW_CROSS)
-        return 1;
-    fw->data = 0;
-    gSaveContext.respawn[RESPAWN_MODE_HUMAN].data = 0;
-
-    return 0;
+    return Play_GetCrossFarore(fwAge) != NULL;
 }
 
 typedef void (*Player_func_8082DAD4)(Player*);
@@ -1181,6 +1176,13 @@ void Player_AfterInit(PlayState* play)
     Map_SetAreaEntrypoint(play);
 
     Player* player = GET_PLAYER(play);
+
+    if (g.doorArrival && player->transformation == MM_PLAYER_FORM_DEKU &&
+        (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+    {
+        player->remainingHopsCounter = 5;
+        player->stateFlags1 &= ~PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
+    }
 
     if (gSaveContext.nayrusLoveTimer != 0)
     {
@@ -2030,6 +2032,10 @@ static int Player_IsCustomSlingshotZTargetAiming(PlayState* play, Player* player
 int Player_OverrideLimbWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, void* unk)
 {
     Player* player = GET_PLAYER(play);
+
+    if (sPlayerOverrideLimb(play, limbIndex, dList, pos, rot, unk))
+        return TRUE;
+
     if (Player_IsUsingCustomSlingshot(player) &&
             sPlayerOverrideLimb == Player_OverrideLimbDrawGameplayFirstPerson)
     {
@@ -2151,12 +2157,9 @@ int Player_OverrideLimbWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
                 s32 swordIndex = sword - MM_SWORD_KOKIRI;
                 const u32* sheath = sSwordSheaths[swordIndex];
                 const Vec3f* offset = &sSheathOffsets[swordIndex];
-                s32 result;
-                s32 sheathed;
+                s32 sheathed = (u32)*dList == sheath[0];
 
-                result = sPlayerOverrideLimb(play, limbIndex, dList, pos, rot, unk);
-                sheathed = (u32)*dList == sheath[0];
-                if (!result && (sheathed || (u32)*dList == sheath[1]))
+                if (sheathed || (u32)*dList == sheath[1])
                 {
                     Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, sizeof(Mtx));
                     Gfx* d = GRAPH_ALLOC(play->state.gfxCtx, sizeof(Gfx) * (sheathed ? 7 : 4));
@@ -2180,7 +2183,7 @@ int Player_OverrideLimbWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
                         gSPEndDisplayList(d++);
                     }
                 }
-                return result;
+                return FALSE;
             }
         }
 
@@ -2192,40 +2195,23 @@ int Player_OverrideLimbWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
 
                 if (shield == MM_SHIELD_DEKU)
                 {
+                    *dList = Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_2);
                     if (comboIsLinkAdult())
-                    {
-                        *dList = Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_2);
                         *dList = Player_OffsetHeldShield(play, *dList);
-                    }
-                    else
-                        *dList = Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_DEKU), CUSTOM_OBJECT_EQ_SHIELD_DEKU_2);
-
                     return FALSE;
                 }
 
                 if (shield == MM_SHIELD_HYLIAN)
                 {
-                    if (!comboIsLinkAdult())
-                    {
-                        *dList = Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HYLIAN_ADULT), CUSTOM_OBJECT_EQ_SHIELD_HYLIAN_ADULT_1);
-                        return FALSE;
-                    }
-                    else
-                    {
-                        s32 result;
-                        result = sPlayerOverrideLimb(play, limbIndex, dList, pos, rot, unk);
-                        *dList = Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HYLIAN_ADULT), CUSTOM_OBJECT_EQ_SHIELD_HYLIAN_ADULT_1);
-                        return result;
-                    }
+                    *dList = Player_CustomEquipment(DLIST_RHAND_CLOSED, comboGetObject(CUSTOM_OBJECT_ID_EQ_SHIELD_HYLIAN_ADULT), CUSTOM_OBJECT_EQ_SHIELD_HYLIAN_ADULT_1);
+                    return FALSE;
                 }
 
                 if (shield == MM_SHIELD_MIRROR && comboIsLinkAdult())
                 {
-                    s32 result;
-                    result = sPlayerOverrideLimb(play, limbIndex, dList, pos, rot, unk);
                     if (*dList)
                         *dList = Player_OffsetHeldShield(play, *dList);
-                    return result;
+                    return FALSE;
                 }
             }
 
@@ -2242,12 +2228,11 @@ int Player_OverrideLimbWrapper(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
         }
     }
 
-    s32 result = sPlayerOverrideLimb(play, limbIndex, dList, pos, rot, unk);
     if (sPlayerOverrideLimb == Player_OverrideLimbDrawGameplayFirstPerson &&
         player->transformation == MM_PLAYER_FORM_HUMAN && player->unk_AA5 == 3 &&
         limbIndex == PLAYER_LIMB_RIGHT_FOREARM)
         *dList = (Gfx*)sFirstPersonForearms[!!comboIsLinkAdult()];
-    return result;
+    return FALSE;
 }
 
 static void DrawExtendedMask(PlayState* play, s32 customMask)

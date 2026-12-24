@@ -244,14 +244,15 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
       resolvedFlags: w.resolvedFlags,
       enemyPlan: w.enemyPlan,
       prices: w.prices,
-      bossPads: w.roomExchanges && new Map(w.roomExchanges.flat().flatMap(({ boss }) =>
+      bossPads: w.roomExchanges && new Map(w.roomExchanges.flatMap(([{ boss }]) =>
         boss?.startsWith('MM_') ? [[boss, w.entranceOverrides.get(boss) ?? boss] as const] : [])),
       doorHomes: w.roomExchanges && new Map([
         ...Object.entries(ENTRANCES).flatMap(([name, e]) => {
           const home = w.areas[e.from]?.dungeon;
           return home && e.type === 'door' && physicalRoom(e.id) !== undefined ? [[name, home] as const] : [];
         }),
-        ...w.roomExchanges.flatMap(([a, b]) => a.boss && b.boss ? [[a.boss, b.dungeon] as const, [b.boss, a.dungeon] as const] : []),
+        ...w.roomExchanges.flatMap(([room, home]) => room.doors.map(id => [id, home.dungeon] as const)),
+        ...w.roomExchanges.flatMap(([room, home]) => room.boss ? [[room.boss, home.dungeon] as const] : []),
       ]),
       doorLocks: w.roomExchanges && new Map(Object.entries(w.areas).flatMap(([area, { doorLock }]) =>
         doorLock ? [[area, { id: doorLock.id, key: doorLock.key.id }] as const] : [])),

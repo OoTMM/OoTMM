@@ -5,38 +5,34 @@ import { itemByID, type Item } from '../items';
 import type { RoomExchange } from './doors';
 import type { World, WorldArea } from './types';
 
-export const keyHome = (d: string) => d === 'IST' ? 'ST' : d;
 const oot = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC', 'GTG', 'Ganon', 'Tower'];
-const mm = ['WF', 'SH', 'GB', 'ST', 'SSH', 'OSH', 'BtW', 'ACoI', 'SS'];
-const bossHomes = new Set([...oot.slice(1, 8), ...mm.slice(0, 4)]);
+const mm = ['WF', 'SH', 'GB', 'ST', 'IST', 'SSH', 'OSH', 'BtW', 'ACoI', 'SS'];
+const bossHomes = new Set([...oot.slice(1, 8), 'WF', 'SH', 'GB', 'IST']);
 const keyless = new Set(['DT', 'DC', 'JJ']);
 
 export const homeKeys = new Map([...oot, ...mm].map(home => {
   const isMm = mm.includes(home);
-  const item = (kind: string) => itemByID((isMm ? 'MM_' : 'OOT_') + kind + '_' + home.toUpperCase());
+  const item = (kind: string, dungeon = home) => itemByID((isMm ? 'MM_' : 'OOT_') + kind + '_' + dungeon.toUpperCase());
   return [home, {
-    isMm, key: item('SMALL_KEY'), ring: item('KEY_RING'), boss: bossHomes.has(home) ? item('BOSS_KEY') : undefined,
+    isMm, key: item('SMALL_KEY'), ring: item('KEY_RING'),
+    boss: bossHomes.has(home) ? item('BOSS_KEY', home === 'IST' ? 'ST' : home) : undefined,
   }] as const;
 }));
 
 export function needsBossKey(physical: string, home: string, settings: Settings) {
-  const keys = homeKeys.get(keyHome(home));
+  const keys = homeKeys.get(home);
   return keys?.boss && !keyless.has(physical) && (keys.isMm ? settings.bossKeyShuffleMm : settings.bossKeyShuffleOot) !== 'removed'
     ? keys.boss : undefined;
 }
 
-export function homeKeyPlan(world: World, pairs: RoomExchange[], settings: Settings, layout?: World) {
+export function homeKeyPlan(world: World, assignments: RoomExchange[], settings: Settings, layout?: World) {
   const homes = new Map<Entrance, string>();
   const approaches = new Map<string, string>();
-  function assign(room: RoomExchange[0], home: string) {
+  for (const [room, home] of assignments) {
     for (const id of room.doors)
-      homes.set(id, keyHome(home));
+      homes.set(id, home.dungeon);
     if (room.boss)
-      approaches.set(keyHome(home), room.dungeon);
-  }
-  for (const [a, b] of pairs) {
-    assign(a, b.dungeon);
-    assign(b, a.dungeon);
+      approaches.set(home.dungeon, room.dungeon);
   }
   const locks = new Map<string, WorldArea['doorLock']>();
   const ids = new Map<string, Set<number>>();
@@ -48,7 +44,7 @@ export function homeKeyPlan(world: World, pairs: RoomExchange[], settings: Setti
     if (!area.doorLock || !area.dungeon)
       continue;
     const door = doorNames.get(name)!;
-    const home = homes.get(door) ?? keyHome(area.dungeon);
+    const home = homes.get(door) ?? area.dungeon;
     const keys = homeKeys.get(home);
     if (!keys)
       continue;
@@ -62,7 +58,7 @@ export function homeKeyPlan(world: World, pairs: RoomExchange[], settings: Setti
     if (reverse && partner(reverse) === door) {
       const end = ENTRANCES[reverse];
       const other = world.areas[end.from];
-      if (other?.dungeon && (homes.get(reverse) ?? keyHome(other.dungeon)) === home) {
+      if (other?.dungeon && (homes.get(reverse) ?? other.dungeon) === home) {
         if (!other.doorLock && !isPlainDoor(end.id)) {
           locks.set(name, undefined);
           continue;

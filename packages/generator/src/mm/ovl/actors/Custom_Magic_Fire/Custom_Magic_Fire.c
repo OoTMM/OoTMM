@@ -117,9 +117,21 @@ static u8 sVertexIndices[] = {
     14, 20, 21, 23, 28, 30, 33, 34, 40, 41, 43, 48, 50, 55, 57, 62, 64, 65, 73, 74,
 };
 
+#ifdef OOTMM_OPTIMIZATIONS
+void comboDecodeSpell(void* dst, u32 vrom, u32 size, u32 w);
+#define PACKED_OFFSET ((sizeof(Actor_CustomMagicFire) + 15) & ~15)
+#define PACKED_TEX ((u8*)this + PACKED_OFFSET)
+#define SPELL_TEXTURE 0x08000000
+#else
+#define SPELL_TEXTURE (0x08000000 | CUSTOM_KEEP_MAGIC_FIRE_TEXTURE)
+#endif
+
 void MagicFire_Init(Actor_CustomMagicFire* this, PlayState* play)
 {
     Actor_ProcessInitChain(&this->actor, sInitChain);
+#ifdef OOTMM_OPTIMIZATIONS
+    comboDecodeSpell(PACKED_TEX, PACKED_FIRE_VROM, 4096, 64);
+#endif
     this->action = 0;
     this->screenTintBehaviour = 0;
     this->actionTimer = 0;
@@ -265,7 +277,11 @@ void MagicFire_Draw(Actor_CustomMagicFire* this, PlayState* play)
 
     if (this->action > 0) {
         OPEN_DISPS(play->state.gfxCtx);
+#ifndef OOTMM_OPTIMIZATIONS
         gSPSegment(POLY_XLU_DISP++, 0x08, g.customKeep);
+#else
+        gSPSegment(POLY_XLU_DISP++, 0x08, PACKED_TEX);
+#endif
         POLY_XLU_DISP = Gfx_SetupDL57(POLY_XLU_DISP);
         gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, (u8)(s32)(60 * this->screenTintIntensity),
                         (u8)(s32)(20 * this->screenTintIntensity), (u8)(s32)(0 * this->screenTintIntensity),
@@ -282,7 +298,7 @@ void MagicFire_Draw(Actor_CustomMagicFire* this, PlayState* play)
         gDPPipeSync(POLY_XLU_DISP++);
         gSPTexture(POLY_XLU_DISP++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
         gDPSetTextureLUT(POLY_XLU_DISP++, G_TT_NONE);
-        gDPLoadTextureBlock(POLY_XLU_DISP++, 0x08000000 | CUSTOM_KEEP_MAGIC_FIRE_TEXTURE, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP,
+        gDPLoadTextureBlock(POLY_XLU_DISP++, SPELL_TEXTURE, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_NOMIRROR | G_TX_WRAP,
                             G_TX_NOMIRROR | G_TX_WRAP, 6, 6, 15, G_TX_NOLOD);
         gDPSetTile(POLY_XLU_DISP++, G_IM_FMT_I, G_IM_SIZ_8b, 8, 0, 1, 0, G_TX_NOMIRROR | G_TX_WRAP, 6, 14,
                    G_TX_NOMIRROR | G_TX_WRAP, 6, 14);
@@ -312,7 +328,11 @@ ActorProfile Magic_Fire_InitVars = {
     ACTORCAT_ITEMACTION,
     FLAGS,
     1,
+#ifndef OOTMM_OPTIMIZATIONS
     sizeof(Actor_CustomMagicFire),
+#else
+    PACKED_OFFSET + 4096,
+#endif
     (ActorFunc)MagicFire_Init,
     (ActorFunc)MagicFire_Destroy,
     (ActorFunc)MagicFire_Update,

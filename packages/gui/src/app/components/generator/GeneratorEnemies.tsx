@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { defaultEnemyShuffleWeight, enemyShuffleRoster } from '@ootmm/core';
+import { LuSettings, LuWrench } from 'react-icons/lu';
+import { defaultEnemyShuffleWeight, enemyShuffleEnabled, enemyShuffleRoster } from '@ootmm/core';
 import { useStore } from '@/app/store';
+import { EnemyPlando } from '../EnemyPlando';
+import { TabView } from '../nav';
 import { Setting } from '../settings/Setting';
 import { SettingsGroup } from '../settings/SettingsGroup';
 import { Card, Input, Tooltip } from '../ui';
@@ -50,8 +53,7 @@ const headerClass = 'sticky top-0 z-20 border-b border-gray-300 bg-white p-2 dar
 function EnemyTable({ game, query }: { game: Game; query: string }) {
   const settings = useStore(state => state.settings);
   const patchSettings = useStore(state => state.patchSettings);
-  const enabled = (settings.games === 'ootmm' || settings.games === game) &&
-    (game === 'oot' ? settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMm || settings.enemyShuffleMmMinibossOnly);
+  const enabled = enemyShuffleEnabled(settings, game);
   const otherRoster = rosters[game === 'oot' ? 'mm' : 'oot'];
   const legacyPrefix = game + ':';
   const rows = rosters[game].filter(row => row.label.toLowerCase().includes(query));
@@ -157,10 +159,12 @@ function EnemySettings() {
           <Setting setting="enemyShuffleMmMinibossOnly" label="Minibosses only" />
         </div>
         <Setting setting="enemyShuffleMmMode" label="Enemy placement" />
+        <Setting setting="enemyShuffleMmPoeHut" label="Shuffle Poe Hut" />
         <Setting setting="enemyShuffleLaggySpawns" label="Shuffle dense enemy groups (may cause lag)" />
       </SettingsGroup>
 
       <SettingsGroup title="Shared options">
+        <Setting setting="optimizeCollision" label="Experimental optimizations" />
         <div className="grid grid-cols-2 items-center gap-4">
           <Setting setting="crossGameEnemies" label="Cross-game enemies" />
           <Setting setting="enemyShuffleGoldSkulltulas" label="Shuffle Gold Skulltulas" />
@@ -180,12 +184,12 @@ function EnemySettings() {
   );
 }
 
-export function GeneratorEnemies() {
+function EnemyShuffle() {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
 
   return (
-    <main className="flex flex-col gap-8 p-8">
+    <main className="flex flex-col gap-8 p-4">
       <EnemySettings />
       <div className="flex flex-col gap-4">
         <h1 className="text-xl font-bold">Enemy Pool</h1>
@@ -197,5 +201,15 @@ export function GeneratorEnemies() {
         </div>
       </div>
     </main>
+  );
+}
+
+export function GeneratorEnemies() {
+  const enabled = useStore(({ settings }) => enemyShuffleEnabled(settings, 'oot') || enemyShuffleEnabled(settings, 'mm'));
+  return (
+    <TabView key={String(enabled)} routes={[
+      { name: 'Enemy Shuffle', icon: LuSettings, component: EnemyShuffle },
+      { name: 'Enemy Plando', icon: LuWrench, component: EnemyPlando, disabled: !enabled },
+    ]}/>
   );
 }

@@ -4,6 +4,8 @@
 static void beginPunch(FormStrike* this, Player* p, int zora, unsigned stage)
 {
 #if FORM_MASK == ITEM_OOT_FORM_GORON
+    this->base.punchTargetId = 0;
+    this->base.punchImpacted = 0;
     if (stage == 2)
         gFormAttackDistortion = goronFinisherDistortion;
 #endif

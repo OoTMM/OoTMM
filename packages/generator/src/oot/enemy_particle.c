@@ -149,17 +149,32 @@ EXPORT_LINKABLE_SYMBOL(FOREIGN_ENEMY_API_ICE_SHATTER, comboEnemyIceShatter);
 static Gfx* snowFragmentList(PlayState* play, s16 flags, s16 object, s16 life, Gfx* source)
 {
     static const u32 lists[] = { 0x06005cb0, 0x06006190, 0x06006620 };
+#ifdef OOTMM_OPTIMIZATIONS
+    static const u32 compactLists[] = { 0x06005b48, 0x06006028, 0x060064b8 };
+#endif
     const u16 snowmanObject = MASK_FOREIGN_OBJECT | 0x1c4;
     if (flags || (object != 0x1c4 && object != snowmanObject) || life != 20)
         return NULL;
+#ifdef OOTMM_OPTIMIZATIONS
+    u32 size = comboLoadObject(NULL, snowmanObject);
+    const u32* fragments = size == 0x7630 ? compactLists : lists;
+#endif
     for (unsigned i = 0; i < ARRAY_COUNT(lists); i++)
     {
+#ifndef OOTMM_OPTIMIZATIONS
         if ((u32)source != lists[i])
+#else
+        if ((u32)source != fragments[i])
+#endif
             continue;
         u8* model = comboEnemySceneObject(snowmanObject);
         if (!model)
             return NULL;
+#ifndef OOTMM_OPTIMIZATIONS
         Gfx* list = (Gfx*)(model + 0x7730) + i * 4;
+#else
+        Gfx* list = (Gfx*)(model + size) + i * 4;
+#endif
         if (!list[0].words.w0)
         {
             void* keep = play->objectCtx.status[play->objectCtx.mainKeepIndex].segment;

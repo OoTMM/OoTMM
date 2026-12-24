@@ -15,9 +15,28 @@ PATCH_START 0x8096adcc
   .int 0
 PATCH_END
 
+PATCH_START 0x80969838
+  jal EnJs_FinishFieldPayment
+  move a0,s0
+PATCH_END
+PATCH_START 0x80969844
+  lw a2,0x2c(sp)
+PATCH_END
+
+PATCH_START 0x80969b40
+  jal EnJs_StartFieldDialogue
+PATCH_END
+
 /* Select the room child's opening dialogue, including the return-only option. */
 PATCH_START 0x8096a0ec
   jal EnJs_StartTrialDialogue
+PATCH_END
+
+PATCH_START 0x8096a1b0
+  jal EnJs_FierceDeityMaskCount
+PATCH_END
+PATCH_START 0x8096aed0
+  .int 0
 PATCH_END
 
 PATCH_GROUP_END

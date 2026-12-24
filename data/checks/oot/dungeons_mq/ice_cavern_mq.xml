@@ -45,12 +45,12 @@
     <xflag type="icicle" location="MQ Ice Cavern Icicle Map Room 7" room="0xb" actor="0x8" item="NOTHING"/>
     <xflag type="icicle" location="MQ Ice Cavern Icicle Map Room 8" room="0xb" actor="0x9" item="NOTHING"/>
     <xflag type="icicle" location="MQ Ice Cavern Icicle Map Room 9" room="0xb" actor="0xa" item="NOTHING"/>
-    <xflag type="redice" location="MQ Ice Cavern Red Ice Main Room 1" room="0x3" actor="0x9" item="NOTHING"/>
-    <xflag type="redice" location="MQ Ice Cavern Red Ice Main Room 2" room="0x3" actor="0xa" item="NOTHING"/>
-    <xflag type="redice" location="MQ Ice Cavern Red Ice Main Room 3" room="0x3" actor="0xb" item="NOTHING"/>
-    <xflag type="redice" location="MQ Ice Cavern Red Ice Main Room 4" room="0x3" actor="0xe" item="NOTHING"/>
-    <xflag type="redice" location="MQ Ice Cavern Red Ice Main Room 5" room="0x3" actor="0x10" item="NOTHING"/>
-    <xflag type="redice" location="MQ Ice Cavern Red Ice Main Room 6" room="0x3" actor="0x11" item="NOTHING"/>
+    <xflag type="redice" location="MQ Ice Cavern Red Ice Lower Main Room 1" room="0x3" actor="0x9" item="NOTHING"/>
+    <xflag type="redice" location="MQ Ice Cavern Red Ice Lower Main Room 2" room="0x3" actor="0xa" item="NOTHING"/>
+    <xflag type="redice" location="MQ Ice Cavern Red Ice Lower Main Room 3" room="0x3" actor="0xb" item="NOTHING"/>
+    <xflag type="redice" location="MQ Ice Cavern Red Ice Upper Main Room 1" room="0x3" actor="0xe" item="NOTHING"/>
+    <xflag type="redice" location="MQ Ice Cavern Red Ice Upper Main Room 2" room="0x3" actor="0x10" item="NOTHING"/>
+    <xflag type="redice" location="MQ Ice Cavern Red Ice Upper Main Room 3" room="0x3" actor="0x11" item="NOTHING"/>
     <xflag type="redice" location="MQ Ice Cavern Red Ice Block Room 1" room="0x5" actor="0xe" item="NOTHING"/>
     <xflag type="redice" location="MQ Ice Cavern Red Ice Block Room 2" room="0x5" actor="0xf" item="NOTHING"/>
     <xflag type="redice" location="MQ Ice Cavern Red Ice Block Room 3" room="0x5" actor="0x10" item="NOTHING"/>

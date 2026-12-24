@@ -25,16 +25,18 @@ void BgJyaBigmirror_AfterInit(Actor* this, PlayState* play)
 {
     BigMirrorDataEntry* sCobraSpawnData = (BigMirrorDataEntry*) actorAddr(ACTOR_BG_JYA_BIGMIRROR, 0x80ac5d24);
     BigmirrorCobra* cobraInfo = ((BigmirrorCobra*)((u8*)this + 0x13c));
+    u8* puzzleFlags = ((u8*)this + 0x14c);
     if (Config_Flag(CFG_PRESET_SPIRIT_MIRRORS))
     {
         gSharedCustomSave.spiritMirrorPuzzleFlags |= BIGMIR_PUZZLE_COBRA1_SOLVED | BIGMIR_PUZZLE_COBRA2_SOLVED;
-        *((u8*)this + 0x14c) |= BIGMIR_PUZZLE_COBRA1_SOLVED | BIGMIR_PUZZLE_COBRA2_SOLVED;
         if (!Config_IsMq(MQ_TEMPLE_SPIRIT))
         {
             Flags_SetSwitch(play, 0x29);
             gSharedCustomSave.spiritMirrorPuzzleFlags |= BIGMIR_PUZZLE_BOMBIWA_DESTROYED;
         }
     }
+    *puzzleFlags |= gSharedCustomSave.spiritMirrorPuzzleFlags &
+        (BIGMIR_PUZZLE_COBRA1_SOLVED | BIGMIR_PUZZLE_COBRA2_SOLVED | BIGMIR_PUZZLE_BOMBIWA_DESTROYED);
     if (gSharedCustomSave.spiritMirrorPuzzleFlags & BIGMIR_PUZZLE_COBRA1_SOLVED)
     {
         cobraInfo[0].rotY = sCobraSpawnData[0].solvedRotY;
@@ -46,9 +48,9 @@ void BgJyaBigmirror_AfterInit(Actor* this, PlayState* play)
     if (gSharedCustomSave.spiritMirrorPuzzleFlags & BIGMIR_PUZZLE_BOMBIWA_DESTROYED)
     {
         Actor* bombiwa = ActorFind(&play->actorCtx, ACTOR_BG_JYA_BOMBIWA, ACTORCAT_BG);
+        Flags_SetSwitch(play, 0x29);
         if (bombiwa != NULL && (bombiwa->params & 0x3f) == 0x29)
         {
-            Flags_SetSwitch(play, 0x29);
             Actor_Kill(bombiwa);
         }
     }

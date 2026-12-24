@@ -903,18 +903,20 @@ void EnPp_Charge(EnPp* this, PlayState* play)
         this->targetRotY = this->actor.yawTowardsPlayer;
         if (this->chargesInStraightLines)
         {
-            yawDiff = ABS_ALT(BINANG_SUB(this->actor.yawTowardsPlayer, this->actor.home.rot.y));
-            this->targetRotY = this->actor.home.rot.y + 0x8000;
-            if (yawDiff < 0x3000)
+            if (this->actionVar.isCharging)
             {
-                this->targetRotY = this->actor.home.rot.y;
+                this->targetRotY = this->actor.world.rot.y;
+                this->actor.speed = 0.0f;
+                Matrix_RotateYS(this->targetRotY, MTXMODE_NEW);
+                Matrix_MultVecZ(300.0f, &distanceFromWorldPos);
+                this->targetPos.x = this->actor.world.pos.x + distanceFromWorldPos.x;
+                this->targetPos.z = this->actor.world.pos.z + distanceFromWorldPos.z;
             }
-
-            Math_Vec3f_Copy(&this->targetPos, &this->actor.world.pos);
-            Matrix_RotateYS(this->targetRotY, MTXMODE_NEW);
-            Matrix_MultVecZ(300.0f, &distanceFromWorldPos);
-            this->targetPos.x += distanceFromWorldPos.x;
-            this->targetPos.z += distanceFromWorldPos.z;
+            else
+            {
+                yawDiff = ABS_ALT(BINANG_SUB(this->actor.yawTowardsPlayer, this->actor.home.rot.y));
+                this->targetRotY = this->actor.home.rot.y + (yawDiff < 0x3000 ? 0 : 0x8000);
+            }
         }
 
         Math_SmoothStepToS(&this->actor.world.rot.y, this->targetRotY, 1, this->maskBounceAngularVelocity + 0x7D0, 0);

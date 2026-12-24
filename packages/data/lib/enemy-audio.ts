@@ -3885,6 +3885,14 @@ export const ENEMY_SOUNDS_MM = {
   'size': 50848,
   'crc32': 3490754157,
   nodes: soundNodes(addBlock => {
+    addBlock('channel', 0x4281, [withAbsoluteTarget(0x428a), withAbsoluteTarget(0x4295),
+      { size: 3, next: false, unsupportedOn: ['oot'] }]);
+    addBlock('layer', 0x428a, [withAbsoluteTarget(0x3f98), 3, 4, endInstruction]);
+    addBlock('layer', 0x4295, [2, 2, withAbsoluteTarget(0xc1c0, 4), withAbsoluteTarget(0x425a),
+      3, withAbsoluteTarget(0x425a), 4, endInstruction]);
+    addBlock('layer', 0x3f98, [2, withAbsoluteTarget(0xc1c4, 4), endInstruction]);
+    addBlock('layer', 0x425a, [{ size: 2, unsupportedOn: ['oot'] }, endInstruction]);
+    addBlock('envelope', 0xc1c0, [{ size: 24, next: false }]);
     addBlock('channel', 0x4c1f, [withAbsoluteTarget(0x4c2a), withAbsoluteTarget(0x4c33), 2, 2, endInstruction]);
     addBlock('layer', 0x4c2a, [2, 1, 4, jump(relativeReference(1, 0x4c2d))]);
     addBlock('layer', 0x4c33, [2, withAbsoluteTarget(0xc070, 4), 4, 3, jump(relativeReference(1, 0x4c3d))]);
@@ -12184,6 +12192,7 @@ export const ENEMY_SOUNDS_MM = {
     'NA_SE_VO_DUMMY_133': 48259,
     'NA_SE_VO_DUMMY_165': 48412,
     'NA_SE_VO_DUMMY_197': 48547,
+    'NA_SE_EV_SIGNAL_BIGBELL': 0x4281,
     'NA_SE_EV_MUJURA_FOLLOWERS_FLY': 0x4c1f,
     'NA_SE_EV_BAT_FLY': 21114,
   },
@@ -13333,6 +13342,7 @@ export const ENEMY_SOUNDS_MM = {
     { 'id': 26757, 'name': 'NA_SE_VO_DUMMY_133', 'fixed': true },
     { 'id': 26789, 'name': 'NA_SE_VO_DUMMY_165', 'fixed': true },
     { 'id': 26821, 'name': 'NA_SE_VO_DUMMY_197', 'fixed': true },
+    { 'id': 0x2917, 'name': 'NA_SE_EV_SIGNAL_BIGBELL', 'fixed': true },
     { 'id': 0x2975, 'name': 'NA_SE_EV_MUJURA_FOLLOWERS_FLY', 'fixed': true },
     { 'id': 10663, 'name': 'NA_SE_EV_BAT_FLY', 'fixed': true },
   ],

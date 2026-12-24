@@ -52,6 +52,11 @@ static void captureEntrance(RespawnData* dest)
 
 void Entrance_TrackInterior(void)
 {
+    if (Door_RoomHome(gPlay) >= 0)
+    {
+        Entrance_TrackDungeon();
+        return;
+    }
     if (!Config_Flag(CFG_ER_DOORS))
     {
         comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
@@ -78,12 +83,12 @@ void Entrance_TrackDungeon(void)
 
     captureEntrance(dungeon);
 #if defined(GAME_OOT)
-    if (!Config_Flag(CFG_ER_DOORS) && (gSave.entrance == 0x3f0 || gSave.entrance == 0x3f4))
+    if (gSave.entrance == 0x3f0 || gSave.entrance == 0x3f4)
     {
         static const OotRespawnData kSpiritTempleMainEntrance = {
             { -5.0f, -150.f, 754.0f }, DEG_TO_BINANG(180), 0xdff, ENTR_OOT_TEMPLE_SPIRIT,
         };
-        memcpy(dungeon, &kSpiritTempleMainEntrance, offsetof(OotRespawnData, data));
+        memcpy(dungeon, &kSpiritTempleMainEntrance, sizeof(kSpiritTempleMainEntrance));
     }
 #endif
 }
@@ -108,7 +113,7 @@ void Entrance_RestoreDungeonRespawn(void)
 int Entrance_TryReturnToDungeon(PlayState* play)
 {
     const RespawnData* dungeon = &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
-    if (!dungeon->playerParams)
+    if (!dungeon->playerParams || (u16)dungeon->entrance == 0xffff)
         return 0;
     gIsEntranceOverride = 0;
     play->transitionTrigger = TRANS_TRIGGER_START;
@@ -280,14 +285,25 @@ EntranceTableEntry* Entrance_GetTableEntryCustom(u16 entrance);
 s32 Entrance_GetTransitionFlags(u16 entrance)
 {
     int flags = Entrance_GetTableEntryCustom(entrance)->flags;
+    Audio_SetRoomMusicDestination(ENTR_INVALID);
 #if defined(GAME_OOT)
     int door = g.nextEntrance >= ENTR_OOT_DOOR_BASE && g.nextEntrance < 0x300000;
 #else
     int door = g.nextEntrance >= 0x20000 && g.nextEntrance < 0x30000;
 #endif
-    if (door && gIsEntranceOverride && gPlay->nextEntrance == ENTR_EXTENDED &&
-        Audio_RoomMusicPlaying() && !(comboEntranceOverride(g.nextEntrance) & MASK_FOREIGN_ENTRANCE))
-        flags |= 0x8000;
+    if (door && gIsEntranceOverride && gPlay->nextEntrance == ENTR_EXTENDED && Audio_RoomMusicPlaying())
+    {
+        u32 dest = comboEntranceOverrideRaw(Entrance_ToAbsolute(g.nextEntrance));
+        if (dest != ENTR_INVALID)
+        {
+            u32 home = comboEntranceOverrideRaw(0x20000000 | (dest ^ 1));
+            if (home != ENTR_INVALID && home == Door_RoomHome(gPlay))
+            {
+                flags |= 0x8000;
+                Audio_SetRoomMusicDestination(Entrance_ToRelative(dest));
+            }
+        }
+    }
     if (!(flags & 0x8000))
         Audio_SaveRoomMusic();
     return flags;

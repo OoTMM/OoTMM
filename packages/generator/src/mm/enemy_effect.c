@@ -67,7 +67,11 @@ static void enemyTileFragments(PlayState* play, Vec3f* pos, f32 speed, s16 flags
     u8* model = comboEnemySceneObject(0x105f);
     if (model)
     {
+#ifndef OOTMM_OPTIMIZATIONS
         Gfx* list = (Gfx*)(model + 0x14f0);
+#else
+        Gfx* list = (Gfx*)(model + comboLoadObject(NULL, 0x105f));
+#endif
         void* keep = play->objectCtx.slots[play->objectCtx.mainKeepIndex].segment;
         if (!list[0].words.w0)
         {

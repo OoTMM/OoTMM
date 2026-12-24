@@ -5,7 +5,7 @@ import type { Location } from '../types';
 import type { World } from './types';
 
 import { CHECKS, CHECKS_BY_LOCATION, FOREIGN_ENEMY_SOULS } from '@ootmm/data';
-import { Monitor, sample, Random, randomInt, countMapAdd } from '@ootmm/core';
+import { Monitor, sample, Random, randomInt, countMapAdd, chestGameUsesDungeonKeys } from '@ootmm/core';
 import { TRAP_AMOUNTS } from '../data';
 import { SharedItemGroups, ItemGroups, ItemHelpers, Items, itemByID, makePlayerItem } from '../items';
 import { optimizeWorldStartingAndPool } from './optimizer';
@@ -1687,7 +1687,7 @@ class LogicPassWorldTransform {
       this.removeLocations(SELL_MASKS_CHECKS);
     }
 
-    if (!settings.erDoorsOverworld || settings.erDoors === 'ownDungeon' || settings.erDoors === 'none') {
+    if (settings.erDoorsOverworld === 'none') {
       this.removeLocations(CHECKS.filter(x => x.scene === 'MM_OPENING').map(x => x.location));
     }
 
@@ -2026,6 +2026,9 @@ class LogicPassWorldTransform {
       this.removeItems(ItemGroups.SMALL_KEYS_MM);
     }
 
+    if (chestGameUsesDungeonKeys(settings))
+      this.removeItem(Items.OOT_SMALL_KEY_TCG);
+
     /* Handle alt items */
     for (let worldId = 0; worldId < this.state.worlds.length; ++worldId) {
       const world = this.state.worlds[worldId];
@@ -2044,7 +2047,7 @@ class LogicPassWorldTransform {
       if (ootKeys.has('GF') && settings.smallKeyShuffleHideout !== 'vanilla')
         this.keyRing(worldId, Items.OOT_SMALL_KEY_GF,     Items.OOT_KEY_RING_GF);
 
-      if (ootKeys.has('TCG') && settings.smallKeyShuffleChestGame !== 'vanilla')
+      if (ootKeys.has('TCG') && settings.smallKeyShuffleChestGame !== 'vanilla' && !chestGameUsesDungeonKeys(settings))
         this.keyRing(worldId, Items.OOT_SMALL_KEY_TCG,    Items.OOT_KEY_RING_TCG);
 
       const mm = rf.smallKeyRingMm;

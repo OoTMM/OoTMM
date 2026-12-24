@@ -1,7 +1,6 @@
 #include <combo.h>
 #include <combo/time.h>
 
-#if defined(GAME_MM)
 u32 Time_Game2Linear(u8 day, u16 time)
 {
     u32 linear;
@@ -69,7 +68,6 @@ int Time_IsMoonCrash(u8 day, u16 time)
 {
     return Time_IsMoonCrashLinear(Time_Game2Linear(day, time));
 }
-#endif
 
 #if defined(GAME_OOT)
 void Time_Set(u16 time)

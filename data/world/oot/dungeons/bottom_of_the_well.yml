@@ -14,22 +14,19 @@
   dungeon: BotW
   exits:
     "Bottom of the Well": "can_crawl"
-    "Bottom of the Well Main": "get_past_skulltulas_no_stone || climb_anywhere" #climb anywhere works for either age
+    "Bottom of the Well Main Room": "get_past_skulltulas_no_stone || climb_anywhere || setting(enemyShuffleOot)"
 
-"Bottom of the Well Main":
+"Bottom of the Well Main Room":
   dungeon: BotW
   exits:
     "Bottom of the Well Front Hallway": "true" # Use pot to kill skulltula
-    "Bottom of the Well Wallmaster Main": "soul_wallmaster && has_lens"
-    "Bottom of the Well Basement Platform": "has_lens || climb_anywhere || hookshot_anywhere"
-    "Bottom of the Well Main Room Pit": "true"
-  doors:
-    "Bottom of the Well Main Room Door to Basement": "true"
-    "Bottom of the Well Main Room Door to Three Holes Room": "can_crawl"
-    "Bottom of the Well Main Room Door to Big Hole Room": "has_lens"
-    "Bottom of the Well Main Room Door to Flying Pots Room": "has_lens"
-    "Bottom of the Well Main Room Door to Grave Room": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
-    "Bottom of the Well Main Room Door to Deadhand Room": "can_reach_botw_dead_hand"
+    "Bottom of the Well Hidden Room": "has_lens"
+    "Bottom of the Well Basement Exit": "has_lens"
+    "Bottom of the Well Coffin Room Ledge": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
+    "Bottom of the Well Near Pits Room": "can_crawl"
+    "Bottom of the Well Near Dead Hand": "event(BOTW_WATER_DRAINED) && can_crawl"
+    "Bottom of the Well Basement": "true"
+    "Bottom of the Well Basement Grass": "true"
   events:
     STICKS: "true"
     BOTW_WATER_DRAINED: "song_event(0x10)"
@@ -40,24 +37,23 @@
     "Bottom of the Well East": "has_lens"
     "Bottom of the Well Front West": "has_lens"
     "Bottom of the Well Underwater": "event(BOTW_WATER_DRAINED) || can_sink"
-    "Bottom of the Well Blood Chest": "has_lens"
     "Bottom of the Well Underwater 2": "event(BOTW_WATER_DRAINED) || can_sink"
     "Bottom of the Well Pot Main Room 1": "true"
     "Bottom of the Well Pot Main Room 2": "true"
-    "Bottom of the Well Pot Main Room 3": "true"
-    "Bottom of the Well Pot Main Room 4": "true"
-    "Bottom of the Well Pot Main Room 5": "true"
     "Bottom of the Well Pot Main Room Underwater": "event(BOTW_WATER_DRAINED) || (can_swim_or_sink && (has_ranged_weapon || has_bombchu))"
 
 "Bottom of the Well Basement":
   dungeon: BotW
   exits:
-    "Bottom of the Well Three Holes Room": "climb_anywhere"
     "Bottom of the Well Big Hole Room": "climb_anywhere"
+    "Bottom of the Well Basement Platform": "climb_anywhere || hookshot_anywhere"
+    "Bottom of the Well Basement Under Pits Room": "has_explosives_or_hammer || can_use_din || hookshot_anywhere || climb_anywhere"
+    "Bottom of the Well Basement Grass": "has_explosives_or_hammer || hookshot_anywhere || climb_anywhere"
   doors:
     "Bottom of the Well Basement Door to Main Room": "silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
   locations:
-    "Bottom of the Well Map": "has_explosives_or_hammer || (has_bombflowers && (event(BOTW_BIG_HOLE) || can_use_din)) || climb_anywhere || hookshot_anywhere"
+    "Bottom of the Well Compass": "hookshot_anywhere && climb_anywhere"
+    "Bottom of the Well Map": "has_explosives_or_hammer || (has_bombflowers && (event(BOTW_PITS_BOULDERS) || can_use_din)) || climb_anywhere || hookshot_anywhere"
     "Bottom of the Well SR 1": "true"
     "Bottom of the Well SR 2": "true"
     "Bottom of the Well SR 3": "true"
@@ -75,30 +71,92 @@
     "Bottom of the Well Pot Basement 10": "true"
     "Bottom of the Well Pot Basement 11": "true"
     "Bottom of the Well Pot Basement 12": "true"
-    "Bottom of the Well Grass 01": "can_cut_grass"
-    "Bottom of the Well Grass 02": "can_cut_grass"
-    "Bottom of the Well Grass 03": "can_cut_grass"
-    "Bottom of the Well Grass 04": "can_cut_grass"
-    "Bottom of the Well Grass 05": "can_cut_grass"
-    "Bottom of the Well Grass 06": "can_cut_grass"
-    "Bottom of the Well Grass 07": "can_cut_grass"
-    "Bottom of the Well Grass 08": "can_cut_grass"
-    "Bottom of the Well Grass 09": "can_cut_grass"
     "Bottom of the Well Grass 10": "can_cut_grass"
     "Bottom of the Well Grass 11": "can_cut_grass"
     "Bottom of the Well Grass 12": "can_cut_grass"
     "Bottom of the Well Basement Big Fairy": "can_play_sun"
-    "Bottom of the Well Boulder Near Chest 1": "has_explosives_or_hammer" # TODO: Might be too restrictive
+    "Bottom of the Well Boulder Near Chest 1": "has_explosives_or_hammer"
     "Bottom of the Well Boulder Near Chest 2": "has_explosives_or_hammer"
     "Bottom of the Well Boulder Middle 1": "has_explosives_or_hammer"
-    "Bottom of the Well Boulder Middle 2": "has_explosives_or_hammer"
+    "Bottom of the Well Boulder Middle 2": "has_explosives_or_hammer || can_use_din"
     "Bottom of the Well Boulder Far 1": "has_explosives_or_hammer"
     "Bottom of the Well Boulder Far 2": "has_explosives_or_hammer"
 
-"Bottom of the Well Main Room Pit":
+"Bottom of the Well Hidden Room":
   dungeon: BotW
   exits:
-    "Bottom of the Well Basement": "true"
+    "Bottom of the Well Main Room": "has_lens"
+    "Bottom of the Well Wallmaster Main": "soul_wallmaster"
+    "Bottom of the Well Basement Platform": "true"
+  doors:
+    "Bottom of the Well Main Room Door to Big Hole Room": "true"
+    "Bottom of the Well Main Room Door to Flying Pots Room": "true"
+  locations:
+    "Bottom of the Well Blood Chest": "true"
+
+"Bottom of the Well Coffin Room Ledge":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Main Room": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
+  doors:
+    "Bottom of the Well Main Room Door to Grave Room": "true"
+  locations:
+    "Bottom of the Well Underwater": "event(BOTW_WATER_DRAINED) || can_sink"
+
+"Bottom of the Well Near Pits Room":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Main Room": "can_crawl"
+  doors:
+    "Bottom of the Well Main Room Door to Three Holes Room": "true"
+
+"Bottom of the Well Near Dead Hand":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Main Room": "(is_child && (can_swim || (has_iron_boots && hookshot_anywhere))) || can_form_deku"
+  doors:
+    "Bottom of the Well Main Room Door to Deadhand Room": "true"
+  locations:
+    "Bottom of the Well Underwater 2": "(event(BOTW_WATER_DRAINED) || can_sink) && can_crawl"
+
+"Bottom of the Well Basement Exit":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Main Room": "has_lens"
+  doors:
+    "Bottom of the Well Main Room Door to Basement": "!setting(erDoors, none) && silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+  locations:
+    "Bottom of the Well Pot Main Room Hidden 1": "true"
+    "Bottom of the Well Pot Main Room Hidden 2": "true"
+    "Bottom of the Well Pot Main Room Hidden 3": "true"
+
+"Bottom of the Well Basement Grass":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Basement": "has_bombflowers || can_hammer || hookshot_anywhere || climb_anywhere"
+    "Bottom of the Well Main Room": "climb_anywhere"
+  locations:
+    "Bottom of the Well Grass 01": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 02": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 03": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 04": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 05": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 06": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 07": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 08": "can_cut_grass || has_bombflowers"
+    "Bottom of the Well Grass 09": "can_cut_grass || has_bombflowers"
+
+"Bottom of the Well Basement Under Pits Room":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Basement": "has_bombflowers || can_hammer || can_use_bow || can_use_din || hookshot_anywhere || climb_anywhere"
+    "Bottom of the Well Three Holes Room Locked Side": "climb_anywhere"
+    "Bottom of the Well Three Holes Room Unlocked Side": "climb_anywhere"
+  events:
+    BOTW_PITS_BOULDERS: "has_bombflowers || can_hammer || can_use_bow || can_use_din"
+  locations:
+    "Bottom of the Well Boulder Middle 1": "has_explosives_or_hammer || has_bombflowers"
+    "Bottom of the Well Boulder Middle 2": "has_explosives_or_hammer || has_bombflowers || can_use_bow || can_use_din"
 
 "Bottom of the Well Main Room Cage":
   dungeon: BotW
@@ -108,13 +166,24 @@
     "Bottom of the Well East Cage": "true"
     "Bottom of the Well GS East Cage": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
 
-"Bottom of the Well Three Holes Room":
+"Bottom of the Well Three Holes Room Locked Side":
   dungeon: BotW
   exits:
-    "Bottom of the Well Basement": "true"
+    "Bottom of the Well Basement Under Pits Room": "true"
+    "Bottom of the Well Three Holes Room Unlocked Side": "has_lens"
   doors:
-    "Bottom of the Well Three Holes Room Door to Main Room Cage": "has_lens"
     "Bottom of the Well Three Holes Room Door to Main Room": "true"
+  locations:
+    "Bottom of the Well Pits": "has_lens"
+    "Bottom of the Well Pot Side Room": "has_lens"
+
+"Bottom of the Well Three Holes Room Unlocked Side":
+  dungeon: BotW
+  exits:
+    "Bottom of the Well Basement Under Pits Room": "true"
+    "Bottom of the Well Three Holes Room Locked Side": "has_lens"
+  doors:
+    "Bottom of the Well Three Holes Room Door to Main Room Cage": "true"
   locations:
     "Bottom of the Well Pits": "has_lens"
     "Bottom of the Well Pot Side Room": "has_lens"
@@ -125,8 +194,6 @@
     "Bottom of the Well Basement": "true"
   doors:
     "Bottom of the Well Big Hole Room Door to Main Room": "true"
-  events:
-    BOTW_BIG_HOLE: "true"
   locations:
     "Bottom of the Well GS Inner East": "gs && has_lens && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
 
@@ -135,10 +202,10 @@
   doors:
     "Bottom of the Well Flying Pots Room Door to Main Room": "true"
   locations:
-    "Bottom of the Well GS Inner West": "gs && has_lens && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
-    "Bottom of the Well Flying Pot 1": "has_lens && soul_flying_pot"
-    "Bottom of the Well Flying Pot 2": "has_lens && soul_flying_pot"
-    "Bottom of the Well Flying Pot 3": "has_lens && soul_flying_pot"
+    "Bottom of the Well GS Inner West": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
+    "Bottom of the Well Flying Pot 1": "soul_flying_pot"
+    "Bottom of the Well Flying Pot 2": "soul_flying_pot"
+    "Bottom of the Well Flying Pot 3": "soul_flying_pot"
 
 "Bottom of the Well Grave Room":
   dungeon: BotW
@@ -161,6 +228,7 @@
   dungeon: BotW
   exits:
     "Bottom of the Well Basement": "true"
+    "Bottom of the Well Hidden Room": "hookshot_anywhere && climb_anywhere"
   locations:
     "Bottom of the Well Rupee 1": "true"
     "Bottom of the Well Rupee 2": "true"

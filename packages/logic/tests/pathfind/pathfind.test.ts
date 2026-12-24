@@ -1,13 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { ItemPlacement, Location, World, WorldArea } from '../../src';
 
-import { makeSettings, Monitor, Random } from '@ootmm/core';
+import { makeCosmetics, makeRandomSettings, makeSettings, Monitor, Random } from '@ootmm/core';
+import { worldState } from '../../src/pipeline';
 import { ENTRANCES, type Entrance } from '@ootmm/data';
 import { EntranceConnectivity, EntranceTrial } from '../../src/solver/entrances';
+import { preCompleteRoomEvents } from '../../src/world';
 import {
   AGE_ADULT, AGE_CHILD, MM_TIME_SLICES, Items, Pathfinder, makePlayerItem, makeLocation,
   exprAge, exprAnd, exprEnemy, exprEvent, exprFalse, exprFlagOff, exprFlagOn, exprHas, exprMmTime, exprOotTime, exprOr, exprTrue,
-  logicPassAnalysisFoolish, logicPassItemProperties, logicPassSolver, logicPassSolverValidate,
+  logicPassAnalysis, logicPassAnalysisFoolish, logicPassItemProperties, logicPassSolver, logicPassSolverValidate,
 } from '../../src';
 
 /*
@@ -67,6 +69,109 @@ function makeWorld(areas: World['areas'], locations: string[] = []): World {
     exprParsers: {} as any,
   };
 }
+
+describe('pre-completed dungeons', () => {
+  it('opens only the trade doors guarded by Gibdos in the pre-completed room', async () => {
+    const settings = makeSettings({ erDoors: 'mixedDungeons', preCompletedDungeons: true, beneathWell: 'vanilla' });
+    const { worlds: [source] } = await worldState(new Monitor({ onLog() {} }), {
+      settings, seed: 'gibdos', mode: 'create', random: makeRandomSettings({}), cosmetics: makeCosmetics({}),
+    });
+    const rooms = [
+      ['Entrance', 'ENTRANCE', 2], ['North Section', 'LEFT_WATER', 2], ['Near Fountain', 'BUG_AND_BOMB', 2],
+      ['East Section', 'RIGHT_WATER', 2], ['Cow Hall', 'RIGHT_BUG', 2], ['Middle Section', 'MINI_BABA', 2],
+      ['Final Hall', 'SPIKE_ROLLER', 1],
+    ] as const;
+    for (const [selected, preset] of rooms) {
+      // Test the real door requirements in isolation so other routes cannot bypass a trade.
+      const spawn = makeArea({ events: { MM_ACCESS: exprTrue() } });
+      const world = makeWorld({ 'OOT SPAWN': spawn });
+      for (const [room] of rooms) {
+        const name = 'MM Beneath The Well ' + room;
+        const area = source.areas[name];
+        world.areas[name] = makeArea({ dungeon: room === selected ? 'WF' : 'BtW', events: { ...area.events } });
+        for (const door of Object.keys(area.exits).filter(id => id.includes(' Room Door to '))) {
+          for (const [target, rule] of Object.entries(source.areas[door].exits)) {
+            if (target === name || rule.type === 'true') continue;
+            spawn.exits[door] = rule;
+            world.areas[door] = makeArea({ events: { [room + door]: exprTrue() } });
+          }
+        }
+      }
+      expect(Object.keys(spawn.exits)).toHaveLength(13);
+      expect(preCompleteRoomEvents(world, ['WF'])).toEqual(new Set(['PRESET_WELL_GIBDOS_' + preset]));
+      const { ws } = new Pathfinder([world], settings, new Map()).run(null, { recursive: true });
+      for (const [room, , count] of rooms) {
+        const opened = [...ws[0].events].filter(id => id.startsWith(room));
+        expect(opened).toHaveLength(room === selected ? count : 0);
+      }
+    }
+  });
+
+  it.each(['WF', 'SH'])('excludes only the Well source shuffled into pre-completed %s', dungeon => {
+    const world = makeWorld({
+      'OOT SPAWN': makeArea({ exits: { Spring: exprTrue(), Poe: exprTrue(), Other: exprTrue() } }),
+      Spring: makeArea({ dungeon: 'WF', events: {
+        MM_HOT_WATER_WELL_WINTER: exprTrue(), MM_HOT_WATER_WELL_SPRING: exprTrue(), MM_FISH: exprTrue(),
+      } }),
+      Poe: makeArea({ dungeon: 'SH', events: { MM_WELL_BIG_POE: exprTrue() } }),
+      Other: makeArea({ events: { MM_HOT_WATER_NORTH_WINTER: exprTrue(), MM_DAMPE_BIG_POE: exprTrue() } }),
+    });
+    preCompleteRoomEvents(world, [dungeon]);
+    const { ws } = new Pathfinder([world], SETTINGS, new Map()).run(null, { recursive: true });
+    const events = ws[0].events;
+    expect(events.has('MM_HOT_WATER_WELL_WINTER')).toBe(dungeon !== 'WF');
+    expect(events.has('MM_HOT_WATER_WELL_SPRING')).toBe(dungeon !== 'WF');
+    expect(events.has('MM_WELL_BIG_POE')).toBe(dungeon !== 'SH');
+    expect(events.has('MM_FISH')).toBe(true);
+    expect(events.has('MM_HOT_WATER_NORTH_WINTER')).toBe(true);
+    expect(events.has('MM_DAMPE_BIG_POE')).toBe(true);
+  });
+});
+
+describe('playthrough analysis', () => {
+  function input() {
+    const world = makeWorld({
+      'OOT SPAWN': makeArea({
+        locations: { [LOC_A]: exprTrue() },
+        events: { OOT_GANON: exprHas(Items.OOT_BOW, 1) },
+      }),
+    }, [LOC_A]);
+    return {
+      settings: SETTINGS, worlds: [world], random: new Random(), startingItems: new Map(),
+      monitor: new Monitor({ onLog: () => {} }),
+      items: new Map([[makeLocation(LOC_A, 0), makePlayerItem(Items.OOT_BOW, 0)]]),
+      ...logicPassItemProperties({ settings: SETTINGS }),
+    };
+  }
+
+  it('restores omitted checks if a recursive shortcut cannot be replayed sphere by sphere', () => {
+    const run = Pathfinder.prototype.run;
+    let calls = 0;
+    const spy = vi.spyOn(Pathfinder.prototype, 'run').mockImplementation(function (this: Pathfinder, state, opts) {
+      if (++calls > 30)
+        throw new Error('Playthrough did not converge');
+      const result = run.call(this, state, opts);
+      if (opts?.recursive && opts.restrictedLocations)
+        result.goal = true;
+      return result;
+    });
+    try {
+      const { analysis } = logicPassAnalysis(input());
+      expect(analysis.spheres).toEqual([
+        [{ type: 'location', location: makeLocation(LOC_A, 0) }],
+        [{ type: 'event', event: 'OOT_GANON', playerId: 0 }],
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('stops if even the unrestricted world cannot reach the goal', () => {
+    const state = input();
+    state.worlds[0].areas['OOT SPAWN'].events = {};
+    expect(() => logicPassAnalysis(state)).toThrow('Playthrough stalled');
+  });
+});
 
 it('a single starting check can lead to the last two Song of Time notes', async () => {
   const settings = makeSettings({ goal: 'ganon', songs: 'notes', erDoors: 'full' });

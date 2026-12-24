@@ -47,6 +47,26 @@ describe('age', () => {
 });
 
 describe('enemy logic across worlds', () => {
+  it('keeps ice blocks off the Zora Cape waterfall heart piece in both setups', () => {
+    const settings = makeSettings({ enemyShuffleMm: true, crossGameEnemies: true });
+    const scene = SCENES.MM_ZORA_CAPE;
+    const { key, actorId, habitat } = enemyDefinition('mm-like-like');
+    for (const [setup, heartSlot, otherSlot] of [[0, 18, 16], [1, 19, 17]]) {
+      const allowed = (slot: number, target: string) => enemySpawnTargetAllowed(
+        { game: 'mm', scene, room: 0, setup, slot },
+        { key, actorId, habitat, params: 2, encounterId: `mm/normal/${scene}/0/${setup}/${slot}` },
+        enemyDefinition(target), settings);
+      for (const enemy of ['redead', 'wallmaster']) {
+        expect(allowed(heartSlot, `mm-${enemy}`)).toBe(enemy === 'wallmaster');
+        for (const ice of ['frozen', 'red-ice']) {
+          const target = `mm-${ice}-${enemy}-native-target`;
+          expect(allowed(heartSlot, target)).toBe(false);
+          expect(allowed(otherSlot, target)).toBe(true);
+        }
+      }
+    }
+  });
+
   it('excludes both fighters from the upright and inverted Stone Tower Eyegore bridges', () => {
     const settings = makeSettings({ enemyShuffleMm: true, crossGameEnemies: true });
     const { key, actorId, habitat } = enemyDefinition('mm-eyegore-scripted');

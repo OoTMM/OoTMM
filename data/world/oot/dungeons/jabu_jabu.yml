@@ -43,7 +43,7 @@
 "Jabu-Jabu Parasite Fork":
   dungeon: JJ
   events:
-    PARASITE: "event(RED_PARASITE) && event(BLUE_PARASITE) && event(GREEN_PARASITE)" ## This event seems superfluous; does just killing the green parasite not let you into the big octo room and fight the big octo?
+    PARASITE: "event(RED_PARASITE) && event(BLUE_PARASITE) && event(GREEN_PARASITE)"
     RUTO_AVAILABLE: "soul_ruto && !setting(erDoors, none)"
   doors:
     "Jabu-Jabu Branching Room Door to Ruto Room": "true"
@@ -146,6 +146,7 @@
 "Jabu-Jabu Big Octo":
   dungeon: JJ
   events:
+    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     BIG_OCTO: "soul_octorok && event(PARASITE) && event(RUTO_AVAILABLE) && (can_use_sword || can_use_sticks)"
     RUTO_AVAILABLE: "soul_ruto && !setting(erDoors, none)"
   doors:

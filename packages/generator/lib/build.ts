@@ -1,3 +1,4 @@
+import { buildRuntime } from './build/runtime';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { sync as globSync } from 'glob';
@@ -11,7 +12,7 @@ import { cosmeticsAssets } from './combo/cosmetics';
 import { decompressGames } from './combo/decompress';
 import { Patchfile } from './combo/patch-build/patchfile';
 import { CodeGen } from './combo/util/codegen';
-import { PAYLOAD_LAYOUT } from './combo/config';
+import { MM_STATIC_LIMIT, PAYLOAD_LAYOUT } from './combo/config';
 
 import { setupAssetsMap } from './build/build-assets-map';
 import { refreshEnemyMemory } from './build/refresh-enemy-memory';
@@ -35,12 +36,13 @@ async function runCommand(cmd: string, args: string[]) {
   });
 }
 
-export async function buildNative() {
+export async function buildNative(optimized = false) {
   const cmakeBuildType = isProd ? 'Release' : 'Debug';
 
   /* Resolve paths */
-  const installDir = path.resolve(import.meta.dirname, '..', 'build');
-  const buildDir = path.resolve(installDir, 'tree', cmakeBuildType);
+  const root = path.resolve(import.meta.dirname, '..', 'build');
+  const installDir = optimized ? path.join(root, 'optimized') : root;
+  const buildDir = path.join(installDir, 'tree', cmakeBuildType);
   const sourceDir = path.resolve(import.meta.dirname, '..');
   const binDir = path.resolve(installDir, 'bin');
   const ovlDir = path.resolve(binDir, 'ovl');
@@ -53,16 +55,25 @@ export async function buildNative() {
   await fs.mkdir(installDir, { recursive: true });
 
   /* Build and install with CMake */
-  await runCommand('cmake', ['-B', buildDir, '-S', sourceDir, '-G', 'Ninja', `-DCMAKE_BUILD_TYPE=${cmakeBuildType}`]);
+  await runCommand('cmake', ['-B', buildDir, '-S', sourceDir, '-G', 'Ninja', `-DCMAKE_BUILD_TYPE=${cmakeBuildType}`,
+    `-DOOTMM_OPTIMIZATIONS=${optimized ? "ON" : "OFF"}`]);
   await runCommand('cmake', ['--build', buildDir]);
   await runCommand('cmake', ['--install', buildDir, '--prefix', installDir]);
 
   for (const game of ['oot', 'mm'] as const) {
     const { size } = await fs.stat(path.join(binDir, `${game}_payload.bin`));
-    const limit = PAYLOAD_LAYOUT[game].maxSize;
+    const limit = optimized && game === 'mm' ? MM_STATIC_LIMIT : PAYLOAD_LAYOUT[game].maxSize;
     if (size > limit)
       throw new Error(`${game} payload exceeds its RAM limit by ${size - limit} bytes`);
   }
+  if (!optimized)
+    return binDir;
+
+  const cache = await fs.readFile(path.join(buildDir, 'CMakeCache.txt'), 'utf8');
+  const compiler = /^CMAKE_C_COMPILER:[^=]+=(.+)$/m.exec(cache)?.[1]?.trim();
+  if (!compiler)
+    throw new Error('Cannot locate the N64 compiler selected by CMake');
+  buildRuntime(compiler, buildDir, binDir);
   return binDir;
 }
 
@@ -82,6 +93,7 @@ async function codegenCustomAssets(monitor: Monitor) {
 
   const roms = await decompressGames(monitor, { oot, mm });
   const customDefines = await custom(monitor, roms, new Patchfile());
+  await custom(monitor, roms, new Patchfile(), true);
   const cg = new CodeGen('build/include/custom.h', 'CUSTOM_H');
   for (const [key, value] of customDefines) {
     cg.define(key, value);
@@ -107,28 +119,23 @@ async function build() {
     setupAssetsMap(),
   ]);
 
-  const installDir = await buildNative();
-  await refreshEnemyMemory(
-    installDir,
-    path.resolve(import.meta.dirname, '../../core/src/enemy-memory-data.ts'),
-    !!process.env.CI,
-  );
-  await refreshOotFormMemory(
-    installDir,
-    path.resolve(import.meta.dirname, '../../core/src/oot-form-memory.ts'),
-    !!process.env.CI,
-  );
-
-  /* Create the zip */
   const zip = new JSZip();
-
-  /* Zip the install tree */
-  const files = globSync('**/*', { cwd: installDir, nodir: true });
-  await Promise.all(files.map(async (filename) => zip.file(filename, await fs.readFile(path.join(installDir, filename)))));
+  for (const optimized of [false, true]) {
+    const bin = await buildNative(optimized);
+    await refreshEnemyMemory(bin, path.resolve(import.meta.dirname, '../../core/src/enemy-memory-data.ts'), !!process.env.CI);
+    await refreshOotFormMemory(bin, path.resolve(import.meta.dirname, '../../core/src/oot-form-memory.ts'), !!process.env.CI);
+    const folder = optimized ? zip.folder('optimized')! : zip;
+    const files = globSync('**/*', { cwd: bin, nodir: true });
+    for (const file of files) {
+      if (optimized || file !== 'runtime.json')
+        folder.file(file, await fs.readFile(path.join(bin, file)));
+    }
+  }
 
   /* Add the extra assets */
   await customAssetsKeep();
   await customFiles();
+  zip.file("n64-layouts.json", await fs.readFile("optimizations/layouts.json"));
 
   for (const basePath of ["build/assets", "data/static"]) {
     const matches = globSync(['**/*.bin', '**/*.zobj'], { cwd: basePath });

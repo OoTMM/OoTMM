@@ -24,12 +24,16 @@ Player_EnvironmentalDamageS1:
   j Player_InflictEnvironmentalDamage
    move a2,s1
 
-Player_EnvironmentalDamageS4:
-  j Player_InflictEnvironmentalDamage
+Player_EnvironmentalBurnDamage:
+  j Player_InflictStatusDamage
    move a2,s4
 
+Player_EnvironmentalIceDamage:
+  j Player_InflictStatusDamage
+   move a2,s0
+
 PATCH_START 0x80834474
-  jal Player_EnvironmentalDamageS4
+  jal Player_EnvironmentalBurnDamage
 PATCH_END
 
 PATCH_START 0x80834634
@@ -41,7 +45,7 @@ PATCH_START 0x80836fe0
 PATCH_END
 
 PATCH_START 0x808547b0
-  jal Player_EnvironmentalDamageS0
+  jal Player_EnvironmentalIceDamage
 PATCH_END
 
 /* The fall and environmental damage hooks */

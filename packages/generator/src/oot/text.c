@@ -80,6 +80,27 @@ static int DisplayTextBox_LoadFile(u8* dst, u32 vromAddr, u32 size)
         gPlay->msgCtx.msgLength = sizeof(refusal) - 1;
         return 0;
     }
+    if (!foreign && gPlay->sceneId == SCE_OOT_TREASURE_SHOP && Config_Flag(CFG_OOT_CHEST_GAME_DUNGEON_KEYS))
+    {
+        static const char offer[] = TEXT_FAST "Feeling lucky? I've got a" TEXT_NL
+            "surprise for you!" TEXT_BB TEXT_FAST
+            "Just " TEXT_COLOR_RED "10 Rupees" TEXT_CZ "! Care to" TEXT_NL
+            "try your luck?" TEXT_NL TEXT_CHOICE2 TEXT_COLOR_GREEN "Yes" TEXT_NL "No" TEXT_CZ TEXT_END;
+        static const char thanks[] = TEXT_FAST "Like your prize? Heh heh!" TEXT_NL
+            "Good luck out there!" TEXT_END;
+        if (gPlay->msgCtx.textId == 0x6d)
+        {
+            memcpy(dst, offer, sizeof(offer) - 1);
+            gPlay->msgCtx.msgLength = sizeof(offer) - 1;
+            return 0;
+        }
+        if (gPlay->msgCtx.textId == 0x704c)
+        {
+            memcpy(dst, thanks, sizeof(thanks) - 1);
+            gPlay->msgCtx.msgLength = sizeof(thanks) - 1;
+            return 0;
+        }
+    }
     ret = LoadFile(buffer, vromAddr, size);
     *dst++ = 8;
 

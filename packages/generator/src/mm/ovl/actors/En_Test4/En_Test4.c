@@ -4,6 +4,7 @@
 #include <combo/environment.h>
 #include <combo/interface.h>
 #include <combo/config.h>
+#include <combo/clock_bells.h>
 #include "En_Test4.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_MM_20 | ACTOR_FLAG_MM_100000)
@@ -135,158 +136,6 @@ void EnTest4_HandleDayNightSwap(Actor_EnTest4* this, PlayState* play)
     }
 }
 
-/**
- * Get the next bell time on Day 3
- */
-void EnTest4_GetBellTimeOnDay3(Actor_EnTest4* this)
-{
-    if ((CURRENT_TIME >= CLOCK_TIME(6, 0)) && (CURRENT_TIME <= CLOCK_TIME(18, 0)))
-    {
-        if (CURRENT_TIME < CLOCK_TIME(17, 30))
-            this->nextBellTime = CLOCK_TIME(17, 30);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 36))
-            this->nextBellTime = CLOCK_TIME(17, 36);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 42))
-            this->nextBellTime = CLOCK_TIME(17, 42);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 48))
-            this->nextBellTime = CLOCK_TIME(17, 48);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 54))
-            this->nextBellTime = CLOCK_TIME(17, 54);
-        else
-            this->nextBellTime = CLOCK_TIME(0, 0);
-        }
-    else if (CURRENT_TIME > CLOCK_TIME(6, 0))
-        this->nextBellTime = CLOCK_TIME(0, 0);
-    else if (CURRENT_TIME < CLOCK_TIME(0, 10))
-        this->nextBellTime = CLOCK_TIME(0, 10);
-    else if (CURRENT_TIME < CLOCK_TIME(0, 20))
-        this->nextBellTime = CLOCK_TIME(0, 20);
-    else if (CURRENT_TIME < CLOCK_TIME(0, 30))
-        this->nextBellTime = CLOCK_TIME(0, 30);
-    else if (CURRENT_TIME < CLOCK_TIME(0, 40))
-        this->nextBellTime = CLOCK_TIME(0, 40);
-    else if (CURRENT_TIME < CLOCK_TIME(0, 50))
-        this->nextBellTime = CLOCK_TIME(0, 50);
-    else if (CURRENT_TIME < CLOCK_TIME(1, 0))
-        this->nextBellTime = CLOCK_TIME(1, 0);
-    else if (CURRENT_TIME < CLOCK_TIME(1, 10))
-        this->nextBellTime = CLOCK_TIME(1, 10);
-    else if (CURRENT_TIME < CLOCK_TIME(1, 20))
-        this->nextBellTime = CLOCK_TIME(1, 20);
-    else if (CURRENT_TIME < CLOCK_TIME(1, 30) - 1)
-        this->nextBellTime = CLOCK_TIME(1, 30) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(1, 40) - 1)
-        this->nextBellTime = CLOCK_TIME(1, 40) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(1, 50) - 1)
-        this->nextBellTime = CLOCK_TIME(1, 50) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(2, 0))
-        this->nextBellTime = CLOCK_TIME(2, 0);
-    else if (CURRENT_TIME < CLOCK_TIME(2, 10))
-        this->nextBellTime = CLOCK_TIME(2, 10);
-    else if (CURRENT_TIME < CLOCK_TIME(2, 20))
-        this->nextBellTime = CLOCK_TIME(2, 20);
-    else if (CURRENT_TIME < CLOCK_TIME(2, 30))
-        this->nextBellTime = CLOCK_TIME(2, 30);
-    else if (CURRENT_TIME < CLOCK_TIME(2, 40))
-        this->nextBellTime = CLOCK_TIME(2, 40);
-    else if (CURRENT_TIME < CLOCK_TIME(2, 50))
-        this->nextBellTime = CLOCK_TIME(2, 50);
-    else if (CURRENT_TIME < CLOCK_TIME(3, 0))
-        this->nextBellTime = CLOCK_TIME(3, 0);
-    else if (CURRENT_TIME < CLOCK_TIME(3, 10))
-        this->nextBellTime = CLOCK_TIME(3, 10);
-    else if (CURRENT_TIME < CLOCK_TIME(3, 20))
-        this->nextBellTime = CLOCK_TIME(3, 20);
-    else if (CURRENT_TIME < CLOCK_TIME(3, 30))
-        this->nextBellTime = CLOCK_TIME(3, 30);
-    else if (CURRENT_TIME < CLOCK_TIME(3, 40))
-        this->nextBellTime = CLOCK_TIME(3, 40);
-    else if (CURRENT_TIME < CLOCK_TIME(3, 50))
-        this->nextBellTime = CLOCK_TIME(3, 50);
-    else if (CURRENT_TIME < CLOCK_TIME(4, 0))
-        this->nextBellTime = CLOCK_TIME(4, 0);
-    else if (CURRENT_TIME < CLOCK_TIME(4, 10))
-        this->nextBellTime = CLOCK_TIME(4, 10);
-    else if (CURRENT_TIME < CLOCK_TIME(4, 20))
-        this->nextBellTime = CLOCK_TIME(4, 20);
-    else if (CURRENT_TIME < CLOCK_TIME(4, 30) - 1)
-        this->nextBellTime = CLOCK_TIME(4, 30) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(4, 40) - 1)
-        this->nextBellTime = CLOCK_TIME(4, 40) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(4, 50) - 1)
-        this->nextBellTime = CLOCK_TIME(4, 50) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(5, 0))
-        this->nextBellTime = CLOCK_TIME(5, 0);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 5))
-        this->nextBellTime = CLOCK_TIME(5, 5);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 10))
-        this->nextBellTime = CLOCK_TIME(5, 10);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 15) - 1)
-        this->nextBellTime = CLOCK_TIME(5, 15) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(5, 20))
-        this->nextBellTime = CLOCK_TIME(5, 20);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 25) - 1)
-        this->nextBellTime = CLOCK_TIME(5, 25) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(5, 30))
-        this->nextBellTime = CLOCK_TIME(5, 30);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 33) - 1)
-        this->nextBellTime = CLOCK_TIME(5, 33) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(5, 36))
-        this->nextBellTime = CLOCK_TIME(5, 36);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 39) - 1)
-        this->nextBellTime = CLOCK_TIME(5, 39) - 1;
-    else if (CURRENT_TIME < CLOCK_TIME(5, 42))
-        this->nextBellTime = CLOCK_TIME(5, 42);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 45))
-        this->nextBellTime = CLOCK_TIME(5, 45);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 48))
-        this->nextBellTime = CLOCK_TIME(5, 48);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 51))
-        this->nextBellTime = CLOCK_TIME(5, 51);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 54))
-        this->nextBellTime = CLOCK_TIME(5, 54);
-    else if (CURRENT_TIME < CLOCK_TIME(5, 57))
-        this->nextBellTime = CLOCK_TIME(5, 57);
-    else if (CURRENT_TIME < CLOCK_TIME(6, 0))
-        this->nextBellTime = CLOCK_TIME(6, 0);
-}
-
-void EnTest4_GetBellTimeAndShrinkScreenBeforeDay3(Actor_EnTest4* this, PlayState* play)
-{
-    if ((CURRENT_TIME >= CLOCK_TIME(6, 0)) && (CURRENT_TIME < CLOCK_TIME(18, 0)))
-    {
-        if (CURRENT_TIME < CLOCK_TIME(17, 30))
-            this->nextBellTime = CLOCK_TIME(17, 30);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 36))
-            this->nextBellTime = CLOCK_TIME(17, 36);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 42))
-            this->nextBellTime = CLOCK_TIME(17, 42);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 48))
-            this->nextBellTime = CLOCK_TIME(17, 48);
-        else if (CURRENT_TIME < CLOCK_TIME(17, 54))
-            this->nextBellTime = CLOCK_TIME(17, 54);
-        else
-            this->nextBellTime = CLOCK_TIME(5, 30);
-    }
-    else
-    {
-        if (CURRENT_TIME < CLOCK_TIME(5, 30))
-            this->nextBellTime = CLOCK_TIME(5, 30);
-        else if (CURRENT_TIME < CLOCK_TIME(5, 36))
-            this->nextBellTime = CLOCK_TIME(5, 36);
-        else if (CURRENT_TIME < CLOCK_TIME(5, 42))
-            this->nextBellTime = CLOCK_TIME(5, 42);
-        else if (CURRENT_TIME < CLOCK_TIME(5, 48))
-            this->nextBellTime = CLOCK_TIME(5, 48);
-        else if (CURRENT_TIME < CLOCK_TIME(5, 54))
-            this->nextBellTime = CLOCK_TIME(5, 54);
-        else if (CURRENT_TIME < CLOCK_TIME(6, 0))
-            this->nextBellTime = CLOCK_TIME(17, 30);
-        else
-            this->nextBellTime = CLOCK_TIME(17, 30);
-    }
-}
-
 void EnTest4_Init(Actor_EnTest4* this, PlayState* play)
 {
     u32 eventDayCount;
@@ -356,10 +205,7 @@ void EnTest4_Init(Actor_EnTest4* this, PlayState* play)
         }
     }
 
-    if (gMmSave.day == 3)
-        EnTest4_GetBellTimeOnDay3(this);
-    else
-        EnTest4_GetBellTimeAndShrinkScreenBeforeDay3(this, play);
+    this->nextBellTime = Time_NextBell(gMmSave.day, CURRENT_TIME);
 
     this->prevBellTime = CURRENT_TIME;
 
@@ -463,14 +309,9 @@ void EnTest4_HandleEvents(Actor_EnTest4* this, PlayState* play)
             Audio_PlaySfx_BigBells(&this->actor.projectedPos, THREEDAY_GET_BIG_BELLS_SFX_VOLUME_INDEX(&this->actor));
             this->prevBellTime = CURRENT_TIME;
 
-            if (gMmSave.day == 3)
-            {
-                if ((this->nextBellTime == CLOCK_TIME(0, 0)) && (play->sceneId == SCE_MM_CLOCK_TOWN_SOUTH))
-                    EnTest4_Reload(play);
-                EnTest4_GetBellTimeOnDay3(this);
-            }
-            else
-                EnTest4_GetBellTimeAndShrinkScreenBeforeDay3(this, play);
+            if (gMmSave.day == 3 && this->nextBellTime == CLOCK_TIME(0, 0) && play->sceneId == SCE_MM_CLOCK_TOWN_SOUTH)
+                EnTest4_Reload(play);
+            this->nextBellTime = Time_NextBell(gMmSave.day, CURRENT_TIME);
         }
     }
 }

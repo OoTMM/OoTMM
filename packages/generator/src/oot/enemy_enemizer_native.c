@@ -7,6 +7,7 @@
 #include <combo/enemy_placement.h>
 #include <combo/enemy.h>
 #include <combo/global.h>
+#include <combo/sr.h>
 
 #ifndef NativeEnemizerKnockback
 # define NativeEnemizerKnockback ((void (*)(PlayState*, Actor*, float, s16, float))0x80022ec4)
@@ -146,10 +147,12 @@ int comboEnemyOotCombatRoomTimer(PlayState* play, s32 room)
            (sCombatTimerRooms[play->sceneId] & (1u << room));
 }
 
-static s32 shuffledRoomTimerCleared(PlayState* play, s32 room)
+static s32 roomTimerCleared(PlayState* play, s32 room)
 {
     if (room < 0 || room >= 32)
         return 0;
+    if (play->sceneId == SCE_OOT_GERUDO_TRAINING_GROUND && room == 2)
+        return Flags_GetSwitch(play, gSilverRupeeData[SR_GTG1].flag);
     if (!comboEnemyOotCombatRoomTimer(play, room))
         return (play->actorCtx.flags.tempClear & (1u << room)) != 0;
     if (room != play->roomCtx.curRoom.num ||
@@ -167,4 +170,4 @@ static s32 shuffledRoomTimerCleared(PlayState* play, s32 room)
     return 1;
 }
 
-EXPORT_SYMBOL(ENEMY_OOT_ROOMTIMER_CLEAR, shuffledRoomTimerCleared);
+PATCH_CALL(0x80b25440, roomTimerCleared);

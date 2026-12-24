@@ -56,6 +56,7 @@ const facts = ENEMY_MEMORY_FACTS as {
 };
 
 export const ENEMY_MEMORY_POLICY = {
+  mmPauseBytes: 0x95ec0 + 30 * 0x1000 + 0x7700 + 0x14af0 + 0x8a00 + 0xa00 + 0x2e0,
   mmRecovered: 0x39000 + 2 * 0x25800,
   engineAllowance: 0x20000,
   gameplayReserve: 0x18000,
@@ -71,9 +72,35 @@ export const ENEMY_MEMORY_POLICY = {
 export const MM_MODEL_ENEMY_RESERVE = ENEMY_MEMORY_POLICY.mmRecovered - ENEMY_MEMORY_POLICY.engineAllowance
   - ENEMY_MEMORY_POLICY.gameplayReserve - ENEMY_MEMORY_POLICY.fragmentationReserve - 0x10000;
 
+export const MM_COSMETIC_SHARED_EXPANSION = 0x20000 - 0x8000;
+
 export function mmModelEnemyReserve(cosmetics: import('./cosmetics').Cosmetics): number {
   return cosmetics.modelMmChildLink || cosmetics.modelMmAdultLink || cosmetics.equipmentMm.length
-    ? MM_MODEL_ENEMY_RESERVE : 0;
+    ? MM_MODEL_ENEMY_RESERVE : MM_COSMETIC_SHARED_EXPANSION;
+}
+
+export function mmPatchModelReserve(
+  memory?: { version: number; mmModelReserve?: number; mm: { budget: number; bytes: number }[] },
+  verified?: { playerSlots: number }[],
+): number | undefined {
+  if (!memory?.mm?.length)
+    return undefined;
+  const reserved = memory.mmModelReserve ?? 0;
+  if (memory.version !== 3 || reserved >= MM_COSMETIC_SHARED_EXPANSION || !verified?.length)
+    return reserved;
+  let slots = 1;
+  for (const row of verified) {
+    if (!Number.isInteger(row.playerSlots) || row.playerSlots < 1)
+      return reserved;
+    slots = Math.max(slots, row.playerSlots);
+  }
+  let extra = MM_COSMETIC_SHARED_EXPANSION - reserved;
+  for (const { budget, bytes } of memory.mm) {
+    if (!Number.isSafeInteger(budget) || !Number.isSafeInteger(bytes) || bytes < 0 || budget <= bytes)
+      return reserved;
+    extra = Math.min(extra, (budget - bytes) / slots);
+  }
+  return reserved + Math.floor(extra / 16) * 16;
 }
 
 const align = (n: number) => Math.ceil(n / 16) * 16;

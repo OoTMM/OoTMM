@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
@@ -13,9 +14,20 @@ export async function emitJson(filename: string, data: any) {
 
 export async function emit(filename: string, data: string) {
   const fullpath = path.join(DIST_DIR, filename);
-  const dirPath = path.dirname(fullpath);
-  await fs.mkdir(dirPath, { recursive: true });
-  await fs.writeFile(fullpath, data, 'utf8');
+  const previous = await fs.readFile(fullpath, 'utf8').catch((err: NodeJS.ErrnoException) => {
+    if (err.code !== 'ENOENT') throw err;
+  });
+  if (previous === data) return;
+
+  await fs.mkdir(path.dirname(fullpath), { recursive: true });
+  const temp = `${fullpath}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temp, data, 'utf8');
+    await fs.rename(temp, fullpath);
+  } catch (err) {
+    await fs.rm(temp, { force: true });
+    throw err;
+  }
 }
 
 export async function loadYaml(patterns: string | string[]): Promise<any> {

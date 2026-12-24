@@ -530,10 +530,19 @@ void EnGs_Update(Actor* thisx, PlayState* play2) {
     EnGs* this = (EnGs*)thisx;
 
     Actor_SetFocus(&this->actor, 23.0f);
-    if (!(this->unk_19E & 0x10)) {
+    if (this->goronHitTimer > 0) {
+        this->goronHitTimer--;
+    }
+    if (!(this->unk_19E & 0x10) && this->goronHitTimer == 0) {
         if (this->collider.base.acFlags & AC_HIT) {
+            Actor* attacker = this->collider.base.ac;
+
             this->unk_19F = 0;
             this->collider.base.acFlags &= ~AC_HIT;
+
+            if (attacker && attacker->id == ACTOR_OOT_FORM_STRIKE && attacker->params == ITEM_OOT_FORM_GORON) {
+                this->goronHitTimer = 5;
+            }
 
             switch (this->actor.colChkInfo.damageEffect) {
                 case 15:
@@ -566,6 +575,8 @@ void EnGs_Update(Actor* thisx, PlayState* play2) {
         Collider_UpdateCylinder(&this->actor, &this->collider);
         CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
         CollisionCheck_SetOC(play, &play->colChkCtx, &this->collider.base);
+    } else {
+        this->collider.base.acFlags &= ~AC_HIT;
     }
     this->actionFunc(this, play);
     func_80A4E648(this, play);

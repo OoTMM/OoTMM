@@ -7,6 +7,8 @@ function hasGame(x: any, g: Game) {
 const hasOoTMM = (x: any) => x.games === 'ootmm';
 const hasOoT = (x: any) => hasGame(x, 'oot');
 const hasMM = (x: any) => hasGame(x, 'mm');
+export const chestGameUsesDungeonKeys = (s: { erDoors: string; erDoorsOverworld: string }) =>
+  s.erDoors === 'mixedDungeons' && s.erDoorsOverworld === 'mixed';
 
 const SETTING_PRICE = {
   type: 'enum',
@@ -290,13 +292,28 @@ export const SETTINGS = [{
   name: 'Enemy Placement (MM)',
   category: 'enemies',
   type: 'enum',
-  description: 'Choose enemies separately for each placement, or replace all the same enemies in a scene with the same shuffled enemy. (MM has very strict memory requirements which requires some more resource heavy areas like Termina Field to always use grouped enemy spawning)',
+  description: 'Choose enemies per spawn or by shared model bank. Individual mode groups spawns as needed to stay within memory limits, including in Termina Field.',
   values: [
-    { value: 'individual', name: 'Individual', description: 'Choose each spawn separately within the room’s placement and native model budget.' },
+    { value: 'individual', name: 'Individual', description: 'Choose each spawn separately and group compatible spawns when needed to fit the room’s budget.' },
     { value: 'grouped', name: 'Grouped', description: 'Choose replacements by shared model bank within each scene, following the standalone MM shuffle.' },
   ],
   default: 'individual',
   cond: (s: any) => hasMM(s) && s.enemyShuffleMm,
+}, {
+  key: 'enemyShuffleMmPoeHut',
+  name: 'Shuffle Poe Hut (MM)',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Shuffle the Poe Sisters in the Poe Hut according to your MM enemy and miniboss settings.',
+  default: false,
+  cond: (s: any) => hasMM(s) && (s.enemyShuffleMm || s.enemyShuffleMmMinibossOnly),
+}, {
+  key: 'optimizeCollision',
+  name: 'Experimental Optimizations',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Enable experimental compression, memory, audio, rendering and collision changes in both games. Leave off for the standard randomizer build.',
+  default: false,
 }, {
   key: 'enemyShuffleLaggySpawns',
   name: 'Shuffle Laggy Enemy Spawns',
@@ -486,13 +503,13 @@ export const SETTINGS = [{
   name: 'Chest Game Small Key Shuffle',
   category: 'main.shuffle',
   type: 'enum',
-  description: 'Controls where Chest Game Small Keys can be',
+  description: 'Controls where Chest Game Small Keys can be found. When Mixed Dungeons includes overworld doors in the mixed pool, each Chest Game lock uses its assigned dungeon’s keys.',
   values: [
     { value: 'vanilla', name: 'Vanilla', description: 'Chest Minigame will behave as in vanilla' },
     { value: 'ownDungeon', name: 'Own Minigame', description: 'Chest Minigame Keys can be found inside the minigame' },
     { value: 'anywhere', name: 'Anywhere', description: 'Chest Minigame Keys can be found anywhere' },
   ],
-  cond: hasOoT,
+  cond: (s: any) => hasOoT(s) && !chestGameUsesDungeonKeys(s),
   default: 'vanilla'
 }, {
   key: 'bossKeyShuffleOot',
@@ -538,7 +555,7 @@ export const SETTINGS = [{
     { value: 'GTG', name: 'Gerudo Training Grounds' },
     { value: 'Ganon', name: 'Ganon\'s Castle' },
     { value: 'GF', name: 'Hideout' },
-    { value: 'TCG', name: 'Chest Game' },
+    { value: 'TCG', name: 'Chest Game', cond: (s: any) => !chestGameUsesDungeonKeys(s) },
     { value: 'DT', name: "Deku Tree" },
     { value: 'DC', name: "Dodongo's Cavern" },
     { value: 'JJ', name: "Jabu-Jabu" },
@@ -563,6 +580,7 @@ export const SETTINGS = [{
     { value: 'BtW', name: "Beneath the Well" },
     { value: 'ACoI', name: "Ikana Castle" },
     { value: 'SS', name: "Secret Shrine" },
+    { value: 'IST', name: "Inverted Stone Tower Temple (mixed rooms)" },
   ],
   cond: hasMM,
   default: 'none'
@@ -3260,14 +3278,25 @@ export const SETTINGS = [{
   key: 'damageLink',
   name: 'Damage Link',
   category: 'main',
-  type: 'enum',
-  description: 'If enabled all damage is shared with teammates. With knockback enabled, attacks that knock a player back also launch each teammate in a random direction with the same strength.',
-  values: [
-    { value: 'off', name: 'Off' },
-    { value: 'damage', name: 'Damage only' },
-    { value: 'knockback', name: 'Damage and knockback' },
-  ],
-  default: 'off',
+  type: 'boolean',
+  description: 'Shares damage and fire, ice and shock effects with teammates. Each player takes ongoing burn and freeze damage locally.',
+  default: false,
+  cond: (s: any) => s.mode !== 'single',
+}, {
+  key: 'knockbackLink',
+  name: 'Knockback Link',
+  category: 'main',
+  type: 'boolean',
+  description: 'Shares knockback and enemy grabs with teammates. Teammates are launched in a random direction with the same strength. Works independently of Damage Link.',
+  default: false,
+  cond: (s: any) => s.mode !== 'single',
+}, {
+  key: 'deathLink',
+  name: 'Death Link',
+  category: 'main',
+  type: 'boolean',
+  description: 'When one player reaches zero health, everyone else does too. Bottled fairies can still revive each player individually. Works independently of Damage Link.',
+  default: false,
   cond: (s: any) => s.mode !== 'single',
 }, {
   key: 'songOfDoubleTimeOot',
@@ -4222,7 +4251,7 @@ export const SETTINGS = [{
   name: 'Allow Self-Loops',
   category: 'entrances',
   type: 'boolean',
-  description: 'Allow entrances to loop back to the same map. Might make the topology of the world very confusing.',
+  description: 'Allow entrances to loop back to the same map and shuffled doors to lead back through themselves.',
   default: false,
 }, {
   key: 'erNoPolarity',
@@ -4361,36 +4390,42 @@ export const SETTINGS = [{
   type: 'enum',
   values: [
     { value: 'none', name: 'None' },
-    { value: 'ownDungeon', name: 'Own Dungeon' },
-    { value: 'ownGame', name: 'Own Game', cond: hasOoTMM },
-    { value: 'full', name: 'Full' },
+    { value: 'ownDungeon', name: 'Own Dungeon', description: 'Shuffle doors within each dungeon. Overworld and Moon trial doors stay unchanged.' },
+    { value: 'mixedDungeons', name: 'Mixed Dungeons', description: "Distribute rooms and connected groups across dungeons and games. Dungeon sizes can change, and each dungeon with a boss keeps one boss approach. Music, Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings, as do regular and inverted Stone Tower. Only Inverted Stone Tower can require the Stone Tower Boss Key." },
+    { value: 'ownGame', name: 'Own Game', cond: hasOoTMM, description: 'Shuffle doors across dungeons within each game.' },
+    { value: 'full', name: 'Full', description: 'Shuffle doors across all dungeons and games.' },
   ],
-  description: 'Shuffle room doors within each dungeon, within each game, or across both games. Own Dungeon keeps each overworld interior separate and groups the Moon trials together.',
+  description: 'Own Dungeon shuffles doors within each dungeon. Mixed Dungeons redistributes rooms before shuffling doors within each new dungeon. Own Game and Full allow direct connections between dungeons.',
   default: 'none',
 }, {
-  key: 'erDoorsMixRooms',
-  name: 'Mix Rooms Between Dungeons',
+  key: 'erDoorsSameRoom',
+  name: 'Allow Same-Room Door Connections',
   category: 'entrances',
   type: 'boolean',
-  description: "Exchange rooms and connected groups across dungeons and games. Music, Hints, Maps, Compasses, Small Keys, Key Rings, Boss Keys, and Own Dungeon Silver Rupees and Pouches follow the dungeon reached through its entrance. Ganon's Castle and Ganon's Tower use separate Small Keys and Key Rings.",
-  default: false,
-  cond: (x: any) => x.erDoors === 'ownDungeon',
-}, {
-  key: 'erDoorsOverworld',
-  name: 'Include Overworld Doors',
-  category: 'entrances',
-  type: 'boolean',
-  description: 'Include overworld and interior doors.',
+  description: 'Allow shuffled doors to lead to a different doorway in the same room, including when mixing rooms between dungeons.',
   default: false,
   cond: (x: any) => x.erDoors !== 'none',
+}, {
+  key: 'erDoorsOverworld',
+  name: 'Overworld Doors',
+  category: 'entrances',
+  type: 'enum',
+  values: [
+    { value: 'none', name: 'Off' },
+    { value: 'mixed', name: 'Overworld in Mixed Pool' },
+    { value: 'separate', name: 'Overworld among Overworld' },
+  ],
+  description: 'Mix overworld and interior doors with dungeon doors, or shuffle them only with other overworld and interior doors. Own Game keeps each game separate. Mixing can create shortcuts into dungeons. With Mixed Dungeons, interiors accessible only through shuffled doors inherit their assigned dungeon, including pre-completion, music, and clock behavior.',
+  default: 'none',
+  cond: (x: any) => x.erDoors !== 'none' && x.erDoors !== 'ownDungeon',
 }, {
   key: 'erDoorsMoon',
   name: 'Include Moon Doors',
   category: 'entrances',
   type: 'boolean',
-  description: 'Include doors in the Moon trials.',
+  description: 'Include doors in the Deku, Goron, and Link trials. With Mixed Dungeons enabled, these rooms join regular dungeons. A pre-completed entrance room covers the field child’s mask payment. A pre-completed child room covers the payment inside the trial. The Fierce Deity check still requires collecting all 20 masks. The Moon field and Zora trial stay outside the door shuffle. A trial shortcut can bypass Moon Access and let you fight Majora early. To require all four Remains, set Majora Child Requirements to Custom and select only Boss Remains with a count of 4.',
   default: false,
-  cond: (x: any) => hasMM(x) && x.erDoors !== 'none',
+  cond: (x: any) => hasMM(x) && x.erDoors !== 'none' && x.erDoors !== 'ownDungeon',
 }, {
   key: 'erIndoors',
   name: 'Interiors Shuffle',

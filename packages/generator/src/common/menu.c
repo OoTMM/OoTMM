@@ -97,6 +97,7 @@ static const DungeonDef kDungeonDefsMm[] = {
     { "Snowhead",       1,                              DUNGEONID_TEMPLE_SNOWHEAD, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
     { "Great Bay",      2,                              DUNGEONID_TEMPLE_GREAT_BAY, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
     { "Stone Tower",    3,                              DUNGEONID_TEMPLE_STONE_TOWER, DD_MM  | DD_MAP_COMPASS | DD_BOSS_KEY | DD_FAIRIES },
+    { "Inv. Tower",     MM_KEY_POOL_IST,                DUNGEONID_TEMPLE_STONE_TOWER_INVERTED, DD_MM | DD_BOSS_KEY },
     { "Clock Town",     0,                              -1, DD_MISC },
 };
 
@@ -115,8 +116,6 @@ static const DungeonDef* homeDefinition(int dungeon)
             return &kSideDungeonsMm[i];
     if (dungeon < 0)
         return NULL;
-    if (dungeon == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
-        dungeon = DUNGEONID_TEMPLE_STONE_TOWER;
     for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
         if (kDungeonDefsOot[i].dungeonId == dungeon)
             return &kDungeonDefsOot[i];
@@ -133,7 +132,7 @@ int Menu_HomeKeys(int dungeon)
         return -1;
     if (!(def->flags & DD_MM))
         return g.maxKeysOot[def->id] ? gOotSave.info.inventory.dungeonKeys[def->id] : -1;
-    return g.maxKeysMm[def->id] ? gMmSave.info.inventory.dungeonKeys[def->id] : -1;
+    return g.maxKeysMm[def->id] ? *MmKeyCount(def->id) : -1;
 }
 
 static const DungeonDef kDungeonDataTokens = { "Tokens", 1, -1, DD_MISC };
@@ -148,7 +147,8 @@ static const DungeonDef kDungeonDefsCoins[] = {
 
 static const DungeonDef kDungeonDefClocks = { "Clocks", 7, -1, DD_MISC };
 
-static const DungeonDef* gDungeonDefs[32];
+static const DungeonDef* gDungeonDefs[ARRAY_COUNT(kDungeonDefsOot) + ARRAY_COUNT(kDungeonDefsMm) +
+    ARRAY_COUNT(kSideDungeonsMm) + 3 + ARRAY_COUNT(kDungeonDefsCoins)];
 static int gDungeonDefCount = 0;
 
 static void addDefs(const DungeonDef* defs, int count)
@@ -175,7 +175,7 @@ static u8 gSongNotesOot[19] = {
     NOTES_SONG_OOT_TP_LIGHT,
 };
 
-static u8 gSongNotesCountOot = 12;
+static u8 gSongNotesCountOot;
 
 static u8 gSongNotesMm[19] = {
     NOTES_SONG_MM_TIME,
@@ -190,7 +190,35 @@ static u8 gSongNotesMm[19] = {
     NOTES_SONG_MM_ORDER,
 };
 
-static u8 gSongNotesCountMm = 10;
+static u8 gSongNotesCountMm;
+
+typedef struct
+{
+    u16 flag;
+    u8 song;
+} MenuSong;
+
+static const MenuSong kExtraSongsMm[] = {
+    { CFG_MM_SONG_ZELDA, NOTES_SONG_MM_ZELDA },
+    { CFG_MM_SONG_SARIA, NOTES_SONG_MM_SARIA },
+    { CFG_MM_SONG_SUN, NOTES_SONG_MM_SUN },
+    { CFG_MM_SONG_TP_FOREST, NOTES_SONG_MM_TP_FOREST },
+    { CFG_MM_SONG_TP_FIRE, NOTES_SONG_MM_TP_FIRE },
+    { CFG_MM_SONG_TP_WATER, NOTES_SONG_MM_TP_WATER },
+    { CFG_MM_SONG_TP_SPIRIT, NOTES_SONG_MM_TP_SPIRIT },
+    { CFG_MM_SONG_TP_SHADOW, NOTES_SONG_MM_TP_SHADOW },
+    { CFG_MM_SONG_TP_LIGHT, NOTES_SONG_MM_TP_LIGHT },
+};
+
+static const MenuSong kExtraSongsOot[] = {
+    { CFG_OOT_SONG_HEALING, NOTES_SONG_OOT_HEALING },
+    { CFG_OOT_SONG_SOARING, NOTES_SONG_OOT_SOARING },
+    { CFG_OOT_SONG_AWAKENING, NOTES_SONG_OOT_AWAKENING },
+    { CFG_OOT_SONG_GORON, NOTES_SONG_OOT_GORON },
+    { CFG_OOT_SONG_ZORA, NOTES_SONG_OOT_ZORA },
+    { CFG_OOT_SONG_EMPTINESS, NOTES_SONG_OOT_EMPTINESS },
+    { CFG_OOT_SONG_ORDER, NOTES_SONG_OOT_ORDER },
+};
 
 static const char* kSongNames[] = {
     "Minuet of Forest", // NOTES_SONG_OOT_TP_FOREST
@@ -313,7 +341,10 @@ void menuInit()
         for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
             if (kDungeonDefsOot[i].id != SCE_OOT_GANON_TOWER || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
                 addDefs(kDungeonDefsOot + i, 1);
-    if (!Config_Flag(CFG_ONLY_OOT)) addDefs(kDungeonDefsMm, ARRAY_COUNT(kDungeonDefsMm));
+    if (!Config_Flag(CFG_ONLY_OOT))
+        for (int i = 0; i < ARRAY_COUNT(kDungeonDefsMm); ++i)
+            if (kDungeonDefsMm[i].id != MM_KEY_POOL_IST || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+                addDefs(kDungeonDefsMm + i, 1);
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && !Config_Flag(CFG_ONLY_OOT))
         for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
             if (g.maxKeysMm[kSideDungeonsMm[i].id])
@@ -332,53 +363,15 @@ void menuInit()
             addDefs(kDungeonDefsCoins + i, 1);
     }
 
-    if (Config_Flag(CFG_MM_SONG_ZELDA))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_ZELDA;
+    gSongNotesCountMm = 10;
+    for (int i = 0; i < ARRAY_COUNT(kExtraSongsMm); ++i)
+        if (Config_Flag(kExtraSongsMm[i].flag))
+            gSongNotesMm[gSongNotesCountMm++] = kExtraSongsMm[i].song;
 
-    if (Config_Flag(CFG_MM_SONG_SARIA))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_SARIA;
-
-    if (Config_Flag(CFG_MM_SONG_SUN))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_SUN;
-
-    if (Config_Flag(CFG_MM_SONG_TP_FOREST))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_FOREST;
-
-    if (Config_Flag(CFG_MM_SONG_TP_FIRE))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_FIRE;
-
-    if (Config_Flag(CFG_MM_SONG_TP_WATER))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_WATER;
-
-    if (Config_Flag(CFG_MM_SONG_TP_SPIRIT))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_SPIRIT;
-
-    if (Config_Flag(CFG_MM_SONG_TP_SHADOW))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_SHADOW;
-
-    if (Config_Flag(CFG_MM_SONG_TP_LIGHT))
-        gSongNotesMm[gSongNotesCountMm++] = NOTES_SONG_MM_TP_LIGHT;
-
-    if (Config_Flag(CFG_OOT_SONG_HEALING))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_HEALING;
-
-    if (Config_Flag(CFG_OOT_SONG_SOARING))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_SOARING;
-
-    if (Config_Flag(CFG_OOT_SONG_AWAKENING))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_AWAKENING;
-
-    if (Config_Flag(CFG_OOT_SONG_GORON))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_GORON;
-
-    if (Config_Flag(CFG_OOT_SONG_ZORA))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_ZORA;
-
-    if (Config_Flag(CFG_OOT_SONG_EMPTINESS))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_EMPTINESS;
-
-    if (Config_Flag(CFG_OOT_SONG_ORDER))
-        gSongNotesOot[gSongNotesCountOot++] = NOTES_SONG_OOT_ORDER;
+    gSongNotesCountOot = 12;
+    for (int i = 0; i < ARRAY_COUNT(kExtraSongsOot); ++i)
+        if (Config_Flag(kExtraSongsOot[i].flag))
+            gSongNotesOot[gSongNotesCountOot++] = kExtraSongsOot[i].song;
 }
 
 static const char* const kSoulsEnemyOot[] = {
@@ -1016,6 +1009,10 @@ static void dungeonDataMm(DungeonData* out, const DungeonDef* def)
     out->maxKeys = g.maxKeysMm[def->id];
     out->keys = gMmSave.info.inventory.dungeonItems[def->id].maxKeys;
     out->bossKey = gMmSave.info.inventory.dungeonItems[def->id].bossKey;
+    if (def->id == MM_KEY_POOL_IST)
+        out->bossKey = gMmSave.info.inventory.dungeonItems[3].bossKey;
+    else if (def->dungeonId == DUNGEONID_TEMPLE_STONE_TOWER && Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        out->bossKey = 0;
     out->fairies = gMmSave.info.inventory.strayFairies[def->id];
     out->map = gMmSave.info.inventory.dungeonItems[def->id].map;
     out->compass = gMmSave.info.inventory.dungeonItems[def->id].compass;
@@ -1290,7 +1287,8 @@ static void printDungeonData(PlayState* play, int base, int index)
 
     x = -110.f;
     y = 42.f - 12 * index;
-    if (def->dungeonId != -1 && gComboConfig.preCompleted & (1 << def->dungeonId))
+    int dungeon = def->dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED ? DUNGEONID_TEMPLE_STONE_TOWER : def->dungeonId;
+    if (dungeon != -1 && gComboConfig.preCompleted & (1 << dungeon))
     {
         cr = 0x3f;
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, cr, cr, cr, 255);
@@ -1412,39 +1410,6 @@ static void printDungeonData(PlayState* play, int base, int index)
     CLOSE_DISPS();
 }
 
-static void updateCursor(PlayState* play)
-{
-    static int delay;
-    int change;
-
-    change = 0;
-    if (delay)
-    {
-        delay--;
-    }
-    else
-    {
-        float stickY = play->state.input[0].cur.stick_y / 128.f;
-        if (stickY > 0.5f && g.menuCursor > 0)
-        {
-            change = 1;
-            g.menuCursor--;
-        }
-
-        if (stickY < -0.5f && g.menuCursor < g.menuCursorMax - LINES)
-        {
-            change = 1;
-            g.menuCursor++;
-        }
-
-        if (change)
-        {
-            PlaySound(0x4809);
-            delay = 3;
-        }
-    }
-}
-
 static void movePageCursor(PlayState* play, s16 side)
 {
     PauseContext* pause = &play->pauseCtx;
@@ -1470,17 +1435,10 @@ static void movePageCursor(PlayState* play, s16 side)
     }
 }
 
-static void updateControls(PlayState* play)
+static void updateControls(PlayState* play, int direction)
 {
     DungeonControls controls;
-    u16 press = play->state.input[0].press.button;
-    int y = play->pauseCtx.stickAdjY;
-    int direction = 0;
 
-    if ((press & U_JPAD) || y > 30)
-        direction = -1;
-    else if ((press & D_JPAD) || y < -30)
-        direction = 1;
     if (direction)
     {
         DungeonControls_Get(play, &controls);
@@ -1490,7 +1448,7 @@ static void updateControls(PlayState* play)
             PlaySound(0x4809);
         }
     }
-    if (press & A_BUTTON)
+    if (play->state.input[0].press.button & A_BUTTON)
         PlaySound(DungeonControls_Select(play, g.menuCursor) ? 0x4809 : 0x4806);
 }
 
@@ -1541,14 +1499,27 @@ void comboMenuUpdate(PlayState* play)
 
     if (pause->state != PAUSE_STATE_MAIN || pause->mainState != 0)
         return;
-    if (pause->stickAdjX < -30 || pause->stickAdjX > 30)
+
+    u16 press = play->state.input[0].press.button;
+    int direction = 0;
+    if ((press & U_JPAD) || pause->stickAdjY > 30)
+        direction = -1;
+    else if ((press & D_JPAD) || pause->stickAdjY < -30)
+        direction = 1;
+    if (direction && pause->cursorSpecialPos)
+        movePageCursor(play, 0);
+    if (!direction && (pause->stickAdjX < -30 || pause->stickAdjX > 30))
         movePageCursor(play, pause->stickAdjX < 0 ? PAUSE_CURSOR_PAGE_LEFT : PAUSE_CURSOR_PAGE_RIGHT);
     else if (!pause->cursorSpecialPos)
     {
         if (g.menuScreen == MENU_DUNGEON_CONTROLS)
-            updateControls(play);
-        else
-            updateCursor(play);
+            updateControls(play, direction);
+        else if ((direction < 0 && g.menuCursor > 0) ||
+                 (direction > 0 && g.menuCursor + LINES < g.menuCursorMax))
+        {
+            g.menuCursor += direction;
+            PlaySound(0x4809);
+        }
     }
 }
 

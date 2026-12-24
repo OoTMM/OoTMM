@@ -318,6 +318,10 @@ static void enemyRegisteredCollider(Collider* source)
 }
 #endif
 
+#ifdef OOTMM_OPTIMIZATIONS
+# define INDEX_COLLIDERS_BY_OWNER
+#endif
+
 typedef struct EnemyMaskView
 {
     struct EnemyMaskView* next;
@@ -327,14 +331,79 @@ typedef struct EnemyMaskView
     u32 sourceAc;
     u8 native;
     u8 hitActive;
+#ifdef INDEX_COLLIDERS_BY_OWNER
+    u8 capturedPower;
+#endif
     ColliderElement* nativeHit;
     ColliderElement* capturedHit;
     u32 capturedFlags;
+#ifndef INDEX_COLLIDERS_BY_OWNER
     u8 capturedPower;
+#else
+    struct EnemyMaskView* nextOwner;
+#endif
     ColliderElement hit;
 } EnemyMaskView;
 static EnemyMaskView* sMaskViews;
 
+#ifdef INDEX_COLLIDERS_BY_OWNER
+static EnemyMaskView* sMaskOwners[32];
+static volatile u32 sMaskBucketMask;
+#if defined(GAME_OOT)
+static u32 sMaskViewCount;
+#endif
+
+static EnemyMaskView** enemyMaskBucket(Actor* actor)
+{
+    u32 key = ((u32)actor >> 4) ^ ((u32)actor >> 10);
+#if defined(GAME_OOT)
+    return &sMaskOwners[key & sMaskBucketMask & (ARRAY_COUNT(sMaskOwners) - 1)];
+#else
+    return &sMaskOwners[key & sMaskBucketMask];
+#endif
+}
+
+static void enemyUnlinkMask(EnemyMaskView* view)
+{
+    EnemyMaskView** link = enemyMaskBucket(view->owner);
+#if defined(GAME_OOT)
+    u32 remaining = sMaskViewCount;
+    int found = 0;
+    while (*link && remaining--)
+    {
+        if (*link == view)
+        {
+            *link = view->nextOwner;
+            found = 1;
+        }
+        else
+            link = &(*link)->nextOwner;
+    }
+    if (!found || *link)
+    {
+        EnemyMaskView** head = enemyMaskBucket(view->owner);
+        link = head;
+        remaining = sMaskViewCount;
+        for (EnemyMaskView* v = sMaskViews; v && remaining--; v = v->next)
+        {
+            if (enemyMaskBucket(v->owner) != head)
+                continue;
+            *link = v;
+            link = &v->nextOwner;
+        }
+        *link = NULL;
+    }
+    if (sMaskViewCount)
+        --sMaskViewCount;
+#else
+    while (*link != view)
+        link = &(*link)->nextOwner;
+    *link = view->nextOwner;
+#endif
+    free(view);
+}
+
+#endif
 u32 comboEnemyAttackFlags(ColliderElement* attack)
 {
     if (!attack)
@@ -430,11 +499,25 @@ static u8 enemyMmAttackPower(Actor* attacker, ColliderElement* attack)
 }
 #endif
 
+#if defined(GAME_MM)
+#define OOT_DARK_LINK_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x033)
+#endif
+
+static u32 enemyIncomingFlags(Actor* owner, Actor* attacker, ColliderElement* attack)
+{
+#if defined(GAME_MM)
+    if (owner && owner->id == OOT_DARK_LINK_ID && attacker && attacker->id == ACTOR_EN_M_FIRE1 &&
+        attack->atDmgInfo.dmgFlags == DMG_UNK_0x12)
+        return DMG_DEKU_NUT;
+#endif
+    return enemySourceAttackFlags(attacker, attack);
+}
+
 static int enemySourceHitAllowed(Actor* attacker, ColliderElement* attack, ColliderElement* target)
 {
     for (EnemyMaskView* view = sMaskViews; view; view = view->next)
         if (view->element == target)
-            return !!(enemySourceAttackFlags(attacker, attack) & (view->native ? view->sourceAc : target->acDmgInfo.dmgFlags));
+            return !!(enemyIncomingFlags(view->owner, attacker, attack) & (view->native ? view->sourceAc : target->acDmgInfo.dmgFlags));
     return 1;
 }
 
@@ -447,7 +530,7 @@ void comboEnemyCaptureHit(ColliderElement* target)
         {
             view->capturedHit = target->acHitElem;
             Actor* attacker = target->acHit ? target->acHit->actor : NULL;
-            view->capturedFlags = enemySourceAttackFlags(attacker, target->acHitElem);
+            view->capturedFlags = enemyIncomingFlags(view->owner, attacker, target->acHitElem);
 #if defined(GAME_OOT)
             view->capturedPower = enemyMmAttackPower(attacker, target->acHitElem);
 #else
@@ -495,7 +578,11 @@ static void enemyForgetMask(ColliderElement* element)
                 element->acDmgInfo.dmgFlags = view->sourceAc;
             }
             *link = view->next;
+#ifndef INDEX_COLLIDERS_BY_OWNER
             free(view);
+#else
+            enemyUnlinkMask(view);
+#endif
         }
         else
             link = &view->next;
@@ -589,6 +676,14 @@ static int enemyTrackMask(Actor* owner, ColliderElement* element)
     view->capturedHit = NULL;
     view->capturedFlags = 0;
     view->capturedPower = 0;
+#ifdef INDEX_COLLIDERS_BY_OWNER
+    EnemyMaskView** bucket = enemyMaskBucket(owner);
+    view->nextOwner = *bucket;
+    *bucket = view;
+# if defined(GAME_OOT)
+    ++sMaskViewCount;
+# endif
+#endif
     view->next = sMaskViews;
     sMaskViews = view;
     return 1;
@@ -646,7 +741,14 @@ static int enemyPrepareCollider(Collider* source)
 
 void comboEnemyCollisionEnter(Actor* actor)
 {
+#ifndef INDEX_COLLIDERS_BY_OWNER
     for (EnemyMaskView* view = sMaskViews; view; view = view->next)
+#elif defined(GAME_OOT)
+    u32 remaining = sMaskViewCount;
+    for (EnemyMaskView* view = *enemyMaskBucket(actor); view && remaining--; view = view->nextOwner)
+#else
+    for (EnemyMaskView* view = *enemyMaskBucket(actor); view; view = view->nextOwner)
+#endif
         if (view->owner == actor)
         {
             if (view->native)
@@ -662,7 +764,14 @@ void comboEnemyCollisionEnter(Actor* actor)
 
 void comboEnemyCollisionLeave(Actor* actor)
 {
+#ifndef INDEX_COLLIDERS_BY_OWNER
     for (EnemyMaskView* view = sMaskViews; view; view = view->next)
+#elif defined(GAME_OOT)
+    u32 remaining = sMaskViewCount;
+    for (EnemyMaskView* view = *enemyMaskBucket(actor); view && remaining--; view = view->nextOwner)
+#else
+    for (EnemyMaskView* view = *enemyMaskBucket(actor); view; view = view->nextOwner)
+#endif
         if (view->owner == actor && !view->native)
         {
             enemyRestoreHit(view);
@@ -670,6 +779,10 @@ void comboEnemyCollisionLeave(Actor* actor)
             view->sourceAc = view->element->acDmgInfo.dmgFlags;
             view->element->atDmgInfo.dmgFlags = comboEnemyDamageMask(view->sourceAt);
             view->element->acDmgInfo.dmgFlags = comboEnemyDamageMask(view->sourceAc);
+#if defined(GAME_MM)
+            if (actor->id == OOT_DARK_LINK_ID && (view->sourceAc & DMG_DEKU_NUT))
+                view->element->acDmgInfo.dmgFlags |= DMG_UNK_0x12;
+#endif
             view->native = 1;
         }
     enemySphereLeave(actor);
@@ -685,7 +798,11 @@ void comboEnemyCollisionRelease(Actor* actor)
         {
             enemyRestoreHit(view);
             *link = view->next;
+#ifndef INDEX_COLLIDERS_BY_OWNER
             free(view);
+#else
+            enemyUnlinkMask(view);
+#endif
         }
         else
             link = &view->next;
@@ -697,6 +814,12 @@ void comboEnemyCollisionReset(void)
 {
 #if defined(GAME_MM)
     comboEnemyAttackReset();
+#endif
+#ifdef INDEX_COLLIDERS_BY_OWNER
+    memset(sMaskOwners, 0, sizeof(sMaskOwners));
+# if defined(GAME_OOT)
+    sMaskViewCount = 0;
+# endif
 #endif
     while (sMaskViews)
     {
@@ -1121,7 +1244,7 @@ int comboEnemyApplySourceDamage(Collider* col, ColliderElement* elem)
     sourceFlags = enemySourceAttackFlags(attacker, attack);
 #else
     damage = comboEnemyAttackDamage(attack);
-    sourceFlags = comboEnemyAttackFlags(attack);
+    sourceFlags = enemyIncomingFlags(col->actor, elem->acHit ? elem->acHit->actor : NULL, attack);
 #endif
     if (table)
     {

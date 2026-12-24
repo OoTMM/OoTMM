@@ -4,6 +4,8 @@
 #include <combo/actor_ovl.h>
 #include <combo/enemy_gold_skulltula.h>
 #include <combo/enemy_native.h>
+#include <combo/enemy.h>
+#include <combo/enemy_flight.h>
 #include <combo/play.h>
 #include <combo/time.h>
 
@@ -22,6 +24,7 @@ typedef struct GoldSkulltulaMonitor
     struct GoldSkulltulaMonitor* next;
     EnemyFamily family;
     GoldSkulltulaChoice choice;
+    Vec3s batAnchor;
     u8 defeated, retry, preview;
 } GoldSkulltulaMonitor;
 #if defined(GAME_OOT)
@@ -100,6 +103,99 @@ static void goldSkulltulaFini(Actor* actor, PlayState* play)
         *at = m->next;
 }
 
+static int goldBatHeight(s16 id)
+{
+    if (id == ACTOR_EN_FIREFLY)
+        return 10;
+#if defined(GAME_OOT)
+    if (id == FOREIGN_ENEMY_ACTOR_BASE + 0x00c)
+        return 10;
+    if (id == FOREIGN_ENEMY_ACTOR_BASE + 0x15b)
+#else
+    if (id == FOREIGN_ENEMY_ACTOR_BASE + 0x013)
+        return 10;
+    if (id == ACTOR_EN_BAT)
+#endif
+        return 20;
+    return 0;
+}
+
+static void goldBatClearance(PlayState* play, Vec3s* anchor, int height)
+{
+    Vec3f pos = { anchor->x, anchor->y, anchor->z };
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (int axis = 0; axis < 2; ++axis)
+        {
+            Vec3f from = pos, to = pos, hit;
+            CollisionPoly* wall = NULL;
+            CollisionPoly* other;
+            Vec3f reverseHit;
+            s32 bgId;
+            from.y += pass * height;
+            to.y = from.y;
+            if (axis)
+            {
+                from.z -= 32.f;
+                to.z += 32.f;
+            }
+            else
+            {
+                from.x -= 32.f;
+                to.x += 32.f;
+            }
+            if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &wall, 1, 0, 0, 1, &bgId))
+                wall = NULL;
+            if (BgCheck_EntityLineTest1(&play->colCtx, &to, &from, &reverseHit, &other, 1, 0, 0, 1, &bgId) &&
+                (!wall || fabsf(reverseHit.x - pos.x) + fabsf(reverseHit.z - pos.z) <
+                          fabsf(hit.x - pos.x) + fabsf(hit.z - pos.z)))
+            {
+                wall = other;
+                hit = reverseHit;
+            }
+            if (!wall)
+                continue;
+            f32 nx = wall->normal.x / 32767.f, nz = wall->normal.z / 32767.f;
+            f32 distance = (pos.x - hit.x) * nx + (pos.z - hit.z) * nz;
+            if (distance >= 18.f || distance < -12.f)
+                continue;
+            f32 push = (18.f - distance) / (nx * nx + nz * nz);
+            pos.x += push * nx;
+            pos.z += push * nz;
+        }
+    }
+    anchor->x = pos.x;
+    anchor->z = pos.z;
+}
+
+void comboEnemyGoldBatSpawned(EnemyFamily* family, Actor* actor)
+{
+    int height = goldBatHeight(actor->id);
+    if (!height)
+        return;
+    for (GoldSkulltulaMonitor* m = sMonitors; m; m = m->next)
+    {
+        if (&m->family != family)
+            continue;
+        Vec3f origin = { m->batAnchor.x, m->batAnchor.y, m->batAnchor.z };
+        Vec3f from = origin, to = actor->world.pos;
+        from.y += height;
+        to.y += height;
+        if (!enemyFlightClear(gPlay, &from, &to) || !enemyFlightClear(gPlay, &origin, &actor->world.pos))
+            actor->world.pos = actor->prevPos = actor->home.pos = origin;
+        break;
+    }
+}
+
+void comboEnemyGoldBatUpdate(PlayState* play, Actor* actor, Vec3f before)
+{
+    int height = goldBatHeight(actor->id);
+    if (!height || !actor->colChkInfo.health)
+        return;
+    enemyFlightCheckWallAt(play, actor, before, height);
+    enemyFlightCheckWallAt(play, actor, before, 0.f);
+}
+
 static void goldSkulltulaUpdate(Actor* actor, PlayState* play)
 {
     GoldSkulltulaMonitor* m = (GoldSkulltulaMonitor*)actor;
@@ -144,6 +240,10 @@ static void goldSkulltulaUpdate(Actor* actor, PlayState* play)
     int previous = sSpawning;
     sSpawning = 1;
     ActorEntry entry = { .id = m->choice.id, .pos = m->choice.anchor, .params = m->choice.params };
+    int height = goldBatHeight(entry.id);
+    if (height)
+        goldBatClearance(play, &entry.pos, height);
+    m->batAnchor = entry.pos;
 #if defined(GAME_MM)
     entry.rot = (Vec3s){ 7, 0x7f, 0x7f };
 #else

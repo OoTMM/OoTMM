@@ -34,6 +34,13 @@ include_directories("${CMAKE_SOURCE_DIR}/include" "${CMAKE_SOURCE_DIR}/build/inc
 
 add_compile_definitions("F3DEX_GBI_2=1")
 
+option(OOTMM_OPTIMIZATIONS "Build the experimental ROM payload and matching overlays" OFF)
+if(OOTMM_OPTIMIZATIONS)
+  add_compile_definitions(OOTMM_OPTIMIZATIONS=1)
+  include_directories(BEFORE "${CMAKE_SOURCE_DIR}/optimizations/include")
+  set(LDSCRIPT_DEFINES "-DOOTMM_OPTIMIZATIONS=1")
+endif()
+
 # Tools
 set(TOOL_DIR  "${CMAKE_SOURCE_DIR}/../tools/bin")
 set(TOOL_ZOVL "${TOOL_DIR}/zovl")
@@ -161,7 +168,7 @@ function(build game)
 
   add_custom_command(
     OUTPUT "${ldscript}"
-    COMMAND "${CMAKE_C_COMPILER}" ${game_define} "-D __OVERLAYS__=${OVL_DEFINE}" -I "${CMAKE_SOURCE_DIR}/include" -I "${CMAKE_SOURCE_DIR}/build" -E -P -x c "${LDSCRIPT_IN}" -o "${ldscript}" -MMD -MF "${ldscript}.d" -MT "${ldscript_name}"
+    COMMAND "${CMAKE_C_COMPILER}" ${game_define} ${LDSCRIPT_DEFINES} "-D __OVERLAYS__=${OVL_DEFINE}" -I "${CMAKE_SOURCE_DIR}/include" -I "${CMAKE_SOURCE_DIR}/build" -E -P -x c "${LDSCRIPT_IN}" -o "${ldscript}" -MMD -MF "${ldscript}.d" -MT "${ldscript_name}"
     DEPENDS "${LDSCRIPT_IN}" "${ldscript_assets}"
     DEPFILE "${ldscript}.d"
     COMMENT "Generating linker script for ${game}"
@@ -176,8 +183,16 @@ function(build game)
   file(GLOB_RECURSE SOURCES_OVL "src/${game}/ovl/*.c" "src/common/ovl/*.c")
   list(REMOVE_ITEM SOURCES ${SOURCES_OVL})
   list(REMOVE_ITEM SOURCES ${NATIVE_PORT_SOURCES})
+  if(NOT OOTMM_OPTIMIZATIONS)
+    list(REMOVE_ITEM SOURCES "${CMAKE_SOURCE_DIR}/src/oot/compact.c" "${CMAKE_SOURCE_DIR}/src/mm/spell_texture.c")
+  endif()
   add_executable(${game} ${SOURCES} ${OVL_OBJECTS})
   target_compile_options(${game} PRIVATE "-ffunction-sections" "-fdata-sections")
+  if(game STREQUAL "mm")
+    target_compile_options(${game} PRIVATE
+      "$<$<COMPILE_LANGUAGE:C>:--param=jump-table-max-growth-ratio-for-size=100>"
+      "$<$<COMPILE_LANGUAGE:C>:-fno-inline-small-functions>")
+  endif()
   target_link_options(${game} PRIVATE "-Wl,--gc-sections")
   set_target_properties(${game} PROPERTIES LINK_DEPENDS "${ldscript}")
   add_dependencies(${game} ldscript_${game})

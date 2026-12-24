@@ -15,6 +15,8 @@
 static f32 sDarkLinkSfxFrequency = 0.7950898f;
 static s8 sDarkLinkSfxReverb = 35;
 
+#define ARROW_TYPE_DEKU_NUT 8
+
 #define DARK_LINK_COMBAT_IDLE ((PlayerAnimationHeader*)0x0400d468)
 #define DARK_LINK_PERCH_JUMP  ((PlayerAnimationHeader*)0x0400dcd8)
 #define DARK_LINK_PERCH_SLASH ((PlayerAnimationHeader*)0x0400d868)
@@ -119,6 +121,8 @@ static Actor* DarkLink_ProjectileThreat(PlayState* play, Actor* actor)
         if (!shot->update || shot->speed <= 0.f)
             continue;
         if (shot->id != ACTOR_EN_ARROW && (shot->id != ACTOR_ARMS_HOOK || !((Actor_ArmsHook*)shot)->timer))
+            continue;
+        if (shot->id == ACTOR_EN_ARROW && shot->params == ARROW_TYPE_DEKU_NUT)
             continue;
         f32 speed = shot->speed * 10.f;
         Vec3f end = shot->world.pos;

@@ -1,4 +1,6 @@
 #include <combo.h>
+#include <combo/audio.h>
+#include <combo/context.h>
 #include <combo/game_state.h>
 
 #define MM_SCREEN_WIDTH                  320
@@ -48,6 +50,7 @@ static void Graph_ThreadEntryMemoryReclaim(void* arg)
     GameStateOverlay* nextOvl = &MM_GAMESTATE_OVERLAY_TABLE[0];
     GameStateOverlay* ovl;
     GameState* gameState;
+    int firstFrame = gComboCtx.musicBuffered;
     size_t size;
 
     (void)arg;
@@ -75,7 +78,14 @@ static void Graph_ThreadEntryMemoryReclaim(void* arg)
         MM_GAMESTATE_INIT(gameState, ovl->ctor, &gfxCtx);
 
         while (gameState->running)
+        {
+            if (firstFrame)
+            {
+                Audio_WaitForRoomFramebuffer();
+                firstFrame = 0;
+            }
             MM_GRAPH_UPDATE(&gfxCtx, gameState);
+        }
 
         nextOvl = MM_GRAPH_GET_NEXT_GAMESTATE(gameState);
 

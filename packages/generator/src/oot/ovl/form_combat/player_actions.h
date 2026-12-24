@@ -3,6 +3,7 @@
 
 #include <combo/oot/form_combat.h>
 #include <combo/common/animation.h>
+#include <combo/play.h>
 #include <combo/player.h>
 #include <combo/oot/player_action.h>
 #include <combo/oot/regs.h>
@@ -51,29 +52,25 @@ static void queuePose(PlayState* play, const ComboImportedPlayerAnimationHeader*
 
 static void Form_UpdateBodyBurn(PlayState* play, Player* player)
 {
-    if ((player->stateFlags1 & PLAYER_STATE1_DEAD) &&
-        player->skelAnime.curFrame >= player->skelAnime.endFrame &&
-        !play->transitionTrigger)
-    {
+    if (player->stateFlags1 & PLAYER_STATE1_DEAD)
         return;
-    }
+
+    Player_PlaySfx(player, NA_SE_EV_TORCH - SFX_FLAG);
+    for (unsigned i = 0; i < ARRAY_COUNT(player->flameTimers); ++i)
+        EffectSsFireTail_SpawnFlameOnPlayer(play, 0.2f, i, 0.3f);
+
     if (player->skelAnime.animation != (void*)&gPlayerAnim_form_deku_zora_burn)
     {
         if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || player->csAction ||
             play->transitionTrigger || Player_InCsMode(play))
             return;
+        player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
+        player->av2.actionVar2 = 0;
         LinkAnimation_Change(play, &player->skelAnime,
             (LinkAnimationHeader*)&gPlayerAnim_form_deku_zora_burn,
             1.f, 0.f, 84.f, ANIMMODE_ONCE, -6.f);
     }
-    else if (player->skelAnime.curFrame >= 83.f && !play->transitionTrigger)
-    {
-        Play_TriggerVoidOut(play);
-        gSaveContext.respawnFlag = -4;
-    }
     player->invincibilityTimer = 20;
-    for (unsigned i = 0; i < ARRAY_COUNT(player->flameTimers); ++i)
-        EffectSsFireTail_SpawnFlameOnPlayer(play, 0.2f, i, 0.3f);
     player->speedXZ = player->actor.speed = 0.f;
 }
 
@@ -288,19 +285,34 @@ static int ladderTopExit(PlayState* play, Player* player)
     return 1;
 }
 
+static void Form_TriggerVoidOut(PlayState* play)
+{
+    if (play->transitionTrigger != TRANS_TRIGGER_OFF || play->transitionMode != TRANS_MODE_OFF)
+        return;
+    Play_TriggerVoidOut(play);
+    gSaveContext.respawnFlag = -4;
+    play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
+    PlaySound(NA_SE_OC_ABYSS);
+}
+
 static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player* player)
 {
     if (player->isBurning &&
         player->skelAnime.animation == (void*)&gPlayerAnim_form_deku_zora_burn)
     {
         LinkAnimation_Update(play, &player->skelAnime);
+        if (++player->av2.actionVar2 >= 10)
+            Form_TriggerVoidOut(play);
         return 1;
     }
+#if FORM_MASK == ITEM_OOT_FORM_DEKU || FORM_MASK == ITEM_OOT_FORM_GORON
     if (combat->action == FORM_ACTION_WATER_FAIL)
     {
         LinkAnimation_Update(play, &player->skelAnime);
+        waterFailure((FormStrike*)combat, play, player);
         return 1;
     }
+#endif
     if (player->stateFlags1 & PLAYER_STATE1_DEAD)
         return 0;
     if (FORM_MASK == ITEM_OOT_FORM_ZORA && Player_IsFrozenInIceOoT(player))
@@ -310,19 +322,16 @@ static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player
         player->actor.speed = player->speedXZ = 0.f;
         if (player->av1.actionVar1 < 6)
         {
+            if (!player->av1.actionVar1)
+                player->actor.velocity.y = 0.f;
             ++player->av1.actionVar1;
         }
         else if (player->av2.actionVar2 < 50)
         {
             ++player->av2.actionVar2;
         }
-        else if (play->transitionTrigger == TRANS_TRIGGER_OFF)
-        {
-            Play_TriggerVoidOut(play);
-            gSaveContext.respawnFlag = -4;
-            play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
-            PlaySound(NA_SE_OC_ABYSS);
-        }
+        else
+            Form_TriggerVoidOut(play);
         return 1;
     }
 #if FORM_MASK == ITEM_OOT_FORM_ZORA

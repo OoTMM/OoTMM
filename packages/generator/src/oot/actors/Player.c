@@ -475,6 +475,19 @@ static void Player_FormTargetRoll(Player* player, PlayState* play)
 }
 PATCH_CALL(0x80839fe0, Player_FormTargetRoll);
 
+static void Player_FormForwardRoll(Player* player, PlayState* play)
+{
+    if (player == GET_PLAYER(play) && OotPlayerForm() == ITEM_OOT_FORM_ZORA)
+    {
+        FormCombatActor* combat = OotForm_CombatActor(play);
+        if (combat && combat->zoraFinArmed &&
+            ((s32 (*)(Player*, PlayState*))OverlayAddr(0x80839e84))(player, play))
+            return;
+    }
+    Player_FormSetupRoll(player, play);
+}
+PATCH_CALL(0x80839d78, Player_FormForwardRoll);
+
 static void Player_FormUpdateZTargeting(Player* player, PlayState* play)
 {
     TargetContext* target = &play->actorCtx.targetCtx;
@@ -724,6 +737,17 @@ static void Player_FormBgCheck(PlayState* play, Actor* actor, f32 wallHeight, f3
     gFormPlayerBgCheck(play, actor, wallHeight, wallRadius, ceilingHeight, flags);
 }
 PATCH_CALL(0x80845e28, Player_FormBgCheck);
+
+s32 Player_FormLedgeClimbType(PlayState* play, Player* player)
+{
+    const f32* age = player->ageProperties;
+
+    if (player->yDistToLedge >= age[0x14 / 4] ||
+        (player == GET_PLAYER(play) && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
+         !gOotFormZoraSink && OotForm_ZoraSwimming() >= FORM_SWIM_ENTER))
+        return 4;
+    return player->yDistToLedge >= age[0x18 / 4] ? 3 : 2;
+}
 
 typedef s32 (*RegisterCollider)(PlayState*, CollisionCheckContext*, Collider*);
 
@@ -1714,6 +1738,11 @@ void Player_SetFaroresWindRespawnPoint(PlayState* play, s32 respawnMode, s32 pla
     Play_SetupRespawnPoint(play, respawnMode, playerParams);
     /* End displaced code */
 
+    OotRespawnData* down = &gSaveContext.respawn[RESPAWN_MODE_DOWN];
+    if (Config_Flag(CFG_ER_DOORS) && !g.inGrotto &&
+        (!down->playerParams || (u16)down->entrance != gSave.entrance || down->roomIndex != play->roomCtx.curRoom.num))
+        Play_SetupRespawnPoint(play, RESPAWN_MODE_DOWN, 0xdff);
+
     memcpy(&gCustomSave.fwRespawnDungeonEntrance[gSave.age], &gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], sizeof(OotRespawnData));
 }
 
@@ -1725,7 +1754,26 @@ void Player_AfterBeginFaroresWindTransition(PlayState* play)
     Interface_SetSubTimerToFinalSecond(play);
     /* End displaced code */
 
-    memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[gSave.age], sizeof(OotRespawnData));
+    gIsEntranceOverride = 0;
+    if (play->nextEntrance == 0xffff)
+    {
+        if (gSave.info.fw.set > 0 && (u16)gSave.info.fw.entrance != 0xffff)
+        {
+            Play_RestoreFaroresWind(&gSave.info.fw);
+            play->nextEntrance = gSave.info.fw.entrance;
+        }
+        else
+        {
+            gSave.info.fw.set = 0;
+            gSaveContext.respawn[RESPAWN_MODE_TOP].data = 0;
+            gSaveContext.respawnFlag = 0;
+            if (!Entrance_TryReturnToDungeon(play))
+                play->nextEntrance = gSave.entrance;
+            return;
+        }
+    }
+    if (play->nextEntrance != ENTR_FW_CROSS)
+        memcpy(&gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE], &gCustomSave.fwRespawnDungeonEntrance[gSave.age], sizeof(OotRespawnData));
 }
 
 PATCH_CALL(0x8084e540, Player_AfterBeginFaroresWindTransition);

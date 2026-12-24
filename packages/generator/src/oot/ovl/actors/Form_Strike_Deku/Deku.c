@@ -955,13 +955,15 @@ static int dekuWaterIsDeep(PlayState* play, Player* p)
     Actor* actor = &p->actor;
     if (actor->depthInWater <= 0.f)
         return 0;
+    f32 threshold = ((f32*)p->ageProperties)[0x2c / sizeof(f32)];
+    if (actor->depthInWater > threshold)
+        return 1;
     f32 surfaceY = actor->world.pos.y + actor->depthInWater;
     Vec3f probe = { actor->world.pos.x, surfaceY + 30.f, actor->world.pos.z };
     CollisionPoly* floorPoly = NULL;
     s32 floorBgId;
     f32 floorY = BgCheck_EntityRaycastDown4(&play->colCtx, &floorPoly, &floorBgId, actor, &probe);
-    return !floorPoly || floorY > surfaceY ||
-        surfaceY - floorY > ((f32*)p->ageProperties)[0x2c / sizeof(f32)];
+    return !floorPoly || floorY > surfaceY || surfaceY - floorY > threshold;
 }
 
 static void dekuLandingImpact(PlayState* play, Player* p, int closedPetals)
@@ -1381,23 +1383,7 @@ static void flowerLimb(FormStrike* this, Player* p, int limb, Gfx** dl, Vec3f* p
 static void skipOnWater(FormStrike* this, PlayState* play, Player* p, u8* hops)
 {
     Actor* link = &p->actor;
-    if (link->depthInWater <= 0.f)
-    {
-        if (link->bgCheckFlags & BGCHECKFLAG_GROUND)
-        {
-            *hops = 5;
-            gOotFormWaterHopActive = 0;
-        }
-        return;
-    }
-    if ((link->bgCheckFlags & BGCHECKFLAG_GROUND) && link->depthInWater <= 24.f)
-    {
-        *hops = 5;
-        gOotFormWaterHopActive = 0;
-        this->base.waterPose = NULL;
-        return;
-    }
-    if (!*hops || link->velocity.y > 0.f)
+    if (!*hops || (link->velocity.y > 0.f && !(p->stateFlags1 & PLAYER_ACTOR_STATE_WATER)))
         return;
     if ((this->base.action >= FORM_ACTION_BURROW && this->base.action <= FORM_ACTION_GLIDE) ||
         (this->base.action >= FORM_ACTION_GLIDE_STRUGGLE && this->base.action <= FORM_ACTION_GLIDE_EXPIRE))
@@ -1417,6 +1403,7 @@ static void skipOnWater(FormStrike* this, PlayState* play, Player* p, u8* hops)
     link->world.pos.y += link->depthInWater;
     link->depthInWater = 0.f;
     p->stateFlags1 &= ~PLAYER_ACTOR_STATE_WATER;
+    p->stateFlags2 &= ~PLAYER_STATE2_10;
     link->bgCheckFlags &= ~(BGCHECKFLAG_WATER | BGCHECKFLAG_WATER_TOUCH | BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH);
     ((void (*)(Player*, void*, f32, PlayState*, u16))OverlayAddr(0x80836a40))(p, pose, speed, play, 0x6814);
     if (Config_Flag(CFG_OOT_AIR_PHYSICS_MM))

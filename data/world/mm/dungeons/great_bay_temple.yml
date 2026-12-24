@@ -240,7 +240,7 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Great Bay Temple Gekko Room Barred Door to Compass Room": "can_clear_encounter(MM_GBT_GEKKO)"
+    "Great Bay Temple Gekko Room Barred Door to Compass Room": "!setting(erDoors, none) && can_clear_encounter(MM_GBT_GEKKO)"
     "Great Bay Temple Gekko Room Door to Compass Room": "can_clear_encounter(MM_GBT_GEKKO)"
   events:
     FROG_4: "has_mask_don_gero && can_clear_encounter(MM_GBT_GEKKO)"

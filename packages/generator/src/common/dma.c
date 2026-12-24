@@ -326,18 +326,35 @@ void comboDma_NoCacheInval(void* dramAddr, u32 cartAddr, u32 size)
     }
 }
 
-static u32 comboDmaLoadFilePartialImpl(void* dst, const DmaEntry* e, u32 vrom, u32 offset, s32 size)
+static u32 comboDmaLoadFilePartialImpl(void* dst, const DmaEntry* e, u32 offset, s32 size)
 {
+    u32 fileSize;
+
     if (!e)
         for (;;) {}
     if (e->pend == 0xffffffff && !animationDmaEnd(e->vstart))
         return 0;
-    if (size + offset > e->vend - e->vstart)
-        size = e->vend - e->vstart - offset;
-    if (size < 0)
-        size = 0;
+    if (e->vend < e->vstart || size <= 0)
+        return 0;
+    fileSize = e->vend - e->vstart;
+    if (offset >= fileSize)
+        return 0;
+    if ((u32)size > fileSize - offset)
+        size = fileSize - offset;
     if (dst)
-        LoadFile(dst, e->vstart + offset, (u32)size);
+    {
+        if (e->pend && e->pend != 0xffffffff && (offset || (u32)size != fileSize))
+        {
+            void* file = malloc(fileSize);
+            if (!file)
+                return 0;
+            LoadFile(file, e->vstart, fileSize);
+            memcpy(dst, (u8*)file + offset, size);
+            free(file);
+        }
+        else
+            LoadFile(dst, e->vstart + offset, (u32)size);
+    }
     return size;
 }
 
@@ -348,9 +365,9 @@ u32 comboDmaLoadFile(void* dst, u32 vrom)
 
     ret = comboDmaLookup(&e, vrom);
     if (ret)
-        return comboDmaLoadFilePartialImpl(dst, &e, vrom, 0, e.vend - e.vstart);
+        return comboDmaLoadFilePartialImpl(dst, &e, 0, e.vend - e.vstart);
     else
-        return comboDmaLoadFilePartialImpl(dst, NULL, vrom, 0, 0);
+        return comboDmaLoadFilePartialImpl(dst, NULL, 0, 0);
 }
 
 u32 comboDmaLoadFilePartial(void* dst, u32 vrom, u32 offset, s32 size)
@@ -360,9 +377,9 @@ u32 comboDmaLoadFilePartial(void* dst, u32 vrom, u32 offset, s32 size)
 
     ret = comboDmaLookup(&e, vrom);
     if (ret)
-        return comboDmaLoadFilePartialImpl(dst, &e, vrom, offset, size);
+        return comboDmaLoadFilePartialImpl(dst, &e, offset, size);
     else
-        return comboDmaLoadFilePartialImpl(dst, NULL, vrom, offset, size);
+        return comboDmaLoadFilePartialImpl(dst, NULL, offset, size);
 }
 
 u32 comboLoadFile(void* dest, s32 fileIndex)

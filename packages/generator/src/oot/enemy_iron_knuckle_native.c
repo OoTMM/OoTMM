@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/enemy_native.h>
+#include <combo/enemy_placement.h>
 
 #define NativeIronKnuckleSpawnEntry ((Actor * (*)(ActorContext*, ActorEntry*, PlayState*))0x800255c4)
 
@@ -59,6 +60,7 @@ void comboEnemyNativeIronKnuckleActivate(Actor* actor, PlayState* play, u16 enco
     u32 previousSegment = gSegments[6];
     Actor_SetObjectDependency(play, actor);
     start(actor);
+    comboEnemyStaggerIronKnuckleWalk(actor, (SkelAnime*)(actor + 1));
     gSegments[6] = previousSegment;
 }
 

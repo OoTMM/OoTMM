@@ -6,9 +6,12 @@ const rooms: Record<number, number[]> = {
   0x23c: [5, 4, 4, 5, 4, 5, 4, 5, 4, 3, 1, 3, 6, 4, 4, 10, 7, 8, 8, 4, 12, 4, 12, 4, 11, 4, 0, 1, 0, 4, 4, 9, 0, 2, 2, 4, 4, 4, 4, 13, 1, 1, 2, 2, 4, 4, 4, 4, 4, 4, 10, 10, 9, 9, 4, 4, 4, 4, 4, 4, 11, 11, 7, 7],
   0x248: [0, 1, 1, 2, 1, 3, 3, 1, 1, 4, 1, 4, 4, 2, 2, 5],
   0x24a: [4, 3, 0, 1, 3, 1, 1, 5, 1, 2],
+  0x24e: [0, 1],
+  0x278: [0, 1],
   0x28c: [1, 2, 0, 12, 3, 4, 5, 4, 6, 14, 5, 4, 13, 8, 10, 1, 10, 9, 7, 14, 0, 6, 0, 1, 0, 4, 0, 11, 3, 1, 8, 0, 0, 6, 0, 11, 4, 9, 11, 15],
   0x290: [0, 2, 2, 5, 5, 11, 6, 7, 1, 6, 3, 12, 0, 1, 1, 3, 3, 9, 5, 10, 7, 13, 6, 8, 2, 4],
   0x2ba: [0, 1, 1, 2, 1, 5, 1, 4, 1, 3],
+  0x2c6: [1, 0, 1, 6, 2, 7, 3, 4, 4, 5, 3, 7, 2, 6],
   0x1000: [1, 0, 6, 5, 4, 3, 7, 8, 9, 11, 1, 2, 10, 0, 6, 7, 4, 5, 3, 0, 9, 3, 3, 7],
   0x1004: [1, 0, 9, 0, 9, 0, 8, 7, 8, 7, 12, 9, 10, 9, 0, 7, 3, 4, 3, 1, 3, 10, 3, 12, 11, 1, 14, 8, 13, 4, 15, 2, 6, 9, 5, 2, 5, 0, 1, 1, 7, 16, 0, 2, 4, 0],
   0x1008: [8, 6, 1, 2, 2, 3, 3, 10, 0, 8, 7, 0, 0, 1, 4, 3, 5, 4, 5, 6, 6, 9, 7, 6, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
@@ -40,6 +43,32 @@ export function physicalRoom(id: number) {
   const scene = id >>> 8;
   const room = rooms[scene]?.[id & 0xff];
   return room === undefined ? undefined : (scene << 8) | room;
+}
+
+export function passageHomes<T>(doors: ReadonlyMap<number, T>) {
+  const homes = new Map<number, T>();
+  const passages = new Map<number, T>();
+  for (const [id, home] of doors) {
+    const room = physicalRoom(id);
+    if (room !== undefined)
+      homes.set(room, home);
+  }
+
+  for (const [room, home] of homes) {
+    const base = room & ~0xff;
+    const sides = rooms[room >>> 8];
+    for (let i = 0; i < sides.length; ++i) {
+      if (sides[i] !== (room & 0xff))
+        continue;
+      const other = base | (i ^ 1);
+      const next = base | sides[i ^ 1];
+      if (homes.has(next) || doors.has(base | i) || doors.has(other))
+        continue;
+      homes.set(next, home);
+      passages.set(other, home);
+    }
+  }
+  return passages;
 }
 
 const plainDoors: Record<number, number[]> = {

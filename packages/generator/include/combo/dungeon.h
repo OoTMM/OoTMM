@@ -64,6 +64,7 @@ typedef struct PlayState PlayState;
 #define DUNGEONCLEARFLAG_EFFECT (1 << 1)
 
 int Dungeon_Current(PlayState *play);
+int Dungeon_HasMmClock(PlayState* play);
 int Dungeon_Boss(int dungeonId);
 void Dungeon_SetFlags(int dungeonId, int flags);
 int DungeonBoss_GetFlag(int bossId);

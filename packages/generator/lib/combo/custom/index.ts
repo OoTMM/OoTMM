@@ -674,7 +674,7 @@ function patchMmAdultVoiceSequence(
     ['adultPush', [[7, 0x00, 82]]],
     ['adultHookshotHang', [[6, 0x00, 95]]],
     ['adultLandDamage', [[24, 0x00, 110]]],
-    ['adultNull1B', [[60, 0x00, 100]]],
+    ['adultMagicStart', [[60, 0x00, 100]]],
     ['adultMagicAttack', [[61, 0x00, 110]]],
     ['adultDemoDamage', [[13, 0x00, 113]]],
   ] as const;
@@ -725,7 +725,7 @@ function patchMmAdultVoiceSequence(
     'adultSwordN', 'adultSwordL', 'adultLash', 'adultHang', 'adultClimbEnd', 'adultDamageS', 'adultFreeze', 'adultFallS',
     'adultFallL', 'adultBreathRest', 'adultBreathDrink', 'adultDown', 'adultTakenAway', 'adultDamageS', 'adultSneeze', 'adultSweat',
     'adultDrink', 'adultRelax', 'adultSwordPutaway', 'adultGroan', 'adultAutoJump', 'adultMagicNale', 'adultSurprise', 'adultMagicFrol',
-    'adultPush', 'adultHookshotHang', 'adultLandDamage', 'adultNull1B', 'adultMagicAttack', 'adultFallL', 'adultDemoDamage', 'adultSwordN',
+    'adultPush', 'adultHookshotHang', 'adultLandDamage', 'adultMagicStart', 'adultMagicAttack', 'adultFallL', 'adultDemoDamage', 'adultSwordN',
   ] as const;
 
   const body = b.finish();
@@ -876,9 +876,10 @@ class CustomAssetsBuilder {
     private monitor: Monitor,
     private roms: DecompressedRoms,
     private patch: Patchfile,
+    private optimized: boolean,
   ) {
     this.defines = new Map();
-    this.cg = new CodeGen('include/combo/custom.h', 'CUSTOM_H');
+    this.cg = new CodeGen(optimized ? 'optimizations/include/combo/custom.h' : 'include/combo/custom.h', 'CUSTOM_H');
     this.vrom = 0x08000000;
     this.objectId = 0x2000;
     this.objectVroms = [];
@@ -1199,12 +1200,71 @@ class CustomAssetsBuilder {
     const cAssets = await customAssetsKeep();
     const eAssets = await extractedAssets(this.roms);
     const assets = { ...cAssets, ...eAssets };
+    if (this.optimized)
+      return this.addOptimizedKeepFiles(keep, assets);
+
+    for (const [name, data] of Object.entries(assets)) {
+      const off = await keep.addData(data);
+      this.cg.define('CUSTOM_KEEP_' + name, off);
+    }
+    this.cg.define('CUSTOM_KEEP_VROM', this.addRawData(null, keep.pack(), true));
+  }
+
+  private async addOptimizedKeepFiles(keep: KeepFile, a: Record<string, Uint8Array>) {
+    const { codec } = await import('./codec');
+    const coder = codec('neural');
+    const rgba = a.DPAD;
+    if (rgba.length !== 2048) throw Error('Unexpected D-pad size');
+    const ci = new Uint8Array(1536);
+    const colors = new Map<number, number>();
+    for (let i = 0; i < 1024; i++) {
+      const c = (rgba[2*i] << 8) | rgba[2*i+1];
+      if (!colors.has(c)) {
+        const n = colors.size;
+        if (n >= 256) throw Error('D-pad palette overflow');
+        colors.set(c, n);
+        ci[1024+2*n] = c >> 8;
+        ci[1025+2*n] = c;
+      }
+      ci[i] = colors.get(c)!;
+      if (ci[1024+2*ci[i]] !== rgba[2*i] || ci[1025+2*ci[i]] !== rgba[2*i+1]) throw Error('Bad D-pad');
+    }
+    a.DPAD = ci;
+    const wind = new Uint8Array(4096);
+    wind.set(a.MAGIC_WIND_TEXTURE);
+    wind.set(a.MAGIC_DARK_TEXTURE,2048);
+    for (const [k, raw] of Object.entries({WIND:wind,DARK:a.MAGIC_DARK_TEXTURE,FIRE:a.MAGIC_FIRE_TEXTURE})) {
+      const enc = coder.encode(raw,k==='DARK'?32:64,'i8');
+      const r = coder.decode(enc);
+      if (r.length!==raw.length || raw.some((x,i)=>x!==r[i])) throw Error('Spell decode mismatch');
+      const data = new Uint8Array((enc.bytes.length+4+15)&~15);
+      data[0]=enc.mode;
+      data[2]=enc.bytes.length>>8;
+      data[3]=enc.bytes.length;
+      data.set(enc.bytes,4);
+      this.cg.define('PACKED_'+k+'_VROM',this.addRawData(null,data,false));
+      delete a['MAGIC_'+k+'_TEXTURE'];
+    }
+    const assets: Record<string, Uint8Array> = {};
+    for (const [k,v] of Object.entries(a)) if (!/^(BOOTS_|GORON_|DROP_)/.test(k)) assets[k]=v;
+    const shared = new KeepFile();
+    for (const v of Object.values(assets)) await shared.addData(v);
+    for (const [k,v] of Object.entries(a)) if (/^(BOOTS_|GORON_|DROP_)/.test(k)) assets[k]=v;
+    const oot = shared.pack();
+    const mmTail = new KeepFile();
+    for (const [k,v] of Object.entries(assets)) if (/^(BOOTS_|GORON_|DROP_)/.test(k)) await mmTail.addData(v);
+    const extra = mmTail.pack();
+    this.cg.define('PACKED_BOOT_VROM',this.addRawData(null,extra,true));
+    this.cg.define('PACKED_KEEP_SPLIT',oot.length);
     for (const k in assets) {
       const off = await keep.addData(assets[k]);
       this.cg.define('CUSTOM_KEEP_' + k, off);
     }
 
-    const customKeepVrom = this.addRawData(null, keep.pack(), true);
+    const check = keep.pack();
+    if (check.length !== oot.length+extra.length || check.some((x,i)=>x!==(i<oot.length?oot[i]:extra[i-oot.length])))
+      throw Error('Keep split mismatch');
+    const customKeepVrom = this.addRawData(null, oot, true);
     this.cg.define('CUSTOM_KEEP_VROM', customKeepVrom);
   }
 
@@ -1471,7 +1531,13 @@ class CustomAssetsBuilder {
 
     const forms = new ObjectEditor(0x06);
     forms.loadSegment(0x04, await getObjectBuffer(this.roms, 'mm', 'objects/gameplay_keep'));
-    for (const dl of [0x0406fe20, 0x0406ff68, 0x0406f380, 0x0406f9f0, 0x0406fae0, 0x0400ed80, 0x04011bd0, 0x04027ca0]) {
+    forms.submitListAddr(0x0406fe20);
+    forms.submitListAddr(0x0406ff68);
+    const bubbleMaterial = new Uint8Array(forms.listData(0x0406f380)!);
+    bufWriteU32BE(bubbleMaterial, 0x9c, ((144 + 63) << 14) | ((104 + 63) << 2));
+    forms.submitList(bubbleMaterial);
+
+    for (const dl of [0x0406f9f0, 0x0406fae0, 0x0400ed80, 0x04011bd0, 0x04027ca0]) {
       forms.submitListAddr(dl);
     }
     for (const limbs of [0x040114f0, 0x040127c0]) {
@@ -1573,7 +1639,7 @@ class CustomAssetsBuilder {
   }
 }
 
-export function custom(monitor: Monitor, roms: DecompressedRoms, patch: Patchfile) {
-  const builder = new CustomAssetsBuilder(monitor, roms, patch);
+export function custom(monitor: Monitor, roms: DecompressedRoms, patch: Patchfile, optimized = false) {
+  const builder = new CustomAssetsBuilder(monitor, roms, patch, optimized);
   return builder.run();
 }

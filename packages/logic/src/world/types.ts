@@ -10,6 +10,7 @@ export type ExprMap = {
 }
 
 export type WorldArea = {
+  doorRoom?: number | string;
   doorLock?: { id: number; room: string; key: Item; ring: Item };
   exits: ExprMap;
   events: ExprMap;

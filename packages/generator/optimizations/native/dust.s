@@ -1,0 +1,62 @@
+.set noreorder
+.set noat
+.set mips3
+.text
+ lw $t0,376($sp)
+ lui $t1,2
+ addu $t0,$t0,$t1
+ addiu $t0,$t0,-30724
+ lw $t1,12($t0)
+ lw $t2,28($t0)
+ lw $t3,44($t0)
+ or $t1,$t1,$t2
+ lw $t4,48($t0)
+ or $t1,$t1,$t3
+ lw $t5,52($t0)
+ or $t1,$t1,$t4
+ lw $t6,56($t0)
+ or $t1,$t1,$t5
+ lw $t7,60($t0)
+ or $t1,$t1,$t6
+ sll $t1,$t1,1
+ lui $t2,0x3f80
+ xor $t7,$t7,$t2
+ or $t1,$t1,$t7
+ bnez $t1,normal
+  nop
+ lwc1 $f2,0($t0)
+ lwc1 $f4,4($t0)
+ lwc1 $f6,8($t0)
+ lwc1 $f8,16($t0)
+ lwc1 $f10,20($t0)
+ lwc1 $f12,24($t0)
+ mul.s $f2,$f2,$f0
+ mul.s $f4,$f4,$f0
+ mul.s $f6,$f6,$f0
+ mul.s $f8,$f8,$f0
+ mul.s $f10,$f10,$f0
+ mul.s $f12,$f12,$f0
+ lw $t3,32($t0)
+ lw $t4,36($t0)
+ lw $t5,40($t0)
+ swc1 $f2,180($sp)
+ swc1 $f4,184($sp)
+ swc1 $f6,188($sp)
+ sw $zero,192($sp)
+ swc1 $f8,196($sp)
+ swc1 $f10,200($sp)
+ swc1 $f12,204($sp)
+ sw $zero,208($sp)
+ sw $t3,212($sp)
+ sw $t4,216($sp)
+ sw $t5,220($sp)
+ sw $zero,224($sp)
+ sw $a1,228($sp)
+ sw $a2,232($sp)
+ sw $a3,236($sp)
+ addiu $ra,$ra,72
+ jr $ra
+  sw $t2,240($sp)
+normal:
+ .word 0x0804e5eb
+  nop

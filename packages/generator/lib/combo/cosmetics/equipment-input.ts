@@ -1,3 +1,4 @@
+import CRC32 from 'crc-32';
 import { align16 } from '../util';
 import { modelImageLoad } from '../image';
 import {
@@ -1349,10 +1350,35 @@ export function applyEquipmentOverridesToOotModel(
   data: Uint8Array,
   age: EquipmentAge,
   overrides: Iterable<EquipmentResolvedOverride>,
+  optimize = false,
 ): Uint8Array {
   const processed = preparedPlayerModel(data);
   const targets = processed ? OOT_PATCHES : OOT_RAW_PATCHES;
-  return applyActionsGrouped(data, collectActions('oot', age, overrides, targets), SEG_PLAYER, processed).data;
+  const actions = collectActions('oot', age, overrides, targets);
+  const applied = applyActionsGrouped(data, actions, SEG_PLAYER, processed).data;
+  if (!optimize || processed || applied === data) return applied;
+
+  const holes: EquipmentHole[] = [];
+  function reuseLists(offsets: number[], checksum: number) {
+    const end = offsets[offsets.length - 1];
+    if (end > data.length || (CRC32.buf(data.subarray(offsets[0], end)) >>> 0) !== checksum)
+      return;
+    for (let i = 0; i + 1 < offsets.length; i++) {
+      const start = offsets[i];
+      if (jumpsToEquipment(applied, start, SEG_PLAYER, data.length))
+        holes.push({ start: start + 8, end: offsets[i + 1] });
+    }
+  }
+  if (age === 'child') {
+    reuseLists([0x14440, 0x14660], 0xa3d311a6);
+    reuseLists([0x15ba8, 0x15df0], 0x6fee66e8);
+  } else {
+    reuseLists([0x241c0, 0x24698], 0x19713d02);
+    reuseLists([0x25218, 0x252d8, 0x25438, 0x25598, 0x25658, 0x257b8,
+      0x25918, 0x25a60, 0x25ba8, 0x25db0, 0x25fb8], 0x83d00898);
+  }
+  const packed = compactEquipmentTail(applied, data.length, actions, SEG_PLAYER, holes);
+  return packed.length < applied.length ? packed : applied;
 }
 
 export function hasMmPlayerEquipment(equipment: ReadonlyMap<string, EquipmentResolvedOverride>) {
@@ -1373,27 +1399,57 @@ export function applyEquipmentOverridesToPreparedMmModel(
 export function applyEquipmentOverridesToMmModel(
   data: Uint8Array,
   overrides: Iterable<EquipmentResolvedOverride>,
+  optimize = false,
 ): Uint8Array {
   const processed = preparedPlayerModel(data);
-  return applyActionsGrouped(data, collectActions('mm', undefined, overrides, MM_PLAYER_PATCHES), SEG_PLAYER, processed).data;
+  const actions = collectActions('mm', undefined, overrides, MM_PLAYER_PATCHES);
+  const applied = applyActionsGrouped(data, actions, SEG_PLAYER, processed).data;
+  if (!optimize || processed) return applied;
+
+  const hole = (CRC32.buf(data.subarray(0x17458, 0x17700)) >>> 0) === 0xbedaa8c6 &&
+    jumpsToEquipment(applied, 0x17458, SEG_PLAYER, data.length)
+      ? { start: 0x17460, end: 0x17700 } : undefined;
+  const packed = compactEquipmentTail(applied, data.length, actions, SEG_PLAYER, hole ? [hole] : []);
+  return packed.length < applied.length ? packed : applied;
 }
 
-function compactMmGameplayKeepTail(
+function jumpsToEquipment(data: Uint8Array, offset: number, segment: number, base: number) {
+  if (offset + 8 > base || bufReadU32BE(data, offset) !== 0xde010000) return false;
+  const address = bufReadU32BE(data, offset + 4);
+  const target = address & 0xffffff;
+  return (address >>> 24) === segment && target >= base && target + 8 <= data.length;
+}
+
+type EquipmentHole = { start: number; end: number };
+
+function compactEquipmentTail(
   source: Uint8Array,
   preserveBefore: number,
   actions: SlotAction[],
+  segment: number,
+  holes: EquipmentHole[],
 ): Uint8Array {
   if (source.length <= preserveBefore || actions.length === 0)
     return source;
 
+  const reservedPreservedRanges: EquipmentHole[] = [];
+  let cursor = 0;
+  for (const { start, end } of holes) {
+    if (start < cursor || end <= start || end > preserveBefore)
+      throw new Error('Invalid equipment storage range');
+    reservedPreservedRanges.push({ start: cursor, end: start });
+    cursor = end;
+  }
+  reservedPreservedRanges.push({ start: cursor, end: preserveBefore });
+
   const graph = new PlayerModelGraphCompactor(source, preserveBefore, {
-    segment: SEG_MM_KEEP,
+    segment,
     quantizeCi8ToCi4: false,
     reduceIntensityTextures: false,
     downsampleTextureLevels: 0,
     deduplicate: true,
-    packIntoPreservedHoles: false,
-    reservedPreservedRanges: [{ start: 0, end: preserveBefore }],
+    packIntoPreservedHoles: holes.length > 0,
+    reservedPreservedRanges,
   });
 
   const roots: { slot: Slot; address: number }[] = [];
@@ -1402,7 +1458,7 @@ function compactMmGameplayKeepTail(
     if (raw === undefined || raw < 0 || raw + 8 > source.length)
       continue;
     const address = bufReadU32BE(source, raw + 4);
-    if (address !== 0 && (address >>> 24) === SEG_MM_KEEP) {
+    if (address !== 0 && (address >>> 24) === segment) {
       graph.addDisplayListRoot(address, {
         preserveCi8: true,
         preserveTextureDimensions: true,
@@ -1415,7 +1471,7 @@ function compactMmGameplayKeepTail(
   if (roots.length === 0)
     return source;
 
-  const packed = graph.build(preserveBefore);
+  const packed = graph.build(preserveBefore, segment === SEG_PLAYER);
   const usedSize = align16(preserveBefore + packed.data.length);
   const output = new Uint8Array(usedSize);
   output.set(source.subarray(0, preserveBefore), 0);
@@ -1439,6 +1495,7 @@ function compactMmGameplayKeepTail(
 export function applyEquipmentOverridesToMmGameplayKeep(
   data: Uint8Array,
   overrides: Iterable<EquipmentResolvedOverride>,
+  optimize = false,
 ): Uint8Array {
   const actions = collectActions('mm', undefined, overrides, MM_KEEP_PATCHES);
   if (actions.length === 0)
@@ -1446,5 +1503,9 @@ export function applyEquipmentOverridesToMmGameplayKeep(
 
   const preserveBefore = data.length;
   const applied = applyActionsGrouped(data, actions, SEG_MM_KEEP, false).data;
-  return compactMmGameplayKeepTail(applied, preserveBefore, actions);
+  const layout = optimize ? CRC32.buf(data.subarray(0xd90, 0x2908)) >>> 0 : 0;
+  const reuseSwords = (layout === 0x2a467749 || layout === 0x3f26bbd2) &&
+    [0x1d00, 0x2168, 0x21a8, 0x28c0].every(off => jumpsToEquipment(applied, off, SEG_MM_KEEP, preserveBefore));
+  return compactEquipmentTail(applied, preserveBefore, actions, SEG_MM_KEEP,
+    reuseSwords ? [{ start: 0xd90, end: 0x19b0 }] : []);
 }

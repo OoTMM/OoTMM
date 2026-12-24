@@ -38,6 +38,19 @@ export const ROOM_PRESETS = [
   ['PRESET_SHRINE_WART', 'MM_SECRET_SHRINE_WART'],
   ['PRESET_SHRINE_GARO', 'MM_SECRET_SHRINE_GARO'],
   ['PRESET_JABU_RUTO', 'OOT_RUTO_AVAILABLE'],
+  ['PRESET_WELL_GIBDOS_ENTRANCE', 'MM_WELL_GIBDOS_ENTRANCE'],
+  ['PRESET_WELL_GIBDOS_LEFT_WATER', 'MM_WELL_GIBDOS_LEFT_WATER'],
+  ['PRESET_WELL_GIBDOS_BUG_AND_BOMB', 'MM_WELL_GIBDOS_BUG_AND_BOMB'],
+  ['PRESET_WELL_GIBDOS_RIGHT_WATER', 'MM_WELL_GIBDOS_RIGHT_WATER'],
+  ['PRESET_WELL_GIBDOS_RIGHT_BUG', 'MM_WELL_GIBDOS_RIGHT_BUG'],
+  ['PRESET_WELL_GIBDOS_MINI_BABA', 'MM_WELL_GIBDOS_MINI_BABA'],
+  ['PRESET_WELL_GIBDOS_SPIKE_ROLLER', 'MM_WELL_GIBDOS_SPIKE_ROLLER'],
+  ['PRESET_MOON_FIELD_DEKU', 'MM_MOON_FIELD_DEKU'],
+  ['PRESET_MOON_FIELD_GORON', 'MM_MOON_FIELD_GORON'],
+  ['PRESET_MOON_FIELD_LINK', 'MM_MOON_FIELD_LINK'],
+  ['PRESET_MOON_TRIAL_DEKU', 'MM_MOON_TRIAL_DEKU'],
+  ['PRESET_MOON_TRIAL_GORON', 'MM_MOON_TRIAL_GORON'],
+  ['PRESET_MOON_TRIAL_LINK', 'MM_MOON_TRIAL_LINK'],
   ...MAP_CONTROLS,
 ] as const;
 
@@ -56,6 +69,10 @@ export function preCompleteRoomEvents(world: World, dungeons: readonly string[])
   for (const area of Object.values(world.areas)) {
     if (!area.dungeon || !dungeons.includes(area.dungeon))
       continue;
+    delete area.events.MM_HOT_WATER_WELL_WINTER;
+    delete area.events.MM_HOT_WATER_WELL_SPRING;
+    delete area.events.MM_WELL_BIG_POE;
+
     for (const [event, rule] of Object.entries(area.events)) {
       const preset = presetsByEvent.get(event);
       if (!preset)

@@ -24,6 +24,12 @@ export const PAYLOAD_LAYOUT = {
   },
 } as const;
 
+export const MM_OVERLAY_LOADER_SIZE = 0x530;
+export const MM_OVERLAY_LOADER = 0x8077e500 - MM_OVERLAY_LOADER_SIZE;
+export const MM_MASK_CACHE_SIZE = 16 * 12;
+export const MM_MASK_CACHE = MM_OVERLAY_LOADER - MM_MASK_CACHE_SIZE;
+export const MM_STATIC_LIMIT = MM_MASK_CACHE - PAYLOAD_LAYOUT.mm.vram;
+
 type GameConfig = {
   crc32: readonly number[];
   dmaAddr: number;

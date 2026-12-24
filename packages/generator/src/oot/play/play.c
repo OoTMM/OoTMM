@@ -11,6 +11,7 @@
 #include <combo/dungeon_controls.h>
 #include <combo/entrance.h>
 #include <combo/global.h>
+#include <combo/interface.h>
 #include <combo/inventory.h>
 #include <combo/magic.h>
 #include <combo/mark.h>
@@ -574,6 +575,10 @@ static void Play_AfterInit(PlayState* play)
         if (Config_Flag(CFG_ER_DOORS))
             break;
         __attribute__((fallthrough));
+    case SCE_OOT_DESERT_COLOSSUS:
+        if (gSave.entrance == 0x1e5 || gSave.entrance == 0x1e9)
+            break;
+        __attribute__((fallthrough));
     default:
         if (!g.doorArrival)
             comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
@@ -599,6 +604,8 @@ static void Play_ApplyClock(void)
 void hookPlay_Init(PlayState* play)
 {
     gPlay = play;
+    if (Config_Flag(CFG_ER_BOSS) && !Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        Audio_SetRoomMusic(play, -1);
     comboEnemyOverlayReset();
     comboEnemyCollisionReset();
     comboEnemyEncounterReset();
@@ -612,7 +619,7 @@ void hookPlay_Init(PlayState* play)
     gMarkCollectibles = 0;
     gMarkSwitch0 = 0;
     gMarkSwitch1 = 0;
-    Multi_ResetWisps();
+    Multi_OnSceneInit();
     Inventory_ReobtainProgressiveShields();
     Play_ApplyClock();
 
@@ -670,6 +677,7 @@ void Play_MainWrapper(PlayState* play)
         play->transitionMode == 0)
     {
         comboEnemyEncounterPostFrame(play);
+        Interface_UpdateMmClock(play);
     }
     Message_UpdateBlocking(play);
     Dpad_Draw(play);
@@ -780,6 +788,21 @@ u32 Play_GrottoExitEntrance(PlayState* play)
     return ENTR_OOT_INTERNAL_EXIT_GROTTO;
 }
 
+void Play_RestoreFaroresWind(const OotFaroreWind* fw)
+{
+    OotRespawnData* marker = &gSaveContext.respawn[RESPAWN_MODE_TOP];
+    marker->data = 0x28;
+    marker->pos.x = fw->pos.x;
+    marker->pos.y = fw->pos.y;
+    marker->pos.z = fw->pos.z;
+    marker->yaw = fw->yaw;
+    marker->playerParams = fw->playerParams;
+    marker->entrance = fw->entrance;
+    marker->roomIndex = fw->roomIndex;
+    marker->tempSwitchFlags = fw->tempSwitchFlags;
+    marker->tempCollectFlags = fw->tempCollectFlags;
+}
+
 void Play_FastInit(GameState* gs)
 {
     u32 entrance;
@@ -828,16 +851,7 @@ void Play_FastInit(GameState* gs)
 
         if (fw->set)
         {
-            gSaveContext.respawn[RESPAWN_MODE_TOP].data = 0x28;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].pos.x = fw->pos.x;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].pos.y = fw->pos.y;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].pos.z = fw->pos.z;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].yaw = fw->yaw;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].playerParams = fw->playerParams;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].entrance = fw->entrance;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].roomIndex = fw->roomIndex;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].tempSwitchFlags = fw->tempSwitchFlags;
-            gSaveContext.respawn[RESPAWN_MODE_TOP].tempCollectFlags = fw->tempCollectFlags;
+            Play_RestoreFaroresWind(fw);
         }
         else
         {

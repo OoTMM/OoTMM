@@ -25,6 +25,12 @@ export class DungeonPlacementError extends LogicSeedError {
   }
 }
 
+export class PreCompletionCapacityError extends LogicSeedError {
+  constructor(readonly completed: Set<string>[], readonly shortage: number) {
+    super(`Pre-completion left too few checks for ${shortage} items`);
+  }
+}
+
 export class EnemyCompatibilityError extends Error {
   constructor(readonly failures: import('./pathfind').EnemyCompatibilityFailure[], readonly worlds: import('./world').World[]) {
     super('Enemy replacements are incompatible with All Locations logic');

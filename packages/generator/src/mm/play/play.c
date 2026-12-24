@@ -16,6 +16,8 @@
 #include <combo/mask.h>
 #include <combo/menu.h>
 #include <combo/dungeon_controls.h>
+#include <combo/dungeon.h>
+#include <combo/interface.h>
 #include <combo/message.h>
 #include <combo/mm/ocarina.h>
 #include <combo/multi.h>
@@ -26,6 +28,7 @@
 #include "combo/age.h"
 
 static u8 sNeedsScreenClear;
+static u8 sFreezeDungeonClock;
 
 PlayState* gPlay;
 
@@ -424,6 +427,24 @@ static void Play_CheckItemRestrictions()
     }
 }
 
+static void Play_FreezeClock(PlayState* play)
+{
+    play->envCtx.sceneTimeSpeed = 0;
+    R_TIME_SPEED = 0;
+}
+
+s32 Scene_ExecuteCommands(PlayState* play, void* commands);
+
+static void Play_ExecuteRoomCommands(PlayState* play, void* commands)
+{
+    Scene_ExecuteCommands(play, commands);
+
+    if (sFreezeDungeonClock)
+        Play_FreezeClock(play);
+}
+
+PATCH_CALL(0x8012eb00, Play_ExecuteRoomCommands);
+
 static void Play_AfterInit(PlayState* play)
 {
     Player* player;
@@ -457,8 +478,13 @@ static void Play_AfterInit(PlayState* play)
         }
     }
 
-    /* In ER, MM bosses in OoT dungeons don't require song of time */
-    if (gSave.entrance == g.initialEntrance)
+    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && (Door_RoomHome(play) >= 0 || Dungeon_Current(play) >= 0))
+    {
+        sFreezeDungeonClock = !Dungeon_HasMmClock(play);
+        if (sFreezeDungeonClock)
+            Play_FreezeClock(play);
+    }
+    else if (gSave.entrance == g.initialEntrance)
     {
         switch (gSave.entrance)
         {
@@ -466,8 +492,7 @@ static void Play_AfterInit(PlayState* play)
         case ENTR_MM_BOSS_TEMPLE_SNOWHEAD:
         case ENTR_MM_BOSS_TEMPLE_GREAT_BAY:
         case ENTR_MM_BOSS_TEMPLE_STONE_TOWER:
-            play->envCtx.sceneTimeSpeed = 0;
-            R_TIME_SPEED = 0;
+            Play_FreezeClock(play);
             break;
         }
     }
@@ -557,7 +582,7 @@ static void Play_AfterInit(PlayState* play)
     case SCE_MM_CUTSCENE_MAP:
         break;
     case SCE_MM_TERMINA_FIELD:
-        if (gSave.entrance == 0x54c0)
+        if (gSave.entrance == ENTR_MM_TERMINA_FIELD_MOON_CRASH)
             break;
         /* Fallthrough */
     default:
@@ -595,6 +620,7 @@ static void Play_ApplyRoomPresets(void)
     MmCycleSceneFlags* bay = &gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_GREAT_BAY];
     MmCycleSceneFlags* tower = &gSaveContext.cycleSceneFlags[SCE_MM_TEMPLE_STONE_TOWER];
     MmCycleSceneFlags* shrine = &gSaveContext.cycleSceneFlags[SCE_MM_SECRET_SHRINE];
+    MmCycleSceneFlags* well = &gSaveContext.cycleSceneFlags[SCE_MM_BENEATH_THE_WELL];
 
     if (Config_Flag(CFG_PRESET_WOODFALL_FLOWER))
     {
@@ -620,6 +646,17 @@ static void Play_ApplyRoomPresets(void)
     if (Config_Flag(CFG_PRESET_SHRINE_WIZZROBE)) shrine->clearedRoom |= 1u << 3;
     if (Config_Flag(CFG_PRESET_SHRINE_WART))     shrine->clearedRoom |= 1u << 4;
     if (Config_Flag(CFG_PRESET_SHRINE_GARO))     shrine->clearedRoom |= 1u << 5;
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_ENTRANCE))    well->switch1 |= (1u << 10) | (1u << 9);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_LEFT_WATER))  well->switch1 |= (1u << 6) | (1u << 5);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_BUG_AND_BOMB)) well->switch1 |= (1u << 1) | (1u << 2);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_RIGHT_WATER)) well->switch1 |= (1u << 8) | (1u << 7);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_RIGHT_BUG))   well->switch1 |= (1u << 3) | (1u << 4);
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_MINI_BABA))
+    {
+        well->switch0 |= 1u << 31;
+        well->switch1 |= 1u << 0;
+    }
+    if (Config_Flag(CFG_PRESET_WELL_GIBDOS_SPIKE_ROLLER)) well->switch0 |= 1u << 30;
 }
 
 u32 gGameEntrance;
@@ -645,7 +682,7 @@ void hookPlay_Init(PlayState* play)
     gMarkCollectibles = 0;
     gMarkSwitch0 = 0;
     gMarkSwitch1 = 0;
-    Multi_ResetWisps();
+    Multi_OnSceneInit();
     Inventory_ReobtainProgressiveShields();
 
     if (Config_Flag(CFG_ER_OVERWORLD) || Config_Flag(CFG_ER_INDOORS))
@@ -762,9 +799,36 @@ void hookPlay_Init(PlayState* play)
     MmEquipment_PrimeNativeEquips();
     if (gComboConfig.preCompleted)
         Play_ApplyRoomPresets();
+    sFreezeDungeonClock = 0;
     Play_Init(play);
     DungeonControls_Init(play);
     Play_AfterInit(play);
+
+    if (gComboCtx.pendingCycleReset)
+    {
+        gComboCtx.pendingCycleReset = 0;
+        Sram_SaveEndOfCycle(play);
+        gSaveContext.timerStates[TIMER_ID_MOON_CRASH] = 0;
+        gSave.isNight = 0;
+        gSave.cutscene = 0;
+        PrepareSave(&play->sramCtx);
+        Save_Write();
+
+        gSave.entrance = Play_ApplyCustomEntrance(g.initialEntrance);
+        g.isNextEntranceInitialSong = gSave.entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER;
+        fixupOriginalSceneSetup();
+        play->state.nextGameStateInit = Play_Init;
+        play->state.nextGameStateSize = sizeof(PlayState);
+        play->state.running = 0;
+        return;
+    }
+
+    if (gComboCtx.pendingMoonCrash)
+    {
+        gComboCtx.pendingMoonCrash = 0;
+        Interface_SkipMoonCrash(play);
+        return;
+    }
 
     if (isEndOfGame)
     {
@@ -941,11 +1005,25 @@ void Play_FastInit(GameState* gs)
 
     /* Load the entrance */
     entrance = gComboCtx.entrance;
-    if (Config_Flag(CFG_ER_ANY))
-        g.initialEntrance = entrance;
-    else
+    int mixedDoor = Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && entrance >= 0x20000 && entrance <= 0x2ffff;
+    if (!Config_Flag(CFG_ER_ANY))
         g.initialEntrance = ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER;
-    entrance = Play_ApplyCustomEntrance(entrance);
+    else if ((mixedDoor || gComboCtx.pendingCycleReset || gComboCtx.pendingMoonCrash) &&
+             gComboCtx.mmInitialEntrancePlusOne)
+        g.initialEntrance = gComboCtx.mmInitialEntrancePlusOne - 1;
+    else
+        g.initialEntrance = entrance;
+    gComboCtx.mmInitialEntrancePlusOne = g.initialEntrance + 1;
+    if (gComboCtx.pendingMoonCrash && !Config_Flag(CFG_MM_MOON_CRASH_CYCLE))
+    {
+        gComboCtx.pendingMoonCrash = 0;
+        Interface_PrepareMoonCrash();
+        entrance = ENTR_MM_TERMINA_FIELD_MOON_CRASH;
+    }
+    else
+    {
+        entrance = Play_ApplyCustomEntrance(entrance);
+    }
     gSave.entrance = entrance;
     g.isNextEntranceInitialSong = (entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER);
 

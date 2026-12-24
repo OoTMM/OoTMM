@@ -33,7 +33,11 @@ _Static_assert(sizeof(EnemyArena) == 16, "Native OoT arena");
 #endif
 #define ENEMY_ARENA_EXTENSION_SIZE OOT_GAMEPLAY_ARENA_BYTES
 _Static_assert(0x80480000u + ENEMY_ARENA_EXTENSION_SIZE == OOT_GAMEPLAY_CUSTOM_BASE, "OoT arena and gameplay pool boundary");
+#ifndef OOTMM_OPTIMIZATIONS
 _Static_assert(OOT_GAMEPLAY_CUSTOM_BASE + OOT_GAMEPLAY_CUSTOM_RESERVE <= 0x80600000u, "OoT audio heap boundary");
+#else
+_Static_assert(OOT_GAMEPLAY_CUSTOM_BASE + OOT_GAMEPLAY_CUSTOM_RESERVE <= 0x80680000u, "OoT audio heap boundary");
+#endif
 #ifndef EnemyGameplayEffects
 #define EnemyGameplayEffects ((const u32 (*)[7])0x800e7c40u)
 #endif
@@ -332,3 +336,45 @@ ALIGNED(16) static const u32 kGameplayReserveOotV1[] = {
     OOT_GAMEPLAY_CUSTOM_BASE,
 };
 EXPORT_SYMBOL(ENEMY_GAMEPLAY_RESERVE_OOT_V1, kGameplayReserveOotV1);
+#ifdef OOTMM_OPTIMIZATIONS
+
+volatile u32 gOverlayFooterCount;
+volatile u32 gOverlayFooterBytes;
+void comboReleaseRelocations(void* data, u32 fileSize, u32 memorySize)
+{
+    if (!data || memorySize != fileSize || fileSize < 32 || (fileSize & 15) ||
+        !gPlay || gPlay->actorCtx.absoluteSpace == data) return;
+    u32 tail = *(u32*)((u8*)data + fileSize - 4);
+    if (tail < 64 || tail >= fileSize || (tail & 3)) return;
+    u32 keep = fileSize - tail;
+    const u32* info = (const u32*)((u8*)data + keep);
+    if (info[3] || info[0] > keep || info[1] > keep - info[0] ||
+        info[2] != keep - info[0] - info[1] || info[4] > (tail - 24) / 4) return;
+    keep = ALIGN16(keep);
+    EnemyArenaNode* node = (EnemyArenaNode*)data - 1;
+    if (node->magic != 0x7373 || node->isFree || node->size != fileSize ||
+        keep + sizeof(*node) + 16 > fileSize) return;
+    EnemyArenaNode* next = node->next;
+    if (next && next->previous != node) return;
+    EnemyArenaNode* spare = (EnemyArenaNode*)((u8*)data + keep);
+    *spare = (EnemyArenaNode){ .magic=0x7373, .isFree=0,
+        .size=fileSize-keep-sizeof(*node), .next=next, .previous=node, .owner=EnemyArenaNative };
+    if (next) next->previous = spare;
+    node->next = spare;
+    node->size = keep;
+    ((void(*)(void*))0x80066c90u)(spare+1);
+    gOverlayFooterCount++;
+    gOverlayFooterBytes += fileSize-keep;
+}
+
+static u32 ActorLoadTrimmed(u32 start,u32 end,void* vstart,void* vend,void* data)
+{
+    u32 result = ((u32(*)(u32,u32,void*,void*,void*))0x800ccbb8u)(start,end,vstart,vend,data);
+    if (result) comboReleaseRelocations(data,end-start,(u32)vend-(u32)vstart);
+    return result;
+}
+PATCH_CALL(0x8002520c, ActorLoadTrimmed);
+
+extern void compact(u8*, u8*, u16*);
+EXPORT_SYMBOL(OOT_COMPACT_COLLISION, compact);
+#endif

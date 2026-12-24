@@ -16,6 +16,11 @@ typedef struct PACKED ALIGNED(4)
     u32     fwSpawnAge:1;
     u32     isMultiConnected:1;
     u32     musicDungeon:5;
+    u32     musicBuffered:1;
+    u32     hasLinkState:1;
+    u32     pendingMoonCrash:1;
+    u32     pendingCycleReset:1;
+    u32     mmInitialEntrancePlusOne:19;
     u32     waterReturn ALIGNED(4);
 }
 ComboContext;

@@ -4,8 +4,15 @@ import type { Patchfile } from '../patch-build/patchfile';
 import { CONFIG } from '../config';
 import { bufReadU16BE, bufReadU32BE } from '../util/buffer';
 
-export function verifyOotGameplayMemory(rom: Uint8Array, addresses: GameAddresses, patch: Patchfile) {
+export function ootGameplayPolicy(patch: Patchfile) {
   const policy = OOT_GAMEPLAY_MEMORY.policy;
+  return patch.meta.runtimeOptimizations
+    ? { ...policy, arenaBytes: 0x180000, customBase: 0x80600000 }
+    : policy;
+}
+
+export function verifyOotGameplayMemory(rom: Uint8Array, addresses: GameAddresses, patch: Patchfile) {
+  const policy = ootGameplayPolicy(patch);
   const align = (n: number) => Math.ceil(n / 16) * 16;
   const read = (at: number, size: number): Uint8Array => {
     const fresh = patch.newFiles.find(f => at >= f.vrom && at + size <= f.vrom + f.data.length);

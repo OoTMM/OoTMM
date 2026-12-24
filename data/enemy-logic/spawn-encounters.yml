@@ -404,7 +404,7 @@ spawns:
     - { room: 21, enemy: Stalfos, slots: [16, 17] }
 
   OOT_BOTTOM_OF_THE_WELL:
-    - { room: 0, enemy: Skulltula, slots: [0, 1, 2, 3] }
+    - { room: 0, enemy: Skulltula, slots: [0, 1, 2, 3], deny: large-enemies }
     - { room: 0, enemy: Wallmaster, slots: [4] }
     - { room: 0, enemy: Like Like, slots: [5] }
     - { room: 0, enemy: Bubble, slots: [33] }
@@ -418,10 +418,10 @@ spawns:
 
   OOT_BOTTOM_OF_THE_WELL_MQ:
     - { room: 0, enemy: Skullwalltula, slots: [0, 1] }
-    - { room: 0, enemy: Skulltula, slots: [2] }
+    - { room: 0, enemy: Skulltula, slots: [2], deny: large-enemies }
     - { room: 0, enemy: Wallmaster, slots: [3], deny: chest-blockers }
     - { room: 0, enemy: ReDead, slots: [4] }
-    - { room: 1, enemy: Skulltula, slots: [1, 2, 3] }
+    - { room: 1, enemy: Skulltula, slots: [1, 2, 3], deny: large-enemies }
     - { room: 1, enemy: Wallmaster, slots: [4] }
     - { room: 1, enemy: ReDead, slots: [5, 6, 7, 8, 9] }
     - { room: 2, enemy: ReDead, slots: [0] }
@@ -614,7 +614,7 @@ spawns:
     - { room: 1, setup: 2, enemy: Deku Baba, slots: [2, 3, 4, 5, 6, 7] }
 
   OOT_SACRED_FOREST_MEADOW:
-    - { room: 0, enemy: Wolfos, slots: [1] }
+    - { room: 0, enemy: Wolfos, slots: [1], deny: frozen-enemies }
     - { room: 0, enemy: Deku Scrub, slots: [5, 6, 7, 8, 9, 10] }
     - { room: 0, setup: 2, enemy: Moblin, slots: [5, 6, 7, 8, 9, 10] }
 
@@ -856,11 +856,13 @@ spawns:
       slots: [62, 63, 64, 65, 66, 67, 68, 69, 70, 119, 120, 121, 122, 123, 124, 125, 126, 127]
 
   MM_ZORA_CAPE:
-    - { room: 0, enemy: Like Like, slots: [0, 1, 2, 3, 8, 15, 16, 18] }
+    - { room: 0, enemy: Like Like, slots: [0, 1, 2, 3, 8, 15, 16] }
+    - { room: 0, enemy: Like Like, slots: [18], deny: [frozen-enemies, redeads-and-gibdos] }
     - { room: 0, enemy: Leever, slots: [4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 31] }
     - { room: 0, enemy: Guay, slots: [17] }
     - { room: 0, enemy: Skullfish, slots: [22, 23] }
-    - { room: 0, setup: 1, enemy: Like Like, slots: [1, 2, 3, 4, 9, 16, 17, 19] }
+    - { room: 0, setup: 1, enemy: Like Like, slots: [1, 2, 3, 4, 9, 16, 17] }
+    - { room: 0, setup: 1, enemy: Like Like, slots: [19], deny: [frozen-enemies, redeads-and-gibdos] }
     - { room: 0, setup: 1, enemy: Leever, slots: [5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 31] }
     - { room: 0, setup: 1, enemy: Guay, slots: [18] }
     - { room: 0, setup: 1, enemy: Skullfish, slots: [23, 24] }
@@ -1053,6 +1055,26 @@ named:
     sharedController: true
     minibossEncounter: true
 
+  mm-cape-waterfall-skullfish:
+    enemy: Skullfish
+    locations:
+      - { scene: MM_ZORA_CAPE, room: 0, slot: 49 }
+      - { scene: MM_ZORA_CAPE, room: 0, setup: 1, slot: 49 }
+    sharedController: true
+
+  mm-cape-bay-skullfish:
+    enemy: Skullfish
+    locations:
+      - { scene: MM_ZORA_CAPE, room: 0, slot: 52 }
+      - { scene: MM_ZORA_CAPE, room: 0, setup: 1, slot: 52 }
+    sharedController: true
+
+  mm-fortress-skullfish:
+    enemy: Skullfish
+    locations:
+      - { scene: MM_PIRATE_FORTRESS_ENTRANCE, room: 0, slot: 2 }
+    sharedController: true
+
   mm-keeta-guards:
     enemy: Stalchild
     locations:
@@ -1067,6 +1089,31 @@ named:
       - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 1, slot: 0 }
       - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 2, slot: 0 }
     sharedController: true
+
+  mm-poe-hut-amy:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+
+  mm-poe-hut-beth:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+
+  mm-poe-hut-joelle:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+
+  mm-poe-hut-meg:
+    enemy: Poe Sister
+    locations:
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+    sharedController: true
+    minibossEncounter: true
 
   mm-regular-big-poe-restored:
     enemy: Big Poe
@@ -1373,23 +1420,23 @@ policies:
       - { scene: OOT_TEMPLE_WATER, room: 2 }
     deny: flying
 
-  "mm/Deku Palace JP Line and Climb grottos - exclude Club Moblin":
-    rooms:
-      - { scene: MM_GROTTOS, room: 6 }
-      - { scene: MM_GROTTOS, room: 8 }
-    deny: club-moblin
-
   "mm/Grottos - exclude traversal-blocking Eyegore":
     rooms:
       - { scene: MM_GROTTOS }
     deny:
       - { game: mm, actor: Eyegore }
 
-  "mm/Woodfall - exclude club Moblin from traversal room":
+  "mm/Beneath The Graveyard Invisible Room - exclude Eyegore":
+    rooms:
+      - { scene: MM_BENEATH_THE_GRAVEYARD, room: 3 }
+    deny:
+      - { game: mm, actor: Eyegore }
+
+  "mm/Woodfall - exclude Spear Moblin from traversal room":
     rooms:
       - { scene: MM_WOODFALL, room: 0 }
     deny:
-      - { game: oot, actor: Moblin, params: [2, 0xffff] }
+      - { game: oot, actor: Moblin, params: 0xffff }
 
   "oot/Temple Spirit - Blue switch Armos":
     rooms:
@@ -3145,7 +3192,7 @@ policies:
       - { scene: MM_TEMPLE_SNOWHEAD, room: 3, enemies: [Flying Pot] }
     allow: [all-enemies]
 
-  "mm/SH/Snowhead Temple Map Room Upper - Red Bubble":
+  "mm/SH/Snowhead Temple Center Level 2 East - Red Bubble":
     rooms:
       - { scene: MM_TEMPLE_SNOWHEAD, room: 4, enemies: [Red Bubble] }
     allow: [all-enemies]
@@ -3505,6 +3552,7 @@ policies:
     rooms:
       - { scene: MM_WOODFALL, room: 0, enemies: [Dragonfly] }
     allow: [all-enemies]
+    deny: large-enemies
 
   "mm/overworld/Woodfall - Business Scrub":
     rooms:
@@ -5390,6 +5438,19 @@ policies:
     spawns: [mm-pirate-fighter-restored]
     allow: [all-enemies]
 
+  "mm/Respawning Skullfish":
+    rooms:
+      - { scene: MM_ZORA_CAPE, room: 0, slots: [49, 52] }
+      - { scene: MM_PIRATE_FORTRESS_ENTRANCE, room: 0, slots: [2] }
+    spawns: [mm-cape-waterfall-skullfish, mm-cape-bay-skullfish, mm-fortress-skullfish]
+    allow: water
+
+  "mm/Ghost Hut/Poe Sisters":
+    rooms:
+      - { scene: MM_GHOST_HUT, room: 0, slots: [0] }
+    spawns: [mm-poe-hut-amy, mm-poe-hut-beth, mm-poe-hut-joelle, mm-poe-hut-meg]
+    allow: [all-enemies]
+
   "mm/Ikana Graveyard/Keeta Chase - Guard Spawner 0/0":
     rooms:
       - { scene: MM_IKANA_GRAVEYARD, room: 1, slots: [0] }
@@ -5451,11 +5512,6 @@ policies:
     allow: [all-enemies]
 
   # Preserved placements and other exceptions
-  "mm/MM generic grotto entrance":
-    rooms:
-      - { scene: MM_GROTTOS, room: 4 }
-    deny: [club-moblin]
-
   "mm/Termina Field beach Leevers":
     rooms:
       - { scene: MM_TERMINA_FIELD }
@@ -5536,6 +5592,13 @@ policies:
       - { game: mm }
     spawns: [mm/Like Like]
     when: { not: { field: location.scene, oneOf: [MM_GREAT_BAY_COAST, MM_ZORA_CAPE] } }
+    preserve: true
+
+  "mm/Great Bay Coast Like Like elevator":
+    rooms:
+      - { scene: MM_GREAT_BAY_COAST, room: 0 }
+    spawns: [mm/Like Like]
+    when: { field: settings.tricks, contains: MM_GBC_COW_LIKELIKE_ELEVATOR }
     preserve: true
 
   "mm/Preserved Leever placements":

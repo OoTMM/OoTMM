@@ -395,6 +395,7 @@ void EnIk_Idle(Actor_EnIk* this, PlayState* play) {
     {
         this->actor.hintId = TATL_HINT_ID_IRON_KNUCKLE;
         EnIk_SetupWalk(this);
+        comboEnemyStaggerIronKnuckleWalk(&this->actor, &this->skelAnime);
     } else if (this->colliderCylinder.base.acFlags & AC_HIT) {
         Actor_PlaySfx(&this->actor, NA_SE_EN_IRONNACK_ARMOR_HIT);
         Audio_PlayBgm_StorePrevBgm(NA_BGM_MINI_BOSS);

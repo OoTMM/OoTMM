@@ -204,7 +204,24 @@ export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'n
     const area = world.areas[ENTRANCES[source].from];
     return area ? REGIONS[area.region as keyof typeof REGIONS] || REGIONS.NAMELESS : REGIONS[fallback];
   };
+  const trials = [
+    ['Light', 'PRESET_TRIAL_LIGHT'],
+    ['Forest', 'PRESET_TRIAL_FOREST'],
+    ['Fire', 'PRESET_TRIAL_FIRE'],
+    ['Water', 'PRESET_TRIAL_WATER'],
+    ['Shadow', 'PRESET_TRIAL_SHADOW'],
+    ['Spirit', 'PRESET_TRIAL_SPIRIT'],
+  ] as const;
+  let ganonTrialMask = 0;
+  const ganonTrialDungeons = trials.map(([name, preset], i) => {
+    if (!world.resolvedFlags.ganonTrials.has(name) || world.roomPresets?.has(preset))
+      return 0xff;
+    ganonTrialMask |= 1 << i;
+    return dungeonFor(preset, 'Ganon');
+  });
   return {
+    ganonTrialMask,
+    ganonTrialDungeons,
     poeDungeons: FOREST_POES.map(([preset]) => dungeonFor(preset, 'Forest')),
     parasiteDungeons: [
       dungeonFor('PRESET_JABU_RED', 'JJ'),

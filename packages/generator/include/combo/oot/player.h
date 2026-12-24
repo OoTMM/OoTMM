@@ -313,7 +313,7 @@ typedef struct Player
     float           distToInteractWall;
     u8              ledgeClimbType;
     u8              ledgeClimbDelayTimer;
-    u8              unk_88e;
+    u8              textboxBtnCooldownTimer;
     u8              damageFlickerAnimCounter;
     u8              unk_890;
     u8              bodyShockTimer;
@@ -354,15 +354,6 @@ typedef struct Player
 }
 Player;
 
-typedef enum
-{
-    PLAYER_HIT_RESPONSE_NONE,
-    PLAYER_HIT_RESPONSE_KNOCKBACK_LARGE,
-    PLAYER_HIT_RESPONSE_KNOCKBACK_SMALL,
-    PLAYER_HIT_RESPONSE_FROZEN,
-    PLAYER_HIT_RESPONSE_ELECTRIFIED,
-} PlayerHitResponse;
-
 _Static_assert(sizeof(Player) == 0xa84, "Player size is wrong");
 enum
 {
@@ -396,6 +387,7 @@ ASSERT_OFFSET(Player, exchangeItemId,     0x683);
 ASSERT_OFFSET(Player, headLimbRot,        0x6a6);
 ASSERT_OFFSET(Player, upperLimbRot,       0x6ac);
 ASSERT_OFFSET(Player, drawGiId,           0x852);
+ASSERT_OFFSET(Player, textboxBtnCooldownTimer, 0x87e);
 
 typedef enum PlayerMeleeWeaponAnimation {
     /*  0 */ PLAYER_MWA_FORWARD_SLASH_1H,

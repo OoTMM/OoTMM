@@ -2,7 +2,7 @@ import type { Settings } from '@ootmm/core';
 import type { World } from '../world';
 import type { Location } from '../types';
 
-import { Monitor } from '@ootmm/core';
+import { Monitor, chestGameUsesDungeonKeys } from '@ootmm/core';
 import { CHECKS_BY_LOCATION } from '@ootmm/data';
 import { ItemHelpers, Items } from '../items';
 import { mustStartWithMasterSword } from '../helpers';
@@ -103,7 +103,8 @@ class LogicPassFixer {
       return true;
     }
 
-    if (check.scene === 'OOT_TREASURE_SHOP' && item !== Items.OOT_HEART_PIECE && this.state.settings.smallKeyShuffleChestGame === 'vanilla') {
+    if (check.scene === 'OOT_TREASURE_SHOP' && item !== Items.OOT_HEART_PIECE &&
+        this.state.settings.smallKeyShuffleChestGame === 'vanilla' && !chestGameUsesDungeonKeys(this.state.settings)) {
       return true;
     }
 

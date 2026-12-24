@@ -1,9 +1,21 @@
 import type { Game } from '@ootmm/data';
 import type { EnemyDefinition, EnemyPlan } from './enemies';
 
-import { ENEMY_LOGIC_ENCOUNTERS, ENEMY_LOGIC_GOLD_SKULLTULA, ENEMY_LOGIC_MM_ROOMS, ENEMY_LOGIC_OOT_ROOMS, WORLD } from '@ootmm/data';
+import { ENEMY_LOGIC_ENCOUNTERS, ENEMY_LOGIC_GOLD_SKULLTULA, ENEMY_LOGIC_MM_ROOMS, ENEMY_LOGIC_OOT_ROOMS, SCENES, WORLD } from '@ootmm/data';
 import { enemyDefinition, enemyPlacementLogicName, mmNativeDefinition, MM_NATIVE_SCENES, ENEMY_GOLD_SKULLTULA_SOURCES, scopedEnemyEncounter } from './enemies';
 import { enemyScriptedRootOffsets } from './enemy-memory';
+
+const ENEMY_SCENE_NAMES = new Map(Object.entries(SCENES).map(([key, id]) => [
+  `${key.slice(0, key.indexOf('_')).toLowerCase()}/${id}`,
+  key.slice(key.indexOf('_') + 1).toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, ch => ch.toUpperCase()),
+]));
+
+ENEMY_SCENE_NAMES.set('oot/65', 'Royal Family’s Tomb');
+ENEMY_SCENE_NAMES.set('mm/86', 'Ikana Castle Throne Room');
+
+export function enemySceneName(game: string, scene: number) {
+  return ENEMY_SCENE_NAMES.get(`${game}/${scene}`);
+}
 
 type EnemyReplacement = EnemyPlan[number];
 type MmPlacement = NonNullable<EnemyReplacement['placement']>;

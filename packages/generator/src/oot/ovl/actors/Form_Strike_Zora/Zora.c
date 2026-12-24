@@ -566,12 +566,16 @@ static void startZoraJumpKick(FormStrike* this, PlayState* play, Player* p, int 
 static int tryZoraJumpKick(FormCombatActor* combat, PlayState* play, Player* p)
 {
     FormStrike* this = (FormStrike*)combat;
-    if (!combat->zoraFinArmed || combat->action != FORM_ACTION_IDLE ||
+    int preparing = combat->action == FORM_ACTION_FIN_AIM ||
+        (combat->action == FORM_ACTION_FIN_THROW && !this->finsInFlight);
+    if (!combat->zoraFinArmed || (combat->action != FORM_ACTION_IDLE && !preparing) ||
         p->equippedItemAction != PLAYER_IA_NONE || !(p->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
         (p->stateFlags1 & PLAYER_ACTOR_STATE_WATER) || zoraContextAction(play, p) ||
         combatInterrupted(this, play, p) || !Form_CanQueueJumpAttack(p) ||
         !((s32 (*)(Player*))OverlayAddr(0x80834688))(p))
-        return 0;
+        return preparing;
+    if (preparing)
+        Form_CancelZoraAction(combat, play, p);
     startZoraJumpKick(this, play, p, 1);
     return 1;
 }

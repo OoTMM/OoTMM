@@ -37,16 +37,21 @@ class LogicPassAnalysis {
     this.locations = this.state.worlds.map((x, i) => [...x.locations].map(l => makeLocation(l, i))).flat();
   }
 
-  private makeSpheresRaw(restrictedLocations?: Set<Location>, restrictedAnalysisEvents?: Set<string>[]) {
+  private makeSpheresRaw(restrictedLocations?: Set<Location>, restrictedAnalysisEvents?: Set<string>[], probe = false) {
     const spheres: SphereEntry[][] = [];
     let pathfinderState: PathfinderState | null = null;
     let count = 0;
 
     do {
-      this.progress(count++, 10);
+      if (!probe)
+        this.progress(count++, 10);
       pathfinderState = this.pathfinder.run(pathfinderState, {
         items: this.state.items, stopAtGoal: true, restrictedLocations, restrictedAnalysisEvents,
       });
+      if (!pathfinderState.goal && !pathfinderState.newLocations.size && pathfinderState.ws.every(ws => !ws.newEvents.size))
+        return null;
+      if (probe)
+        continue;
       const sphere: SphereEntry[] = [];
       const locs = Array.from(pathfinderState.newLocations).filter(x => this.state.itemProperties.important.has(this.state.items.get(x)!.item));
       for (const loc of locs) {
@@ -72,7 +77,10 @@ class LogicPassAnalysis {
   private makeSpheres() {
     this.state.monitor.log('Analysis - Spheres (Raw)');
 
-    const entries = this.makeSpheresRaw().reverse().flat();
+    const raw = this.makeSpheresRaw();
+    if (!raw)
+      throw new Error('Playthrough stalled before reaching the goal');
+    const entries = raw.slice().reverse().flat();
     const restrictedLocations = new Set<Location>();
     const restrictedAnalysisEvents = this.state.worlds.map(() => new Set<string>());
     const restore = (entry: SphereEntry) => {
@@ -85,38 +93,68 @@ class LogicPassAnalysis {
       restore(entry);
 
     this.state.monitor.log('Analysis - Spheres (Playthrough)');
-    const prune = (start: number, end: number, knownFailure = false): boolean => {
+    const prune = (candidates: SphereEntry[], start: number, end: number, valid: () => boolean, knownFailure = false): boolean => {
       if (!knownFailure) {
         for (let i = start; i < end; ++i) {
-          const entry = entries[i];
+          const entry = candidates[i];
           if (entry.type === 'location')
             restrictedLocations.delete(entry.location);
           else
             restrictedAnalysisEvents[entry.playerId].delete(entry.event);
         }
-        const state = this.pathfinder.run(null, {
-          recursive: true, items: this.state.items, stopAtGoal: true, goalOnly: true, restrictedLocations, restrictedAnalysisEvents,
-        });
-        if (state.goal)
+        if (valid())
           return true;
         for (let i = start; i < end; ++i)
-          restore(entries[i]);
+          restore(candidates[i]);
       }
       if (end - start > 1) {
         const mid = (start + end) >>> 1;
-        const removedLeft = prune(start, mid);
-        prune(mid, end, removedLeft);
+        const removedLeft = prune(candidates, start, mid, valid);
+        prune(candidates, mid, end, valid, removedLeft);
       }
       return false;
     };
+    const canReachGoal = () => this.pathfinder.run(null, {
+      recursive: true, items: this.state.items, stopAtGoal: true, goalOnly: true, restrictedLocations, restrictedAnalysisEvents,
+    }).goal;
+    const outside: SphereEntry[] = [];
+    for (const location of this.locations) {
+      if (!restrictedLocations.has(location))
+        outside.push({ type: 'location', location });
+    }
+    for (const [playerId, events] of restrictedAnalysisEvents.entries()) {
+      for (const event of ANALYSIS_EVENTS.keys()) {
+        if (!events.has(event))
+          outside.push({ type: 'event', playerId, event });
+      }
+    }
+    for (const entry of outside)
+      restore(entry);
+    prune(outside, 0, outside.length, canReachGoal);
     const batchSize = 16;
     for (let i = 0; i < entries.length; i += batchSize) {
       this.state.monitor.setProgress(i, entries.length);
-      prune(i, Math.min(entries.length, i + batchSize));
+      prune(entries, i, Math.min(entries.length, i + batchSize), canReachGoal);
     }
 
     this.state.monitor.log('Analysis - Spheres (Reorder)');
-    this.spheres = this.makeSpheresRaw(restrictedLocations, restrictedAnalysisEvents);
+    const reordered = this.makeSpheresRaw(restrictedLocations, restrictedAnalysisEvents);
+    if (reordered) {
+      this.spheres = reordered;
+      return;
+    }
+    this.state.monitor.log('Analysis - Rechecking playthrough spheres');
+    const removed = outside.concat(entries).filter(entry => entry.type === 'location'
+      ? !restrictedLocations.has(entry.location)
+      : !restrictedAnalysisEvents[entry.playerId].has(entry.event));
+    for (const entry of removed)
+      restore(entry);
+    const canReplay = () => this.makeSpheresRaw(restrictedLocations, restrictedAnalysisEvents, true) !== null;
+    prune(removed, 0, removed.length, canReplay);
+    const verified = this.makeSpheresRaw(restrictedLocations, restrictedAnalysisEvents);
+    if (!verified)
+      throw new Error('Unable to replay verified playthrough');
+    this.spheres = verified;
   }
 
   private makeRequiredLocs() {

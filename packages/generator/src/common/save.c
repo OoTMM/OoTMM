@@ -68,7 +68,10 @@ void Save_OnLoad(void)
     Player_ClampHealth();
 
     if (!gComboCtx.valid)
+    {
+        Multi_ResetDamage();
         gSharedCustomSave.interiorEntrance.playerParams = 0;
+    }
 
     /* Reset triggers */
     Triggers_Reset();
@@ -213,6 +216,16 @@ static void restoreFierceDeitySpellSlot(void)
     }
 }
 
+static void transferSharedSave(u32 fileIndex, s32 direction)
+{
+    const u32 legacyDamageSize = 0xc1c;
+    u32 addr = 0x18000 + 0x4000 * fileIndex;
+    u32 split = offsetof(SharedCustomSave, interiorEntrance);
+    Flash_ReadWrite(addr, &gSharedCustomSave, split, direction);
+    Flash_ReadWrite(addr + split + legacyDamageSize, (u8*)&gSharedCustomSave + split,
+                    sizeof(gSharedCustomSave) - split, direction);
+}
+
 void Save_ReadForeign(void)
 {
     u32 fileIndex = gSaveContext.fileNum;
@@ -225,7 +238,7 @@ void Save_ReadForeign(void)
     Flash_ReadWrite(0x8000 + 0x8000 * fileIndex, &gMmSave, sizeof(gMmSave), OS_READ);
 #endif
 
-    Flash_ReadWrite(0x18000 + 0x4000 * fileIndex, &gSharedCustomSave, sizeof(gSharedCustomSave), OS_READ);
+    transferSharedSave(fileIndex, OS_READ);
     restoreFierceDeitySpellSlot();
 }
 
@@ -251,7 +264,7 @@ void Save_Write(void)
     saveMm();
 
     /* Write the custom save */
-    Flash_ReadWrite(0x18000 + 0x4000 * gSaveContext.fileNum, &gSharedCustomSave, sizeof(gSharedCustomSave), OS_WRITE);
+    transferSharedSave(gSaveContext.fileNum, OS_WRITE);
 }
 
 static void clearSaveRange(u32 addr, u32 size)
@@ -319,6 +332,7 @@ int Save_TryPermadeath(PlayState* play)
     u32 slot = gSaveContext.fileNum;
     int state = play->gameOverCtx.state;
 
+    Multi_CheckDeath(play);
     if (state == GAMEOVER_INACTIVE)
     {
         deathHandled = 0;
@@ -345,7 +359,6 @@ int Save_TryPermadeath(PlayState* play)
         }
     }
 
-    Multi_FlushDamage();
     Multi_Disconnect();
     clearSaveRange(0x20 + 0x1450 * slot, 0x1450);
     clearSaveRange(0x20 + 0x1450 * slot + 0x3cf0, 0x1450);
@@ -378,7 +391,7 @@ void Save_CopyMM(int fileIndexDst, int fileIndexSrc)
     copyRawSave(0x18000 + 0x4000 * fileIndexDst, 0x18000 + 0x4000 * fileIndexSrc, 0x4000);
 }
 
-void comboHandleAutoInvertClockSpeed(void)
+int Time_InvertedSpeed(void)
 {
     s32 invertSpeed;
 
@@ -394,8 +407,13 @@ void comboHandleAutoInvertClockSpeed(void)
     if(Config_Flag(CFG_MM_CLOCK_SPEED_SUPERFAST))
         invertSpeed = -12;
 
+    return invertSpeed;
+}
+
+void comboHandleAutoInvertClockSpeed(void)
+{
     if (Config_Flag(CFG_MM_AUTO_INVERT_ALWAYS) || (Config_Flag(CFG_MM_AUTO_INVERT_FIRST_CYCLE) && gMmSave.info.playerData.songOfTimeCount == 0))
-        gMmSave.daySpeed = invertSpeed;
+        gMmSave.daySpeed = Time_InvertedSpeed();
 }
 
 void comboClearCustomRespawn(CustomRespawnMode customRespawnMode)

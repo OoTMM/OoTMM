@@ -195,7 +195,7 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
     UpdateEquipment(play, player);
     if (item == ITEM_OOT_FORM_FIERCE_DEITY && OotForm_DeitySwordInHand(player))
         player->modelAnimType = 3;
-    if (sFastHold && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+    if (sFastHold && item != ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
     {
         LinkAnimationHeader* swim = item == ITEM_OOT_FORM_ZORA ?
             (LinkAnimationHeader*)&gPlayerAnim_form_zora_swim_wait : (LinkAnimationHeader*)gPlayerAnim_link_swimer_swim_wait;
@@ -228,7 +228,7 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
             ((FormAnim*)(FORM_STATE->ageProperties + 0xa4))[i] = &FORM_STATE->interactions[i + 1];
         player->ageProperties = FORM_STATE->ageProperties;
     }
-    if (item == ITEM_OOT_FORM_ZORA)
+    if (item == ITEM_OOT_FORM_ZORA || item == ITEM_OOT_FORM_DEKU)
         OotForm_PrepareCombat(play, player);
 }
 
@@ -325,17 +325,9 @@ void OotForm_Init(PlayState* play, Player* player)
     sAnimation = NULL;
     sRollShadowDraw = NULL;
     if (gCustomSave.playerForm)
-    {
-        if (!OotForm_MaskAllowed(play, item))
-            item = ITEM_NONE;
-        OotForm_SetNow(play, player, item);
-        if (item == ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
-        {
-            player->av2.actionVar2 = 0;
-            player->speedXZ = 0.f;
-            gOotFormRemainingHops = 0;
-        }
-    }
+        OotForm_SetNow(play, player, OotForm_MaskAllowed(play, item) ? item : ITEM_NONE);
+    if (OotPlayerForm() == ITEM_OOT_FORM_DEKU && (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+        player->stateFlags1 &= ~PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
 }
 
 static void stopMaskMovement(Player* player)
@@ -643,6 +635,12 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
         !(player->stateFlags1 & PLAYER_STATE1_SHIELDING))
         player->modelAnimType = item == ITEM_OOT_FORM_FIERCE_DEITY ? 3 : 0;
     FormCombatActor* combat = OotForm_PrepareCombat(play, player);
+    if (player->textboxBtnCooldownTimer)
+    {
+        input->cur.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
+        input->press.button &= ~(A_BUTTON | B_BUTTON | U_CBUTTONS);
+    }
+
     u16 exitButtons = 0;
     if (player->unk_6ad == 1 && inFirstPersonAction(player))
     {
@@ -779,8 +777,9 @@ void OotForm_AfterUpdate(PlayState* play, Player* player)
         instrument = 1;
     if (!instrument && sInstrument.instrumentFrame)
     {
-        instrument = player->skelAnime.animation == OOT_ANIM_OCARINA_END ||
-            (sInstrument.closing && player->skelAnime.animation == (void*)sAnimation);
+        instrument = (!activeCombat || activeCombat->action == FORM_ACTION_IDLE) &&
+            (player->skelAnime.animation == OOT_ANIM_OCARINA_END ||
+             (sInstrument.closing && player->skelAnime.animation == (void*)sAnimation));
         if (!instrument)
             sInstrument.closing = sInstrument.instrumentFrame = 0;
     }

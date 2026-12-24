@@ -5,7 +5,7 @@ import type { SongEventSongs } from '../song-events';
 
 import { cloneDeep, isEqual } from 'lodash-es';
 import { SETTINGS } from './data';
-import { normalizeEnemyShuffleWeights } from '../enemies';
+import { isEnemyPlandoEntry, normalizeEnemyShuffleWeights } from '../enemies';
 import { MM_AGE_REQ_ITEMS } from '../mm-age-requirements';
 import { DEFAULT_TRICKS, TRICKS } from './tricks';
 import { DEFAULT_SPECIAL_COND, DEFAULT_SPECIAL_CONDS, SPECIAL_CONDS, SPECIAL_CONDS_FIELDS } from './special-conds';
@@ -78,6 +78,13 @@ function validateSettingsStep(settings: Settings): Settings {
     if (s.games === 'mm') s.goal = 'majora';
   }
 
+  if (s.plando.enemies) {
+    const entries = Object.entries(s.plando.enemies).filter(([id, key]) => isEnemyPlandoEntry(id, key));
+    if (entries.length)
+      s.plando.enemies = sortCopyObject(Object.fromEntries(entries));
+    else
+      delete s.plando.enemies;
+  }
   s.plando.songEvents = {
     oot: sortCopySongEvents(s.plando.songEvents.oot, SONG_EVENT_LOCATIONS_OOT),
     mm: sortCopySongEvents(s.plando.songEvents.mm, SONG_EVENT_LOCATIONS_MM),
@@ -137,16 +144,22 @@ export function validateSettings(settings: Settings) {
 }
 
 function applyBaseSettings(dest: SettingsBase, src: PartialDeep<SettingsBase>) {
+  const damageLink: unknown = src.damageLink;
+  if (damageLink === 'off' || damageLink === 'damage' || damageLink === 'knockback') {
+    dest.damageLink = damageLink !== 'off';
+    dest.knockbackLink = damageLink === 'knockback';
+  }
+
   for (const setting of SETTINGS) {
     const { key } = setting;
     if (src.hasOwnProperty(key)) {
       let newValue = src[setting.key];
-      if (typeof newValue === 'boolean') {
-        if (key === 'damageLink')
-          newValue = newValue ? 'damage' : 'off';
-        else if (key === 'gloomHeartsOnDeath')
-          newValue = newValue ? 'on' : 'off';
-      }
+      if (key === 'erDoors' && newValue === 'ownDungeon' && 'erDoorsMixRooms' in src && src.erDoorsMixRooms === true)
+        newValue = 'mixedDungeons';
+      if (key === 'erDoorsOverworld' && typeof newValue === 'boolean')
+        newValue = newValue ? (src.erDoors === 'ownDungeon' ? 'separate' : 'mixed') : 'none';
+      if (key === 'gloomHeartsOnDeath' && typeof newValue === 'boolean')
+        newValue = newValue ? 'on' : 'off';
       switch (setting.type) {
       case 'enum':
         if (setting.values.some(v => v.value === newValue)) {
@@ -286,6 +299,8 @@ export function makeSettings(arg: PartialDeep<Settings>): Settings {
 
   /* Apply plando */
   if (arg.plando !== undefined) {
+    if (arg.plando.enemies)
+      result.plando.enemies = { ...arg.plando.enemies } as Record<string, string>;
     if (arg.plando.enemyTargets !== undefined)
       result.plando.enemyTargets = { ...arg.plando.enemyTargets };
     if (arg.plando.locations !== undefined) {
@@ -384,6 +399,8 @@ export function mergeSettings(settings: Settings, patch: SettingsPatch): Setting
 
   /* Apply plando */
   if (patch.plando !== undefined) {
+    if (patch.plando.enemies !== undefined)
+      s.plando.enemies = applyKeyValue(s.plando.enemies ?? {}, patch.plando.enemies);
     if (patch.plando.enemyTargets !== undefined)
       s.plando.enemyTargets = patch.plando.enemyTargets === null ? {} : applyPartialKeyValue(s.plando.enemyTargets ?? {}, patch.plando.enemyTargets);
     s.plando.locations = applyKeyValue(s.plando.locations, patch.plando.locations);

@@ -12,6 +12,7 @@
 
 typedef struct PlayState PlayState;
 
+int     Time_InvertedSpeed(void);
 u32     Time_Game2Linear(u8 day, u16 time);
 void    Time_Linear2Game(u8* day, u16* time, u32 linear);
 u32     Time_LinearMoonCrash(void);

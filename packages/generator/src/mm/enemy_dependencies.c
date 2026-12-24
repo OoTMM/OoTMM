@@ -35,12 +35,12 @@ EXPORT_SYMBOL(ENEMY_MM_ROOM_DEPENDENCIES_V1, sDependencyVrom);
 extern u8 gCurrentSpawnActorNum;
 s16 comboEnemyMmStandaloneMinibossSlot(s16, u16);
 
-void comboEnemyKeetaGuardsReset(void);
+void comboEnemyMmSpawnerReset(void);
 
 void comboEnemyDependenciesReset(void)
 {
     memset(sDependencies, 0, sizeof(sDependencies));
-    comboEnemyKeetaGuardsReset();
+    comboEnemyMmSpawnerReset();
 }
 
 void comboEnemyDependenciesBeginRoom(PlayState* play, ActorEntry* list, u32 count)

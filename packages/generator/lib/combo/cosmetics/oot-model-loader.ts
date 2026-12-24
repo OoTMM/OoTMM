@@ -678,6 +678,7 @@ function buildOotCompactionAttempt(
   maxSize: number,
   replacedPieces: string[],
   preservedEquipment: ReadonlySet<string>,
+  optimize: boolean,
   aggressiveTextures = false,
   downsampleTextureLevels = 0,
   downsampleMinBytes = 0x400,
@@ -749,7 +750,7 @@ function buildOotCompactionAttempt(
     }
   }
 
-  const packed = graph.build(LUT_END);
+  const packed = graph.build(LUT_END, optimize);
   const skeletonStart = LUT_END + packed.data.length;
   const tableStart = align16(skeletonStart + skeleton.count * 0x10);
   const afterSkeleton = align16(tableStart + skeleton.count * 4);
@@ -759,7 +760,7 @@ function buildOotCompactionAttempt(
     : { data: new Uint8Array(0), offsets: new Map<string, number>() };
 
   const usedSize = align16(afterSkeleton + vanillaCopied.data.length);
-  const outputSize = usedSize <= maxSize ? maxSize : usedSize;
+  const outputSize = optimize ? usedSize : Math.max(maxSize, usedSize);
   const output = new Uint8Array(outputSize);
 
   writeCompactedPlayerModel(output, source, packed, skeleton.limbs, skeletonStart, tableStart);
@@ -825,6 +826,7 @@ export function compactOotPlayerModel(
   age: OotModelAge,
   maxSize = age === 'adult' ? OOT_ADULT_MODEL_SIZE : OOT_CHILD_MODEL_SIZE,
   preserveEquipmentPieces: Iterable<string> = [],
+  optimize = false,
 ): PreparedOotModel {
   const preserve = new Set(preserveEquipmentPieces);
   if (prepared.hasCombinedFirstPersonArm)
@@ -843,6 +845,7 @@ export function compactOotPlayerModel(
     maxSize,
     vanillaEquipment,
     preserve,
+    optimize,
     false,
     0,
     0x400,

@@ -14,13 +14,12 @@ typedef struct
     f32 bestDistance;
 } EnemyFlightReturn;
 
-static inline void enemyFlightCheckWall(PlayState* play, Actor* actor, Vec3f previous)
+static inline void enemyFlightCheckWallAt(PlayState* play, Actor* actor, Vec3f previous, f32 height)
 {
     Vec3f from = previous;
     Vec3f to = actor->world.pos;
     if (from.x == to.x && from.y == to.y && from.z == to.z)
         return;
-    f32 height = actor->shape.yOffset * actor->scale.y;
     from.y += height;
     to.y += height;
     Vec3f hit;
@@ -31,10 +30,19 @@ static inline void enemyFlightCheckWall(PlayState* play, Actor* actor, Vec3f pre
     actor->world.pos = previous;
     actor->wallPoly = wall;
     actor->wallBgId = bgId;
+#if defined(GAME_MM)
+    actor->wallYaw = Math_Atan2S_XY(wall->normal.z, wall->normal.x);
+#else
     actor->wallYaw = Math_Atan2S(wall->normal.z, wall->normal.x);
+#endif
     if ((to.x - from.x) * wall->normal.x + (to.z - from.z) * wall->normal.z > 0.f)
         actor->wallYaw += 0x8000;
     actor->bgCheckFlags |= BGCHECKFLAG_WALL;
+}
+
+static inline void enemyFlightCheckWall(PlayState* play, Actor* actor, Vec3f previous)
+{
+    enemyFlightCheckWallAt(play, actor, previous, actor->shape.yOffset * actor->scale.y);
 }
 
 static inline int enemyFlightClear(PlayState* play, Vec3f* from, Vec3f* to)
