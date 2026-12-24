@@ -3,6 +3,8 @@
 #include <combo/entrance.h>
 #include <combo/context.h>
 #include <combo/multi.h>
+#include <combo/door_cargo.h>
+#include <combo/age.h>
 
 #if defined(GAME_OOT)
 # define ENTR_INTERNAL_EXIT_GROTTO ENTR_OOT_INTERNAL_EXIT_GROTTO
@@ -155,6 +157,30 @@ static u32 Play_SetDefaultGrottoRespawn(void)
 }
 #endif
 
+int Door_StickButton(void)
+{
+    if (!gSharedCustomSave.heldStick)
+        return EQUIP_SLOT_NONE;
+#if defined(GAME_OOT)
+    if (gSave.age == AGE_ADULT && !Config_Flag(CFG_OOT_AGELESS_STICKS))
+        return EQUIP_SLOT_NONE;
+#else
+    if (!comboCheckItemAgeReqMm(ITEM_MM_STICK))
+        return EQUIP_SLOT_NONE;
+#endif
+    for (int button = EQUIP_SLOT_C_LEFT; button <= EQUIP_SLOT_C_RIGHT; ++button)
+    {
+#if defined(GAME_OOT)
+        if (gSaveContext.buttonStatus[button] != BTN_DISABLED && gSave.info.equips.buttonItems[button] == ITEM_OOT_STICK)
+#else
+        if ((gSaveContext.buttonStatus[button] != BTN_DISABLED || gSaveContext.hudVisibility == HUD_VISIBILITY_A_B_C) &&
+            GET_CUR_FORM_BTN_ITEM(button) == ITEM_MM_STICK)
+#endif
+            return button;
+    }
+    return EQUIP_SLOT_NONE;
+}
+
 static int isDoorEntrance(u32 source)
 {
 #if defined(GAME_OOT)
@@ -239,18 +265,32 @@ void Play_TransitionDone(PlayState* play)
         infoEntrance = Play_EntranceForOverride(infoEntrance);
     }
 
+    gSharedCustomSave.storedRuto = 0;
+    gSharedCustomSave.heldStick = 0;
+    gSharedCustomSave.stickTimer = 0;
     if (Config_Flag(CFG_ER_DOORS) && isDoorEntrance(infoOriginal))
     {
         Player* player = GET_PLAYER(play);
+        Actor* held = player ? player->heldActor : NULL;
 #if defined(GAME_OOT)
-        if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU)
-            gSharedCustomSave.storedRuto = player && player->heldActor && player->heldActor->id == ACTOR_EN_RU1;
+        gSharedCustomSave.storedRuto = held && (held->id == ACTOR_EN_RU1 || held->id == ACTOR_DOOR_CARGO);
         gSharedCustomSave.heldStick = player && player->heldItemId == ITEM_OOT_STICK;
-        gSharedCustomSave.stickTimer = gSharedCustomSave.heldStick ? player->unk_860 : 0;
+        int burningStick = gSharedCustomSave.heldStick && player->unk_860 > 0;
 #else
+        gSharedCustomSave.storedRuto = held && held->id == ACTOR_DOOR_CARGO;
         gSharedCustomSave.heldStick = player && player->heldItemId == ITEM_MM_STICK;
-        gSharedCustomSave.stickTimer = gSharedCustomSave.heldStick ? player->unk_B28 : 0;
+        int burningStick = gSharedCustomSave.heldStick && player->unk_B28 > 0;
 #endif
+        gSharedCustomSave.stickTimer = burningStick ? 210 : 0;
+        if ((entrance & MASK_FOREIGN_ENTRANCE) &&
+            (gOotSave.info.inventory.items[ITS_OOT_STICKS] != ITEM_OOT_STICK ||
+             gMmSave.info.inventory.items[ITS_MM_STICKS] != ITEM_MM_STICK ||
+             gOotSave.info.inventory.ammo[ITS_OOT_STICKS] <= 0 ||
+             gMmSave.info.inventory.ammo[ITS_MM_STICKS] <= 0))
+        {
+            gSharedCustomSave.heldStick = 0;
+            gSharedCustomSave.stickTimer = 0;
+        }
     }
 
     /* Send tracking infos */

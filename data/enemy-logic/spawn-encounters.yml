@@ -14,7 +14,7 @@ spawns:
     - { room: 0, enemy: Skullwalltula, slots: [2], deny: chest-blockers }
     - { room: 0, enemy: Skulltula, slots: [3, 4, 5] }
     - { room: 0, enemy: Deku Baba, slots: [11, 12, 13] }
-    - { room: 1, enemy: Hint Scrub, slots: [0] }
+    - { room: 1, enemy: Hint Scrub, slots: [0], encounter: OOT_DEKU_TREE_SLINGSHOT_SCRUB, unchanged: base_can_kill_yellow_scrubs }
     - { room: 3, enemy: Withered Baba, slots: [0] }
     - { room: 3, enemy: Deku Baba, slots: [3, 4, 5] }
     - { room: 4, enemy: Hint Scrub, slots: [4] }
@@ -26,7 +26,7 @@ spawns:
     - { room: 7, enemy: Deku Baba, slots: [4] }
     - { room: 7, enemy: Gohma Larva, slots: [5, 6, 7] }
     - { room: 8, enemy: Skulltula, slots: [0] }
-    - { room: 9, enemy: Hint Scrub, slots: [3, 4, 5] }
+    - { room: 9, enemy: Hint Scrub, slots: [3, 4, 5], encounter: OOT_DEKU_TREE_BOSS_SCRUBS, unchanged: base_can_kill_yellow_scrubs }
     - { room: 10, enemy: Withered Baba, slots: [0] }
     - { room: 10, enemy: Skulltula, slots: [1] }
     - { room: 10, enemy: Deku Baba, slots: [4] }
@@ -51,18 +51,18 @@ spawns:
     - { room: 5, enemy: Withered Baba, slots: [0] }
     - { room: 5, enemy: Skulltula, slots: [1], deny: chest-blockers }
     - { room: 5, enemy: Gohma Larva, slots: [7] }
-    - { room: 6, enemy: Keese, slots: [0] }
-    - { room: 6, enemy: Deku Scrub, slots: [3] }
-    - { room: 6, enemy: Gohma Larva, slots: [4, 5, 6, 7, 8, 9, 10, 11] }
+    - { room: 6, enemy: Keese, slots: [0], encounter: OOT_MQ_DEKU_ROOM_AFTER_WATER_CLEAR, unchanged: base_can_kill_keese }
+    - { room: 6, enemy: Deku Scrub, slots: [3], encounter: OOT_MQ_DEKU_ROOM_AFTER_WATER_CLEAR, unchanged: base_can_kill_mad_scrubs }
+    - { room: 6, enemy: Gohma Larva, slots: [4, 5, 6, 7, 8, 9, 10, 11], encounter: OOT_MQ_DEKU_ROOM_AFTER_WATER_CLEAR, unchanged: base_can_kill_larvae_hatched }
     - { room: 7, enemy: Withered Baba, slots: [0] }
     - { room: 7, enemy: Keese, slots: [1, 2, 3, 4] }
     - { room: 7, enemy: Deku Baba, slots: [6, 7] }
     - { room: 8, enemy: Deku Baba, slots: [2] }
     - { room: 8, enemy: Gohma Larva, slots: [7, 8, 9, 10] }
-    - { room: 9, enemy: Hint Scrub, slots: [3, 4, 5] }
-    - { room: 10, enemy: Deku Baba, slots: [4] }
-    - { room: 10, enemy: Gohma Larva, slots: [6, 7, 8, 10] }
-    - { room: 10, enemy: Gohma Larva, slots: [9, 11], deny: chest-blockers }
+    - { room: 9, enemy: Hint Scrub, slots: [3, 4, 5], encounter: OOT_MQ_DEKU_BOSS_SCRUBS, unchanged: base_can_kill_yellow_scrubs }
+    - { room: 10, enemy: Deku Baba, slots: [4], encounter: OOT_MQ_DEKU_SLINGSHOT_ENEMIES, unchanged: base_can_kill_baba_nuts }
+    - { room: 10, enemy: Gohma Larva, slots: [6, 7, 8, 10], encounter: OOT_MQ_DEKU_SLINGSHOT_ENEMIES, unchanged: base_can_kill_larvae_hatched }
+    - { room: 10, enemy: Gohma Larva, slots: [9, 11], deny: chest-blockers, encounter: OOT_MQ_DEKU_SLINGSHOT_ENEMIES, unchanged: base_can_kill_larvae_hatched }
 
   OOT_DODONGO_CAVERN:
     - { room: 0, enemy: Keese, slots: [5, 6] }
@@ -70,7 +70,8 @@ spawns:
     - { room: 1, enemy: Keese, slots: [0, 1] }
     - { room: 1, enemy: Baby Dodongo, slots: [2, 3, 4, 5, 6, 7] }
     - { room: 2, enemy: Skullwalltula, slots: [0] }
-    - { room: 3, enemy: Lizalfos, slots: [1, 2, 3, 4], minibossEncounter: true }
+    - { room: 3, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_DODONGO_CAVERN_LOWER_LIZALFOS, unchanged: base_can_kill_lizalfos }
+    - { room: 3, enemy: Lizalfos, slots: [3, 4], minibossEncounter: true, encounter: OOT_DODONGO_CAVERN_UPPER_LIZALFOS, unchanged: base_can_kill_lizalfos }
     - { room: 4, enemy: Dodongo, slots: [0, 1, 2] }
     - { room: 5, enemy: Armos, slots: [0, 1, 2] }
     - { room: 5, enemy: Keese, slots: [3, 4] }
@@ -79,7 +80,7 @@ spawns:
     - { room: 10, enemy: Baby Dodongo, slots: [1, 2, 3] }
     - { room: 11, enemy: Keese, slots: [0, 1, 2] }
     - { room: 14, enemy: Armos, slots: [0] }
-    - { room: 15, enemy: Armos, slots: [0], deny: chest-blockers }
+    - { room: 15, enemy: Armos, slots: [0], deny: chest-blockers, encounter: OOT_DODONGO_CAVERN_COMPASS_ARMOS, unchanged: base_can_kill_armos }
 
   OOT_DODONGO_CAVERN_MQ:
     - { room: 1, enemy: Skulltula, slots: [2] }
@@ -88,11 +89,12 @@ spawns:
     - { room: 2, enemy: Withered Baba, slots: [1] }
     - { room: 2, enemy: Skulltula, slots: [2, 3] }
     - { room: 2, enemy: Beamos, slots: [7, 8] }
-    - { room: 3, enemy: Lizalfos, slots: [1, 2, 3, 4], minibossEncounter: true }
+    - { room: 3, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_MQ_DC_LOWER_LIZALFOS, unchanged: base_can_kill_lizalfos }
+    - { room: 3, enemy: Lizalfos, slots: [3, 4], minibossEncounter: true, encounter: OOT_MQ_DC_UPPER_LIZALFOS, unchanged: base_can_kill_lizalfos }
     - { room: 4, enemy: Poe, slots: [0, 1, 2] }
-    - { room: 5, enemy: Dodongo, slots: [4, 5, 6] }
-    - { room: 6, enemy: Gohma Larva, slots: [1, 2], deny: chest-blockers }
-    - { room: 6, enemy: Gohma Larva, slots: [3, 4, 5] }
+    - { room: 5, enemy: Dodongo, slots: [4, 5, 6], encounter: OOT_MQ_DC_COMPASS_DODONGOS, unchanged: base_can_kill_dodongos }
+    - { room: 6, enemy: Gohma Larva, slots: [1, 2], deny: chest-blockers, encounter: OOT_MQ_DC_CLEAR_LARVAE_ROOM, unchanged: base_can_kill_larvae_hatched }
+    - { room: 6, enemy: Gohma Larva, slots: [3, 4, 5], encounter: OOT_MQ_DC_CLEAR_LARVAE_ROOM, unchanged: base_can_kill_larvae_hatched }
     - { room: 7, enemy: Baby Dodongo, slots: [0, 1] }
     - { room: 8, enemy: Armos, slots: [0, 1, 2, 3, 4, 5, 6] }
     - { room: 8, enemy: Baby Dodongo, slots: [13, 14] }
@@ -120,8 +122,8 @@ spawns:
     - { room: 6, enemy: Biri, slots: [0, 1] }
     - { room: 7, enemy: Tailpasaran, slots: [0, 1, 2, 3, 4] }
     - { room: 8, enemy: Biri, slots: [1, 2, 3, 4] }
-    - { room: 9, enemy: Ground Stinger, slots: [0, 1, 2, 3] }
-    - { room: 12, enemy: Shabom, slots: [2, 3, 4, 5, 6, 7, 8, 9, 10] }
+    - { room: 9, enemy: Ground Stinger, slots: [0, 1, 2, 3], encounter: OOT_JABU_BOOMERANG_STINGERS }
+    - { room: 12, enemy: Shabom, slots: [2, 3, 4, 5, 6, 7, 8, 9, 10], encounter: OOT_JABU_COMPASS_SHABOMS, unchanged: base_can_kill_shaboms }
     - { room: 13, enemy: Octorok, slots: [0, 1] }
     - { room: 14, enemy: Ground Stinger, slots: [0, 1, 2] }
     - { room: 14, enemy: Shabom, slots: [10, 11, 12, 13, 14, 15, 16] }
@@ -138,12 +140,12 @@ spawns:
     - { room: 5, enemy: Like Like, slots: [4, 5] }
     - { room: 6, enemy: Bari, slots: [0] }
     - { room: 7, enemy: Lizalfos, slots: [0], minibossEncounter: true }
-    - { room: 11, enemy: Like Like, slots: [5, 6] }
+    - { room: 11, enemy: Like Like, slots: [5, 6], encounter: OOT_MQ_JABU_FALLING_LIKE_LIKE, unchanged: base_can_kill_like_like }
     - { room: 12, enemy: Skullwalltula, slots: [0] }
     - { room: 12, enemy: Tailpasaran, slots: [1, 2, 3] }
     - { room: 12, enemy: Shabom, slots: [9, 10] }
-    - { room: 13, enemy: Keese, slots: [1, 2, 3] }
-    - { room: 13, enemy: Water Stinger, slots: [5, 6] }
+    - { room: 13, enemy: Keese, slots: [1, 2, 3], encounter: OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES, unchanged: base_can_kill_invisible_keese }
+    - { room: 13, enemy: Water Stinger, slots: [5, 6], encounter: OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES, unchanged: base_can_kill_stingers_underwater }
     - { room: 14, enemy: Ground Stinger, slots: [0, 1] }
     - { room: 14, enemy: Like Like, slots: [3] }
     - { room: 14, enemy: Lizalfos, slots: [4], minibossEncounter: true }
@@ -154,29 +156,29 @@ spawns:
     - { room: 3, enemy: Skulltula, slots: [4] }
     - { room: 4, enemy: Bubble, slots: [0] }
     - { room: 5, enemy: Skulltula, slots: [4] }
-    - { room: 6, enemy: Stalfos, slots: [0, 1] }
+    - { room: 6, enemy: Stalfos, slots: [0, 1], encounter: OOT_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 1 }
     - { room: 7, enemy: Octorok, slots: [2] }
     - { room: 7, enemy: Skullwalltula, slots: [3] }
     - { room: 7, enemy: Deku Baba, slots: [4, 5] }
     - { room: 8, enemy: Octorok, slots: [0] }
     - { room: 8, enemy: Skullwalltula, slots: [1, 2, 3] }
     - { room: 8, enemy: Deku Baba, slots: [4, 5] }
-    - { room: 10, enemy: Bubble, slots: [0], deny: chest-blockers }
+    - { room: 10, enemy: Bubble, slots: [0], deny: chest-blockers, encounter: OOT_FOREST_MAP_BUBBLE, unchanged: base_can_kill_bubbles }
     - { room: 11, enemy: Bubble, slots: [0, 1, 2] }
     - { room: 15, enemy: Skulltula, slots: [0, 1, 2] }
     - { room: 17, enemy: Skulltula, slots: [0], deny: chest-blockers }
-    - { room: 18, enemy: Floormaster, slots: [0] }
+    - { room: 18, enemy: Floormaster, slots: [0], encounter: OOT_FOREST_TEMPLE_FLOORMASTER, unchanged: base_can_kill_floormasters }
     - { room: 19, enemy: Wallmaster, slots: [0] }
     - { room: 20, enemy: Bubble, slots: [0, 1] }
     - { room: 20, enemy: Wallmaster, slots: [2] }
-    - { room: 21, enemy: Bubble, slots: [0, 1] }
+    - { room: 21, enemy: Bubble, slots: [0, 1], encounter: OOT_FOREST_GARDEN_BUBBLE, unchanged: base_can_kill_bubbles }
 
   OOT_TEMPLE_FOREST_MQ:
     - { room: 0, enemy: Skullwalltula, slots: [0, 1, 2, 3, 4] }
     - { room: 0, enemy: Skulltula, slots: [5] }
     - { room: 1, enemy: Skulltula, slots: [0, 1, 2] }
-    - { room: 5, enemy: Stalfos, slots: [4] }
-    - { room: 6, enemy: Wolfos, slots: [0, 1] }
+    - { room: 5, enemy: Stalfos, slots: [4], encounter: OOT_MQ_FOREST_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR, unchanged: base_can_kill_stalfos }
+    - { room: 6, enemy: Wolfos, slots: [0, 1], encounter: OOT_MQ_FOREST_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR, unchanged: base_can_kill_wolfos }
     - { room: 7, enemy: Skullwalltula, slots: [2] }
     - { room: 7, enemy: Deku Baba, slots: [3], deny: chest-blockers }
     - { room: 7, enemy: Deku Baba, slots: [4, 5] }
@@ -188,41 +190,41 @@ spawns:
     - { room: 15, enemy: Skulltula, slots: [0, 1, 2, 3, 5, 6] }
     - { room: 15, enemy: Skulltula, slots: [4], deny: chest-blockers }
     - { room: 17, enemy: Skulltula, slots: [0, 1] }
-    - { room: 18, enemy: ReDead, slots: [0] }
+    - { room: 18, enemy: ReDead, slots: [0], encounter: OOT_MQ_FOREST_WEST_GARDEN_REDEAD_BATTLE_CLEAR, unchanged: base_can_kill_redead_gibdo }
     - { room: 19, enemy: Wallmaster, slots: [0] }
     - { room: 20, enemy: Bubble, slots: [0, 1] }
     - { room: 20, enemy: Wallmaster, slots: [2] }
-    - { room: 21, enemy: Floormaster, slots: [0] }
+    - { room: 21, enemy: Floormaster, slots: [0], encounter: OOT_MQ_FOREST_FLOORMASTER_BATTLE_BELOW_HALLWAY_CLEAR, unchanged: base_can_kill_floormasters }
 
   OOT_TEMPLE_FIRE:
     - { room: 0, enemy: Keese, slots: [0, 4] }
     - { room: 1, enemy: Bubble, slots: [1, 5, 11, 12, 13, 14, 15, 16, 22] }
     - { room: 1, enemy: Keese, slots: [3, 6, 8, 17] }
-    - { room: 3, enemy: Flare Dancer, slots: [0], minibossEncounter: true, deny: chest-blockers }
+    - { room: 3, enemy: Flare Dancer, slots: [0], minibossEncounter: true, deny: chest-blockers, encounter: OOT_FIRE_LOWER_FLARE_DANCER }
     - { room: 4, enemy: Torch Slug, slots: [0, 3] }
     - { room: 5, enemy: Torch Slug, slots: [4, 6, 11] }
     - { room: 10, enemy: Keese, slots: [14, 25, 44] }
     - { room: 13, enemy: Keese, slots: [2, 8, 9] }
     - { room: 14, enemy: Keese, slots: [0, 1, 6, 7] }
-    - { room: 15, enemy: Keese, slots: [0, 2, 6] }
-    - { room: 15, enemy: Torch Slug, slots: [1, 3, 5, 7] }
+    - { room: 15, enemy: Keese, slots: [0, 2, 6], encounter: OOT_FIRE_LOWER_LOCKED_DOOR, unchanged: base_can_kill_keese }
+    - { room: 15, enemy: Torch Slug, slots: [1, 3, 5, 7], encounter: OOT_FIRE_LOWER_LOCKED_DOOR, unchanged: base_can_kill_torch_slugs }
     - { room: 16, enemy: Bubble, slots: [0, 1, 2, 3, 4] }
     - { room: 18, enemy: Like Like, slots: [0] }
     - { room: 18, enemy: Flying Floor Tile, slots: [1, 2, 3, 4, 5] }
     - { room: 19, enemy: Like Like, slots: [0] }
     - { room: 19, enemy: Flying Floor Tile, slots: [1, 2, 3, 4, 5, 6, 7, 8] }
     - { room: 21, enemy: Keese, slots: [0, 1, 3, 4] }
-    - { room: 24, enemy: Flare Dancer, slots: [0], minibossEncounter: true }
+    - { room: 24, enemy: Flare Dancer, slots: [0], minibossEncounter: true, encounter: OOT_FIRE_UPPER_FLARE_DANCER }
 
   OOT_TEMPLE_FIRE_MQ:
-    - { room: 3, enemy: Flare Dancer, slots: [0], minibossEncounter: true, deny: chest-blockers }
+    - { room: 3, enemy: Flare Dancer, slots: [0], minibossEncounter: true, deny: chest-blockers, encounter: OOT_MQ_FIRE_HAMMER_LOOP_FLARE_DANCER_CLEAR, unchanged: base_can_kill_flare_dancer }
     - { room: 4, enemy: Lizalfos, slots: [3], minibossEncounter: true }
     - { room: 5, enemy: Skullwalltula, slots: [6] }
     - { room: 5, enemy: Lizalfos, slots: [8, 9, 10, 11], minibossEncounter: true }
     - { room: 7, enemy: Torch Slug, slots: [2, 3] }
     - { room: 14, enemy: Stalfos, slots: [2, 3] }
-    - { room: 15, enemy: Keese, slots: [0] }
-    - { room: 15, enemy: Stalfos, slots: [2, 3] }
+    - { room: 15, enemy: Keese, slots: [0], encounter: OOT_MQ_FIRE_HAMMER_LOOP_FIRST_CLEAR, unchanged: base_can_kill_keese }
+    - { room: 15, enemy: Stalfos, slots: [2, 3], encounter: OOT_MQ_FIRE_HAMMER_LOOP_FIRST_CLEAR, unchanged: base_can_kill_stalfos }
     - room: 17
       enemy: Like Like
       slots: [2]
@@ -232,18 +234,18 @@ spawns:
           deny:
             - { game: oot, actor: Peahat }
             - { game: mm, actor: Peahat }
-    - { room: 18, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
+    - { room: 18, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, encounter: OOT_MQ_FIRE_HAMMER_LOOP_KNUCKLE_CLEAR, unchanged: base_can_kill_iron_knuckles }
     - { room: 18, enemy: Flying Floor Tile, slots: [1, 2, 3, 4, 5] }
     - { room: 19, enemy: Flying Floor Tile, slots: [0, 1, 2, 3, 4, 5, 6, 7] }
-    - { room: 24, enemy: Flare Dancer, slots: [0], minibossEncounter: true }
+    - { room: 24, enemy: Flare Dancer, slots: [0], minibossEncounter: true, encounter: OOT_MQ_FIRE_FLARE_DANCER_AFTER_FIRE_WALLS, unchanged: base_can_kill_flare_dancer }
     - { room: 25, enemy: Lizalfos, slots: [0], minibossEncounter: true }
 
   OOT_TEMPLE_WATER:
     - { room: 0, enemy: Keese, slots: [2, 3] }
     - { room: 0, enemy: Spike, slots: [4, 5] }
     - { room: 0, enemy: Tektite, slots: [12, 13] }
-    - { room: 2, enemy: Shell Blade, slots: [0, 1] }
-    - { room: 2, enemy: Spike, slots: [2, 3, 4, 5, 6] }
+    - { room: 2, enemy: Shell Blade, slots: [0, 1], encounter: OOT_WATER_CENTRAL_PILLAR, unchanged: base_can_kill_shell_blades_underwater }
+    - { room: 2, enemy: Spike, slots: [2, 3, 4, 5, 6], encounter: OOT_WATER_CENTRAL_PILLAR, unchanged: base_can_kill_spike_enemies_underwater }
     - { room: 3, enemy: Shell Blade, slots: [0] }
     - { room: 3, enemy: Tektite, slots: [2, 3] }
     - { room: 4, enemy: Water Stinger, slots: [1, 2, 3, 4] }
@@ -257,16 +259,16 @@ spawns:
     - { room: 12, enemy: Tektite, slots: [3, 4, 5, 6, 7, 8] }
     - { room: 14, enemy: Water Stinger, slots: [0, 1, 2, 3, 4] }
     - { room: 15, enemy: Tektite, slots: [0, 1] }
-    - { room: 18, enemy: Shell Blade, slots: [0, 1, 2], deny: chest-blockers }
-    - { room: 19, enemy: Spike, slots: [0, 2, 3] }
-    - { room: 19, enemy: Spike, slots: [1], deny: chest-blockers }
+    - { room: 18, enemy: Shell Blade, slots: [0, 1, 2], deny: chest-blockers, encounter: OOT_WATER_TORCHES_SHELL_BLADES, unchanged: base_can_kill_shell_blades_underwater }
+    - { room: 19, enemy: Spike, slots: [0, 2, 3], encounter: OOT_WATER_MAP_SPIKES, unchanged: base_can_kill_spike_enemies_underwater }
+    - { room: 19, enemy: Spike, slots: [1], deny: chest-blockers, encounter: OOT_WATER_MAP_SPIKES, unchanged: base_can_kill_spike_enemies_underwater }
 
   OOT_TEMPLE_WATER_MQ:
     - { room: 2, enemy: Spike, slots: [1] }
     - { room: 3, enemy: Stalfos, slots: [5, 6] }
-    - { room: 6, enemy: Stalfos, slots: [2, 3, 4] }
+    - { room: 6, enemy: Stalfos, slots: [2, 3, 4], encounter: OOT_MQ_WATER_BEFORE_DARK_LINK, unchanged: base_can_kill_stalfos }
     - { room: 10, enemy: Lizalfos, slots: [0], minibossEncounter: true }
-    - { room: 14, enemy: Dodongo, slots: [1, 2, 3, 4, 5, 6, 7] }
+    - { room: 14, enemy: Dodongo, slots: [1, 2, 3, 4, 5, 6, 7], encounter: OOT_MQ_WATER_SIDE_LOOP_DODONGO, unchanged: base_can_kill_dodongos }
     - { room: 16, enemy: Stalfos, slots: [1] }
     - { room: 18, enemy: Spike, slots: [0], deny: chest-blockers }
     - { room: 18, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true }
@@ -277,8 +279,8 @@ spawns:
     - { room: 0, enemy: Armos, slots: [0, 1] }
     - { room: 0, enemy: Beamos, slots: [2] }
     - { room: 0, enemy: Flying Pot, slots: [12, 13] }
-    - { room: 1, enemy: Armos, slots: [0] }
-    - { room: 1, enemy: Keese, slots: [1, 2, 3, 4] }
+    - { room: 1, enemy: Armos, slots: [0], encounter: OOT_SPIRIT_CHILD_ENTRANCE, unchanged: base_can_kill_armos }
+    - { room: 1, enemy: Keese, slots: [1, 2, 3, 4], encounter: OOT_SPIRIT_CHILD_ENTRANCE, unchanged: base_can_kill_keese }
     - { room: 2, enemy: Keese, slots: [0, 1, 2, 3, 5] }
     - { room: 2, enemy: Wallmaster, slots: [6] }
     - { room: 3, enemy: Bubble, slots: [0] }
@@ -290,7 +292,7 @@ spawns:
     - { room: 5, enemy: Armos, slots: [11] }
     - { room: 5, enemy: Flying Pot, slots: [20, 21] }
     - { room: 8, enemy: Beamos, slots: [4, 5, 6] }
-    - { room: 10, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
+    - { room: 10, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, encounter: OOT_SPIRIT_CHILD_IRON_KNUCKLE, unchanged: base_can_kill_iron_knuckles }
     - { room: 12, enemy: Like Like, slots: [0] }
     - { room: 14, enemy: Wolfos, slots: [0] }
     - { room: 15, enemy: Wallmaster, slots: [8] }
@@ -298,8 +300,8 @@ spawns:
     - { room: 15, enemy: Flying Pot, slots: [10, 11] }
     - { room: 15, enemy: Like Like, slots: [12] }
     - { room: 16, enemy: Beamos, slots: [0] }
-    - { room: 17, enemy: Anubis, slots: [0, 1, 2] }
-    - { room: 17, enemy: Beamos, slots: [3] }
+    - { room: 17, enemy: Anubis, slots: [0, 1, 2], encounter: OOT_SPIRIT_ADULT_ANUBIS, unchanged: base_soul_enemy(SOUL_ENEMY_ANUBIS) }
+    - { room: 17, enemy: Beamos, slots: [3], encounter: OOT_SPIRIT_ADULT_ANUBIS, unchanged: base_can_kill_beamos }
     - { room: 18, enemy: Armos, slots: [0, 1, 2, 3], source: null }
     - { room: 20, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
     - { room: 22, enemy: Torch Slug, slots: [10, 11, 12, 13] }
@@ -308,19 +310,19 @@ spawns:
     - { room: 25, enemy: Flying Pot, slots: [4, 5, 6, 7, 8, 9] }
     - { room: 26, enemy: Bubble, slots: [0, 1, 2] }
     - { room: 26, enemy: Lizalfos, slots: [3, 4] }
-    - { room: 27, enemy: Anubis, slots: [0] }
+    - { room: 27, enemy: Anubis, slots: [0], encounter: OOT_SPIRIT_CHILD_ANUBIS }
 
   OOT_TEMPLE_SPIRIT_MQ:
-    - { room: 1, enemy: Torch Slug, slots: [0, 1] }
+    - { room: 1, enemy: Torch Slug, slots: [0, 1], encounter: OOT_MQ_SPIRIT_CHILD_START, unchanged: base_can_kill_torch_slugs }
     - { room: 1, enemy: Keese, slots: [2, 3], source: null }
-    - { room: 2, enemy: ReDead, slots: [0, 1, 2] }
-    - { room: 3, enemy: Keese, slots: [0, 1, 3, 4] }
-    - { room: 3, enemy: Keese, slots: [2], deny: chest-blockers }
-    - { room: 3, enemy: Anubis, slots: [12], deny: chest-blockers }
-    - { room: 4, enemy: Baby Dodongo, slots: [0, 1] }
-    - { room: 4, enemy: Baby Dodongo, slots: [2, 3], deny: chest-blockers }
-    - { room: 4, enemy: Like Like, slots: [4] }
-    - { room: 4, enemy: Beamos, slots: [11] }
+    - { room: 2, enemy: ReDead, slots: [0, 1, 2], encounter: OOT_MQ_SPIRIT_GIBDOS }
+    - { room: 3, enemy: Keese, slots: [0, 1, 3, 4], encounter: OOT_MQ_SPIRIT_MAP_ROOM, unchanged: base_can_kill_keese }
+    - { room: 3, enemy: Keese, slots: [2], deny: chest-blockers, encounter: OOT_MQ_SPIRIT_MAP_ROOM, unchanged: base_can_kill_keese }
+    - { room: 3, enemy: Anubis, slots: [12], deny: chest-blockers, encounter: OOT_MQ_SPIRIT_MAP_ROOM, unchanged: base_can_kill_anubis }
+    - { room: 4, enemy: Baby Dodongo, slots: [0, 1], encounter: OOT_MQ_SPIRIT_CHILD_CLIMB, unchanged: base_can_kill_baby_dodongos }
+    - { room: 4, enemy: Baby Dodongo, slots: [2, 3], deny: chest-blockers, encounter: OOT_MQ_SPIRIT_CHILD_CLIMB, unchanged: base_can_kill_baby_dodongos }
+    - { room: 4, enemy: Like Like, slots: [4], encounter: OOT_MQ_SPIRIT_CHILD_CLIMB, unchanged: base_can_kill_like_like }
+    - { room: 4, enemy: Beamos, slots: [11], encounter: OOT_MQ_SPIRIT_CHILD_CLIMB, unchanged: base_can_kill_beamos }
     - { room: 5, enemy: Wallmaster, slots: [0], deny: chest-blockers }
     - { room: 5, enemy: Floormaster, slots: [1] }
     - { room: 5, enemy: Flying Pot, slots: [18, 19, 22] }
@@ -328,16 +330,16 @@ spawns:
     - { room: 8, enemy: Bubble, slots: [2, 3, 4] }
     - { room: 8, enemy: Wallmaster, slots: [18, 20] }
     - { room: 9, enemy: Skulltula, slots: [0] }
-    - { room: 10, enemy: Iron Knuckle, slots: [5], minibossEncounter: true }
+    - { room: 10, enemy: Iron Knuckle, slots: [5], minibossEncounter: true, encounter: OOT_MQ_SPIRIT_CHILD_IRON_KNUCKLE, unchanged: base_can_kill_iron_knuckles }
     - { room: 12, enemy: Skulltula, slots: [0, 1, 2, 3, 5, 7, 8] }
     - { room: 12, enemy: Skulltula, slots: [4, 6], deny: chest-blockers }
     - { room: 13, enemy: Moblin, slots: [1] }
-    - { room: 15, enemy: Stalfos, slots: [0, 1] }
-    - { room: 15, enemy: Wallmaster, slots: [2, 7, 9, 11] }
-    - { room: 17, enemy: Beamos, slots: [6, 7, 8, 9] }
+    - { room: 15, enemy: Stalfos, slots: [0, 1], encounter: OOT_MQ_SPIRIT_WALLMASTERS, unchanged: base_can_kill_stalfos }
+    - { room: 15, enemy: Wallmaster, slots: [2, 7, 9, 11], encounter: OOT_MQ_SPIRIT_WALLMASTERS, unchanged: base_can_kill_wallmasters }
+    - { room: 17, enemy: Beamos, slots: [6, 7, 8, 9], encounter: OOT_MQ_SPIRIT_BEAMOS, unchanged: base_can_kill_beamos }
     - { room: 18, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true }
-    - { room: 19, enemy: Floormaster, slots: [0] }
-    - { room: 20, enemy: Iron Knuckle, slots: [5], minibossEncounter: true }
+    - { room: 19, enemy: Floormaster, slots: [0], encounter: OOT_MQ_SPIRIT_FLOORMASTER, unchanged: base_has_lens && base_can_kill_floormasters }
+    - { room: 20, enemy: Iron Knuckle, slots: [5], minibossEncounter: true, encounter: OOT_MQ_SPIRIT_ADULT_KNUCKLE }
     - { room: 21, enemy: ReDead, slots: [0], deny: chest-blockers }
     - { room: 22, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
     - { room: 23, enemy: Skullwalltula, slots: [0] }
@@ -346,50 +348,50 @@ spawns:
     - { room: 26, enemy: Torch Slug, slots: [0] }
     - { room: 26, enemy: Dinolfos, slots: [1], minibossEncounter: true }
     - { room: 26, enemy: Bubble, slots: [6, 7] }
-    - { room: 27, enemy: Stalfos, slots: [7] }
+    - { room: 27, enemy: Stalfos, slots: [7], encounter: OOT_MQ_SPIRIT_STALFOS }
 
   OOT_TEMPLE_SHADOW:
     - { room: 0, enemy: Flying Pot, slots: [6] }
-    - { room: 1, enemy: Keese, slots: [0, 1] }
-    - { room: 1, enemy: ReDead, slots: [2], deny: chest-blockers }
+    - { room: 1, enemy: Keese, slots: [0, 1], encounter: OOT_SHADOW_MAP_ROOM, unchanged: base_can_kill_keese }
+    - { room: 1, enemy: ReDead, slots: [2], deny: chest-blockers, encounter: OOT_SHADOW_MAP_ROOM, unchanged: base_can_kill_redead_gibdo }
     - { room: 2, enemy: Beamos, slots: [0] }
     - { room: 5, enemy: Beamos, slots: [0] }
-    - { room: 7, enemy: ReDead, slots: [0, 1] }
+    - { room: 7, enemy: ReDead, slots: [0, 1], encounter: OOT_SHADOW_COMPASS_REDEADS, unchanged: base_can_kill_redead_gibdo }
     - { room: 8, enemy: Skulltula, slots: [0, 1, 2, 3] }
     - { room: 9, enemy: Bubble, slots: [1] }
     - { room: 9, enemy: Wallmaster, slots: [2] }
     - { room: 9, enemy: Beamos, slots: [5] }
     - { room: 9, enemy: Stalfos, slots: [12] }
-    - { room: 11, enemy: ReDead, slots: [0, 1] }
+    - { room: 11, enemy: ReDead, slots: [0, 1], encounter: OOT_SHADOW_INVISIBLE_SPIKES, unchanged: base_can_kill_redead_gibdo }
     - { room: 13, enemy: ReDead, slots: [0, 1], deny: chest-blockers }
     - { room: 14, enemy: Keese, slots: [0, 1, 2, 3] }
     - { room: 15, enemy: Floormaster, slots: [0, 1] }
-    - { room: 16, enemy: Keese, slots: [0, 1, 2] }
-    - { room: 16, enemy: Like Like, slots: [3] }
+    - { room: 16, enemy: Keese, slots: [0, 1, 2], encounter: OOT_SHADOW_INVISIBLE_BLADES, unchanged: base_can_kill_keese }
+    - { room: 16, enemy: Like Like, slots: [3], encounter: OOT_SHADOW_INVISIBLE_BLADES, unchanged: base_can_kill_like_like }
     - { room: 17, enemy: Floormaster, slots: [0], deny: chest-blockers }
     - { room: 18, enemy: Skulltula, slots: [0] }
     - { room: 19, enemy: ReDead, slots: [0, 1] }
-    - { room: 20, enemy: ReDead, slots: [0, 1] }
+    - { room: 20, enemy: ReDead, slots: [0, 1], encounter: OOT_SHADOW_AFTER_WIND, unchanged: base_can_kill_redead_gibdo }
     - { room: 20, enemy: Flying Pot, slots: [4, 5] }
     - { room: 21, enemy: Stalfos, slots: [13, 14] }
 
   OOT_TEMPLE_SHADOW_MQ:
     - { room: 0, enemy: Flying Pot, slots: [6, 7, 8, 9] }
-    - { room: 1, enemy: ReDead, slots: [0, 2] }
-    - { room: 1, enemy: ReDead, slots: [1, 3], deny: chest-blockers }
+    - { room: 1, enemy: ReDead, slots: [0, 2], encounter: OOT_MQ_SHADOW_TEXTURED_MAZE_SIDE_ROOM_CLEAR, unchanged: base_can_kill_redead_gibdo }
+    - { room: 1, enemy: ReDead, slots: [1, 3], deny: chest-blockers, encounter: OOT_MQ_SHADOW_TEXTURED_MAZE_SIDE_ROOM_CLEAR, unchanged: base_can_kill_redead_gibdo }
     - { room: 5, enemy: Beamos, slots: [0] }
     - { room: 6, enemy: Skulltula, slots: [0, 1, 2] }
     - { room: 6, enemy: Skulltula, slots: [3], deny: chest-blockers }
-    - { room: 7, enemy: ReDead, slots: [0, 1] }
+    - { room: 7, enemy: ReDead, slots: [0, 1], encounter: OOT_MQ_SHADOW_FIRST_BEAMOS_FORK_GIBDOS_CLEAR, unchanged: base_can_kill_redead_gibdo }
     - { room: 8, enemy: Skulltula, slots: [1] }
     - { room: 8, enemy: Beamos, slots: [2, 3] }
     - { room: 9, enemy: Bubble, slots: [5] }
     - { room: 9, enemy: Beamos, slots: [6, 7, 10] }
-    - { room: 11, enemy: ReDead, slots: [8, 9] }
+    - { room: 11, enemy: ReDead, slots: [8, 9], encounter: OOT_MQ_SHADOW_INVISIBLE_SPIKE_FLOORS_REDEADS_CLEAR, unchanged: base_can_kill_redead_gibdo }
     - { room: 13, enemy: Keese, slots: [0, 1, 2, 3] }
     - { room: 13, enemy: Skulltula, slots: [4, 5], deny: chest-blockers }
     - { room: 13, enemy: Skulltula, slots: [6, 7] }
-    - { room: 14, enemy: Stalfos, slots: [4, 5] }
+    - { room: 14, enemy: Stalfos, slots: [4, 5], encounter: OOT_MQ_SHADOW_DUAL_STAIRCASE_STALFOS_CLEAR, unchanged: base_can_kill_stalfos }
     - { room: 15, enemy: Bubble, slots: [0, 1] }
     - { room: 15, enemy: Like Like, slots: [2] }
     - { room: 16, enemy: Keese, slots: [0, 1, 2] }
@@ -397,7 +399,7 @@ spawns:
     - { room: 18, enemy: Skulltula, slots: [0] }
     - { room: 19, enemy: ReDead, slots: [0, 1, 3] }
     - { room: 19, enemy: ReDead, slots: [2], deny: chest-blockers }
-    - { room: 20, enemy: ReDead, slots: [0, 1] }
+    - { room: 20, enemy: ReDead, slots: [0, 1], encounter: OOT_MQ_SHADOW_AFTER_WIND_TUNNEL_GIBDOS_CLEAR, unchanged: base_can_kill_redead_gibdo }
     - { room: 20, enemy: Flying Pot, slots: [5, 6] }
     - { room: 21, enemy: Skullwalltula, slots: [3] }
     - { room: 21, enemy: Skulltula, slots: [4] }
@@ -432,11 +434,11 @@ spawns:
     - { room: 6, enemy: Skulltula, slots: [3, 4] }
 
   OOT_ICE_CAVERN:
-    - { room: 1, enemy: Freezard, slots: [1, 10, 11, 12] }
+    - { room: 1, enemy: Freezard, slots: [1, 10, 11, 12], encounter: OOT_ICE_ENTRY_FREEZARDS, unchanged: base_can_kill_freezards }
     - { room: 3, enemy: Flying Pot, slots: [11] }
     - { room: 5, enemy: Keese, slots: [3, 4, 5] }
     - { room: 6, enemy: Freezard, slots: [17, 18] }
-    - { room: 7, enemy: Wolfos, slots: [0] }
+    - { room: 7, enemy: Wolfos, slots: [0], encounter: OOT_ICE_CAVERN_WOLFOS, unchanged: base_can_kill_wolfos }
     - { room: 8, enemy: Freezard, slots: [8] }
     - { room: 9, enemy: Keese, slots: [0, 1, 2] }
     - { room: 9, enemy: Freezard, slots: [4, 13, 14] }
@@ -446,12 +448,12 @@ spawns:
   OOT_ICE_CAVERN_MQ:
     - { room: 1, enemy: Freezard, slots: [0] }
     - { room: 1, enemy: Tektite, slots: [1, 2] }
-    - { room: 3, enemy: Wolfos, slots: [5] }
-    - { room: 3, enemy: Freezard, slots: [6, 7] }
+    - { room: 3, enemy: Wolfos, slots: [5], encounter: OOT_MQ_ICE_MAIN_ENEMIES_CLEAR, unchanged: base_can_kill_wolfos }
+    - { room: 3, enemy: Freezard, slots: [6, 7], encounter: OOT_MQ_ICE_MAIN_ENEMIES_CLEAR, unchanged: base_can_kill_freezards }
     - { room: 5, enemy: Wolfos, slots: [3, 4] }
     - { room: 5, enemy: Keese, slots: [5, 6] }
     - { room: 6, enemy: Keese, slots: [3, 4] }
-    - { room: 7, enemy: Stalfos, slots: [3] }
+    - { room: 7, enemy: Stalfos, slots: [3], encounter: OOT_MQ_ICE_FINAL_ROOM_CLEAR, unchanged: base_can_kill_stalfos }
     - { room: 8, enemy: Freezard, slots: [0, 1] }
     - { room: 9, enemy: Freezard, slots: [0, 5] }
     - { room: 9, enemy: Freezard, slots: [1], deny: chest-blockers }
@@ -459,67 +461,73 @@ spawns:
     - { room: 11, enemy: Skullwalltula, slots: [13] }
 
   OOT_GANON_TOWER:
-    - { room: 0, enemy: Dinolfos, slots: [1, 2], minibossEncounter: true }
-    - { room: 2, enemy: Stalfos, slots: [5, 6] }
-    - { room: 4, enemy: Iron Knuckle, slots: [1, 2], minibossEncounter: true }
+    - { room: 0, enemy: Dinolfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_GANON_TOWER_LIZALFOS_CLEAR, unchanged: base_can_kill_dinolfos }
+    - { room: 2, enemy: Stalfos, slots: [5, 6], encounter: OOT_GANON_TOWER_STALFOS_CLEAR, unchanged: base_can_kill_stalfos }
+    - { room: 4, enemy: Iron Knuckle, slots: [1, 2], minibossEncounter: true, encounter: OOT_GANON_TOWER_IRON_KNUCKLE_CLEAR, unchanged: base_can_kill_iron_knuckles }
     - { room: 7, enemy: Keese, slots: [1, 2, 3, 4, 5, 6, 7] }
 
   OOT_GERUDO_TRAINING_GROUND:
-    - { room: 1, enemy: Stalfos, slots: [0, 1] }
+    - { room: 1, enemy: Stalfos, slots: [0, 1], encounter: OOT_GTG_STALFOS, unchanged: base_can_kill_stalfos }
     - { room: 2, enemy: Wallmaster, slots: [4, 5] }
-    - { room: 3, enemy: Wolfos, slots: [1, 2, 5] }
-    - { room: 3, enemy: Wolfos, slots: [4], deny: chest-blockers }
-    - { room: 5, enemy: Torch Slug, slots: [1, 2] }
-    - { room: 5, enemy: Keese, slots: [3, 4] }
+    - { room: 3, enemy: Wolfos, slots: [1, 2, 5], encounter: OOT_GTG_WOLFOS, unchanged: base_can_kill_wolfos }
+    - { room: 3, enemy: Wolfos, slots: [4], deny: chest-blockers, encounter: OOT_GTG_WOLFOS, unchanged: base_can_kill_wolfos }
+    - { room: 5, enemy: Torch Slug, slots: [1, 2], encounter: OOT_GTG_HAMMER_ROOM, unchanged: base_can_kill_torch_slugs }
+    - { room: 5, enemy: Keese, slots: [3, 4], encounter: OOT_GTG_HAMMER_ROOM, unchanged: base_can_kill_keese }
     - { room: 6, enemy: Bubble, slots: [2, 3] }
-    - { room: 7, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true }
-    - { room: 7, enemy: Beamos, slots: [13] }
+    - { room: 7, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true, encounter: OOT_GTG_BEAMOS_ROOM, unchanged: base_can_kill_dinolfos }
+    - { room: 7, enemy: Beamos, slots: [13], encounter: OOT_GTG_BEAMOS_ROOM, unchanged: base_can_kill_beamos }
     - { room: 9, enemy: Shell Blade, slots: [4, 5, 6, 7] }
-    - { room: 10, enemy: Like Like, slots: [0, 1, 2], deny: chest-blockers }
+    - { room: 10, enemy: Like Like, slots: [0, 1, 2], deny: chest-blockers, encounter: OOT_GTG_LIKE_LIKES, unchanged: base_can_kill_like_like }
 
   OOT_GERUDO_TRAINING_GROUND_MQ:
-    - { room: 1, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
+    - { room: 1, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, encounter: OOT_MQ_GTG_IRON_KNUCKLE, unchanged: base_can_kill_iron_knuckles }
     - { room: 2, enemy: Freezard, slots: [0] }
     - { room: 2, enemy: Wallmaster, slots: [17, 21] }
-    - { room: 3, enemy: Stalfos, slots: [4, 5] }
-    - { room: 3, enemy: Skulltula, slots: [6, 7, 8] }
-    - { room: 5, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
-    - { room: 5, enemy: Torch Slug, slots: [1, 2] }
+    - { room: 3, enemy: Stalfos, slots: [4, 5], encounter: OOT_MQ_GTG_STALFOS_CLEAR, unchanged: base_can_kill_stalfos }
+    - { room: 3, enemy: Skulltula, slots: [6, 7, 8], encounter: OOT_MQ_GTG_STALFOS_CLEAR, unchanged: base_can_kill_skulltulas }
+    - { room: 5, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, encounter: OOT_MQ_GTG_KNUCKLE_AND_SLUGS_CLEAR, unchanged: base_can_kill_iron_knuckles }
+    - { room: 5, enemy: Torch Slug, slots: [1, 2], encounter: OOT_MQ_GTG_KNUCKLE_AND_SLUGS_CLEAR, unchanged: base_can_kill_torch_slugs }
     - { room: 6, enemy: Bubble, slots: [1, 2, 3] }
-    - { room: 7, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true }
-    - { room: 7, enemy: Lizalfos, slots: [2], minibossEncounter: true }
-    - { room: 7, enemy: Dodongo, slots: [3, 4] }
-    - { room: 7, enemy: Armos, slots: [5] }
+    - { room: 7, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true, encounter: OOT_MQ_GTG_RIGHT_FIRST_CLEAR, unchanged: base_can_kill_dinolfos }
+    - { room: 7, enemy: Lizalfos, slots: [2], minibossEncounter: true, encounter: OOT_MQ_GTG_RIGHT_FIRST_CLEAR, unchanged: base_can_kill_lizalfos }
+    - { room: 7, enemy: Dodongo, slots: [3, 4], encounter: OOT_MQ_GTG_RIGHT_FIRST_CLEAR, unchanged: base_can_kill_dodongos }
+    - { room: 7, enemy: Armos, slots: [5], encounter: OOT_MQ_GTG_RIGHT_FIRST_CLEAR, unchanged: base_can_kill_armos }
     - { room: 9, enemy: Water Stinger, slots: [0, 1] }
     - { room: 9, enemy: Bari, slots: [3] }
     - { room: 9, enemy: Shell Blade, slots: [4] }
-    - { room: 10, enemy: Freezard, slots: [0] }
-    - { room: 10, enemy: Freezard, slots: [1], deny: chest-blockers }
-    - { room: 10, enemy: Spike, slots: [2, 3, 4] }
+    - { room: 10, enemy: Freezard, slots: [0], encounter: OOT_MQ_GTG_STALFOS_SIDE_CLEAR, unchanged: base_can_kill_freezards }
+    - { room: 10, enemy: Freezard, slots: [1], deny: chest-blockers, encounter: OOT_MQ_GTG_STALFOS_SIDE_CLEAR, unchanged: base_can_kill_freezards }
+    - { room: 10, enemy: Spike, slots: [2, 3, 4], encounter: OOT_MQ_GTG_STALFOS_SIDE_CLEAR, unchanged: base_can_kill_spike_enemies_underwater }
 
   OOT_INSIDE_GANON_CASTLE:
     - { room: 0, enemy: Beamos, slots: [0, 1] }
-    - { room: 2, enemy: Freezard, slots: [0, 1] }
+    - { room: 2, enemy: Freezard, slots: [0, 1], encounter: OOT_GANON_WATER_TRIAL_FREEZARDS, unchanged: base_can_kill_freezards }
     - { room: 3, enemy: Wallmaster, slots: [6] }
-    - { room: 5, enemy: Wolfos, slots: [0], deny: chest-blockers }
+    - { room: 5, enemy: Wolfos, slots: [0], deny: chest-blockers, encounter: OOT_GANON_FOREST_TRIAL_WOLFOS, unchanged: base_can_kill_wolfos }
     - { room: 6, enemy: Beamos, slots: [1] }
     - { room: 8, enemy: Wallmaster, slots: [11] }
     - room: 9
       enemy: Keese
       slots: [6]
+      encounter: OOT_GANON_LIGHT_TRIAL_INVISIBLE_ENEMIES
+      unchanged: base_can_kill_invisible_keese
       position: [[x, set, -1625], [y, set, -240], [z, set, -940]]
       deny: chest-blockers
     - room: 9
       enemy: Keese
       slots: [7]
+      encounter: OOT_GANON_LIGHT_TRIAL_INVISIBLE_ENEMIES
+      unchanged: base_can_kill_invisible_keese
       position: [[x, set, -1710], [y, set, -240], [z, set, -770]]
       deny: chest-blockers
     - room: 9
       enemy: Keese
       slots: [8]
+      encounter: OOT_GANON_LIGHT_TRIAL_INVISIBLE_ENEMIES
+      unchanged: base_can_kill_invisible_keese
       position: [[x, set, -1530], [y, set, -240], [z, set, -775]]
       deny: chest-blockers
-    - { room: 9, enemy: Skulltula, slots: [9], deny: chest-blockers }
+    - { room: 9, enemy: Skulltula, slots: [9], deny: chest-blockers, encounter: OOT_GANON_LIGHT_TRIAL_INVISIBLE_ENEMIES, unchanged: base_can_kill_invisible_skulltulas }
     - { room: 10, enemy: Wallmaster, slots: [1] }
     - { room: 12, enemy: Bubble, slots: [0] }
     - { room: 12, enemy: Like Like, slots: [3], excluded: true }
@@ -530,17 +538,17 @@ spawns:
     - { room: 18, enemy: Wallmaster, slots: [18, 20, 22] }
 
   OOT_INSIDE_GANON_CASTLE_MQ:
-    - { room: 0, enemy: Armos, slots: [0, 1] }
-    - { room: 0, enemy: Iron Knuckle, slots: [2], minibossEncounter: true }
-    - { room: 0, enemy: Bubble, slots: [9, 10] }
+    - { room: 0, enemy: Armos, slots: [0, 1], encounter: OOT_MQ_GANON_OPEN_MAIN, unchanged: base_can_kill_armos }
+    - { room: 0, enemy: Iron Knuckle, slots: [2], minibossEncounter: true, encounter: OOT_MQ_GANON_OPEN_MAIN, unchanged: base_can_kill_iron_knuckles }
+    - { room: 0, enemy: Bubble, slots: [9, 10], encounter: OOT_MQ_GANON_OPEN_MAIN, unchanged: base_can_kill_bubbles }
     - { room: 2, enemy: Freezard, slots: [1, 2, 3] }
     - { room: 3, enemy: Keese, slots: [0, 3, 4, 5] }
-    - { room: 5, enemy: Stalfos, slots: [1, 2] }
+    - { room: 5, enemy: Stalfos, slots: [1, 2], encounter: OOT_MQ_GANON_FOREST_ENEMIES, unchanged: base_can_kill_stalfos }
     - { room: 6, enemy: Armos, slots: [1] }
     - { room: 6, enemy: Beamos, slots: [8, 9, 10, 11, 12, 13] }
     - { room: 8, enemy: Beamos, slots: [3] }
-    - { room: 9, enemy: Torch Slug, slots: [6, 7] }
-    - { room: 9, enemy: Dinolfos, slots: [8], minibossEncounter: true }
+    - { room: 9, enemy: Torch Slug, slots: [6, 7], encounter: OOT_MQ_GANON_LIGHT_ENEMIES, unchanged: base_can_kill_torch_slugs }
+    - { room: 9, enemy: Dinolfos, slots: [8], minibossEncounter: true, encounter: OOT_MQ_GANON_LIGHT_ENEMIES, unchanged: base_can_kill_dinolfos }
     - { room: 10, enemy: Skullwalltula, slots: [3] }
     - { room: 12, enemy: Bubble, slots: [5] }
     - { room: 12, enemy: Beamos, slots: [6, 7, 8, 9] }
@@ -564,10 +572,10 @@ spawns:
     - { room: 0, enemy: ReDead, slots: [0, 1, 2, 3, 4, 5, 6, 7] }
 
   OOT_GROTTOS:
-    - { room: 2, enemy: ReDead, slots: [0, 1] }
+    - { room: 2, enemy: ReDead, slots: [0, 1], encounter: OOT_KAKARIKO_GROTTO_REDEADS, unchanged: base_can_kill_redead_gibdo }
     - { room: 4, enemy: Skulltula, slots: [0] }
     - { room: 5, enemy: Octorok, slots: [0] }
-    - { room: 7, enemy: Wolfos, slots: [0, 1] }
+    - { room: 7, enemy: Wolfos, slots: [0, 1], encounter: OOT_SACRED_MEADOW_GROTTO_WOLFOS }
     - { room: 8, enemy: Skullwalltula, slots: [0, 1] }
     - { room: 10, enemy: Tektite, slots: [2] }
     - { room: 13, enemy: Skulltula, slots: [0] }
@@ -576,7 +584,7 @@ spawns:
     - { room: 0, enemy: ReDead, slots: [1], deny: chest-blockers }
 
   OOT_TOMB_ROYAL:
-    - { room: 0, enemy: Keese, slots: [0, 1, 3, 4] }
+    - { room: 0, enemy: Keese, slots: [0, 1, 3, 4], encounter: OOT_ROYAL_TOMB_KEESE, unchanged: base_can_kill_keese }
     - { room: 1, enemy: ReDead, slots: [0, 1, 2] }
 
   OOT_TOMB_DAMPE_WINDMILL:
@@ -614,7 +622,7 @@ spawns:
     - { room: 1, setup: 2, enemy: Deku Baba, slots: [2, 3, 4, 5, 6, 7] }
 
   OOT_SACRED_FOREST_MEADOW:
-    - { room: 0, enemy: Wolfos, slots: [1], deny: frozen-enemies }
+    - { room: 0, enemy: Wolfos, slots: [1], deny: frozen-enemies, encounter: OOT_SACRED_MEADOW_CHILD_WOLFOS }
     - { room: 0, enemy: Deku Scrub, slots: [5, 6, 7, 8, 9, 10] }
     - { room: 0, setup: 2, enemy: Moblin, slots: [5, 6, 7, 8, 9, 10] }
 
@@ -663,36 +671,36 @@ spawns:
   MM_GROTTOS:
     - { room: 1, enemy: Skullwalltula, slots: [0] }
     - { room: 1, enemy: Skulltula, slots: [1] }
-    - { room: 4, grotto: 19, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 20, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 21, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 22, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 23, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 24, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 25, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 26, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 27, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 28, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 29, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 30, enemy: Mini Baba, slots: [4, 8, 13] }
-    - { room: 4, grotto: 31, enemy: Mini Baba, slots: [4, 8, 13] }
+    - { room: 4, grotto: 19, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_PATH_TO_SNOWHEAD_GROTTO_STICKS, MM_PATH_TO_SNOWHEAD_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 20, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_IKANA_VALLEY_GROTTO_STICKS, MM_IKANA_VALLEY_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 21, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_ZORA_CAPE_GROTTO_STICKS, MM_ZORA_CAPE_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 22, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_ROAD_TO_IKANA_GROTTO_STICKS, MM_ROAD_TO_IKANA_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 23, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_GREAT_BAY_GROTTO_STICKS, MM_GREAT_BAY_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 24, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_IKANA_GRAVEYARD_GROTTO_STICKS, MM_IKANA_GRAVEYARD_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 25, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_TWIN_ISLANDS_RAMP_GROTTO_STICKS, MM_TWIN_ISLANDS_RAMP_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 26, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_PILLAR_GROTTO_STICKS, MM_PILLAR_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 27, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_MOUNTAIN_VILLAGE_GROTTO_STICKS, MM_MOUNTAIN_VILLAGE_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 28, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_WOODS_OF_MYSTERY_GROTTO_STICKS, MM_WOODS_OF_MYSTERY_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 29, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_SOUTHERN_SWAMP_GROTTO_STICKS, MM_SOUTHERN_SWAMP_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 30, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_ROAD_TO_SOUTHERN_SWAMP_GROTTO_STICKS, MM_ROAD_TO_SOUTHERN_SWAMP_GROTTO_NUTS], unchanged: vanilla }
+    - { room: 4, grotto: 31, enemy: Mini Baba, slots: [4, 8, 13], encounter: [MM_GRASS_GROTTO_STICKS, MM_GRASS_GROTTO_NUTS], unchanged: vanilla }
     - { room: 5, enemy: Skulltula, slots: [3], deny: chest-blockers }
     - { room: 6, enemy: Deku Baba, slots: [2] }
-    - { room: 7, enemy: Dodongo, slots: [0, 1] }
+    - { room: 7, enemy: Dodongo, slots: [0, 1], encounter: MM_TERMINA_FIELD_DODONGOS }
     - { room: 8, enemy: Deku Baba, slots: [0, 13] }
     - { room: 8, enemy: Boe, slots: [1, 4, 5, 6, 7, 8, 10, 11, 12, 15] }
     - { room: 8, enemy: Skullwalltula, slots: [2, 3, 9, 14] }
     - { room: 11, enemy: Bio Baba (inert), slots: [2, 6] }
     - { room: 11, enemy: Bio Baba, slots: [4, 7] }
-    - { room: 13, enemy: Peahat, slots: [0], deny: chest-blockers }
-    - { room: 14, enemy: Mini Baba, slots: [0, 1, 6] }
+    - { room: 13, enemy: Peahat, slots: [0], deny: chest-blockers, encounter: MM_TERMINA_FIELD_PEAHAT }
+    - { room: 14, enemy: Mini Baba, slots: [0, 1, 6], encounter: MM_TWIN_ISLANDS_GROTTO_BABA_STICKS, unchanged: vanilla }
 
   MM_BENEATH_THE_GRAVEYARD:
-    - { room: 1, enemy: Bad Bat, slots: [0], deny: chest-blockers }
-    - { room: 2, enemy: Iron Knuckle, slots: [1], minibossEncounter: true }
+    - { room: 1, enemy: Bad Bat, slots: [0], deny: chest-blockers, encounter: MM_GRAVEYARD_BAD_BAT }
+    - { room: 2, enemy: Iron Knuckle, slots: [1], minibossEncounter: true, encounter: [MM_GRAVEYARD_FLATS_KNUCKLE, MM_GRAVEYARD_FLATS_KNUCKLE_SONG] }
     - { room: 3, enemy: Keese, slots: [0, 1, 2, 3] }
     - { room: 3, enemy: Skulltula, slots: [4, 5, 6] }
-    - { room: 4, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, deny: chest-blockers }
+    - { room: 4, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, deny: chest-blockers, encounter: MM_GRAVEYARD_IRON_KNUCKLE }
 
   MM_IKANA_CANYON:
     - { room: 0, enemy: Octorok, slots: [4, 5] }
@@ -716,7 +724,7 @@ spawns:
     - { room: 3, enemy: Skullfish, slots: [6, 7, 8] }
     - { room: 3, enemy: Real Bombchu, slots: [9], deny: chest-blockers }
     - { room: 3, enemy: Bio Baba, slots: [18, 19] }
-    - { room: 4, enemy: Armos, slots: [1, 2, 3, 4] }
+    - { room: 4, enemy: Armos, slots: [1, 2, 3, 4], encounter: MM_STONE_TOWER_LAVA_ROOM_ARMOS }
     - { room: 7, enemy: Boe, slots: [1, 2, 3, 4] }
     - { room: 7, enemy: Nejiron, slots: [24, 25] }
     - { room: 7, enemy: Nejiron, slots: [26], deny: chest-blockers }
@@ -740,23 +748,23 @@ spawns:
     - { room: 0, enemy: Dragonfly, slots: [19, 20] }
     - { room: 0, enemy: Moths, slots: [23, 24] }
     - { room: 1, enemy: Mini Baba, slots: [3] }
-    - { room: 1, enemy: Deku Baba, slots: [4] }
+    - { room: 1, enemy: Deku Baba, slots: [4], encounter: MM_WFT_MAIN_DEKU_BABA }
     - { room: 1, enemy: Moths, slots: [13] }
     - { room: 1, enemy: Carnivorous Lily Pad, slots: [16, 17, 18] }
     - { room: 2, enemy: Skulltula, slots: [1, 2] }
     - { room: 2, enemy: Boe, slots: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
     - { room: 3, enemy: Mini Baba, slots: [1] }
-    - { room: 3, enemy: Skulltula, slots: [3] }
+    - { room: 3, enemy: Skulltula, slots: [3], encounter: MM_WFT_MAZE_SKULLTULA }
     - { room: 3, enemy: Deku Baba, slots: [4] }
     - { room: 3, enemy: Moths, slots: [7] }
-    - { room: 4, enemy: Dragonfly, slots: [3, 4] }
+    - { room: 4, enemy: Dragonfly, slots: [3, 4], encounter: MM_WFT_COMPASS_ROOM_ENEMIES, unchanged: can_kill_dragonflies }
     - { room: 5, enemy: Moths, slots: [3, 4], deny: chest-blockers }
     - { room: 5, enemy: Moths, slots: [5] }
     - { room: 5, enemy: Carnivorous Lily Pad, slots: [10, 11, 12, 13] }
-    - { room: 6, enemy: Snapper, slots: [0, 2] }
-    - { room: 6, enemy: Snapper, slots: [1], deny: chest-blockers }
-    - { room: 7, enemy: Dinolfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -431, 0] }
-    - { room: 9, enemy: Boe, slots: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] }
+    - { room: 6, enemy: Snapper, slots: [0, 2], encounter: MM_WFT_MAP_ROOM_ENEMIES, unchanged: can_kill_snappers_flowers }
+    - { room: 6, enemy: Snapper, slots: [1], deny: chest-blockers, encounter: MM_WFT_MAP_ROOM_ENEMIES, unchanged: can_kill_snappers_flowers }
+    - { room: 7, enemy: Dinolfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -431, 0], encounter: MM_WFT_BOW_ROOM_ENEMIES, unchanged: can_kill_dinolfos }
+    - { room: 9, enemy: Boe, slots: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], encounter: MM_WFT_DARK_ROOM_ENEMIES, unchanged: can_kill_boes }
     - { room: 10, enemy: Dragonfly, slots: [4, 5] }
 
   MM_PATH_MOUNTAIN_VILLAGE:
@@ -789,17 +797,17 @@ spawns:
     - { room: 0, enemy: Wolfos, slots: [10] }
     - { room: 0, enemy: Boe, slots: [11, 12, 13, 14, 15, 16] }
     - { room: 1, enemy: Wolfos, slots: [10, 11] }
-    - { room: 2, enemy: Freezard, slots: [14, 16] }
-    - { room: 2, enemy: Freezard, slots: [15], deny: chest-blockers }
+    - { room: 2, enemy: Freezard, slots: [14, 16], encounter: MM_SNOWHEAD_BRIDGE_FREEZARDS }
+    - { room: 2, enemy: Freezard, slots: [15], deny: chest-blockers, encounter: MM_SNOWHEAD_BRIDGE_FREEZARDS }
     - { room: 3, enemy: Flying Pot, slots: [8, 9] }
     - { room: 4, enemy: Red Bubble, slots: [18, 19, 20, 21, 23, 24, 26] }
     - { room: 4, enemy: Red Bubble, slots: [22, 25], deny: chest-blockers }
-    - { room: 5, enemy: Freezard, slots: [22, 23, 24] }
+    - { room: 5, enemy: Freezard, slots: [22, 23, 24], encounter: MM_SNOWHEAD_PILLAR_FREEZARDS }
     - { room: 8, enemy: Boe, slots: [6, 7, 8, 9, 10] }
     - { room: 9, enemy: Real Bombchu, slots: [1] }
     - { room: 9, enemy: Freezard, slots: [5] }
     - { room: 10, enemy: Eeno, slots: [7, 16] }
-    - { room: 11, enemy: Dinolfos, slots: [2, 3], minibossEncounter: true }
+    - { room: 11, enemy: Dinolfos, slots: [2, 3], minibossEncounter: true, encounter: MM_SNOWHEAD_DINOLFOS, unchanged: can_kill_dinolfos }
 
   MM_PIRATE_FORTRESS_INTERIOR:
     - { room: 3, enemy: Shell Blade, slots: [0] }
@@ -836,7 +844,7 @@ spawns:
     - { room: 0, enemy: Eeno, slots: [9, 10, 11, 12, 13, 14, 15, 16, 17, 142, 143, 144] }
     - { room: 0, enemy: Bad Bat, slots: [19, 20] }
     - { room: 0, enemy: ChuChu, slots: [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42] }
-    - { room: 0, enemy: Deku Baba, slots: [43, 44, 45, 46] }
+    - { room: 0, enemy: Deku Baba, slots: [43, 44, 45, 46], encounter: [MM_TERMINA_FIELD_BABA_BOTH_STICKS, MM_TERMINA_FIELD_BABA_NUTS], unchanged: vanilla }
     - { room: 0, enemy: Dodongo, slots: [52, 53, 54] }
     - { room: 0, enemy: Takkuri, slots: [55, 56] }
     - { room: 0, enemy: Blue Bubble, slots: [57, 58, 59, 60, 61, 62, 63] }
@@ -871,7 +879,7 @@ spawns:
     - { room: 0, enemy: Wolfos, slots: [0, 1, 2, 3, 4] }
     - { room: 0, enemy: Bad Bat, slots: [6, 7, 8] }
     - { room: 0, enemy: ChuChu, slots: [9, 10, 11, 12] }
-    - { room: 0, enemy: Deku Baba, slots: [13, 14] }
+    - { room: 0, enemy: Deku Baba, slots: [13, 14], encounter: [MM_ROAD_TO_SWAMP_BABA_STICKS, MM_ROAD_TO_SWAMP_BABA_NUTS], unchanged: vanilla }
 
   MM_IKANA_GRAVEYARD:
     - { room: 0, enemy: Stalchild, slots: [0, 1, 2, 13, 14, 15, 16, 17, 18] }
@@ -882,8 +890,8 @@ spawns:
 
   MM_SOUTHERN_SWAMP:
     - { room: 0, enemy: Octorok, slots: [3] }
-    - { room: 0, enemy: Deku Baba, slots: [4] }
-    - { room: 0, enemy: Mini Baba, slots: [6, 44] }
+    - { room: 0, enemy: Deku Baba, slots: [4], encounter: MM_SWAMP_BABA_NUTS, unchanged: vanilla }
+    - { room: 0, enemy: Mini Baba, slots: [6, 44], encounter: MM_SWAMP_BABA_NUTS, unchanged: vanilla }
     - { room: 1, enemy: Dragonfly, slots: [6, 7] }
     - { room: 2, enemy: Deku Baba, slots: [2] }
     - { room: 2, enemy: Mini Baba, slots: [3] }
@@ -899,8 +907,8 @@ spawns:
     - { room: 1, enemy: Dexihand, slots: [8, 9] }
     - { room: 2, enemy: ChuChu, slots: [0] }
     - { room: 2, enemy: Real Bombchu, slots: [1] }
-    - { room: 3, enemy: Bio Baba, slots: [1, 2, 3] }
-    - { room: 3, enemy: Bio Baba, slots: [4], deny: chest-blockers }
+    - { room: 3, enemy: Bio Baba, slots: [1, 2, 3], encounter: MM_GBT_BABA_ROOM }
+    - { room: 3, enemy: Bio Baba, slots: [4], deny: chest-blockers, encounter: MM_GBT_BABA_ROOM }
     - { room: 3, enemy: Bio Baba (inert), slots: [5] }
     - { room: 4, enemy: Real Bombchu, slots: [8] }
     - { room: 4, enemy: Bio Baba, slots: [15, 16] }
@@ -909,7 +917,8 @@ spawns:
     - { room: 6, enemy: Shell Blade, slots: [2, 3] }
     - { room: 6, enemy: Skullfish, slots: [6] }
     - { room: 6, enemy: Real Bombchu, slots: [7] }
-    - { room: 8, enemy: Skulltula, slots: [7, 8, 9] }
+    - { room: 8, enemy: Skulltula, slots: [7], encounter: MM_GBT_WATER_WHEEL_SKULLTULA }
+    - { room: 8, enemy: Skulltula, slots: [8, 9] }
     - { room: 10, enemy: ChuChu, slots: [0, 1, 2] }
     - { room: 10, enemy: Real Bombchu, slots: [3] }
     - { room: 12, enemy: Desbreko, slots: [5] }
@@ -918,14 +927,14 @@ spawns:
 
   MM_BENEATH_THE_WELL:
     - { room: 1, enemy: Keese, slots: [2] }
-    - { room: 1, enemy: Mini Baba, slots: [3, 4] }
+    - { room: 1, enemy: Mini Baba, slots: [3, 4], encounter: MM_WELL_EAST_BABA_STICKS, unchanged: vanilla }
     - { room: 1, enemy: Wallmaster, slots: [5] }
     - { room: 1, enemy: Freezard, slots: [20] }
     - { room: 3, enemy: Keese, slots: [0, 1] }
     - { room: 4, enemy: Dexihand, slots: [16] }
     - { room: 5, enemy: Wallmaster, slots: [2] }
-    - { room: 6, enemy: Deku Baba, slots: [0, 1, 2] }
-    - { room: 6, enemy: Mini Baba, slots: [3, 4, 5] }
+    - { room: 6, enemy: Deku Baba, slots: [0, 1, 2], encounter: [MM_WELL_MIDDLE_BABA_BOTH_STICKS, MM_WELL_MIDDLE_BABA_NUTS], unchanged: vanilla }
+    - { room: 6, enemy: Mini Baba, slots: [3, 4, 5], encounter: [MM_WELL_MIDDLE_BABA_BOTH_STICKS, MM_WELL_MIDDLE_BABA_NUTS], unchanged: vanilla }
     - { room: 7, enemy: Skulltula, slots: [1] }
     - { room: 7, enemy: Wallmaster, slots: [4, 5] }
     - { room: 8, enemy: Skulltula, slots: [0, 1, 2], deny: chest-blockers }
@@ -936,8 +945,8 @@ spawns:
     - { room: 0, enemy: Tektite, slots: [45, 46] }
 
   MM_SAKON_HIDEOUT:
-    - { room: 1, enemy: Wolfos, slots: [0] }
-    - { room: 1, enemy: Deku Baba, slots: [36, 37, 38] }
+    - { room: 1, enemy: Wolfos, slots: [0], encounter: MM_SAKON_HIDEOUT }
+    - { room: 1, enemy: Deku Baba, slots: [36, 37, 38], encounter: MM_SAKON_HIDEOUT }
 
   MM_DEKU_SHRINE:
     - { room: 0, enemy: Mad Scrub, slots: [1, 2, 3, 4], excluded: true }
@@ -989,9 +998,9 @@ spawns:
     - { room: 0, enemy: Guay, slots: [5, 6] }
 
   MM_SECRET_SHRINE:
-    - { room: 2, enemy: Dinolfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -439, 0] }
-    - { room: 2, enemy: Dinolfos, slots: [1], minibossEncounter: true, spawnOffset: [0, -435, 0], deny: chest-blockers }
-    - { room: 2, enemy: Dinolfos, slots: [2], minibossEncounter: true, spawnOffset: [0, -435, 0] }
+    - { room: 2, enemy: Dinolfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -439, 0], encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos }
+    - { room: 2, enemy: Dinolfos, slots: [1], minibossEncounter: true, spawnOffset: [0, -435, 0], deny: chest-blockers, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos }
+    - { room: 2, enemy: Dinolfos, slots: [2], minibossEncounter: true, spawnOffset: [0, -435, 0], encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos }
 
   MM_WOODS_MYSTERY:
     - { room: 3, enemy: Snapper, slots: [0] }
@@ -1001,7 +1010,7 @@ spawns:
 
   MM_MOON_LINK:
     - { room: 1, enemy: Dinolfos, slots: [0], minibossEncounter: true }
-    - { room: 3, enemy: Iron Knuckle, slots: [1], minibossEncounter: true, deny: chest-blockers }
+    - { room: 3, enemy: Iron Knuckle, slots: [1], minibossEncounter: true, deny: chest-blockers, encounter: MM_MOON_IRON_KNUCKLE }
 
 # A scripted encounter can control several locations. A missing slot means the whole room.
 # Negative slots distinguish extra enemies generated by a script. An offset is [x, y, z].
@@ -1010,32 +1019,32 @@ named:
   mm-big-slime-scripted:
     enemy: Great Bay Gekko
     locations:
-      - { scene: MM_TEMPLE_GREAT_BAY, room: 5, slot: 0 }
+      - { scene: MM_TEMPLE_GREAT_BAY, room: 5, slot: 0, encounter: MM_GBT_GEKKO }
     sharedController: true
     minibossEncounter: true
 
   mm-captain-keeta-scripted:
     enemy: Captain Keeta
     locations:
-      - { scene: MM_IKANA_GRAVEYARD, room: 1, slot: 33 }
-      - { scene: MM_IKANA_GRAVEYARD, room: 1, setup: 1, slot: 2 }
+      - { scene: MM_IKANA_GRAVEYARD, room: 1, slot: 33, encounter: MM_CAPTAIN_KEETA }
+      - { scene: MM_IKANA_GRAVEYARD, room: 1, setup: 1, slot: 2, encounter: MM_CAPTAIN_KEETA }
     sharedController: true
     minibossEncounter: true
 
   mm-eyegore-scripted:
     enemy: Eyegore
     locations:
-      - { scene: MM_TEMPLE_STONE_TOWER, room: 1, slot: 2 }
-      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 1, slot: 3 }
+      - { scene: MM_TEMPLE_STONE_TOWER, room: 1, slot: 2, encounter: MM_STONE_TOWER_EYEGORE }
+      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 1, slot: 3, encounter: MM_INVERTED_STONE_TOWER_EYEGORE }
     sharedController: true
     deny: chest-blockers
 
   mm-garo-master-scripted:
     enemy: Garo Master
     locations:
-      - { scene: MM_MOON_LINK, room: 2, slot: 0 }
-      - { scene: MM_TEMPLE_STONE_TOWER, room: 10, slot: 0 }
-      - { scene: MM_SECRET_SHRINE, room: 5, slot: 0 }
+      - { scene: MM_MOON_LINK, room: 2, slot: 0, encounter: MM_MOON_GARO_MASTER }
+      - { scene: MM_TEMPLE_STONE_TOWER, room: 10, slot: 0, encounter: MM_STONE_TOWER_GARO_MASTER }
+      - { scene: MM_SECRET_SHRINE, room: 5, slot: 0, encounter: MM_SECRET_SHRINE_GARO }
     sharedController: true
     minibossEncounter: true
     deny: chest-blockers
@@ -1043,15 +1052,15 @@ named:
   mm-gomess-scripted:
     enemy: Gomess
     locations:
-      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 11, slot: 0 }
+      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 11, slot: 0, encounter: MM_INVERTED_STONE_TOWER_GOMESS }
     sharedController: true
     minibossEncounter: true
 
   mm-ikana-throne-scripted:
     enemy: Igos du Ikana
     locations:
-      - { scene: MM_LAIR_IKANA, room: 1, slot: 0 }
-      - { scene: MM_LAIR_IKANA, room: 1, setup: 1, slot: 0 }
+      - { scene: MM_LAIR_IKANA, room: 1, slot: 0, encounter: MM_IKANA_THRONE_ROOM }
+      - { scene: MM_LAIR_IKANA, room: 1, setup: 1, slot: 0, encounter: MM_IKANA_THRONE_ROOM }
     sharedController: true
     minibossEncounter: true
 
@@ -1078,72 +1087,72 @@ named:
   mm-keeta-guards:
     enemy: Stalchild
     locations:
-      - { scene: MM_IKANA_GRAVEYARD, room: 1, slot: 33 }
-      - { scene: MM_IKANA_GRAVEYARD, room: 1, setup: 1, slot: 2 }
+      - { scene: MM_IKANA_GRAVEYARD, room: 1, slot: 33, encounter: MM_KEETA_GUARDS }
+      - { scene: MM_IKANA_GRAVEYARD, room: 1, setup: 1, slot: 2, encounter: MM_KEETA_GUARDS }
     sharedController: true
 
   mm-pirate-fighter-restored:
     enemy: Pirate Fighter
     locations:
-      - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 0, slot: 0 }
-      - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 1, slot: 0 }
-      - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 2, slot: 0 }
+      - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 0, slot: 0, encounter: MM_PIRATE_FIGHTER }
+      - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 1, slot: 0, encounter: MM_PIRATE_FIGHTER }
+      - { scene: MM_PIRATE_FORTRESS_INTERIOR, room: 2, slot: 0, encounter: MM_PIRATE_FIGHTER }
     sharedController: true
 
   mm-poe-hut-amy:
     enemy: Poe Sister
     locations:
-      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0, encounter: MM_GHOST_HUT, unchanged: base_can_kill_poe_sisters, wave: 1 }
     sharedController: true
 
   mm-poe-hut-beth:
     enemy: Poe Sister
     locations:
-      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0, encounter: MM_GHOST_HUT, unchanged: base_can_kill_poe_sisters, wave: 2 }
     sharedController: true
 
   mm-poe-hut-joelle:
     enemy: Poe Sister
     locations:
-      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0, encounter: MM_GHOST_HUT, unchanged: base_can_kill_poe_sisters, wave: 2 }
     sharedController: true
 
   mm-poe-hut-meg:
     enemy: Poe Sister
     locations:
-      - { scene: MM_GHOST_HUT, room: 0, slot: 0 }
+      - { scene: MM_GHOST_HUT, room: 0, slot: 0, encounter: MM_GHOST_HUT, unchanged: base_can_kill_poe_sisters, wave: 3 }
     sharedController: true
     minibossEncounter: true
 
   mm-regular-big-poe-restored:
     enemy: Big Poe
     locations:
-      - { scene: MM_BENEATH_THE_WELL, room: 12, slot: 4 }
+      - { scene: MM_BENEATH_THE_WELL, room: 12, slot: 4, encounter: MM_WELL_BIG_POE }
     sharedController: true
 
   mm-snapper-gekko-scripted:
     enemy: Woodfall Gekko
     locations:
-      - { scene: MM_TEMPLE_WOODFALL, room: 8, slot: 0 }
+      - { scene: MM_TEMPLE_WOODFALL, room: 8, slot: 0, encounter: MM_WFT_GEKKO }
     sharedController: true
     minibossEncounter: true
 
   mm-wart-scripted:
     enemy: Wart
     locations:
-      - { scene: MM_TEMPLE_GREAT_BAY, room: 7, slot: 8 }
-      - { scene: MM_SECRET_SHRINE, room: 4, slot: 0 }
+      - { scene: MM_TEMPLE_GREAT_BAY, room: 7, slot: 8, encounter: MM_GBT_WART }
+      - { scene: MM_SECRET_SHRINE, room: 4, slot: 0, encounter: MM_SECRET_SHRINE_WART }
     sharedController: true
     minibossEncounter: true
 
   mm-wizrobe-scripted:
     enemy: Wizzrobe
     locations:
-      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 4, slot: 1 }
-      - { scene: MM_CASTLE_IKANA, room: 5, slot: 0 }
-      - { scene: MM_TEMPLE_SNOWHEAD, room: 12, slot: 0 }
-      - { scene: MM_TEMPLE_SNOWHEAD, room: 6, slot: 0 }
-      - { scene: MM_SECRET_SHRINE, room: 3, slot: 0 }
+      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 4, slot: 1, encounter: MM_INVERTED_STONE_TOWER_WIZZROBE }
+      - { scene: MM_CASTLE_IKANA, room: 5, slot: 0, encounter: MM_IKANA_CASTLE_WIZZROBE }
+      - { scene: MM_TEMPLE_SNOWHEAD, room: 12, slot: 0, encounter: MM_SNOWHEAD_BOSS_KEY_WIZZROBE }
+      - { scene: MM_TEMPLE_SNOWHEAD, room: 6, slot: 0, encounter: MM_SNOWHEAD_FIRE_ARROW_WIZZROBE }
+      - { scene: MM_SECRET_SHRINE, room: 3, slot: 0, encounter: MM_SECRET_SHRINE_WIZZROBE }
     sharedController: true
     minibossEncounter: true
 
@@ -1175,15 +1184,15 @@ named:
   oot-dark-link-encounter:
     enemy: Dark Link
     locations:
-      - { scene: OOT_TEMPLE_WATER, room: 13 }
+      - { scene: OOT_TEMPLE_WATER, room: 13, encounter: OOT_WATER_DARK_LINK }
     sharedController: true
     minibossEncounter: true
 
   oot-dead-hand-encounter:
     enemy: Dead Hand
     locations:
-      - { scene: OOT_TEMPLE_SHADOW, room: 4 }
-      - { scene: OOT_BOTTOM_OF_THE_WELL, room: 4 }
+      - { scene: OOT_TEMPLE_SHADOW, room: 4, encounter: OOT_DEAD_HAND }
+      - { scene: OOT_BOTTOM_OF_THE_WELL, room: 4, encounter: OOT_DEAD_HAND }
     sharedController: true
     minibossEncounter: true
 
@@ -1200,30 +1209,30 @@ named:
   oot-forest-bow-0:
     enemy: Stalfos
     locations:
-      - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -1 }
-      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -1 }
+      - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -1, encounter: OOT_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 2 }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -1, encounter: OOT_MQ_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 1 }
     virtualFloor: true
 
   oot-forest-bow-1:
     enemy: Stalfos
     locations:
-      - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -2 }
-      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -2 }
+      - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -2, encounter: OOT_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 3 }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -2, encounter: OOT_MQ_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 2 }
     minibossEncounter: true
 
   oot-forest-bow-2:
     enemy: Stalfos
     locations:
-      - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -3 }
-      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -3 }
+      - { scene: OOT_TEMPLE_FOREST, room: 6, slot: -3, encounter: OOT_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 3 }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 6, slot: -3, encounter: OOT_MQ_FOREST_BOW, unchanged: base_can_kill_stalfos, wave: 2 }
 
   oot-gerudo-fighter-restored:
     enemy: Gerudo Fighter
     locations:
-      - { scene: OOT_THIEVES_HIDEOUT, room: 1 }
-      - { scene: OOT_THIEVES_HIDEOUT, room: 2 }
-      - { scene: OOT_THIEVES_HIDEOUT, room: 4 }
-      - { scene: OOT_THIEVES_HIDEOUT, room: 5 }
+      - { scene: OOT_THIEVES_HIDEOUT, room: 1, encounter: OOT_GERUDO_FIGHTER }
+      - { scene: OOT_THIEVES_HIDEOUT, room: 2, encounter: OOT_GERUDO_FIGHTER }
+      - { scene: OOT_THIEVES_HIDEOUT, room: 4, encounter: OOT_GERUDO_FIGHTER }
+      - { scene: OOT_THIEVES_HIDEOUT, room: 5, encounter: OOT_GERUDO_FIGHTER }
     sharedController: true
 
   oot-graveyard-poe-0:

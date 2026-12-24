@@ -3,7 +3,9 @@
   exits:
     "Market": "rusty_key(RUSTY_KEY_TREASURE_CHEST_GAME)"
   doors:
-    "Treasure Chest Game Entrance Room Door to First Green Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game Entrance Room Door to First Green Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   events:
     CHEST_GAME_STARTED: "setting(smallKeyShuffleChestGame, vanilla) && small_keys_tcg(1)"
   locations:
@@ -12,8 +14,12 @@
 "Treasure Chest Game Room 1":
   dungeon: TCG
   doors:
-    "Treasure Chest Game First Green Rupee Room Door to Entrance Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
-    "Treasure Chest Game First Green Rupee Room Door to Second Green Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game First Green Rupee Room Door to Entrance Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
+    "Treasure Chest Game First Green Rupee Room Door to Second Green Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   locations:
     "Treasure Chest Game Room 1 Chest Left": "true"
     "Treasure Chest Game Room 1 Chest Right": "true"
@@ -21,8 +27,12 @@
 "Treasure Chest Game Room 2":
   dungeon: TCG
   doors:
-    "Treasure Chest Game Second Green Rupee Room Door to First Green Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
-    "Treasure Chest Game Second Green Rupee Room Door to First Blue Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game Second Green Rupee Room Door to First Green Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
+    "Treasure Chest Game Second Green Rupee Room Door to First Blue Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   locations:
     "Treasure Chest Game Room 2 Chest Left": "true"
     "Treasure Chest Game Room 2 Chest Right": "true"
@@ -30,8 +40,12 @@
 "Treasure Chest Game Room 3":
   dungeon: TCG
   doors:
-    "Treasure Chest Game First Blue Rupee Room Door to Second Green Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
-    "Treasure Chest Game First Blue Rupee Room Door to Second Blue Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game First Blue Rupee Room Door to Second Green Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
+    "Treasure Chest Game First Blue Rupee Room Door to Second Blue Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   locations:
     "Treasure Chest Game Room 3 Chest Left": "true"
     "Treasure Chest Game Room 3 Chest Right": "true"
@@ -39,8 +53,12 @@
 "Treasure Chest Game Room 4":
   dungeon: TCG
   doors:
-    "Treasure Chest Game Second Blue Rupee Room Door to First Blue Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
-    "Treasure Chest Game Second Blue Rupee Room Door to Red Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game Second Blue Rupee Room Door to First Blue Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
+    "Treasure Chest Game Second Blue Rupee Room Door to Red Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   locations:
     "Treasure Chest Game Room 4 Chest Left": "true"
     "Treasure Chest Game Room 4 Chest Right": "true"
@@ -48,8 +66,12 @@
 "Treasure Chest Game Room 5":
   dungeon: TCG
   doors:
-    "Treasure Chest Game Red Rupee Room Door to Prize Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
-    "Treasure Chest Game Red Rupee Room Door to Second Blue Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game Red Rupee Room Door to Prize Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
+    "Treasure Chest Game Red Rupee Room Door to Second Blue Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   locations:
     "Treasure Chest Game Room 5 Chest Left": "true"
     "Treasure Chest Game Room 5 Chest Right": "true"
@@ -57,6 +79,8 @@
 "Treasure Chest Game Room 6":
   dungeon: TCG
   doors:
-    "Treasure Chest Game Prize Room Door to Red Rupee Room": "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+    "Treasure Chest Game Prize Room Door to Red Rupee Room":
+      requires: "cond(setting(smallKeyShuffleChestGame, vanilla), event(CHEST_GAME_STARTED), true)"
+      carry: true
   locations:
     "Treasure Chest Game HP": "true"

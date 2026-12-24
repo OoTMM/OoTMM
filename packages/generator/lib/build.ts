@@ -5,6 +5,7 @@ import { sync as globSync } from 'glob';
 import JSZip from 'jszip';
 import childProcess from 'child_process';
 import { Monitor } from '@ootmm/core';
+import { ENEMY_ACTOR_CATALOG } from '@ootmm/data';
 
 import { codegen as comboCodegen } from './combo/codegen';
 import { customAssetsKeep, customFiles, custom } from './combo/custom';
@@ -12,7 +13,7 @@ import { cosmeticsAssets } from './combo/cosmetics';
 import { decompressGames } from './combo/decompress';
 import { Patchfile } from './combo/patch-build/patchfile';
 import { CodeGen } from './combo/util/codegen';
-import { MM_STATIC_LIMIT, PAYLOAD_LAYOUT } from './combo/config';
+import { CONFIG, MM_STATIC_LIMIT, PAYLOAD_LAYOUT } from './combo/config';
 
 import { setupAssetsMap } from './build/build-assets-map';
 import { refreshEnemyMemory } from './build/refresh-enemy-memory';
@@ -92,6 +93,19 @@ async function codegenCustomAssets(monitor: Monitor) {
   ]);
 
   const roms = await decompressGames(monitor, { oot, mm });
+  const pullsPlayer = ENEMY_ACTOR_CATALOG.filter(({ game, actorId }) => {
+    const rom = roms[game].rom;
+    const view = new DataView(rom.buffer, rom.byteOffset, rom.byteLength);
+    const entry = CONFIG[game].actorsOvlAddr + actorId * 32;
+    const start = view.getUint32(entry);
+    const profile = start + view.getUint32(entry + 20) - view.getUint32(entry + 8);
+    return start && profile >= start && profile + 8 <= view.getUint32(entry + 4) &&
+      (view.getUint32(profile + 4) & (1 << 10));
+  }).map(({ game, actorId }) => `  '${game}/${actorId}',`);
+  const flags = `export const HOOKSHOT_PULLS_PLAYER = new Set([\n${pullsPlayer.join('\n')}\n]);\n`;
+  const flagsPath = path.resolve(import.meta.dirname, '../../core/src/enemy-hookshot-data.ts');
+  if (await fs.readFile(flagsPath, 'utf8') !== flags)
+    await fs.writeFile(flagsPath, flags);
   const customDefines = await custom(monitor, roms, new Patchfile());
   await custom(monitor, roms, new Patchfile(), true);
   const cg = new CodeGen('build/include/custom.h', 'CUSTOM_H');

@@ -129,7 +129,9 @@
   exits:
     "Ice Cavern Vanilla Push Block Room": "has_blue_fire || hookshot_anywhere"
   doors:
-    "MQ Ice Cavern Pre-Boss Corridor Door to Boss Room": "true"
+    "MQ Ice Cavern Pre-Boss Corridor Door to Boss Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Ice Cavern Pot Final Corridor 1": "true"
     "MQ Ice Cavern Pot Final Corridor 2": "true"
@@ -142,7 +144,9 @@
   exits:
     "Ice Cavern Serenade Room Inside Pit of Water": "event(ICE_MQ_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   doors:
-    "MQ Ice Cavern Boss Room Door to Pre-Boss Corridor": "event(ICE_MQ_FINAL_ROOM_CLEAR)"
+    "MQ Ice Cavern Boss Room Door to Pre-Boss Corridor":
+      requires: "event(ICE_MQ_FINAL_ROOM_CLEAR)"
+      carry: true
   events:
     ICE_MQ_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_ICE_FINAL_ROOM_CLEAR)"
   locations:
@@ -154,14 +158,18 @@
   exits:
     "Ice Cavern Serenade Room": "can_swim" #Might be able to use irons + hookshot anywhere too, rather than needing to float.
   doors:
-    "MQ Ice Cavern Boss Room Door to After Boss Corridor": "can_sink"
+    "MQ Ice Cavern Boss Room Door to After Boss Corridor":
+      requires: "can_sink"
+      carry: false
 
 "Ice Cavern Ledge After Shiek Water Section":
   dungeon: IC
   exits:
     "Ice Cavern Ledge After Shiek": "can_swim_or_sink"
   doors:
-    "MQ Ice Cavern After Boss Corridor Door to Boss Room": "can_sink"
+    "MQ Ice Cavern After Boss Corridor Door to Boss Room":
+      requires: "can_sink"
+      carry: false
 
 "Ice Cavern Ledge After Shiek":
   dungeon: IC

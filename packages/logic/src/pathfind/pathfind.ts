@@ -420,7 +420,10 @@ export class Pathfinder {
     const newAreaData = previousAreaData ? mergeAreaData(previousAreaData, sourceAreaData) : cloneAreaData(sourceAreaData);
     const worldArea = world.areas[area];
 
-    if (worldArea.game === 'oot') {
+    if (worldArea.carrying === 'burning_stick') {
+      if (worldArea.game === 'mm' && !newAreaData.mmTime && !newAreaData.mmTime2)
+        return;
+    } else if (worldArea.game === 'oot') {
       newAreaData.ootTime |= ootTimeMask(worldArea.time);
     } else {
       /* MM: Expand the time range */
@@ -458,7 +461,7 @@ export class Pathfinder {
       }
     }
 
-    if (area !== fromArea && (worldArea.game === 'oot'
+    if (!worldArea.carrying && area !== fromArea && (worldArea.game === 'oot'
       ? worldArea.ageChange && ws.events.has(EVENT_TIME_TRAVEL)
       : this.settings.crossAge && ws.items.has(Items.MM_MASK_ADULT))) {
       const otherAge = age === AGE_CHILD ? AGE_ADULT : AGE_CHILD;
@@ -654,12 +657,12 @@ export class Pathfinder {
       const world = this.worlds[worldId];
       for (const [area, areaData] of ws.ages[AGE_CHILD].areas) {
         const a = world.areas[area];
-        if (a.game === 'mm')
+        if (a.game === 'mm' && !a.carrying)
           this.exploreArea(worldId, AGE_ADULT, area, areaData, area);
       }
       for (const [area, areaData] of ws.ages[AGE_ADULT].areas) {
         const a = world.areas[area];
-        if (a.game === 'mm')
+        if (a.game === 'mm' && !a.carrying)
           this.exploreArea(worldId, AGE_CHILD, area, areaData, area);
       }
     }
@@ -1165,7 +1168,7 @@ export class Pathfinder {
         areaData.flagsOff = (areaData.flagsOff | r.flagsOff) >>> 0;
       }
       /* If we come from OoT, we can song of time to get back to day 1 */
-      if (reset) {
+      if (reset && !exitArea.carrying) {
         areaData.mmTime = (areaData.mmTime | 1);
       }
 

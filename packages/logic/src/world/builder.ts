@@ -6,13 +6,14 @@ import { buildDungeonControls } from './dungeon-controls';
 
 import { cloneDeep, mapValues } from 'lodash-es';
 import { gameId, MACROS, WORLD, REGIONS, CHECKS, GAMES, GOSSIPS_BY_LOCATION } from '@ootmm/data';
-import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyPlacementLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules, isEmptyEnemyPlacement } from '@ootmm/core';
+import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyHookshotSoul, enemyPlacementLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules, isEmptyEnemyPlacement } from '@ootmm/core';
 import { itemByID, ItemHelpers, SharedItemGroups } from '../items';
 import { ExprParser, exprTrue, MM_TIME_SLICES } from '../expr';
 import { defaultPrices } from '../price';
 import type { ResolvedWorldFlags } from './flags';
 import { resolveWorldFlags } from './flags';
 import { buildDoorAreas } from './doors';
+import { prepareRoutes } from './transport';
 
 export const BOSS_INDEX_BY_DUNGEON = {
   DT: 0,
@@ -75,6 +76,10 @@ function cloneWorldArea(worldArea: WorldArea): WorldArea {
   return {
     exits: { ...worldArea.exits },
     doorRoom: worldArea.doorRoom,
+    doorParent: worldArea.doorParent,
+    routes: worldArea.routes,
+    resources: worldArea.resources,
+    carrying: worldArea.carrying,
     doorLock: worldArea.doorLock,
     events: { ...worldArea.events },
     locations: { ...worldArea.locations },
@@ -230,11 +235,26 @@ class LogicPassWorld {
           }
         }
       }
-      if (this.state.settings.logic === 'allLocations')
+      for (const macro of ['ice_block', 'can_hookshot_enemy', 'like_like_spit'])
+        parser.addMacro(macro, ['spawn'], 'false');
+      if (enemyPlan.length)
         for (const row of enemyPlan) {
           const name = enemyPlacementLogicName(row);
-          if (name && !isEmptyEnemyPlacement(row) && enemyDefinition(row.source).game === g)
+          if (!name || isEmptyEnemyPlacement(row) || enemyDefinition(row.source).game !== g)
+            continue;
+          if (settings.logic === 'allLocations')
             parser.addEnemyMacro(name, row.target);
+          if (row.chaoticMmChoices?.length || row.chaoticOotChoices?.length)
+            continue;
+          const enemy = enemyDefinition(row.target);
+          const params = row.placement?.targetParams ?? row.ootr?.targetParams ?? row.field?.targetParams ?? enemy.spawnParams;
+          if (enemy.game === 'mm' && enemy.actorId === 0x14a && (params & 255) === 0)
+            parser.addMacroSpecialization('ice_block', [name], 'base_ice_block');
+          const soul = enemyHookshotSoul(enemy, params);
+          if (soul)
+            parser.addMacroSpecialization('can_hookshot_enemy', [name], MACROS.common.can_hookshot_enemy.replace('soul_hookshot_target', soul));
+          if (enemy.actorId === (enemy.game === 'oot' ? 0xdd : 0x6c))
+            parser.addMacroSpecialization('like_like_spit', [name], 'base_like_like_spit');
         }
       for (const specialization of enemySoulSpecializations(macros, enemyPlan, g))
         parser.addMacroSpecialization(specialization.name, specialization.args, specialization.buffer);
@@ -369,7 +389,7 @@ class LogicPassWorld {
       }
       for (let name in areaSet) {
         const area = areaSet[name];
-        const resolve = areaRules(areaSetName, name);
+        const resolve = areaRules(areaSetName, name, area.encounters);
         name = gameId(game, name, ' ');
         const boss = area.boss || false;
         const ageChange = area.age_change ?? (game === 'oot' ? true : false);
@@ -382,9 +402,13 @@ class LogicPassWorld {
           region = DUNGEONS_REGIONS[dungeon];
         }
         const exitRules = area.doors ? { ...area.exits, ...area.doors } : area.exits;
+        const routes = dungeon && !boss && !listsOnly && this.state.settings.erDoors !== 'none'
+          ? () => prepareRoutes(exitRules ?? {}, area.transport, game, exprParser, resolve) : undefined;
         const locations = mapExprs(listsOnly ? undefined : exprParser, game, ' ', area.locations || {}, resolve, true);
         const exits = listsOnly ? {} : mapExprs(exprParser, game, ' ', exitRules || {}, resolve);
         const events = listsOnly ? {} : mapExprs(exprParser, game, '_', area.events || {}, resolve);
+        const resources = area.resources && !listsOnly
+          ? mapValues(area.resources, rule => exprParser.parse(resolve(String(rule)))) : undefined;
         const gossip = listsOnly ? {} : mapExprs(exprParser, game, ' ', area.gossip || {}, resolve);
         const time = area.time || 'still';
         let stay: Expr[] | null = null;
@@ -412,7 +436,7 @@ class LogicPassWorld {
           }
         }
 
-        this.world.areas[name] = { game, boss, ageChange, dungeon, exits, events, locations, gossip, time, stay, region };
+        this.world.areas[name] = { game, boss, ageChange, dungeon, exits, events, locations, gossip, time, stay, region, routes, resources };
 
         if (dungeon) {
           if (this.world.dungeons[dungeon] === undefined) {

@@ -4,7 +4,9 @@
     "GLOBAL": "true"
     "Sacred Meadow Forest Platform": "true"
   doors:
-    "Forest Temple Entrance Room Door to Entrance Hall": "true"
+    "Forest Temple Entrance Room Door to Entrance Hall":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Forest Temple Tree Small Key": "true"
     "Forest Temple GS Entrance": "gs && (has_ranged_weapon || has_explosives || can_use_din)"
@@ -24,12 +26,24 @@
   exits:
     "Forest Temple Antichamber": "event(FOREST_POE_4)"
   doors:
-    "Forest Temple Main Room Door to Before Mini Boss Room": "true"
-    "Forest Temple Main Room Door to Before Maze Room": "true"
-    "Forest Temple Main Room Door to West Garden": "is_child || can_play_time"
-    "Forest Temple Main Room Door to East Garden": "can_hit_eye_switch"
-    "Forest Temple Main Room Door to After Green Poe Room": "climb_anywhere || hookshot_anywhere"
-    "Forest Temple Main Room Door to Entrance Hall": "true"
+    "Forest Temple Main Room Door to Before Mini Boss Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Main Room Door to Before Maze Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Main Room Door to West Garden":
+      requires: "is_child || can_play_time"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Main Room Door to East Garden":
+      requires: "can_hit_eye_switch"
+      carry: true
+    "Forest Temple Main Room Door to After Green Poe Room":
+      requires: "climb_anywhere || hookshot_anywhere"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Main Room Door to Entrance Hall":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   events:
     FOREST_POE_4: "soul_poe && event(FOREST_POE_1) && event(FOREST_POE_2) && event(FOREST_POE_3)"
   locations:
@@ -46,33 +60,51 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Forest Temple Entrance Hall Door to Entrance Room": "get_past_skulltulas"
-    "Forest Temple Entrance Hall Door to Main Room": "get_past_skulltulas"
+    "Forest Temple Entrance Hall Door to Entrance Room":
+      requires: "get_past_skulltulas"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Entrance Hall Door to Main Room":
+      requires: "get_past_skulltulas"
+      carry_out: { carried: false, burning_stick: true }
 
 "Forest Temple Before Mini Boss Room":
   dungeon: Forest
   doors:
-    "Forest Temple Before Mini Boss Room Door to Main Room": "true"
-    "Forest Temple Before Mini Boss Room Door to Mini Boss Room": "true"
+    "Forest Temple Before Mini Boss Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Before Mini Boss Room Door to Mini Boss Room":
+      requires: "true"
+      carry: true
 
 "Forest Temple Before Maze Room":
   dungeon: Forest
   doors:
-    "Forest Temple Before Maze Room Door to Maze Room": "true"
-    "Forest Temple Before Maze Room Door to Main Room": "true"
+    "Forest Temple Before Maze Room Door to Maze Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Before Maze Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
 
 "Forest Temple After Green Poe Room":
   dungeon: Forest
   doors:
-    "Forest Temple After Green Poe Room Door to Green Poe Room": "true"
-    "Forest Temple After Green Poe Room Door to Main Room": "true"
+    "Forest Temple After Green Poe Room Door to Green Poe Room":
+      requires: "true"
+      carry: true
+    "Forest Temple After Green Poe Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
 
 "Forest Temple Mini-Boss":
   dungeon: Forest
   exits:
     "Forest Temple Mini-Boss 2": "hookshot_anywhere && can_use_sword"
   doors:
-    "Forest Temple Mini Boss Room Door to Before Mini Boss Room": "can_clear_wave(OOT_FOREST_BOW, 1)"
+    "Forest Temple Mini Boss Room Door to Before Mini Boss Room":
+      requires: "can_clear_wave(OOT_FOREST_BOW, 1)"
+      carry: true
   locations:
     "Forest Temple Mini-Boss Key": "can_clear_wave(OOT_FOREST_BOW, 1)"
     "Forest Temple Pot Miniboss Lower 1": "true"
@@ -88,8 +120,12 @@
     "Forest Temple Well": "event(FOREST_WELL) || can_dive_big"
     "Forest Temple Garden West Ledge": "can_use_deku_flower || climb_anywhere || hookshot_anywhere"
   doors:
-    "Forest Temple West Garden Door to Garden Link Room": "true"
-    "Forest Temple West Garden Door to Main Room": "true"
+    "Forest Temple West Garden Door to Garden Link Room":
+      requires: "true"
+      carry: true
+    "Forest Temple West Garden Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   events:
     STICKS: "soul_deku_baba && (can_hookshot || can_hammer || can_boomerang || (has_nuts && can_use_sword))"
     NUTS: "soul_deku_baba && (can_use_sword || has_explosives || can_use_slingshot)"
@@ -101,9 +137,15 @@
   exits:
     "Forest Temple Garden West": "true"
   doors:
-    "Forest Temple West Garden Door to Maze Room": "true"
-    "Forest Temple West Garden Door to Two Bubbles Room": "true"
-    "Forest Temple West Garden Door to Floormaster Room": "true"
+    "Forest Temple West Garden Door to Maze Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple West Garden Door to Two Bubbles Room":
+      requires: "true"
+      carry: true
+    "Forest Temple West Garden Door to Floormaster Room":
+      requires: "true"
+      carry: true
   events:
     FOREST_LEDGE_REACHED: "true"
   locations:
@@ -113,15 +155,21 @@
 "Forest Temple Floormaster":
   dungeon: Forest
   doors:
-    "Forest Temple Floormaster Room Door to West Garden": "can_clear_encounter(OOT_FOREST_TEMPLE_FLOORMASTER)"
+    "Forest Temple Floormaster Room Door to West Garden":
+      requires: "can_clear_encounter(OOT_FOREST_TEMPLE_FLOORMASTER)"
+      carry: true
   locations:
     "Forest Temple Floormaster": "can_clear_encounter(OOT_FOREST_TEMPLE_FLOORMASTER)"
 
 "Forest Temple Map Room":
   dungeon: Forest
   doors:
-    "Forest Temple Garden Link Room Door to West Garden": "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
-    "Forest Temple Garden Link Room Door to East Garden": "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
+    "Forest Temple Garden Link Room Door to West Garden":
+      requires: "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
+      carry: true
+    "Forest Temple Garden Link Room Door to East Garden":
+      requires: "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
+      carry: true
   locations:
     "Forest Temple Map": "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
 
@@ -130,7 +178,9 @@
   exits:
     "Forest Temple Garden East": "true"
   doors:
-    "Forest Temple East Garden Door to Garden Link Room": "true"
+    "Forest Temple East Garden Door to Garden Link Room":
+      requires: "true"
+      carry: true
   events:
     FOREST_WELL: "true"
 
@@ -139,7 +189,9 @@
   exits:
     "Forest Temple Garden East": "true"
   doors:
-    "Forest Temple East Garden Door to Checkerboard Room": "true"
+    "Forest Temple East Garden Door to Checkerboard Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Forest Temple Garden": "true"
     "Forest Temple GS Garden East": "gs && (can_collect_distance || (climb_anywhere && (has_ranged_weapon || can_use_sword_master || has_explosives || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)) || can_use_sticks || (can_use_sword_kokiri && has_hover_boots))))"
@@ -151,7 +203,9 @@
     "Forest Temple Garden East Ledge": "can_longshot || (can_hookshot && trick(OOT_FOREST_HOOK)) || climb_anywhere"
     "Forest Temple Garden East Checkerboard Ledge": "climb_anywhere || hookshot_anywhere"
   doors:
-    "Forest Temple East Garden Door to Main Room": "true"
+    "Forest Temple East Garden Door to Main Room":
+      requires: "true"
+      carry: true
   events:
     STICKS: "soul_deku_baba && (can_hookshot || can_hammer || can_boomerang || (has_nuts && can_use_sword))"
     NUTS: "soul_deku_baba && (can_use_sword || has_explosives || can_use_slingshot)"
@@ -172,9 +226,15 @@
 "Forest Temple Maze":
   dungeon: Forest
   doors:
-    "Forest Temple Maze Room Door to Before Maze Room": "true"
-    "Forest Temple Maze Room Door to West Garden": "has_hover_boots || (has_goron_bracelet && air_movement && (is_adult || can_jump_slash)) || climb_anywhere || hookshot_anywhere"
-    "Forest Temple Maze Room Door to First Twistable Room": "((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere || hookshot_anywhere"
+    "Forest Temple Maze Room Door to Before Maze Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Maze Room Door to West Garden":
+      requires: "has_hover_boots || (has_goron_bracelet && air_movement && (is_adult || can_jump_slash)) || climb_anywhere || hookshot_anywhere"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Maze Room Door to First Twistable Room":
+      requires: "((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere || hookshot_anywhere"
+      carry: true
   events:
     FOREST_TWISTED_HALL: "(((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere || hookshot_anywhere) && can_hit_eye_switch"
   locations:
@@ -186,8 +246,12 @@
     "Forest Temple Wallmaster West": "soul_wallmaster"
     "Forest Temple Twisted 1 Alt": "event(FOREST_TWISTED_HALL)"
   doors:
-    "Forest Temple First Twistable Room Door to Maze Room": "true"
-    "Forest Temple First Twistable Room Door to Red Poe Room": "true"
+    "Forest Temple First Twistable Room Door to Maze Room":
+      requires: "true"
+      carry: true
+    "Forest Temple First Twistable Room Door to Red Poe Room":
+      requires: "true"
+      carry: true
 
 "Forest Temple Twisted 1 Alt":
   dungeon: Forest
@@ -203,13 +267,19 @@
   exits:
     "Forest Temple Twisted 1 Alt": "event(FOREST_TWISTED_HALL) && hookshot_anywhere && climb_anywhere"
   doors:
-    "Forest Temple Two Bubbles Room Door to West Garden": "can_clear_encounter(OOT_FOREST_GARDEN_BUBBLE)"
+    "Forest Temple Two Bubbles Room Door to West Garden":
+      requires: "can_clear_encounter(OOT_FOREST_GARDEN_BUBBLE)"
+      carry: true
 
 "Forest Temple Poe 1":
   dungeon: Forest
   doors:
-    "Forest Temple Red Poe Room Door to Mini Boss Room": "true"
-    "Forest Temple Red Poe Room Door to First Twistable Room": "true"
+    "Forest Temple Red Poe Room Door to Mini Boss Room":
+      requires: "true"
+      carry: true
+    "Forest Temple Red Poe Room Door to First Twistable Room":
+      requires: "true"
+      carry: true
   events:
     FOREST_POE_1: "soul_poe && can_use_bow"
   locations:
@@ -220,8 +290,12 @@
   exits:
     "Forest Temple Mini-Boss": "true"
   doors:
-    "Forest Temple Mini Boss Room Door to Blue Poe Room": "can_clear_encounter(OOT_FOREST_BOW)"
-    "Forest Temple Mini Boss Room Door to Red Poe Room": "can_clear_encounter(OOT_FOREST_BOW)"
+    "Forest Temple Mini Boss Room Door to Blue Poe Room":
+      requires: "can_clear_encounter(OOT_FOREST_BOW)"
+      carry: true
+    "Forest Temple Mini Boss Room Door to Red Poe Room":
+      requires: "can_clear_encounter(OOT_FOREST_BOW)"
+      carry: true
   locations:
     "Forest Temple Bow": "can_clear_encounter(OOT_FOREST_BOW)"
     "Forest Temple Pot Miniboss Upper 1": "true"
@@ -232,8 +306,12 @@
 "Forest Temple Poe 2":
   dungeon: Forest
   doors:
-    "Forest Temple Blue Poe Room Door to Second Twistable Room": "true"
-    "Forest Temple Blue Poe Room Door to Mini Boss Room": "true"
+    "Forest Temple Blue Poe Room Door to Second Twistable Room":
+      requires: "true"
+      carry: true
+    "Forest Temple Blue Poe Room Door to Mini Boss Room":
+      requires: "true"
+      carry: true
   events:
     FOREST_POE_2: "soul_poe && can_use_bow"
   locations:
@@ -248,13 +326,20 @@
     "Forest Temple Wallmaster East": "soul_wallmaster"
     "Forest Temple Twisted 2 Alt": "event(FOREST_SECOND_TWIST)"
   doors:
-    "Forest Temple Second Twistable Room Door to Blue Poe Room": "true"
-    "Forest Temple Second Twistable Room Door to Twist Switch Room": "true"
+    "Forest Temple Second Twistable Room Door to Blue Poe Room":
+      requires: "true"
+      carry: true
+    "Forest Temple Second Twistable Room Door to Twist Switch Room":
+      requires: "true"
+      carry: true
 
 "Forest Temple Rotating Room":
+  resources: [has_fire]
   dungeon: Forest
   doors:
-    "Forest Temple Twist Switch Room Door to Second Twistable Room": "true"
+    "Forest Temple Twist Switch Room Door to Second Twistable Room":
+      requires: "true"
+      carry: true
   events:
     FOREST_SECOND_TWIST: "can_use_bow || can_use_din"
   locations:
@@ -271,16 +356,24 @@
 "Forest Temple Checkerboard":
   dungeon: Forest
   doors:
-    "Forest Temple Checkerboard Room Door to East Garden": "true"
-    "Forest Temple Checkerboard Room Door to Green Poe Room": "true"
+    "Forest Temple Checkerboard Room Door to East Garden":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Forest Temple Checkerboard Room Door to Green Poe Room":
+      requires: "true"
+      carry: true
   locations:
     "Forest Temple Checkerboard": "true"
 
 "Forest Temple Poe 3":
   dungeon: Forest
   doors:
-    "Forest Temple Green Poe Room Door to After Green Poe Room": "event(FOREST_POE_3)"
-    "Forest Temple Green Poe Room Door to Checkerboard Room": "true"
+    "Forest Temple Green Poe Room Door to After Green Poe Room":
+      requires: "event(FOREST_POE_3)"
+      carry: true
+    "Forest Temple Green Poe Room Door to Checkerboard Room":
+      requires: "true"
+      carry: true
   events:
     FOREST_POE_3: "soul_poe && can_use_bow"
   locations:

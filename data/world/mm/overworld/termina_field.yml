@@ -20,8 +20,8 @@
 "Termina Field":
   region: TERMINA_FIELD
   events:
-    STICKS: "can_kill_baba_both_sticks"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "can_kill_enemy(MM_TERMINA_FIELD_BABA_BOTH_STICKS)"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_TERMINA_FIELD_BABA_NUTS))"
     MAGIC: "soul_enemy(SOUL_ENEMY_CHUCHU)"
     RUPEES: "true"
     BOMBS_OR_BOMBCHU: "true"
@@ -350,8 +350,8 @@
 "Grass Grotto":
   region: ENTRANCE
   events:
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_GRASS_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_GRASS_GROTTO_NUTS))"
     MAGIC: "true"
     RUPEES: "true"
     BOMBS_OR_BOMBCHU: "true"
@@ -428,8 +428,8 @@
 "Pillar Grotto":
   region: ENTRANCE
   events:
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_PILLAR_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_PILLAR_GROTTO_NUTS))"
     MAGIC: "true"
     RUPEES: "true"
     BOMBS_OR_BOMBCHU: "true"

@@ -2,6 +2,7 @@ import { BOSS_REMAINS, bossSpawnForms, isSwampBigOcto } from './boss-spawns';
 import { ootFormMemory } from './oot-form-memory';
 import { ENEMY_WATER_SURFACE_SLOTS } from './enemy-water-surface-data';
 import { ENEMY_GOLD_SKULLTULA_SOURCES } from './enemy-gold-skulltula-data';
+import { HOOKSHOT_PULLS_PLAYER } from './enemy-hookshot-data';
 import {
   ENEMY_SOURCE_ADDITIONS,
   enemy_mm_placement_data as mmPlacementData,
@@ -5280,8 +5281,7 @@ export function enemyLogicMacros(macros: Readonly<Record<string, string>>, plan:
   }
   for (const [name, targets] of requirements) {
     const combat = [...targets].join(' && ');
-    result[name] = name === 'can_kill_keeta_guards' && pairs.some(p => p.pair.kind === 'keeta-guards')
-      ? combat : `${snapshot(name)} && ${combat}`;
+    result[name] = `${snapshot(name)} && ${combat}`;
   }
   return result;
 }
@@ -5312,7 +5312,8 @@ export function enemySoulSpecializations(macros: Readonly<Record<string, string>
 }
 
 export function scopedEnemyEncounter(pair: EnemyReplacement): boolean {
-  return pair.kind === 'forest-bow' || pair.kind === 'poe-hut' || pair.kind === 'scripted' || pair.kind === 'arena' || pair.kind === 'restore' && pair.source === 'oot-gerudo-fighter-restored';
+  return pair.kind === 'forest-bow' || pair.kind === 'poe-hut' || pair.kind === 'keeta-guards' ||
+    pair.kind === 'scripted' || pair.kind === 'arena' || pair.kind === 'restore';
 }
 
 function enemyFightLogicName(source: string) {
@@ -5524,6 +5525,28 @@ export function mmNativeDefinition(actor: MmActor): EnemyDefinition {
   if (!row)
     throw Error('Missing native MM logic actor: ' + actor.actorId);
   return enemyDefinition(mmNativeRosterKey(row.key));
+}
+
+const hookshotSouls = new Map<string, string>();
+
+export function enemyHookshotSoul(enemy: EnemyDefinition, params: number): string | undefined {
+  const { game, actorId, key } = enemy;
+  if (game === 'oot' && actorId === 0xa4)
+    return;
+  if (actorId === (game === 'oot' ? 0x8e : 0x4a) && (params & 0x7fff) === 0x10)
+    return;
+  if (game === 'mm' && actorId === 0x115)
+    return 'base_soul_boss(MM_SOUL_BOSS_IGOS)';
+  const pullsOnInit = game === 'oot' ? actorId === 0x113 :
+    actorId === 0x21d || (actorId === 0x1e6 && (params & 7) === 1);
+  if (!pullsOnInit && !HOOKSHOT_PULLS_PLAYER.has(`${game}/${actorId}`))
+    return;
+  if (!hookshotSouls.has(key)) {
+    const souls = [...enemySoulDependencies(key)];
+    if (souls.length !== 1) return;
+    hookshotSouls.set(key, `base_soul_enemy(${souls[0]})`);
+  }
+  return hookshotSouls.get(key);
 }
 
 export function enemySoulDependencies(key: string): ReadonlySet<string> {

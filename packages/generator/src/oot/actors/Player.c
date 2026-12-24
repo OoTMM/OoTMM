@@ -11,6 +11,7 @@
 #include <combo/actor.h>
 #include <combo/hint.h>
 #include <combo/entrance.h>
+#include <combo/door_cargo.h>
 #include <combo/souls.h>
 #include <assets/oot/objects/object_ru1.h>
 #include <actors/En_Kanban/En_Kanban.h>
@@ -2263,7 +2264,7 @@ static void Door_CheckRutoPickup(PlayState* play)
     sRutoRoom = room;
     if (!Config_Flag(CFG_ER_DOORS) || !Door_AllowsRutoPickup(room) || gSaveContext.gameMode != GAMEMODE_NORMAL ||
         !comboHasSoulOot(GI_OOT_SOUL_NPC_RUTO) ||
-        (player->heldActor && player->heldActor->id == ACTOR_EN_RU1))
+        (player->heldActor && (player->heldActor->id == ACTOR_EN_RU1 || player->heldActor->id == ACTOR_DOOR_CARGO)))
         return;
 
     for (Actor* actor = play->actorCtx.actors[ACTORCAT_NPC].first; actor; actor = actor->next)
@@ -2309,18 +2310,19 @@ static void Door_CheckRutoPickup(PlayState* play)
 
 static void Door_RestoreRuto(PlayState* play, Player* player)
 {
-    gSharedCustomSave.storedRuto = 0;
-    Actor* ruto = Door_SpawnRuto(play, player->actor.world.pos, player->actor.shape.rot.y, RUTO_CARRIED);
-    if (ruto != NULL)
+    Actor* held = play->sceneId == SCE_OOT_INSIDE_JABU_JABU ?
+        Door_SpawnRuto(play, player->actor.world.pos, player->actor.shape.rot.y, RUTO_CARRIED) :
+        Door_SpawnPortableRuto(play, player);
+    if (held != NULL)
     {
-        ruto->room = player->actor.room;
-        ruto->parent = &player->actor;
-        player->actor.child = ruto;
+        held->room = player->actor.room;
+        held->parent = &player->actor;
+        player->actor.child = held;
 
-        player->heldActor = ruto;
-        player->interactRangeActor = ruto;
+        player->heldActor = held;
+        player->interactRangeActor = held;
         player->gi = GI_NONE;
-        player->unk_3BC.y = ruto->shape.rot.y - player->actor.shape.rot.y;
+        player->unk_3BC.y = held->shape.rot.y - player->actor.shape.rot.y;
         player->stateFlags1 |= PLAYER_ACTOR_STATE_HOLD_ITEM;
 
         void (*startCarry)(Player*, PlayState*) = OverlayAddr(0x80833710);
@@ -2344,12 +2346,15 @@ void Player_AfterInit(PlayState* play)
 
     if (Config_Flag(CFG_ER_DOORS) && player->actor.draw && gSaveContext.gameMode == GAMEMODE_NORMAL)
     {
-        if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU && gSharedCustomSave.storedRuto && OotPlayerForm() == ITEM_NONE)
+        if (gSharedCustomSave.storedRuto && !player->heldActor)
             Door_RestoreRuto(play, player);
-        if (gSharedCustomSave.heldStick && !player->heldActor && OotPlayerForm() == ITEM_NONE)
+        gSharedCustomSave.storedRuto = 0;
+        int stickButton = Door_StickButton();
+        if (stickButton != EQUIP_SLOT_NONE && !player->heldActor && OotPlayerForm() == ITEM_NONE)
         {
             void (*initItem)(PlayState*, Player*, s8) = OverlayAddr(0x80831a04);
             player->nextModelGroup = Player_ActionToModelGroup(player, PLAYER_IA_DEKU_STICK);
+            player->heldItemButton = stickButton;
             player->heldItemId = ITEM_OOT_STICK;
             initItem(play, player, PLAYER_IA_DEKU_STICK);
             player->unk_860 = gSharedCustomSave.stickTimer;

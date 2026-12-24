@@ -29,7 +29,11 @@ type GameTricksProps = {
 function GameTricks({ glitches, game }: GameTricksProps) {
   const tricks = useStore(state => state.settings.tricks);
   const patchSettings = useStore(state => state.patchSettings);
-  const trickKeys = useMemo(() => Object.keys(TRICKS).filter((x) => TRICKS[x].game === game && !!(TRICKS[x].glitch) === !!glitches), [game, glitches]);
+  const doorRando = useStore(state => state.settings.erDoors !== 'none');
+  const trickKeys = useMemo(() => Object.keys(TRICKS).filter(key => {
+    const trick = TRICKS[key];
+    return (trick.game === game || (trick.game === 'shared' && doorRando)) && !!trick.glitch === !!glitches;
+  }), [game, glitches, doorRando]);
   const selectedTrickKeys = trickKeys.filter((x) => tricks.includes(x));
   const options = trickKeys.map((trickKey) => ({ key: trickKey, label: TRICKS[trickKey].name, extra: trickExtra(trickKey) }));
 

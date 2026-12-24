@@ -4,6 +4,7 @@ import type { Expr } from './types';
 import type { ResolvedWorldFlags } from '../world';
 
 import { gameId } from '@ootmm/data';
+import { blockedMacros } from '../data/transport';
 import { itemByID } from '../items';
 
 import {
@@ -106,7 +107,11 @@ export class ExprParser {
     this.vars.set(name, value);
   }
 
-  parse(input: string) {
+  private traversal?: keyof typeof blockedMacros;
+  readonly carryUses = new Set<string>();
+
+  parse(input: string, traversal?: keyof typeof blockedMacros) {
+    this.traversal = traversal;
     if (!this.macroCacheDepth)
       this.parsedMacros.clear();
     this.ctx.push({ buffer: input, cursor: 0, macroValues: {} });
@@ -300,6 +305,8 @@ export class ExprParser {
     this.expect('(');
     const event = gameId(this.game, this.expect('identifier'), '_');
     this.expect(')');
+    if (event.startsWith(this.game.toUpperCase() + '_CARRY_'))
+      this.carryUses.add(event.slice(this.game.length + 7).toLowerCase());
     return exprEvent(event);
   }
 
@@ -495,7 +502,9 @@ export class ExprParser {
       throw this.error(`Expected ${macro.args.length} arguments at ${this.ctx[0].cursor}`);
     }
 
-    const cacheKey = name + JSON.stringify(args);
+    if (this.traversal && blockedMacros[this.traversal].has(name))
+      return exprFalse();
+    const cacheKey = (this.traversal ?? '') + ':' + name + JSON.stringify(args);
     const cached = this.parsedMacros.get(cacheKey);
     if (cached)
       return cached;

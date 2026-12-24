@@ -3,10 +3,13 @@ import type { EnemySpawnRoom } from '../lib/enemy-spawn-rules';
 import { fail, integer, numberList, object, pointId, record, stringList } from '../lib/enemy-spawn-helpers';
 import { compileEnemySpawnPolicies } from '../lib/enemy-spawn-rules';
 import { loadYaml } from './helpers';
+import type { parseWorld } from './world';
 
 type Mapping = Record<string, unknown>;
 type Actor = { id: number; source?: string };
 type Point = Omit<EnemySpawnRoom, 'slots'> & { slot?: number };
+type Group = { scene: number; room: number; setup: number; slots: number[]; grotto?: number; source?: string; unchanged?: string; wave?: number };
+type Encounter = { game: Game; mq: boolean; vanilla: string; groups: Group[]; areaSets: string[] };
 
 function list(value: unknown, where: string): unknown[] {
   return Array.isArray(value) ? value : fail(where + ': expected a list');
@@ -105,6 +108,22 @@ export function expandEnemyLogic(scenes: Record<string, number>, actorInput: unk
   const document = object(spawnInput, ['spawns', 'named', 'policies'], 'spawn-encounters.yml');
   const encounters = new Map<string, Mapping>();
   const roomEnemies = new Map<string, Map<number, string>>();
+  const fights = new Map<string, Encounter>();
+
+  function bind(point: Point, slots: number[], id: unknown, unchanged: unknown, wave: unknown, source?: string) {
+    if (id === undefined && unchanged === undefined && wave === undefined) return;
+    const ids = stringList(typeof id === 'string' ? [id] : id, 'encounter');
+    if (!ids.length || (unchanged !== undefined && (typeof unchanged !== 'string' || !unchanged.trim())))
+      return fail('Invalid encounter at ' + pointId(point));
+    for (const key of ids) {
+      const fight: Encounter = fights.get(key) ?? { game: point.game, mq: !!point.mq, vanilla: '', groups: [], areaSets: [] };
+      if (fight.game !== point.game || fight.mq !== !!point.mq || !/^[A-Z][A-Z0-9_]*$/.test(key))
+        fail('Invalid encounter or mixed layouts: ' + key);
+      fight.groups.push({ scene: point.scene!, room: point.room!, setup: point.setup ?? 0, slots, source, grotto: point.grotto,
+        unchanged, wave: wave === undefined ? undefined : integer(wave, 255, key) });
+      fights.set(key, fight);
+    }
+  }
 
   function register(id: string, game: Game, enemy: Actor, sourceKey: string | undefined, locations: string[], options: Mapping) {
     if (encounters.has(id))
@@ -122,12 +141,13 @@ export function expandEnemyLogic(scenes: Record<string, number>, actorInput: unk
   for (const [name, entries] of Object.entries(record(document.spawns, 'spawns'))) {
     for (const [i, input] of list(entries, name).entries()) {
       const where = name + ' spawn ' + (i + 1);
-      const { room, setup, grotto, enemy, slots, aliases, source, ...options } = record(input, where);
+      const { room, setup, grotto, enemy, slots, aliases, source, encounter, unchanged, wave, ...options } = record(input, where);
       const point = location({ scene: name, room, setup, grotto }, where);
       if (typeof enemy !== 'string')
         return fail(where + ': expected an enemy name');
       const original = actor(enemy, point.game, where);
       const indices = numberList(slots, 255, where + ': slots', false);
+      bind(point, indices, encounter, unchanged, wave);
       if (source !== undefined && source !== null)
         fail(where + ': use the enemy source from defs/enemy-actors.yml or null');
       if (aliases !== undefined && indices.length !== 1)
@@ -158,7 +178,12 @@ export function expandEnemyLogic(scenes: Record<string, number>, actorInput: unk
   }
   for (const [key, input] of Object.entries(record(document.named, 'named'))) {
     const { locations, ...row } = record(input, key);
-    named(key, list(locations, key).map(p => location(p, key, true)), row);
+    named(key, list(locations, key).map(input => {
+      const { encounter, unchanged, wave, ...fields } = record(input, key);
+      const point = location(fields, key, true);
+      bind(point, point.slot === undefined ? [] : [point.slot], encounter, unchanged, wave, key);
+      return point;
+    }), row);
   }
 
   function selectSlots(point: Point, enemies: unknown, slots: unknown, where: string) {
@@ -256,45 +281,54 @@ export function expandEnemyLogic(scenes: Record<string, number>, actorInput: unk
     }
   }
 
-  function rooms(game: Game, input: unknown) {
-    const definitions = record(input, game + '-rooms.yml');
-    // Preserve the existing export order while grouping OoT rooms by dungeon in YAML.
-    const keys = Object.keys(definitions);
-    if (game === 'oot')
-      keys.sort();
-    return Object.fromEntries(keys.map(name => {
-      const entries = list(definitions[name], name).map(input => {
-        const { scene, room, setup, enemies, slots, vanilla } = object(input,
-          ['scene', 'room', 'setup', 'enemies', 'slots', 'vanilla'], name);
-        const point = location({ scene, room, setup }, name);
-        if (point.game !== game)
-          return fail(name + ': wrong game for scene ' + scene);
-        const selected = selectSlots(point, enemies, slots, name);
-        if (vanilla !== undefined && (typeof vanilla !== 'string' || !vanilla.trim()))
-          fail(name + ': invalid vanilla requirement');
-        return { scene: point.scene, room: point.room, setup: point.setup, slots: selected, vanilla };
-      });
-      return [name, entries];
-    }));
-  }
-
   // Stable registry order is independent of how contributors group the scenes.
   const registry = Object.fromEntries([...encounters.keys()].sort().map(id => [id, encounters.get(id)]));
-  return { macros, document: { encounters: registry, sharedPolicies, policyOrder: Object.keys(policies) }, rooms };
+  return { macros, document: { encounters: registry, sharedPolicies, policyOrder: Object.keys(policies) }, fights };
 }
 
-export async function parseEnemyLogic(scenes: Record<string, number>) {
-  const [actors, macros, spawns, mm, oot] = await Promise.all([
+export async function parseEnemyLogic(scenes: Record<string, number>, world: Awaited<ReturnType<typeof parseWorld>>) {
+  const [actors, macros, spawns, requirements] = await Promise.all([
     loadYaml('defs/enemy-actors.yml'),
     loadYaml('enemy-logic/spawn-macros.yml'),
     loadYaml('enemy-logic/spawn-encounters.yml'),
-    loadYaml('enemy-logic/mm-rooms.yml'),
-    loadYaml('enemy-logic/oot-rooms.yml'),
+    loadYaml('enemy-logic/encounters/*.yml'),
   ]);
   const expanded = expandEnemyLogic(scenes, actors, macros, spawns);
+  const { fights } = expanded;
+  for (const [id, rule] of Object.entries(requirements)) {
+    const fight = fights.get(id);
+    if (!fight || typeof rule !== 'string' || !rule.trim())
+      return fail('Missing spawns or invalid vanilla requirement: ' + id);
+    fight.vanilla = rule;
+  }
+  for (const [layout, sets] of Object.entries(world)) {
+    const game = layout.startsWith('mm') ? 'mm' : 'oot';
+    for (const [set, areas] of Object.entries(sets)) {
+      for (const [name, area] of Object.entries(areas as Record<string, Mapping>)) {
+        const ids = new Set(stringList(area.encounters ?? [], name));
+        for (const match of JSON.stringify(area).matchAll(/\b(?:can_clear_encounter|can_defeat_miniboss|can_kill_enemy|can_clear_wave|encounter_shuffled)\s*\(\s*(\w+)/g))
+          ids.add(match[1]);
+        if (ids.size) area.encounters = [...ids];
+        for (const id of ids) {
+          const fight = fights.get(id);
+          if (!fight || fight.game !== game || fight.mq !== (layout === 'mq'))
+            return fail('Unknown encounter or wrong layout: ' + name + '/' + id);
+          if (!fight.areaSets.includes(set)) fight.areaSets.push(set);
+        }
+      }
+    }
+  }
+  for (const [id, fight] of fights) {
+    if (!fight.vanilla || !fight.areaSets.length) fail('Missing requirement or unused encounter: ' + id);
+    for (const group of fight.groups) {
+      if (group.unchanged === 'vanilla') group.unchanged = fight.vanilla;
+      if (!group.unchanged && !group.source && fight.game === 'oot') {
+        group.unchanged = /^\w+(\(\w+\))?$/.test(fight.vanilla) ? 'base_' + fight.vanilla : fight.vanilla;
+      }
+    }
+  }
   return {
     spawn: compileEnemySpawnPolicies(expanded.macros, expanded.document),
-    mmRooms: expanded.rooms('mm', mm),
-    ootRooms: expanded.rooms('oot', oot),
+    encounters: Object.fromEntries(fights),
   };
 }

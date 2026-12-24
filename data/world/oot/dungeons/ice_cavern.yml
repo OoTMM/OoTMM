@@ -23,7 +23,9 @@
   exits:
     "Ice Cavern": "can_sink"
   doors:
-    "Ice Cavern After Boss Corridor Door to Boss Room": "can_sink"
+    "Ice Cavern After Boss Corridor Door to Boss Room":
+      requires: "can_sink"
+      carry: false
 
 "Ice Cavern Scythe":
   dungeon: IC
@@ -121,7 +123,9 @@
   exits:
     "Ice Cavern End Water Pit": "event(ICE_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   doors:
-    "Ice Cavern Boss Room Door to Pre-Boss Corridor": "event(ICE_FINAL_ROOM_CLEAR)"
+    "Ice Cavern Boss Room Door to Pre-Boss Corridor":
+      requires: "event(ICE_FINAL_ROOM_CLEAR)"
+      carry: true
   events:
     ICE_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
   locations:
@@ -133,14 +137,18 @@
   exits:
     "Ice Cavern End": "can_swim"
   doors:
-    "Ice Cavern Boss Room Door to After Boss Corridor": "can_sink"
+    "Ice Cavern Boss Room Door to After Boss Corridor":
+      requires: "can_sink"
+      carry: false
 
 "Ice Cavern Pre-Boss Corridor":
   dungeon: IC
   exits:
     "Ice Cavern Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
   doors:
-    "Ice Cavern Pre-Boss Corridor Door to Boss Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
+    "Ice Cavern Pre-Boss Corridor Door to Boss Room":
+      requires: "has_blue_fire || climb_anywhere || hookshot_anywhere"
+      carry: true
   locations:
     "Ice Cavern Pot Red Ice 1": "true"
     "Ice Cavern Pot Red Ice 2": "true"

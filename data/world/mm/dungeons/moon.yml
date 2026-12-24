@@ -52,7 +52,9 @@
   exits:
     "Moon": "true"
   doors:
-    "Moon Trial Deku Trial Room Door to Child Room": "has_mask_deku"
+    "Moon Trial Deku Trial Room Door to Child Room":
+      requires: "has_mask_deku"
+      carry: true
   locations:
     "Moon Trial Deku HP": "has_mask_deku || hookshot_anywhere"
     "Moon Trial Deku Gossip Fairy Front-Left": "gossip_fairy && (has_mask_deku || short_hook_anywhere || has_hover_boots)"
@@ -78,7 +80,9 @@
     # Shuffled doors can lead here before paying in the field. Only the child is needed to return.
     "Moon": "setting(erDoors, none) || soul_npc(SOUL_NPC_MOON_CHILDREN)"
   doors:
-    "Moon Trial Deku Child Room Door to Trial Room": "has_mask_deku"
+    "Moon Trial Deku Child Room Door to Trial Room":
+      requires: "has_mask_deku"
+      carry: true
   events:
     MOON_TRIAL_DEKU: "true"
 
@@ -89,7 +93,9 @@
   exits:
     "Moon": "true"
   doors:
-    "Moon Trial Goron Trial Room Door to Child Room": "goron_fast_roll || hookshot_anywhere"
+    "Moon Trial Goron Trial Room Door to Child Room":
+      requires: "goron_fast_roll || hookshot_anywhere"
+      carry: true
   locations:
     "Moon Trial Goron HP": "goron_fast_roll || hookshot_anywhere"
     "Moon Trial Goron Pot Early 1": "true"
@@ -129,7 +135,9 @@
   exits:
     "Moon": "setting(erDoors, none) || soul_npc(SOUL_NPC_MOON_CHILDREN)"
   doors:
-    "Moon Trial Goron Child Room Door to Trial Room": "goron_fast_roll"
+    "Moon Trial Goron Child Room Door to Trial Room":
+      requires: "goron_fast_roll"
+      carry: true
   events:
     MOON_TRIAL_GORON: "true"
   locations:
@@ -170,7 +178,9 @@
   exits:
     "Moon": "true"
   doors:
-    "Moon Trial Link Entrance Room Door to Dinolfos Room": "true"
+    "Moon Trial Link Entrance Room Door to Dinolfos Room":
+      requires: "true"
+      carry: true
   locations:
     "Moon Trial Link Pot 1": "true"
     "Moon Trial Link Pot 2": "true"
@@ -184,14 +194,22 @@
 "Moon Trial Link Dinolfos Fight":
   region: MOON
   doors:
-    "Moon Trial Link Dinolfos Room Door to Entrance Room": "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
-    "Moon Trial Link Dinolfos Room Door to First Gossip Room": "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
+    "Moon Trial Link Dinolfos Room Door to Entrance Room":
+      requires: "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
+      carry: true
+    "Moon Trial Link Dinolfos Room Door to First Gossip Room":
+      requires: "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
+      carry: true
 
 "Moon Trial Link Rest 1":
   region: MOON
   doors:
-    "Moon Trial Link First Gossip Room Door to Dinolfos Room": "true"
-    "Moon Trial Link First Gossip Room Door to Garo Master Room": "true"
+    "Moon Trial Link First Gossip Room Door to Dinolfos Room":
+      requires: "true"
+      carry: true
+    "Moon Trial Link First Gossip Room Door to Garo Master Room":
+      requires: "true"
+      carry: true
   locations:
     "Moon Trial Link Gossip Fairy 1": "gossip_fairy"
     "Moon Trial Link Gossip Big Fairy 1": "gossip_fairy_big"
@@ -201,16 +219,24 @@
 "Moon Trial Link Garo Fight":
   region: MOON
   doors:
-    "Moon Trial Link Garo Master Room Door to Second Gossip Room": "can_clear_encounter(MM_MOON_GARO_MASTER) && can_hookshot_short"
-    "Moon Trial Link Garo Master Room Door to First Gossip Room": "can_clear_encounter(MM_MOON_GARO_MASTER)"
+    "Moon Trial Link Garo Master Room Door to Second Gossip Room":
+      requires: "can_clear_encounter(MM_MOON_GARO_MASTER) && can_hookshot_short"
+      carry: true
+    "Moon Trial Link Garo Master Room Door to First Gossip Room":
+      requires: "can_clear_encounter(MM_MOON_GARO_MASTER)"
+      carry: true
   locations:
     "Moon Trial Link Garo Master Chest": "can_clear_encounter(MM_MOON_GARO_MASTER) && can_hookshot_short"
 
 "Moon Trial Link Rest 2":
   region: MOON
   doors:
-    "Moon Trial Link Second Gossip Room Door to Garo Master Room": "true"
-    "Moon Trial Link Second Gossip Room Door to Iron Knuckle Room": "true"
+    "Moon Trial Link Second Gossip Room Door to Garo Master Room":
+      requires: "true"
+      carry: true
+    "Moon Trial Link Second Gossip Room Door to Iron Knuckle Room":
+      requires: "true"
+      carry: true
   locations:
     "Moon Trial Link Gossip Fairy 2": "gossip_fairy"
     "Moon Trial Link Gossip Big Fairy 2": "gossip_fairy_big"
@@ -220,8 +246,12 @@
 "Moon Trial Link Iron Knuckle Fight":
   region: MOON
   doors:
-    "Moon Trial Link Iron Knuckle Room Door to Piece of Heart Room": "can_clear_encounter(MM_MOON_IRON_KNUCKLE) && ((has_bombchu && (has_arrows || can_use_slingshot)) || short_hook_anywhere)"
-    "Moon Trial Link Iron Knuckle Room Door to Second Gossip Room": "can_clear_encounter(MM_MOON_IRON_KNUCKLE)"
+    "Moon Trial Link Iron Knuckle Room Door to Piece of Heart Room":
+      requires: "can_clear_encounter(MM_MOON_IRON_KNUCKLE) && ((has_bombchu && (has_arrows || can_use_slingshot)) || short_hook_anywhere)"
+      carry: true
+    "Moon Trial Link Iron Knuckle Room Door to Second Gossip Room":
+      requires: "can_clear_encounter(MM_MOON_IRON_KNUCKLE)"
+      carry: true
   locations:
     "Moon Trial Link Iron Knuckle Chest": "can_clear_encounter(MM_MOON_IRON_KNUCKLE)"
     "Moon Trial Link Gossip Fairy Left": "gossip_fairy && (short_hook_anywhere || (has_bombchu && (has_arrows || can_use_slingshot)))"
@@ -235,8 +265,12 @@
 "Moon Trial Link Rest 3":
   region: MOON
   doors:
-    "Moon Trial Link Piece of Heart Room Door to Iron Knuckle Room": "true"
-    "Moon Trial Link Piece of Heart Room Door to Child Room": "(has_bombchu || (short_hook_anywhere && has_mask_blast && masks(5))) && can_use_fire_arrows"
+    "Moon Trial Link Piece of Heart Room Door to Iron Knuckle Room":
+      requires: "true"
+      carry: true
+    "Moon Trial Link Piece of Heart Room Door to Child Room":
+      requires: "(has_bombchu || (short_hook_anywhere && has_mask_blast && masks(5))) && can_use_fire_arrows"
+      carry: true
   locations:
     "Moon Trial Link HP": "true"
     "Moon Trial Link Gossip Fairy Last": "gossip_fairy"
@@ -249,7 +283,9 @@
   exits:
     "Moon": "setting(erDoors, none) || soul_npc(SOUL_NPC_MOON_CHILDREN)"
   doors:
-    "Moon Trial Link Child Room Door to Piece of Heart Room": "true"
+    "Moon Trial Link Child Room Door to Piece of Heart Room":
+      requires: "true"
+      carry: true
   events:
     MOON_TRIAL_LINK: "true"
 

@@ -26,6 +26,7 @@ export function buildDoorAreas(world: World, settings: Settings) {
       const node: WorldArea = {
         ...parent, boss: false, locations: {}, events: {}, gossip: {},
         doorRoom: physicalRoom(door.id) ?? room,
+        doorParent: room, routes: undefined,
         exits: { [room]: exprTrue(), [door.to]: chestGame ? exprTrue() : requirement },
       };
       world.areas[exit] = node;

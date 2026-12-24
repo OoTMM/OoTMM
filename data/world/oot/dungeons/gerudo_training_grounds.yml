@@ -1,11 +1,18 @@
 "Gerudo Training Grounds":
+  resources: [has_fire]
   dungeon: GTG
   exits:
     "Gerudo Fortress Exterior": "true"
   doors:
-    "Gerudo Training Grounds Entrance Room Door to Maze Entry Room": "true"
-    "Gerudo Training Grounds Entrance Room Door to Fire Ring Room": "true"
-    "Gerudo Training Grounds Entrance Room Door to Sand Room": "true"
+    "Gerudo Training Grounds Entrance Room Door to Maze Entry Room":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Entrance Room Door to Fire Ring Room":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Entrance Room Door to Sand Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Grounds Entrance 1": "can_hit_eye_switch"
     "Gerudo Training Grounds Entrance 2": "can_hit_eye_switch"
@@ -14,8 +21,12 @@
 "Gerudo Training Grounds Sand Room":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Sand Room Door to Slopes Room": "can_clear_encounter(OOT_GTG_STALFOS)"
-    "Gerudo Training Grounds Sand Room Door to Entrance Room": "can_clear_encounter(OOT_GTG_STALFOS)"
+    "Gerudo Training Grounds Sand Room Door to Slopes Room":
+      requires: "can_clear_encounter(OOT_GTG_STALFOS)"
+      carry: true
+    "Gerudo Training Grounds Sand Room Door to Entrance Room":
+      requires: "can_clear_encounter(OOT_GTG_STALFOS)"
+      carry: true
   locations:
     "Gerudo Training Grounds Stalfos": "can_clear_encounter(OOT_GTG_STALFOS)"
 
@@ -30,7 +41,9 @@
     "Gerudo Training Grounds Slopes End": "can_hookshot || can_use_deku_flower || climb_anywhere"
     "Gerudo Training Grounds Wallmaster": "soul_wallmaster"
   doors:
-    "Gerudo Training Grounds Slopes Room Door to Sand Room": "true"
+    "Gerudo Training Grounds Slopes Room Door to Sand Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Grounds SR Slope Front Right": "true"
     "Gerudo Training Grounds SR Slope Front Left": "true"
@@ -43,7 +56,9 @@
   exits:
     "Gerudo Training Grounds Slopes": "can_hookshot || can_use_deku_flower || climb_anywhere"
   doors:
-    "Gerudo Training Grounds Slopes Room Door to Push Block Room": "silver_rupees_gtg_slopes"
+    "Gerudo Training Grounds Slopes Room Door to Push Block Room":
+      requires: "silver_rupees_gtg_slopes"
+      carry: true
 
 "Gerudo Training Grounds Left Side":
   dungeon: GTG
@@ -51,7 +66,9 @@
     "Gerudo Training Grounds Silver Block Passage": "event(GTG_SILVER_BLOCK_PUSH)"
     "Gerudo Training Grounds Push Block Room Ledge": "(can_hookshot || climb_anywhere) && has_lens"
   doors:
-    "Gerudo Training Grounds Push Block Room Door to Slopes Room": "true"
+    "Gerudo Training Grounds Push Block Room Door to Slopes Room":
+      requires: "true"
+      carry: true
   events:
     GTG_SILVER_BLOCK_PUSH: "can_lift_silver"
   locations:
@@ -62,21 +79,27 @@
   exits:
     "Gerudo Training Grounds Left Side": "event(GTG_SILVER_BLOCK_PUSH)"
   doors:
-    "Gerudo Training Grounds Push Block Room Door to Push Block Side Room": "event(GTG_LIKE_LIKE_ROOM)"
+    "Gerudo Training Grounds Push Block Room Door to Push Block Side Room":
+      requires: "event(GTG_LIKE_LIKE_ROOM)"
+      carry: true
 
 "Gerudo Training Grounds Push Block Room Ledge":
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Left Side": "has_lens"
   doors:
-    "Gerudo Training Grounds Push Block Room Door to Statue Room": "true"
+    "Gerudo Training Grounds Push Block Room Door to Statue Room":
+      requires: "true"
+      carry: true
   events:
     GTG_LIKE_LIKE_ROOM: "true"
 
 "Gerudo Training Grounds After Block":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Push Block Side Room Door to Push Block Room": "true"
+    "Gerudo Training Grounds Push Block Side Room Door to Push Block Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Grounds Behind Block Invisible": "has_lens"
     "Gerudo Training Grounds Behind Block Visible": "true"
@@ -88,23 +111,34 @@
   exits:
     "Gerudo Training Grounds Statue": "true"
   doors:
-    "Gerudo Training Grounds Statue Room Door to Push Block Room": "true"
-    "Gerudo Training Grounds Statue Room Door to Above Maze Room": "can_use_bow"
+    "Gerudo Training Grounds Statue Room Door to Push Block Room":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Statue Room Door to Above Maze Room":
+      requires: "can_use_bow"
+      carry: true
   locations:
     "Gerudo Training Grounds Wonder Item Eye Statue Room": "has_hover_boots || air_movement"
 
 "Gerudo Training Grounds Above Maze Room":
+  resources: [has_fire]
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Above Maze Room Door to Statue Room": "true"
+    "Gerudo Training Grounds Above Maze Room Door to Statue Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Maze Upper Cage": "true"
 
 "Gerudo Training Grounds Right Side":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Fire Ring Room Door to Entrance Room": "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
-    "Gerudo Training Grounds Fire Ring Room Door to Lava Room": "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
+    "Gerudo Training Grounds Fire Ring Room Door to Entrance Room":
+      requires: "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
+      carry: true
+    "Gerudo Training Grounds Fire Ring Room Door to Lava Room":
+      requires: "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
+      carry: true
   locations:
     "Gerudo Training Grounds Lizalfos": "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
     "Gerudo Training Grounds Heart 1": "true"
@@ -112,13 +146,18 @@
     "Gerudo Training Grounds Wonder Item Beamos Room": "can_use_bow"
 
 "Gerudo Training Grounds Lava":
+  resources: [has_fire]
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Maze Side": "can_play_time || is_child || climb_anywhere || hookshot_anywhere"
     "Gerudo Training Grounds Lava Hammer Ledge": "(can_hookshot && (can_longshot || has_hover_boots || can_play_time || hookshot_anywhere || is_child || air_movement)) || climb_anywhere"
   doors:
-    "Gerudo Training Grounds Lava Room Door to Water Room": "silver_rupees_gtg_lava"
-    "Gerudo Training Grounds Lava Room Door to Fire Ring Room": "true"
+    "Gerudo Training Grounds Lava Room Door to Water Room":
+      requires: "silver_rupees_gtg_lava"
+      carry: true
+    "Gerudo Training Grounds Lava Room Door to Fire Ring Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Grounds SR Lava Front Left": "true"
     "Gerudo Training Grounds SR Lava Front Right": "true"
@@ -126,11 +165,14 @@
     "Gerudo Training Grounds SR Lava Back Right": "can_longshot || has_hover_boots || can_play_time || is_child || air_movement || climb_anywhere || hookshot_anywhere"
 
 "Gerudo Training Grounds Lava Hammer Ledge":
+  resources: [has_fire]
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Lava": "is_child || can_play_time || has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere"
   doors:
-    "Gerudo Training Grounds Lava Room Door to Hammer Statues Room": "true"
+    "Gerudo Training Grounds Lava Room Door to Hammer Statues Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Grounds SR Lava Back Center": "can_hookshot || climb_anywhere"
     "Gerudo Training Grounds SR Lava Back Right": "can_hookshot"
@@ -141,7 +183,9 @@
     "Gerudo Training Grounds Lava": "true"
     "Gerudo Training Grounds Lava Hammer Ledge": "can_hookshot"
   doors:
-    "Gerudo Training Grounds Maze Second Right Cage Door to Maze First Right Cage": "true"
+    "Gerudo Training Grounds Maze Second Right Cage Door to Maze First Right Cage":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Freestanding Key": "true"
     "Gerudo Training Maze Side Chest 1": "true"
@@ -151,27 +195,41 @@
 "Gerudo Training Grounds Maze Third Left Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Third Left Cage Door to Maze Second Left Cage": "true"
-    "Gerudo Training Grounds Maze Third Left Cage Door to Maze Fourth Left Cage": "true"
+    "Gerudo Training Grounds Maze Third Left Cage Door to Maze Second Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Third Left Cage Door to Maze Fourth Left Cage":
+      requires: "true"
+      carry: true
 
 "Gerudo Training Grounds Maze Sixth Left Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Sixth Left Cage Door to Maze Fifth Left Cage": "true"
-    "Gerudo Training Grounds Maze Sixth Left Cage Door to Maze Central Cage": "true"
+    "Gerudo Training Grounds Maze Sixth Left Cage Door to Maze Fifth Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Sixth Left Cage Door to Maze Central Cage":
+      requires: "true"
+      carry: true
 
 "Gerudo Training Grounds Maze First Right Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze First Right Cage Door to Maze Entry Room": "true"
-    "Gerudo Training Grounds Maze First Right Cage Door to Maze Second Right Cage": "true"
+    "Gerudo Training Grounds Maze First Right Cage Door to Maze Entry Room":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze First Right Cage Door to Maze Second Right Cage":
+      requires: "true"
+      carry: true
 
 "Gerudo Training Grounds Water":
   dungeon: GTG
   exits:
     "Gerudo Training Grounds Underwater": "can_play_time && underwater_walking"
   doors:
-    "Gerudo Training Grounds Water Room Door to Lava Room": "true"
+    "Gerudo Training Grounds Water Room Door to Lava Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Water": "silver_rupees_gtg_water"
 
@@ -187,8 +245,12 @@
 "Gerudo Training Grounds Hammer":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Hammer Statues Room Door to Statue Room": "can_hammer && can_hit_eye_switch"
-    "Gerudo Training Grounds Hammer Statues Room Door to Lava Room": "can_clear_encounter(OOT_GTG_HAMMER_ROOM)"
+    "Gerudo Training Grounds Hammer Statues Room Door to Statue Room":
+      requires: "can_hammer && can_hit_eye_switch"
+      carry: true
+    "Gerudo Training Grounds Hammer Statues Room Door to Lava Room":
+      requires: "can_clear_encounter(OOT_GTG_HAMMER_ROOM)"
+      carry: true
   locations:
     "Gerudo Training Grounds Hammer Room Switch": "can_hammer"
     "Gerudo Training Grounds Hammer Room": "can_clear_encounter(OOT_GTG_HAMMER_ROOM)"
@@ -199,52 +261,79 @@
   exits:
     "Gerudo Training Grounds Upper": "climb_anywhere || hookshot_anywhere"
   doors:
-    "Gerudo Training Grounds Statue Room Door to Hammer Statues Room": "true"
+    "Gerudo Training Grounds Statue Room Door to Hammer Statues Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Grounds Eye Statue": "can_use_bow"
 
 "Gerudo Training Grounds Maze":
+  resources: [has_fire]
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Entry Room Door to Entrance Room": "true"
-    "Gerudo Training Grounds Maze Entry Room Door to Maze First Left Cage": "true"
-    "Gerudo Training Grounds Maze Entry Room Door to Maze First Right Cage": "true"
+    "Gerudo Training Grounds Maze Entry Room Door to Entrance Room":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Entry Room Door to Maze First Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Entry Room Door to Maze First Right Cage":
+      requires: "true"
+      carry: true
 
 "Gerudo Training Grounds Maze First Left Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze First Left Cage Door to Maze Second Left Cage": "true"
-    "Gerudo Training Grounds Maze First Left Cage Door to Maze Entry Room": "true"
+    "Gerudo Training Grounds Maze First Left Cage Door to Maze Second Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze First Left Cage Door to Maze Entry Room":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Maze Upper Fake Ceiling": "has_lens"
 
 "Gerudo Training Grounds Maze Second Left Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Second Left Cage Door to Maze First Left Cage": "true"
-    "Gerudo Training Grounds Maze Second Left Cage Door to Maze Third Left Cage": "true"
+    "Gerudo Training Grounds Maze Second Left Cage Door to Maze First Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Second Left Cage Door to Maze Third Left Cage":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Maze Chest 1": "true"
 
 "Gerudo Training Grounds Maze Fourth Left Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Fourth Left Cage Door to Maze Third Left Cage": "true"
-    "Gerudo Training Grounds Maze Fourth Left Cage Door to Maze Fifth Left Cage": "true"
+    "Gerudo Training Grounds Maze Fourth Left Cage Door to Maze Third Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Fourth Left Cage Door to Maze Fifth Left Cage":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Maze Chest 2": "true"
 
 "Gerudo Training Grounds Maze Fifth Left Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Fifth Left Cage Door to Maze Fourth Left Cage": "true"
-    "Gerudo Training Grounds Maze Fifth Left Cage Door to Maze Sixth Left Cage": "true"
+    "Gerudo Training Grounds Maze Fifth Left Cage Door to Maze Fourth Left Cage":
+      requires: "true"
+      carry: true
+    "Gerudo Training Grounds Maze Fifth Left Cage Door to Maze Sixth Left Cage":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Maze Chest 3": "true"
 
 "Gerudo Training Grounds Maze Central Cage":
   dungeon: GTG
   doors:
-    "Gerudo Training Grounds Maze Central Cage Door to Maze Sixth Left Cage": "true"
+    "Gerudo Training Grounds Maze Central Cage Door to Maze Sixth Left Cage":
+      requires: "true"
+      carry: true
   locations:
     "Gerudo Training Maze Chest 4": "true"

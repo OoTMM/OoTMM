@@ -1,5 +1,6 @@
 
 "Swamp Front":
+  resources: [has_fire]
   region: SOUTHERN_SWAMP
   exits:
     "GLOBAL": "true"
@@ -13,7 +14,7 @@
     PICTURE_SWAMP: "can_use_pictograph_box"
     PICTURE_BIG_OCTO: "can_use_pictograph_box && soul_octorok"
     STICKS: "true"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_SWAMP_BABA_NUTS))"
     RUPEES: "true"
     BOMBS_OR_BOMBCHU: "true"
     ARROWS: "true"
@@ -198,8 +199,8 @@
 "Southern Swamp Grotto":
   region: ENTRANCE
   events:
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_SOUTHERN_SWAMP_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_SOUTHERN_SWAMP_GROTTO_NUTS))"
     MAGIC: "true"
     RUPEES: "true"
     BOMBS_OR_BOMBCHU: "true"
@@ -272,7 +273,7 @@
     "Swamp Front": "can_reset_time"
   events:
     STICKS: "true"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_SWAMP_BABA_NUTS))"
     FAIRY: "true"
     WATER: "true"
   locations:

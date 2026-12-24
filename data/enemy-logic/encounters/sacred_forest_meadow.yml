@@ -1,23 +1,2 @@
-OOT_SACRED_MEADOW_CHILD_WOLFOS:
-  game: oot
-  layout: vanilla
-  areaSet: overworld
-  vanilla: can_kill_wolfos
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [SFM_CHILD_WOLFOS]
-
-OOT_SACRED_MEADOW_GROTTO_WOLFOS:
-  game: oot
-  layout: vanilla
-  areaSet: overworld
-  vanilla: can_kill_wolfos
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [SFM_WOLFOS_GROTTO]
+OOT_SACRED_MEADOW_CHILD_WOLFOS: "can_kill_wolfos"
+OOT_SACRED_MEADOW_GROTTO_WOLFOS: "can_kill_wolfos"

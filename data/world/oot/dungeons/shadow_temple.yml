@@ -11,11 +11,14 @@
     "VOID": "true"
 
 "Shadow Temple Pit":
+  resources: [has_fire]
   dungeon: Shadow
   exits:
     "Shadow Temple Main": "(has_hover_boots || (is_adult && air_movement) || hookshot_anywhere || glitch_megaflip) && has_lens"
   doors:
-    "Shadow Temple Entrance Room Door to Maze Room": "has_lens"
+    "Shadow Temple Entrance Room Door to Maze Room":
+      requires: "has_lens"
+      carry_out: { carried: false, burning_stick: true }
   events:
     #There are a lot of ways this works, but it always needs this trick.
     MAGIC: "trick(OOT_LENS)"
@@ -23,9 +26,15 @@
 "Shadow Temple Maze Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Maze Room Door to Deadhand Room": "true"
-    "Shadow Temple Maze Room Door to Maze Side Room": "true"
-    "Shadow Temple Maze Room Door to Entrance Room": "has_lens"
+    "Shadow Temple Maze Room Door to Deadhand Room":
+      requires: "true"
+      carry: true
+    "Shadow Temple Maze Room Door to Maze Side Room":
+      requires: "true"
+      carry: true
+    "Shadow Temple Maze Room Door to Entrance Room":
+      requires: "has_lens"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Shadow Temple Pot Early Maze 1": "has_lens"
     "Shadow Temple Pot Early Maze 2": "has_lens"
@@ -38,14 +47,18 @@
 "Shadow Temple Deadhand Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Deadhand Room Door to Maze Room": "has_lens && can_clear_encounter(OOT_DEAD_HAND)"
+    "Shadow Temple Deadhand Room Door to Maze Room":
+      requires: "has_lens && can_clear_encounter(OOT_DEAD_HAND)"
+      carry: true
   locations:
     "Shadow Temple Hover Boots": "has_lens && can_clear_encounter(OOT_DEAD_HAND)"
 
 "Shadow Temple Maze Side Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Maze Side Room Door to Maze Room": "has_lens && can_clear_encounter(OOT_SHADOW_MAP_ROOM)"
+    "Shadow Temple Maze Side Room Door to Maze Room":
+      requires: "has_lens && can_clear_encounter(OOT_SHADOW_MAP_ROOM)"
+      carry: true
   locations:
     "Shadow Temple Map": "has_lens && can_clear_encounter(OOT_SHADOW_MAP_ROOM)"
     "Shadow Temple Pot Map Room 1": "has_lens"
@@ -54,16 +67,25 @@
 "Shadow Temple Main":
   dungeon: Shadow
   doors:
-    "Shadow Temple Beamos Room Door to Guillotine Corridor": "has_explosives"
-    "Shadow Temple Beamos Room Door to Scythe Silver Rupee Room": "true"
-    "Shadow Temple Beamos Room Door to Compass Room": "true"
+    "Shadow Temple Beamos Room Door to Guillotine Corridor":
+      requires: "has_explosives"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Beamos Room Door to Scythe Silver Rupee Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Beamos Room Door to Compass Room":
+      requires: "true"
+      carry: true
   locations:
     "Shadow Temple Beamos Big Fairy": "can_play_storms"
 
 "Shadow Temple Compass Room":
+  resources: [has_fire]
   dungeon: Shadow
   doors:
-    "Shadow Temple Compass Room Door to Beamos Room": "can_clear_encounter(OOT_SHADOW_COMPASS_REDEADS)"
+    "Shadow Temple Compass Room Door to Beamos Room":
+      requires: "can_clear_encounter(OOT_SHADOW_COMPASS_REDEADS)"
+      carry: true
   locations:
     "Shadow Temple Compass": "can_clear_encounter(OOT_SHADOW_COMPASS_REDEADS)"
 
@@ -72,7 +94,9 @@
   exits:
     "Shadow Temple Boat": "(climb_anywhere && trick(OOT_SHADOW_BOAT_EARLY)) || event(SHADOW_SHORTCUT)"
   doors:
-    "Shadow Temple Scythe Silver Rupee Room Door to Beamos Room": "true"
+    "Shadow Temple Scythe Silver Rupee Room Door to Beamos Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Shadow Temple SR Scythe 1": "true" # Floor, far side of scythe
     "Shadow Temple SR Scythe 2": "can_hookshot || (is_adult && (has_hover_boots || air_movement)) || climb_anywhere"
@@ -87,9 +111,15 @@
     "Shadow Temple Falling Spikes": "silver_rupees_shadow_pit"
     "Shadow Temple Wallmaster": "soul_wallmaster"
   doors:
-    "Shadow Temple Guillotine Corridor Door to Beamos Room": "true"
-    "Shadow Temple Open Room Door to Invisible Scythe Room": "true"
-    "Shadow Temple Open Room Door to Spike Silver Rupee Room": "true"
+    "Shadow Temple Guillotine Corridor Door to Beamos Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Open Room Door to Invisible Scythe Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Open Room Door to Spike Silver Rupee Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Shadow Temple SR Pit 1": "true"
     "Shadow Temple SR Pit 2": "true"
@@ -101,7 +131,9 @@
 "Shadow Temple Invisible Scythe Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Invisible Scythe Room Door to Open Room": "event(SHADOW_INVISIBLE_SCYTHE_GATE)"
+    "Shadow Temple Invisible Scythe Room Door to Open Room":
+      requires: "event(SHADOW_INVISIBLE_SCYTHE_GATE)"
+      carry_out: { carried: false, burning_stick: true }
   events:
     SHADOW_INVISIBLE_SCYTHE_GATE: "can_clear_encounter(OOT_SHADOW_INVISIBLE_BLADES)"
   locations:
@@ -126,9 +158,15 @@
 "Shadow Temple Invisible Spikes":
   dungeon: Shadow
   doors:
-    "Shadow Temple Spike Silver Rupee Room Door to Open Room": "true"
-    "Shadow Temple Spike Silver Rupee Room Door to Wind Room": "(is_adult && (can_use_sword_or_sticks || can_use_din) && soul_redead_gibdo && can_hookshot && has_lens) || can_longshot || hookshot_anywhere || climb_anywhere"
-    "Shadow Temple Spike Silver Rupee Room Door to One Skull Pot Room": "silver_rupees_shadow_spikes"
+    "Shadow Temple Spike Silver Rupee Room Door to Open Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Spike Silver Rupee Room Door to Wind Room":
+      requires: "(is_adult && (can_use_sword_or_sticks || can_use_din) && soul_redead_gibdo && can_hookshot && has_lens) || can_longshot || hookshot_anywhere || climb_anywhere"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Spike Silver Rupee Room Door to One Skull Pot Room":
+      requires: "silver_rupees_shadow_spikes"
+      carry: true
   locations:
     "Shadow Temple SR Spikes Back Left": "has_lens && (can_hookshot || climb_anywhere)"
     "Shadow Temple SR Spikes Right": "can_hookshot || climb_anywhere"
@@ -140,7 +178,9 @@
 "Shadow Temple Skull Pot":
   dungeon: Shadow
   doors:
-    "Shadow Temple One Skull Pot Room Door to Spike Silver Rupee Room": "true"
+    "Shadow Temple One Skull Pot Room Door to Spike Silver Rupee Room":
+      requires: "true"
+      carry: true
   locations:
     "Shadow Temple Skull": "has_bombflowers"
     "Shadow Temple GS Skull Pot": "gs && (can_damage_skull || has_goron_bracelet)"
@@ -150,20 +190,28 @@
   exits:
     "Shadow Temple Wind Back": "has_hover_boots || can_hookshot || air_movement || climb_anywhere"
   doors:
-    "Shadow Temple Wind Room Door to Spike Silver Rupee Room": "true"
+    "Shadow Temple Wind Room Door to Spike Silver Rupee Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
 
 "Shadow Temple Wind Back":
   dungeon: Shadow
   exits:
     "Shadow Temple Wind Front": "climb_anywhere || can_hookshot"
   doors:
-    "Shadow Temple Wind Room Door to After Wind Room": "true"
-    "Shadow Temple Wind Room Door to Wind Side Room": "true"
+    "Shadow Temple Wind Room Door to After Wind Room":
+      requires: "true"
+      carry: true
+    "Shadow Temple Wind Room Door to Wind Side Room":
+      requires: "true"
+      carry: true
 
 "Shadow Temple Wind Side Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Wind Side Room Door to Wind Room": "soul_redead_gibdo && (can_use_sword_or_sticks || can_use_din || can_hammer)"
+    "Shadow Temple Wind Side Room Door to Wind Room":
+      requires: "soul_redead_gibdo && (can_use_sword_or_sticks || can_use_din || can_hammer)"
+      carry: true
   locations:
     "Shadow Temple Wind Room Hint": "true"
     "Shadow Temple Big Fairy After Wind": "can_play_sun"
@@ -171,8 +219,12 @@
 "Shadow Temple Wind Gibdo":
   dungeon: Shadow
   doors:
-    "Shadow Temple After Wind Room Door to Wind Room": "soul_redead_gibdo && (can_use_sword || can_use_din || can_use_sticks || can_hammer) && (has_hover_boots || hookshot_anywhere || air_movement || climb_anywhere)"
-    "Shadow Temple After Wind Room Door to Boat Room": "true"
+    "Shadow Temple After Wind Room Door to Wind Room":
+      requires: "soul_redead_gibdo && (can_use_sword || can_use_din || can_use_sticks || can_hammer) && (has_hover_boots || hookshot_anywhere || air_movement || climb_anywhere)"
+      carry: true
+    "Shadow Temple After Wind Room Door to Boat Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Shadow Temple After Wind": "can_clear_encounter(OOT_SHADOW_AFTER_WIND)"
     "Shadow Temple After Wind Invisible": "has_explosives"
@@ -187,7 +239,9 @@
     "Shadow Temple After Boat": "song_event(0x0c) && (can_hookshot || climb_anywhere || (is_adult && event(SHADOW_SHORTCUT)))"
     "Shadow Temple Scythe Silver Rupees": "event(SHADOW_SHORTCUT) || (climb_anywhere && trick(OOT_SHADOW_BOAT_EARLY))"
   doors:
-    "Shadow Temple Boat Room Door to After Wind Room": "true"
+    "Shadow Temple Boat Room Door to After Wind Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   events:
     SHADOW_SHORTCUT: "has_goron_bracelet"
   locations:
@@ -198,8 +252,12 @@
 "Shadow Temple After Boat":
   dungeon: Shadow
   doors:
-    "Shadow Temple Boat Room Door to Pre-Boss": "(event(SHADOW_PILLAR) || scarecrow_longshot || longshot_anywhere || climb_anywhere) && (has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere || glitch_megaflip)"
-    "Shadow Temple Boat Room Door to Invisible Maze Room": "true"
+    "Shadow Temple Boat Room Door to Pre-Boss":
+      requires: "(event(SHADOW_PILLAR) || scarecrow_longshot || longshot_anywhere || climb_anywhere) && (has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere || glitch_megaflip)"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Boat Room Door to Invisible Maze Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   events:
     SHADOW_PILLAR: "can_use_bow || (has_bombflowers && (scarecrow_longshot || climb_anywhere || longshot_anywhere))"
   locations:
@@ -214,15 +272,25 @@
 "Shadow Temple Invisible Maze Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Invisible Maze Room Door to Triple Skull Pot Room": "true"
-    "Shadow Temple Invisible Maze Room Door to Boss Key Room": "true"
-    "Shadow Temple Invisible Maze Room Door to Invisible Floormaster Room": "true"
-    "Shadow Temple Invisible Maze Room Door to Boat Room": "true"
+    "Shadow Temple Invisible Maze Room Door to Triple Skull Pot Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Invisible Maze Room Door to Boss Key Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Shadow Temple Invisible Maze Room Door to Invisible Floormaster Room":
+      requires: "true"
+      carry: true
+    "Shadow Temple Invisible Maze Room Door to Boat Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
 
 "Shadow Temple Triple Skull Pot Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Triple Skull Pot Room Door to Invisible Maze Room": "true"
+    "Shadow Temple Triple Skull Pot Room Door to Invisible Maze Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Shadow Temple GS Triple Skull Pot": "gs && (can_collect_distance || (climb_anywhere && (has_ranged_weapon || can_use_sword || can_use_sticks || can_use_din || has_bombflowers)))"
     "Shadow Temple Wonder Item": "can_use_bow"
@@ -230,7 +298,9 @@
 "Shadow Temple Boss Key Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Boss Key Room Door to Invisible Maze Room": "can_use_din || climb_anywhere || hookshot_anywhere"
+    "Shadow Temple Boss Key Room Door to Invisible Maze Room":
+      requires: "can_use_din || climb_anywhere || hookshot_anywhere"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Shadow Temple Boss Key Room 1": "can_use_din || climb_anywhere || hookshot_anywhere"
     "Shadow Temple Boss Key Room 2": "can_use_din || climb_anywhere || hookshot_anywhere"
@@ -239,7 +309,9 @@
 "Shadow Temple Invisible Floormaster Room":
   dungeon: Shadow
   doors:
-    "Shadow Temple Invisible Floormaster Room Door to Invisible Maze Room": "true"
+    "Shadow Temple Invisible Floormaster Room Door to Invisible Maze Room":
+      requires: "true"
+      carry: true
   locations:
     "Shadow Temple Invisible Floormaster": "soul_floormaster && (can_use_sword || can_hit_triggers_distance || can_use_din || can_use_sticks || can_hammer)"
     "Shadow Temple Pot Invisible Floormaster Room 1": "true"
@@ -250,4 +322,6 @@
   exits:
     "Shadow Temple Boss": "boss_key(BOSS_KEY_SHADOW)"
   doors:
-    "Shadow Temple Pre-Boss Door to Boat Room": "has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere"
+    "Shadow Temple Pre-Boss Door to Boat Room":
+      requires: "has_hover_boots || air_movement || climb_anywhere || hookshot_anywhere"
+      carry_out: { carried: false, burning_stick: true }

@@ -116,6 +116,8 @@
     "Goron City Red Boulder 5": "can_hammer || (can_use_keg && (has_explosives_or_hammer || can_lift_silver || climb_anywhere || hookshot_anywhere))"
 
 "Darunia Chamber":
+  resources:
+    has_fire: "is_child"
   region: GORON_CITY
   exits:
     "GLOBAL": "true"

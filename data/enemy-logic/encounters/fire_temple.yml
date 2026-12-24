@@ -1,35 +1,3 @@
-OOT_FIRE_LOWER_LOCKED_DOOR:
-  game: oot
-  layout: vanilla
-  areaSet: Fire
-  vanilla: "can_kill_keese && can_kill_torch_slugs"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [FIRE_TEMPLE_LOWER_LOCKED_DOOR]
-
-OOT_FIRE_LOWER_FLARE_DANCER:
-  game: oot
-  layout: vanilla
-  areaSet: Fire
-  vanilla: "can_kill_flare_dancer"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [FIRE_TEMPLE_LOWER_FLARE_DANCER]
-
-OOT_FIRE_UPPER_FLARE_DANCER:
-  game: oot
-  layout: vanilla
-  areaSet: Fire
-  vanilla: "can_kill_flare_dancer"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [FIRE_TEMPLE_UPPER_FLARE_DANCER]
+OOT_FIRE_LOWER_LOCKED_DOOR: "can_kill_keese && can_kill_torch_slugs"
+OOT_FIRE_LOWER_FLARE_DANCER: "can_kill_flare_dancer"
+OOT_FIRE_UPPER_FLARE_DANCER: "can_kill_flare_dancer"

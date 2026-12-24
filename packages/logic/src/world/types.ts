@@ -10,6 +10,10 @@ export type ExprMap = {
 }
 
 export type WorldArea = {
+  routes?: () => import('./transport').Routes;
+  resources?: ExprMap;
+  doorParent?: string;
+  carrying?: string;
   doorRoom?: number | string;
   doorLock?: { id: number; room: string; key: Item; ring: Item };
   exits: ExprMap;

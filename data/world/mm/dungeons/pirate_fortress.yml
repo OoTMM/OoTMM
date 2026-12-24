@@ -5,6 +5,7 @@
     "Pirate Fortress Entrance": "can_reset_time_dungeon && can_swim_or_sink"
 
 "Pirate Fortress Entrance":
+  resources: [has_fire]
   dungeon: PF
   exits:
     "GLOBAL": "true"
@@ -35,7 +36,9 @@
     "SOARING": "has_mask_zora && can_play_soaring"
     "WARP_SONGS": "has_mask_zora"
   doors:
-    "Pirate Fortress Water Current Room Door to Cage Room": "can_reset_time && (has_mask_zora || (underwater_walking_strict && can_lift_silver)) && can_swim"
+    "Pirate Fortress Water Current Room Door to Cage Room":
+      requires: "can_reset_time && (has_mask_zora || (underwater_walking_strict && can_lift_silver)) && can_swim"
+      carry: false
   locations:
     "Pirate Fortress Sewers Chest 1": "underwater_walking_strict"
 
@@ -46,7 +49,9 @@
     "Pirate Fortress Entrance": "true"
     "Pirate Fortress Sewers After Gate": "has_weapon_range || (has_hover_boots && can_activate_crystal)"
   doors:
-    "Pirate Fortress Cage Room Door to Water Current Room": "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
+    "Pirate Fortress Cage Room Door to Water Current Room":
+      requires: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
+      carry: false
   locations:
     "Pirate Fortress Sewers Chest 2": "underwater_walking"
     "Pirate Fortress Sewers Chest 3": "underwater_walking"
@@ -210,14 +215,18 @@
     "SOARING": "can_play_soaring"
     "WARP_SONGS": "true"
   doors:
-    "Pirate Fortress Barrel Maze Room Door to Barrel Maze Fight Room": "can_evade_gerudo"
+    "Pirate Fortress Barrel Maze Room Door to Barrel Maze Fight Room":
+      requires: "can_evade_gerudo"
+      carry: true
 
 "Pirate Fortress Barrel Maze Aquarium":
   region: PIRATE_FORTRESS_INTERIOR
   exits:
     "Pirate Fortress Barrel Maze Exit": "true"
   doors:
-    "Pirate Fortress Barrel Maze Egg Room Door to Barrel Maze Fight Room": "true"
+    "Pirate Fortress Barrel Maze Egg Room Door to Barrel Maze Fight Room":
+      requires: "true"
+      carry: true
   events:
     ZORA_EGGS_BARREL_MAZE: "can_hookshot_short && underwater_walking"
     ARROWS: "true"
@@ -228,12 +237,17 @@
     "Pirate Fortress Interior Pot Barrel Maze 3": "true"
 
 "Pirate Fortress Barrel Maze Fight Room":
+  resources: [has_fire]
   region: PIRATE_FORTRESS_INTERIOR
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Pirate Fortress Barrel Maze Fight Room Door to Barrel Maze Room": "soul_thief_fighter && (can_fight || deku_stick_fighting)"
-    "Pirate Fortress Barrel Maze Fight Room Door to Barrel Maze Egg Room": "soul_thief_fighter && (can_fight || deku_stick_fighting)"
+    "Pirate Fortress Barrel Maze Fight Room Door to Barrel Maze Room":
+      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry: true
+    "Pirate Fortress Barrel Maze Fight Room Door to Barrel Maze Egg Room":
+      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry: true
 
 "Pirate Fortress Barrel Maze Exit":
   region: PIRATE_FORTRESS_INTERIOR
@@ -255,13 +269,17 @@
   exits:
     "Pirate Fortress Lone Guard Entry": "true"
   doors:
-    "Pirate Fortress Twin Barrel Room Door to Twin Barrel Fight Room": "can_evade_gerudo"
+    "Pirate Fortress Twin Barrel Room Door to Twin Barrel Fight Room":
+      requires: "can_evade_gerudo"
+      carry: true
 "Pirate Fortress Lone Guard Aquarium":
   region: PIRATE_FORTRESS_INTERIOR
   exits:
     "Pirate Fortress Lone Guard Exit": "true"
   doors:
-    "Pirate Fortress Twin Barrel Egg Room Door to Twin Barrel Fight Room": "true"
+    "Pirate Fortress Twin Barrel Egg Room Door to Twin Barrel Fight Room":
+      requires: "true"
+      carry: true
   events:
     ZORA_EGGS_LONE_GUARD: "can_hookshot_short && underwater_walking"
     ARROWS: "true"
@@ -274,8 +292,12 @@
 "Pirate Fortress Twin Barrel Fight Room":
   region: PIRATE_FORTRESS_INTERIOR
   doors:
-    "Pirate Fortress Twin Barrel Fight Room Door to Twin Barrel Egg Room": "soul_thief_fighter && (can_fight || deku_stick_fighting)"
-    "Pirate Fortress Twin Barrel Fight Room Door to Twin Barrel Room": "soul_thief_fighter && (can_fight || deku_stick_fighting)"
+    "Pirate Fortress Twin Barrel Fight Room Door to Twin Barrel Egg Room":
+      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry: true
+    "Pirate Fortress Twin Barrel Fight Room Door to Twin Barrel Room":
+      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry: true
 
 "Pirate Fortress Lone Guard Exit":
   region: PIRATE_FORTRESS_INTERIOR
@@ -298,7 +320,9 @@
   exits:
     "Pirate Fortress Treasure Room Entry": "true"
   doors:
-    "Pirate Fortress Three Guards Room Door to Three Guards Fight Room": "can_evade_gerudo"
+    "Pirate Fortress Three Guards Room Door to Three Guards Fight Room":
+      requires: "can_evade_gerudo"
+      carry: true
   locations:
     "Pirate Fortress Interior Silver Rupee Chest": "can_evade_gerudo"
 
@@ -307,7 +331,9 @@
   exits:
     "Pirate Fortress Treasure Room Exit": "true"
   doors:
-    "Pirate Fortress Three Guards Egg Room Door to Three Guards Fight Room": "true"
+    "Pirate Fortress Three Guards Egg Room Door to Three Guards Fight Room":
+      requires: "true"
+      carry: true
   events:
     PHOTO_GERUDO: "can_use_pictograph_box && soul_thief_fighter"
     ZORA_EGGS_TREASURE_ROOM: "can_hookshot_short && underwater_walking"
@@ -320,8 +346,12 @@
 "Pirate Fortress Three Guards Fight Room":
   region: PIRATE_FORTRESS_INTERIOR
   doors:
-    "Pirate Fortress Three Guards Fight Room Door to Three Guards Egg Room": "soul_thief_fighter && (can_fight || deku_stick_fighting)"
-    "Pirate Fortress Three Guards Fight Room Door to Three Guards Room": "soul_thief_fighter && (can_fight || deku_stick_fighting)"
+    "Pirate Fortress Three Guards Fight Room Door to Three Guards Egg Room":
+      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry: true
+    "Pirate Fortress Three Guards Fight Room Door to Three Guards Room":
+      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry: true
 
 "Pirate Fortress Treasure Room Exit":
   region: PIRATE_FORTRESS_INTERIOR

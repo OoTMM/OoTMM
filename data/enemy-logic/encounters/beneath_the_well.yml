@@ -1,0 +1,4 @@
+MM_WELL_EAST_BABA_STICKS: "can_kill_baba_sticks"
+MM_WELL_MIDDLE_BABA_BOTH_STICKS: "can_kill_baba_both_sticks"
+MM_WELL_MIDDLE_BABA_NUTS: "can_kill_baba_nuts"
+MM_WELL_BIG_POE: "can_kill_big_poe && soul_poe"

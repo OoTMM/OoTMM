@@ -4,7 +4,9 @@
     "GLOBAL": "true"
     "Near Swamp Spider House": "can_reset_time"
   doors:
-    "Swamp Spider House Entrance Room Door to Main Room": "can_reset_time_dungeon"
+    "Swamp Spider House Entrance Room Door to Main Room":
+      requires: "can_reset_time_dungeon"
+      carry: true
   locations:
     "Swamp Spider House Mask of Truth": "soul_citizen && (has(GS_TOKEN_SWAMP, 30) || has_platinum_token)"
     "Swamp Spider House Rock Entrance 1": "true"
@@ -20,10 +22,18 @@
   exits:
     "Swamp Spider House Main Room Upper": "true"
   doors:
-    "Swamp Spider House Main Room Door to Entrance Room": "true"
-    "Swamp Spider House Main Room Door to Yellow Room": "true"
-    "Swamp Spider House Main Room Lower Door to Stone Pillar Room": "true"
-    "Swamp Spider House Main Room Lower Door to Pot Room": "true"
+    "Swamp Spider House Main Room Door to Entrance Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Main Room Door to Yellow Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Main Room Lower Door to Stone Pillar Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Main Room Lower Door to Pot Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Skulltula Main Room Near Ceiling": "gs && (can_hookshot_short || has_boomerang || has_mask_zora || (has_mask_deku && (has_arrows || has_magic || (has_bombs || has_bombchu || trick_keg_explosives))))"
     "Swamp Skulltula Main Room Lower Right Soft Soil": "gs && has_bugs"
@@ -50,9 +60,15 @@
 "Swamp Spider House Yellow Room":
   dungeon: SSH
   doors:
-    "Swamp Spider House Yellow Room Door to Main Room": "true"
-    "Swamp Spider House Yellow Room Door to Pot Room": "true"
-    "Swamp Spider House Yellow Room Door to Tree Room": "true"
+    "Swamp Spider House Yellow Room Door to Main Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Yellow Room Door to Pot Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Yellow Room Door to Tree Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Skulltula Gold Room Hive": "gs && (has_weapon_range || has_bombchu)"
     "Swamp Skulltula Gold Room Near Ceiling": "gs && (can_hookshot_short || has_boomerang || has_mask_zora || can_use_beans)"
@@ -72,9 +88,12 @@
     "Swamp Spider House Soil Gold": "has_bugs"
 
 "Swamp Spider House Tree Room":
+  resources: [has_fire]
   dungeon: SSH
   doors:
-    "Swamp Spider House Tree Room Door to Yellow Room": "true"
+    "Swamp Spider House Tree Room Door to Yellow Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Skulltula Tree Room Hive": "gs && (has_weapon_range || has_bombchu)"
     "Swamp Skulltula Tree Room Grass 1": "gs"
@@ -95,7 +114,9 @@
   exits:
     "Swamp Spider House Stone Pillar Room Upper": "short_hook_anywhere || can_use_beans"
   doors:
-    "Swamp Spider House Stone Pillar Room Lower Door to Main Room": "true"
+    "Swamp Spider House Stone Pillar Room Lower Door to Main Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Skulltula Monument Room Lower Wall": "gs && (can_hookshot_short || has_boomerang || has_mask_zora || (can_use_beans && can_break_boulders) || (has_hover_boots && (has_weapon_range || has_explosives || has_weapon)))"
     "Swamp Skulltula Monument Room On Monument": "gs"
@@ -118,7 +139,9 @@
   exits:
     "Swamp Spider House Pot Room Upper": "short_hook_anywhere || can_use_beans"
   doors:
-    "Swamp Spider House Pot Room Lower Door to Main Room": "true"
+    "Swamp Spider House Pot Room Lower Door to Main Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Skulltula Pot Room Hive 1": "gs && (has_weapon_range || has_bombchu)"
     "Swamp Skulltula Pot Room Hive 2": "gs && (has_weapon_range || has_bombchu)"
@@ -147,8 +170,12 @@
   exits:
     "Swamp Spider House Main": "true"
   doors:
-    "Swamp Spider House Main Room Upper Door to Stone Pillar Room": "true"
-    "Swamp Spider House Main Room Upper Door to Pot Room": "true"
+    "Swamp Spider House Main Room Upper Door to Stone Pillar Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Main Room Upper Door to Pot Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Skulltula Main Room Upper Soft Soil": "gs && has_bugs"
     "Swamp Skulltula Main Room Upper Pillar": "gs"
@@ -158,11 +185,14 @@
     "Swamp Spider House Pot Main Upper Right 2": "true"
 
 "Swamp Spider House Stone Pillar Room Upper":
+  resources: [has_fire]
   dungeon: SSH
   exits:
     "Swamp Spider House Stone Pillar Room Lower": "true"
   doors:
-    "Swamp Spider House Stone Pillar Room Upper Door to Main Room": "true"
+    "Swamp Spider House Stone Pillar Room Upper Door to Main Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Spider House Pot Monument Room 1": "true"
     "Swamp Spider House Pot Monument Room 2": "true"
@@ -172,8 +202,12 @@
   exits:
     "Swamp Spider House Pot Room Lower": "true"
   doors:
-    "Swamp Spider House Pot Room Upper Door to Main Room": "true"
-    "Swamp Spider House Pot Room Door to Yellow Room": "true"
+    "Swamp Spider House Pot Room Upper Door to Main Room":
+      requires: "true"
+      carry: true
+    "Swamp Spider House Pot Room Door to Yellow Room":
+      requires: "true"
+      carry: true
   locations:
     "Swamp Spider House Pot Jar Room 1": "true"
     "Swamp Spider House Pot Jar Room 2": "true"

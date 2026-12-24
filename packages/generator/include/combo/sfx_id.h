@@ -4,6 +4,10 @@
 # define SFX_FLAG 0x800
 
 #if defined(GAME_OOT)
+# define NA_SE_VO_RT_CRASH                     0x6860
+# define NA_SE_VO_RT_LIFT                      0x6864
+# define NA_SE_VO_RT_THROW                     0x6865
+# define NA_SE_VO_RT_UNBALLANCE                0x6866
 # define NA_SE_VO_LI_DAMAGE_S                   0x6805
 # define NA_SE_VO_LI_FALL_L                     0x6808
 # define NA_SE_VO_LI_AUTO_JUMP                  0x6814

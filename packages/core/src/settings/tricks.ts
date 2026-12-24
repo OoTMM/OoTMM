@@ -7,7 +7,7 @@ import type { Game } from '@ootmm/data';
 
 /* Typing for each individual trick's values */
 export type Trick = {
-  game: Game;
+  game: Game | 'shared';
   name: string;
   glitch?: boolean;
   tooltip?: string;
@@ -27,6 +27,11 @@ export type TrickKey = string;
  * All the tricks in the randomizer.
  */
 export const TRICKS: Tricks = {
+  DOOR_BURNING_STICK: {
+    game: 'shared',
+    name: 'Carry Fire Through Randomized Doors',
+    tooltip: 'Allow logic to require carrying a burning Deku Stick through randomized doors in either game. Each door refreshes the flame. Crossing games requires usable sticks in both games.',
+  },
   OOT_LENS: {
     game: 'oot',
     name: 'Fewer Lens Requirements (OoT)',

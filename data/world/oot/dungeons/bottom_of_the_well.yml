@@ -43,6 +43,7 @@
     "Bottom of the Well Pot Main Room Underwater": "event(BOTW_WATER_DRAINED) || (can_swim_or_sink && (has_ranged_weapon || has_bombchu))"
 
 "Bottom of the Well Basement":
+  resources: [has_fire]
   dungeon: BotW
   exits:
     "Bottom of the Well Big Hole Room": "climb_anywhere"
@@ -50,7 +51,9 @@
     "Bottom of the Well Basement Under Pits Room": "has_explosives_or_hammer || can_use_din || hookshot_anywhere || climb_anywhere"
     "Bottom of the Well Basement Grass": "has_explosives_or_hammer || hookshot_anywhere || climb_anywhere"
   doors:
-    "Bottom of the Well Basement Door to Main Room": "silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+    "Bottom of the Well Basement Door to Main Room":
+      requires: "silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+      carry: true
   locations:
     "Bottom of the Well Compass": "hookshot_anywhere && climb_anywhere"
     "Bottom of the Well Map": "has_explosives_or_hammer || (has_bombflowers && (event(BOTW_PITS_BOULDERS) || can_use_din)) || climb_anywhere || hookshot_anywhere"
@@ -89,8 +92,12 @@
     "Bottom of the Well Wallmaster Main": "soul_wallmaster"
     "Bottom of the Well Basement Platform": "true"
   doors:
-    "Bottom of the Well Main Room Door to Big Hole Room": "true"
-    "Bottom of the Well Main Room Door to Flying Pots Room": "true"
+    "Bottom of the Well Main Room Door to Big Hole Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Bottom of the Well Main Room Door to Flying Pots Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well Blood Chest": "true"
 
@@ -99,7 +106,9 @@
   exits:
     "Bottom of the Well Main Room": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
   doors:
-    "Bottom of the Well Main Room Door to Grave Room": "true"
+    "Bottom of the Well Main Room Door to Grave Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well Underwater": "event(BOTW_WATER_DRAINED) || can_sink"
 
@@ -108,14 +117,18 @@
   exits:
     "Bottom of the Well Main Room": "can_crawl"
   doors:
-    "Bottom of the Well Main Room Door to Three Holes Room": "true"
+    "Bottom of the Well Main Room Door to Three Holes Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
 
 "Bottom of the Well Near Dead Hand":
   dungeon: BotW
   exits:
     "Bottom of the Well Main Room": "(is_child && (can_swim || (has_iron_boots && hookshot_anywhere))) || can_form_deku"
   doors:
-    "Bottom of the Well Main Room Door to Deadhand Room": "true"
+    "Bottom of the Well Main Room Door to Deadhand Room":
+      requires: "true"
+      carry: true
   locations:
     "Bottom of the Well Underwater 2": "(event(BOTW_WATER_DRAINED) || can_sink) && can_crawl"
 
@@ -124,7 +137,9 @@
   exits:
     "Bottom of the Well Main Room": "has_lens"
   doors:
-    "Bottom of the Well Main Room Door to Basement": "!setting(erDoors, none) && silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+    "Bottom of the Well Main Room Door to Basement":
+      requires: "!setting(erDoors, none) && silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+      carry: true
   locations:
     "Bottom of the Well Pot Main Room Hidden 1": "true"
     "Bottom of the Well Pot Main Room Hidden 2": "true"
@@ -161,7 +176,9 @@
 "Bottom of the Well Main Room Cage":
   dungeon: BotW
   doors:
-    "Bottom of the Well Main Room Cage Door to Three Holes Room": "true"
+    "Bottom of the Well Main Room Cage Door to Three Holes Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well East Cage": "true"
     "Bottom of the Well GS East Cage": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
@@ -172,7 +189,9 @@
     "Bottom of the Well Basement Under Pits Room": "true"
     "Bottom of the Well Three Holes Room Unlocked Side": "has_lens"
   doors:
-    "Bottom of the Well Three Holes Room Door to Main Room": "true"
+    "Bottom of the Well Three Holes Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well Pits": "has_lens"
     "Bottom of the Well Pot Side Room": "has_lens"
@@ -183,7 +202,9 @@
     "Bottom of the Well Basement Under Pits Room": "true"
     "Bottom of the Well Three Holes Room Locked Side": "has_lens"
   doors:
-    "Bottom of the Well Three Holes Room Door to Main Room Cage": "true"
+    "Bottom of the Well Three Holes Room Door to Main Room Cage":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well Pits": "has_lens"
     "Bottom of the Well Pot Side Room": "has_lens"
@@ -193,14 +214,18 @@
   exits:
     "Bottom of the Well Basement": "true"
   doors:
-    "Bottom of the Well Big Hole Room Door to Main Room": "true"
+    "Bottom of the Well Big Hole Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well GS Inner East": "gs && has_lens && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
 
 "Bottom of the Well Flying Pots Room":
   dungeon: BotW
   doors:
-    "Bottom of the Well Flying Pots Room Door to Main Room": "true"
+    "Bottom of the Well Flying Pots Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well GS Inner West": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
     "Bottom of the Well Flying Pot 1": "soul_flying_pot"
@@ -208,9 +233,12 @@
     "Bottom of the Well Flying Pot 3": "soul_flying_pot"
 
 "Bottom of the Well Grave Room":
+  resources: [has_fire]
   dungeon: BotW
   doors:
-    "Bottom of the Well Grave Room Door to Main Room": "true"
+    "Bottom of the Well Grave Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Bottom of the Well Coffin": "has_fire_or_sticks"
     "Bottom of the Well Heart 1": "has_fire_or_sticks"
@@ -219,7 +247,9 @@
 "Bottom of the Well Deadhand Room":
   dungeon: BotW
   doors:
-    "Bottom of the Well Deadhand Room Door to Main Room": "can_clear_encounter(OOT_DEAD_HAND)"
+    "Bottom of the Well Deadhand Room Door to Main Room":
+      requires: "can_clear_encounter(OOT_DEAD_HAND)"
+      carry: true
   locations:
     "Bottom of the Well Lens": "can_clear_encounter(OOT_DEAD_HAND)"
     "Bottom of the Well Lens Side Chest": "has_lens"

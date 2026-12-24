@@ -62,8 +62,8 @@
     ARROWS: "true"
     BOMBS_OR_BOMBCHU: "true"
     RUPEES: "true"
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_ZORA_CAPE_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_ZORA_CAPE_GROTTO_NUTS))"
     FISH: "true"
     BUGS: "true"
   exits:

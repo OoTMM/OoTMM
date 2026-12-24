@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/actor_id.h>
 
 /* Keep native floor/material and form sound lookup for zora */
 FormSoundBoots:
@@ -817,7 +818,32 @@ PATCH_START 0x80853e58
   .int 0
 PATCH_END
 
+.macro RutoDoorCheck name, reg, doorType
+\name:
+  li   at, 2
+  bne  \doorType, at, 1f
+   li  at, -1
+  li   at, ACTOR_DOOR_CARGO
+  beq  \reg, at, 1f
+   nop
+  li   at, ACTOR_EN_RU1
+1:
+  jr   ra
+   nop
+.endm
+
+RutoDoorCheck Door_CheckHeldRuto, t8, v1
+RutoDoorCheck Door_CheckRutoPrompt, t7, t4
+
 PATCH_GROUP PG_ER_DOORS
+PATCH_START 0x80837954
+  jal Door_CheckHeldRuto
+   lh t8, 0(v0)
+PATCH_END
+PATCH_START 0x808455f4
+  jal Door_CheckRutoPrompt
+   lh t7, 0(t6)
+PATCH_END
 PATCH_START 0x80837f08
   move    a2, t6
   move    a1, s1

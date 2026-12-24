@@ -45,8 +45,8 @@
     BOMBS_OR_BOMBCHU: "true"
     ARROWS: "true"
     RUPEES: "true"
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_IKANA_VALLEY_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_IKANA_VALLEY_GROTTO_NUTS))"
     FISH: "true"
     BUGS: "true"
   locations:
@@ -72,7 +72,9 @@
     "GLOBAL": "true"
     "Ikana Valley": "true"
   doors:
-    "Sakon's Hideout Entrance Room Door to Puzzle Room": "true"
+    "Sakon's Hideout Entrance Room Door to Puzzle Room":
+      requires: "true"
+      carry: true
   locations:
     "Sakon Hideout Pot First Room 1": "true"
     "Sakon Hideout Pot First Room 2": "true"
@@ -82,7 +84,9 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Sakon's Hideout Puzzle Room Door to Entrance Room": "true"
+    "Sakon's Hideout Puzzle Room Door to Entrance Room":
+      requires: "true"
+      carry: true
   events:
     SUN_MASK: "can_clear_encounter(MM_SAKON_HIDEOUT) && event(MEET_KAFEI) && at(NIGHT3_PM_06_00)"
   locations:
@@ -143,6 +147,7 @@
     "Music Box House Gibdo Mask": "is_valley_cursed && song_event(5)"
 
 "Ghost Hut":
+  resources: [has_fire]
   region: ENTRANCE
   exits:
     "GLOBAL": "true"

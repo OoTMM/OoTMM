@@ -46,8 +46,12 @@
     "Spirit Temple": "can_crawl"
     "MQ Spirit Temple Child Entrance Behind Crawlspace": "has_bombchu && can_crawl"
   doors:
-    "MQ Spirit Temple Child Entrance Room Door to Child Left Room": "can_clear_encounter(OOT_MQ_SPIRIT_CHILD_START)"
-    "MQ Spirit Temple Child Entrance Room Door to Child Right Room": "can_clear_encounter(OOT_MQ_SPIRIT_CHILD_START)"
+    "MQ Spirit Temple Child Entrance Room Door to Child Left Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_CHILD_START)"
+      carry: true
+    "MQ Spirit Temple Child Entrance Room Door to Child Right Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_CHILD_START)"
+      carry: true
   locations:
     "MQ Spirit Temple Paradox Chest": "event(SPIRIT_PARADOX)"
     "MQ Spirit Temple Pot Child Entrance": "true"
@@ -60,7 +64,9 @@
   exits:
     "MQ Spirit Temple Child Climb Room Lower Level": "can_hit_crystal_switch_close"
   doors:
-    "MQ Spirit Temple Child Climb Room Door to Statue Room": "true"
+    "MQ Spirit Temple Child Climb Room Door to Statue Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_MQ_CHILD_CLIMB_SUN: "has_explosives || has_sunlight_arrows"
   locations:
@@ -68,6 +74,7 @@
     "MQ Spirit Temple Child Upper Ledge Chest": "event(SPIRIT_MQ_CHILD_CLIMB_SUN) && can_hookshot"
 
 "Spirit Temple Statue":
+  resources: [has_fire]
   dungeon: Spirit
   exits:
     "Spirit Temple Wallmaster Statue": "soul_wallmaster"
@@ -76,9 +83,15 @@
     "MQ Spirit Temple Above Statue Room": "event(SPIRIT_TEMPLE_LIGHT) && can_hookshot"
     "MQ Spirit Temple Statue East Ledge": "can_longshot || hookshot_anywhere || climb_anywhere"
   doors:
-    "MQ Spirit Temple Statue Room Door to Shortcut Room": "event(SPIRIT_MQ_FROZEN_EYE)"
-    "MQ Spirit Temple Statue Room Door to Child Climb Room": "true"
-    "MQ Spirit Temple Statue Room Door to Child Curved Stairs": "is_adult || can_play_time || can_play_emptiness || has_hover_boots"
+    "MQ Spirit Temple Statue Room Door to Shortcut Room":
+      requires: "event(SPIRIT_MQ_FROZEN_EYE)"
+      carry: true
+    "MQ Spirit Temple Statue Room Door to Child Climb Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Statue Room Door to Child Curved Stairs":
+      requires: "is_adult || can_play_time || can_play_emptiness || has_hover_boots"
+      carry: true
   events:
     SPIRIT_STATUE_FIRE: "has_fire" #This allows for adult to open the shortcut for kid with Fire Arrows.
     SPIRIT_MQ_STATUE_TORCHES: "has_fire_arrows"
@@ -104,8 +117,12 @@
   exits:
     "Spirit Temple Wallmaster Child Sun": "soul_wallmaster"
   doors:
-    "MQ Spirit Temple Child Sun Block Room Door to Child Straight Stairs": "true"
-    "MQ Spirit Temple Child Sun Block Room Door to Child Curved Stairs": "true"
+    "MQ Spirit Temple Child Sun Block Room Door to Child Straight Stairs":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Child Sun Block Room Door to Child Curved Stairs":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Sun Block Room Chest": "true"
     "MQ Spirit Temple GS Sun Block Room": "gs && is_adult"
@@ -117,16 +134,24 @@
   exits:
     "Desert Colossus": "true"
   doors:
-    "MQ Spirit Temple Child Hand Exit Room Door to Child Iron Knuckle Room": "true"
+    "MQ Spirit Temple Child Hand Exit Room Door to Child Iron Knuckle Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Silver Gauntlets": "true"
 
 "Spirit Temple Adult Lower":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Entrance Room Door to Adult Climb Room": "true"
-    "MQ Spirit Temple Entrance Room Door to Boulders Room": "true"
-    "MQ Spirit Temple Entrance Room Door to Leever Room": "true"
+    "MQ Spirit Temple Entrance Room Door to Adult Climb Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Entrance Room Door to Boulders Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Entrance Room Door to Leever Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple SR Lobby In Water": "can_hammer"
     "MQ Spirit Temple SR Lobby After Water Near Stairs": "true"
@@ -138,9 +163,15 @@
 "Spirit Temple Adult Upper":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Four Beamos Room Door to Adult Spiky Climb Room": "true"
-    "MQ Spirit Temple Four Beamos Room Door to Adult Upper Room": "can_play_time"
-    "MQ Spirit Temple Four Beamos Room Door to Adult Curved Stairs": "can_clear_encounter(OOT_MQ_SPIRIT_BEAMOS)"
+    "MQ Spirit Temple Four Beamos Room Door to Adult Spiky Climb Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Four Beamos Room Door to Adult Upper Room":
+      requires: "can_play_time"
+      carry: true
+    "MQ Spirit Temple Four Beamos Room Door to Adult Curved Stairs":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_BEAMOS)"
+      carry: true
   locations:
     "MQ Spirit Temple Beamos Room Chest": "can_clear_encounter(OOT_MQ_SPIRIT_BEAMOS)"
     "MQ Spirit Temple Beamos Room Small Crate": "can_play_time" #Hook+Climb Anywhere can get ontop of time block over cieling to reach crate.
@@ -148,9 +179,15 @@
 "Spirit Temple Adult Upper 2":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Adult Upper Room Door to Adult Upper Side Room": "can_reflect_light"
-    "MQ Spirit Temple Adult Upper Room Door to Adult Straight Stairs": "can_hammer || can_use_sword_or_sticks"
-    "MQ Spirit Temple Adult Upper Room Door to Four Beamos Room": "true"
+    "MQ Spirit Temple Adult Upper Room Door to Adult Upper Side Room":
+      requires: "can_reflect_light"
+      carry: true
+    "MQ Spirit Temple Adult Upper Room Door to Adult Straight Stairs":
+      requires: "can_hammer || can_use_sword_or_sticks"
+      carry: true
+    "MQ Spirit Temple Adult Upper Room Door to Four Beamos Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Dinolfos Room Chest": "true"
     "MQ Spirit Temple Dinolfos Room Big Fairy": "can_play_sun"
@@ -162,15 +199,21 @@
   exits:
     "Spirit Temple Child Hand": "can_longshot"
   doors:
-    "MQ Spirit Temple Adult Hand Exit Room Door to Adult Iron Knuckle Room": "true"
+    "MQ Spirit Temple Adult Hand Exit Room Door to Adult Iron Knuckle Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Mirror Shield": "true"
 
 "Spirit Temple Adult Climb":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Adult Spiky Climb Room Door to Ocarina Spot Room": "silver_rupees_spirit_adult"
-    "MQ Spirit Temple Adult Spiky Climb Room Door to Four Beamos Room": "true"
+    "MQ Spirit Temple Adult Spiky Climb Room Door to Ocarina Spot Room":
+      requires: "silver_rupees_spirit_adult"
+      carry: true
+    "MQ Spirit Temple Adult Spiky Climb Room Door to Four Beamos Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple SR Adult Bottom": "true"
     "MQ Spirit Temple SR Adult Bottom-Center": "true"
@@ -183,9 +226,15 @@
 "Spirit Temple Top Floor":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Ocarina Spot Room Door to Above Statue Room": "song_event(0x0f)"
-    "MQ Spirit Temple Ocarina Spot Room Door to Thrones Room": "true"
-    "MQ Spirit Temple Ocarina Spot Room Door to Adult Spiky Climb Room": "true"
+    "MQ Spirit Temple Ocarina Spot Room Door to Above Statue Room":
+      requires: "song_event(0x0f)"
+      carry: true
+    "MQ Spirit Temple Ocarina Spot Room Door to Thrones Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Ocarina Spot Room Door to Adult Spiky Climb Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Pot Top Near Triforce Symbol 1": "true"
     "MQ Spirit Temple Pot Top Near Triforce Symbol 2": "true"
@@ -193,7 +242,9 @@
 "MQ Spirit Temple Child Right Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Right Room Door to Child Entrance Room": "true"
+    "MQ Spirit Temple Child Right Room Door to Child Entrance Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_MQ_CHILD_BRIDGE_CHILD: "is_child && has_bombchu && can_hit_eye_switch"
     SPIRIT_MQ_CHILD_BRIDGE_ADULT: "is_adult && has_bombchu && can_hit_eye_switch"
@@ -204,9 +255,12 @@
     "MQ Spirit Temple Boulder Child Bridge Wall Front": "has_bombchu"
 
 "MQ Spirit Temple Child Left Room":
+  resources: [has_fire]
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Left Room Door to Child Entrance Room": "true"
+    "MQ Spirit Temple Child Left Room Door to Child Entrance Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Map Chest": "true"
 
@@ -215,7 +269,9 @@
   exits:
     "Spirit Temple": "event(SPIRIT_MQ_SILVER_BLOCK)"
   doors:
-    "MQ Spirit Temple Shortcut Room Door to Statue Room": "true"
+    "MQ Spirit Temple Shortcut Room Door to Statue Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_MQ_SILVER_BLOCK: "can_lift_silver"
   locations:
@@ -224,25 +280,39 @@
 "MQ Spirit Temple Child Curved Stairs":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Curved Stairs Door to Child Sun Block Room": "true"
-    "MQ Spirit Temple Child Curved Stairs Door to Statue Room": "true"
+    "MQ Spirit Temple Child Curved Stairs Door to Child Sun Block Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Child Curved Stairs Door to Statue Room":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Child Straight Stairs":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Straight Stairs Door to Child Sun Block Room": "true"
-    "MQ Spirit Temple Child Straight Stairs Door to Child Iron Knuckle Room": "true"
+    "MQ Spirit Temple Child Straight Stairs Door to Child Sun Block Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Child Straight Stairs Door to Child Iron Knuckle Room":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Child Iron Knuckle Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Iron Knuckle Room Door to Child Hand Exit Room": "can_clear_encounter(OOT_MQ_SPIRIT_CHILD_IRON_KNUCKLE)"
-    "MQ Spirit Temple Child Iron Knuckle Room Door to Child Straight Stairs": "true"
+    "MQ Spirit Temple Child Iron Knuckle Room Door to Child Hand Exit Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_CHILD_IRON_KNUCKLE)"
+      carry: true
+    "MQ Spirit Temple Child Iron Knuckle Room Door to Child Straight Stairs":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple After Boulders Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple After Boulders Room Door to Boulders Room": "true"
+    "MQ Spirit Temple After Boulders Room Door to Boulders Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Symphony Room Chest": "true"
     "MQ Spirit Temple GS Symphony Room": "gs && can_collect_distance"
@@ -250,13 +320,19 @@
 "MQ Spirit Temple Boulders Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Boulders Room Door to Entrance Room": "true"
-    "MQ Spirit Temple Boulders Room Door to After Boulders Room": "can_hammer && can_play_time && can_play_epona && can_play_sun && can_play_storms && can_play_zelda"
+    "MQ Spirit Temple Boulders Room Door to Entrance Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Boulders Room Door to After Boulders Room":
+      requires: "can_hammer && can_play_time && can_play_epona && can_play_sun && can_play_storms && can_play_zelda"
+      carry: true
 
 "MQ Spirit Temple Leever Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Leever Room Door to Entrance Room": "can_play_zelda"
+    "MQ Spirit Temple Leever Room Door to Entrance Room":
+      requires: "can_play_zelda"
+      carry: true
   locations:
     "MQ Spirit Temple Purple Leever Chest": "can_longshot && soul_leever && has_weapon"
     "MQ Spirit Temple GS Leever Room": "gs && can_collect_distance"
@@ -267,7 +343,9 @@
     "MQ Spirit Temple Adult Climb Upper Ledge": "can_reflect_light && can_clear_encounter(OOT_MQ_SPIRIT_WALLMASTERS) && (climb_anywhere || hookshot_anywhere)"
     "Spirit Temple Wallmaster Adult Climb": "soul_wallmaster"
   doors:
-    "MQ Spirit Temple Adult Climb Room Door to Entrance Room": "true"
+    "MQ Spirit Temple Adult Climb Room Door to Entrance Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Pot Adult Climb 1": "true"
     "MQ Spirit Temple Pot Adult Climb 2": "true"
@@ -275,32 +353,48 @@
 "MQ Spirit Temple Adult Curved Stairs":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Adult Curved Stairs Door to Four Beamos Room": "can_longshot || hookshot_anywhere || climb_anywhere"
-    "MQ Spirit Temple Adult Curved Stairs Door to Statue Room": "true"
+    "MQ Spirit Temple Adult Curved Stairs Door to Four Beamos Room":
+      requires: "can_longshot || hookshot_anywhere || climb_anywhere"
+      carry: true
+    "MQ Spirit Temple Adult Curved Stairs Door to Statue Room":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Adult Straight Stairs":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Adult Straight Stairs Door to Adult Iron Knuckle Room": "can_clear_encounter(OOT_MQ_SPIRIT_FLOORMASTER)"
-    "MQ Spirit Temple Adult Straight Stairs Door to Adult Upper Room": "true"
+    "MQ Spirit Temple Adult Straight Stairs Door to Adult Iron Knuckle Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_FLOORMASTER)"
+      carry: true
+    "MQ Spirit Temple Adult Straight Stairs Door to Adult Upper Room":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Adult Iron Knuckle Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Adult Iron Knuckle Room Door to Adult Hand Exit Room": "can_clear_encounter(OOT_MQ_SPIRIT_ADULT_KNUCKLE)"
-    "MQ Spirit Temple Adult Iron Knuckle Room Door to Adult Straight Stairs": "true"
+    "MQ Spirit Temple Adult Iron Knuckle Room Door to Adult Hand Exit Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_ADULT_KNUCKLE)"
+      carry: true
+    "MQ Spirit Temple Adult Iron Knuckle Room Door to Adult Straight Stairs":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Adult Upper Side Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Adult Upper Side Room Door to Adult Upper Room": "true"
+    "MQ Spirit Temple Adult Upper Side Room Door to Adult Upper Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Boss Key Chest": "true"
 
 "MQ Spirit Temple Thrones Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Thrones Room Door to Ocarina Spot Room": "true"
+    "MQ Spirit Temple Thrones Room Door to Ocarina Spot Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple GS Top Floor Left Wall": "gs && soul_iron_knuckle"
     "MQ Spirit Temple GS Top Floor Back Wall": "gs && soul_iron_knuckle"
@@ -310,8 +404,12 @@
   exits:
     "Spirit Temple Statue": "event(SPIRIT_TEMPLE_LIGHT)"
   doors:
-    "MQ Spirit Temple Above Statue Room Door to Ocarina Spot Room": "true"
-    "MQ Spirit Temple Above Statue Room Door to Mirrors Room": "can_hammer"
+    "MQ Spirit Temple Above Statue Room Door to Ocarina Spot Room":
+      requires: "true"
+      carry: true
+    "MQ Spirit Temple Above Statue Room Door to Mirrors Room":
+      requires: "can_hammer"
+      carry: true
   events:
     SPIRIT_TEMPLE_LIGHT: "event(SPIRIT_MQ_MIRRORS) && has_mirror_shield"
   locations:
@@ -327,7 +425,9 @@
 "MQ Spirit Temple Mirrors Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Mirrors Room Door to Above Statue Room": "true"
+    "MQ Spirit Temple Mirrors Room Door to Above Statue Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_MQ_MIRRORS: "can_hammer && has_mirror_shield"
   locations:
@@ -336,8 +436,12 @@
 "MQ Spirit Temple Stalfos Pit Room":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Stalfos Pit Room Door to Child Left Room": "can_clear_encounter(OOT_MQ_SPIRIT_STALFOS)"
-    "MQ Spirit Temple Stalfos Pit Room Door to Child Right Room": "true"
+    "MQ Spirit Temple Stalfos Pit Room Door to Child Left Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_STALFOS)"
+      carry: true
+    "MQ Spirit Temple Stalfos Pit Room Door to Child Right Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Pot Child Back 1": "true"
     "MQ Spirit Temple Pot Child Back 2": "true"
@@ -349,14 +453,18 @@
   exits:
     "MQ Spirit Temple Adult Climb Room": "can_reflect_light && can_clear_encounter(OOT_MQ_SPIRIT_WALLMASTERS)"
   doors:
-    "MQ Spirit Temple Adult Climb Room Door to Statue Room": "true"
+    "MQ Spirit Temple Adult Climb Room Door to Statue Room":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Child Entrance Behind Crawlspace":
   dungeon: Spirit
   exits:
     "Spirit Temple Child Side": "can_crawl"
   doors:
-    "MQ Spirit Temple Child Entrance Room Door to Child Climb Room": "true"
+    "MQ Spirit Temple Child Entrance Room Door to Child Climb Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_PARADOX: "can_hammer"
 
@@ -365,30 +473,39 @@
   exits:
     "Spirit Temple Statue": "true"
   doors:
-    "MQ Spirit Temple Statue Room Door to Adult Curved Stairs": "true"
+    "MQ Spirit Temple Statue Room Door to Adult Curved Stairs":
+      requires: "true"
+      carry: true
 
 "MQ Spirit Temple Child Climb Room Lower Level":
   dungeon: Spirit
   exits:
     "Spirit Temple Child Upper": "can_hit_crystal_switch_close"
   doors:
-    "MQ Spirit Temple Child Climb Room Door to Child Entrance Room": "true"
+    "MQ Spirit Temple Child Climb Room Door to Child Entrance Room":
+      requires: "true"
+      carry: true
   locations:
     "MQ Spirit Temple Pot Child Climb": "true"
 
 "MQ Spirit Temple Child Right Room Far Ledge":
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Right Room Door to Stalfos Pit Room": "can_clear_encounter(OOT_MQ_SPIRIT_GIBDOS) && temp_flag_event(SPIRIT_MQ_CHILD_BRIDGE_CHILD, SPIRIT_MQ_CHILD_BRIDGE_ADULT)"
+    "MQ Spirit Temple Child Right Room Door to Stalfos Pit Room":
+      requires: "can_clear_encounter(OOT_MQ_SPIRIT_GIBDOS) && temp_flag_event(SPIRIT_MQ_CHILD_BRIDGE_CHILD, SPIRIT_MQ_CHILD_BRIDGE_ADULT)"
+      carry: true
   locations:
     "MQ Spirit Temple Pot Child Boulders 1": "true"
     "MQ Spirit Temple Pot Child Boulders 2": "true"
     "MQ Spirit Temple Boulder Child Bridge Ground": "has_explosives_or_hammer"
 
 "MQ Spirit Temple Child Left Room Behind Bridge":
+  resources: [has_fire]
   dungeon: Spirit
   doors:
-    "MQ Spirit Temple Child Left Room Door to Stalfos Pit Room": "true"
+    "MQ Spirit Temple Child Left Room Door to Stalfos Pit Room":
+      requires: "true"
+      carry: true
   exits:
     "MQ Spirit Temple Child Left Room": "true"
   locations:
@@ -399,4 +516,6 @@
   exits:
     "Spirit Temple Statue": "true"
   doors:
-    "MQ Spirit Temple Statue Room Door to Adult Climb Room": "event(SPIRIT_MQ_STATUE_TORCHES)"
+    "MQ Spirit Temple Statue Room Door to Adult Climb Room":
+      requires: "event(SPIRIT_MQ_STATUE_TORCHES)"
+      carry: true

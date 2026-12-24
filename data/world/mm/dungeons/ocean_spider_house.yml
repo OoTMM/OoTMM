@@ -8,6 +8,7 @@
     "Ocean Spider House Wallet": "soul_citizen && (has(GS_TOKEN_OCEAN, 30) || has_platinum_token)"
 
 "Ocean Spider House Front":
+  resources: [has_fire]
   dungeon: OSH
   events:
     MAGIC: "true"
@@ -15,7 +16,9 @@
   exits:
     "Ocean Spider House": "true"
   doors:
-    "Ocean Spider House Entrance Room Door to Main Room": "can_hookshot_short || can_goron_bomb_jump"
+    "Ocean Spider House Entrance Room Door to Main Room":
+      requires: "can_hookshot_short || can_goron_bomb_jump"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Ocean Skulltula Entrance Right Wall": "gs && can_hookshot_short"
     "Ocean Skulltula Entrance Left Wall": "gs && can_hookshot_short"
@@ -26,12 +29,21 @@
     "Ocean Spider House Pot Entrance 4": "true"
 
 "Ocean Spider House Back":
+  resources: [has_fire]
   dungeon: OSH
   doors:
-    "Ocean Spider House Main Room Door to Entrance Room": "can_hookshot_short || can_goron_bomb_jump"
-    "Ocean Spider House Main Room Door to Mask Room": "true"
-    "Ocean Spider House Main Room Door to Storage Room": "has_fire_sticks"
-    "Ocean Spider House Main Room Door to Library": "has_arrows || has_sticks"
+    "Ocean Spider House Main Room Door to Entrance Room":
+      requires: "can_hookshot_short || can_goron_bomb_jump"
+      carry_out: { carried: false, burning_stick: true }
+    "Ocean Spider House Main Room Door to Mask Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
+    "Ocean Spider House Main Room Door to Storage Room":
+      requires: "has_fire_sticks"
+      carry_out: { carried: false, burning_stick: true }
+    "Ocean Spider House Main Room Door to Library":
+      requires: "has_arrows || has_sticks"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Ocean Skulltula 2nd Room Ceiling Edge": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
     "Ocean Skulltula 2nd Room Ceiling Plank": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
@@ -50,7 +62,9 @@
 "Ocean Spider House Mask Room":
   dungeon: OSH
   doors:
-    "Ocean Spider House Mask Room Door to Main Room": "true"
+    "Ocean Spider House Mask Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Ocean Skulltula Colored Skulls Chandelier 1": "gs"
     "Ocean Skulltula Colored Skulls Chandelier 2": "gs"
@@ -74,7 +88,9 @@
 "Ocean Spider House Storage Room":
   dungeon: OSH
   doors:
-    "Ocean Spider House Storage Room Door to Main Room": "true"
+    "Ocean Spider House Storage Room Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Ocean Skulltula Storage Room Behind Boat": "gs"
     "Ocean Skulltula Storage Room Ceiling Web": "gs && can_use_fire_short_range && (can_hookshot_short || has_boomerang || has_mask_zora)"
@@ -91,9 +107,12 @@
     "Ocean Spider House Crate": "true"
 
 "Ocean Spider House Library":
+  resources: [has_fire]
   dungeon: OSH
   doors:
-    "Ocean Spider House Library Door to Main Room": "true"
+    "Ocean Spider House Library Door to Main Room":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Ocean Skulltula Library Hole Behind Picture": "gs && (can_hookshot || short_hook_anywhere)"
     "Ocean Skulltula Library Hole Behind Cabinet": "gs && can_hookshot_short"

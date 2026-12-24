@@ -56,8 +56,8 @@
     "GLOBAL": "true"
     "Near Woods of Mystery Grotto": "true"
   events:
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_WOODS_OF_MYSTERY_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_WOODS_OF_MYSTERY_GROTTO_NUTS))"
     MAGIC: "true"
     RUPEES: "true"
     BOMBS_OR_BOMBCHU: "true"

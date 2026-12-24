@@ -1,4 +1,5 @@
 import { exprTransform } from '../world/optimizer';
+import { buildTransport } from '../world/transport';
 import { homeKeyPlan, homeKeys } from '../world/home-keys';
 import { Items, makePlayerItem } from '../items';
 import type { Settings, Region } from '@ootmm/core';
@@ -1772,6 +1773,7 @@ class LogicPassEntrances {
     }
 
     this.processRegions();
+    for (const world of this.worlds) buildTransport(world, settings);
 
     return layout;
   }

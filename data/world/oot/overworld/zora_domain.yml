@@ -1,4 +1,5 @@
 "Zora Domain":
+  resources: [has_fire]
   region: ZORA_DOMAIN
   exits:
     "GLOBAL": "true"

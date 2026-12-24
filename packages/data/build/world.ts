@@ -68,13 +68,59 @@ const DATA_MM_JP = {
 async function parseDefinition(def: GameWorldDefinition) {
   const keys = Object.keys(def);
   const results = await Promise.all(keys.map(k => loadYaml(def[k])));
+  for (const areas of results)
+    for (const [name, area] of Object.entries(areas as Record<string, Room>))
+      normalizeRoom(name, area);
   return Object.fromEntries(keys.map((k, i) => [k, results[i]]));
 }
 
 type Room = {
-  doors?: Record<string, string>;
-  exits?: Record<string, string>;
+  doors?: Record<string, unknown>;
+  exits?: Record<string, unknown>;
+  resources?: string[] | Record<string, string | boolean>;
+  transport?: Record<string, unknown>;
 };
+
+const resourceIds = new Map([
+  ['has_ruto', 'ruto'],
+  ['has_fire', 'burning_stick'],
+]);
+
+function normalizeRoom(name: string, area: Room) {
+  const condition = (v: unknown) => typeof v === 'boolean' || (typeof v === 'string' && v.trim().length > 0);
+  const direction = (v: unknown) => condition(v) || (v && typeof v === 'object' &&
+    Object.keys(v).length && Object.entries(v).every(([k, value]) => ['carried', 'burning_stick'].includes(k) && condition(value)));
+  if (area.resources !== undefined) {
+    if (!area.resources || typeof area.resources !== 'object')
+      throw new Error('Expected a resource list or mapping: ' + name);
+    const entries = Array.isArray(area.resources)
+      ? area.resources.map(key => [key, true] as const) : Object.entries(area.resources);
+    const resources: Record<string, string | boolean> = {};
+    for (const [key, rule] of entries) {
+      const id = resourceIds.get(key);
+      if (!id || Object.hasOwn(resources, id) || !condition(rule))
+        throw new Error('Invalid or duplicate resource: ' + name + '/' + key);
+      resources[id] = rule;
+    }
+    area.resources = resources;
+  }
+  for (const routes of [area.doors, area.exits]) {
+    if (!routes) continue;
+    for (const [exit, value] of Object.entries(routes)) {
+      if (typeof value === 'string') continue;
+      if (!value || typeof value !== 'object')
+        throw new Error('Invalid exit: ' + name + '/' + exit);
+      const { requires, carry, carry_in, carry_out, ...extra } = value as Record<string, unknown>;
+      if (!condition(requires) || Object.keys(extra).length ||
+          [carry, carry_in, carry_out].some(rule => rule !== undefined && !direction(rule)) ||
+          Object.hasOwn(area.transport ?? {}, exit))
+        throw new Error('Invalid door or carry rule: ' + name + '/' + exit);
+      routes[exit] = String(requires);
+      area.transport ??= {};
+      area.transport[exit] = { enter: carry_in ?? carry, exit: carry_out ?? carry };
+    }
+  }
+}
 type GameWorld = Record<string, Record<string, Room>>;
 type Entrance = { type: string; areas: string[]; locked?: boolean | string };
 

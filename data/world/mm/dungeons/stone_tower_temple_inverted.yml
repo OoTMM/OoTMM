@@ -17,7 +17,9 @@
     "Stone Tower Temple Boss Access": "setting(bossWarpPads, remains) && has(REMAINS_TWINMOLD)"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Entrance Room Door to Wind Room": "can_use_light_arrows || short_hook_anywhere"
+    "Stone Tower Temple Inverted Entrance Room Door to Wind Room":
+      requires: "can_use_light_arrows || short_hook_anywhere"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Entrance Chest": "can_use_light_arrows"
     "Stone Tower Temple Inverted Crate Entrance Right 1": "true"
@@ -33,7 +35,9 @@
     "Stone Tower Temple Inverted East Bridge": "has_mask_deku || trick(MM_ST_UPDRAFTS) || short_hook_anywhere"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Wind Room Door to Entrance Room": "can_use_light_arrows || short_hook_anywhere"
+    "Stone Tower Temple Inverted Wind Room Door to Entrance Room":
+      requires: "can_use_light_arrows || short_hook_anywhere"
+      carry: true
   events:
     STONE_TOWER_WATER_CHEST_SUN: "can_use_light_arrows"
   locations:
@@ -65,7 +69,9 @@
     "Stone Tower Temple Inverted East Bridge": "true"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Wind Room Door to Lava Room": "true"
+    "Stone Tower Temple Inverted Wind Room Door to Lava Room":
+      requires: "true"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Pot Updrafts Ledge 1": "true"
     "Stone Tower Temple Inverted Pot Updrafts Ledge 2": "true"
@@ -77,8 +83,12 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Lava Room Door to Wind Room": "true"
-    "Stone Tower Temple Inverted Lava Room Door to Block Puzzle Room": "(soul_enemy(SOUL_ENEMY_CHUCHU) || (trick(MM_ISTT_CHUCHU_LESS) && (has_chateau || has_blue_potion || has_green_potion || has_double_magic))) && can_use_light_arrows"
+    "Stone Tower Temple Inverted Lava Room Door to Wind Room":
+      requires: "true"
+      carry: true
+    "Stone Tower Temple Inverted Lava Room Door to Block Puzzle Room":
+      requires: "(soul_enemy(SOUL_ENEMY_CHUCHU) || (trick(MM_ISTT_CHUCHU_LESS) && (has_chateau || has_blue_potion || has_green_potion || has_double_magic))) && can_use_light_arrows"
+      carry: true
 
 "Stone Tower Temple Inverted Wizzrobe":
   dungeon: IST
@@ -86,7 +96,9 @@
     "Stone Tower Temple Inverted Wizzrobe Ledge": "(can_clear_encounter(MM_INVERTED_STONE_TOWER_WIZZROBE) && can_hookshot_short) || short_hook_anywhere"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Wizzrobe Room Door to Block Puzzle Room": "true"
+    "Stone Tower Temple Inverted Wizzrobe Room Door to Block Puzzle Room":
+      requires: "true"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Pot Wizzrobe 1": "can_hookshot || short_hook_anywhere"
     "Stone Tower Temple Inverted Pot Wizzrobe 2": "can_hookshot || short_hook_anywhere"
@@ -99,8 +111,12 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Block Puzzle Room Door to Wizzrobe Room": "can_use_light_arrows"
-    "Stone Tower Temple Inverted Block Puzzle Room Door to Lava Room": "(can_use_light_arrows || short_hook_anywhere) || (can_goron_bomb_jump && has_bombs)"
+    "Stone Tower Temple Inverted Block Puzzle Room Door to Wizzrobe Room":
+      requires: "can_use_light_arrows"
+      carry: true
+    "Stone Tower Temple Inverted Block Puzzle Room Door to Lava Room":
+      requires: "(can_use_light_arrows || short_hook_anywhere) || (can_goron_bomb_jump && has_bombs)"
+      carry: true
 
 "Stone Tower Temple Inverted Wizzrobe Ledge":
   dungeon: IST
@@ -121,7 +137,9 @@
     "Stone Tower Temple Inverted Wizzrobe Ledge": "has_mask_deku || hookshot_anywhere"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Maze Room Door to Eyegore Bridge Room": "true"
+    "Stone Tower Temple Inverted Maze Room Door to Eyegore Bridge Room":
+      requires: "true"
+      carry: true
   events:
     POE: "soul_poe"
   locations:
@@ -136,8 +154,12 @@
     "WARP_SONGS": "true"
     "Stone Tower Temple Inverted Eyegore Bridge Room Gomess Door": "(has_mask_deku && has_weapon_range) || hookshot_anywhere"
   doors:
-    "Stone Tower Temple Inverted Eyegore Bridge Room Lower Door to Entrance Room": "true"
-    "Stone Tower Temple Inverted Eyegore Bridge Room Door to Maze Room": "true"
+    "Stone Tower Temple Inverted Eyegore Bridge Room Lower Door to Entrance Room":
+      requires: "true"
+      carry: true
+    "Stone Tower Temple Inverted Eyegore Bridge Room Door to Maze Room":
+      requires: "true"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Flying Pot Center 1": "((has_mask_deku && has_weapon_range) || hookshot_anywhere) && soul_flying_pot"
     "Stone Tower Temple Inverted Flying Pot Center 2": "((has_mask_deku && has_weapon_range) || hookshot_anywhere) && soul_flying_pot"
@@ -149,7 +171,9 @@
     "Stone Tower Temple Inverted Center": "has_mask_deku || hookshot_anywhere"
     "Stone Tower Temple Inverted Center Bridge": "(trick(MM_ISTT_EYEGORE) && can_use_light_arrows && can_hookshot) || hookshot_anywhere"
   doors:
-    "Stone Tower Temple Inverted Eyegore Bridge Room Door to Wind Room": "true"
+    "Stone Tower Temple Inverted Eyegore Bridge Room Door to Wind Room":
+      requires: "true"
+      carry: true
 
 "Stone Tower Temple Inverted Gomess Corridor":
   dungeon: IST
@@ -161,8 +185,12 @@
     "WARP_SONGS": "true"
     "Stone Tower Temple Inverted East Bridge": "trick(MM_ISTT_EYEGORE) || short_hook_anywhere || has_hover_boots"
   doors:
-    "Stone Tower Temple Inverted Wind Room Door to Eyegore Bridge Room": "true"
-    "Stone Tower Temple Inverted Wind Room Door to Gomess Room": "true"
+    "Stone Tower Temple Inverted Wind Room Door to Eyegore Bridge Room":
+      requires: "true"
+      carry: true
+    "Stone Tower Temple Inverted Wind Room Door to Gomess Room":
+      requires: "true"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Crate Before Gomess 1": "true"
     "Stone Tower Temple Inverted Crate Before Gomess 2": "true"
@@ -176,8 +204,12 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Gomess Room Door to Wind Room": "can_clear_encounter(MM_INVERTED_STONE_TOWER_GOMESS)"
-    "Stone Tower Temple Inverted Gomess Room Door to Boss Key Enclosure": "can_clear_encounter(MM_INVERTED_STONE_TOWER_GOMESS)"
+    "Stone Tower Temple Inverted Gomess Room Door to Wind Room":
+      requires: "can_clear_encounter(MM_INVERTED_STONE_TOWER_GOMESS)"
+      carry: true
+    "Stone Tower Temple Inverted Gomess Room Door to Boss Key Enclosure":
+      requires: "can_clear_encounter(MM_INVERTED_STONE_TOWER_GOMESS)"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Pot Gomess 1": "true"
     "Stone Tower Temple Inverted Pot Gomess 2": "true"
@@ -189,7 +221,9 @@
   exits:
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Boss Key Enclosure Door to Gomess Room": "true"
+    "Stone Tower Temple Inverted Boss Key Enclosure Door to Gomess Room":
+      requires: "true"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Boss Key": "true" # Mercy fight requirements so you dont need to rely on magic and arrow drops from bats if you only have Light Arrows
 
@@ -199,7 +233,9 @@
     "Stone Tower Temple Inverted Entrance Top": "can_hookshot"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Entrance Room Lower Door to Eyegore Bridge Room": "true"
+    "Stone Tower Temple Inverted Entrance Room Lower Door to Eyegore Bridge Room":
+      requires: "true"
+      carry: true
   events:
     STONE_TOWER_ENTRANCE_CHEST_SWITCH: "true"
 
@@ -209,7 +245,9 @@
     "Stone Tower Temple Inverted Entrance": "true"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Entrance Room Upper Door to Eyegore Bridge Room": "true"
+    "Stone Tower Temple Inverted Entrance Room Upper Door to Eyegore Bridge Room":
+      requires: "true"
+      carry: true
 
 "Stone Tower Temple Inverted Center Bridge":
   dungeon: IST
@@ -218,8 +256,12 @@
     "WARP_SONGS": "true"
     "Stone Tower Temple Inverted Eyegore Bridge Room Gomess Door": "(trick(MM_ISTT_EYEGORE) && has_explosives) || has_mask_goron || has_hover_boots || short_hook_anywhere"
   doors:
-    "Stone Tower Temple Inverted Eyegore Bridge Room Upper Door to Entrance Room": "true"
-    "Stone Tower Temple Inverted Eyegore Bridge Room Door to Pre Boss": "can_clear_encounter(MM_INVERTED_STONE_TOWER_EYEGORE)"
+    "Stone Tower Temple Inverted Eyegore Bridge Room Upper Door to Entrance Room":
+      requires: "true"
+      carry: true
+    "Stone Tower Temple Inverted Eyegore Bridge Room Door to Pre Boss":
+      requires: "can_clear_encounter(MM_INVERTED_STONE_TOWER_EYEGORE)"
+      carry: true
   locations:
     "Stone Tower Temple Inverted Giant Mask": "can_clear_encounter(MM_INVERTED_STONE_TOWER_EYEGORE)"
 
@@ -229,7 +271,9 @@
     "Stone Tower Temple Boss Access": "can_hookshot_short && boss_key(BOSS_KEY_ST)"
     "WARP_SONGS": "true"
   doors:
-    "Stone Tower Temple Inverted Pre Boss Door to Eyegore Bridge Room": "true"
+    "Stone Tower Temple Inverted Pre Boss Door to Eyegore Bridge Room":
+      requires: "true"
+      carry: true
   events:
     STONE_TOWER_BRIDGE_CHEST_SWITCH: "can_activate_crystal"
     MAGIC: "can_hookshot_short"

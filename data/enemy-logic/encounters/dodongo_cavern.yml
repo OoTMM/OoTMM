@@ -1,35 +1,3 @@
-OOT_DODONGO_CAVERN_LOWER_LIZALFOS:
-  game: oot
-  layout: vanilla
-  areaSet: DC
-  vanilla: "soul_lizalfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [DODONGOS_CAVERN_LOWER_LIZALFOS_1, DODONGOS_CAVERN_LOWER_LIZALFOS_2]
-
-OOT_DODONGO_CAVERN_UPPER_LIZALFOS:
-  game: oot
-  layout: vanilla
-  areaSet: DC
-  vanilla: "soul_lizalfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [DODONGOS_CAVERN_UPPER_LIZALFOS_1, DODONGOS_CAVERN_UPPER_LIZALFOS_2]
-
-OOT_DODONGO_CAVERN_COMPASS_ARMOS:
-  game: oot
-  layout: vanilla
-  areaSet: DC
-  vanilla: "can_kill_armos || has_bombflowers"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [DODONGOS_CAVERN_COMPASS_ARMOS]
+OOT_DODONGO_CAVERN_LOWER_LIZALFOS: "soul_lizalfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
+OOT_DODONGO_CAVERN_UPPER_LIZALFOS: "soul_lizalfos && (can_use_sticks || can_use_sword || can_use_slingshot || can_hammer)"
+OOT_DODONGO_CAVERN_COMPASS_ARMOS: "can_kill_armos || has_bombflowers"

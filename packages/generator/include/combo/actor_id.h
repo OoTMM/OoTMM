@@ -7,6 +7,7 @@
 
 #if defined(GAME_OOT)
 # define ACTOR_PLAYER                  0x000
+# define ACTOR_DOOR_CARGO              0x180
 # define ACTOR_BG_ICEFLOE              0x001
 # define ACTOR_EN_TEST                 0x002
 # define ACTOR_ENEMY_POE_ENCOUNTER     0x003
@@ -457,6 +458,7 @@
 
 #if defined(GAME_MM)
 # define ACTOR_PLAYER               0x000
+# define ACTOR_DOOR_CARGO           0x1e5
 # define ACTOR_EN_TEST              0x001
 # define ACTOR_EN_GIRLA             0x002
 # define ACTOR_EN_PART              0x003

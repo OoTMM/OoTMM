@@ -1,35 +1,3 @@
-OOT_GANON_TOWER_LIZALFOS_CLEAR:
-  game: oot
-  layout: vanilla
-  areaSet: Ganon2
-  vanilla: "soul_lizalfos && (can_use_sticks || has_weapon || can_use_slingshot)"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [GANONS_TOWER_LIZALFOS]
-
-OOT_GANON_TOWER_STALFOS_CLEAR:
-  game: oot
-  layout: vanilla
-  areaSet: Ganon2
-  vanilla: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [GANONS_TOWER_STALFOS]
-
-OOT_GANON_TOWER_IRON_KNUCKLE_CLEAR:
-  game: oot
-  layout: vanilla
-  areaSet: Ganon2
-  vanilla: "soul_iron_knuckle && has_weapon"
-  cases:
-    - template: "$ENEMY"
-      groups:
-        ENEMY:
-          kind: slots
-          rooms: [GANONS_TOWER_KNUCKLES]
+OOT_GANON_TOWER_LIZALFOS_CLEAR: "soul_lizalfos && (can_use_sticks || has_weapon || can_use_slingshot)"
+OOT_GANON_TOWER_STALFOS_CLEAR: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+OOT_GANON_TOWER_IRON_KNUCKLE_CLEAR: "soul_iron_knuckle && has_weapon"

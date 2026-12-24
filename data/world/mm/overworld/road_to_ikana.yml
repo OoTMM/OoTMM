@@ -20,8 +20,8 @@
     RUPEES: "true"
     FISH: "true"
     BUGS: "true"
-    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_sticks)"
-    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_baba_nuts)"
+    STICKS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_ROAD_TO_IKANA_GROTTO_STICKS))"
+    NUTS: "soul_deku_baba && (can_lift_bracelet || can_kill_enemy(MM_ROAD_TO_IKANA_GROTTO_NUTS))"
   exits:
     "GLOBAL": "true"
     "Road to Ikana Front": "true"

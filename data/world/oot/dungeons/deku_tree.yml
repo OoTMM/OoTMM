@@ -10,8 +10,12 @@
   exits:
     "Deku Tree Basement": "event(DEKU_DESTROY_UPPER_WEB)"
   doors:
-    "Deku Tree Main Room Door to Before Slingshot Room": "true"
-    "Deku Tree Main Room Door to Compass Room": "true"
+    "Deku Tree Main Room Door to Before Slingshot Room":
+      requires: "true"
+      carry: true
+    "Deku Tree Main Room Door to Compass Room":
+      requires: "true"
+      carry: true
   events:
     STICKS: "can_farm_baba_sticks"
     NUTS: "can_farm_baba_nuts"
@@ -29,9 +33,14 @@
     "Deku Tree Heart Main Room Upper": "get_past_skulltulas"
 
 "Deku Tree Compass Room":
+  resources: [has_fire]
   dungeon: DT
   doors:
-    "Deku Tree Compass Room Door to Main Room": "has_fire_or_sticks"
+    "Deku Tree Compass Room Door to Main Room":
+      requires: "has_fire_or_sticks"
+      carry:
+        carried: true
+        burning_stick: true
   events:
     STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
@@ -46,7 +55,9 @@
 "Deku Tree Slingshot Room":
   dungeon: DT
   doors:
-    "Deku Tree Slingshot Room Door to Before Slingshot Room": "true"
+    "Deku Tree Slingshot Room Door to Before Slingshot Room":
+      requires: "true"
+      carry: true
   events:
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
@@ -61,16 +72,25 @@
 "Deku Tree Scrub Room":
   dungeon: DT
   doors:
-    "Deku Tree Before Slingshot Room Door to Main Room": "true"
-    "Deku Tree Before Slingshot Room Door to Slingshot Room": "can_clear_encounter(OOT_DEKU_TREE_SLINGSHOT_SCRUB)"
+    "Deku Tree Before Slingshot Room Door to Main Room":
+      requires: "true"
+      carry: true
+    "Deku Tree Before Slingshot Room Door to Slingshot Room":
+      requires: "can_clear_encounter(OOT_DEKU_TREE_SLINGSHOT_SCRUB)"
+      carry: true
 
 "Deku Tree Basement":
+  resources: [has_fire]
   dungeon: DT
   exits:
     "Deku Tree Lobby": "trick(OOT_PASS_COLLISION) || event(DEKU_DESTROY_UPPER_WEB)"
     "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_tall || has_hover_boots || air_movement || can_use_deku_flower || climb_anywhere || hookshot_anywhere || event(DEKU_BASEMENT_LEDGE_BLOCK_PUSHED)"
   doors:
-    "Deku Tree Basement Door to Before Water Room": "event(DEKU_BURN_WEB_BASEMENT)"
+    "Deku Tree Basement Door to Before Water Room":
+      requires: "event(DEKU_BURN_WEB_BASEMENT)"
+      carry:
+        carried: true
+        burning_stick: true
   events:
     DEKU_BURN_WEB_BASEMENT: "has_fire_or_sticks"
     SEEDS: "is_child && can_cut_grass"
@@ -85,8 +105,12 @@
 "Deku Tree Before Water Room":
   dungeon: DT
   doors:
-    "Deku Tree Before Water Room Door to Basement": "true"
-    "Deku Tree Before Water Room Door to Water Room": "can_hit_eye_switch"
+    "Deku Tree Before Water Room Door to Basement":
+      requires: "true"
+      carry: true
+    "Deku Tree Before Water Room Door to Water Room":
+      requires: "can_hit_eye_switch"
+      carry: true
   events:
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
@@ -97,6 +121,7 @@
     "Deku Tree Grass Eye Switch Room 4": "can_cut_grass"
 
 "Deku Tree Basement Back Room":
+  resources: [has_fire]
   dungeon: DT
   events:
     DEKU_MUD_WALL: "break_mudwall"
@@ -106,8 +131,16 @@
   exits:
     "Deku Tree Basement Ledge": "can_crawl && has_fire_or_sticks"
   doors:
-    "Deku Tree Back Room Door to Back Side Room": "event(DEKU_MUD_WALL) && has_fire_or_sticks"
-    "Deku Tree Back Room Door to After Water Room": "true"
+    "Deku Tree Back Room Door to Back Side Room":
+      requires: "event(DEKU_MUD_WALL) && has_fire_or_sticks"
+      carry:
+        carried: true
+        burning_stick: true
+    "Deku Tree Back Room Door to After Water Room":
+      requires: "true"
+      carry:
+        carried: true
+        burning_stick: true
   locations:
     "Deku Tree Grass Larva Room 1": "can_cut_grass"
     "Deku Tree Grass Larva Room 2": "can_cut_grass"
@@ -117,14 +150,18 @@
   exits:
     "Deku Tree Water Room Back": "can_swim || can_use_deku_flower || longshot_anywhere || (has_iron_boots && hookshot_anywhere) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   doors:
-    "Deku Tree Water Room Door to Before Water Room": "true"
+    "Deku Tree Water Room Door to Before Water Room":
+      requires: "true"
+      carry: true
 
 "Deku Tree Water Room Back":
   dungeon: DT
   exits:
     "Deku Tree Water Room Front": "can_swim || longshot_anywhere || (has_iron_boots && (is_adult || hookshot_anywhere)) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   doors:
-    "Deku Tree Water Room Door to After Water Room": "true"
+    "Deku Tree Water Room Door to After Water Room":
+      requires: "true"
+      carry: true
   events:
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
@@ -133,10 +170,19 @@
     "Deku Tree Grass Water Room 2": "can_cut_grass"
 
 "Deku Tree After Water Room":
+  resources: [has_fire]
   dungeon: DT
   doors:
-    "Deku Tree After Water Room Door to Water Room": "has_fire_or_sticks"
-    "Deku Tree After Water Room Door to Back Room": "has_fire_or_sticks"
+    "Deku Tree After Water Room Door to Water Room":
+      requires: "has_fire_or_sticks"
+      carry:
+        carried: true
+        burning_stick: true
+    "Deku Tree After Water Room Door to Back Room":
+      requires: "has_fire_or_sticks"
+      carry:
+        carried: true
+        burning_stick: true
   events:
     STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
@@ -148,7 +194,9 @@
 "Deku Tree Back Side Room":
   dungeon: DT
   doors:
-    "Deku Tree Back Side Room Door to Back Room": "true"
+    "Deku Tree Back Side Room Door to Back Room":
+      requires: "true"
+      carry: true
   locations:
     "Deku Tree GS Basement Back Room": "gs && (can_collect_distance || (climb_anywhere && (has_explosives || has_ranged_weapon || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
 

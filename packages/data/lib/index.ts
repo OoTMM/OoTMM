@@ -26,8 +26,6 @@ export * from './engine-actors';
 export * from './foreign-enemy-souls';
 export { default as ENEMY_LOGIC_ENCOUNTERS } from '../dist/lib/enemy-logic-encounters.json';
 export { default as ENEMY_LOGIC_GOLD_SKULLTULA } from '../dist/lib/enemy-logic-gold_skulltula.json';
-export { default as ENEMY_LOGIC_MM_ROOMS } from '../dist/lib/enemy-logic-mm-rooms.json';
-export { default as ENEMY_LOGIC_OOT_ROOMS } from '../dist/lib/enemy-logic-oot-rooms.json';
 export * from './enemy-spawn-rules';
 export { default as ENEMY_SPAWN_RULES } from '../dist/lib/enemy-spawn-rules.json';
 export { default as ENEMY_SPAWN_OOT_TARGETS } from '../dist/lib/enemy-spawn-oot-targets.json';

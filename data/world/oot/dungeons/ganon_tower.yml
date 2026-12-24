@@ -5,31 +5,46 @@
     "Ganon Castle Tower Lobby": "true"
 
 "Ganon Castle Tower Lobby":
+  resources: [has_fire]
   dungeon: Tower
   exits:
     "Ganon Castle Tower": "true"
   doors:
-    "Ganon Castle Tower Entrance Stairs Door to Lizalfos Room": "true"
+    "Ganon Castle Tower Entrance Stairs Door to Lizalfos Room":
+      requires: "true"
+      carry: true
 
 "Ganon Castle Tower Dinolfos Room":
   dungeon: Tower
   doors:
-    "Ganon Castle Tower Lizalfos Room Door to Second Stairs": "event(GANON_TOWER_LIZALFOS_CLEAR)"
-    "Ganon Castle Tower Lizalfos Room Door to Entrance Stairs": "event(GANON_TOWER_LIZALFOS_CLEAR)"
+    "Ganon Castle Tower Lizalfos Room Door to Second Stairs":
+      requires: "event(GANON_TOWER_LIZALFOS_CLEAR)"
+      carry: true
+    "Ganon Castle Tower Lizalfos Room Door to Entrance Stairs":
+      requires: "event(GANON_TOWER_LIZALFOS_CLEAR)"
+      carry: true
   events:
     GANON_TOWER_LIZALFOS_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_LIZALFOS_CLEAR)"
 
 "Ganon Castle Tower First Transitional Staircase":
   dungeon: Tower
   doors:
-    "Ganon Castle Tower Second Stairs Door to Lizalfos Room": "true"
-    "Ganon Castle Tower Second Stairs Door to Stalfos Room": "true"
+    "Ganon Castle Tower Second Stairs Door to Lizalfos Room":
+      requires: "true"
+      carry: true
+    "Ganon Castle Tower Second Stairs Door to Stalfos Room":
+      requires: "true"
+      carry: true
 
 "Ganon Castle Tower Stalfos Room":
   dungeon: Tower
   doors:
-    "Ganon Castle Tower Stalfos Room Door to Third Stairs": "event(GANON_TOWER_STALFOS_CLEAR)"
-    "Ganon Castle Tower Stalfos Room Door to Second Stairs": "event(GANON_TOWER_STALFOS_CLEAR)"
+    "Ganon Castle Tower Stalfos Room Door to Third Stairs":
+      requires: "event(GANON_TOWER_STALFOS_CLEAR)"
+      carry: true
+    "Ganon Castle Tower Stalfos Room Door to Second Stairs":
+      requires: "event(GANON_TOWER_STALFOS_CLEAR)"
+      carry: true
   events:
     GANON_TOWER_STALFOS_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_STALFOS_CLEAR)"
   locations:
@@ -38,14 +53,22 @@
 "Ganon Castle Tower Second Transitional Staircase":
   dungeon: Tower
   doors:
-    "Ganon Castle Tower Third Stairs Door to Stalfos Room": "true"
-    "Ganon Castle Tower Third Stairs Door to Iron Knuckle": "true"
+    "Ganon Castle Tower Third Stairs Door to Stalfos Room":
+      requires: "true"
+      carry: true
+    "Ganon Castle Tower Third Stairs Door to Iron Knuckle":
+      requires: "true"
+      carry: true
 
 "Ganon Castle Tower Iron Knuckle Room":
   dungeon: Tower
   doors:
-    "Ganon Castle Tower Iron Knuckle Door to Fourth Stairs": "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
-    "Ganon Castle Tower Iron Knuckle Door to Third Stairs": "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
+    "Ganon Castle Tower Iron Knuckle Door to Fourth Stairs":
+      requires: "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
+      carry: true
+    "Ganon Castle Tower Iron Knuckle Door to Third Stairs":
+      requires: "event(GANON_TOWER_IRON_KNUCKLE_CLEAR)"
+      carry: true
   events:
     GANON_TOWER_IRON_KNUCKLE_CLEAR: "can_clear_encounter(OOT_GANON_TOWER_IRON_KNUCKLE_CLEAR)"
 
@@ -54,7 +77,9 @@
 "Ganon Castle Tower Staircase Before Boss Door":
   dungeon: Tower
   doors:
-    "Ganon Castle Tower Fourth Stairs Door to Iron Knuckle": "true"
+    "Ganon Castle Tower Fourth Stairs Door to Iron Knuckle":
+      requires: "true"
+      carry: true
   exits:
     "Ganon Castle Tower Lower Arena": "ganon_boss_key"
 

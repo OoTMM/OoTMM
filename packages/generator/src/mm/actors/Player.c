@@ -5,6 +5,7 @@
 #include <combo/custom_animations.h>
 #include <combo/custom.h>
 #include <combo/entrance.h>
+#include <combo/door_cargo.h>
 #include <combo/player.h>
 #include <combo/inventory.h>
 #include <combo/mask.h>
@@ -1215,10 +1216,26 @@ void Player_AfterInit(PlayState* play)
 
     if (Config_Flag(CFG_ER_DOORS) && player->actor.draw && gSaveContext.gameMode == GAMEMODE_NORMAL)
     {
-        if (gSharedCustomSave.heldStick && !player->heldActor && gSave.playerForm == MM_PLAYER_FORM_HUMAN)
+        if (gSharedCustomSave.storedRuto && !player->heldActor && gSave.playerForm == MM_PLAYER_FORM_HUMAN)
+        {
+            Actor* cargo = Door_SpawnPortableRuto(play, player);
+            if (cargo)
+            {
+                cargo->parent = &player->actor;
+                player->actor.child = cargo;
+                void (*hold)(Player*, Actor*) = OverlayAddr(0x8082f5fc);
+                void (*carry)(Player*, PlayState*) = OverlayAddr(0x808313f0);
+                hold(player, cargo);
+                carry(player, play);
+            }
+        }
+        gSharedCustomSave.storedRuto = 0;
+        int stickButton = Door_StickButton();
+        if (stickButton != EQUIP_SLOT_NONE && !player->heldActor && gSave.playerForm == MM_PLAYER_FORM_HUMAN)
         {
             void (*initItem)(PlayState*, Player*, s8) = OverlayAddr(0x8082f8bc);
             player->nextModelGroup = 10;
+            player->heldItemButton = stickButton;
             player->heldItemId = ITEM_MM_STICK;
             initItem(play, player, PLAYER_IA_DEKU_STICK);
             player->unk_B28 = gSharedCustomSave.stickTimer;

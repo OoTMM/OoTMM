@@ -17,7 +17,9 @@
     "Before the Portal to Termina Keaton Grass Reward 8": "keaton_grass_hard"
     "Before the Portal to Termina Keaton Grass Reward 9": "keaton_grass_hard"
   doors:
-    "Before the Portal to Termina Pond Room Door to Void Area": "true"
+    "Before the Portal to Termina Pond Room Door to Void Area":
+      requires: "true"
+      carry: true
 
 "Before the Portal to Termina Void Area":
   region: ENTRANCE
@@ -26,7 +28,9 @@
   locations:
     "Before the Portal to Termina Chest": "has_mask_deku || short_hook_anywhere"
   doors:
-    "Before the Portal to Termina Void Area Door to Pond Room": "true"
+    "Before the Portal to Termina Void Area Door to Pond Room":
+      requires: "true"
+      carry: true
 
 "Clock Tower Interior":
   region: CLOCK_TOWN_SOUTH
@@ -60,6 +64,7 @@
     "Clock Town Platform HP": "true"
 
 "Clock Town South":
+  resources: [has_fire]
   region: CLOCK_TOWN_SOUTH
   exits:
     "GLOBAL": "true"
@@ -160,6 +165,7 @@
     "Clock Town Post Box": "has_mask_postman"
 
 "Clock Town West":
+  resources: [has_fire]
   region: CLOCK_TOWN_WEST
   events:
     BOMBERS_WEST1: "event(HIDE_SEEK1)"
@@ -243,6 +249,7 @@
     "Clock Town Bomber Notebook": "event(GUESS_BOMBER)"
 
 "Laundry Pool":
+  resources: [has_fire]
   region: LAUNDRY_POOL
   exits:
     "GLOBAL": "true"
@@ -411,15 +418,21 @@
     "GLOBAL": "true"
     "Clock Town East": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE)"
   doors:
-    "Mayor's Residence Reception Door to Office": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_OFFICE)"
-    "Mayor's Residence Reception Door to Sitting Room": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_SALON)"
+    "Mayor's Residence Reception Door to Office":
+      requires: "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_OFFICE)"
+      carry_out: { carried: false, burning_stick: true }
+    "Mayor's Residence Reception Door to Sitting Room":
+      requires: "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_SALON)"
+      carry_out: { carried: false, burning_stick: true }
 
 "Mayor's Residence Office":
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
   doors:
-    "Mayor's Residence Office Door to Reception": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_OFFICE)"
+    "Mayor's Residence Office Door to Reception":
+      requires: "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_OFFICE)"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Mayor's Office HP": "soul_npc(SOUL_NPC_MAYOR_DOTOUR) && has_mask_couple && (between(DAY1_AM_10_00, NIGHT1_PM_08_00) || between(DAY2_AM_10_00, NIGHT2_PM_08_00) || between(DAY3_AM_10_00, NIGHT3_PM_06_00))"
 
@@ -428,8 +441,12 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Mayor's Residence Sitting Room Door to Reception": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_SALON)"
-    "Mayor's Residence Sitting Room Door to Bedroom": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_KAFEI)"
+    "Mayor's Residence Sitting Room Door to Reception":
+      requires: "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_SALON)"
+      carry_out: { carried: false, burning_stick: true }
+    "Mayor's Residence Sitting Room Door to Bedroom":
+      requires: "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_KAFEI)"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Mayor's Office Kafei's Mask": "soul_npc(SOUL_NPC_AROMA) && (between(DAY1_AM_10_00, NIGHT1_PM_08_00) || between(DAY2_AM_10_00, NIGHT2_PM_08_00))"
 
@@ -438,7 +455,9 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Mayor's Residence Bedroom Door to Sitting Room": "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_KAFEI)"
+    "Mayor's Residence Bedroom Door to Sitting Room":
+      requires: "rusty_key(RUSTY_KEY_MAYOR_RESIDENCE_KAFEI)"
+      carry_out: { carried: false, burning_stick: true }
 
 "Milk Bar":
   region: ENTRANCE
@@ -498,10 +517,18 @@
     "Clock Town East": "rusty_key(RUSTY_KEY_STOCK_POT_INN)"
     "Stock Pot Inn Roof": "rusty_key(RUSTY_KEY_STOCK_POT_INN_ROOF)"
   doors:
-    "Stock Pot Inn Lobby Door to Grandma's Room": "rusty_key(RUSTY_KEY_GRANDMA_ROOM)"
-    "Stock Pot Inn Lobby Door to Staff Room": "is_night3 && rusty_key(RUSTY_KEY_STOCK_POT_INN_STAFF_ROOM)"
-    "Stock Pot Inn Lobby Door to Knife Chamber": "has(ROOM_KEY)"
-    "Stock Pot Inn Lobby Door to Bunk Bed Room": "rusty_key(RUSTY_KEY_STOCK_POT_INN_DORMITORY)"
+    "Stock Pot Inn Lobby Door to Grandma's Room":
+      requires: "rusty_key(RUSTY_KEY_GRANDMA_ROOM)"
+      carry_out: { carried: false, burning_stick: true }
+    "Stock Pot Inn Lobby Door to Staff Room":
+      requires: "is_night3 && rusty_key(RUSTY_KEY_STOCK_POT_INN_STAFF_ROOM)"
+      carry_out: { carried: false, burning_stick: true }
+    "Stock Pot Inn Lobby Door to Knife Chamber":
+      requires: "has(ROOM_KEY)"
+      carry_out: { carried: false, burning_stick: true }
+    "Stock Pot Inn Lobby Door to Bunk Bed Room":
+      requires: "rusty_key(RUSTY_KEY_STOCK_POT_INN_DORMITORY)"
+      carry_out: { carried: false, burning_stick: true }
   stay:
     NIGHT1_PM_08_00: "has(ROOM_KEY)"
     DAY2_AM_06_00: "has(ROOM_KEY)"
@@ -529,7 +556,9 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Stock Pot Inn Grandma's Room Door to Lobby": "rusty_key(RUSTY_KEY_GRANDMA_ROOM)"
+    "Stock Pot Inn Grandma's Room Door to Lobby":
+      requires: "rusty_key(RUSTY_KEY_GRANDMA_ROOM)"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Stock Pot Inn Grandma HP 1": "soul_old_hag && has_mask_all_night && grandma_story_1"
     "Stock Pot Inn Grandma HP 2": "soul_old_hag && has_mask_all_night && grandma_story_2"
@@ -539,7 +568,9 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Stock Pot Inn Knife Chamber Door to Lobby": "true"
+    "Stock Pot Inn Knife Chamber Door to Lobby":
+      requires: "true"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Stock Pot Inn Guest Room Chest": "true"
 
@@ -548,7 +579,9 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Stock Pot Inn Staff Room Door to Lobby": "rusty_key(RUSTY_KEY_STOCK_POT_INN_STAFF_ROOM)"
+    "Stock Pot Inn Staff Room Door to Lobby":
+      requires: "rusty_key(RUSTY_KEY_STOCK_POT_INN_STAFF_ROOM)"
+      carry_out: { carried: false, burning_stick: true }
   locations:
     "Stock Pot Inn Staff Room Chest": "true"
     "Stock Pot Inn Couple's Mask": "event(SUN_MASK) && event(DELIVER_PENDANT) && event(MEET_ANJU) && after(NIGHT3_AM_04_00)"
@@ -558,7 +591,9 @@
   exits:
     "GLOBAL": "true"
   doors:
-    "Stock Pot Inn Bunk Bed Room Door to Lobby": "rusty_key(RUSTY_KEY_STOCK_POT_INN_DORMITORY)"
+    "Stock Pot Inn Bunk Bed Room Door to Lobby":
+      requires: "rusty_key(RUSTY_KEY_STOCK_POT_INN_DORMITORY)"
+      carry_out: { carried: false, burning_stick: true }
 
 "Clock Town East SPI Roof":
   region: CLOCK_TOWN_EAST
@@ -576,6 +611,7 @@
     SPI_ROOF_FARORE: "can_use_farore"
 
 "Deku Playground":
+  resources: [has_fire]
   region: ENTRANCE
   events:
     DEKU_REWARD_1: "soul_npc(SOUL_NPC_PLAYGROUND_SCRUBS) && between(DAY1_AM_06_00, NIGHT1_AM_12_00)"
@@ -611,6 +647,7 @@
     "Astral Observatory": "true"
 
 "Astral Observatory":
+  resources: [has_fire]
   region: ENTRANCE
   exits:
     "GLOBAL": "true"

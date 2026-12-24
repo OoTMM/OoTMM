@@ -24,20 +24,27 @@
     "VOID": "true"
 
 "Spirit Temple Child Entrance":
+  resources: [has_fire]
   dungeon: Spirit
   exits:
     "Spirit Temple": "can_crawl"
     "Spirit Temple Child Crawlspace": "can_crawl"
   doors:
-    "Spirit Temple Child Entrance Room Door to Child Left Room": "can_clear_encounter(OOT_SPIRIT_CHILD_ENTRANCE)"
-    "Spirit Temple Child Entrance Room Door to Child Right Room": "can_clear_encounter(OOT_SPIRIT_CHILD_ENTRANCE)"
+    "Spirit Temple Child Entrance Room Door to Child Left Room":
+      requires: "can_clear_encounter(OOT_SPIRIT_CHILD_ENTRANCE)"
+      carry: true
+    "Spirit Temple Child Entrance Room Door to Child Right Room":
+      requires: "can_clear_encounter(OOT_SPIRIT_CHILD_ENTRANCE)"
+      carry: true
 
 "Spirit Temple Child Left":
   dungeon: Spirit
   exits:
     "Spirit Temple Child Back Left": "has_ranged_weapon_child || hookshot_anywhere || climb_anywhere || (can_hookshot && can_jump_slash) || can_longshot || (is_adult && air_movement)"
   doors:
-    "Spirit Temple Child Left Room Door to Child Entrance Room": "true"
+    "Spirit Temple Child Left Room Door to Child Entrance Room":
+      requires: "true"
+      carry: true
 
 "Spirit Temple Child Right":
   dungeon: Spirit
@@ -46,7 +53,9 @@
   exits:
     "Spirit Temple Child Back Right": "silver_rupees_spirit_child"
   doors:
-    "Spirit Temple Child Right Room Door to Child Entrance Room": "true"
+    "Spirit Temple Child Right Room Door to Child Entrance Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple GS Child Fence": "gs && (can_collect_distance || (climb_anywhere && (can_use_din || has_ranged_weapon || has_explosives)))"
 
@@ -57,7 +66,9 @@
   exits:
     "Spirit Temple Child Left": "has_ranged_weapon_child || hookshot_anywhere || climb_anywhere || (can_hookshot && can_jump_slash) || can_longshot || (is_adult && air_movement)"
   doors:
-    "Spirit Temple Child Left Room Door to Child Anubis Room": "true"
+    "Spirit Temple Child Left Room Door to Child Anubis Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Child First Chest": "true"
     "Spirit Temple Flying Pot Child After Bridge 1": "soul_flying_pot"
@@ -66,8 +77,12 @@
 "Spirit Temple Child Anubis Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Child Anubis Room Door to Child Left Room": "can_clear_encounter(OOT_SPIRIT_CHILD_ANUBIS)"
-    "Spirit Temple Child Anubis Room Door to Child Right Room": "can_clear_encounter(OOT_SPIRIT_CHILD_ANUBIS)"
+    "Spirit Temple Child Anubis Room Door to Child Left Room":
+      requires: "can_clear_encounter(OOT_SPIRIT_CHILD_ANUBIS)"
+      carry: true
+    "Spirit Temple Child Anubis Room Door to Child Right Room":
+      requires: "can_clear_encounter(OOT_SPIRIT_CHILD_ANUBIS)"
+      carry: true
   locations:
     "Spirit Temple Pot Child Anubis Room 1": "true"
     "Spirit Temple Pot Child Anubis Room 2": "true"
@@ -75,12 +90,15 @@
     "Spirit Temple Pot Child Anubis Room 4": "true"
 
 "Spirit Temple Child Back Right":
+  resources: [has_fire]
   dungeon: Spirit
   exits:
     "Spirit Temple Wallmaster Child Rupees": "soul_wallmaster"
     "Spirit Temple Child Right": "silver_rupees_spirit_child"
   doors:
-    "Spirit Temple Child Right Room Door to Child Anubis Room": "true"
+    "Spirit Temple Child Right Room Door to Child Anubis Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Child Second Chest": "event(SPIRIT_CHEST_CHILD)"
     "Spirit Temple GS Child Fence": "gs && ((has_ranged_weapon || has_explosives || can_use_din || can_use_sticks || can_use_sword_master || (age_sword_adult && has(SWORD_BIGGORON))) && silver_rupees_spirit_child)"
@@ -95,7 +113,9 @@
   exits:
     "Spirit Temple Child Entrance": "can_crawl"
   doors:
-    "Spirit Temple Child Entrance Room Door to Child Climb Room": "true"
+    "Spirit Temple Child Entrance Room Door to Child Climb Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Crate 1": "can_crawl"
     "Spirit Temple Crate 2": "can_crawl"
@@ -103,8 +123,12 @@
 "Spirit Temple Child Climb":
   dungeon: Spirit
   doors:
-    "Spirit Temple Child Climb Room Door to Child Entrance Room": "true"
-    "Spirit Temple Child Climb Room Door to Statue Room": "has_explosives || has_sunlight_arrows"
+    "Spirit Temple Child Climb Room Door to Child Entrance Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Child Climb Room Door to Statue Room":
+      requires: "has_explosives || has_sunlight_arrows"
+      carry: true
   events:
     SPIRIT_CHILD_DOOR: "is_child"
   locations:
@@ -116,8 +140,12 @@
 "Spirit Temple Child Upper":
   dungeon: Spirit
   doors:
-    "Spirit Temple Child Sun Block Room Door to Child Straight Stairs": "true"
-    "Spirit Temple Child Sun Block Room Door to Child Curved Stairs": "true"
+    "Spirit Temple Child Sun Block Room Door to Child Straight Stairs":
+      requires: "true"
+      carry: true
+    "Spirit Temple Child Sun Block Room Door to Child Curved Stairs":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Sun Block Room Torches": "(event(SPIRIT_CHILD_DOOR) && can_use_sticks && silver_rupees_spirit_sun) || (has_fire_spirit && silver_rupees_spirit_sun) || can_use_din || (has_fire_arrows && event(SPIRIT_ADULT_DOOR))"
     "Spirit Temple SR Sun 1": "true"
@@ -129,14 +157,22 @@
 "Spirit Temple Child Curved Stairs":
   dungeon: Spirit
   doors:
-    "Spirit Temple Child Curved Stairs Door to Child Sun Block Room": "true"
-    "Spirit Temple Child Curved Stairs Door to Statue Room": "true"
+    "Spirit Temple Child Curved Stairs Door to Child Sun Block Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Child Curved Stairs Door to Statue Room":
+      requires: "true"
+      carry: true
 
 "Spirit Temple Child Straight Stairs":
   dungeon: Spirit
   doors:
-    "Spirit Temple Child Straight Stairs Door to Child Sun Block Room": "true"
-    "Spirit Temple Child Straight Stairs Door to Child Iron Knuckle Room": "true"
+    "Spirit Temple Child Straight Stairs Door to Child Sun Block Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Child Straight Stairs Door to Child Iron Knuckle Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple GS Iron Knuckle": "gs && ((event(SPIRIT_CHILD_DOOR) && has_explosives && can_collect_distance) || (event(SPIRIT_ADULT_DOOR) && can_collect_distance) || cond(!setting(climbMostSurfacesOot, off), can_collect_distance || has_ranged_weapon || has_explosives || can_use_din, can_collect_ageless))"
     "Spirit Temple Pot Child Hand Stairway 1": "true"
@@ -149,29 +185,43 @@
     "Desert Colossus": "true"
     "Spirit Temple": "true"
   doors:
-    "Spirit Temple Child Hand Exit Room Door to Child Iron Knuckle Room": "true"
+    "Spirit Temple Child Hand Exit Room Door to Child Iron Knuckle Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Silver Gauntlets": "true"
 
 "Spirit Temple Child Iron Knuckle Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Child Iron Knuckle Room Door to Child Hand Exit Room": "can_clear_encounter(OOT_SPIRIT_CHILD_IRON_KNUCKLE)"
-    "Spirit Temple Child Iron Knuckle Room Door to Child Straight Stairs": "can_clear_encounter(OOT_SPIRIT_CHILD_IRON_KNUCKLE)"
+    "Spirit Temple Child Iron Knuckle Room Door to Child Hand Exit Room":
+      requires: "can_clear_encounter(OOT_SPIRIT_CHILD_IRON_KNUCKLE)"
+      carry: true
+    "Spirit Temple Child Iron Knuckle Room Door to Child Straight Stairs":
+      requires: "can_clear_encounter(OOT_SPIRIT_CHILD_IRON_KNUCKLE)"
+      carry: true
 
 "Spirit Temple Adult Entrance":
   dungeon: Spirit
   exits:
     "Spirit Temple Shortcut Room": "event(SPIRIT_SHORTCUT)"
   doors:
-    "Spirit Temple Entrance Room Door to Adult Climb Room": "true"
-    "Spirit Temple Entrance Room Door to Boulders Room": "has_ranged_weapon || can_boomerang || has_bombchu"
-    "Spirit Temple Entrance Room Door to Compass Room": "has_ranged_weapon || can_boomerang || has_bombchu"
+    "Spirit Temple Entrance Room Door to Adult Climb Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Entrance Room Door to Boulders Room":
+      requires: "has_ranged_weapon || can_boomerang || has_bombchu"
+      carry: true
+    "Spirit Temple Entrance Room Door to Compass Room":
+      requires: "has_ranged_weapon || can_boomerang || has_bombchu"
+      carry: true
 
 "Spirit Temple Compass Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Compass Room Door to Entrance Room": "true"
+    "Spirit Temple Compass Room Door to Entrance Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Adult Lullaby": "song_event(0x0e) && (can_hookshot || climb_anywhere)"
 
@@ -180,15 +230,21 @@
   exits:
     "Spirit Temple Adult Entrance": "event(SPIRIT_SHORTCUT)"
   doors:
-    "Spirit Temple Shortcut Room Door to Statue Room": "true"
+    "Spirit Temple Shortcut Room Door to Statue Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_SHORTCUT: "can_lift_silver"
 
 "Spirit Temple Adult Boulders":
   dungeon: Spirit
   doors:
-    "Spirit Temple Boulders Room Door to Entrance Room": "true"
-    "Spirit Temple Boulders Room Door to After Boulders Room": "silver_rupees_spirit_boulders"
+    "Spirit Temple Boulders Room Door to Entrance Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Boulders Room Door to After Boulders Room":
+      requires: "silver_rupees_spirit_boulders"
+      carry: true
   locations:
     "Spirit Temple GS Boulders": "gs && can_play_time"
     "Spirit Temple SR Boulders 1": "true"
@@ -200,7 +256,9 @@
 "Spirit Temple After Boulders Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple After Boulders Room Door to Boulders Room": "true"
+    "Spirit Temple After Boulders Room Door to Boulders Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Adult Silver Rupees": "true"
     "Spirit Temple Adult Silver Rupees Big Fairy": "silver_rupees_spirit_boulders && can_play_sun"
@@ -210,8 +268,12 @@
   exits:
     "Spirit Temple Wallmaster Adult Climb": "soul_wallmaster"
   doors:
-    "Spirit Temple Adult Climb Room Door to Statue Room": "true"
-    "Spirit Temple Adult Climb Room Door to Entrance Room": "true"
+    "Spirit Temple Adult Climb Room Door to Statue Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Adult Climb Room Door to Entrance Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_ADULT_DOOR: "is_adult"
   locations:
@@ -221,14 +283,21 @@
     "Spirit Temple Flying Pot Adult Climb 2": "soul_flying_pot && can_reach_spirit_adult_climb"
 
 "Spirit Temple Statue":
+  resources: [has_fire]
   dungeon: Spirit
   exits:
     "Spirit Temple Statue Adult": "(trick(OOT_SPIRIT_CHILD_HOVER) && has_hover_boots) || can_hookshot || climb_anywhere"
     "Spirit Temple Boss": "boss_key(BOSS_KEY_SPIRIT) && event(SPIRIT_LIGHT_STATUE) && (can_hookshot || (climb_anywhere && has_hover_boots && can_jump_slash && trick(OOT_SPIRIT_BOSS_CLIMB_NO_HOOK)))"
   doors:
-    "Spirit Temple Statue Room Door to Shortcut Room": "can_hammer"
-    "Spirit Temple Statue Room Door to Child Climb Room": "true"
-    "Spirit Temple Statue Room Door to Child Curved Stairs": "true"
+    "Spirit Temple Statue Room Door to Shortcut Room":
+      requires: "can_hammer"
+      carry: true
+    "Spirit Temple Statue Room Door to Child Climb Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Statue Room Door to Child Curved Stairs":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Statue Base": "(event(SPIRIT_CHILD_DOOR) && has_explosives && can_use_sticks) || has_fire_spirit || can_use_din || (has_fire_arrows && event(SPIRIT_ADULT_DOOR))"
     "Spirit Temple GS Statue": "gs && ((event(SPIRIT_ADULT_DOOR) && ((is_adult && scarecrow_hookshot) || has_hover_boots || can_longshot || climb_anywhere)) || (event(SPIRIT_CHILD_DOOR) && has_explosives && (has_hover_boots || can_hookshot || climb_anywhere)) || (climb_anywhere && can_damage_skull))"
@@ -242,12 +311,17 @@
     "Spirit Temple Flying Pot Statue Room 2": "soul_flying_pot"
 
 "Spirit Temple Statue Adult":
+  resources: [has_fire]
   dungeon: Spirit
   exits:
     "Spirit Temple Statue": "true"
   doors:
-    "Spirit Temple Statue Room Door to Adult Climb Room": "true"
-    "Spirit Temple Statue Room Door to Adult Curved Stairs": "true"
+    "Spirit Temple Statue Room Door to Adult Climb Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Statue Room Door to Adult Curved Stairs":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Statue Hands": "can_reach_spirit_adult_climb && song_event(0x0d)"
     "Spirit Temple Statue Upper Right": "(!setting(climbMostSurfacesOot, off) || can_reach_spirit_statue_without_adult_door || (event(SPIRIT_ADULT_DOOR) && (has_hover_boots || has_hookshot(1)))) && song_event(0x0d)"
@@ -255,39 +329,61 @@
 "Spirit Temple Adult Upper":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Anubis Room Door to Adult Spiky Climb Room": "true"
-    "Spirit Temple Adult Anubis Room Door to Adult Upper Room": "can_clear_encounter(OOT_SPIRIT_ADULT_ANUBIS)"
-    "Spirit Temple Adult Anubis Room Door to Adult Curved Stairs": "can_clear_encounter(OOT_SPIRIT_ADULT_ANUBIS)"
+    "Spirit Temple Adult Anubis Room Door to Adult Spiky Climb Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Adult Anubis Room Door to Adult Upper Room":
+      requires: "can_clear_encounter(OOT_SPIRIT_ADULT_ANUBIS)"
+      carry: true
+    "Spirit Temple Adult Anubis Room Door to Adult Curved Stairs":
+      requires: "can_clear_encounter(OOT_SPIRIT_ADULT_ANUBIS)"
+      carry: true
 
 "Spirit Temple Adult Curved Stairs":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Curved Stairs Door to Adult Anubis Room": "true"
-    "Spirit Temple Adult Curved Stairs Door to Statue Room": "true"
+    "Spirit Temple Adult Curved Stairs Door to Adult Anubis Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Adult Curved Stairs Door to Statue Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Pot Adult Upper": "true"
 
 "Spirit Temple Adult Upper 2":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Upper Room Door to Adult Upper Side Room": "can_reflect_light"
-    "Spirit Temple Adult Upper Room Door to Adult Straight Stairs": "soul_armos || can_play_emptiness"
-    "Spirit Temple Adult Upper Room Door to Adult Anubis Room": "true"
+    "Spirit Temple Adult Upper Room Door to Adult Upper Side Room":
+      requires: "can_reflect_light"
+      carry: true
+    "Spirit Temple Adult Upper Room Door to Adult Straight Stairs":
+      requires: "soul_armos || can_play_emptiness"
+      carry: true
+    "Spirit Temple Adult Upper Room Door to Adult Anubis Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Adult Sunlight Big Fairy": "can_play_sun"
 
 "Spirit Temple Adult Upper Side Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Upper Side Room Door to Adult Upper Room": "true"
+    "Spirit Temple Adult Upper Side Room Door to Adult Upper Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Adult Late Sun on Wall": "can_reflect_light"
 
 "Spirit Temple Adult Straight Stairs":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Straight Stairs Door to Adult Iron Knuckle Room": "true"
-    "Spirit Temple Adult Straight Stairs Door to Adult Upper Room": "true"
+    "Spirit Temple Adult Straight Stairs Door to Adult Iron Knuckle Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Adult Straight Stairs Door to Adult Upper Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Adult Invisible 1": "has_lens"
     "Spirit Temple Adult Invisible 2": "has_lens"
@@ -299,21 +395,31 @@
     "Desert Colossus": "true"
     "Spirit Temple": "true"
   doors:
-    "Spirit Temple Adult Hand Exit Room Door to Adult Iron Knuckle Room": "true"
+    "Spirit Temple Adult Hand Exit Room Door to Adult Iron Knuckle Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Mirror Shield": "true"
 
 "Spirit Temple Adult Iron Knuckle Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Iron Knuckle Room Door to Adult Hand Exit Room": "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
-    "Spirit Temple Adult Iron Knuckle Room Door to Adult Straight Stairs": "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
+    "Spirit Temple Adult Iron Knuckle Room Door to Adult Hand Exit Room":
+      requires: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
+      carry: true
+    "Spirit Temple Adult Iron Knuckle Room Door to Adult Straight Stairs":
+      requires: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
+      carry: true
 
 "Spirit Temple Adult Climb 2":
   dungeon: Spirit
   doors:
-    "Spirit Temple Adult Spiky Climb Room Door to Ocarina Spot Room": "true"
-    "Spirit Temple Adult Spiky Climb Room Door to Adult Anubis Room": "true"
+    "Spirit Temple Adult Spiky Climb Room Door to Ocarina Spot Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Adult Spiky Climb Room Door to Adult Anubis Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Heart 1": "can_hookshot"
     "Spirit Temple Heart 2": "can_hookshot"
@@ -321,14 +427,22 @@
 "Spirit Temple Ocarina Spot Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Ocarina Spot Room Door to Above Statue Room": "true"
-    "Spirit Temple Ocarina Spot Room Door to Boss Key Room": "song_event(0x0f)"
-    "Spirit Temple Ocarina Spot Room Door to Adult Spiky Climb Room": "true"
+    "Spirit Temple Ocarina Spot Room Door to Above Statue Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Ocarina Spot Room Door to Boss Key Room":
+      requires: "song_event(0x0f)"
+      carry: true
+    "Spirit Temple Ocarina Spot Room Door to Adult Spiky Climb Room":
+      requires: "true"
+      carry: true
 
 "Spirit Temple Boss Key Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Boss Key Room Door to Ocarina Spot Room": "true"
+    "Spirit Temple Boss Key Room Door to Ocarina Spot Room":
+      requires: "true"
+      carry: true
   locations:
     "Spirit Temple Adult Boss Key Chest": "(can_hookshot && can_hit_eye_switch) || climb_anywhere || hookshot_anywhere"
 
@@ -337,8 +451,12 @@
   exits:
     "Spirit Temple Statue": "event(SPIRIT_LIGHT_STATUE)"
   doors:
-    "Spirit Temple Above Statue Room Door to Ocarina Spot Room": "true"
-    "Spirit Temple Above Statue Room Door to Mirrors Room": "can_hit_triggers_distance || has_explosives"
+    "Spirit Temple Above Statue Room Door to Ocarina Spot Room":
+      requires: "true"
+      carry: true
+    "Spirit Temple Above Statue Room Door to Mirrors Room":
+      requires: "can_hit_triggers_distance || has_explosives"
+      carry: true
   events:
     SPIRIT_LIGHT_STATUE: "event(SPIRIT_MIRRORS_ALIGNED) && has_mirror_shield"
   locations:
@@ -352,7 +470,9 @@
 "Spirit Temple Mirrors Room":
   dungeon: Spirit
   doors:
-    "Spirit Temple Mirrors Room Door to Above Statue Room": "true"
+    "Spirit Temple Mirrors Room Door to Above Statue Room":
+      requires: "true"
+      carry: true
   events:
     SPIRIT_MIRRORS_ALIGNED: "has_mirror_shield && has_explosives"
   locations:
