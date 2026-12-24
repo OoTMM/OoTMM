@@ -28,6 +28,7 @@
 #include "combo/age.h"
 
 static u8 sNeedsScreenClear;
+static u8 sFreezeDungeonClock;
 
 PlayState* gPlay;
 
@@ -426,6 +427,24 @@ static void Play_CheckItemRestrictions()
     }
 }
 
+static void Play_FreezeClock(PlayState* play)
+{
+    play->envCtx.sceneTimeSpeed = 0;
+    R_TIME_SPEED = 0;
+}
+
+s32 Scene_ExecuteCommands(PlayState* play, void* commands);
+
+static void Play_ExecuteRoomCommands(PlayState* play, void* commands)
+{
+    Scene_ExecuteCommands(play, commands);
+
+    if (sFreezeDungeonClock)
+        Play_FreezeClock(play);
+}
+
+PATCH_CALL(0x8012eb00, Play_ExecuteRoomCommands);
+
 static void Play_AfterInit(PlayState* play)
 {
     Player* player;
@@ -461,11 +480,9 @@ static void Play_AfterInit(PlayState* play)
 
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && Dungeon_Current(play) >= 0)
     {
-        if (!Dungeon_HasMmClock(play))
-        {
-            play->envCtx.sceneTimeSpeed = 0;
-            R_TIME_SPEED = 0;
-        }
+        sFreezeDungeonClock = !Dungeon_HasMmClock(play);
+        if (sFreezeDungeonClock)
+            Play_FreezeClock(play);
     }
     else if (gSave.entrance == g.initialEntrance)
     {
@@ -475,8 +492,7 @@ static void Play_AfterInit(PlayState* play)
         case ENTR_MM_BOSS_TEMPLE_SNOWHEAD:
         case ENTR_MM_BOSS_TEMPLE_GREAT_BAY:
         case ENTR_MM_BOSS_TEMPLE_STONE_TOWER:
-            play->envCtx.sceneTimeSpeed = 0;
-            R_TIME_SPEED = 0;
+            Play_FreezeClock(play);
             break;
         }
     }
@@ -771,6 +787,7 @@ void hookPlay_Init(PlayState* play)
     MmEquipment_PrimeNativeEquips();
     if (gComboConfig.preCompleted)
         Play_ApplyRoomPresets();
+    sFreezeDungeonClock = 0;
     Play_Init(play);
     DungeonControls_Init(play);
     Play_AfterInit(play);

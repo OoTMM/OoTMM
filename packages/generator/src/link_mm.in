@@ -405,6 +405,7 @@ Room_StartRoomTransition = 0x8012e96c;
 Inventory_SetWorldMapCloudVisibility = 0x8012ef0c;
 
 Scene_SetExitFade = 0x801306a4;
+Scene_ExecuteCommands = 0x801306e8;
 ActorCutscene_StartAndSetFlag = 0x800f1ce0;
 
 gWalletDigits = 0x801bfd24;
