@@ -1,5 +1,4 @@
 #include <combo.h>
-#include <combo/dungeon.h>
 #include <combo/custom.h>
 #include <combo/player.h>
 #include <combo/mask.h>
@@ -2249,36 +2248,24 @@ static Actor* Door_SpawnRuto(PlayState* play, Vec3f pos, s16 yaw, int action)
     return actor;
 }
 
+static int Door_AllowsRutoPickup(int room)
+{
+    return room >= 0 && room != 4 && room != 5 && room != 15;
+}
+
 static void Door_CheckRutoPickup(PlayState* play)
 {
     int room = play->roomCtx.curRoom.num;
     if (room < 0 || play->roomCtx.status || play->numActorEntries)
         return;
+
+    Player* player = GET_PLAYER(play);
     sRutoRoom = room;
-    if (!Config_Flag(CFG_PRESET_JABU_RUTO) || !Config_Flag(CFG_ER_DOORS_MIX_ROOMS) ||
-        gSaveContext.gameMode != GAMEMODE_NORMAL)
-        return;
-    Vec3f pos;
-    s16 yaw;
-    if (room == 6 && !Flags_GetClear(play, room))
-    {
-        pos = (Vec3f){ -1100.f, -1025.f, -3400.f };
-        yaw = 0x4000;
-    }
-    else if (room == 7 && !Config_IsMq(MQ_JABU_JABU))
-    {
-        pos = (Vec3f){ 0.f, -340.f, -4100.f };
-        yaw = 0;
-    }
-    else
+    if (!Config_Flag(CFG_ER_DOORS) || !Door_AllowsRutoPickup(room) || gSaveContext.gameMode != GAMEMODE_NORMAL ||
+        !comboHasSoulOot(GI_OOT_SOUL_NPC_RUTO) ||
+        (player->heldActor && player->heldActor->id == ACTOR_EN_RU1))
         return;
 
-    int home = Door_RoomHome(play);
-    if (home == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
-        home = DUNGEONID_TEMPLE_STONE_TOWER;
-    if (home < 0 || home >= 32 || (gComboConfig.preCompleted & (1u << home)) ||
-        !comboHasSoulOot(GI_OOT_SOUL_NPC_RUTO))
-        return;
     for (Actor* actor = play->actorCtx.actors[ACTORCAT_NPC].first; actor; actor = actor->next)
     {
         if (actor->id != ACTOR_EN_RU1)
@@ -2291,7 +2278,33 @@ static void Door_CheckRutoPickup(PlayState* play)
         if (actor->update)
             return;
     }
-    Door_SpawnRuto(play, pos, yaw, RUTO_SITTING);
+
+    int slot = Object_GetSlot(&play->objectCtx, OBJECT_RU1);
+    if (slot < 0 || !Object_IsLoaded(&play->objectCtx, slot))
+    {
+        sRutoRoom = -1;
+        return;
+    }
+    Vec3f origin = player->actor.world.pos;
+    s16 yaw = player->actor.shape.rot.y;
+    origin.y += 24.f;
+    for (int distance = 50; distance >= 0; distance -= 25)
+    {
+        CollisionPoly* poly;
+        Vec3f hit;
+        s32 bgId;
+        Vec3f pos = origin;
+        pos.x += Math_SinS(yaw) * distance;
+        pos.z += Math_CosS(yaw) * distance;
+        if (distance && BgCheck_EntityLineTest1(&play->colCtx, &origin, &pos, &hit, &poly, 1, 0, 0, 0, &bgId))
+            continue;
+        pos.y = BgCheck_EntityRaycastDown1(&play->colCtx, &poly, &pos);
+        if (pos.y < player->actor.world.pos.y - 24.f)
+            continue;
+        Door_SpawnRuto(play, pos, yaw + 0x8000, RUTO_SITTING);
+        return;
+    }
+    sRutoRoom = -1;
 }
 
 static void Door_RestoreRuto(PlayState* play, Player* player)

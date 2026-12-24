@@ -2,8 +2,6 @@
 #include <combo/global.h>
 #include <combo/enemy.h>
 #include <combo/actor.h>
-#include <combo/dungeon.h>
-#include <combo/common/events.h>
 
 u8 gCurrentSpawnActorNum = 0xff;
 
@@ -112,44 +110,22 @@ void ParseSceneRoomHeaders_ActorsList(PlayState* play, void* cmd)
     comboEnemyEncounterBeginRoom(play, cmd, play->actorEntryList, play->numActorEntries);
 }
 
-static void SpawnDoorRuto(PlayState* play)
+static int Door_ReplacesRuto(PlayState* play, ActorEntry* entry)
 {
-    if (play->sceneId != SCE_OOT_INSIDE_JABU_JABU || !Config_Flag(CFG_ER_DOORS))
-        return;
-    switch (play->roomCtx.curRoom.num)
-    {
-    case 3:
-        if (Config_IsMq(MQ_JABU_JABU))
-        {
-            BITMAP16_CLEAR(gSave.info.eventsMisc, EV_OOT_INF_RUTO_TOP_FLOOR);
-            BITMAP16_CLEAR(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ON_BLUE_SWITCH);
-        }
-        break;
-    case 7:
-        if (!Config_IsMq(MQ_JABU_JABU))
-            BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ON_BLUE_SWITCH);
-        break;
-    case 6:
-        /* The platform actor only handles the sapphire cutscene. */
-        if (!Flags_GetClear(play, 6) && !BITMAP16_GET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_GOT_SAPPHIRE))
-        {
-            BITMAP16_CLEAR(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ON_BLUE_SWITCH);
-            BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_TOP_FLOOR);
-            Actor_Spawn(&play->actorCtx, play, ACTOR_EN_RU1, -1100, -1025, -3283, 0, 0x4000, 0, 0x0202);
-        }
-        break;
-    }
+    if (entry->id != ACTOR_EN_RU1 || play->sceneId != SCE_OOT_INSIDE_JABU_JABU ||
+        !Config_Flag(CFG_ER_DOORS) || gSaveContext.gameMode != GAMEMODE_NORMAL)
+        return 0;
+    int type = entry->params & 0xff;
+    return type == 2 || type == 3 || type == 6;
 }
 
 void Actor_SpawnEntryFromRoomActorList(ActorContext* actorCtx, ActorEntry* entry, PlayState* play)
 {
     if (entry == play->actorEntryList)
-    {
-        SpawnDoorRuto(play);
         comboEnemyBeginSpawnBatch();
-    }
     gCurrentSpawnActorNum = (u8)(entry - play->actorEntryList);
-    comboEnemySpawnRoomEntry(actorCtx, entry, play);
+    if (!Door_ReplacesRuto(play, entry))
+        comboEnemySpawnRoomEntry(actorCtx, entry, play);
     if (entry == play->actorEntryList + play->numActorEntries - 1)
         comboEnemyEndSpawnBatch(actorCtx, play);
     gCurrentSpawnActorNum = 0xff;
