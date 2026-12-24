@@ -76,15 +76,22 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
       fixed.add(e.to);
     }
   }
+  const trials = new Set<string>();
   const graph = new Map<string, Set<string>>();
   for (const [name, area] of Object.entries(world.areas)) {
-    if (area.dungeon && area.dungeon !== 'TCG' && !area.boss && !doors.has(name))
+    if (doors.has(name))
+      continue;
+    if (settings.erDoorsMoon && area.region === 'MM_MOON' && Object.keys(area.exits).some(exit => endpoints.has(exit)))
+      trials.add(name);
+    if ((area.dungeon && area.dungeon !== 'TCG' && !area.boss) || trials.has(name))
       graph.set(name, new Set());
   }
   for (const [name, area] of Object.entries(world.areas)) {
     if (endpoints.has(name))
       continue;
     for (const exit of Object.keys(area.exits)) {
+      if ((name === 'MM Moon' && trials.has(exit)) || (exit === 'MM Moon' && trials.has(name)))
+        continue;
       if (bosses.has(exit) && isBossPad(name, exit))
         continue;
       if ((bosses.has(name) && ENTRANCES[bosses.get(name)!].to === exit) || endpoints.has(exit) || exit.endsWith(' WARP_SONGS') || exit.endsWith(' GLOBAL'))
@@ -135,9 +142,11 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     }
   }
   const groups: Group[] = [];
+  const trialRooms: Group[] = [];
   const fixedDoors = new Map<string, { count: number; balance: number; largest: number }>();
   for (const root of graph.keys()) {
-    const dungeon = world.areas[root].dungeon!;
+    const trial = trials.has(root);
+    const dungeon = trial ? 'Moon' : world.areas[root].dungeon!;
     const group = new Set([root]);
     for (const name of group) {
       for (const next of graph.get(name)!)
@@ -171,7 +180,8 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
       checks += Number(slots.has(loc)) - (puzzleCosts.get(loc) ?? 0);
     const boss = names.map(name => bosses.get(name)).find(Boolean);
     const locks = ends.filter(id => world.areas[ENTRANCES[id].from].doorLock).length;
-    groups.push({ names, doors: ends, dungeon, checks, boss, locks, balance, largest });
+    const pool = trial ? trialRooms : groups;
+    pool.push({ names, doors: ends, dungeon, checks, boss, locks, balance, largest });
   }
 
   const homes = new Map<string, Home>();
@@ -237,6 +247,8 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
       const shuffled = shuffle(random, pool);
       pool.forEach((slot, i) => byDungeon.get(slot.dungeon)!.rooms.add(shuffled[i]));
     }
+    for (const room of trialRooms)
+      sample(random, bins).rooms.add(room);
     type Bin = typeof bins[number];
     const refresh = (bin: Bin) => Object.assign(bin, evaluate(bin.home, bin.rooms));
     const towerCost = () => 4 * Math.max(0, sharedStoneTower - (byDungeon.get('ST')?.free ?? 0) - (byDungeon.get('IST')?.free ?? 0));
@@ -317,7 +329,9 @@ export function applyRoomHomes(world: World, original: World, assignments: RoomE
       area.dungeon = home.dungeon;
       area.region = region;
       for (const loc of Object.keys(area.locations)) {
-        world.dungeons[room.dungeon].delete(loc);
+        const source = original.areas[name].dungeon;
+        if (source)
+          world.dungeons[source].delete(loc);
         world.dungeons[home.dungeon].add(loc);
         world.regions[loc] = region;
       }

@@ -4392,7 +4392,7 @@ export const SETTINGS = [{
     { value: 'ownGame', name: 'Own Game', cond: hasOoTMM },
     { value: 'full', name: 'Full' },
   ],
-  description: 'Shuffle room doors within each dungeon, within each game, or across both games. Own Dungeon keeps each overworld interior separate and groups the Moon trials together.',
+  description: 'Shuffle room doors within each dungeon, within each game, or across both games. Own Dungeon keeps each overworld interior separate. Moon trials share a pool unless Mix Rooms Between Dungeons is enabled.',
   default: 'none',
 }, {
   key: 'erDoorsMixRooms',
@@ -4423,7 +4423,7 @@ export const SETTINGS = [{
   name: 'Include Moon Doors',
   category: 'entrances',
   type: 'boolean',
-  description: 'Include doors in the Moon trials.',
+  description: 'Include doors in the Deku, Goron, and Link trials. With Mix Rooms Between Dungeons enabled, these rooms join regular dungeons. The Moon field and Zora trial stay outside the door shuffle. A trial shortcut can bypass Moon Access and let you fight Majora early. To require all four Remains, set Majora Child Requirements to Custom and select only Boss Remains with a count of 4.',
   default: false,
   cond: (x: any) => hasMM(x) && x.erDoors !== 'none',
 }, {
