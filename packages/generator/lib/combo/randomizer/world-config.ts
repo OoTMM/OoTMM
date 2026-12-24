@@ -9,8 +9,8 @@ export function doorShuffleFlags(settings: Settings) {
   return {
     ER_DOORS: enabled,
     ER_DOORS_MOON: enabled && settings.erDoorsMoon,
-    ER_DOORS_MIX_ROOMS: ownDungeon && settings.erDoorsMixRooms,
-    ER_DOORS_HINTS: enabled && (!ownDungeon || settings.erDoorsMixRooms),
+    ER_DOORS_MIX_ROOMS: settings.erDoors === 'mixedDungeons',
+    ER_DOORS_HINTS: enabled && !ownDungeon,
   };
 }
 
@@ -61,7 +61,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     ER_MAJOR_DUNGEONS: settings.erMajorDungeons,
     ER_BOSS: settings.erBoss !== 'none',
     ...doorShuffleFlags(settings),
-    ER_DOORS_OVERWORLD: settings.erDoors !== 'none' && settings.erDoorsOverworld,
+    ER_DOORS_OVERWORLD: settings.erDoorsOverworld !== 'none',
     ER_ANY: isEntranceShuffle(settings),
     SHARED_BOWS: settings.sharedBows,
     SHARED_BOMB_BAGS: settings.sharedBombBags,

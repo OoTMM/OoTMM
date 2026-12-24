@@ -212,7 +212,7 @@ test.each(doorShuffleModes)('permanent bars and puzzle shutters with door shuffl
 
 test('shuffled doors separate the rooms and checks on opposite sides', async () => {
   const opts = options({ seed: 'DOOR-ACCESS', settings: {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true, silverRupeeShuffle: 'anywhere', shufflePotsMm: 'dungeons',
+    erDoors: 'mixedDungeons', silverRupeeShuffle: 'anywhere', shufflePotsMm: 'dungeons',
     tricks: ['OOT_DC_JUMP', 'OOT_HAMMER_WALLS'],
   } });
   const { worlds: [world], startingItems, pool } = await worldState(new Monitor({ onLog: () => {} }), opts);
@@ -282,7 +282,7 @@ test.each(['vanilla', 'MQ'])('GTG maze doors land in the correct cages in %s', a
 
 test('vanilla Ice Cavern requires swimming to surface and sinking to use the underwater door', async () => {
   const opts = options({ seed: 'ICE-CAVERN-PIT', settings: {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true, bronzeScale: true, zoraMaskOot: true, agelessMaskZora: true,
+    erDoors: 'mixedDungeons', bronzeScale: true, zoraMaskOot: true, agelessMaskZora: true,
   } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const wet = ENTRANCES.OOT_ICE_CAVERN_BOSS_ROOM_DOOR_TO_AFTER_BOSS_CORRIDOR;
@@ -312,7 +312,7 @@ test('vanilla Ice Cavern requires swimming to surface and sinking to use the und
 
 test('GTG lava separates the Hammer ledge from the Lizalfos side', async () => {
   const opts = options({ seed: 'GTG-LAVA', settings: {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true, mmStyleAirMovementOot: false, tricks: [],
+    erDoors: 'mixedDungeons', mmStyleAirMovementOot: false, tricks: [],
   } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const lava = 'OOT Gerudo Training Grounds Lava';
@@ -360,7 +360,7 @@ test.each(doorShuffleModes)('Snowhead separates cage access from pillar controls
 
 test('GTG silver block can only be pushed from the Wolfos side of the pit', async () => {
   const opts = options({ seed: 'GTG-SILVER-BLOCK', settings: {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true, goronMaskOot: true, zoraMaskOot: true, tricks: [],
+    erDoors: 'mixedDungeons', goronMaskOot: true, zoraMaskOot: true, tricks: [],
   } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const front = ENTRANCES.OOT_GERUDO_TRAINING_GROUND_PUSH_BLOCK_ROOM_DOOR_TO_SLOPES_ROOM;
@@ -440,7 +440,7 @@ test('rejects an unsafe MQ Spirit key layout and accepts the same keys placed ou
 
 test('Own Dungeon small keys and boss keys follow the entrance in mixed rooms', async () => {
   const { worlds: [world], items } = await makeTestSeed('ROOM-STATS', {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
+    logic: 'none', erDoors: 'mixedDungeons',
     smallKeyShuffleOot: 'ownDungeon', smallKeyShuffleMm: 'ownDungeon',
     bossKeyShuffleOot: 'ownDungeon', bossKeyShuffleMm: 'ownDungeon',
   });
@@ -472,7 +472,7 @@ test('Own Dungeon small keys and boss keys follow the entrance in mixed rooms', 
 
 test('an enemy reroll can replace a mixed layout that fails validation', async () => {
   const opts = options({ seed: 'ROOM-STATS', settings: {
-    erDoors: 'ownDungeon', erDoorsMixRooms: true,
+    erDoors: 'mixedDungeons',
   } });
   const state = await worldState(new Monitor({ onLog: () => {} }), opts);
   const candidate = logicPassEntrances({ ...state, settings: { ...state.settings, logic: 'none' } });
@@ -485,7 +485,7 @@ test('an enemy reroll can replace a mixed layout that fails validation', async (
 
 test('mixed rooms keep the destination dungeon and leave minor dungeons bossless', async () => {
   const opts = options({ seed: 'HOME', settings: {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
+    logic: 'none', erDoors: 'mixedDungeons',
     erDungeons: 'full', erMajorDungeons: true, erMinorDungeons: true,
   } });
   opts.settings.plando.entrances.OOT_DEKU_TREE = 'MM_TEMPLE_WOODFALL';
@@ -514,7 +514,7 @@ test('mixed rooms keep the destination dungeon and leave minor dungeons bossless
 test.each(['none', 'full'] as const)('mixing has no effect with doors off and dungeon ER set to %s', async erDungeons => {
   const shuffle = async (erDoorsMixRooms: boolean) => {
     const opts = options({ seed: 'DOORS-OFF', settings: { logic: 'none', erDungeons, erMajorDungeons: erDungeons === 'full' } });
-    opts.settings.erDoorsMixRooms = erDoorsMixRooms;
+    Object.assign(opts.settings, { erDoorsMixRooms });
     const state = await worldState(new Monitor({ onLog: () => {} }), opts);
     return logicPassEntrances(state).worlds[0];
   };
@@ -527,7 +527,7 @@ test.each(['none', 'full'] as const)('mixing has no effect with doors off and du
 
 test.each([false, true])('mixed doors stay within their assigned dungeon (decoupled=%s)', async erDecoupled => {
   const opts = options({ seed: 'ROOM-STATS', settings: {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, erDecoupled,
+    logic: 'none', erDoors: 'mixedDungeons', erDecoupled,
   } });
   const state = await worldState(new Monitor({ onLog: () => {} }), opts);
   const { worlds: [world] } = logicPassEntrances(state);
@@ -559,9 +559,9 @@ test.each([false, true])('mixed doors stay within their assigned dungeon (decoup
   }
 });
 
-test.each(['ownDungeon', 'full'] as const)('Ganon’s boss doors stay paired through the pot room with %s door shuffle', async erDoors => {
+test.each(['mixedDungeons', 'full'] as const)('Ganon’s boss doors stay paired through the pot room with %s door shuffle', async erDoors => {
   const opts = options({ seed: 'GANON-BOSS-DOORS', settings: {
-    logic: 'none', erDoors, erDoorsMixRooms: erDoors === 'ownDungeon', erDecoupled: erDoors === 'full',
+    logic: 'none', erDoors, erDecoupled: erDoors === 'full',
     erBoss: 'full', erDungeons: 'full', erGanonTower: true, ganonBossKey: 'custom',
   } });
   Object.assign(opts.settings.specialConds.GANON_BK, { count: 8, stones: true, medallions: true, remains: true });
@@ -590,7 +590,7 @@ test.each(['ownDungeon', 'full'] as const)('Ganon’s boss doors stay paired thr
 for (const erBoss of ['none', 'full'] as const) {
   test('mixed boss approaches preserve assigned bosses with boss shuffle ' + erBoss, async () => {
     const opts = options({ seed: 'ROOM-STATS', settings: {
-      logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, erBoss,
+      logic: 'none', erDoors: 'mixedDungeons', erBoss,
     } });
     const state = await worldState(new Monitor({ onLog: () => {} }), opts);
     const { worlds: [world] } = logicPassEntrances(state);
@@ -623,7 +623,7 @@ for (const erBoss of ['none', 'full'] as const) {
 for (const pouches of ['none', 'all'] as const) {
   test('own dungeon silver rupees follow mixed puzzle rooms with pouches ' + pouches, async () => {
     const { worlds: [world], items } = await makeTestSeed('MIX-0', {
-      logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
+      logic: 'none', erDoors: 'mixedDungeons',
       silverRupeeShuffle: 'ownDungeon', silverRupeePouches: { type: pouches },
       mqDungeons: { type: pouches },
     });
@@ -660,7 +660,7 @@ for (const mode of ['ownDungeon', 'anywhere', 'vanilla', 'removed', 'rings'] as 
     const rings = mode === 'rings';
     const shuffle = mode === 'rings' ? 'ownDungeon' : mode;
     const opts = options({ seed: 'ROOM-STATS', settings: {
-      logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true,
+      logic: 'none', erDoors: 'mixedDungeons',
       mqDungeons: { type: rings || mode === 'vanilla' ? 'all' : 'none' },
       smallKeyShuffleOot: shuffle, smallKeyShuffleMm: shuffle,
       smallKeyRingOot: { type: rings ? 'all' : 'none' },

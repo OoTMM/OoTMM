@@ -1839,7 +1839,7 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
   for (const game of ['oot', 'mm'] as const) {
     const requestedSounds = new Set(game === 'oot' ? formSounds : []);
     if (game === 'oot' && settings?.games === 'ootmm' &&
-      (settings.erBoss === 'full' || (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms)))
+      (settings.erBoss === 'full' || settings.erDoors === 'mixedDungeons'))
       requestedSounds.add('NA_SE_EV_SIGNAL_BIGBELL');
     if (patch.symbols[game].has('DEBUG_ENEMY_PICKER') || (settings?.crossGameEnemies &&
       (game === 'oot' ? settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly :

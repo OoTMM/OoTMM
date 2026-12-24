@@ -397,7 +397,7 @@ class WorldShuffler {
     this.worlds = [...worlds];
     if (worlds.length > 1)
       this.allItems = new Map([...allItems].filter(([item]) => item.player === worldId || item.player === 'all'));
-    if (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms) {
+    if (settings.erDoors === 'mixedDungeons') {
       this.allItems = new Map(this.allItems);
       for (const keys of homeKeys.values()) {
         this.allItems.set(makePlayerItem(keys.key, worldId), 31);
@@ -473,6 +473,10 @@ class WorldShuffler {
 
   private readonly doorGroups = new Map<Entrance, string>();
 
+  private get groupedDoors() {
+    return this.settings.erDoors === 'ownDungeon' || this.settings.erDoors === 'mixedDungeons';
+  }
+
   private doorGroup(name: Entrance) {
     const e = ENTRANCES[name];
     const area = this.world.areas[e.from];
@@ -480,7 +484,7 @@ class WorldShuffler {
       return this.settings.erDoorsMoon ? 'Moon' : null;
     if (area.dungeon && area.dungeon !== 'TCG')
       return area.dungeon;
-    return this.settings.erDoorsOverworld ? e.game + '-' + (e.id >>> 8) : null;
+    return this.settings.erDoorsOverworld !== 'none' ? 'Overworld' : null;
   }
 
   private computeAllEntrances() {
@@ -905,7 +909,7 @@ class WorldShuffler {
     const src = sample(this.random, pool.src);
 
     /* Build the candidates list */
-    const required = poolName === 'DOORS' && this.settings.erDoors === 'ownDungeon'
+    const required = poolName === 'DOORS' && this.groupedDoors
       ? this.requiredDoorRoom(pool) : undefined;
     const anyRoom = required === undefined || this.world.areas[ENTRANCES[src].from].doorRoom === required;
     const dstCandidates = [...pool.dst].filter(x =>
@@ -984,7 +988,6 @@ class WorldShuffler {
   }
 
   private placePools(poolDescrs: EntrancePoolDescrs, plan?: ReturnType<typeof roomExchanges>) {
-    const exchanges = plan?.assignments;
     const pools: EntrancePools = {};
 
     /* Get entrances */
@@ -994,6 +997,21 @@ class WorldShuffler {
       const descr = poolDescrs[name];
       const pe = this.poolEntrancesForTypes(descr.src, descr.dst, !!descr.opts.alias);
       pools[name] = { src: pe.src, dst: pe.dst, opts: descr.opts };
+    }
+
+    if (!this.groupedDoors && this.settings.erDoorsOverworld === 'separate') {
+      const main = pools.DOORS ?? pools.MIXED;
+      const separate: EntrancePoolSets = { src: new Set(), dst: new Set() };
+      for (const side of ['src', 'dst'] as const) {
+        for (const id of main[side]) {
+          if (this.doorGroups.get(id) === 'Overworld') {
+            main[side].delete(id);
+            separate[side].add(id);
+          }
+        }
+      }
+      if (separate.src.size)
+        pools.OVERWORLD_DOORS = { ...separate, opts: main.opts };
     }
 
     /* Remove any empty pools */
@@ -1006,13 +1024,14 @@ class WorldShuffler {
       }
     }
 
-    if (this.settings.erDoors === 'ownDungeon' && pools.DOORS) {
+    if (this.groupedDoors && pools.DOORS) {
       const doors = pools.DOORS;
       delete pools.DOORS;
       this.placePoolSet(pools);
       const makeGroups = () => {
+        const exchanges = plan?.assignments.filter(([room]) => room.dungeon !== 'Overworld');
         const homes = new Map(this.doorGroups);
-        for (const [room, home] of exchanges ?? []) {
+        for (const [room, home] of plan?.assignments ?? []) {
           for (const door of room.doors)
             homes.set(door, home.dungeon);
         }
@@ -1028,12 +1047,12 @@ class WorldShuffler {
           for (const group of Object.values(groups))
             this.requiredDoorRoom(group);
         }
-        return groups;
+        return { groups, exchanges };
       };
-      let groups = makeGroups();
+      let { groups, exchanges } = makeGroups();
       if (plan && this.settings.logic === 'allLocations') {
         for (let attempt = 0; ; attempt++) {
-          const world = this.changedWorld(this.overrides, groups, plan.assignments);
+          const world = this.changedWorld(this.overrides, groups, exchanges);
           if (this.isValidShuffle(world, groups, new EntranceTrial()))
             break;
           this.worlds[this.worldId] = this.changeWorldAssumePools(world, groups);
@@ -1042,8 +1061,8 @@ class WorldShuffler {
           const repaired = attempt < 10 && plan.repair(missing);
           if (!repaired)
             throw new LogicEntranceError('Unreachable locations in mixed dungeon assignment');
-          plan.assignments.splice(0, plan.assignments.length, ...repaired);
-          groups = makeGroups();
+          plan.assignments = repaired;
+          ({ groups, exchanges } = makeGroups());
         }
       }
       for (const [key, group] of Object.entries(groups)) {
@@ -1058,7 +1077,7 @@ class WorldShuffler {
           }
         }
       }
-      return;
+      return exchanges;
     }
     this.placePoolSet(pools);
   }
@@ -1379,6 +1398,16 @@ class WorldShuffler {
     return [...new Set(types)];
   }
 
+  private compatibleDoorPools(src: Entrance, dst: Entrance) {
+    const a = this.doorGroups.get(src);
+    const b = this.doorGroups.get(dst);
+    if (this.groupedDoors)
+      return a === b;
+    if (this.settings.erDoorsOverworld === 'separate' && (a === 'Overworld') !== (b === 'Overworld'))
+      return false;
+    return !(a || b) || this.settings.erDoors !== 'ownGame' || ENTRANCES[src].game === ENTRANCES[dst].game;
+  }
+
   private connectGamesDefault() {
     switch (this.settings.games) {
     case 'oot':
@@ -1413,7 +1442,7 @@ class WorldShuffler {
       if (!this.allEntrances.includes(src as Entrance)
         || !this.allEntrances.includes(dst)
         || isBlockedDoorLink(this.world, this.settings, src as Entrance, dst)
-        || (this.settings.erDoors === 'ownDungeon' && this.doorGroups.get(src as Entrance) !== this.doorGroups.get(dst))
+        || !this.compatibleDoorPools(src as Entrance, dst)
         || this.usedEntrancesSrc.has(src as Entrance)
         || this.usedEntrancesDst.has(dst))
         continue;
@@ -1426,7 +1455,7 @@ class WorldShuffler {
       }
     }
 
-    const mix = this.settings.erDoors === 'ownDungeon' && this.settings.erDoorsMixRooms;
+    const mix = this.settings.erDoors === 'mixedDungeons';
     const movable = mix && new Set([...this.doorGroups.keys()].filter(name =>
       !this.usedEntrancesSrc.has(name) && !this.usedEntrancesDst.has(name)));
 
@@ -1460,8 +1489,7 @@ class WorldShuffler {
     }
     const plan = movable ? roomExchanges(this.world, movable, this.random, this.settings.erDecoupled, this.slots,
       this.settings, dungeonSpareSlots(this.world, this.slots, this.settings, this.pool, this.worldId)) : undefined;
-    this.placePools(this.makePools(), plan);
-    const exchanges = plan?.assignments;
+    const exchanges = this.placePools(this.makePools(), plan);
     const world = this.changedWorld(this.overrides, undefined, exchanges);
     return { world, changed: this.worldChanged };
   }
@@ -1688,7 +1716,7 @@ class LogicPassEntrances {
     for (let i = 0; i < worlds.length; ++i) {
       const last = i === worlds.length - 1;
       const slots = new Set<string>();
-      if (settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms) {
+      if (settings.erDoors === 'mixedDungeons') {
         for (const id of worlds[i].locations) {
           const loc = makeLocation(id, i);
           if (this.input.fixedLocations.has(loc) || this.input.plandoLocations.has(loc) ||

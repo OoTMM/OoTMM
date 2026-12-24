@@ -1687,7 +1687,7 @@ class LogicPassWorldTransform {
       this.removeLocations(SELL_MASKS_CHECKS);
     }
 
-    if (!settings.erDoorsOverworld || settings.erDoors === 'ownDungeon' || settings.erDoors === 'none') {
+    if (settings.erDoorsOverworld === 'none') {
       this.removeLocations(CHECKS.filter(x => x.scene === 'MM_OPENING').map(x => x.location));
     }
 

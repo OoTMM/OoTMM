@@ -4,7 +4,7 @@ import { DUNGEONS_BY_KEY, logicPassEntrances, roomHintDungeons, worldState } fro
 
 test('the castle sign follows mixed trial rooms and skips pre-completed spheres', async () => {
   const opts = options({ seed: 'sphere-trial-mixed', settings: {
-    logic: 'none', erDoors: 'ownDungeon', erDoorsMixRooms: true, ganonTrials: { type: 'all' },
+    logic: 'none', erDoors: 'mixedDungeons', ganonTrials: { type: 'all' },
   } });
   const state = await worldState(new Monitor({ onLog: () => {} }), opts);
   const { worlds: [world] } = logicPassEntrances(state);

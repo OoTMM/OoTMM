@@ -11,7 +11,7 @@ import { itemByID, type Item } from '../items';
 const doors = new Map(Object.values(ENTRANCES).filter(e => e.type === 'door').map(e => [e.from, e]));
 
 export function buildDoorAreas(world: World, settings: Settings) {
-  const mixed = settings.erDoors === 'ownDungeon' && settings.erDoorsMixRooms;
+  const mixed = settings.erDoors === 'mixedDungeons';
   for (const [room, parent] of Object.entries(world.areas)) {
     for (const [exit, requirement] of Object.entries(parent.exits)) {
       const door = doors.get(exit);
@@ -142,7 +142,17 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     }
   }
   const groups: Group[] = [];
-  const trialRooms: Group[] = [];
+  const extraRooms: Group[] = [];
+  if (settings.erDoorsOverworld === 'mixed') {
+    for (const [name, area] of Object.entries(world.areas)) {
+      if (doors.has(name) || (area.dungeon && area.dungeon !== 'TCG') || area.region === 'MM_MOON')
+        continue;
+      const ends = Object.keys(area.exits).flatMap(exit => endpoints.get(exit) ?? []);
+      if (ends.length)
+        extraRooms.push({ names: [name], doors: ends, dungeon: 'Overworld', checks: 0, locks: 0,
+          balance: ends.length - 2, largest: ends.length });
+    }
+  }
   const fixedDoors = new Map<string, { count: number; balance: number; largest: number }>();
   for (const root of graph.keys()) {
     const trial = trials.has(root);
@@ -180,7 +190,7 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
       checks += Number(slots.has(loc)) - (puzzleCosts.get(loc) ?? 0);
     const boss = names.map(name => bosses.get(name)).find(Boolean);
     const locks = ends.filter(id => world.areas[ENTRANCES[id].from].doorLock).length;
-    const pool = trial ? trialRooms : groups;
+    const pool = trial ? extraRooms : groups;
     pool.push({ names, doors: ends, dungeon, checks, boss, locks, balance, largest });
   }
 
@@ -247,7 +257,7 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
       const shuffled = shuffle(random, pool);
       pool.forEach((slot, i) => byDungeon.get(slot.dungeon)!.rooms.add(shuffled[i]));
     }
-    for (const room of trialRooms)
+    for (const room of extraRooms)
       sample(random, bins).rooms.add(room);
     type Bin = typeof bins[number];
     const refresh = (bin: Bin) => Object.assign(bin, evaluate(bin.home, bin.rooms));

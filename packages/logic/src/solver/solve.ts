@@ -536,7 +536,7 @@ class LogicPassSolver {
           try {
             this.retry(() => this.fixDungeon(dungeon), 4);
           } catch (err) {
-            if (this.input.settings.erDoors === 'ownDungeon' && err instanceof LogicSeedError)
+            if ((this.input.settings.erDoors === 'ownDungeon' || this.input.settings.erDoors === 'mixedDungeons') && err instanceof LogicSeedError)
               throw new DungeonPlacementError(dungeon, err.message);
             throw err;
           }
@@ -1333,7 +1333,7 @@ class LogicPassSolver {
         candidates = this.pathfinder.run(null, { recursive: true, items: this.state.items, assumedItems: withKey, deferDoorChoices, singleWorld }).locations;
       }
 
-      if (this.attempts > 0 && this.input.settings.erDoors === 'ownDungeon' && this.input.settings.erDoorsMixRooms &&
+      if (this.attempts > 0 && this.input.settings.erDoors === 'mixedDungeons' &&
           restrictedLocations && ItemHelpers.isSmallKey(item) && pool.has(requiredItem)) {
         const earlyPool = new Map(pool);
         earlyPool.delete(requiredItem);

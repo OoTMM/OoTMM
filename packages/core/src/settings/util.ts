@@ -154,6 +154,10 @@ function applyBaseSettings(dest: SettingsBase, src: PartialDeep<SettingsBase>) {
     const { key } = setting;
     if (src.hasOwnProperty(key)) {
       let newValue = src[setting.key];
+      if (key === 'erDoors' && newValue === 'ownDungeon' && 'erDoorsMixRooms' in src && src.erDoorsMixRooms === true)
+        newValue = 'mixedDungeons';
+      if (key === 'erDoorsOverworld' && typeof newValue === 'boolean')
+        newValue = newValue ? (src.erDoors === 'ownDungeon' ? 'separate' : 'mixed') : 'none';
       if (key === 'gloomHeartsOnDeath' && typeof newValue === 'boolean')
         newValue = newValue ? 'on' : 'off';
       switch (setting.type) {
