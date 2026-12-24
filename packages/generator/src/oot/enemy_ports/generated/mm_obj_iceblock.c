@@ -1180,7 +1180,7 @@ void func_80A2541C(ObjIceblock* this, PlayState* play)
 {
     Player* player = GET_PLAYER(play);
 
-    player->stateFlags2 &= ~PLAYER_STATE2_10;
+    player->stateFlags2 &= ~PLAYER_STATE2_4;
     this->dyna.unk_150 = 0.0f;
 }
 
