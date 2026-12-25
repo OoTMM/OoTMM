@@ -1030,7 +1030,6 @@ class WorldShuffler {
     if (this.groupedDoors && pools.DOORS) {
       const doors = pools.DOORS;
       delete pools.DOORS;
-      this.placePoolSet(pools);
       const makeGroups = () => {
         const exchanges = plan?.assignments.filter(([room]) => room.dungeon !== 'Overworld');
         const homes = new Map(this.doorGroups);
@@ -1053,6 +1052,12 @@ class WorldShuffler {
         return { groups, exchanges };
       };
       let { groups, exchanges } = makeGroups();
+      let pending: EntrancePools | undefined;
+      if (this.settings.erDoorsOverworld === 'separate' && groups.Overworld)
+        pending = { Overworld: groups.Overworld };
+      else if (this.settings.erDoorsOverworld === 'mixed')
+        pending = { DOORS: doors };
+      this.placePoolSet(pools, undefined, pending);
       if (plan && this.settings.logic === 'allLocations') {
         for (let attempt = 0; ; attempt++) {
           const world = this.changedWorld(this.overrides, groups, exchanges);
@@ -1072,7 +1077,7 @@ class WorldShuffler {
         delete groups[key];
         for (let attempt = 0; ; attempt++) {
           try {
-            this.placePoolSet({ DOORS: group }, exchanges, groups);
+            this.placePoolSet({ DOORS: group }, exchanges, exchanges ? groups : undefined);
             break;
           } catch (err) {
             if (!(err instanceof LogicEntranceError) || attempt >= 9)
@@ -1088,9 +1093,9 @@ class WorldShuffler {
   private placePoolSet(pools: EntrancePools, exchanges?: RoomExchange[], pending?: EntrancePools) {
     this.backtrackCount = 0;
     const overrides: EntranceOverrides = {};
-    let world = this.changedWorld(this.overrides, exchanges ? { ...pending, ...pools } : pools, exchanges);
-    if (exchanges && this.settings.logic !== 'none')
-      world = this.changeWorldAssumePools(world, pending!);
+    let world = this.changedWorld(this.overrides, pending ? { ...pending, ...pools } : pools, exchanges);
+    if (pending && this.settings.logic !== 'none')
+      world = this.changeWorldAssumePools(world, pending);
     if (this.settings.logic === 'allLocations' && this.settings.erDoors !== 'none' && !this.settings.erDecoupled)
       this.connectivity = new EntranceConnectivity(world);
     if (this.placePoolsRecursive(world, pools, overrides) !== 'placed') {
