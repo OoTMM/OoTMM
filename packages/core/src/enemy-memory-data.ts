@@ -3629,7 +3629,7 @@ export const ENEMY_SOUL_PREVIEW_OBJECTS: Readonly<Record<string, readonly [strin
   'mm/530': ['mm', 322],
 };
 
-export const ENEMY_UTILITY_MODULE_BYTES = 5648;
+export const ENEMY_UTILITY_MODULE_BYTES = 5712;
 
 export const ENEMY_DYNAMIC_COLLISION = {
   'actors': {

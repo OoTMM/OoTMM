@@ -3147,8 +3147,11 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
     if (patch.symbols[game].get(symbol)?.length !== 1)
       throw Error('Missing soul preview runtime');
     const module = patch.meta.enemySoulPreviewModules?.[game];
-    if (!module || module.length !== 7 || Math.max(module[1], module[3]) + 48 > ENEMY_UTILITY_MODULE_BYTES)
+    if (!module || module.length !== 7)
       throw Error('Missing soul preview module manifest');
+    const requiredBytes = Math.max(module[1], module[3]) + 48;
+    if (requiredBytes > ENEMY_UTILITY_MODULE_BYTES)
+      throw Error(`Soul preview module exceeds memory bound for ${game}: ${requiredBytes} > ${ENEMY_UTILITY_MODULE_BYTES}`);
     patch.addSymbolPatch(symbol, toU32Buffer([...module, vrom]));
   }
   patch.meta.enemySoulPreviews = { models: records.length, failures, fragmentBytes };
