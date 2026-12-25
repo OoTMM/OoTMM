@@ -138,12 +138,12 @@ static u16 previewObjectId(PreviewMesh* mesh)
     return id;
 }
 
-static int previewBlocked(EnemySoulPreviewRequest* request)
+static int previewBlocked(EnemySoulPreviewRequest* request, int matchPosition)
 {
     for (Preview* p = sPreviews; p; p = p->next)
         if (p->room == request->play->roomCtx.curRoom.num && p->sourceGame == request->sourceGame &&
-            p->id == request->id && p->params == request->params && p->position.x == request->x &&
-            p->position.y == request->y && p->position.z == request->z)
+            p->id == request->id && p->params == request->params &&
+            (!matchPosition || (p->position.x == request->x && p->position.y == request->y && p->position.z == request->z)))
             return 1;
     return 0;
 }
@@ -157,7 +157,9 @@ static int previewRecord(EnemySoulPreviewRequest* request)
     f32 x = request->x, y = request->y, z = request->z;
     sPreviewTable = request->table;
     int room = play->roomCtx.curRoom.num;
-    if (previewBlocked(request))
+    int roamingWallmaster = request->soul == (request->soulGame ? GI_MM_SOUL_ENEMY_WALLMASTER : GI_OOT_SOUL_ENEMY_WALLMASTER) &&
+                            !(params & 0x80);
+    if (previewBlocked(request, !roamingWallmaster))
         return 1;
     if (sCount >= 255)
         return 0;
@@ -464,7 +466,7 @@ static int previewDispatch(int operation, EnemySoulPreviewRequest* request)
     else if (operation == 2)
         previewReset();
     else if (operation == 4)
-        return previewBlocked(request);
+        return previewBlocked(request, 1);
     else
         return goldSkulltulaFloor(request->play, request->actor, request->position, request->height, request->radius,
                          operation == 5);
