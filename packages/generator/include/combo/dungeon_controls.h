@@ -24,7 +24,11 @@ typedef struct
 }
 DungeonControls;
 
+#if defined(GAME_OOT)
+int DungeonControls_HallFlag(int east);
+#endif
 int DungeonControls_Available(PlayState* play);
+void DungeonControls_QueuePassage(u8 end);
 void DungeonControls_Init(PlayState* play);
 void DungeonControls_Update(PlayState* play);
 void DungeonControls_Get(PlayState* play, DungeonControls* controls);

@@ -514,6 +514,7 @@ Collider_SetCylinder = 0x8004acec;
 Collider_UpdateCylinder = 0x80050b00;
 Collider_DestroyCylinder = 0x8004abcc;
 
+Room_Draw = 0x80080c48;
 Room_SetupFirstRoom = 0x800808a0;
 Room_StartRoomTransition = 0x80080a3c;
 

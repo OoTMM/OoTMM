@@ -19,7 +19,18 @@ s32 FrameAdvance_IsEnabled(PlayState* play);
 
 static Collider* sCollidersAT[COLLIDER_CAPACITY];
 static Collider* sCollidersAC[COLLIDER_CAPACITY];
+#if defined(GAME_MM)
+static Collider* (*sOcList)[COLLIDER_CAPACITY];
+#define sCollidersOC (*sOcList)
+
+void Collision_AllocOcList(void)
+{
+    sOcList = malloc(sizeof(*sOcList));
+    bzero(sOcList, sizeof(*sOcList));
+}
+#else
 static Collider* sCollidersOC[COLLIDER_CAPACITY];
+#endif
 
 #if defined(GAME_MM)
 static int sEnemyCombatActive;

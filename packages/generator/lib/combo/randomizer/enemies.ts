@@ -20,7 +20,7 @@ import {
 } from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
-  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, MM_SKULLFISH_SPAWNERS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ENEMY_MEMORY_POLICY,
+  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, MM_SKULLFISH_SPAWNERS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, type EnemyRoomOptions, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ootResourceExcess, ENEMY_MEMORY_POLICY,
   enemyKeepsNativeEncounter, mmScriptedReleasedObjects, enemyWeight, enemyFormWeights, ootNativeEnemyDefinitionKey, ARWING_ENEMIES, enemySpawnMacroMatches,
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
@@ -55,7 +55,7 @@ import CRC32 from 'crc-32';
 import { enemy_placement_data as placementData, enemy_big_octo_slot as slot } from '../../../../core/src/enemy-data';
 import { GI } from '../data';
 import { CONFIG, PAYLOAD_LAYOUT } from '../config';
-import { ENGINE_ACTORS, SCENES, type Game } from '@ootmm/data';
+import { ENTRANCES, ENGINE_ACTORS, SCENES, type Game } from '@ootmm/data';
 
 type Change = { offset: number; value: number };
 
@@ -2207,14 +2207,14 @@ function encodeEnemyRoomModels(game: Game, rows: readonly EnemyRoomModelRoster[]
   return data;
 }
 
-export function verifyMmEnemyRoomModelSlots(rows: readonly EnemyRoomModelRoster[]): void {
+export function verifyMmEnemyRoomModelSlots(rows: readonly EnemyRoomModelRoster[], options: EnemyRoomOptions = {}): void {
   for (const scene of new Set(rows.map(row => row.scene))) {
     const sceneRows = rows.filter(row => row.scene === scene);
     const instances = sceneRows.filter(row => row.room >= 0x100);
     for (const instance of instances.length ? instances : [undefined]) {
       const rooms = sceneRows.filter(row => row.room < 0x100 || row === instance);
       const maps = rooms.map(row => ({ room: row.room >= 0x100 ? 4 : row.room, setup: 0 }));
-      for (const state of mmRoomOverlapStates(scene, maps)) {
+      for (const state of mmRoomOverlapStates(scene, maps, options)) {
         const ids = new Set(state.maps.flatMap(index => rooms[index].modelIds));
         if (ids.size > 128 - 35)
           throw Error(`MM scene ${scene} overlapping rooms exceed enemy model slots`);
@@ -2224,7 +2224,7 @@ export function verifyMmEnemyRoomModelSlots(rows: readonly EnemyRoomModelRoster[
 }
 
 function installEnemyRoomModels(patch: Patchfile, plan: EnemyPlan, foreign: ReadonlyMap<string, ForeignEnemyPlacement>,
-  supplemental: readonly EnemySupplementalRoom[]): void {
+  supplemental: readonly EnemySupplementalRoom[], options: EnemyRoomOptions): void {
   const staged: { game: Game; symbol: string; vrom: number; data: Uint8Array }[] = [];
   for (const game of ['oot', 'mm'] as const) {
     const rows = enemyRoomModelRosters(game, plan, foreign, supplemental);
@@ -2251,7 +2251,7 @@ function installEnemyRoomModels(patch: Patchfile, plan: EnemyPlan, foreign: Read
         throw Error('Missing on-demand native room model capability');
     }
     if (game === 'mm')
-      verifyMmEnemyRoomModelSlots(rows);
+      verifyMmEnemyRoomModelSlots(rows, options);
     const data = encodeEnemyRoomModels(game, rows);
     const vrom = game === 'oot' ? 0xd9b00000 : 0xd9b10000;
     if (patch.newFiles.some(file => vrom < file.vrom + file.data.length && file.vrom < vrom + data.length))
@@ -3236,7 +3236,7 @@ function installOotCombatRoomTimers(plan: EnemyPlan, rom: Uint8Array, patch: Pat
   patch.addSymbolPatch('ENEMY_OOT_COMBAT_TIMER_ROOMS_V1', toU32Buffer(masks));
 }
 
-export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses: GameAddresses, patch: Patchfile, settings: Settings, monitor?: Monitor, mmModelReserve = 0) {
+export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses: GameAddresses, patch: Patchfile, settings: Settings, monitor?: Monitor, mmModelReserve = 0, entranceOverrides?: ReadonlyMap<string, string>) {
   const placed = plan.filter(row => !isEmptyEnemyPlacement(row));
   for (const game of ['oot', 'mm'] as const)
     if (plan.some(row => isEmptyEnemyPlacement(row) && enemyDefinition(row.source).game === game) &&
@@ -3716,10 +3716,25 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   }
   installEnemySplits('oot', patch, splitChoices.oot, foreignTargets, settings);
   installEnemySplits('mm', patch, splitChoices.mm, foreignTargets, settings);
-  installEnemyRoomModels(patch, placed, foreignTargets, supplementalRooms);
+  const enemyRoomDoors = new Set<number>();
+  for (const name of entranceOverrides?.keys() ?? []) {
+    const entry = ENTRANCES[name as keyof typeof ENTRANCES];
+    if (entry?.type === 'door')
+      enemyRoomDoors.add(entry.id);
+  }
+  const memoryOptions = { ...settings, mmModelReserve, enemyRoomDoors };
+  installEnemyRoomModels(patch, placed, foreignTargets, supplementalRooms, memoryOptions);
   installMmObjectBufferBudgets(roms, addresses, patch, placed, supplementalRooms);
   monitor?.log('Validating enemy placements and memory limits');
-  const memoryReports = enemySceneMemoryReports(plan, { ...settings, mmModelReserve });
+  const memoryReports = enemySceneMemoryReports(plan, memoryOptions);
+  const ootReports = enemyOotSceneMemoryReports(plan, memoryOptions);
+  for (const [game, reports] of [['oot', ootReports], ['mm', memoryReports]] as const) {
+    if (reports.some(report => report.roomSavings > 0) && patch.symbols[game].get('DOOR_ROOM_BUFFER_V1')?.length !== 1)
+      throw Error(`Rebuild the ${game} runtime for shuffled room buffer savings`);
+  }
+  for (const report of ootReports)
+    if (ootResourceExcess(report) > 0)
+      throw Error(`Final enemy plan exceeds OoT scene ${report.scene}, rooms ${report.rooms} memory/actor budget`);
   if (memoryReports.length && patch.symbols.mm.get('MM_FIXED_LORES_ZBUFFER_V1')?.length !== 1)
     throw Error('MM enemy memory planning requires the updated graphics payload');
   for (const report of memoryReports) {
@@ -3748,7 +3763,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     }
   }
   const gameplay = (settings.enemyShuffleOot || settings.enemyShuffleOotMinibossOnly) && settings.games !== 'mm' ? verifyOotGameplayMemory(roms.oot.rom, addresses, patch) : undefined;
-  patch.meta.enemyMemoryBudget = { gameplay, ootForms: formMemory, mmModelReserve, version: 3, policy: ENEMY_MEMORY_POLICY, mm: memoryReports, ootPolicy: ootGameplayPolicy(patch), oot: enemyOotSceneMemoryReports(plan, settings) };
+  patch.meta.enemyMemoryBudget = { gameplay, ootForms: formMemory, mmModelReserve, version: 3, policy: ENEMY_MEMORY_POLICY, mm: memoryReports, ootPolicy: ootGameplayPolicy(patch), oot: ootReports };
   installMmEnemyDependencies(roms.mm.rom, plan.flatMap(row => [row, ...(row.splitChildren ?? []).map(target => ({ ...row, target }))]), patch);
   verifyNativeActors();
 }

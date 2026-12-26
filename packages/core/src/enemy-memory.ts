@@ -1,3 +1,4 @@
+import type { EnemyRoomOptions } from './enemy-room-overlap';
 import { BIG_OCTO, BOSS_REMAINS, ODOLWA_BUG, bossRemainsPreviewId } from './boss-spawns';
 import type { OotFormOptions } from './oot-form-memory';
 import {
@@ -157,7 +158,7 @@ export function enemyScriptedControllerCost(): EnemyMemoryCost {
   return scriptedControllerCost;
 }
 
-export type EnemyMemoryOptions = OotFormOptions & {
+export type EnemyMemoryOptions = OotFormOptions & EnemyRoomOptions & {
   mmModelReserve?: number;
   gerudoFortress?: Settings['gerudoFortress'];
   soulsEnemyLens?: 'none' | 'always' | 'lens';

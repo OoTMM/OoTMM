@@ -1,8 +1,15 @@
-import { gameId, type Game } from '@ootmm/data';
+import { isKnobDoor } from './door-rooms';
+import { ENTRANCES, gameId, type Game } from '@ootmm/data';
 import type { Settings } from '@ootmm/core';
 import { exprAnd, exprFalse, exprOr, exprTrue, type Expr, type ExprParser } from '../expr';
 import { exprTransform } from './optimizer';
 import type { ExprMap, World, WorldArea } from './types';
+
+const holes = new Set(Object.values(ENTRANCES)
+  .filter(e => e.passage === 'vertical' || e.passage === 'horizontal').map(e => e.from));
+
+const knobRooms = new Set(Object.values(ENTRANCES)
+  .filter(e => e.type === 'door' && isKnobDoor(e.id)).map(e => e.from));
 
 type Conditions = { carried: Expr; burning_stick: Expr };
 type Route = { exit: Conditions; enter: Conditions };
@@ -92,7 +99,8 @@ export function buildTransport(world: World, settings: Settings) {
           if (consume.type !== 'false') needed.add(name);
           const kind = fire ? 'burning_stick' : 'carried';
           const arrival = door ? rooms.get(to)![target].enter[kind] : exprTrue();
-          const pass = fire && door && !carryFire ? exprFalse() : exprAnd([substitute(rule, fire ? id : ''), substitute(route.exit[kind], id),
+          const holeToKnob = door && holes.has(exit) && knobRooms.has(target);
+          const pass = holeToKnob || (fire && door && !carryFire) ? exprFalse() : exprAnd([substitute(rule, fire ? id : ''), substitute(route.exit[kind], id),
             substitute(arrival, id), cross && fire ? sticks : exprTrue()]);
           if (pass.type !== 'false') {
             if (!incoming.has(to)) incoming.set(to, []);

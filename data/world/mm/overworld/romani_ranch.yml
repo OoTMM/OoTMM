@@ -180,16 +180,16 @@
   exits:
     "GLOBAL": "true"
     "Romani Ranch": "rusty_key(RUSTY_KEY_RANCH_HOUSE)"
-  doors:
+  transitions:
     "Ranch House Kitchen Door to Bedroom":
       requires: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
-      carry_out: { carried: false, burning_stick: true }
+      carry_out: "false"
 
 "Ranch House Bedroom":
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
-  doors:
+  transitions:
     "Ranch House Bedroom Door to Kitchen":
       requires: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
-      carry_out: { carried: false, burning_stick: true }
+      carry_out: "false"

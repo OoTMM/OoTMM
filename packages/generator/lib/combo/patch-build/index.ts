@@ -431,7 +431,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
     }
 
     patchRandomizer(world, args.logic, args.settings, p);
-    patchEnemies(args.logic.worlds[world].enemyPlan, args.roms, args.addresses, p, args.settings, args.monitor, args.mmModelReserve);
+    patchEnemies(args.logic.worlds[world].enemyPlan, args.roms, args.addresses, p, args.settings, args.monitor, args.mmModelReserve, args.logic.worlds[world].entranceOverrides);
     patches.push(p);
   }
 

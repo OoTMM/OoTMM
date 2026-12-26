@@ -1007,7 +1007,11 @@ ActorProfile *Actor_LoadOverlayCustom(ActorContext *actorCtx, s16 index)
 
 void Actor_RunUpdate(Actor *this, PlayState *play, ActorFunc update)
 {
+    if (this->id == ACTOR_EN_HOLL && Door_UpdatePassage(play, this))
+        return;
     update(this, play);
+    if (this->id == ACTOR_DOOR_SPIRAL)
+        Door_CheckStair(play, this);
     if (Config_Flag(CFG_MM_HYPER_ENEMIES))
     {
         Actor_Hyper(this, play, update);

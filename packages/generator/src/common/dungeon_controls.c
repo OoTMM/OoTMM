@@ -30,6 +30,13 @@ static struct
 } sReload;
 
 static void applyOption(PlayState* play, int index);
+static void orientPassage(PlayState* play, u8 end);
+static u8 sPassage;
+
+void DungeonControls_QueuePassage(u8 end)
+{
+    sPassage = end;
+}
 
 static void setSwitch(PlayState* play, int flag, int set)
 {
@@ -53,6 +60,8 @@ void DungeonControls_Init(PlayState* play)
     if (g.menuScreen == MENU_DUNGEON_CONTROLS)
         g.menuScreen = MENU_NONE;
 #if defined(GAME_OOT)
+    if (play->sceneId == SCE_OOT_TEMPLE_FOREST && Config_Flag(CFG_PRESET_FOREST_WELL))
+        Flags_SetSwitch(play, 0x26);
     if (play->sceneId == SCE_OOT_TEMPLE_FOREST && Config_Flag(CFG_ER_DOORS) && !Config_IsMq(MQ_TEMPLE_FOREST))
     {
         setSwitch(play, 0x20, gSharedCustomSave.dungeonControls & HALL_WEST_SET);
@@ -61,6 +70,9 @@ void DungeonControls_Init(PlayState* play)
 #endif
     if (sReload.state == RELOAD_TRANSITION && play->sceneId == sReload.scene)
         applyOption(play, sReload.index);
+    else if (sPassage)
+        orientPassage(play, sPassage);
+    sPassage = 0;
     sReload.state = RELOAD_NONE;
 }
 
@@ -194,7 +206,7 @@ static int checkControl(PlayState* play, int control)
 
 #if defined(GAME_OOT)
 
-static int hallFlag(int east)
+int DungeonControls_HallFlag(int east)
 {
     if (Config_IsMq(MQ_TEMPLE_FOREST))
         return east ? 0x18 : 0x13;
@@ -209,7 +221,7 @@ static void trackSwitches(PlayState* play)
     for (int i = 0; i < 2; ++i)
     {
         int state = HALL_WEST_SET << i;
-        if (Flags_GetSwitch(play, hallFlag(i)))
+        if (Flags_GetSwitch(play, DungeonControls_HallFlag(i)))
             gSharedCustomSave.dungeonControls |= (HALL_WEST << i) | state;
         else
             gSharedCustomSave.dungeonControls &= ~state;
@@ -257,7 +269,7 @@ void DungeonControls_Get(PlayState* play, DungeonControls* controls)
         controls->count = 2;
         for (int i = 0; i < 2; ++i)
         {
-            int twisted = !!Flags_GetSwitch(play, hallFlag(i)) == i;
+            int twisted = !!Flags_GetSwitch(play, DungeonControls_HallFlag(i)) == i;
             controls->options[i] = (DungeonOption){ i ? "East hall" : "West hall",
                 twisted ? "Twisted" : "Straight", (learned & (HALL_WEST << i)) && checkControl(play, DC_FOREST_WEST + i), 0 };
         }
@@ -273,7 +285,7 @@ static void applyOption(PlayState* play, int index)
     }
     else
     {
-        int flag = hallFlag(index);
+        int flag = DungeonControls_HallFlag(index);
         setSwitch(play, flag, !Flags_GetSwitch(play, flag));
         trackSwitches(play);
     }
@@ -360,6 +372,33 @@ static void applyOption(PlayState* play, int index)
         setPillar(play, index);
 }
 #endif
+
+static void orientPassage(PlayState* play, u8 end)
+{
+    DungeonControls controls;
+#if defined(GAME_OOT)
+    if (play->sceneId != SCE_OOT_TEMPLE_FOREST || (end != 0x2b && end != 0x2d))
+        return;
+    int east = end == 0x2b;
+    if (Flags_GetSwitch(play, DungeonControls_HallFlag(east)))
+        return;
+    DungeonControls_Get(play, &controls);
+    if (controls.options[east].unlocked)
+        applyOption(play, east);
+#else
+    static const s8 flow[] = { -1, -1, 1, 1, 0, 0, 1, -1, 1 };
+    if (play->sceneId != SCE_MM_TEMPLE_GREAT_BAY || end < 0x14 || end > 0x25)
+        return;
+    int desired = flow[(end - 0x14) >> 1];
+    if (end & 1)
+        desired = -desired;
+    if (!desired || bayFlow(play) == desired)
+        return;
+    DungeonControls_Get(play, &controls);
+    if (controls.options[0].unlocked)
+        setBayFlow(play, desired < 0);
+#endif
+}
 
 int DungeonControls_Select(PlayState* play, int index)
 {

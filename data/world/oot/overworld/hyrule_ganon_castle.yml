@@ -78,10 +78,10 @@
   exits:
     "GLOBAL": "true"
     "Hyrule Castle": "true"
-  doors:
+  transitions:
     "Hyrule Castle Gate Door to Ladder":
       requires: "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
-      carry_out: { carried: false, burning_stick: true }
+      carry_out: "false"
 
 "Hyrule Castle Ladder":
   region: HYRULE_CASTLE
@@ -90,10 +90,10 @@
   exits:
     "GLOBAL": "true"
     "Hyrule Castle": "true"
-  doors:
+  transitions:
     "Hyrule Castle Ladder Door to Gate":
       requires: "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
-      carry_out: { carried: false, burning_stick: true }
+      carry_out: "false"
 
 "Hyrule Castle Near Grotto":
   region: HYRULE_CASTLE

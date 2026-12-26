@@ -1,3 +1,4 @@
+import { alignJabuRoom } from './jabu-room';
 import { compactOverlays } from './optimizations/overlays';
 import { budgetObjects, reserveMmPauseSpace } from './optimizations/budget';
 import { compactAssets } from './optimizations/assets';
@@ -309,6 +310,10 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
     const scenes = budgetObjects(romBuilder, 'mm');
     monitor.log(`Sized object buffers for ${scenes} mm scenes`);
   }
+
+  const jabu = romBuilder.fileByName('oot/scenes/bdan_room_2');
+  if (jabu && jabu.type !== 'dummy')
+    jabu.data = alignJabuRoom(jabu.data);
 
   /* Apply cosmetics */
   monitor.log("Pack: Cosmetics");

@@ -1,6 +1,7 @@
 
 "Deku Shrine":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: BUTLER_RACE
   exits:
     "GLOBAL": "true"
@@ -8,7 +9,8 @@
     "Deku Shrine Main": "soul_npc(SOUL_NPC_BUTLER_DEKU) && event(RETURN_PRINCESS)"
 
 "Deku Shrine Main":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: BUTLER_RACE
   exits:
     "Deku Shrine End": "true" # You can just jump to the crystal and spin it as deku

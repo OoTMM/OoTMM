@@ -607,7 +607,9 @@ static void ForestPoeTorch_Talk(Actor* torch, PlayState* play)
         comboTextAppendStr(&b, TEXT_FAST "A whisper from the torch..." TEXT_NL);
         comboTextAppendStr(&b, names[sister]);
         comboTextAppendClearColor(&b);
-        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        if (gComboConfig.poeDungeons[sister] == ROOM_HINT_PRECOMPLETED)
+            comboTextAppendStr(&b, " - ");
+        else if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
             comboTextAppendStr(&b, Flags_GetSwitch(play, torch->params) ? " once haunted " : " hides in ");
         else
             comboTextAppendStr(&b, TEXT_NL "Closest dungeon entrance" TEXT_NL);
@@ -641,7 +643,10 @@ static void JabuTentacle_Talk(Actor* tentacle, PlayState* play)
         comboTextAppendStr(&b, "This tentacle is linked to the ");
         comboTextAppendStr(&b, names[color]);
         comboTextAppendClearColor(&b);
-        comboTextAppendStr(&b, Config_Flag(CFG_ER_DOORS_MIX_ROOMS) ? " in " : "." TEXT_NL "Closest dungeon entrance" TEXT_NL);
+        if (gComboConfig.parasiteDungeons[color] == ROOM_HINT_PRECOMPLETED)
+            comboTextAppendStr(&b, "." TEXT_NL);
+        else
+            comboTextAppendStr(&b, Config_Flag(CFG_ER_DOORS_MIX_ROOMS) ? " in " : "." TEXT_NL "Closest dungeon entrance" TEXT_NL);
         comboTextAppendRoomHint(&b, gComboConfig.parasiteDungeons[color]);
         comboTextAppendStr(&b, "." TEXT_END);
         comboTextAutoLineBreaks(start);
@@ -655,6 +660,8 @@ static void JabuTentacle_Talk(Actor* tentacle, PlayState* play)
 
 void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
+    if (this->id == ACTOR_EN_HOLL && Door_UpdatePassage(play, this))
+        return;
     int ignorePlayer;
     s16 yawTowardsPlayer;
     f32 xyzDistToPlayerSq;

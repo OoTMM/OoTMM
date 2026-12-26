@@ -1,32 +1,32 @@
 "Jabu-Jabu":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "GLOBAL": "true"
     "Zora Fountain": "true"
-  doors:
+  transitions:
     "Jabu-Jabu Entrance Room Door to Tall Room":
       requires: "has_ranged_weapon || has_explosives || can_use_jabu_ruto"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Elevator":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "Jabu-Jabu Tall Room Upper Elevator": "climb_anywhere || hookshot_anywhere"
     "Jabu-Jabu Tall Room Pre-Boss Ledge": "event(JABU_ELEVATOR) || (has_hover_boots && trick(OOT_JABU_BOSS_HOVER)) || ((has_hover_boots || air_movement || glitch_megaflip) && ((trick(OOT_JJB_BOXLESS) && can_jump_slash) || can_play_emptiness)) || climb_anywhere"
-  doors:
+  transitions:
     "Jabu-Jabu Tall Room Door to Entrance Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Tall Room Door to Ruto Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Tall Room Door to Water Level Room":
       requires: "true"
-      carry: false
+      carry: "false"
   locations:
     "Jabu-Jabu Scrub": "(can_swim && (is_child || can_dive_small || time_travel_at_will)) && business_scrub(0x20)"
     "Jabu-Jabu Small Crate 1": "true"
@@ -34,153 +34,161 @@
 
 "Jabu-Jabu Tall Room Pre-Boss Ledge":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "Jabu-Jabu Elevator": "true"
-  doors:
+  transitions:
     "Jabu-Jabu Tall Room Door to Pre-Boss Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Tall Room Upper Elevator":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "Jabu-Jabu Elevator": "true"
-  doors:
+  transitions:
     "Jabu-Jabu Tall Room Door to After Octo Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     JABU_ELEVATOR: "true"
 
 "Jabu-Jabu Hole Room":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   events:
     RUTO_AVAILABLE: "soul_ruto"
-  exits:
-    "Jabu-Jabu Basement": "true"
-    "Jabu-Jabu Before Big Octo": "event(GREEN_PARASITE)"
-  doors:
+  transitions:
+    "Jabu-Jabu Hole Room South Hole to Basement": "true"
+    "Jabu-Jabu Hole Room North Hole to Basement": "true"
+    "Jabu-Jabu Hole Room Octo Ledge Hole to Before Big Octo": "event(GREEN_PARASITE)"
+    "Jabu-Jabu Hole Room Southwest Hole to Basement":
+      requires: "true"
+      carry_in: "false"
+    "Jabu-Jabu Hole Room East Hole to Basement": "true"
+    "Jabu-Jabu Hole Room Far North Hole to Basement": "true"
     "Jabu-Jabu Ruto Room Door to Tall Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Ruto Room Door to Branching Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Parasite Fork":
   resources:
-    has_ruto: "soul_ruto"
-  events:
-    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
-  doors:
+  transitions:
     "Jabu-Jabu Branching Room Door to Ruto Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Branching Room Door to North West Branch Room":
       requires: "event(RED_PARASITE)"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Branching Room Door to North Branch Room":
       requires: "event(BLUE_PARASITE)"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Branching Room Door to North East Branch Room":
       requires: "event(RED_PARASITE)"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Branching Room Door to West Branch Room":
       requires: "event(RUTO_AVAILABLE) || can_play_emptiness"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Branching Room Door to East Branch Room":
       requires: "event(RUTO_AVAILABLE)"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Boomerang Room":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
-  doors:
+  transitions:
     "Jabu-Jabu East Branch Room Door to Branching Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu Boomerang Chest": "can_clear_encounter(OOT_JABU_BOOMERANG_STINGERS)"
 
 "Jabu-Jabu Map Room":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   events:
     RED_PARASITE: "can_kill_jabu_parasites"
   dungeon: JJ
-  doors:
+  transitions:
     "Jabu-Jabu West Branch Room Door to Branching Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu Map Chest": "event(RED_PARASITE)"
 
 "Jabu-Jabu Compass Room":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
-  doors:
+  transitions:
     "Jabu-Jabu North West Branch Room Door to Branching Room":
       requires: "can_clear_encounter(OOT_JABU_COMPASS_SHABOMS)"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu Compass Chest": "can_clear_encounter(OOT_JABU_COMPASS_SHABOMS)"
 
 "Jabu-Jabu Blue Parasite":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   events:
     BLUE_PARASITE: "can_kill_jabu_parasites"
-  doors:
+  transitions:
     "Jabu-Jabu North East Branch Room Door to Branching Room":
       requires: "event(BLUE_PARASITE)"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Green Parasite":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   events:
     GREEN_PARASITE: "can_kill_jabu_parasites"
-  doors:
+  transitions:
     "Jabu-Jabu North Branch Room Door to Branching Room":
       requires: "event(GREEN_PARASITE) && can_clear_encounter(OOT_JABU_PARASITE_BIRI)"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Basement":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
-  exits:
-    "Jabu-Jabu Hole Room": "true"
-  doors:
+  transitions:
+    "Jabu-Jabu Basement South Hole to Hole Room": "true"
+    "Jabu-Jabu Basement North Hole to Hole Room": "true"
+    "Jabu-Jabu Basement Southwest Hole to Hole Room":
+      requires: "true"
+      carry_out: "false"
+    "Jabu-Jabu Basement East Hole to Hole Room": "true"
+    "Jabu-Jabu Basement Far North Hole to Hole Room": "true"
     "Jabu-Jabu Basement Door to Water Level Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Basement Door to Basement Side Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu GS Bottom Lower": "gs && (can_collect_distance || climb_anywhere)"
     "Jabu-Jabu GS Bottom Upper": "gs && (can_collect_distance || climb_anywhere)"
 
 "Jabu-Jabu Muscle Block Room":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
-  doors:
+  transitions:
     "Jabu-Jabu Basement Side Room Door to Basement":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu Pot Muscle Block Room 1": "can_boomerang || can_use_ice_arrow_platforms || has_hover_boots || climb_anywhere"
     "Jabu-Jabu Pot Muscle Block Room 2": "can_boomerang || can_use_ice_arrow_platforms || has_hover_boots || climb_anywhere"
@@ -190,30 +198,30 @@
 
 "Jabu-Jabu Water Switch Room Near Basement":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "Jabu-Jabu Water Switch Room Near Tall Room": "can_swim || is_adult || has_hover_boots || air_movement"
-  doors:
+    "Jabu-Jabu Water Switch Room Alcove": "true"
+  transitions:
     "Jabu-Jabu Water Level Room Door to Basement":
       requires: "true"
-      carry: true
-  locations:
-    "Jabu-Jabu GS Water Switch": "gs && (has_ranged_weapon || has_explosives || can_use_din || can_use_jabu_ruto) && (can_collect_distance || can_swim || has_hover_boots || climb_anywhere || air_movement)"
-    "Jabu-Jabu Pot Alcove 1": "can_swim || has_hover_boots || climb_anywhere || air_movement"
-    "Jabu-Jabu Pot Alcove 2": "can_swim || has_hover_boots || climb_anywhere || air_movement"
-    "Jabu-Jabu Pot Alcove 3": "can_swim || has_hover_boots || climb_anywhere || air_movement"
+      carry: "true"
 
 "Jabu-Jabu Water Switch Room Near Tall Room":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "Jabu-Jabu Water Switch Room Near Basement": "can_swim || is_adult || has_hover_boots || air_movement"
-  doors:
+    "Jabu-Jabu Water Switch Room Alcove": "true"
+  transitions:
     "Jabu-Jabu Water Level Room Door to Tall Room":
       requires: "has_ranged_weapon || has_explosives || can_use_jabu_ruto"
-      carry: true
+      carry: "true"
+
+"Jabu-Jabu Water Switch Room Alcove":
+  dungeon: JJ
   locations:
     "Jabu-Jabu GS Water Switch": "gs && (has_ranged_weapon || has_explosives || can_use_din || can_use_jabu_ruto) && (can_collect_distance || can_swim || has_hover_boots || climb_anywhere || air_movement)"
     "Jabu-Jabu Pot Alcove 1": "can_swim || has_hover_boots || climb_anywhere || air_movement"
@@ -222,29 +230,31 @@
 
 "Jabu-Jabu Before Big Octo":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   exits:
     "Jabu-Jabu Basement": "true"
-  doors:
+  transitions:
+    "Jabu-Jabu Before Big Octo Ledge Hole to Hole Room":
+      requires: "true"
+      vanilla: "false"
     "Jabu-Jabu Basement Door to Octo Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Big Octo":
   resources:
-    has_ruto: "soul_ruto"
+    has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   events:
-    RUTO_AVAILABLE: "!setting(erDoors, none) && soul_ruto"
     BIG_OCTO: "soul_octorok && event(GREEN_PARASITE) && event(RUTO_AVAILABLE) && (can_use_sword || can_use_sticks)"
-  doors:
+  transitions:
     "Jabu-Jabu Octo Room Door to After Octo Room":
       requires: "event(BIG_OCTO) || climb_anywhere"
-      carry: true
+      carry: "true"
     "Jabu-Jabu Octo Room Door to Basement":
       requires: "event(BIG_OCTO)"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu Pot Big Octo Room 1": "event(BIG_OCTO) || climb_anywhere"
     "Jabu-Jabu Pot Big Octo Room 2": "event(BIG_OCTO) || climb_anywhere"
@@ -254,27 +264,27 @@
   dungeon: JJ
   exits:
     "Jabu-Jabu After Octo Room After Muscle Blocks": "can_boomerang || can_use_deku_flower || hookshot_anywhere || climb_anywhere"
-  doors:
+  transitions:
     "Jabu-Jabu After Octo Room Door to Octo Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu After Octo Room After Muscle Blocks":
   dungeon: JJ
   exits:
     "Jabu-Jabu After Octo Room Before Muscle Blocks": "true"
-  doors:
+  transitions:
     "Jabu-Jabu After Octo Room Door to Tall Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Jabu-Jabu Pre-Boss Room":
   dungeon: JJ
   exits:
     "Jabu-Jabu Boss": "can_boomerang || (trick(OOT_JABU_BOSS_HIGH_SWITCH) && ((has_hover_boots && has_bombs) || can_hit_triggers_distance || can_hookshot || has_bombchu)) || (climb_anywhere && (can_use_sword || can_use_sticks || has_ranged_weapon || has_explosives_or_hammer))"
-  doors:
+  transitions:
     "Jabu-Jabu Pre-Boss Room Door to Tall Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Jabu-Jabu GS Near Boss": "gs"

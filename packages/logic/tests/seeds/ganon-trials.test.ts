@@ -2,7 +2,7 @@ import { Monitor, options } from '@ootmm/core';
 import { expect, test } from 'vitest';
 import { DUNGEONS_BY_KEY, logicPassEntrances, roomHintDungeons, worldState } from '../../src';
 
-test('the castle sign follows mixed trial rooms and skips pre-completed spheres', async () => {
+test('the castle sign follows mixed trial rooms and labels precompleted spheres', async () => {
   const opts = options({ seed: 'sphere-trial-mixed', settings: {
     logic: 'none', erDoors: 'mixedDungeons', ganonTrials: { type: 'all' },
   } });
@@ -16,7 +16,7 @@ test('the castle sign follows mixed trial rooms and skips pre-completed spheres'
   expect(hints().ganonTrialMask).toBe(0x3f);
   expect(hints().ganonTrialDungeons).toEqual(expected);
   world.roomPresets = new Set(['PRESET_TRIAL_WATER', 'PRESET_TRIAL_FOREST']);
-  expect(hints().ganonTrialMask).toBe(0x35);
+  expect(hints().ganonTrialMask).toBe(0x3f);
 });
 
 test('the MQ castle sign uses the nearest entrance for enabled spheres only', async () => {
@@ -32,5 +32,5 @@ test('the MQ castle sign uses the nearest entrance for enabled spheres only', as
   expect(hints.ganonTrialMask).toBe(0x04);
   expect(hints.ganonTrialDungeons[2]).toBe(DUNGEONS_BY_KEY.get('DT')!.id);
   world.roomPresets = new Set(['PRESET_TRIAL_FIRE']);
-  expect(roomHintDungeons(world, opts.settings.erDoors).ganonTrialMask).toBe(0);
+  expect(roomHintDungeons(world, opts.settings.erDoors).ganonTrialMask).toBe(0x04);
 });

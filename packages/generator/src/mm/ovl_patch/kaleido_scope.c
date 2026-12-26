@@ -1140,32 +1140,11 @@ static void KaleidoScope_DrawTexQuadRGBA32Raw(GraphicsContext* gfxCtx, u32 textu
     CLOSE_DISPS();
 }
 
-/* Vertex buffers. */
-static Vtx gVertexBufs[(4 * 12) * 2];
-
-/* Vertex buffer pointers. */
-static Vtx* gVertex[12] = {
-    &gVertexBufs[(4 * 0) * 2],
-    &gVertexBufs[(4 * 1) * 2],
-    &gVertexBufs[(4 * 2) * 2],
-    &gVertexBufs[(4 * 3) * 2],
-    &gVertexBufs[(4 * 4) * 2],
-    &gVertexBufs[(4 * 5) * 2],
-    &gVertexBufs[(4 * 6) * 2],
-    &gVertexBufs[(4 * 7) * 2],
-    &gVertexBufs[(4 * 8) * 2],
-    &gVertexBufs[(4 * 9) * 2],
-    &gVertexBufs[(4 * 10) * 2],
-    &gVertexBufs[(4 * 11) * 2],
-};
-
-static Vtx* GetVtxBuffer(PlayState* play, u32 vertIdx, u32 slot) {
+static Vtx* GetVtxBuffer(PlayState* play, u32 vertIdx) {
     /* Get vertex of current icon drawing to Item Select screen */
     const Vtx* srcVtx = play->pauseCtx.vtxBuf + vertIdx;
 
-    /* Get dest Vtx (factor in frame counter) */
-    int framebufIdx = play->state.gfxCtx->displayListCounter & 1;
-    Vtx* dstVtx = gVertex[slot] + (framebufIdx * 4);
+    Vtx* dstVtx = GRAPH_ALLOC(play->state.gfxCtx, 4 * sizeof(Vtx));
 
     /* Copy source Vtx over to dest Vtx */
     for (int i = 0; i < 4; i++) {
@@ -1205,7 +1184,7 @@ void KaleidoScope_DrawIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width, u1
     if (next != ITEM_NONE && next != item)
     {
         texture = GetItemTexture(next);
-        Vtx* vtx = GetVtxBuffer(gfxCtx->play, vertIdx, tableIndex);
+        Vtx* vtx = GetVtxBuffer(gfxCtx->play, vertIdx);
         DrawIcon(gfxCtx, vtx, texture, width, height, point);
     }
 }
@@ -1486,7 +1465,7 @@ void KaleidoScope_DrawMaskIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width
         if (next != ITEM_NONE && next != item && tableIndex >= 0)
         {
             texture = GetItemTexture(next);
-            Vtx* vtx = GetVtxBuffer(gfxCtx->play, vertIdx, tableIndex);
+            Vtx* vtx = GetVtxBuffer(gfxCtx->play, vertIdx);
             DrawIcon(gfxCtx, vtx, texture, width, height, point);
         }
         return;
@@ -1500,7 +1479,7 @@ void KaleidoScope_DrawMaskIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width
     if (next != ITEM_NONE && next != primary && tableIndex >= 0)
     {
         texture = GetItemTexture(next);
-        Vtx* vtx = GetVtxBuffer(gfxCtx->play, vertIdx, tableIndex);
+        Vtx* vtx = GetVtxBuffer(gfxCtx->play, vertIdx);
         DrawIcon(gfxCtx, vtx, texture, width, height, point);
     }
 }

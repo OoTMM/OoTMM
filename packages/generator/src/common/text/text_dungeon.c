@@ -81,7 +81,9 @@ void comboTextAppendDungeonName(char** buffer, u8 dungeonId, const char* prefix)
 
 void comboTextAppendRoomHint(char** buffer, u8 dungeonId)
 {
-    if (dungeonId == 0xff)
+    if (dungeonId == ROOM_HINT_PRECOMPLETED)
+        comboTextAppendStr(buffer, "Precompleted");
+    else if (dungeonId == 0xff)
         comboTextAppendStr(buffer, "No known route");
     else
         comboTextAppendDungeonName(buffer, dungeonId, NULL);

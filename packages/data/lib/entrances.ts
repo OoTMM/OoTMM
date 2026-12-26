@@ -7,6 +7,7 @@ export type EntranceData = {
   game: 'oot' | 'mm';
   id: number;
   reverse?: Entrance;
+  passage?: 'vertical' | 'horizontal' | 'stairs';
   locked?: boolean | 'always' | 'anywhere' | 'never';
   type: 'none' | 'door' | 'boss' | 'dungeon' | 'dungeon-exit' | 'region' | 'region-extra' | 'overworld' | 'one-way-statue' | 'wallmaster' | 'spawn' | 'grotto' | 'grotto-exit';
   from: string;
@@ -56,16 +57,16 @@ export const ENTRANCES = Object.fromEntries(Object.entries(DATA_ENTRANCES).map((
 
 export function entranceRustyKeys() {
   const sides = new Map<string, string>();
-  type Room = Record<string, unknown> & { exits?: Record<string, string>; doors?: Record<string, string> };
+  type Room = Record<string, unknown> & { exits?: Record<string, string>; transitions?: Record<string, string> };
   for (const [layout, sets] of Object.entries(WORLD)) {
     const game = layout === 'oot' || layout === 'mq' ? 'oot' : 'mm';
     for (const rooms of Object.values(sets)) {
-      for (const [room, { doors, exits }] of Object.entries<Room>(rooms)) {
-        for (const [target, rule] of Object.entries({ ...exits, ...doors })) {
+      for (const [room, { transitions, exits }] of Object.entries<Room>(rooms)) {
+        for (const [target, rule] of Object.entries({ ...exits, ...transitions })) {
           const key = /\brusty_key\(\s*(RUSTY_KEY_\w+)\s*\)/.exec(rule)?.[1];
           if (!key) continue;
           const to = gameId(game, target, ' ');
-          const side = doors?.[target] === undefined ? gameId(game, room, ' ') + ' -> ' + to : to;
+          const side = transitions?.[target] === undefined ? gameId(game, room, ' ') + ' -> ' + to : to;
           sides.set(side, gameId(game, key, '_'));
         }
       }

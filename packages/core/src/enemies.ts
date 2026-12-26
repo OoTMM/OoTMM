@@ -28,7 +28,7 @@ import {
   applyEnemyMmSpawnPolicies,
 } from '@ootmm/data';
 import { Random, shuffle } from './random';
-import { mmRoomOverlapStates, ootRoomOverlapStates } from './enemy-room-overlap';
+import { type EnemyRoomOptions, roomBufferSavings, mmRoomOverlapStates, ootRoomOverlapStates } from './enemy-room-overlap';
 import { ENEMY_OOT_POSITIONS } from './enemy-position-data';
 import {
   findSpawnEncounter,
@@ -1799,7 +1799,7 @@ function fitsEnemyCost(cost: EnemyMemoryCost, limit: EnemyMemoryCost): boolean {
     Object.entries(cost.shared).every(([key, bytes]) => bytes <= (limit.shared[key] ?? 0));
 }
 
-function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Settings, random: Random,
+function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Settings & EnemyRoomOptions, random: Random,
   scene: number, mq: boolean, locations: readonly OotEnemizerLocation[], supplemental: EnemyPlan,
   encounters: OotEncounterGroup[], balance: EnemyWeightBalance, onProgress?: (message: string) => void): () => EnemyPlan {
   const rows: EnemyPlan = [];
@@ -1924,7 +1924,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     return { room, index, offset, minimum };
   }));
   const formBudgets = [ootFormMemory(settings, 1), ootFormMemory(settings, 2)];
-  const states = ootRoomOverlapStates(scene, rooms).map(([a, b]) => ({
+  const envelope = OOT_SELECTED_ENEMY_RESOURCE_ENVELOPE + roomBufferSavings('oot', scene, settings, mq);
+  const states = ootRoomOverlapStates(scene, rooms, settings, mq).map(([a, b]) => ({
     slots: sceneUnits.flatMap((unit, index) => unit.rooms.includes(a) || unit.rooms.includes(b) ? [index] : []),
     members: members.filter(m => m.room === a || m.room === b),
     fixed: [...(fixedRoomCosts.get(a) ?? []), ...(a === b ? [] : fixedRoomCosts.get(b) ?? [])],
@@ -1970,7 +1971,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
           costs.push(choice ? choice.costs[member.offset] : member.minimum);
         }
         const total = evaluateMemory(costs);
-        state.excess = Math.max(0, total.bytes / (OOT_SELECTED_ENEMY_RESOURCE_ENVELOPE - state.forms.bytes) - 1,
+        state.excess = Math.max(0, total.bytes / (envelope - state.forms.bytes) - 1,
           (total.dynamicCollisions - dynamicCollisionAllowance) / ENEMY_MEMORY_POLICY.dynamicCollisionLimit,
           (total.actors + baseActors) / (OOT_GAMEPLAY_POLICY.actorLimit - state.forms.reservedSlots) - 1,
           total.foreign / 30 - 1, total.models / 80 - 1);
@@ -2175,7 +2176,7 @@ export function enemySourceAllowedBySettings(game: Game, actorId: number, settin
   return enemySpawnMacroMatches('source-settings-allowed', { target: { game, actorId, params }, settings, facts: { miniboss: !minibossOnly(settings, game) && sourceIsMiniboss } });
 }
 
-function ootResourceExcess(report: ReturnType<typeof enemyOotSceneMemoryReports>[number]): number {
+export function ootResourceExcess(report: ReturnType<typeof enemyOotSceneMemoryReports>[number]): number {
   return Math.max(0, report.bytes / report.budget - 1, report.actors / report.actorBudget - 1,
     report.models / 80 - 1, report.foreign / 30 - 1,
     (report.dynamicCollisions - report.collisionBudget) / ENEMY_MEMORY_POLICY.dynamicCollisionLimit);
@@ -2629,6 +2630,7 @@ export type EnemySceneMemoryReport = {
   fragmentation: number;
   actors: number;
   objectSavings: number;
+  roomSavings: number;
   scenarios: number;
   resourceExcess: number;
 };
@@ -2702,7 +2704,8 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
     objectBound.horseSlots * p.horseObjectBound + 0x1000) : originalPool + modelReserve;
   const objectSavings = keep && ![0x08, 0x20, 0x24, 0x43, 0x4f, 0x69].includes(scene.scene)
     ? Math.max(0, originalPool + modelReserve - Math.max(bound, p.mmPauseBytes)) : 0;
-  const extra = p.mmRecovered - p.engineAllowance - p.gameplayReserve - p.fragmentationReserve - modelReserve;
+  const roomSavings = roomBufferSavings('mm', scene.scene, memoryOptions);
+  const extra = p.mmRecovered + roomSavings - p.engineAllowance - p.gameplayReserve - p.fragmentationReserve - modelReserve;
   const days = (actor: MmActor) => (((actor.raw[9] & 7) << 7) | (actor.raw[13] & 0x7f)) || 0x3ff;
   const rowByMap = scene.maps.map(() => new Map<number, number>());
   slots.forEach((row, i) => row.entries.forEach(entry => entry.maps.forEach(mi => rowByMap[mi].set(entry.actor.offset, i))));
@@ -2721,7 +2724,7 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
   const removedRoots = new Set(scene.maps.flatMap(map => scripted.flatMap(row => mmEncounterRoots(scene, map, row)).map(actor => actor.offset)));
   const releasedObjects = scene.maps.map(map => new Set(mmScriptedReleasedObjects(scene.scene, map, scripted)));
   const states: State[] = [], unique = new Set<string>();
-  for (const { setup, maps } of mmRoomOverlapStates(scene.scene, scene.maps)) {
+  for (const { setup, maps } of mmRoomOverlapStates(scene.scene, scene.maps, memoryOptions)) {
     const [a, b = a] = maps, first = scene.maps[a], second = scene.maps[b];
     for (let day = 0; day < 10; day++) {
       const mask = (1 << day) | (day < 9 ? 1 << (day + 1) : 0);
@@ -2895,7 +2898,7 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
     let pressure: AdaptiveMemoryAssessment = { excess: 0, slots: [] };
     let worst: EnemySceneMemoryReport = {
       scene: scene.scene, grotto: scene.grotto, budget: extra + objectSavings, bytes: 0,
-      headroom: p.gameplayReserve, fragmentation: p.fragmentationReserve, actors: 0, objectSavings, scenarios: states.length, resourceExcess: 0
+      headroom: p.gameplayReserve, fragmentation: p.fragmentationReserve, actors: 0, objectSavings, roomSavings, scenarios: states.length, resourceExcess: 0
     };
     const dynamicCosts = dynamicSupplemental ? mmSupplementalCosts(scene, dynamicSupplemental(), memoryOptions) : undefined;
     const scope = preparedScope ?? scopeFor(affected);
@@ -3180,11 +3183,12 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
       add(row.room, row.cost);
     const rooms = [...new Set([...ootMemoryRooms(scene, mq), ...byRoom.keys()])];
     const baseline = (room: number) => Math.max(0, (roomCounts as Readonly<Record<string, number>>)[`${scene}/${room}/${mq}`] ?? 32) - (count.get(room) ?? 0);
-    return ootRoomOverlapStates(scene, rooms).map(([a, b]) => {
+    const roomSavings = roomBufferSavings('oot', scene, options, mq);
+    return ootRoomOverlapStates(scene, rooms, options, mq).map(([a, b]) => {
       const forms = formBudgets[Number(a !== b)];
       const total = enemyMemoryTotal([...(byRoom.get(a) ?? []), ...(a === b ? [] : byRoom.get(b) ?? [])]);
       return {
-        scene, mq, rooms: a === b ? [a] : [a, b], bytes: total.bytes, budget: OOT_SELECTED_ENEMY_RESOURCE_ENVELOPE - forms.bytes, formBytes: forms.bytes,
+        scene, mq, rooms: a === b ? [a] : [a, b], bytes: total.bytes, roomSavings, budget: OOT_SELECTED_ENEMY_RESOURCE_ENVELOPE + roomSavings - forms.bytes, formBytes: forms.bytes,
         actors: total.actors + Math.max(0, baseline(a)) + (a === b ? 0 : Math.max(0, baseline(b))), actorBudget: OOT_GAMEPLAY_POLICY.actorLimit - forms.reservedSlots,
         models: [...total.shared.keys()].filter(k => k.startsWith('model/')).length,
         foreign: [...total.shared.keys()].filter(k => k.startsWith('foreign/')).length,
@@ -5025,6 +5029,7 @@ export function makeEnemyPlan(settings: Settings, random: Random, layouts: {
   mqDungeons?: ReadonlySet<string>;
   compatibility?: EnemyPlanCompatibility;
   mmModelReserve?: number;
+  enemyRoomDoors?: ReadonlySet<number>;
 } = {}, onProgress?: EnemyPlanProgress): EnemyPlan {
   if (!spawnRegistryValidated && (settings.enemyShuffleOot || settings.enemyShuffleMm || settings.enemyShuffleOotMinibossOnly || settings.enemyShuffleMmMinibossOnly)) {
     validateSpawnRegistry(enemySpawnInventory());
@@ -5182,8 +5187,10 @@ function makeEnemyPlanInternal(settings: Settings, random: Random, layouts: {
   mqDungeons?: ReadonlySet<string>;
   compatibility?: EnemyPlanCompatibility;
   mmModelReserve?: number;
+  enemyRoomDoors?: ReadonlySet<number>;
 }, onProgress?: EnemyPlanProgress, only?: Game): EnemyPlan {
   settings = Object.assign({}, settings, { [enemyCompatibility]: layouts.compatibility, mmModelReserve: layouts.mmModelReserve,
+    enemyRoomDoors: layouts.enemyRoomDoors,
     enemyShuffleOotMinibossOnly: only === 'oot',
     enemyShuffleMmMinibossOnly: only === 'mm',
   });

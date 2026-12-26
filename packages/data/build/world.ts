@@ -68,16 +68,20 @@ const DATA_MM_JP = {
 async function parseDefinition(def: GameWorldDefinition) {
   const keys = Object.keys(def);
   const results = await Promise.all(keys.map(k => loadYaml(def[k])));
-  for (const areas of results)
-    for (const [name, area] of Object.entries(areas as Record<string, Room>))
-      normalizeRoom(name, area);
   return Object.fromEntries(keys.map((k, i) => [k, results[i]]));
 }
 
+type PassageKind = 'vertical' | 'horizontal' | 'stairs';
 type Room = {
-  doors?: Record<string, unknown>;
+  passages?: Partial<Record<PassageKind, {
+    exits: Record<string, string>;
+    arrivals?: Record<string, string>;
+    transitions?: Record<string, unknown>;
+    transport?: Record<string, unknown>;
+  }>>;
+  transitions?: Record<string, unknown>;
   exits?: Record<string, unknown>;
-  resources?: string[] | Record<string, string | boolean>;
+  resources?: Record<string, string>;
   transport?: Record<string, unknown>;
 };
 
@@ -87,16 +91,14 @@ const resourceIds = new Map([
 ]);
 
 function normalizeRoom(name: string, area: Room) {
-  const condition = (v: unknown) => typeof v === 'boolean' || (typeof v === 'string' && v.trim().length > 0);
+  const condition = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
   const direction = (v: unknown) => condition(v) || (v && typeof v === 'object' &&
     Object.keys(v).length && Object.entries(v).every(([k, value]) => ['carried', 'burning_stick'].includes(k) && condition(value)));
   if (area.resources !== undefined) {
-    if (!area.resources || typeof area.resources !== 'object')
-      throw new Error('Expected a resource list or mapping: ' + name);
-    const entries = Array.isArray(area.resources)
-      ? area.resources.map(key => [key, true] as const) : Object.entries(area.resources);
-    const resources: Record<string, string | boolean> = {};
-    for (const [key, rule] of entries) {
+    if (!area.resources || typeof area.resources !== 'object' || Array.isArray(area.resources))
+      throw new Error('Expected a resource mapping: ' + name);
+    const resources: Record<string, string> = {};
+    for (const [key, rule] of Object.entries(area.resources)) {
       const id = resourceIds.get(key);
       if (!id || Object.hasOwn(resources, id) || !condition(rule))
         throw new Error('Invalid or duplicate resource: ' + name + '/' + key);
@@ -104,7 +106,9 @@ function normalizeRoom(name: string, area: Room) {
     }
     area.resources = resources;
   }
-  for (const routes of [area.doors, area.exits]) {
+  for (const passage of Object.values(area.passages ?? {}))
+    normalizeRoom(name, passage);
+  for (const routes of [area.transitions, area.exits]) {
     if (!routes) continue;
     for (const [exit, value] of Object.entries(routes)) {
       if (typeof value === 'string') continue;
@@ -122,34 +126,73 @@ function normalizeRoom(name: string, area: Room) {
   }
 }
 type GameWorld = Record<string, Record<string, Room>>;
-type Entrance = { type: string; areas: string[]; locked?: boolean | string };
+type Entrance = { type: string; areas: string[]; locked?: boolean | string; passage?: PassageKind };
 
-export function validateWorldDoors(world: Record<Game | 'mq', GameWorld>, entrances: Record<string, Entrance>) {
-  const owners = new Map<string, { set: string; room: string }>();
-  const doors = Object.values(entrances).filter(e => e.type === 'door');
-  const names = new Set(doors.map(e => e.areas[0]));
-  for (const layout of ['oot', 'mq', 'mm'] as const) {
-    const game = layout === 'mq' ? 'oot' : layout;
-    for (const [set, rooms] of Object.entries(world[layout])) {
+function passageGroup(area: Room, kind: PassageKind) {
+  if (!['vertical', 'horizontal', 'stairs'].includes(kind))
+    throw new Error('Unknown passage type: ' + kind);
+  area.passages ??= {};
+  return area.passages[kind] ??= { exits: {}, transitions: {} };
+}
+
+function compilePassage(area: Room, kind: PassageKind, name: string, target: string, rule: unknown) {
+  const group = passageGroup(area, kind);
+  const { vanilla, arrival, ...route } = (typeof rule === 'string' ? { requires: rule } : rule) as Record<string, unknown>;
+  const direct = vanilla ?? route.requires;
+  if (vanilla !== 'false') {
+    if (typeof direct !== 'string' || Object.hasOwn(area.exits ?? {}, target) ||
+        (Object.hasOwn(group.exits, target) && group.exits[target] !== direct))
+      throw new Error('Conflicting vanilla passage: ' + name + ' / ' + target);
+    group.exits[target] = direct;
+  }
+  if (arrival !== undefined) {
+    if (typeof arrival !== 'string')
+      throw new Error('Invalid passage arrival: ' + name);
+    group.arrivals ??= {};
+    group.arrivals[name] = arrival;
+  }
+  group.transitions![name] = Object.keys(route).length === 1 ? route.requires : route;
+  delete area.transitions![name];
+}
+
+export function prepareWorldDoors(world: Record<Game | 'mq' | 'mm_us' | 'mm_jp', GameWorld>, entrances: Record<string, Entrance>) {
+  type Owner = { set: string; room: string; area: Room; name: string };
+  const owners = new Map<string, Owner>();
+  const doors = new Map(Object.values(entrances).filter(e => e.type === 'door').map(e => [e.areas[0], e]));
+  for (const [layout, sets] of Object.entries(world)) {
+    const game = layout === 'oot' || layout === 'mq' ? 'oot' : 'mm';
+    for (const [set, rooms] of Object.entries(sets)) {
       for (const [room, area] of Object.entries(rooms)) {
-        for (const [name, rule] of Object.entries(area.doors ?? {})) {
+        if ('doors' in area || area.passages)
+          throw new Error('Declare doors and passages under transitions: ' + room);
+        for (const name of Object.keys(area.transitions ?? {})) {
           const exit = gameId(game, name, ' ');
-          if (!names.has(exit) || typeof rule !== 'string' || Object.hasOwn(area.exits ?? {}, name))
+          if (!doors.has(exit) || Object.hasOwn(area.exits ?? {}, name))
             throw new Error('Invalid door exit: ' + room + '/' + name);
           if (owners.has(exit))
             throw new Error('Duplicate door exit: ' + exit);
-          owners.set(exit, { set: layout + '/' + set, room });
+          owners.set(exit, { set: layout + '/' + set, room, area, name });
         }
       }
     }
   }
-  for (const { areas: [from, to], locked } of doors) {
-    const a = owners.get(from), b = owners.get(to);
-    if (!a || !b || a.set !== b.set || a.room === b.room)
+  for (const [from, a] of owners) {
+    const { areas: [, to], locked, passage } = doors.get(from)!;
+    const b = owners.get(to);
+    if (!b || a.set !== b.set || a.room === b.room || doors.get(to)?.passage !== passage)
       throw new Error('Invalid or unmapped door: ' + from + ' / ' + to);
     if (locked !== undefined && ![true, false, 'always', 'anywhere', 'never'].includes(locked))
       throw new Error('Unknown door lock mode: ' + from);
+    if (passage)
+      compilePassage(a.area, passage, a.name, b.room, a.area.transitions![a.name]);
   }
+  for (const from of doors.keys())
+    if (!owners.has(from))
+      throw new Error('Unmapped door: ' + from);
+  for (const sets of Object.values(world))
+    for (const rooms of Object.values(sets))
+      for (const [name, area] of Object.entries(rooms))
+        normalizeRoom(name, area);
 }
 
 export async function parseWorld() {

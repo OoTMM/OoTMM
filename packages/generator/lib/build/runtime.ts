@@ -3,6 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MM_MASK_CACHE, MM_OVERLAY_LOADER, MM_OVERLAY_LOADER_SIZE } from '../combo/config';
 
+import { checkRuntimeLayout } from './check-runtime';
+
 type Symbols = Record<string, number>;
 
 export function buildRuntime(compiler: string, buildDir: string, binDir: string) {
@@ -52,7 +54,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
   }
 
   assembly('mm-actor', 'actorDistance actorVectors vectorYaw matrixPut setupDL matrixAlloc actorCull project skinAlloc matrixGet', 'mm');
-  for (const game of ['oot', 'mm']) {
+  for (const game of ['oot', 'mm'] as const) {
     const mm = game === 'mm';
     const key = game + '.';
     for (const [name, sections] of [['skeleton', mm ? 'rig copy standard' : 'rig copy'], ['posemath', 'rot'], ['matrix', 'matrix']])
@@ -85,6 +87,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
     }
 
     const payload = addresses(path.join(buildDir, game));
+    checkRuntimeLayout(game, readFileSync(path.join(binDir, game + '_payload.bin')), payload);
     function address(name: string) {
       if (!payload[name]) throw new Error('Missing ' + game + ' symbol ' + name);
       return '0x' + payload[name].toString(16);

@@ -51,6 +51,7 @@ const DUNGEON_ITEMS = {
   DT: [
     Items.OOT_SMALL_KEY_DT,
     Items.OOT_KEY_RING_DT,
+    Items.OOT_BOSS_KEY_DT,
     Items.OOT_MAP_DT,
     Items.OOT_COMPASS_DT
   ],
@@ -1009,7 +1010,7 @@ class LogicPassSolver {
 
       /* Handle small keys and silver rupees */
       const KEYS_SILVER_RUPEES = [
-        ['DT', [Items.OOT_SMALL_KEY_DT, Items.OOT_KEY_RING_DT]],
+        ['DT', [Items.OOT_SMALL_KEY_DT, Items.OOT_KEY_RING_DT, Items.OOT_BOSS_KEY_DT]],
         ['DC', [Items.OOT_SMALL_KEY_DC, Items.OOT_KEY_RING_DC, Items.OOT_BOSS_KEY_DC, Items.OOT_RUPEE_SILVER_DC, Items.OOT_POUCH_SILVER_DC]],
         ['JJ', [Items.OOT_SMALL_KEY_JJ, Items.OOT_KEY_RING_JJ, Items.OOT_BOSS_KEY_JJ]],
         ['Forest', [Items.OOT_SMALL_KEY_FOREST, Items.OOT_KEY_RING_FOREST, Items.OOT_BOSS_KEY_FOREST]],

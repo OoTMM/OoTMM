@@ -44,6 +44,13 @@ PATCH_START 0x808422e4
   nop
 PATCH_END
 
+PATCH_START 0x80842484
+  jal   Player_BlockJumpLedgeGrab
+   move a0,s0
+  bnez  v0,.+(0x808427a8-0x8084248c)
+   mtc1 zero,$f0
+PATCH_END
+
 /* Player_SetupRoll */
 .globl Player_NativeSetupRoll
 .globl Player_NativeWaterUpdate

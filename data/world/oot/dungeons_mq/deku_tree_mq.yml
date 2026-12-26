@@ -8,9 +8,9 @@
 "MQ Deku Tree Lobby":
   dungeon: DT
   exits:
+    "MQ Deku Tree Lobby Web": "has_fire || (can_use_sticks && event(DEKU_MQ_MAIN_TORCH))"
     "Deku Tree": "true"
     "MQ Deku Tree 2nd Floor": "true"
-    "MQ Deku Tree Basement": "has_fire || (can_use_sticks && event(DEKU_MQ_MAIN_TORCH))"
   events:
     STICKS: "can_kill_baba_sticks"
     NUTS: "can_kill_baba_nuts"
@@ -26,12 +26,12 @@
   exits:
     "MQ Deku Tree Lobby": "true"
     "MQ Deku Tree 3rd Floor": "true"
-  doors:
+  transitions:
     "MQ Deku Tree Main Room Door to Before Compass Room":
       requires: "has_fire || (can_use_sticks && event(DEKU_MQ_MAIN_TORCH)) || (event(DEKU_MQ_MAIN_TORCH) && can_use_bow)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
   locations:
     "MQ Deku Tree Map Chest": "true"
     "MQ Deku Tree GS Lobby Crate": "gs && can_damage_skull" #Edit: Hookshot might have an issue without breaking crate. I did it before, but I can't replicate after being asked to test again.
@@ -42,13 +42,13 @@
 
 "MQ Deku Tree Room Before Compass Room":
   dungeon: DT
-  doors:
+  transitions:
     "MQ Deku Tree Before Compass Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Deku Tree Before Compass Room Door to Compass Room":
       requires: "event(DEKU_MQ_BEFORE_COMPASS_EYE_SWITCH)"
-      carry: true
+      carry: "true"
   events:
     #STICKS: "can_kill_baba_sticks"  #Big Deku Baba here
     #NUTS: "can_kill_baba_nuts" #Big Deku Baba here
@@ -67,10 +67,10 @@
   dungeon: DT
   exits:
     "MQ Deku Tree MQ Compass Room Chest Side": "true"
-  doors:
+  transitions:
     "MQ Deku Tree Compass Room Door to Before Compass Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "MQ Deku Tree MQ Compass Room Chest Side":
   dungeon: DT
@@ -96,30 +96,32 @@
     "MQ Deku Tree Heart Compass Room": "true"
 
 "MQ Deku Tree 3rd Floor":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: DT
   exits:
+    "MQ Deku Tree Lobby Web": "true"
     "MQ Deku Tree 2nd Floor": "true"
     "MQ Deku Tree Lobby": "true"
-    "MQ Deku Tree Basement": "true"
-  doors:
+  transitions:
     "MQ Deku Tree Main Room Door to Slingshot Room":
       requires: "has_fire || event(DEKU_MQ_MAIN_TORCH)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
   events:
     DEKU_MQ_MAIN_TORCH: "true"
 
 "MQ Deku Tree MQ Slingshot Room":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: DT
-  doors:
+  transitions:
     "MQ Deku Tree Slingshot Room Door to Main Room":
       requires: "event(DEKU_MQ_SLINGSHOT_ENEMIES)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
   events:
     DEKU_MQ_SLINGSHOT_ENEMIES: "can_clear_encounter(OOT_MQ_DEKU_SLINGSHOT_ENEMIES)" #Bombs and Din's work, but it's horrible.
     DEKU_MQ_SLINGSHOT_TORCH: "has_fire || can_use_sticks"
@@ -135,17 +137,20 @@
     "MQ Deku Tree Slingshot Room Large Crate 2": "true"
 
 "MQ Deku Tree Basement":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: DT
   exits:
-    "MQ Deku Tree Lobby": "true"
     "MQ Deku Tree Basement Ledge": "is_tall || event(DEKU_BLOCK) || trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms ||  has_hover_boots || air_movement || can_use_deku_flower || hookshot_anywhere || climb_anywhere"
-  doors:
+  transitions:
+    "MQ Deku Tree Basement Web Hole to Lobby":
+      requires: "true"
+      carry: "false"
     "MQ Deku Tree Basement Door to Before Water Room":
       requires: "event(DEKU_MQ_BASEMENT_EYE_SWITCH)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
   events:
     DEKU_MQ_WATER_PATH_TORCH1: "has_fire || can_use_sticks" #You need to go through the next room with fire sticks for this event.
     DEKU_MQ_BASEMENT_EYE_SWITCH: "can_hit_eye_switch"
@@ -160,17 +165,17 @@
   resources:
     has_fire: "event(DEKU_MQ_WATER_PATH_TORCH1)"
   dungeon: DT
-  doors:
+  transitions:
     "MQ Deku Tree Before Water Room Door to Basement":
       requires: "event(DEKU_MQ_ROOM_BEFORE_WATER_CLEAR)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
     "MQ Deku Tree Before Water Room Door to Water Room":
       requires: "event(DEKU_MQ_WATER_PATH_TORCH1)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
   events:
     DEKU_MQ_WATER_PATH_TORCH1: "has_fire" #From xeno: "cond(setting.doorShuffle !== none, has_fire, (roomClearEvent && has_sticks) || has_fire)"
     DEKU_MQ_ROOM_BEFORE_WATER_CLEAR: "soul_deku_scrub && soul_enemy(SOUL_ENEMY_GOHMA_LARVA) && can_damage"
@@ -184,10 +189,10 @@
   dungeon: DT
   exits:
     "MQ Deku Tree Water Room Back": "(is_child && has_shield) || can_longshot || can_hookshot_underwater || can_use_deku_flower || climb_anywhere || hookshot_anywhere || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
-  doors:
+  transitions:
     "MQ Deku Tree Water Room Door to Before Water Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     MQ_DEKU_WATER_TORCHES: "(is_child && has_shield && can_use_sticks) || (can_use_bow && can_play_emptiness) || (can_use_sticks && trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING))"
   locations:
@@ -200,10 +205,10 @@
   dungeon: DT
   exits:
     "MQ Deku Tree Water Room Front": "can_swim || (is_child && has_shield) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING) || (is_adult && can_longshot) || hookshot_anywhere || climb_anywhere" #Can longshot the chest as both child and adult, but child cannot see the chest through the spike thing but can still longshot it. Adult can see it just fine. So for now, putting adult in as logic but can easily just make can_longshot if we want child to be able to cross without seeing the chest.
-  doors:
+  transitions:
     "MQ Deku Tree Water Room Door to After Water Room":
       requires: "event(MQ_DEKU_WATER_TORCHES)"
-      carry: true
+      carry: "true"
   events:
     MQ_DEKU_WATER_TORCHES: "has_fire"
   locations:
@@ -213,13 +218,13 @@
 
 "MQ Deku Tree Room After Water Room":
   dungeon: DT
-  doors:
+  transitions:
     "MQ Deku Tree After Water Room Door to Water Room":
       requires: "event(DEKU_MQ_ROOM_AFTER_WATER_CLEAR)"
-      carry: true
+      carry: "true"
     "MQ Deku Tree After Water Room Door to Back Room":
       requires: "event(DEKU_MQ_ROOM_AFTER_WATER_CLEAR)"
-      carry: true
+      carry: "true"
   events:
     DEKU_MQ_ROOM_AFTER_WATER_CLEAR: "can_clear_encounter(OOT_MQ_DEKU_ROOM_AFTER_WATER_CLEAR)" #Judgment call, this fight is way too big for sticks and nuts to be forced.
   locations:
@@ -227,21 +232,23 @@
     "MQ Deku Tree Grass Larvae Room 2": "can_cut_grass"
 
 "MQ Deku Tree MQ Grave Room":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: DT
-  exits:
-    "MQ Deku Tree Basement Ledge": "can_crawl && event(DEKU_MQ_GRAVE_ROOM_WEBS)"
-  doors:
+  transitions:
+    "MQ Deku Tree MQ Grave Room Crawlspace to Basement Ledge":
+      requires: "can_crawl && event(DEKU_MQ_GRAVE_ROOM_WEBS)"
+      carry: "false"
     "MQ Deku Tree Back Room Door to Back Side Room":
       requires: "event(DEKU_MQ_GRAVE_ROOM_WEBS)"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
     "MQ Deku Tree Back Room Door to After Water Room":
       requires: "true"
       carry:
-        carried: true
-        burning_stick: true
+        carried: "true"
+        burning_stick: "true"
   events:
     STICKS: "can_kill_baba_sticks"
     NUTS: "can_kill_baba_nuts"
@@ -260,14 +267,13 @@
 
 "MQ Deku Tree Back Side Room":
   dungeon: DT
-  exits:
   #events:
     #STICKS: "can_kill_baba_sticks"  #Big Deku Baba here
     #NUTS: "can_kill_baba_nuts" #Big Deku Baba here
-  doors:
+  transitions:
     "MQ Deku Tree Back Side Room Door to Back Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Deku Tree GS Back Room": "gs && can_collect_distance"
     "MQ Deku Tree Grass Back Room 1": "can_cut_grass"
@@ -275,11 +281,16 @@
     "MQ Deku Tree Grass Back Room 3": "can_cut_grass"
 
 "MQ Deku Tree Basement Ledge":
+  transitions:
+    "MQ Deku Tree Basement Ledge Web Hole to Pre-Boss Room Water Section":
+      requires: "((can_use_sticks && (is_adult || (is_child && (has_hover_boots || event(DEKU_BLOCK))))) || has_fire) && can_swim_or_sink"
+      carry_in: "false"
+    "MQ Deku Tree Basement Ledge Crawlspace to MQ Grave Room":
+      requires: "can_crawl"
+      carry: "false"
   dungeon: DT
   exits:
     "MQ Deku Tree Basement": "true"
-    "MQ Deku Tree Pre-Boss Room Water Section": "((can_use_sticks && (is_adult || (is_child && (has_hover_boots || event(DEKU_BLOCK))))) || has_fire) && can_swim_or_sink"
-    "MQ Deku Tree MQ Grave Room": "can_crawl"
   events:
     DEKU_BLOCK: "true"
     #STICKS: "can_kill_baba_sticks"  #Big Deku Baba here
@@ -293,7 +304,7 @@
 "MQ Deku Tree Pre-Boss Room Water Section":
   dungeon: DT
   exits:
-    "MQ Deku Tree Basement Ledge": "can_swim || can_hookshot_underwater" #These vines are hookshot-able.
+    "MQ Deku Tree Pre-Boss Web": "can_swim || can_hookshot_underwater"
     "Deku Tree Before Boss": "can_swim_or_sink"
   locations:
     "MQ Deku Tree Heart Before Boss 1": "can_swim_or_sink"
@@ -303,7 +314,7 @@
 "Deku Tree Before Boss":
   dungeon: DT
   exits:
-    "MQ Deku Tree Basement Ledge": "can_hookshot || climb_anywhere" #These vines are hookshot-able.
+    "MQ Deku Tree Pre-Boss Web": "can_hookshot || climb_anywhere"
     "MQ Deku Tree Pre-Boss Room Water Section": "can_swim_or_sink"
     "Deku Tree Boss": "event(DEKU_TREE_MQ_PRE_BOSS_SCRUB_PUZZLE)"
   events:
@@ -326,3 +337,21 @@
     #"MQ Deku Tree Grass Compass Room 4": "(can_climb || can_jump || hookshot_anywhere) && can_cut_grass"
     #"MQ Deku Tree GS Compass Room": "gs && ((can_climb && (has_bombchu || has_mask_blast || (can_play_time && has_explosives_or_hammer)) && can_collect_distance) || hookshot_anywhere || (climb_anywhere && (has_explosives_close || has_weapon_range || can_use_din)))"
     #"MQ Deku Tree Heart Compass Room": "climb_anywhere || hookshot_anywhere || (can_climb && (has_bombchu || has_mask_blast || (can_play_time && has_explosives_or_hammer)))"
+
+"MQ Deku Tree Lobby Web":
+  exits:
+    "MQ Deku Tree Lobby": "true"
+  dungeon: DT
+  transitions:
+    "MQ Deku Tree Lobby Web Hole to Basement":
+      requires: "true"
+      carry_in: "false"
+
+"MQ Deku Tree Pre-Boss Web":
+  exits:
+    "MQ Deku Tree Pre-Boss Room Water Section": "true"
+  dungeon: DT
+  transitions:
+    "MQ Deku Tree Pre-Boss Room Water Section Web Hole to Basement Ledge":
+      requires: "true"
+      carry_out: "false"

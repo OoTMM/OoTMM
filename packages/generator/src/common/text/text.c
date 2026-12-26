@@ -174,7 +174,108 @@ static const CheckName kCheckNamesMm[] = {
     { "winning the " TEXT_COLOR_TEAL "Lottery", TF_NONE },
 };
 
-static int isItemAmbiguous(s16 gi)
+#define ITEM_NAME_RULES(X) \
+    X(BOWS, CFG_SHARED_BOWS, -1) \
+    X(SLINGSHOT, CFG_SHARED_SLINGSHOT, CFG_MM_SLINGSHOT) \
+    X(BOMB_BAGS, CFG_SHARED_BOMB_BAGS, -1) \
+    X(POWDER_KEG, CFG_SHARED_POWDER_KEG, -1) \
+    X(MAGIC, CFG_SHARED_MAGIC, -1) \
+    X(MAGIC_ARROW_FIRE, CFG_SHARED_MAGIC_ARROW_FIRE, -1) \
+    X(MAGIC_ARROW_ICE, CFG_SHARED_MAGIC_ARROW_ICE, -1) \
+    X(MAGIC_ARROW_LIGHT, CFG_SHARED_MAGIC_ARROW_LIGHT, -1) \
+    X(SONG_EPONA, CFG_SHARED_SONG_EPONA, -1) \
+    X(SONG_STORMS, CFG_SHARED_SONG_STORMS, -1) \
+    X(SONG_TIME, CFG_SHARED_SONG_TIME, -1) \
+    X(SONG_ZELDA, CFG_SHARED_SONG_ZELDA, CFG_MM_SONG_ZELDA) \
+    X(SONG_SARIA, CFG_SHARED_SONG_SARIA, CFG_MM_SONG_SARIA) \
+    X(SONG_SUN, CFG_SHARED_SONG_SUN, CFG_MM_SONG_SUN) \
+    X(SONG_TP_FIRE, CFG_SHARED_SONG_TP_FIRE, CFG_MM_SONG_TP_FIRE) \
+    X(SONG_TP_FOREST, CFG_SHARED_SONG_TP_FOREST, CFG_MM_SONG_TP_FOREST) \
+    X(SONG_TP_LIGHT, CFG_SHARED_SONG_TP_LIGHT, CFG_MM_SONG_TP_LIGHT) \
+    X(SONG_TP_SHADOW, CFG_SHARED_SONG_TP_SHADOW, CFG_MM_SONG_TP_SHADOW) \
+    X(SONG_TP_SPIRIT, CFG_SHARED_SONG_TP_SPIRIT, CFG_MM_SONG_TP_SPIRIT) \
+    X(SONG_TP_WATER, CFG_SHARED_SONG_TP_WATER, CFG_MM_SONG_TP_WATER) \
+    X(SONG_EMPTINESS, CFG_SHARED_SONG_EMPTINESS, CFG_OOT_SONG_EMPTINESS) \
+    X(SONG_HEALING, CFG_SHARED_SONG_HEALING, CFG_OOT_SONG_HEALING) \
+    X(SONG_SOARING, CFG_SHARED_SONG_SOARING, CFG_OOT_SONG_SOARING) \
+    X(SONG_AWAKENING, CFG_SHARED_SONG_AWAKENING, CFG_OOT_SONG_AWAKENING) \
+    X(SONG_GORON, CFG_SHARED_SONG_GORON, CFG_OOT_SONG_GORON) \
+    X(SONG_ZORA, CFG_SHARED_SONG_ZORA, CFG_OOT_SONG_ZORA) \
+    X(SONG_ORDER, CFG_SHARED_SONG_ORDER, CFG_OOT_SONG_ORDER) \
+    X(UPGRADES_STICKS_NUTS, CFG_SHARED_NUTS_STICKS, CFG_MM_UPGRADES_STICKS_NUTS) \
+    X(SPIN_UPGRADE, CFG_SHARED_SPIN_UPGRADE, CFG_OOT_SPIN_UPGRADE) \
+    X(NUTS_STICKS, CFG_SHARED_NUTS_STICKS, -1) \
+    X(STONE_OF_AGONY, CFG_SHARED_STONE_OF_AGONY, CFG_MM_STONE_OF_AGONY) \
+    X(HOOKSHOT, CFG_SHARED_HOOKSHOT, -1) \
+    X(LENS, CFG_SHARED_LENS, -1) \
+    X(OCARINA_FAIRY, CFG_SHARED_OCARINA, CFG_MM_OCARINA_FAIRY) \
+    X(OCARINA, CFG_SHARED_OCARINA, -1) \
+    X(MASK_KEATON, CFG_SHARED_MASK_KEATON, -1) \
+    X(MASK_BUNNY, CFG_SHARED_MASK_BUNNY, -1) \
+    X(MASK_GORON, CFG_SHARED_MASK_GORON, -1) \
+    X(MASK_ZORA, CFG_SHARED_MASK_ZORA, -1) \
+    X(MASK_TRUTH, CFG_SHARED_MASK_TRUTH, -1) \
+    X(MASK_DEKU, CFG_SHARED_MASK_DEKU, CFG_OOT_TRANSFORM_DEKU) \
+    X(MASK_FIERCE_DEITY, CFG_SHARED_MASK_FIERCE_DEITY, CFG_OOT_TRANSFORM_FIERCE_DEITY) \
+    X(MASK_BLAST, CFG_SHARED_MASK_BLAST, CFG_OOT_MASK_BLAST) \
+    X(MASK_STONE, CFG_SHARED_MASK_STONE, CFG_OOT_MASK_STONE) \
+    X(MASK_KAMARO, CFG_SHARED_MASK_KAMARO, CFG_OOT_MASK_KAMARO) \
+    X(MASK_GERUDO, CFG_SHARED_MASK_GERUDO, CFG_MM_MASK_GERUDO) \
+    X(MASK_SKULL, CFG_SHARED_MASK_SKULL, CFG_MM_MASK_SKULL) \
+    X(MASK_SPOOKY, CFG_SHARED_MASK_SPOOKY, CFG_MM_MASK_SPOOKY) \
+    X(WALLETS, CFG_SHARED_WALLETS, -1) \
+    X(HEALTH, CFG_SHARED_HEALTH, -1) \
+    X(SOULS_ENEMY, CFG_SHARED_SOULS_ENEMY, -1) \
+    X(SOULS_NPC, CFG_SHARED_SOULS_NPC, -1) \
+    X(SOULS_ANIMAL, CFG_SHARED_SOULS_ANIMAL, -1) \
+    X(SOULS_MISC, CFG_SHARED_SOULS_MISC, -1) \
+    X(SHOVEL, CFG_SHARED_SHOVEL, -1) \
+    X(SKELETON_KEY, CFG_SHARED_SKELETON_KEY, -1) \
+    X(PLATINUM_TOKEN, CFG_SHARED_PLATINUM_TOKEN, -1) \
+    X(OCARINA_BUTTONS, CFG_SHARED_OCARINA_BUTTONS, -1) \
+    X(HYLIAN_SHIELD, CFG_SHARED_HYLIAN_SHIELD, -1) \
+    X(MIRROR_SHIELD, CFG_SHARED_MIRROR_SHIELD, -1) \
+    X(DEKU_SHIELD, CFG_SHARED_DEKU_SHIELD, CFG_MM_DEKU_SHIELD) \
+    X(BOMBCHU, CFG_SHARED_BOMBCHU, -1) \
+    X(SPELL_FIRE, CFG_SHARED_SPELL_FIRE, CFG_MM_SPELL_FIRE) \
+    X(SPELL_WIND, CFG_SHARED_SPELL_WIND, CFG_MM_SPELL_WIND) \
+    X(SPELL_LOVE, CFG_SHARED_SPELL_LOVE, CFG_MM_SPELL_LOVE) \
+    X(BOOTS_IRON, CFG_SHARED_BOOTS_IRON, CFG_MM_BOOTS_IRON) \
+    X(BOOTS_HOVER, CFG_SHARED_BOOTS_HOVER, CFG_MM_BOOTS_HOVER) \
+    X(TUNIC_GORON, CFG_SHARED_TUNIC_GORON, CFG_MM_TUNIC_GORON) \
+    X(TUNIC_ZORA, CFG_SHARED_TUNIC_ZORA, CFG_MM_TUNIC_ZORA) \
+    X(SCALES, CFG_SHARED_SCALES, CFG_MM_SCALES) \
+    X(STRENGTH, CFG_SHARED_STRENGTH, CFG_MM_STRENGTH) \
+    X(CHILD_SWORDS, CFG_SHARED_CHILD_SWORDS, -1) \
+    X(MASTER_SWORD, CFG_SHARED_MASTER_SWORD, -1) \
+    X(GORON_SWORDS, CFG_SHARED_GORON_SWORDS, -1) \
+    X(HAMMER, CFG_SHARED_HAMMER, CFG_MM_HAMMER) \
+    X(BOOMERANG, CFG_SHARED_BOOMERANG, CFG_MM_BOOMERANG) \
+    X(GREAT_FAIRY_SWORD, CFG_SHARED_GREAT_FAIRY_SWORD, CFG_OOT_GREAT_FAIRY_SWORD) \
+    X(BOTTLES, CFG_SHARED_BOTTLES, -1)
+
+enum
+{
+    RULE_NONE,
+#define RULE_ID(name, shared, required) RULE_##name,
+    ITEM_NAME_RULES(RULE_ID)
+#undef RULE_ID
+    RULE_COUNT
+};
+_Static_assert(RULE_COUNT <= 256, "Item name rules must fit in a byte");
+
+static const struct
+{
+    s16 shared;
+    s16 required;
+} kItemNameRules[] = {
+#define RULE_FLAGS(name, shared, required) [RULE_##name] = { shared, required },
+    ITEM_NAME_RULES(RULE_FLAGS)
+#undef RULE_FLAGS
+};
+#undef ITEM_NAME_RULES
+
+static u8 itemNameRule(s16 gi)
 {
     switch (gi)
     {
@@ -190,7 +291,7 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_ARROWS_10:
     case GI_MM_ARROWS_30:
     case GI_MM_ARROWS_40:
-        return !Config_Flag(CFG_SHARED_BOWS);
+        return RULE_BOWS;
     case GI_OOT_SLINGSHOT:
     case GI_OOT_BULLET_BAG:
     case GI_OOT_BULLET_BAG2:
@@ -201,7 +302,7 @@ static int isItemAmbiguous(s16 gi)
     case GI_OOT_DEKU_SEEDS_30:
     case GI_MM_DEKU_SEEDS_5:
     case GI_MM_DEKU_SEEDS_30:
-        return !Config_Flag(CFG_SHARED_SLINGSHOT) && Config_Flag(CFG_MM_SLINGSHOT);
+        return RULE_SLINGSHOT;
     case GI_OOT_BOMB_BAG:
     case GI_OOT_BOMB_BAG2:
     case GI_OOT_BOMB_BAG3:
@@ -218,10 +319,10 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_BOMBS_10:
     case GI_MM_BOMBS_20:
     case GI_MM_BOMBS_30:
-        return !Config_Flag(CFG_SHARED_BOMB_BAGS);
+        return RULE_BOMB_BAGS;
     case GI_MM_POWDER_KEG:
     case GI_OOT_POWDER_KEG:
-        return !Config_Flag(CFG_SHARED_POWDER_KEG);
+        return RULE_POWDER_KEG;
     case GI_OOT_MAGIC_UPGRADE:
     case GI_OOT_MAGIC_UPGRADE2:
     case GI_OOT_MAGIC_JAR_SMALL:
@@ -230,113 +331,113 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_MAGIC_UPGRADE2:
     case GI_MM_MAGIC_JAR_SMALL:
     case GI_MM_MAGIC_JAR_LARGE:
-        return !Config_Flag(CFG_SHARED_MAGIC);
+        return RULE_MAGIC;
     case GI_OOT_ARROW_FIRE:
     case GI_MM_ARROW_FIRE:
-        return !Config_Flag(CFG_SHARED_MAGIC_ARROW_FIRE);
+        return RULE_MAGIC_ARROW_FIRE;
     case GI_OOT_ARROW_ICE:
     case GI_MM_ARROW_ICE:
-        return !Config_Flag(CFG_SHARED_MAGIC_ARROW_ICE);
+        return RULE_MAGIC_ARROW_ICE;
     case GI_OOT_ARROW_LIGHT:
     case GI_MM_ARROW_LIGHT:
-        return !Config_Flag(CFG_SHARED_MAGIC_ARROW_LIGHT);
+        return RULE_MAGIC_ARROW_LIGHT;
     case GI_OOT_SONG_EPONA:
     case GI_OOT_SONG_NOTE_EPONA:
     case GI_MM_SONG_EPONA:
     case GI_MM_SONG_NOTE_EPONA:
-        return !Config_Flag(CFG_SHARED_SONG_EPONA);
+        return RULE_SONG_EPONA;
     case GI_OOT_SONG_STORMS:
     case GI_OOT_SONG_NOTE_STORMS:
     case GI_MM_SONG_STORMS:
     case GI_MM_SONG_NOTE_STORMS:
-        return !Config_Flag(CFG_SHARED_SONG_STORMS);
+        return RULE_SONG_STORMS;
     case GI_OOT_SONG_TIME:
     case GI_OOT_SONG_NOTE_TIME:
     case GI_MM_SONG_TIME:
     case GI_MM_SONG_NOTE_TIME:
-        return !Config_Flag(CFG_SHARED_SONG_TIME);
+        return RULE_SONG_TIME;
     case GI_OOT_SONG_ZELDA:
     case GI_OOT_SONG_NOTE_ZELDA:
     case GI_MM_SONG_ZELDA:
     case GI_MM_SONG_NOTE_ZELDA:
-        return !Config_Flag(CFG_SHARED_SONG_ZELDA) && Config_Flag(CFG_MM_SONG_ZELDA);
+        return RULE_SONG_ZELDA;
     case GI_OOT_SONG_SARIA:
     case GI_OOT_SONG_NOTE_SARIA:
     case GI_MM_SONG_SARIA:
     case GI_MM_SONG_NOTE_SARIA:
-        return !Config_Flag(CFG_SHARED_SONG_SARIA) && Config_Flag(CFG_MM_SONG_SARIA);
+        return RULE_SONG_SARIA;
     case GI_OOT_SONG_SUN:
     case GI_OOT_SONG_NOTE_SUN:
     case GI_MM_SONG_SUN:
     case GI_MM_SONG_NOTE_SUN:
-        return !Config_Flag(CFG_SHARED_SONG_SUN) && Config_Flag(CFG_MM_SONG_SUN);
+        return RULE_SONG_SUN;
     case GI_OOT_SONG_TP_FIRE:
     case GI_OOT_SONG_NOTE_TP_FIRE:
     case GI_MM_SONG_TP_FIRE:
     case GI_MM_SONG_NOTE_TP_FIRE:
-        return !Config_Flag(CFG_SHARED_SONG_TP_FIRE) && Config_Flag(CFG_MM_SONG_TP_FIRE);
+        return RULE_SONG_TP_FIRE;
     case GI_OOT_SONG_TP_FOREST:
     case GI_OOT_SONG_NOTE_TP_FOREST:
     case GI_MM_SONG_TP_FOREST:
     case GI_MM_SONG_NOTE_TP_FOREST:
-        return !Config_Flag(CFG_SHARED_SONG_TP_FOREST) && Config_Flag(CFG_MM_SONG_TP_FOREST);
+        return RULE_SONG_TP_FOREST;
     case GI_OOT_SONG_TP_LIGHT:
     case GI_OOT_SONG_NOTE_TP_LIGHT:
     case GI_MM_SONG_TP_LIGHT:
     case GI_MM_SONG_NOTE_TP_LIGHT:
-        return !Config_Flag(CFG_SHARED_SONG_TP_LIGHT) && Config_Flag(CFG_MM_SONG_TP_LIGHT);
+        return RULE_SONG_TP_LIGHT;
     case GI_OOT_SONG_TP_SHADOW:
     case GI_OOT_SONG_NOTE_TP_SHADOW:
     case GI_MM_SONG_TP_SHADOW:
     case GI_MM_SONG_NOTE_TP_SHADOW:
-        return !Config_Flag(CFG_SHARED_SONG_TP_SHADOW) && Config_Flag(CFG_MM_SONG_TP_SHADOW);
+        return RULE_SONG_TP_SHADOW;
     case GI_OOT_SONG_TP_SPIRIT:
     case GI_OOT_SONG_NOTE_TP_SPIRIT:
     case GI_MM_SONG_TP_SPIRIT:
     case GI_MM_SONG_NOTE_TP_SPIRIT:
-        return !Config_Flag(CFG_SHARED_SONG_TP_SPIRIT) && Config_Flag(CFG_MM_SONG_TP_SPIRIT);
+        return RULE_SONG_TP_SPIRIT;
     case GI_OOT_SONG_TP_WATER:
     case GI_OOT_SONG_NOTE_TP_WATER:
     case GI_MM_SONG_TP_WATER:
     case GI_MM_SONG_NOTE_TP_WATER:
-        return !Config_Flag(CFG_SHARED_SONG_TP_WATER) && Config_Flag(CFG_MM_SONG_TP_WATER);
+        return RULE_SONG_TP_WATER;
     case GI_OOT_SONG_EMPTINESS:
     case GI_OOT_SONG_NOTE_EMPTINESS:
     case GI_MM_SONG_EMPTINESS:
     case GI_MM_SONG_NOTE_EMPTINESS:
-        return !Config_Flag(CFG_SHARED_SONG_EMPTINESS) && Config_Flag(CFG_OOT_SONG_EMPTINESS);
+        return RULE_SONG_EMPTINESS;
     case GI_OOT_SONG_HEALING:
     case GI_OOT_SONG_NOTE_HEALING:
     case GI_MM_SONG_HEALING:
     case GI_MM_SONG_NOTE_HEALING:
-        return !Config_Flag(CFG_SHARED_SONG_HEALING) && Config_Flag(CFG_OOT_SONG_HEALING);
+        return RULE_SONG_HEALING;
     case GI_OOT_SONG_SOARING:
     case GI_OOT_SONG_NOTE_SOARING:
     case GI_MM_SONG_SOARING:
     case GI_MM_SONG_NOTE_SOARING:
-        return !Config_Flag(CFG_SHARED_SONG_SOARING) && Config_Flag(CFG_OOT_SONG_SOARING);
+        return RULE_SONG_SOARING;
     case GI_OOT_SONG_AWAKENING:
     case GI_OOT_SONG_NOTE_AWAKENING:
     case GI_MM_SONG_AWAKENING:
     case GI_MM_SONG_NOTE_AWAKENING:
-        return !Config_Flag(CFG_SHARED_SONG_AWAKENING) && Config_Flag(CFG_OOT_SONG_AWAKENING);
+        return RULE_SONG_AWAKENING;
     case GI_OOT_SONG_GORON:
     case GI_OOT_SONG_GORON_HALF:
     case GI_OOT_SONG_NOTE_GORON:
     case GI_MM_SONG_GORON:
     case GI_MM_SONG_GORON_HALF:
     case GI_MM_SONG_NOTE_GORON:
-        return !Config_Flag(CFG_SHARED_SONG_GORON) && Config_Flag(CFG_OOT_SONG_GORON);
+        return RULE_SONG_GORON;
     case GI_OOT_SONG_ZORA:
     case GI_OOT_SONG_NOTE_ZORA:
     case GI_MM_SONG_ZORA:
     case GI_MM_SONG_NOTE_ZORA:
-        return !Config_Flag(CFG_SHARED_SONG_ZORA) && Config_Flag(CFG_OOT_SONG_ZORA);
+        return RULE_SONG_ZORA;
     case GI_OOT_SONG_ORDER:
     case GI_OOT_SONG_NOTE_ORDER:
     case GI_MM_SONG_ORDER:
     case GI_MM_SONG_NOTE_ORDER:
-        return !Config_Flag(CFG_SHARED_SONG_ORDER) && Config_Flag(CFG_OOT_SONG_ORDER);
+        return RULE_SONG_ORDER;
     case GI_OOT_STICK_UPGRADE:
     case GI_OOT_STICK_UPGRADE2:
     case GI_OOT_STICK_UPGRADE3:
@@ -349,10 +450,10 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_NUT_UPGRADE:
     case GI_MM_NUT_UPGRADE2:
     case GI_MM_NUT_UPGRADE3:
-        return Config_Flag(CFG_MM_UPGRADES_STICKS_NUTS) && !Config_Flag(CFG_SHARED_NUTS_STICKS);
+        return RULE_UPGRADES_STICKS_NUTS;
     case GI_OOT_SPIN_UPGRADE:
     case GI_MM_SPIN_UPGRADE:
-        return Config_Flag(CFG_OOT_SPIN_UPGRADE) && !Config_Flag(CFG_SHARED_SPIN_UPGRADE);
+        return RULE_SPIN_UPGRADE;
     case GI_OOT_STICK:
     case GI_OOT_STICKS_5:
     case GI_OOT_STICKS_10:
@@ -363,62 +464,62 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_NUT:
     case GI_MM_NUTS_5:
     case GI_MM_NUTS_10:
-        return !Config_Flag(CFG_SHARED_NUTS_STICKS);
+        return RULE_NUTS_STICKS;
     case GI_OOT_STONE_OF_AGONY:
     case GI_MM_STONE_OF_AGONY:
-        return Config_Flag(CFG_MM_STONE_OF_AGONY) && !Config_Flag(CFG_SHARED_STONE_OF_AGONY);
+        return RULE_STONE_OF_AGONY;
     case GI_OOT_HOOKSHOT:
     case GI_MM_HOOKSHOT:
     case GI_MM_HOOKSHOT_SHORT:
-        return !Config_Flag(CFG_SHARED_HOOKSHOT);
+        return RULE_HOOKSHOT;
     case GI_OOT_LENS:
     case GI_MM_LENS:
-        return !Config_Flag(CFG_SHARED_LENS);
+        return RULE_LENS;
     case GI_OOT_OCARINA_FAIRY:
-        return (Config_Flag(CFG_MM_OCARINA_FAIRY) && !Config_Flag(CFG_SHARED_OCARINA));
+        return RULE_OCARINA_FAIRY;
     case GI_OOT_OCARINA_TIME:
     case GI_MM_OCARINA_FAIRY:
     case GI_MM_OCARINA_OF_TIME:
-        return !Config_Flag(CFG_SHARED_OCARINA);
+        return RULE_OCARINA;
     case GI_OOT_MASK_KEATON:
     case GI_MM_MASK_KEATON:
-        return !Config_Flag(CFG_SHARED_MASK_KEATON);
+        return RULE_MASK_KEATON;
     case GI_OOT_MASK_BUNNY:
     case GI_MM_MASK_BUNNY:
-        return !Config_Flag(CFG_SHARED_MASK_BUNNY);
+        return RULE_MASK_BUNNY;
     case GI_OOT_MASK_GORON:
     case GI_MM_MASK_GORON:
-        return !Config_Flag(CFG_SHARED_MASK_GORON);
+        return RULE_MASK_GORON;
     case GI_OOT_MASK_ZORA:
     case GI_MM_MASK_ZORA:
-        return !Config_Flag(CFG_SHARED_MASK_ZORA);
+        return RULE_MASK_ZORA;
     case GI_OOT_MASK_TRUTH:
     case GI_MM_MASK_TRUTH:
-        return !Config_Flag(CFG_SHARED_MASK_TRUTH);
+        return RULE_MASK_TRUTH;
     case GI_OOT_MASK_DEKU:
     case GI_MM_MASK_DEKU:
-        return Config_Flag(CFG_OOT_TRANSFORM_DEKU) && !Config_Flag(CFG_SHARED_MASK_DEKU);
+        return RULE_MASK_DEKU;
     case GI_OOT_MASK_FIERCE_DEITY:
     case GI_MM_MASK_FIERCE_DEITY:
-        return Config_Flag(CFG_OOT_TRANSFORM_FIERCE_DEITY) && !Config_Flag(CFG_SHARED_MASK_FIERCE_DEITY);
+        return RULE_MASK_FIERCE_DEITY;
     case GI_OOT_MASK_BLAST:
     case GI_MM_MASK_BLAST:
-        return (Config_Flag(CFG_OOT_MASK_BLAST) && !Config_Flag(CFG_SHARED_MASK_BLAST));
+        return RULE_MASK_BLAST;
     case GI_OOT_MASK_STONE:
     case GI_MM_MASK_STONE:
-        return (Config_Flag(CFG_OOT_MASK_STONE) && !Config_Flag(CFG_SHARED_MASK_STONE));
+        return RULE_MASK_STONE;
     case GI_OOT_MASK_KAMARO:
     case GI_MM_MASK_KAMARO:
-        return (Config_Flag(CFG_OOT_MASK_KAMARO) && !Config_Flag(CFG_SHARED_MASK_KAMARO));
+        return RULE_MASK_KAMARO;
     case GI_OOT_MASK_GERUDO:
     case GI_MM_MASK_GERUDO:
-        return (Config_Flag(CFG_MM_MASK_GERUDO) && !Config_Flag(CFG_SHARED_MASK_GERUDO));
+        return RULE_MASK_GERUDO;
     case GI_OOT_MASK_SKULL:
     case GI_MM_MASK_SKULL:
-        return (Config_Flag(CFG_MM_MASK_SKULL) && !Config_Flag(CFG_SHARED_MASK_SKULL));
+        return RULE_MASK_SKULL;
     case GI_OOT_MASK_SPOOKY:
     case GI_MM_MASK_SPOOKY:
-        return (Config_Flag(CFG_MM_MASK_SPOOKY) && !Config_Flag(CFG_SHARED_MASK_SPOOKY));
+        return RULE_MASK_SPOOKY;
     case GI_OOT_WALLET:
     case GI_OOT_WALLET2:
     case GI_OOT_WALLET3:
@@ -440,7 +541,7 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_RUPEE_PURPLE:
     case GI_MM_RUPEE_SILVER:
     case GI_MM_RUPEE_GOLD:
-        return !Config_Flag(CFG_SHARED_WALLETS);
+        return RULE_WALLETS;
     case GI_OOT_HEART_CONTAINER:
     case GI_OOT_HEART_CONTAINER2:
     case GI_OOT_HEART_PIECE:
@@ -450,7 +551,7 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_HEART_PIECE:
     case GI_MM_RECOVERY_HEART:
     case GI_MM_DEFENSE_UPGRADE:
-        return !Config_Flag(CFG_SHARED_HEALTH);
+        return RULE_HEALTH;
     case GI_OOT_SOUL_ENEMY_OCTOROK:
     case GI_OOT_SOUL_ENEMY_WALLMASTER:
     case GI_OOT_SOUL_ENEMY_DODONGO:
@@ -591,7 +692,7 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_SOUL_ENEMY_LEEVER:
     case GI_MM_SOUL_ENEMY_STALCHILD:
     case GI_MM_SOUL_ENEMY_POE:
-        return !Config_Flag(CFG_SHARED_SOULS_ENEMY);
+        return RULE_SOULS_ENEMY;
     case GI_OOT_SOUL_NPC_SHOOTING_GALLERY_OWNER:
     case GI_OOT_SOUL_NPC_BAZAAR_SHOPKEEPER:
     case GI_OOT_SOUL_NPC_GORON:
@@ -662,7 +763,7 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_SOUL_NPC_CARPET_MAN:
     case GI_MM_SOUL_NPC_OLD_HAG:
     case GI_MM_SOUL_NPC_BANKER:
-        return !Config_Flag(CFG_SHARED_SOULS_NPC);
+        return RULE_SOULS_NPC;
     case GI_OOT_SOUL_ANIMAL_CUCCO:
     case GI_OOT_SOUL_ANIMAL_COW:
     case GI_OOT_SOUL_ANIMAL_DOG:
@@ -671,21 +772,21 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_SOUL_ANIMAL_COW:
     case GI_MM_SOUL_ANIMAL_DOG:
     case GI_MM_SOUL_ANIMAL_BUTTERFLY:
-        return !Config_Flag(CFG_SHARED_SOULS_ANIMAL);
+        return RULE_SOULS_ANIMAL;
     case GI_OOT_SOUL_MISC_GS:
     case GI_OOT_SOUL_MISC_BUSINESS_SCRUB:
     case GI_MM_SOUL_MISC_GS:
     case GI_MM_SOUL_MISC_BUSINESS_SCRUB:
-        return !Config_Flag(CFG_SHARED_SOULS_MISC);
+        return RULE_SOULS_MISC;
     case GI_OOT_SHOVEL:
     case GI_MM_SHOVEL:
-        return !Config_Flag(CFG_SHARED_SHOVEL);
+        return RULE_SHOVEL;
     case GI_OOT_SKELETON_KEY:
     case GI_MM_SKELETON_KEY:
-        return !Config_Flag(CFG_SHARED_SKELETON_KEY);
+        return RULE_SKELETON_KEY;
     case GI_OOT_PLATINUM_TOKEN:
     case GI_MM_PLATINUM_TOKEN:
-        return !Config_Flag(CFG_SHARED_PLATINUM_TOKEN);
+        return RULE_PLATINUM_TOKEN;
     case GI_OOT_BUTTON_A:
     case GI_OOT_BUTTON_C_RIGHT:
     case GI_OOT_BUTTON_C_LEFT:
@@ -696,20 +797,20 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_BUTTON_C_LEFT:
     case GI_MM_BUTTON_C_DOWN:
     case GI_MM_BUTTON_C_UP:
-        return !Config_Flag(CFG_SHARED_OCARINA_BUTTONS);
+        return RULE_OCARINA_BUTTONS;
     case GI_OOT_SHIELD_HYLIAN:
     case GI_MM_SHIELD_HYLIAN:
     case GI_OOT_PROGRESSIVE_SHIELD_HYLIAN:
     case GI_MM_PROGRESSIVE_SHIELD_HERO:
-        return !Config_Flag(CFG_SHARED_HYLIAN_SHIELD);
+        return RULE_HYLIAN_SHIELD;
     case GI_OOT_SHIELD_MIRROR:
     case GI_MM_SHIELD_MIRROR:
-        return !Config_Flag(CFG_SHARED_MIRROR_SHIELD);
+        return RULE_MIRROR_SHIELD;
     case GI_OOT_SHIELD_DEKU:
     case GI_MM_SHIELD_DEKU:
     case GI_OOT_PROGRESSIVE_SHIELD_DEKU:
     case GI_MM_PROGRESSIVE_SHIELD_DEKU:
-        return !Config_Flag(CFG_SHARED_DEKU_SHIELD) && Config_Flag(CFG_MM_DEKU_SHIELD);
+        return RULE_DEKU_SHIELD;
     case GI_OOT_BOMBCHU_5:
     case GI_OOT_BOMBCHU_10:
     case GI_OOT_BOMBCHU_20:
@@ -730,66 +831,66 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_BOMBCHU_BAG_FIRST_5:
     case GI_MM_BOMBCHU_BAG_FIRST_10:
     case GI_MM_BOMBCHU_BAG_FIRST_20:
-        return !Config_Flag(CFG_SHARED_BOMBCHU);
+        return RULE_BOMBCHU;
     case GI_OOT_SPELL_FIRE:
     case GI_MM_SPELL_FIRE:
-        return (Config_Flag(CFG_MM_SPELL_FIRE) && !Config_Flag(CFG_SHARED_SPELL_FIRE));
+        return RULE_SPELL_FIRE;
     case GI_OOT_SPELL_WIND:
     case GI_MM_SPELL_WIND:
-        return (Config_Flag(CFG_MM_SPELL_WIND) && !Config_Flag(CFG_SHARED_SPELL_WIND));
+        return RULE_SPELL_WIND;
     case GI_OOT_SPELL_LOVE:
     case GI_MM_SPELL_LOVE:
-        return (Config_Flag(CFG_MM_SPELL_LOVE) && !Config_Flag(CFG_SHARED_SPELL_LOVE));
+        return RULE_SPELL_LOVE;
     case GI_OOT_BOOTS_IRON:
     case GI_MM_BOOTS_IRON:
-        return (Config_Flag(CFG_MM_BOOTS_IRON) && !Config_Flag(CFG_SHARED_BOOTS_IRON));
+        return RULE_BOOTS_IRON;
     case GI_OOT_BOOTS_HOVER:
     case GI_MM_BOOTS_HOVER:
-        return (Config_Flag(CFG_MM_BOOTS_HOVER) && !Config_Flag(CFG_SHARED_BOOTS_HOVER));
+        return RULE_BOOTS_HOVER;
     case GI_OOT_TUNIC_GORON:
     case GI_MM_TUNIC_GORON:
-        return (Config_Flag(CFG_MM_TUNIC_GORON) && !Config_Flag(CFG_SHARED_TUNIC_GORON));
+        return RULE_TUNIC_GORON;
     case GI_OOT_TUNIC_ZORA:
     case GI_MM_TUNIC_ZORA:
-        return (Config_Flag(CFG_MM_TUNIC_ZORA) && !Config_Flag(CFG_SHARED_TUNIC_ZORA));
+        return RULE_TUNIC_ZORA;
     case GI_OOT_SCALE_BRONZE:
     case GI_OOT_SCALE_SILVER:
     case GI_OOT_SCALE_GOLDEN:
     case GI_MM_SCALE_BRONZE:
     case GI_MM_SCALE_SILVER:
     case GI_MM_SCALE_GOLDEN:
-        return (Config_Flag(CFG_MM_SCALES) && !Config_Flag(CFG_SHARED_SCALES));
+        return RULE_SCALES;
     case GI_OOT_GORON_BRACELET:
     case GI_OOT_SILVER_GAUNTLETS:
     case GI_OOT_GOLDEN_GAUNTLETS:
     case GI_MM_GORON_BRACELET:
     case GI_MM_SILVER_GAUNTLETS:
     case GI_MM_GOLDEN_GAUNTLETS:
-        return (Config_Flag(CFG_MM_STRENGTH) && !Config_Flag(CFG_SHARED_STRENGTH));
+        return RULE_STRENGTH;
     case GI_OOT_SWORD_KOKIRI:
     case GI_OOT_SWORD_RAZOR:
     case GI_OOT_SWORD_GILDED:
     case GI_MM_SWORD_KOKIRI:
     case GI_MM_SWORD_RAZOR:
     case GI_MM_SWORD_GILDED:
-        return !Config_Flag(CFG_SHARED_CHILD_SWORDS);
+        return RULE_CHILD_SWORDS;
     case GI_OOT_SWORD_MASTER:
     case GI_MM_SWORD_MASTER:
-        return !Config_Flag(CFG_SHARED_MASTER_SWORD);
+        return RULE_MASTER_SWORD;
     case GI_OOT_SWORD_KNIFE:
     case GI_OOT_SWORD_BIGGORON:
     case GI_MM_SWORD_KNIFE:
     case GI_MM_SWORD_BIGGORON:
-        return !Config_Flag(CFG_SHARED_GORON_SWORDS);
+        return RULE_GORON_SWORDS;
     case GI_OOT_HAMMER:
     case GI_MM_HAMMER:
-        return Config_Flag(CFG_MM_HAMMER) && !Config_Flag(CFG_SHARED_HAMMER);
+        return RULE_HAMMER;
     case GI_OOT_BOOMERANG:
     case GI_MM_BOOMERANG:
-        return Config_Flag(CFG_MM_BOOMERANG) && !Config_Flag(CFG_SHARED_BOOMERANG);
+        return RULE_BOOMERANG;
     case GI_OOT_GREAT_FAIRY_SWORD:
     case GI_MM_GREAT_FAIRY_SWORD:
-        return Config_Flag(CFG_OOT_GREAT_FAIRY_SWORD) && !Config_Flag(CFG_SHARED_GREAT_FAIRY_SWORD);
+        return RULE_GREAT_FAIRY_SWORD;
     case GI_OOT_BOTTLE_EMPTY:
     case GI_OOT_BOTTLE_MILK:
     case GI_OOT_MILK:
@@ -824,7 +925,23 @@ static int isItemAmbiguous(s16 gi)
     case GI_MM_FISH:
     case GI_MM_POE:
     case GI_MM_BIG_POE:
-        return !Config_Flag(CFG_SHARED_BOTTLES);
+        return RULE_BOTTLES;
+    default:
+        return RULE_NONE;
+    }
+}
+
+static int isItemAmbiguous(s16 gi)
+{
+    u8 rule = itemNameRule(gi);
+    if (rule != RULE_NONE)
+    {
+        int required = kItemNameRules[rule].required;
+        return (required < 0 || Config_Flag(required)) && !Config_Flag(kItemNameRules[rule].shared);
+    }
+
+    switch (gi)
+    {
     case GI_MM_CLOCK1:
     case GI_MM_CLOCK2:
     case GI_MM_CLOCK3:

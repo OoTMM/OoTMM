@@ -1,4 +1,6 @@
 "Great Bay Coast":
+  resources:
+    has_fire: "is_ocean_cleared && is_night"
   region: GREAT_BAY_COAST
   exits:
     "GLOBAL": "true"

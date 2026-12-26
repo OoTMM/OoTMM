@@ -24,6 +24,10 @@ void ComboPlay_SpawnExtraSigns(PlayState* play)
 {
     if (Config_Flag(CFG_ER_DOORS_HINTS))
     {
+        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) &&
+            play->sceneId == SCE_OOT_INSIDE_JABU_JABU && play->roomCtx.curRoom.num == 0)
+            ComboPlay_SpawnExtraSign(play, 75.f, -250.f, 250.f, -0x2000, ENKANBAN_JABU_RUTO);
+
         if (play->sceneId == SCE_OOT_TEMPLE_FOREST && play->roomCtx.curRoom.num == 2)
             ComboPlay_SpawnExtraSign(play, 264.f, 383.f, -842.f, -0x3400, ENKANBAN_FOREST_HALLS);
 

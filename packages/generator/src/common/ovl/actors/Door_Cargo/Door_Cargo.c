@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/actor.h>
 #include <combo/player.h>
+#include <combo/door_cargo.h>
 #include <combo/effect.h>
 #include <combo/rand.h>
 
@@ -61,6 +62,11 @@ static void Ruto_Carried(DoorCargo* ruto, PlayState* play)
     }
     actor->room = -1;
     actor->bgCheckFlags = 0;
+
+    s32 bgId = BGCHECK_SCENE;
+    actor->floorHeight = BgCheck_EntityRaycastDown4(&play->colCtx, &actor->floorPoly, &bgId, actor, &actor->world.pos);
+    actor->floorBgId = bgId;
+
     if (!(GET_PLAYER(play)->stateFlags2 & (1 << 28)))
     {
         ruto->idle = 0;
@@ -196,7 +202,7 @@ static void Ruto_Update(DoorCargo* ruto, PlayState* play)
         Actor_MoveWithGravity(actor);
     f32 velocity = actor->velocity.y;
     actor->velocity.y = -4.f;
-    Actor_UpdateBgCheckInfo(play, actor, 19.f, 25.f, 30.f, 7);
+    Ruto_UpdateBgCheckInfo(play, actor, 19.f, 25.f, 30.f, 7);
     actor->velocity.y = velocity;
     Collider_UpdateCylinder(actor, &ruto->collider);
     if (ruto->state == RELEASED)

@@ -17,7 +17,8 @@
     "Deku Palace Boulder 2": "has_bombs && can_swim"
 
 "Deku Palace Main":
-  resources: [has_fire]
+  resources:
+    has_fire: "is_night"
   region: DEKU_PALACE
   exits:
     "GLOBAL": "true"

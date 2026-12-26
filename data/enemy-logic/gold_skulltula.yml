@@ -230,10 +230,7 @@
   "Jabu-Jabu GS Bottom Lower": "(gs) && (can_collect_distance || climb_anywhere)"
   "Jabu-Jabu GS Bottom Upper": "(gs) && (can_collect_distance || climb_anywhere)"
 
-"oot/Jabu-Jabu Water Switch Room Near Basement":
-  "Jabu-Jabu GS Water Switch": "gs && (can_collect_distance || can_swim || has_hover_boots || climb_anywhere || air_movement)"
-
-"oot/Jabu-Jabu Water Switch Room Near Tall Room":
+"oot/Jabu-Jabu Water Switch Room Alcove":
   "Jabu-Jabu GS Water Switch": "gs && (can_collect_distance || can_swim || has_hover_boots || climb_anywhere || air_movement)"
 
 "oot/Kakariko":

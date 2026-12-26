@@ -23,6 +23,10 @@ void comboInit(void)
 {
     Context_Init();
     initHeap();
+#if defined(GAME_MM)
+    void Collision_AllocOcList(void);
+    Collision_AllocOcList();
+#endif
     comboAnimationDmaInit();
     AudioCustom_Init();
     Config_Init();

@@ -20,9 +20,6 @@
 #define DEBUGMENU_PAGE_RELOAD  7
 #define DEBUGMENU_PAGE_WIN     8
 #define DEBUGMENU_PAGE_ENEMIES 9
-#define DEBUGMENU_TOGGLE_WATER 10
-
-static int sWaterTrace;
 
 #define DEBUG_X 30
 #define DEBUG_Y 30
@@ -87,7 +84,6 @@ static const DebugMenuEntry kMenuMain[] = {
 #endif
     { "Reload", DEBUGMENU_PAGE_RELOAD },
     { "Win", DEBUGMENU_PAGE_WIN },
-    { "Toggle Water Trace", DEBUGMENU_TOGGLE_WATER },
     { NULL, 0 },
 };
 
@@ -266,13 +262,7 @@ static void DebugHandler_Main(int trigger)
     case OPTION_OK:
         sCursor[1] = 0;
         sScroll[1] = 0;
-        if (data == DEBUGMENU_TOGGLE_WATER)
-        {
-            sWaterTrace = !sWaterTrace;
-            setPage(DEBUGMENU_PAGE_NONE);
-        }
-        else
-            setPage(data);
+        setPage(data);
         break;
     case OPTION_CANCEL:
         setPage(DEBUGMENU_PAGE_NONE);

@@ -48,6 +48,9 @@ export function GeneratorEntrances() {
           <Setting setting="erDoorsSameRoom" label="Allow connections between different doors in the same room" />
           <SettingsSubgroup name="Include in the door shuffle">
             <Setting setting="erDoorsOverworld" label="Overworld" />
+            <Setting setting="erDoorsVerticalHoles" label="Include Vertical Holes" />
+            <Setting setting="erDoorsHorizontalHoles" label="Include Horizontal Holes" />
+            <Setting setting="erDoorsStaircases" label="Include Staircases" />
             <Setting setting="erDoorsMoon" label="Moon trials" />
           </SettingsSubgroup>
         </SettingsGroup>

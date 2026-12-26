@@ -113,7 +113,8 @@ void ParseSceneRoomHeaders_ActorsList(PlayState* play, void* cmd)
 static int Door_ReplacesRuto(PlayState* play, ActorEntry* entry)
 {
     if (entry->id != ACTOR_EN_RU1 || play->sceneId != SCE_OOT_INSIDE_JABU_JABU ||
-        !Config_Flag(CFG_ER_DOORS) || gSaveContext.gameMode != GAMEMODE_NORMAL)
+        !Config_Flag(CFG_ER_DOORS) || gSaveContext.gameMode != GAMEMODE_NORMAL ||
+        !BITMAP16_GET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ESCORT))
         return 0;
     int type = entry->params & 0xff;
     return type == 2 || type == 3 || type == 6;

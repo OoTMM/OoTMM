@@ -7,6 +7,7 @@
 #include <combo/age.h>
 
 #if defined(GAME_OOT)
+# include <combo/oot/form.h>
 # define ENTR_INTERNAL_EXIT_GROTTO ENTR_OOT_INTERNAL_EXIT_GROTTO
 #endif
 
@@ -191,6 +192,17 @@ static int isDoorEntrance(u32 source)
 #endif
 }
 
+static int canEnterCrawlspace(void)
+{
+#if defined(GAME_OOT)
+    u8 form = OotPlayerForm();
+    return form == ITEM_OOT_FORM_DEKU || (form == ITEM_NONE && gSave.age == AGE_CHILD);
+#else
+    return gOotSave.age == AGE_CHILD &&
+        (gSave.playerForm == MM_PLAYER_FORM_HUMAN || gSave.playerForm == MM_PLAYER_FORM_DEKU);
+#endif
+}
+
 static u32 waterReturnForEntrance(u32 source)
 {
     u32 reverse;
@@ -248,8 +260,12 @@ void Play_TransitionDone(PlayState* play)
         {
             if (override != infoOriginal)
                 gComboCtx.waterReturn = waterReturnForEntrance(infoOriginal);
-            entrance = override;
             infoEntrance = override;
+            if (isDoorEntrance(infoOriginal) && Door_IsCrawlspace(Entrance_ToAbsolute(override)) &&
+                !canEnterCrawlspace())
+                entrance = infoOriginal ^ 1;
+            else
+                entrance = override;
         }
         else
         {
@@ -265,10 +281,12 @@ void Play_TransitionDone(PlayState* play)
         infoEntrance = Play_EntranceForOverride(infoEntrance);
     }
 
+    gSharedCustomSave.fromHole = Door_FromHole(infoOriginal);
     gSharedCustomSave.storedRuto = 0;
     gSharedCustomSave.heldStick = 0;
     gSharedCustomSave.stickTimer = 0;
-    if (Config_Flag(CFG_ER_DOORS) && isDoorEntrance(infoOriginal))
+    if (Config_Flag(CFG_ER_DOORS) && isDoorEntrance(infoOriginal) &&
+        !(gSharedCustomSave.fromHole && Door_IsSubmergedPassage(play, (infoOriginal >> 1) & 0x7f, 0)))
     {
         Player* player = GET_PLAYER(play);
         Actor* held = player ? player->heldActor : NULL;

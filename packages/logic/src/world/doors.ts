@@ -2,7 +2,7 @@ import { homeKeys, needsBossKey } from './home-keys';
 import { physicalRoom } from './door-rooms';
 import { LogicEntranceError } from '../error';
 import { chestGameUsesDungeonKeys, sample, shuffle, type Random, type Settings } from '@ootmm/core';
-import type { World, WorldArea } from './types';
+import type { ExprMap, World, WorldArea } from './types';
 
 import { ENTRANCES, gameId, type Entrance } from '@ootmm/data';
 import { exprTrue, exprAnd, exprOr, exprHas, type Expr } from '../expr';
@@ -10,7 +10,17 @@ import { itemByID, type Item } from '../items';
 
 const doors = new Map(Object.values(ENTRANCES).filter(e => e.type === 'door').map(e => [e.from, e]));
 
-export function buildDoorAreas(world: World, settings: Settings) {
+export function doorGroup(settings: Settings, name: Entrance, area: { region?: string; dungeon?: string | null }) {
+  if (settings.erDoorsOverworld === 'none' && name.startsWith('MM_PIRATE_FORTRESS_SEWERS_'))
+    return 'PF';
+  if (area.region === 'MM_MOON')
+    return settings.erDoorsMoon ? 'Moon' : null;
+  if (area.dungeon && area.dungeon !== 'TCG')
+    return area.dungeon;
+  return settings.erDoorsOverworld !== 'none' ? 'Overworld' : null;
+}
+
+export function buildDoorAreas(world: World, settings: Settings, arrivals: ExprMap) {
   const mixed = settings.erDoors === 'mixedDungeons';
   for (const [room, parent] of Object.entries(world.areas)) {
     const chestGame = parent.dungeon === 'TCG' && chestGameUsesDungeonKeys(settings);
@@ -29,8 +39,14 @@ export function buildDoorAreas(world: World, settings: Settings) {
         doorParent: room, routes: undefined,
         exits: { [room]: exprTrue(), [door.to]: chestGame ? exprTrue() : requirement },
       };
+      if (arrivals[exit]) {
+        node.exits[room] = arrivals[exit];
+        node.exits[door.to] = exprTrue();
+        parent.exits[exit] = requirement;
+      } else {
+        parent.exits[exit] = exprTrue();
+      }
       world.areas[exit] = node;
-      parent.exits[exit] = exprTrue();
 
       const shuffle = door.game === 'oot' ? settings.smallKeyShuffleOot : settings.smallKeyShuffleMm;
       const locked = door.locked === 'always' || (door.locked === 'anywhere' ?
@@ -150,6 +166,7 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
   const extraRooms: Group[] = [];
   if (settings.erDoorsOverworld === 'mixed') {
     const outsideAccess = new Set<string>();
+    const byRoom = new Map<number, Group>();
     for (const [name, area] of Object.entries(world.areas)) {
       if (endpoints.has(name))
         continue;
@@ -167,8 +184,22 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
       const checks = !outside
         ? Object.keys(area.locations).filter(id => slots.has(id)).length : 0;
       const locks = ends.filter(id => world.areas[ENTRANCES[id].from].doorLock).length;
-      extraRooms.push({ names: outside ? [] : [name], doors: ends, dungeon, checks, locks,
-        balance: ends.length - 2, largest: ends.length });
+      const room = world.areas[ENTRANCES[ends[0]].from].doorRoom;
+      const singleRoom = typeof room === 'number' && ends.every(id => world.areas[ENTRANCES[id].from].doorRoom === room);
+      const group = singleRoom ? byRoom.get(room) : undefined;
+      if (group && group.dungeon === dungeon) {
+        if (!outside) group.names.push(name);
+        group.doors.push(...ends);
+        group.checks += checks;
+        group.locks += locks;
+        group.balance += ends.length - 2;
+        group.largest += ends.length;
+      } else {
+        const entry = { names: outside ? [] : [name], doors: ends, dungeon, checks, locks,
+          balance: ends.length - 2, largest: ends.length };
+        extraRooms.push(entry);
+        if (singleRoom) byRoom.set(room, entry);
+      }
     }
   }
   const fixedDoors = new Map<string, { count: number; balance: number; largest: number }>();

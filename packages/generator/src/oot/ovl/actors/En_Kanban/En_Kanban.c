@@ -258,14 +258,15 @@ static void EnKanban_DungeonHints(PlayState* play, const u8* dungeons, const cha
     char* b = play->msgCtx.font.msgBuf;
 
     comboTextAppendHeader(&b);
-    comboTextAppendStr(&b, first);
-    comboTextAppendStr(&b, TEXT_NL);
-    comboTextAppendRoomHint(&b, dungeons[0]);
-    comboTextAppendStr(&b, "." TEXT_NL);
-    comboTextAppendStr(&b, second);
-    comboTextAppendStr(&b, TEXT_NL);
-    comboTextAppendRoomHint(&b, dungeons[1]);
-    comboTextAppendStr(&b, "." TEXT_END);
+    for (int i = 0; i < 2; ++i)
+    {
+        comboTextAppendStr(&b, i ? second : first);
+        if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && dungeons[i] != ROOM_HINT_PRECOMPLETED)
+            comboTextAppendStr(&b, " - closest entrance");
+        comboTextAppendStr(&b, TEXT_NL);
+        comboTextAppendRoomHint(&b, dungeons[i]);
+        comboTextAppendStr(&b, i ? "." TEXT_END : "." TEXT_NL);
+    }
 }
 
 static void EnKanban_WaterLevels(PlayState* play)
@@ -281,7 +282,9 @@ static void EnKanban_WaterLevels(PlayState* play)
     comboTextAppendStr(&b, TEXT_NL "Medium" TEXT_SPACE("\x06"));
     comboTextAppendRoomHint(&b, gComboConfig.waterLevelDungeons[1]);
     comboTextAppendStr(&b, mixed ? TEXT_NL "High door " : TEXT_NL "High" TEXT_SPACE("\x14"));
-    if (gComboConfig.waterHighDoorRegion)
+    if (Config_Flag(CFG_PRESET_WATER_HIGH))
+        comboTextAppendRoomHint(&b, ROOM_HINT_PRECOMPLETED);
+    else if (gComboConfig.waterHighDoorRegion)
         comboTextAppendRegionName(&b, gComboConfig.waterHighDoorRegion, 0, TF_CAPITALIZE);
     else
         comboTextAppendStr(&b, "No known route");
@@ -310,7 +313,8 @@ static void EnKanban_GanonTrials(PlayState* play)
         if (shown)
             comboTextAppendStr(&b, (shown & 1) ? TEXT_NL : TEXT_BB TEXT_FAST);
         comboTextAppendStr(&b, labels[i]);
-        comboTextAppendStr(&b, mixed ? TEXT_CZ TEXT_NL : TEXT_CZ " - closest entrance" TEXT_NL);
+        comboTextAppendStr(&b, mixed || gComboConfig.ganonTrialDungeons[i] == ROOM_HINT_PRECOMPLETED ?
+            TEXT_CZ TEXT_NL : TEXT_CZ " - closest entrance" TEXT_NL);
         comboTextAppendRoomHint(&b, gComboConfig.ganonTrialDungeons[i]);
         ++shown;
     }
@@ -321,22 +325,22 @@ void EnKanban_TalkedTo(Actor* thisx, PlayState* play)
 {
     if (thisx->params == ENKANBAN_LOCATION_NAME) {
         EnKanban_LocText(play);
+    } else if (thisx->params == ENKANBAN_JABU_RUTO) {
+        char* b = play->msgCtx.font.msgBuf;
+        comboTextAppendHeader(&b);
+        if (gComboConfig.rutoDungeon == ROOM_HINT_PRECOMPLETED) {
+            comboTextAppendStr(&b, "Ruto is already available" TEXT_NL "throughout Jabu-Jabu.");
+        } else {
+            comboTextAppendStr(&b, "Speak to Ruto in" TEXT_NL);
+            comboTextAppendRoomHint(&b, gComboConfig.rutoDungeon);
+            comboTextAppendStr(&b, ".");
+        }
+        comboTextAppendStr(&b, TEXT_END);
     } else if (thisx->params == ENKANBAN_SPIRIT_LIGHT) {
-        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
-            EnKanban_DungeonHints(play, gComboConfig.spiritLightDungeons,
-                "Align the cobra mirrors in", "Lower the sunlit lift in");
-        else
-            EnKanban_DungeonHints(play, gComboConfig.spiritLightDungeons,
-                "Cobra mirrors - closest entrance", "Sunlit lift - closest entrance");
+        EnKanban_DungeonHints(play, gComboConfig.spiritLightDungeons, "Cobra mirrors", "Sunlit lift");
     } else if (thisx->params == ENKANBAN_FOREST_HALLS) {
-        if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
-            EnKanban_DungeonHints(play, gComboConfig.forestHallDungeons,
-                Config_IsMq(MQ_TEMPLE_FOREST) ? "The west hall's crystal is in" : "The west hall's eye switch is in",
-                "The east hall's frozen eye is in");
-        else
-            EnKanban_DungeonHints(play, gComboConfig.forestHallDungeons,
-                Config_IsMq(MQ_TEMPLE_FOREST) ? "West crystal - closest entrance" : "West eye - closest entrance",
-                "East frozen eye - closest entrance");
+        EnKanban_DungeonHints(play, gComboConfig.forestHallDungeons,
+            Config_IsMq(MQ_TEMPLE_FOREST) ? "West crystal" : "West eye switch", "East frozen eye");
     } else if (thisx->params == ENKANBAN_WATER_LEVELS) {
         EnKanban_WaterLevels(play);
     } else if (thisx->params == ENKANBAN_GANON_TRIALS) {
@@ -368,7 +372,7 @@ void EnKanban_Init(Actor* thisx, PlayState* play) {
         }
         if (this->actor.params == ENKANBAN_LOCATION_NAME || this->actor.params == ENKANBAN_SPIRIT_LIGHT ||
             this->actor.params == ENKANBAN_FOREST_HALLS || this->actor.params == ENKANBAN_WATER_LEVELS ||
-            this->actor.params == ENKANBAN_GANON_TRIALS) {
+            this->actor.params == ENKANBAN_GANON_TRIALS || this->actor.params == ENKANBAN_JABU_RUTO) {
             this->actor.messageId = 0x300;
         }
         this->bounceX = 1;

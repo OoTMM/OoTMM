@@ -36,6 +36,7 @@ typedef struct EnPeehat
     s16 unk_2FA;
 
     s16 animTimer;
+    s16 spawnDelay;
     ColliderCylinder colliderCylinder;
     ColliderJntSph colliderJntSph;
     ColliderJntSphElement colliderJntSphElements[1];
@@ -421,6 +422,7 @@ void EnPeehat_Init(Actor* thisx, PlayState* play)
     this->actor.cullingVolumeDistance = 4000.0f;
     this->actor.cullingVolumeScale = 800.0f;
     this->actor.cullingVolumeDownward = 1800.0f;
+    this->spawnDelay = ENEMY_PEAHAT_SPAWN_DELAY;
     switch (this->actor.params)
     {
         case PEAHAT_TYPE_GROUNDED:
@@ -574,7 +576,7 @@ void EnPeehat_Ground_StateGround(EnPeehat* this, PlayState* play)
         this->actor.flags |= ACTOR_FLAG_ATTENTION_ENABLED;
         if (this->riseDelayTimer == 0)
         {
-            if (this->actor.xzDistToPlayer < this->xzDistToRise)
+            if (!this->spawnDelay && this->actor.xzDistToPlayer < this->xzDistToRise)
             {
                 EnPeehat_Ground_SetStateRise(this);
             }
@@ -607,7 +609,7 @@ void EnPeehat_Flying_StateGrounded(EnPeehat* this, PlayState* play)
 {
     if (IS_DAY)
     {
-        if (this->actor.xzDistToPlayer < this->xzDistToRise)
+        if (!this->spawnDelay && this->actor.xzDistToPlayer < this->xzDistToRise)
         {
             EnPeehat_Flying_SetStateRise(this);
         }
@@ -1289,6 +1291,8 @@ void EnPeehat_Update(Actor* thisx, PlayState* play)
         }
 
         this->actionFunc(this, play);
+        if (this->spawnDelay)
+            --this->spawnDelay;
         if (thisx->update && thisx->params <= 0)
             comboEnemyPeahatLimitCeiling(thisx, play, from);
         if ((play->gameplayFrames & 0x7F) == 0)

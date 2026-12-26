@@ -1,5 +1,6 @@
 "Gerudo Fortress Carpenter 1 Left":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: GF
   exits:
     "GLOBAL": "true"
@@ -28,7 +29,8 @@
     "Gerudo Fortress Carpenter 1 Left": "true"
 
 "Gerudo Fortress Carpenter 2 Bottom":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: GF
   exits:
     "GLOBAL": "true"
@@ -67,7 +69,8 @@
     "Gerudo Fortress Carpenter 4 Top": "true"
 
 "Gerudo Fortress Carpenter 4 Top":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: GF
   exits:
     "GLOBAL": "true"
@@ -136,7 +139,8 @@
     "Gerudo Fortress Kitchen Ledge Near Tunnel": "can_hookshot || has_hover_boots || air_movement || climb_anywhere"
 
 "Gerudo Fortress Carpenter 3":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: GF
   exits:
     "GLOBAL": "true"

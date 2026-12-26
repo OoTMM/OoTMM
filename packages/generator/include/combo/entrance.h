@@ -16,8 +16,11 @@ typedef struct PlayState PlayState;
 
 int Door_RoomHome(PlayState* play);
 u32 Door_DecodeEntrance(u32 entrance);
+int Door_IsCrawlspace(u32 entrance);
 #if defined(GAME_OOT)
 int Door_Respawn(PlayState* play);
+int Door_IsShaftLaunch(void);
+void Door_UpdatePlayerArrival(PlayState* play);
 int Door_SkipHammerTotem(PlayState* play, u16 params);
 #endif
 void Entrance_InitWaterReturn(PlayState* play);

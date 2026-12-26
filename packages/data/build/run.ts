@@ -14,7 +14,7 @@ import { parseFiles } from './files';
 import { parseGossips } from './gossips';
 import { emit, emitJson, loadYaml } from './helpers';
 import { parseMacros } from './macros';
-import { validateWorldDoors, parseWorld } from './world';
+import { prepareWorldDoors, parseWorld } from './world';
 import { parseEnemyLogic } from './enemy-logic';
 
 async function run() {
@@ -45,7 +45,7 @@ async function run() {
     parseLinkAnimations(),
     parseGossips(),
   ]);
-  validateWorldDoors(world, entrances);
+  prepareWorldDoors(world, entrances);
   const checks = await parseChecks({ scenes, npcs });
   const xflagsCount = Array.from(checks.checks.filter((c: any) => c.ov === 'xflag')).length;
   const xflagsCountIds = Object.keys(checks.matches).length;

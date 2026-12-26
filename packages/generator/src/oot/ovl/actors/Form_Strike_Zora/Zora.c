@@ -1068,6 +1068,10 @@ static s16 formMovementCameraMode(FormCombatActor* combat, Camera* camera, s16 m
     int water = camera->setting == CAM_SET_NORMAL3;
     int targeting = p->focusActor || (p->stateFlags1 & (PLAYER_STATE1_Z_TARGETING |
         PLAYER_STATE1_PARALLEL | PLAYER_STATE1_HOSTILE_LOCK_ON | PLAYER_STATE1_LOCK_ON_FORCED_TO_RELEASE));
+    if (swim && swim->phase && swim->phase != FORM_SWIM_AIR && !gOotFormZoraSink &&
+        (p->actor.bgCheckFlags & BGCHECKFLAG_CEILING))
+        return applyTravelCamera(combat, camera, travel);
+
     if (swim && swim->phase && followCamera(camera, p) && camera->bgCamIndex < 0 &&
         (fieldCamera(camera) || water) && !targeting && mode != 1 && movementCameraMode(mode) && !combat->aiming)
     {

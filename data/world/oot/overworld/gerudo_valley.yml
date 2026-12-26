@@ -1,5 +1,6 @@
 "Gerudo Valley":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: GERUDO_VALLEY
   time: flow
   exits:

@@ -176,6 +176,13 @@ int toupper(int c);
 
 int Door_BossRequirement(u32 entrance);
 int Door_SceneBossRequirement(void);
+int Door_UpdatePassage(PlayState* play, Actor* actor);
+void Door_UpdateLaunch(Player* player);
+int Door_FromHole(u32 source);
+int Door_IsSubmergedPassage(PlayState* play, u32 index, int arriving);
+#if defined(GAME_MM)
+void Door_CheckStair(PlayState* play, Actor* actor);
+#endif
 u16 Door_ApplyLock(PlayState* play, s16 actorId, u16 params);
 int Door_HomeUnlocked(PlayState* play, Actor* actor);
 int Door_KeyCount(Actor* actor);

@@ -10,6 +10,7 @@
 #define ENEMY_NATIVE_KEEP_SUB  2u
 
 #define ENEMY_CLUB_MOBLIN_SPAWN_DELAY 60
+#define ENEMY_PEAHAT_SPAWN_DELAY 60
 
 static inline int comboEnemyDarkLinkClashedWithPlayer(Player* fighter, Player* player)
 {

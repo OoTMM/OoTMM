@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/dark_link.h>
 #include <combo/mm/dark_link.h>
 #include <combo/sfx.h>
 
@@ -35,19 +36,22 @@ PATCH_FUNC(0x8082fb68, DarkLink_UpdateHostileLockOn);
 
 static s32 Player_DarkLinkHazardGuard(Player* player, PlayState* play)
 {
+    s32 (*damage)(Player*, PlayState*) = OverlayAddr(0x80834600);
     if (player->actor.id == MM_DARK_LINK_ACTOR_ID && player != GET_PLAYER(play))
     {
+        s32* floorType = OverlayAddr(0x80862b08);
         player->unk_D6A = 0;
         if ((Player_GetHeight(player) - 8.f < player->unk_AB8 * player->actor.scale.y) ||
             (player->actor.bgCheckFlags & BGCHECKFLAG_CRUSHED) ||
-            *(s32*)OverlayAddr(0x80862b08) == 9 ||
+            *floorType == FLOOR_TYPE_9 ||
             (player->stateFlags2 & PLAYER_STATE2_MM_80000000))
         {
             player->stateFlags2 |= PLAYER_STATE2_MM_80000000;
             return 1;
         }
+        return DarkLink_CheckDamage(player, play, floorType, damage);
     }
-    return ((s32(*)(Player*, PlayState*))OverlayAddr(0x80834600))(player, play);
+    return damage(player, play);
 }
 
 PATCH_CALL(0x80845778, Player_DarkLinkHazardGuard);

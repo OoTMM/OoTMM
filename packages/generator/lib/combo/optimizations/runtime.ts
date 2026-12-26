@@ -2,6 +2,7 @@ import type { Game } from '@ootmm/data';
 import type { Patchfile } from '../patch-build/patchfile';
 import type { RomBuilder } from '../rom-builder';
 import { MM_OVERLAY_LOADER, MM_OVERLAY_LOADER_SIZE } from '../config';
+import { prepareOcRegisters } from './oc-registers';
 import { prepareMmMaskCache } from './mask-cache';
 import { FileResolver } from '../file-resolver';
 import CRC32 from 'crc-32';
@@ -248,6 +249,7 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
 
   const oc = mm ? 0x800e7308 : 0x80050118;
   const entry = 0x80000000 + ((get(oc) & 0x3ffffff) << 2);
+  prepareOcRegisters(payload, entry - ram);
   const pair = part('pair');
   if (!mm) write(pair, 48, 0);
   pair.set(words(jump(entry + 0x40), 0), pair.length - 8);

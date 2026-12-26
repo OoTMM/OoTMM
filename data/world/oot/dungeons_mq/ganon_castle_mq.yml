@@ -1,12 +1,13 @@
 "Ganon Castle":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: Ganon
   exits:
     "Ganon Castle Exterior After Bridge": "true"
-  doors:
+  transitions:
     "MQ Ganon Castle Entrance Room Door to Main Room":
       requires: "event(MQ_GANON_OPEN_MAIN)"
-      carry: true
+      carry: "true"
   events:
     MQ_GANON_OPEN_MAIN: "can_clear_encounter(OOT_MQ_GANON_OPEN_MAIN)"
 
@@ -19,34 +20,34 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Stairs": "ganon_barrier"
-    "Ganon Castle Fairy Fountain": "has_lens"
-  doors:
+  transitions:
+    "MQ Ganon Castle Main Room Passage to Fairy Fountain": "has_lens"
     "MQ Ganon Castle Main Room Door to Entrance Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Main Room Door to Forest Trial Stalfos Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Main Room Door to Water Trial Icicle Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Main Room Door to Light Trial Chests Room":
       requires: "can_lift_gold"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Main Room Door to Fire Trial Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Main Room Door to Shadow Trial Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Main Room Door to Spirit Trial Iron Knuckle Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Ganon Castle Fairy Fountain":
+  transitions:
+    "MQ Ganon Castle Fairy Fountain Passage to Main Room": "true"
   dungeon: Ganon
-  exits:
-    "Ganon Castle Main Room": "true"
   locations:
     "MQ Ganon Castle Leftmost Scrub": "business_scrub(0x21)"
     "MQ Ganon Castle Left-Center Scrub": "business_scrub(0x22)"
@@ -64,25 +65,25 @@
 
 "Ganon Castle Light Trial Entrance":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Light Trial Chests Room Door to Light Trial Ocarina Spot Room":
       requires: "event(GANON_MQ_LIGHT_ENEMIES)"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Light Trial Chests Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_LIGHT_ENEMIES: "can_clear_encounter(OOT_MQ_GANON_LIGHT_ENEMIES)"
 
 "Ganon Castle Light Trial Lullaby Hallway":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Light Trial Ocarina Spot Room Door to Light Trial Chests Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Light Trial Chests Room Door to Light Trial Boulders Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Ganon Castle Light Trial Chest": "song_event(0x11)"
 
@@ -90,45 +91,42 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Light Trial Round Boulder Room After Flame Walls": "can_hookshot || climb_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Light Trial Boulders Room Door to Light Trial Chests Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Ganon Castle Light Trial Round Boulder Room After Flame Walls":
   dungeon: Ganon
   exits:
     "Ganon Castle Light Trial Round Boulder Room Before Flame Walls": "can_hookshot || climb_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Light Trial Boulders Room Door to Light Trial End Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Ganon Castle Heart Light 1": "true"
     "MQ Ganon Castle Heart Light 2": "true"
 
 "Ganon Castle Light Trial Ending Room":
   dungeon: Ganon
-  doors:
+  transitions:
+    "MQ Ganon Castle Light Trial Ending Room Passage to Light Barrier": "true"
     "MQ Ganon Castle Light Trial End Room Door to Light Trial Boulders Room":
       requires: "true"
-      carry: true
-  events:
-    GANON_TRIAL_LIGHT: "can_use_light_arrows && has_lens"
-  locations:
-    "MQ Ganon Pot Light End 1": "true"
-    "MQ Ganon Pot Light End 2": "true"
+      carry: "true"
 
 "Ganon Castle Forest Trial Entrance":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Forest Trial Stalfos Room Door to Forest Trial Wind Room":
       requires: "event(GANON_MQ_FOREST_ENEMIES)"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Forest Trial Stalfos Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_FOREST_ENEMIES: "can_clear_encounter(OOT_MQ_GANON_FOREST_ENEMIES)"
   locations:
@@ -138,10 +136,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Forest Trial Wind Room Ending Side": "true" #Can use wind to jump to the other side.
-  doors:
+  transitions:
     "MQ Ganon Castle Forest Trial Wind Room Door to Forest Trial Stalfos Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_CASTLE_MQ_FOREST_WIND_FROZEN_EYE: "has_fire_arrows"
     GANON_CASTLE_MQ_FOREST_WIND_OPEN_EYE: "can_hit_eye_switch"
@@ -153,10 +151,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Forest Trial Wind Room Starting Side": "hookshot_anywhere || (has_hover_boots && climb_anywhere) || (can_longshot && event(GANON_CASTLE_MQ_FOREST_WIND_OPEN_EYE))"
-  doors:
+  transitions:
     "MQ Ganon Castle Forest Trial Wind Room Door to Forest Trial End Room":
       requires: "event(GANON_MQ_FOREST_SWITCH)"
-      carry: true
+      carry: "true"
   events:
     GANON_CASTLE_MQ_FOREST_WIND_FROZEN_EYE: "has_fire"
     GANON_CASTLE_MQ_FOREST_WIND_OPEN_EYE: "can_hit_eye_switch"
@@ -166,10 +164,10 @@
 
 "Ganon Castle Forest Trial Ending Room":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Forest Trial End Room Door to Forest Trial Wind Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_TRIAL_FOREST: "can_use_light_arrows"
   locations:
@@ -180,10 +178,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Fire Trial Ending Ledge": "(has_tunic_goron && (longshot_anywhere || has_hover_boots)) || (has_tunic_goron_strict && ((can_longshot && silver_rupees_ganon_fire) || (hookshot_anywhere && event(GANON_MQ_FIRE_MONOLITH))))"
-  doors:
+  transitions:
     "MQ Ganon Castle Fire Trial Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_FIRE_MONOLITH: "has_tunic_goron && can_lift_gold"
   locations:
@@ -197,10 +195,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Fire Trial Entrance Ledge": "(has_tunic_goron && longshot_anywhere) || (climb_anywhere && has_tunic_goron_strict)"
-  doors:
+  transitions:
     "MQ Ganon Castle Fire Trial Room Door to Fire Trial End Room":
       requires: "silver_rupees_ganon_fire"
-      carry: true
+      carry: "true"
   locations: #Needs checking.
     "MQ Ganon Castle SR Fire Under Pillar": "longshot_anywhere && has_tunic_goron_strict && can_lift_gold" #Needs further testing if actually strict.
     "MQ Ganon Castle SR Fire Center-Left": "longshot_anywhere && has_tunic_goron_strict" #Needs further testing if actually strict.
@@ -210,10 +208,10 @@
 
 "Ganon Castle Fire Trial Ending Room":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Fire Trial End Room Door to Fire Trial Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_TRIAL_FIRE: "can_use_light_arrows"
   locations:
@@ -224,10 +222,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Water Trial Entrance Room Behind Red Ice": "has_blue_fire || hookshot_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Water Trial Icicle Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     MQ_GANON_WATER_BF_SWITCH: "can_use_bow || can_use_slingshot || has_weapon || can_use_sticks || has_explosives_or_hammer" #Bow and Slingshot can hit the switch without killing the Dead Hand Arm
     BLUE_FIRE: "has_bottle && event(MQ_GANON_WATER_BF_SWITCH)"
@@ -254,10 +252,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Water Trial Entrance": "has_blue_fire || climb_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Water Trial Icicle Room Door to Water Trial Blocks Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Ganon Castle Red Ice Water 1": "has_blue_fire"
     "MQ Ganon Castle Red Ice Water 2": "has_blue_fire"
@@ -271,10 +269,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Water Trial Silver Rupee Room Behind Red Ice": "(is_adult && has_blue_fire) || hookshot_anywhere || climb_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Water Trial Blocks Room Door to Water Trial Icicle Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Ganon Castle SR Water Shallow Hole": "true"
     "MQ Ganon Castle SR Water Above Ground": "is_adult || climb_anywhere || hookshot_anywhere"
@@ -292,10 +290,10 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Water Trial Silver Rupee Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Water Trial Blocks Room Door to Water Trial End Room":
       requires: "silver_rupees_ganon_water"
-      carry: true
+      carry: "true"
   locations:
     "MQ Ganon Castle Red Ice Block Silver Rupee Room 1": "has_blue_fire"
     "MQ Ganon Castle Red Ice Block Silver Rupee Room 2": "has_blue_fire"
@@ -306,10 +304,10 @@
 
 "Ganon Castle Water Trial Ending Room":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Water Trial End Room Door to Water Trial Blocks Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_TRIAL_WATER: "can_use_light_arrows"
   locations:
@@ -318,13 +316,13 @@
 
 "Ganon Castle Spirit Trial Entrance":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Spirit Trial Iron Knuckle Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Spirit Trial Iron Knuckle Room Door to Spirit Trial Torch Slugs Room":
       requires: "event(GANON_MQ_SPIRIT_HAMMER_SWITCH)"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_SPIRIT_HAMMER_SWITCH: "(can_hit_eye_switch && soul_iron_knuckle && can_hammer) || (can_hammer && trick(OOT_HAMMER_WALLS))"
 
@@ -332,13 +330,13 @@
   dungeon: Ganon
   exits:
     "Ganon Castle Spirit Trial Sun Room Sun Side": "climb_anywhere || hookshot_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Spirit Trial Torch Slugs Room Door to Spirit Trial Iron Knuckle Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Spirit Trial Torch Slugs Room Door to Spirit Ceiling Web Room":
       requires: "event(GANON_MQ_SPIRIT_CRYSTAL)"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_SPIRIT_CRYSTAL: "has_bombchu"
   locations:
@@ -349,13 +347,13 @@
   exits:
     "Ganon Castle Spirit Wallmaster": "soul_wallmaster && event(GANON_MQ_SPIRIT_ENDING_SUNS)"
     "Ganon Castle Spirit Trial Sun Room Entrance Side": "climb_anywhere || hookshot_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Spirit Ceiling Web Room Door to Spirit Trial End Room":
       requires: "event(GANON_MQ_SPIRIT_ENDING_SUNS)"
-      carry: true
+      carry: "true"
     "MQ Ganon Castle Spirit Ceiling Web Room Door to Spirit Trial Torch Slugs Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_SPIRIT_CRYSTAL: "has_bombchu || can_use_bow || can_hookshot || can_use_slingshot || can_boomerang || has_bombs" #Many ways to hit the crystal from this side.
     GANON_MQ_SPIRIT_ZOMBIES: "can_play_sun || has_weapon || can_use_din || can_hammer" #Trying to do this room with them there is not fair.
@@ -370,10 +368,10 @@
 
 "Ganon Castle Spirit Trial Ending Room":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Spirit Trial End Room Door to Spirit Ceiling Web Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_TRIAL_SPIRIT: "can_use_light_arrows"
   locations:
@@ -381,15 +379,16 @@
     "MQ Ganon Pot Spirit End 2": "true"
 
 "Ganon Castle Shadow Trial Entrance Side":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: Ganon
   exits:
     "Ganon Castle Shadow Trial Middle Beamos Area 1": "event(GANON_MQ_SHADOW_PROGRESSION_FROM_ENTRANCE)"
     "Ganon Castle Shadow Trial Ending Side": "climb_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Shadow Trial Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_MQ_SHADOW_BOMBFLOWER_FROM_ENTRANCE: "can_use_bow || ((longshot_anywhere || (has_lens && ((is_adult && has_hover_boots) || hookshot_anywhere))) && (can_use_din || has_bombflowers))"
     GANON_MQ_SHADOW_PROGRESSION_FROM_ENTRANCE: "longshot_anywhere || (has_lens && hookshot_anywhere) || (has_lens && ((can_hookshot && event(GANON_MQ_SHADOW_BOMBFLOWER_FROM_ENTRANCE)) || (is_adult && has_hover_boots)))"
@@ -433,17 +432,17 @@
   exits:
     "Ganon Castle Shadow Trial Middle Beamos Area 2": "has_lens || hookshot_anywhere"
     "Ganon Castle Shadow Trial Entrance Side": "climb_anywhere"
-  doors:
+  transitions:
     "MQ Ganon Castle Shadow Trial Room Door to Shadow Trial End Room":
       requires: "silver_rupees_ganon_shadow"
-      carry: true
+      carry: "true"
 
 "Ganon Castle Shadow Trial Ending Room":
   dungeon: Ganon
-  doors:
+  transitions:
     "MQ Ganon Castle Shadow Trial End Room Door to Shadow Trial Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GANON_TRIAL_SHADOW: "can_use_light_arrows"
   locations:
@@ -455,3 +454,13 @@
   exits:
     "Ganon Castle Main Room": "true"
     "Ganon Castle Tower": "ganon_barrier"
+
+"MQ Ganon Castle Light Barrier":
+  transitions:
+    "MQ Ganon Castle Light Barrier Passage to Light Trial Ending Room": "true"
+  dungeon: Ganon
+  events:
+    GANON_TRIAL_LIGHT: "can_use_light_arrows && has_lens"
+  locations:
+    "MQ Ganon Pot Light End 1": "true"
+    "MQ Ganon Pot Light End 2": "true"

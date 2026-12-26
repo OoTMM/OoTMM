@@ -88,7 +88,14 @@ static void nativePeahatUpdate(Actor* actor, PlayState* play)
     night = gSave.isNight;
     gSave.isNight = nativePeahatNight(play);
     actor->update = update;
+    f32 distance = actor->xzDistToPlayer;
+    if (actor->shape.face > 0)
+    {
+        --actor->shape.face;
+        actor->xzDistToPlayer = 10000.f;
+    }
     update(actor, play);
+    actor->xzDistToPlayer = distance;
     gSave.isNight = night;
     if (actor->update == update)
     {
@@ -135,7 +142,10 @@ static void nativePeahatInit(Actor* actor, PlayState* play)
     actor->init = NULL;
     gSave.isNight = night;
     if (actor->update == profile->update)
+    {
+        actor->shape.face = ENEMY_PEAHAT_SPAWN_DELAY;
         actor->update = nativePeahatUpdate;
+    }
 }
 
 Actor* comboEnemyNativePeahatSpawn(ActorContext* ctx, ActorEntry* entry, PlayState* play)
@@ -163,7 +173,10 @@ Actor* comboEnemyNativePeahatSpawn(ActorContext* ctx, ActorEntry* entry, PlaySta
         if (!profile || actor->update != profile->update)
             Actor_Kill(actor);
         else
+        {
+            actor->shape.face = ENEMY_PEAHAT_SPAWN_DELAY;
             actor->update = nativePeahatUpdate;
+        }
     }
     return actor;
 }

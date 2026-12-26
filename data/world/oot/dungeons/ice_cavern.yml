@@ -1,10 +1,10 @@
 "Ice Cavern":
+  transitions:
+    "Ice Cavern Entrance Passage to Freezard Room": "true"
   dungeon: IC
   exits:
     "GLOBAL": "true"
     "Zora Fountain Frozen": "true"
-    "Ice Cavern Scythe": "can_clear_encounter(OOT_ICE_ENTRY_FREEZARDS)"
-    "Ice Cavern After Boss Corridor": "can_sink && (climb_anywhere || hookshot_anywhere)"
   locations:
     "Ice Cavern Rupee Ice": "has_blue_fire"
     "Ice Cavern Entrance Big Fairy": "can_play_storms"
@@ -20,19 +20,23 @@
 
 "Ice Cavern After Boss Corridor":
   dungeon: IC
-  exits:
-    "Ice Cavern": "can_sink"
-  doors:
+  transitions:
+    "Ice Cavern After Boss Corridor Passage to Freezard Room":
+      requires: "can_sink"
+      carry: "false"
     "Ice Cavern After Boss Corridor Door to Boss Room":
       requires: "can_sink"
-      carry: false
+      carry: "false"
 
 "Ice Cavern Scythe":
+  transitions:
+    "Ice Cavern Scythe Passage to Entrance Corridor":
+      requires: "true"
+      vanilla: "false"
+    "Ice Cavern Scythe Passage to HP Room": "has_blue_fire"
+    "Ice Cavern Scythe Passage to North Corridor": "(is_adult || can_use_deku_flower || climb_anywhere || hookshot_anywhere) && silver_rupees_ic_scythe"
+    "Ice Cavern Scythe Passage to West Corridor": "has_blue_fire"
   dungeon: IC
-  exits:
-    "Ice Cavern HP Room": "has_blue_fire"
-    "Ice Cavern Block Room": "has_blue_fire"
-    "Ice Cavern First Fire Room": "(is_adult || can_use_deku_flower || climb_anywhere || hookshot_anywhere) && silver_rupees_ic_scythe"
   locations:
     "Ice Cavern GS Scythe Room": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword || can_use_sticks || has_ranged_weapon || has_explosives || can_use_din)))"
     "Ice Cavern SR Scythe Left": "break_icicle_ice_cavern"
@@ -55,6 +59,10 @@
     "Ice Cavern Icicle Scythe 3": "break_icicle_ice_cavern"
 
 "Ice Cavern HP Room":
+  transitions:
+    "Ice Cavern HP Room Passage to Scythe":
+      requires: "true"
+      vanilla: "false"
   dungeon: IC
   events:
     BLUE_FIRE: "has_bottle"
@@ -79,6 +87,10 @@
     "Ice Cavern Red Ice Compass 2": "has_blue_fire"
 
 "Ice Cavern First Fire Room":
+  transitions:
+    "Ice Cavern First Fire Room Passage to North Corridor":
+      requires: "true"
+      vanilla: "false"
   dungeon: IC
   events:
     BLUE_FIRE: "has_bottle"
@@ -95,10 +107,10 @@
     "Ice Cavern Red Ice Map 2": "has_blue_fire"
 
 "Ice Cavern Block Room":
+  transitions:
+    "Ice Cavern Block Room Passage to Pre-Boss Corridor": "silver_rupees_ic_block"
+    "Ice Cavern Block Room Passage to West Corridor": "true"
   dungeon: IC
-  exits:
-    "Ice Cavern Scythe": "true"
-    "Ice Cavern Pre-Boss Corridor": "silver_rupees_ic_block"
   events:
     BLUE_FIRE: "has_bottle"
   locations:
@@ -122,10 +134,10 @@
   dungeon: IC
   exits:
     "Ice Cavern End Water Pit": "event(ICE_FINAL_ROOM_CLEAR) && can_swim_or_sink"
-  doors:
+  transitions:
     "Ice Cavern Boss Room Door to Pre-Boss Corridor":
       requires: "event(ICE_FINAL_ROOM_CLEAR)"
-      carry: true
+      carry: "true"
   events:
     ICE_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_ICE_CAVERN_WOLFOS)"
   locations:
@@ -136,19 +148,18 @@
   dungeon: IC
   exits:
     "Ice Cavern End": "can_swim"
-  doors:
+  transitions:
     "Ice Cavern Boss Room Door to After Boss Corridor":
       requires: "can_sink"
-      carry: false
+      carry: "false"
 
 "Ice Cavern Pre-Boss Corridor":
   dungeon: IC
-  exits:
-    "Ice Cavern Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
-  doors:
+  transitions:
+    "Ice Cavern Pre-Boss Corridor Passage to Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
     "Ice Cavern Pre-Boss Corridor Door to Boss Room":
       requires: "has_blue_fire || climb_anywhere || hookshot_anywhere"
-      carry: true
+      carry: "true"
   locations:
     "Ice Cavern Pot Red Ice 1": "true"
     "Ice Cavern Pot Red Ice 2": "true"
@@ -163,3 +174,30 @@
     "Ice Cavern Red Ice After Block 1": "has_blue_fire"
     "Ice Cavern Red Ice After Block 2": "has_blue_fire"
     "Ice Cavern Red Ice After Block 3": "has_blue_fire"
+
+"Ice Cavern Freezard Room":
+  transitions:
+    "Ice Cavern Freezard Room Passage to Entrance": "true"
+    "Ice Cavern Freezard Room Passage to After Boss Corridor":
+      requires: "can_sink && (climb_anywhere || hookshot_anywhere)"
+      carry: "false"
+    "Ice Cavern Freezard Room Passage to Entrance Corridor": "can_clear_encounter(OOT_ICE_ENTRY_FREEZARDS)"
+  dungeon: IC
+
+"Ice Cavern Entrance Corridor":
+  transitions:
+    "Ice Cavern Entrance Corridor Passage to Freezard Room": "true"
+    "Ice Cavern Entrance Corridor Passage to Scythe": "true"
+  dungeon: IC
+
+"Ice Cavern North Corridor":
+  transitions:
+    "Ice Cavern North Corridor Passage to Scythe": "true"
+    "Ice Cavern North Corridor Passage to First Fire Room": "true"
+  dungeon: IC
+
+"Ice Cavern West Corridor":
+  transitions:
+    "Ice Cavern West Corridor Passage to Scythe": "true"
+    "Ice Cavern West Corridor Passage to Block Room": "true"
+  dungeon: IC

@@ -75,7 +75,10 @@ const layouts: DoorLayoutCase[] = [
 ];
 
 test.each(layouts)('uses the physical doors and key pools for $name', async ({ mqDungeons, jpLayouts, keys }) => {
-  const opts = options({ seed: 'MQ-DOORS', settings: { erDoors: 'full', mqDungeons, jpLayouts, smallKeyShuffleOot: keys } });
+  const opts = options({ seed: 'MQ-DOORS', settings: {
+    erDoors: 'full', erDoorsVerticalHoles: true, erDoorsHorizontalHoles: true, erDoorsStaircases: true,
+    mqDungeons, jpLayouts, smallKeyShuffleOot: keys,
+  } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);
   const pairs = Object.values(ENTRANCES).filter(e => e.type === 'door' && !(e.id & 1));
   const active = pairs.filter(e => world.areas[e.from]?.exits[e.to]);
@@ -109,7 +112,7 @@ test.each(layouts)('uses the physical doors and key pools for $name', async ({ m
 test.each([0x116900, 0x216900])('Forest well inherits the mixed garden home in scene %i', base => {
   const doors = new Map<number, number>();
   for (const door of Object.values(ENTRANCES)) {
-    if (door.type === 'door' && (door.id & ~0xff) === base) {
+    if (door.type === 'door' && (door.id & ~0xff) === base && door.passage !== 'vertical') {
       const room = physicalRoom(door.id)! & 0xff;
       doors.set(door.id, room === 7 || room === 8 ? 5 : 3);
     }
@@ -122,7 +125,7 @@ test.each([0x116900, 0x216900])('Forest well inherits the mixed garden home in s
 
 const doorShuffleModes = ['none', 'ownDungeon', 'ownGame', 'full'] as const;
 
-test.each(doorShuffleModes)('Jabu rooms provide Ruto locally with door shuffle set to %s', async erDoors => {
+test.each(doorShuffleModes)('Only the original room unlocks Ruto with door shuffle set to %s', async erDoors => {
   for (const mq of [false, true]) {
     const opts = options({ seed: 'DOOR-RUTO', settings: {
       erDoors, soulsNpcOot: true, mqDungeons: { type: mq ? 'all' : 'none' },
@@ -135,7 +138,7 @@ test.each(doorShuffleModes)('Jabu rooms provide Ruto locally with door shuffle s
 
     for (const area of mq ? ['Big Octo Room'] : ['Parasite Fork', 'Big Octo']) {
       expect(available(area, false)).toBe(false);
-      expect(available(area, true)).toBe(erDoors !== 'none');
+      expect(available(area, true)).toBe(false);
     }
     const original = mq ? 'Ruto Section Bottom Floor' : 'Hole Room';
     expect(available(original, false)).toBe(false);

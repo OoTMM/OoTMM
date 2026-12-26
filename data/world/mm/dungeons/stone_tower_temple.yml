@@ -14,16 +14,16 @@
   exits:
     "Stone Tower Temple": "true"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Stone Tower Temple Entrance Room Door to West Garden":
       requires: "true"
-      carry: true
+      carry: "true"
     "Stone Tower Temple Entrance Room Door to Eyegore Bridge Room":
       requires: "!setting(erDoors, none) || event(STONE_TOWER_BRIDGE_OPEN)"
-      carry: true
+      carry: "true"
     "Stone Tower Temple Entrance Room Door to Deep Water Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Entrance Chest": "has_arrows || can_use_slingshot"
     "Stone Tower Temple Entrance Switch Chest": "event(STONE_TOWER_ENTRANCE_CHEST_SWITCH)"
@@ -40,10 +40,10 @@
   exits:
     "Stone Tower Temple West Garden": "can_play_emptiness && has_mask_goron && (has_explosives || trick_keg_explosives)"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Stone Tower Temple West Garden Door to Entrance Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Crate Maze Large 1": "has_explosives || trick_keg_explosives"
     "Stone Tower Temple Crate Maze Large 2": "has_explosives || trick_keg_explosives"
@@ -56,12 +56,14 @@
 "Stone Tower Temple West Garden":
   dungeon: ST
   exits:
-    "Stone Tower Temple Under West Garden": "true"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Stone Tower Temple West Garden Hole to Under West Garden":
+      requires: "has_explosives"
+    "Stone Tower Temple West Garden Stairs to Under West Garden": "true"
     "Stone Tower Temple West Garden Door to Eyegore Bridge Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     STONE_TOWER_WEST_GARDEN_LIGHT: "has_explosives"
   locations:
@@ -73,9 +75,11 @@
     "Stone Tower Temple Grass Garden 6": "true"
 
 "Stone Tower Temple Under West Garden":
+  transitions:
+    "Stone Tower Temple Under West Garden Stairs to West Garden": "true"
   dungeon: ST
   exits:
-    "Stone Tower Temple West Garden": "true"
+    "Stone Tower Temple Garden Floor Opening": "true"
     "Stone Tower Temple Under West Garden After Block": "(event(STONE_TOWER_WEST_GARDEN_LIGHT) && has_mirror_shield) || can_use_light_arrows || short_hook_anywhere || (can_hookshot && has_hover_boots && trick(MM_STT_LAVA_BLOCK_HOVERS) && (has_weapon || has_mask_bunny))"
     "WARP_SONGS": "true"
   locations:
@@ -103,10 +107,10 @@
     "Stone Tower Temple Center Water": "can_swim_or_sink"
     "Stone Tower Temple Water Bridge": "(can_goron_bomb_jump && can_use_ice_arrows) || short_hook_anywhere"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Stone Tower Temple Eyegore Bridge Room Door to West Garden":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Center Sun Block Chest": "short_hook_anywhere || (can_use_light_arrows && ((can_goron_bomb_jump && can_use_ice_arrows) || event(ST_WATER_CRYSTAL)))"
     "Stone Tower Temple Rupee Center Room Left": "can_use_light_arrows || short_hook_anywhere"
@@ -115,8 +119,8 @@
 "Stone Tower Temple Center East":
   dungeon: ST
   exits:
+    "Stone Tower Temple Center Tunnel Entrance": "underwater_walking || short_hook_anywhere || can_dive_small"
     "Stone Tower Temple Center Water": "can_swim_or_sink"
-    "Stone Tower Temple East": "underwater_walking || short_hook_anywhere || can_dive_small"
     "Stone Tower Temple Water Bridge": "(can_goron_bomb_jump && can_use_ice_arrows) || short_hook_anywhere"
     "WARP_SONGS": "true"
   events:
@@ -132,9 +136,9 @@
 "Stone Tower Temple Center Water":
   dungeon: ST
   exits:
+    "Stone Tower Temple Center Tunnel Entrance": "has_mask_zora"
     "Stone Tower Temple Center West": "has_mask_zora"
     "Stone Tower Temple Center East": "has_mask_zora || (soul_enemy(SOUL_ENEMY_DEXIHAND) && can_swim)"
-    "Stone Tower Temple East Water": "has_mask_zora"
 
 "Stone Tower Temple East":
   dungeon: ST
@@ -142,10 +146,10 @@
     "Stone Tower Temple East Water": "can_swim_or_sink"
     "WARP_SONGS": "true"
     "Stone Tower Temple East Before Block": "event(STONE_TOWER_EAST_ENTRY_BLOCK) || short_hook_anywhere"
-  doors:
+  transitions:
     "Stone Tower Temple Deep Water Room Door to Mirrors Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     STONE_TOWER_EAST_ENTRY_BLOCK: "has_mirror_shield || can_use_light_arrows"
     STONE_TOWER_WATER_CHEST_SUN: "can_use_ice_arrows && can_use_light_arrows"
@@ -164,18 +168,21 @@
   exits:
     "WARP_SONGS": "true"
     "Stone Tower Temple East": "can_use_light_arrows || event(STONE_TOWER_EAST_ENTRY_BLOCK) || short_hook_anywhere"
-  doors:
+  transitions:
     "Stone Tower Temple Deep Water Room Door to Entrance Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     STONE_TOWER_EAST_ENTRY_BLOCK: "can_use_light_arrows"
 
 "Stone Tower Temple East Water":
+  transitions:
+    "Stone Tower Temple East Water Passage to Center Water":
+      requires: "has_mask_zora || can_dive_small || (has_tunic_zora && has_iron_boots)"
+      carry: "false"
   dungeon: ST
   exits:
     "Stone Tower Temple East": "can_swim"
-    "Stone Tower Temple Center Water": "has_mask_zora || can_dive_small || (has_tunic_zora && has_iron_boots)" # Might involve getting thrown by the dexihand, but the player can immediately go back inside water so it's fine
   events:
     STONE_TOWER_WATER_CHEST_SWITCH: "underwater_walking"
   locations:
@@ -191,10 +198,10 @@
   exits:
     "WARP_SONGS": "true"
     "Stone Tower Temple Mirrors Room Back": "((has_mask_goron || can_hammer) && has_mirror_shield) || can_use_light_arrows || short_hook_anywhere"
-  doors:
+  transitions:
     "Stone Tower Temple Mirrors Room Door to Deep Water Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Mirrors Room Center Chest": "((has_mask_goron || can_hammer) && has_mirror_shield) || can_use_light_arrows"
     "Stone Tower Temple Mirrors Room Right Chest": "((has_mask_goron || can_hammer) && has_mirror_shield) || can_use_light_arrows || short_hook_anywhere"
@@ -206,10 +213,10 @@
   exits:
     "WARP_SONGS": "true"
     "Stone Tower Temple Mirrors Room": "can_use_light_arrows || short_hook_anywhere"
-  doors:
+  transitions:
     "Stone Tower Temple Mirrors Room Door to Wind Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Crate Mirrors 1": "((has_mask_goron || can_hammer) && has_mirror_shield) || can_use_light_arrows || short_hook_anywhere"
     "Stone Tower Temple Crate Mirrors 2": "((has_mask_goron || can_hammer) && has_mirror_shield) || can_use_light_arrows || short_hook_anywhere"
@@ -219,10 +226,10 @@
   exits:
     "WARP_SONGS": "true"
     "Stone Tower Temple Wind Room Back": "has_mask_deku || (!setting(jpLayouts, ST) && can_use_light_arrows) || (short_hook_anywhere && has_weapon && trick(MM_ST_UPDRAFTS)) || hookshot_anywhere"
-  doors:
+  transitions:
     "Stone Tower Temple Wind Room Door to Mirrors Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Wind Room Ledge Chest": "has_mask_deku || (trick(MM_ST_UPDRAFTS) && (short_hook_anywhere || (has_hover_boots && has_iron_boots))) || hookshot_anywhere"
     "Stone Tower Temple Wind Room Jail Chest": "(has_mask_deku || (!setting(jpLayouts, ST) && can_use_light_arrows) || (short_hook_anywhere && has_weapon && trick(MM_ST_UPDRAFTS)) || hookshot_anywhere) && (has_mask_goron || (can_hammer && has_iron_boots && has_mask_bunny && trick(MM_STT_LAVA_SWITCH_HAMMER)))"
@@ -238,10 +245,10 @@
   exits:
     "WARP_SONGS": "true"
     "Stone Tower Temple Wind Room": "true"
-  doors:
+  transitions:
     "Stone Tower Temple Wind Room Door to Light Arrow Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Pot Wind Room 1": "has_mask_deku || (!setting(jpLayouts, ST) && can_use_light_arrows) || (short_hook_anywhere && has_weapon && trick(MM_ST_UPDRAFTS)) || hookshot_anywhere"
     "Stone Tower Temple Pot Wind Room 2": "has_mask_deku || (!setting(jpLayouts, ST) && can_use_light_arrows) || (short_hook_anywhere && has_weapon && trick(MM_ST_UPDRAFTS)) || hookshot_anywhere"
@@ -252,13 +259,13 @@
   dungeon: ST
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Stone Tower Temple Light Arrow Room Door to Before Water Bridge":
       requires: "can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
-      carry: true
+      carry: "true"
     "Stone Tower Temple Light Arrow Room Door to Wind Room":
       requires: "!setting(erDoors, none) && can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
-      carry: true
+      carry: "true"
   locations:
     "Stone Tower Temple Light Arrow": "can_clear_encounter(MM_STONE_TOWER_GARO_MASTER)"
 
@@ -266,13 +273,13 @@
   dungeon: ST
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Stone Tower Temple Before Water Bridge Door to Eyegore Bridge Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Stone Tower Temple Before Water Bridge Door to Light Arrow Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     FAIRY: "true"
   locations:
@@ -301,14 +308,32 @@
     "Stone Tower Temple Center East": "short_hook_anywhere || (can_goron_bomb_jump && can_use_ice_arrows)"
     "Stone Tower Temple Center West": "short_hook_anywhere || (can_goron_bomb_jump && can_use_ice_arrows)"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Stone Tower Temple Eyegore Bridge Room Door to Entrance Room":
       requires: "event(STONE_TOWER_BRIDGE_OPEN)"
-      carry: true
+      carry: "true"
     "Stone Tower Temple Eyegore Bridge Room Door to Before Water Bridge":
       requires: "event(STONE_TOWER_BRIDGE_OPEN)"
-      carry: true
+      carry: "true"
   events:
     STONE_TOWER_BRIDGE_OPEN: "can_clear_encounter(MM_STONE_TOWER_EYEGORE)"
   locations:
     "Stone Tower Temple Water Bridge Chest": "can_clear_encounter(MM_STONE_TOWER_EYEGORE)"
+
+"Stone Tower Temple Garden Floor Opening":
+  transitions:
+    "Stone Tower Temple Under West Garden Hole to West Garden":
+      requires: "true"
+      vanilla: "false"
+  dungeon: ST
+  exits:
+    "Stone Tower Temple Under West Garden": "true"
+
+"Stone Tower Temple Center Tunnel Entrance":
+  exits:
+    "Stone Tower Temple Center Water": "true"
+  dungeon: ST
+  transitions:
+    "Stone Tower Temple Center Water Passage to East Water":
+      requires: "true"
+      carry: "false"

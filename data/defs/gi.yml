@@ -1030,4 +1030,5 @@
 - { id: OOT_KEY_RING_TOWER, type: KEY, add: [OOT_KEY_RING, SCE_OOT_GANON_TOWER], flags: 0x80, draw: [SMALL_KEY, 0], object: [oot, 0x00aa], name: "the <C0>Key Ring (Ganon's Tower)" }
 - { id: MM_SMALL_KEY_IST, type: KEY, add: [MM_SMALL_KEY, 9], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "a <C0>Small Key (Inverted Stone Tower)" }
 - { id: MM_KEY_RING_IST, type: KEY, add: [MM_KEY_RING, 9], flags: 0xa0, draw: [SMALL_KEY, 0], object: [mm, 0x0086], name: "the <C0>Key Ring (Inverted Stone Tower)" }
+- { id: OOT_BOSS_KEY_DT, type: BOSS_KEY, add: [OOT_BOSS_KEY, SCE_OOT_DEKU_TREE], flags: 0x80, draw: BOSS_KEY, object: [oot, 0x00b9], name: "the <C0>Boss Key (Deku Tree)" }
 - { id: MM_SCOOP, flags: 0x00 } # Scoop, MUST be the last entry

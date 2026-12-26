@@ -81,7 +81,8 @@ typedef struct ALIGNED(16)
     u8              soulsEnemyMmOverflow[8];
     u8              spiritMirrorPuzzleFlags;
     u8              masksGivenOnMoon[27];
-    u8              heldStick;
+    u8              fromHole:1;
+    u8              heldStick:7;
     u8              storedRuto;
     s16             stickTimer;
     u8              homeLocks[16];

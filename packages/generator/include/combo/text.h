@@ -92,6 +92,7 @@ void comboTextAppendNpcReward(char** b, s16 npcId, s16 gi, int importance);
 void comboTextMessageCantBuy(PlayState* play, int flags);
 void comboTextMessageNoRupees(PlayState* play, int flags);
 void comboTextAppendDungeonName(char** buffer, u8 dungeonId, const char* prefix);
+#define ROOM_HINT_PRECOMPLETED 0xfe
 void comboTextAppendRoomHint(char** buffer, u8 dungeonId);
 void comboTextAppendBossName(char** buffer, u8 bossId, const char* prefix);
 void comboTextAppendOrd(char** b, int num);

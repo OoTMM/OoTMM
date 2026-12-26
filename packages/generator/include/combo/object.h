@@ -16,13 +16,6 @@ extern const ObjectData kObjectsTable[];
 extern const ObjectData kExtraObjectsTable[];
 extern ObjectData kCustomObjectsTable[];
 
-typedef struct
-{
-    u16 objectId;
-    u16 offsets[8];
-}
-ObjectPatch;
-
 #define OBJ_OOT_GI_KEY              0x0aa
 #define OBJ_OOT_GI_JEWEL            0x0ad
 #define OBJ_OOT_GI_MELODY           0x0b6

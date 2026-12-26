@@ -14,6 +14,7 @@
 #include <combo/enemy_debris.h>
 #if defined(GAME_OOT)
 #include <combo/actor_ovl.h>
+#include <combo/dark_link.h>
 #include <combo/enemy_oot_enemizer.h>
 #endif
 #if defined(GAME_MM)
@@ -949,15 +950,16 @@ static s32 nativeDarkLinkPlayerDamage(Player* player, PlayState* play)
     {
         s8* environmentalDamage = (s8*)((u8*)player + 0xa76);
         f32 crushHeight = *(f32*)((u8*)player + 0x6b4);
-        s32 floorType = *(s32*)OverlayAddr(0x808514a4);
+        s32* floorType = OverlayAddr(0x808514a4);
         *environmentalDamage = 0;
         if (Player_GetHeight(player) - 8.f < crushHeight * player->actor.scale.y ||
-            (player->actor.bgCheckFlags & BGCHECKFLAG_CRUSHED) || floorType == 9 ||
+            (player->actor.bgCheckFlags & BGCHECKFLAG_CRUSHED) || *floorType == FLOOR_TYPE_9 ||
             (player->stateFlags2 & PLAYER_STATE2_31))
         {
             nativeDarkLinkRecover(player, play);
             return 1;
         }
+        return DarkLink_CheckDamage(player, play, floorType, damage);
     }
     return damage(player, play);
 }
@@ -1594,6 +1596,19 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
     return actor;
 }
 
+#if defined(GAME_OOT)
+typedef struct
+{
+    ActorEntry* list;
+    u32 firstKey;
+    u16 scene;
+    u8 count;
+    u8 mq;
+} OotEnemizerRoomKeys;
+
+static OotEnemizerRoomKeys sOotEnemizerRoomKeys[32];
+#endif
+
 static int nativeRoomRecord(PlayState* play, const ActorEntry* entry, NativePlacement* record, int* instancePlacement)
 {
     s32 room = play->roomCtx.curRoom.num;
@@ -1604,6 +1619,10 @@ static int nativeRoomRecord(PlayState* play, const ActorEntry* entry, NativePlac
     if (!sNativePlacementVrom || room < 0 || room >= 32 || room >= play->numRooms || !files || !segment)
         return 0;
 #if defined(GAME_OOT)
+    const OotEnemizerRoomKeys* keys = &sOotEnemizerRoomKeys[room];
+    if (!play->numActorEntries && keys->mq && keys->scene == play->sceneId &&
+        gCurrentSpawnActorNum < keys->count && entry == &keys->list[gCurrentSpawnActorNum])
+        return nativePlacementLookup(keys->firstKey + gCurrentSpawnActorNum, record);
     if (comboMqEnemyPlacementKey(play, entry, &key))
         return nativePlacementLookup(key, record);
 #endif
@@ -2432,17 +2451,8 @@ int comboEnemyDefeatState(const Actor* actor, const EnemyDefeatTransition* t, co
 }
 
 #if defined(GAME_OOT)
-typedef struct
-{
-    ActorEntry* list;
-    u32 firstKey;
-    u16 scene;
-    u8 count;
-    u8 mq;
-} OotEnemizerRoomKeys;
-
-static OotEnemizerRoomKeys sOotEnemizerRoomKeys[32];
 static const ActorEntry* sClearedMeadowWolfos;
+static u8 sDcStarted;
 
 static void ootEnemizerCaptureKeys(PlayState* play, ActorEntry* list, u32 count)
 {
@@ -2455,8 +2465,11 @@ static void ootEnemizerCaptureKeys(PlayState* play, ActorEntry* list, u32 count)
     room = play->roomCtx.curRoom.num;
     if (room < 0 || room >= 32)
         return;
-    if (play->sceneId == 1 && room == 3)
+    if (play->sceneId == SCE_OOT_DODONGO_CAVERN && room == 3)
+    {
+        sDcStarted = 0;
         comboOotEnemizerResetLizalfos();
+    }
     state = &sOotEnemizerRoomKeys[room];
     memset(state, 0, sizeof(*state));
     if (!list || !count || count > 255)
@@ -2549,6 +2562,40 @@ static int ootHallwayDefer(PlayState* play, ActorEntry* entry)
     return 1;
 }
 
+static int ootSpawnDeferredSlots(PlayState* play, u32* slots)
+{
+    s32 room = play->roomCtx.curRoom.num;
+    OotEnemizerRoomKeys* keys = &sOotEnemizerRoomKeys[room];
+    if (!comboEnemyRoomModelsPreload(play))
+        return 0;
+    u8 previousActor = gCurrentSpawnActorNum;
+    ActorEntry* previousList = sRoomList;
+    u32 previousCount = sRoomCount;
+    s32 previousRoom = sListRoom;
+    if (gForeignEnemyRegistryVrom)
+    {
+        if (!sRooms[room].visit || !sRooms[room].listVrom)
+            return 0;
+        sRoomList = keys->list;
+        sRoomCount = keys->count;
+        sListRoom = room;
+    }
+    for (u32 slot = 0; slot < keys->count; ++slot)
+    {
+        u32 mask = 1u << (slot & 31);
+        if (!(slots[slot >> 5] & mask))
+            continue;
+        slots[slot >> 5] &= ~mask;
+        gCurrentSpawnActorNum = slot;
+        comboEnemySpawnRoomEntry(&play->actorCtx, &keys->list[slot], play);
+    }
+    sRoomList = previousList;
+    sRoomCount = previousCount;
+    sListRoom = previousRoom;
+    gCurrentSpawnActorNum = previousActor;
+    return 1;
+}
+
 static void ootHallwayPostFrame(PlayState* play)
 {
     s32 room = play->roomCtx.curRoom.num;
@@ -2569,33 +2616,52 @@ static void ootHallwayPostFrame(PlayState* play)
     }
     if (ready < wait->geometries || !play->colCtx.dyna.polyList)
         return;
-    if (!comboEnemyRoomModelsPreload(play))
+    ootSpawnDeferredSlots(play, wait->slots);
+}
+
+static void ootDcLizalfosPostFrame(PlayState* play)
+{
+    OotEnemizerRoomKeys* keys = &sOotEnemizerRoomKeys[3];
+    if (play->sceneId != SCE_OOT_DODONGO_CAVERN || play->roomCtx.curRoom.num != 3 ||
+        play->roomCtx.status || play->roomCtx.prevRoom.num >= 0 || play->pauseCtx.state ||
+        play->numActorEntries || sDeferRoomActors || keys->scene != play->sceneId || keys->count < 5)
         return;
-    u8 previousActor = gCurrentSpawnActorNum;
-    ActorEntry* previousList = sRoomList;
-    u32 previousCount = sRoomCount;
-    s32 previousRoom = sListRoom;
-    if (gForeignEnemyRegistryVrom)
+
+    Vec3f* pos = &GET_PLAYER(play)->actor.world.pos;
+    for (Actor* door = play->actorCtx.actors[ACTORCAT_DOOR].first; door; door = door->next)
     {
-        if (!sRooms[room].visit || !sRooms[room].listVrom)
-            return;
-        sRoomList = keys->list;
-        sRoomCount = keys->count;
-        sListRoom = room;
-    }
-    for (u32 slot = 0; slot < keys->count; ++slot)
-    {
-        u32 mask = 1u << (slot & 31);
-        if (!(wait->slots[slot >> 5] & mask))
+        int flag = door->params & 0x3f;
+        if (door->id != ACTOR_DOOR_SHUTTER || (flag != 5 && flag != 6) || !door->update)
             continue;
-        wait->slots[slot >> 5] &= ~mask;
-        gCurrentSpawnActorNum = slot;
-        comboEnemySpawnRoomEntry(&play->actorCtx, &keys->list[slot], play);
+        int floor = flag - 5;
+        float dx = pos->x - door->home.pos.x;
+        float dz = pos->z - door->home.pos.z;
+        float dy = pos->y - door->home.pos.y;
+        if ((sDcStarted & (1 << floor)) || dy < -100.f || dy > 100.f ||
+            dx * dx + dz * dz > 150.f * 150.f || Flags_GetSwitch(play, flag))
+            continue;
+
+        int other = floor ^ 1;
+        int retiring = 0;
+        for (Actor* a = play->actorCtx.actors[ACTORCAT_ENEMY].first; a; a = a->next)
+        {
+            if (a->id != ACTOR_EN_ZF || a->room != 3 || (u16)a->params > 1)
+                continue;
+            a->actorIndex = 0xff;
+            Actor_Kill(a);
+            retiring = 1;
+        }
+        if (retiring)
+        {
+            sDcStarted &= ~(1 << other);
+            return;
+        }
+
+        u32 slots[8] = { 3u << (1 + 2 * floor) };
+        if (ootSpawnDeferredSlots(play, slots))
+            sDcStarted |= 1 << floor;
+        return;
     }
-    sRoomList = previousList;
-    sRoomCount = previousCount;
-    sListRoom = previousRoom;
-    gCurrentSpawnActorNum = previousActor;
 }
 
 int comboEnemyActorPlacementKey(Actor* actor, PlayState* play, u32* out)
@@ -2895,6 +2961,9 @@ void comboEnemySpawnRoomEntry(ActorContext* ctx, ActorEntry* entry, PlayState* p
             }
         }
     }
+    if (sDeferRoomActors && play->sceneId == SCE_OOT_DODONGO_CAVERN && room == 3 &&
+        sOotEnemizerRoomKeys[3].count >= 5 && gCurrentSpawnActorNum >= 1 && gCurrentSpawnActorNum <= 4)
+        return;
     if (ootHallwayDefer(play, entry))
         return;
 #endif
@@ -3153,6 +3222,7 @@ void comboEnemyEncounterPostFrame(PlayState* play)
     }
 #if defined(GAME_OOT)
     ootHallwayPostFrame(play);
+    ootDcLizalfosPostFrame(play);
 #endif
     s32 room = play->roomCtx.curRoom.num;
     if ((u32)room < 32 && (sSkippedRooms & (1u << room)) && !sDeferRoomActors)

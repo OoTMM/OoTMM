@@ -75,12 +75,18 @@ static f32 Swamp_DepthY(BigOcto* octo, f32 depth)
     return octo->actor.floorPoly ? MAX(y, octo->actor.floorHeight) : y;
 }
 
+static void Octo_StartLoop(BigOcto* octo, AnimationHeader* anim, f32 speed, f32 morphFrames)
+{
+    Animation_Change(&octo->skel, anim, speed, 0.f, 0.f, ANIMMODE_LOOP_INTERP, morphFrames);
+}
+
 static void Octo_Init(Actor* actor, PlayState* play)
 {
     BigOcto* octo = (BigOcto*)actor;
     int ground = actor->params == JABU_OCTO;
-    SkelAnime_InitFlex(play, &octo->skel, (void*)0x06006bc0, ground ? OCTO_WALK : OCTO_IDLE,
+    SkelAnime_InitFlex(play, &octo->skel, (void*)0x06006bc0, NULL,
                        octo->joints, octo->morph, ARRAY_COUNT(octo->joints));
+    Octo_StartLoop(octo, ground ? OCTO_WALK : OCTO_IDLE, ground ? 1.f : .5f, 0.f);
     bossSpawnBody(actor, play, &octo->body, ground ? 35 : 70, ground ? 60 : 125);
     bossSpawnBody(actor, play, &octo->weak, 28, 55);
     Actor_SetScale(actor, ground ? .023f : .033f);
@@ -109,7 +115,6 @@ static void Octo_Init(Actor* actor, PlayState* play)
         }
         octo->state = SUBMERGED;
         actor->world.pos.y = actor->prevPos.y = Swamp_DepthY(octo, 99.f);
-        octo->skel.playSpeed = .5f;
     }
 }
 
@@ -315,7 +320,7 @@ static void Swamp_Update(BigOcto* octo, PlayState* play)
         Math_StepToF(&actor->world.pos.y, Swamp_DepthY(octo, 16.5f), 15.f);
         if (animDone)
         {
-            Animation_MorphToLoop(&octo->skel, OCTO_IDLE, -5.f);
+            Octo_StartLoop(octo, OCTO_IDLE, 1.f, -5.f);
             octo->state = SURFACED;
         }
     }
@@ -341,8 +346,7 @@ static void Swamp_Update(BigOcto* octo, PlayState* play)
                 player->actor.parent = actor;
                 octo->grabYaw = Math_Vec3f_Yaw(&actor->world.pos, &player->actor.world.pos);
                 actor->shape.rot.y = octo->grabYaw;
-                octo->skel.curFrame = 12.f;
-                octo->skel.playSpeed = 0.f;
+                Animation_Change(&octo->skel, OCTO_IDLE, 0.f, 12.f, 0.f, ANIMMODE_LOOP_INTERP, -3.f);
                 octo->timer = 0;
                 octo->state = SUCK;
                 BossMmSfx(actor, MM_SFX_OCTO_SUCK);
@@ -473,7 +477,7 @@ static void Jabu_Chase(BigOcto* octo, PlayState* play)
         {
             actor->world.rot.y = octo->heading;
             octo->state = CHASE;
-            Animation_MorphToLoop(&octo->skel, OCTO_WALK, -4.f);
+            Octo_StartLoop(octo, OCTO_WALK, 1.f, -4.f);
         }
         return;
     }
@@ -570,7 +574,7 @@ static void Jabu_Update(BigOcto* octo, PlayState* play)
             }
             else
             {
-                Animation_MorphToLoop(&octo->skel, OCTO_WALK, -4.f);
+                Octo_StartLoop(octo, OCTO_WALK, 1.f, -4.f);
                 actor->world.rot.y = actor->shape.rot.y;
                 octo->state = CHASE;
                 octo->detourTimer = 0;

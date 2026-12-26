@@ -100,12 +100,16 @@ static void eventFixes(PlayState* play)
     /* Ruto fixes */
     if (gSave.entrance == ENTR_OOT_JABU_JABU)
     {
-        /* Skip the intro cutscene */
-        u16 tmp;
-        tmp = gSave.info.eventsMisc[20];
-        if (!(tmp & 0xff))
-            tmp |= 0x1e;
-        gSave.info.eventsMisc[20] = tmp;
+        if (!(gSave.info.eventsMisc[20] & 0xff))
+        {
+            BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_MET);
+            BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ASK_SAPPHIRE);
+            if (!Config_Flag(CFG_ER_DOORS) || Config_Flag(CFG_PRESET_JABU_RUTO))
+            {
+                BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_TALKED);
+                BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ESCORT);
+            }
+        }
 
         /* Places Ruto on first floor */
         if (!(Config_IsMq(MQ_JABU_JABU)))

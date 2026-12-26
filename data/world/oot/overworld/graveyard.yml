@@ -67,28 +67,30 @@
   exits:
     "GLOBAL": "true"
     "Graveyard": "true"
-  doors:
+  transitions:
     "Graveyard Royal Tomb Entrance Room Door to Redead Room":
       requires: "can_clear_encounter(OOT_ROYAL_TOMB_KEESE)"
-      carry: true
+      carry: "true"
   locations:
     "Graveyard Royal Tomb Chest": "has_fire"
     "Graveyard Royal Tomb Big Fairy": "can_play_sun"
 
 "Graveyard Royal Tomb Redead Room":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
-  doors:
+  transitions:
     "Graveyard Royal Tomb Redead Room Door to Entrance Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Graveyard Royal Tomb Song": "true"
 
 "Graveyard Shield Grave":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
@@ -105,7 +107,8 @@
     "Graveyard Fairy Fountain Fairy 8": "has_explosives_or_hammer || has_blue_fire_arrows_mudwall"
 
 "Graveyard ReDead Grave":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
@@ -114,7 +117,8 @@
     "Graveyard ReDead Tomb": "can_play_sun"
 
 "Dampe Grave":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: ENTRANCE
   exits:
     "Dampe Grave Entrance": "true"

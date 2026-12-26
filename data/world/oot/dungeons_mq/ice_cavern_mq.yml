@@ -1,17 +1,21 @@
 "Ice Cavern":
+  transitions:
+    "MQ Ice Cavern Entrance Passage to Room After Entrance Boulder": "true"
   dungeon: IC
   exits:
     "GLOBAL": "true"
     "Zora Fountain Frozen": "true"
-    "Ice Cavern Room After Entrance Boulder": "true"
   locations:
     "MQ Ice Cavern Pot Entrance": "true"
 
 "Ice Cavern Room After Entrance Boulder":
+  transitions:
+    "MQ Ice Cavern Room After Entrance Boulder Passage to Entrance": "true"
+    "MQ Ice Cavern Room After Entrance Boulder Passage to Ledge After Shiek":
+      requires: "climb_anywhere || hookshot_anywhere"
+      carry: "false"
   dungeon: IC
   exits:
-    "Ice Cavern": "true"
-    "Ice Cavern Ledge After Shiek": "climb_anywhere || hookshot_anywhere"
     "Ice Cavern After Initial Ice Block": "event(ICE_MQ_FIRST_CRYSTAL)"
   events:
     ICE_MQ_FIRST_CRYSTAL: "has_ranged_weapon || has_explosives || (is_adult && (has(SWORD_BIGGORON) || can_use_mask_blast))" #Biggoron Jump Slash as Adult hits it, so does Adult Blast Mask. The pot carry is very trick territory; this crystal switch is a problem.
@@ -20,10 +24,11 @@
     "MQ Ice Cavern Icicle Entrance 2": "break_icicle_ice_cavern"
 
 "Ice Cavern After Initial Ice Block":
+  transitions:
+    "MQ Ice Cavern After Initial Ice Block Passage to Entrance Corridor": "true"
   dungeon: IC
   exits:
     "Ice Cavern Room After Entrance Boulder": "event(ICE_MQ_FIRST_CRYSTAL)"
-    "Ice Cavern Main Room": "true"
   locations:
     "MQ Ice Cavern Pot First Room 1": "true"
     "MQ Ice Cavern Pot First Room 2": "true"
@@ -34,12 +39,12 @@
     "MQ Ice Cavern Icicle Before Main Room 5": "break_icicle_ice_cavern"
 
 "Ice Cavern Main Room":
+  transitions:
+    "MQ Ice Cavern Main Room Passage to Entrance Corridor": "true"
+    "MQ Ice Cavern Main Room Passage to Map Room": "event(ICE_MQ_MAIN_ENEMIES_CLEAR)"
+    "MQ Ice Cavern Main Room Passage to North Corridor": "(has_blue_fire && is_adult) || climb_anywhere || hookshot_anywhere"
+    "MQ Ice Cavern Main Room Passage to West Corridor": "has_blue_fire || climb_anywhere || hookshot_anywhere"
   dungeon: IC
-  exits:
-    "Ice Cavern After Initial Ice Block": "true"
-    "Ice Cavern Map Room": "event(ICE_MQ_MAIN_ENEMIES_CLEAR)"
-    "Ice Cavern Compass Room": "(has_blue_fire && is_adult) || climb_anywhere || hookshot_anywhere"
-    "Ice Cavern Vanilla Push Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
   events:
     ICE_MQ_MAIN_ENEMIES_CLEAR: "can_clear_encounter(OOT_MQ_ICE_MAIN_ENEMIES_CLEAR)"
   locations:
@@ -60,9 +65,9 @@
     "MQ Ice Cavern Red Ice Upper Main Room 3": "has_blue_fire && (is_adult || climb_anywhere || hookshot_anywhere)"
 
 "Ice Cavern Map Room":
+  transitions:
+    "MQ Ice Cavern Map Room Passage to Main Room": "true"
   dungeon: IC
-  exits:
-    "Ice Cavern Main Room": "true"
   events:
     BLUE_FIRE: "has_bottle && event(ICE_MQ_MAP_STALAGMITES)"
     ICE_MQ_MAP_STALAGMITES: "true" #Need to get past ice stalagmites to reach Blue Fire, trivial until action shuffle is implemented as we can roll between them (albeit finnickly).
@@ -82,9 +87,10 @@
     "MQ Ice Cavern Red Ice Map Room": "has_blue_fire"
 
 "Ice Cavern Compass Room":
+  transitions:
+    "MQ Ice Cavern Compass Room Passage to North Corridor": "has_blue_fire || climb_anywhere || hookshot_anywhere"
   dungeon: IC
   exits:
-    "Ice Cavern Main Room": "has_blue_fire || climb_anywhere || hookshot_anywhere" #Climbing works if you start further down the hall
   events:
     BLUE_FIRE: "has_bottle"
   locations:
@@ -103,11 +109,12 @@
     "MQ Ice Cavern Red Ice Upper Main Room 3": "has_blue_fire"
 
 "Ice Cavern Vanilla Push Block Room":
+  transitions:
+    "MQ Ice Cavern Vanilla Push Block Room Passage to Past Red Ice Before Shiek": "climb_anywhere || hookshot_anywhere || (has_blue_fire && (is_adult || (can_play_time && has_hover_boots)))"
+    "MQ Ice Cavern Vanilla Push Block Room Passage to West Corridor": "has_blue_fire || hookshot_anywhere"
   dungeon: IC
   exits:
-    "Ice Cavern Main Room": "has_blue_fire || hookshot_anywhere"
     "Ice Cavern Vanilla Push Block Room Scarecrow Ledge": "climb_anywhere || hookshot_anywhere || scarecrow_hookshot || (is_adult && trick(OOT_MQ_ICE_SCARE_NOTHING)) || (has_hover_boots && (can_longshot || (is_adult && trick(OOT_MQ_ICE_SCARE_HOVER))))"
-    "Ice Cavern Past Red Ice Before Shiek": "climb_anywhere || hookshot_anywhere || (has_blue_fire && (is_adult || (can_play_time && has_hover_boots)))"
   events:
     BLUE_FIRE: "has_bottle && (climb_anywhere || hookshot_anywhere || can_play_time)"
     ICE_MQ_SECOND_CRYSTAL: "has_ranged_weapon || has_explosives || (is_adult && (has(SWORD_BIGGORON) || can_use_mask_blast))" #Biggoron Jump Slash as Adult hits it, so does Adult Blast Mask.
@@ -126,12 +133,11 @@
 
 "Ice Cavern Past Red Ice Before Shiek":
   dungeon: IC
-  exits:
-    "Ice Cavern Vanilla Push Block Room": "has_blue_fire || hookshot_anywhere"
-  doors:
+  transitions:
+    "MQ Ice Cavern Past Red Ice Before Shiek Passage to Vanilla Push Block Room": "has_blue_fire || hookshot_anywhere"
     "MQ Ice Cavern Pre-Boss Corridor Door to Boss Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Ice Cavern Pot Final Corridor 1": "true"
     "MQ Ice Cavern Pot Final Corridor 2": "true"
@@ -143,10 +149,10 @@
   dungeon: IC
   exits:
     "Ice Cavern Serenade Room Inside Pit of Water": "event(ICE_MQ_FINAL_ROOM_CLEAR) && can_swim_or_sink"
-  doors:
+  transitions:
     "MQ Ice Cavern Boss Room Door to Pre-Boss Corridor":
       requires: "event(ICE_MQ_FINAL_ROOM_CLEAR)"
-      carry: true
+      carry: "true"
   events:
     ICE_MQ_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_ICE_FINAL_ROOM_CLEAR)"
   locations:
@@ -157,22 +163,43 @@
   dungeon: IC
   exits:
     "Ice Cavern Serenade Room": "can_swim" #Might be able to use irons + hookshot anywhere too, rather than needing to float.
-  doors:
+  transitions:
     "MQ Ice Cavern Boss Room Door to After Boss Corridor":
       requires: "can_sink"
-      carry: false
+      carry: "false"
 
 "Ice Cavern Ledge After Shiek Water Section":
   dungeon: IC
   exits:
     "Ice Cavern Ledge After Shiek": "can_swim_or_sink"
-  doors:
+  transitions:
     "MQ Ice Cavern After Boss Corridor Door to Boss Room":
       requires: "can_sink"
-      carry: false
+      carry: "false"
 
 "Ice Cavern Ledge After Shiek":
+  transitions:
+    "MQ Ice Cavern Ledge After Shiek Passage to Room After Entrance Boulder":
+      requires: "true"
+      carry: "false"
   dungeon: IC
   exits:
-    "Ice Cavern Room After Entrance Boulder": "true"
     "Ice Cavern Ledge After Shiek Water Section": "can_swim_or_sink"
+
+"MQ Ice Cavern Entrance Corridor":
+  transitions:
+    "MQ Ice Cavern Entrance Corridor Passage to After Initial Ice Block": "true"
+    "MQ Ice Cavern Entrance Corridor Passage to Main Room": "true"
+  dungeon: IC
+
+"MQ Ice Cavern North Corridor":
+  transitions:
+    "MQ Ice Cavern North Corridor Passage to Main Room": "true"
+    "MQ Ice Cavern North Corridor Passage to Compass Room": "true"
+  dungeon: IC
+
+"MQ Ice Cavern West Corridor":
+  transitions:
+    "MQ Ice Cavern West Corridor Passage to Main Room": "true"
+    "MQ Ice Cavern West Corridor Passage to Vanilla Push Block Room": "true"
+  dungeon: IC

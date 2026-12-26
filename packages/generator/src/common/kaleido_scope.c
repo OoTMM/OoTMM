@@ -51,6 +51,9 @@ static void saveMessage(PlayState* play)
     comboTextAppendStr(&b, "save");
     comboTextAppendClearColor(&b);
     comboTextAppendStr(&b, "?" TEXT_NL TEXT_NL TEXT_COLOR_GREEN TEXT_CHOICE2 "Yes" TEXT_NL "No" TEXT_END);
+#if defined(GAME_OOT)
+    play->msgCtx.msgLength = b - play->msgCtx.font.msgBuf;
+#endif
 }
 
 static void gameSavedMessage(PlayState* play)
@@ -74,6 +77,9 @@ static void gameSavedMessage(PlayState* play)
     {
         comboTextAppendStr(&b, TEXT_NL TEXT_COLOR_GREEN TEXT_CHOICE2 "Continue" TEXT_NL "Return to Spawn" TEXT_END);
     }
+#if defined(GAME_OOT)
+    play->msgCtx.msgLength = b - play->msgCtx.font.msgBuf;
+#endif
 }
 
 static void spawnSelectMessage(PlayState* play)
@@ -87,6 +93,25 @@ static void spawnSelectMessage(PlayState* play)
 #endif
     comboTextAppendHeader(&b);
     comboTextAppendStr(&b, "Go to spawn:" TEXT_NL TEXT_NL TEXT_COLOR_GREEN TEXT_CHOICE2 "Child" TEXT_NL "Adult" TEXT_END);
+#if defined(GAME_OOT)
+    play->msgCtx.msgLength = b - play->msgCtx.font.msgBuf;
+#endif
+}
+
+static void nextSavePage(PlayState* play, u8 page)
+{
+#if defined(GAME_OOT)
+    Message_ContinueTextbox(play, 0);
+    play->msgCtx.choiceIndex = 0;
+    play->msgCtx.msgMode = MSGMODE_TEXT_NEXT_MSG;
+#else
+    PlayerDisplayTextBox(play, 0, NULL);
+#endif
+    if (page == 1)
+        gameSavedMessage(play);
+    else
+        spawnSelectMessage(play);
+    sSaveState = page;
 }
 
 static void close(PlayState* play)
@@ -128,9 +153,7 @@ static int KaleidoScope_HandleAfterSave(PlayState* play)
         {
             Save_DoSave(play, SF_OWL);
             PlaySound(NA_SE_SY_PIECE_OF_HEART);
-            PlayerDisplayTextBox(play, 0, NULL);
-            gameSavedMessage(play);
-            sSaveState = 1;
+            nextSavePage(play, 1);
         }
         else
         {
@@ -174,9 +197,7 @@ static int KaleidoScope_HandleAfterSaveAction(PlayState* play)
             }
             else
             {
-                PlayerDisplayTextBox(play, 0, NULL);
-                spawnSelectMessage(play);
-                sSaveState = 2;
+                nextSavePage(play, 2);
             }
         }
         else
@@ -270,6 +291,23 @@ s32 KaleidoScope_Update(PlayState* play)
         }
         break;
     case 7: /* PAUSE_STATE_SAVE_PROMPT */
+#if defined(GAME_OOT)
+        if (Message_GetState(&play->msgCtx) != TEXT_STATE_CHOICE)
+        {
+            MessageContext* msg = &play->msgCtx;
+            if (buttons & (B_BUTTON | START_BUTTON))
+            {
+                close(play);
+                return 0;
+            }
+            if (sSaveState && (!msg->msgLength || msg->msgMode == MSGMODE_NONE ||
+                msg->msgMode == MSGMODE_TEXT_CLOSING || msg->msgMode == MSGMODE_TEXT_DONE))
+                nextSavePage(play, sSaveState);
+            else if (msg->msgMode == MSGMODE_TEXT_DISPLAYING)
+                msg->textDrawPos = msg->decodedTextLen + 1;
+            return 1;
+        }
+#endif
         if (kAfterSaveHandlers[sSaveState](play))
         {
             close(play);

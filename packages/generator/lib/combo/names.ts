@@ -436,6 +436,7 @@ const ITEM_NAMES: {[k in ItemID]: string} = {
   OOT_BOOTS_HOVER: "Hover Boots (OoT)",
   OOT_BOOTS_IRON: "Iron Boots (OoT)",
   OOT_BOSS_KEY_FIRE: "Boss Key (Fire Temple)",
+  OOT_BOSS_KEY_DT: "Boss Key (Deku Tree)",
   OOT_BOSS_KEY_DC: "Boss Key (Dodongo's Cavern)",
   OOT_BOSS_KEY_JJ: "Boss Key (Jabu-Jabu)",
   OOT_BOSS_KEY_FOREST: "Boss Key (Forest Temple)",

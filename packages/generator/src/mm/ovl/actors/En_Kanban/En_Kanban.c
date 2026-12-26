@@ -184,7 +184,7 @@ static void EnKanban_ValveText(PlayState* play)
             comboTextAppendStr(&b, (i & 1) ? TEXT_NL : TEXT_BB TEXT_FAST);
         comboTextAppendStr(&b, labels[i]);
         comboTextAppendStr(&b, TEXT_NL);
-        if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && gComboConfig.valveDungeons[i] != 0xff)
+        if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && gComboConfig.valveDungeons[i] < ROOM_HINT_PRECOMPLETED)
             comboTextAppendStr(&b, "Via ");
         comboTextAppendRoomHint(&b, gComboConfig.valveDungeons[i]);
     }
@@ -198,6 +198,13 @@ static void EnKanban_PillarText(PlayState* play)
     comboTextAppendHeader(&b);
     play->msgCtx.font.textBuffer.schar[0] = 0x01;
     int mixed = Config_Flag(CFG_ER_DOORS_MIX_ROOMS);
+    if (Config_Flag(CFG_PRESET_SH_PILLAR))
+    {
+        comboTextAppendStr(&b, "Pillar switch" TEXT_NL);
+        comboTextAppendRoomHint(&b, ROOM_HINT_PRECOMPLETED);
+        comboTextAppendStr(&b, TEXT_END);
+        return;
+    }
     comboTextAppendStr(&b, mixed ? "The door to the pillar switch is" TEXT_NL :
         "Pillar switch - closest entrance" TEXT_NL);
     if (gComboConfig.snowheadPillarDoorRegion)

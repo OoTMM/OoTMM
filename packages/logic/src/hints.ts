@@ -173,6 +173,8 @@ function nearestDungeonEntrances(world: World) {
   return routes;
 }
 
+const ROOM_HINT_PRECOMPLETED = 0xfe;
+
 export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'none') {
   const routes = erDoors === 'ownGame' || erDoors === 'full' ? nearestDungeonEntrances(world) : undefined;
   const rooms = routes ? Array.from(routes.keys()) : Object.keys(world.areas).filter(name => world.areas[name].dungeon);
@@ -185,6 +187,8 @@ export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'n
     return dungeonForRoom(room, fallback);
   };
   const dungeonFor = (preset: RoomPreset, fallback: string) => {
+    if (world.roomPresets?.has(preset))
+      return ROOM_HINT_PRECOMPLETED;
     const [, ...events] = ROOM_PRESETS.find(([key]) => key === preset)!;
     return dungeonForEvents(events, fallback);
   };
@@ -214,7 +218,7 @@ export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'n
   ] as const;
   let ganonTrialMask = 0;
   const ganonTrialDungeons = trials.map(([name, preset], i) => {
-    if (!world.resolvedFlags.ganonTrials.has(name) || world.roomPresets?.has(preset))
+    if (!world.resolvedFlags.ganonTrials.has(name))
       return 0xff;
     ganonTrialMask |= 1 << i;
     return dungeonFor(preset, 'Ganon');
@@ -223,6 +227,7 @@ export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'n
     ganonTrialMask,
     ganonTrialDungeons,
     poeDungeons: FOREST_POES.map(([preset]) => dungeonFor(preset, 'Forest')),
+    rutoDungeon: erDoors === 'mixedDungeons' ? dungeonFor('PRESET_JABU_RUTO', 'JJ') : 0xff,
     parasiteDungeons: [
       dungeonFor('PRESET_JABU_RED', 'JJ'),
       dungeonFor('PRESET_JABU_GREEN', 'JJ'),

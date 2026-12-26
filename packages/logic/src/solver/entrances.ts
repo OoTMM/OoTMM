@@ -16,7 +16,7 @@ import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
 import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError, PreCompletionCapacityError } from '../error';
 import { makeLocation } from '../locations';
-import { retryDoorLinks, isBlockedDoorLink, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
+import { doorGroup, retryDoorLinks, isBlockedDoorLink, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
 import { dungeonSpareSlots, logicPassSolverValidate } from './solve';
 
 type EntrancePolarity = 'in' | 'out' | 'any';
@@ -480,16 +480,6 @@ class WorldShuffler {
     return this.settings.erDoors === 'ownDungeon' || this.settings.erDoors === 'mixedDungeons';
   }
 
-  private doorGroup(name: Entrance) {
-    const e = ENTRANCES[name];
-    const area = this.world.areas[e.from];
-    if (area.region === 'MM_MOON')
-      return this.settings.erDoorsMoon ? 'Moon' : null;
-    if (area.dungeon && area.dungeon !== 'TCG')
-      return area.dungeon;
-    return this.settings.erDoorsOverworld !== 'none' ? 'Overworld' : null;
-  }
-
   private computeAllEntrances() {
     let entrances: Entrance[] = [];
     for (const name of ENTRANCE_NAMES) {
@@ -502,7 +492,7 @@ class WorldShuffler {
       if (e.type === 'door') {
         if (this.settings.erDoors === 'none' || !this.world.areas[e.from]?.exits[e.to] || !this.world.areas[e.to]?.exits[e.from])
           continue;
-        const group = this.doorGroup(name);
+        const group = doorGroup(this.settings, name, this.world.areas[e.from]);
         if (!group)
           continue;
         this.doorGroups.set(name, group);
@@ -531,6 +521,11 @@ class WorldShuffler {
     let expr = this.getExpr(physical);
     if (physical !== original)
       expr = homeBossKey(expr, BOSS_METADATA_BY_ENTRANCE.get(physical)!.dungeon, BOSS_METADATA_BY_ENTRANCE.get(original)!.dungeon, this.settings);
+
+    if (entranceReplacement.type === 'door' && /_CRAWLSPACE_PASSAGE_[AB]$/.test(replacement)) {
+      const rule = entranceOriginal.game === 'mm' ? 'is_child' : 'can_crawl';
+      expr = exprAnd([expr, world.exprParsers.oot.parse(rule)]);
+    }
 
     const dungeon = world.roomExchanges && entranceReplacement.type === 'door'
       ? world.areas[entranceReplacement.to].dungeon : undefined;

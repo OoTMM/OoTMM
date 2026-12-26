@@ -5,15 +5,88 @@ import type { Expr } from '../expr';
 import { buildDungeonControls } from './dungeon-controls';
 
 import { cloneDeep, mapValues } from 'lodash-es';
-import { gameId, MACROS, WORLD, REGIONS, CHECKS, GAMES, GOSSIPS_BY_LOCATION } from '@ootmm/data';
+import { ENTRANCES, type Entrance, gameId, MACROS, WORLD, REGIONS, CHECKS, GAMES, GOSSIPS_BY_LOCATION } from '@ootmm/data';
 import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyHookshotSoul, enemyPlacementLogicName, enemySpawnLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules, isEmptyEnemyPlacement } from '@ootmm/core';
 import { itemByID, ItemHelpers, SharedItemGroups } from '../items';
 import { ExprParser, exprTrue, MM_TIME_SLICES } from '../expr';
 import { defaultPrices } from '../price';
 import type { ResolvedWorldFlags } from './flags';
 import { resolveWorldFlags } from './flags';
-import { buildDoorAreas } from './doors';
+import { buildDoorAreas, doorGroup } from './doors';
 import { prepareRoutes } from './transport';
+
+function* worldAreaSets(game: Game, flags: ResolvedWorldFlags) {
+  const data = WORLD[game];
+  for (let areaSetName in data) {
+    let areaSet = (data as any)[areaSetName];
+    if (game === 'oot' && Object.hasOwn(WORLD.mq, areaSetName) && flags.mqDungeons.has(areaSetName)) {
+      areaSet = (WORLD.mq as any)[areaSetName];
+    }
+    if (game === 'mm') {
+      const areaSetUs = (WORLD.mm_us as any)[areaSetName];
+      const areaSetJp = (WORLD.mm_jp as any)[areaSetName];
+      if (areaSetUs !== undefined && areaSetJp !== undefined) {
+        const areaSetPatch = flags.jpLayouts.has(areaSetName) ? areaSetJp : areaSetUs;
+        areaSet = { ...areaSet, ...areaSetPatch };
+      }
+    }
+    yield [areaSetName, areaSet] as const;
+  }
+}
+
+function areaConnections(settings: Settings, area: any) {
+  let exitRules = area.transitions ? { ...area.exits, ...area.transitions } : area.exits;
+  let transport = area.transport;
+  const passages = area.passages;
+  const arrivals = [];
+  if (passages) {
+    exitRules = { ...exitRules };
+    transport = { ...transport };
+    for (const [passage, enabled] of [
+      [passages.vertical, settings.erDoorsVerticalHoles],
+      [passages.horizontal, settings.erDoorsHorizontalHoles],
+      [passages.stairs, settings.erDoorsStaircases],
+    ] as const) {
+      if (!passage) continue;
+      if (!enabled || settings.erDoors === 'none') {
+        Object.assign(exitRules, passage.exits);
+        continue;
+      }
+      if (passage.arrivals)
+        arrivals.push(passage.arrivals);
+      Object.assign(transport, passage.transport);
+      Object.assign(exitRules, passage.transitions);
+    }
+  }
+  return { exitRules, transport, arrivals };
+}
+
+export function enemyRoomDoors(settings: Settings, flags: ResolvedWorldFlags) {
+  if (settings.erDoors === 'none')
+    return undefined;
+  const areas = new Map<string, { region?: string; dungeon?: string }>();
+  for (const game of GAMES) {
+    if (settings.games !== 'ootmm' && settings.games !== game)
+      continue;
+    for (const [, set] of worldAreaSets(game, flags)) {
+      for (const name in set) {
+        const area = set[name];
+        const { exitRules } = areaConnections(settings, area);
+        const region = area.dungeon ? DUNGEONS_REGIONS[area.dungeon] : area.region && gameId(game, area.region, '_');
+        for (const exit in exitRules)
+          areas.set(gameId(game, exit, ' '), { region, dungeon: area.dungeon });
+      }
+    }
+  }
+  const ids = new Set<number>();
+  for (const name of Object.keys(ENTRANCES) as Entrance[]) {
+    const e = ENTRANCES[name];
+    const area = areas.get(e.from);
+    if (e.type === 'door' && area && areas.has(e.to) && doorGroup(settings, name, area))
+      ids.add(e.id);
+  }
+  return ids;
+}
 
 export const BOSS_INDEX_BY_DUNGEON = {
   DT: 0,
@@ -136,6 +209,7 @@ type LogicPassWorldState = {
 
 class LogicPassWorld {
   private world!: World;
+  private passageArrivals: ExprMap = {};
 
   constructor(
     private readonly state: LogicPassWorldState,
@@ -154,6 +228,7 @@ class LogicPassWorld {
   }
 
   private createWorld(worldId: number): World {
+    this.passageArrivals = {};
     this.world = this.makeDefaultWorld(worldId);
     for (const g of GAMES) {
       if (this.state.settings.games === 'ootmm' || this.state.settings.games === g) {
@@ -181,7 +256,7 @@ class LogicPassWorld {
     }
     if (!this.state.settingsListsOnly) {
       buildDungeonControls(this.world, this.state.settings.erDoors !== 'none');
-      buildDoorAreas(this.world, this.state.settings);
+      buildDoorAreas(this.world, this.state.settings, this.passageArrivals);
     }
     return this.world;
   }
@@ -199,6 +274,8 @@ class LogicPassWorld {
     let lastMessage = '';
     const enemyPlan = settingsListsOnly ? [] : preserved ?? makeEnemyPlan(settings, this.state.enemyRandom ?? this.state.random, {
       mmModelReserve: this.state.mmModelReserve,
+      enemyRoomDoors: settings.enemyShuffleOot || settings.enemyShuffleMm || settings.enemyShuffleOotMinibossOnly || settings.enemyShuffleMmMinibossOnly
+        ? enemyRoomDoors(settings, resolvedFlags) : undefined,
       compatibility: this.state.enemyCompatibility?.[worldId],
       mqDungeons: new Set(['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Spirit', 'Shadow', 'BotW', 'IC', 'GTG', 'Ganon'].filter(key => resolvedFlags.mqDungeons.has(key)))
     }, (message, completed, total) => {
@@ -372,23 +449,9 @@ class LogicPassWorld {
       return;
     }
 
-    const data = WORLD[game];
     const listsOnly = this.state.settingsListsOnly;
     const areaRules = enemyAreaRules(game, this.world.enemyPlan, this.world.resolvedFlags);
-    for (let areaSetName in data) {
-      let areaSet = (data as any)[areaSetName];
-      if (game === 'oot' && Object.hasOwn(WORLD.mq, areaSetName) && this.world.resolvedFlags.mqDungeons.has(areaSetName)) {
-        areaSet = (WORLD.mq as any)[areaSetName];
-      }
-      /* Handle JP layouts */
-      if (game === 'mm') {
-        const areaSetUs = (WORLD.mm_us as any)[areaSetName];
-        const areaSetJp = (WORLD.mm_jp as any)[areaSetName];
-        if (areaSetUs !== undefined && areaSetJp !== undefined) {
-          const areaSetPatch = this.world.resolvedFlags.jpLayouts.has(areaSetName) ? areaSetJp : areaSetUs;
-          areaSet = { ...areaSet, ...areaSetPatch };
-        }
-      }
+    for (const [areaSetName, areaSet] of worldAreaSets(game, this.world.resolvedFlags)) {
       for (let name in areaSet) {
         const area = areaSet[name];
         const resolve = areaRules(areaSetName, name);
@@ -403,9 +466,13 @@ class LogicPassWorld {
         if (dungeon) {
           region = DUNGEONS_REGIONS[dungeon];
         }
-        const exitRules = area.doors ? { ...area.exits, ...area.doors } : area.exits;
+        const settings = this.state.settings;
+        const { exitRules, transport, arrivals } = areaConnections(settings, area);
+        if (!listsOnly)
+          for (const arrival of arrivals)
+            Object.assign(this.passageArrivals, mapExprs(exprParser, game, ' ', arrival, resolve));
         const routes = dungeon && !boss && !listsOnly && this.state.settings.erDoors !== 'none'
-          ? () => prepareRoutes(exitRules ?? {}, area.transport, game, exprParser, resolve) : undefined;
+          ? () => prepareRoutes(exitRules ?? {}, transport, game, exprParser, resolve) : undefined;
         const locations = mapExprs(listsOnly ? undefined : exprParser, game, ' ', area.locations || {}, resolve, true);
         const exits = listsOnly ? {} : mapExprs(exprParser, game, ' ', exitRules || {}, resolve);
         const events = listsOnly ? {} : mapExprs(exprParser, game, '_', area.events || {}, resolve);

@@ -70,8 +70,8 @@ spawns:
     - { room: 1, enemy: Keese, slots: [0, 1] }
     - { room: 1, enemy: Baby Dodongo, slots: [2, 3, 4, 5, 6, 7] }
     - { room: 2, enemy: Skullwalltula, slots: [0] }
-    - { room: 3, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_DODONGO_CAVERN_LOWER_LIZALFOS, unchanged: base_can_kill_lizalfos }
-    - { room: 3, enemy: Lizalfos, slots: [3, 4], minibossEncounter: true, encounter: OOT_DODONGO_CAVERN_UPPER_LIZALFOS, unchanged: base_can_kill_lizalfos }
+    - { room: 3, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, virtualFloor: true, encounter: OOT_DODONGO_CAVERN_LOWER_LIZALFOS, unchanged: base_can_kill_lizalfos }
+    - { room: 3, enemy: Lizalfos, slots: [3, 4], minibossEncounter: true, virtualFloor: true, encounter: OOT_DODONGO_CAVERN_UPPER_LIZALFOS, unchanged: base_can_kill_lizalfos }
     - { room: 4, enemy: Dodongo, slots: [0, 1, 2] }
     - { room: 5, enemy: Armos, slots: [0, 1, 2] }
     - { room: 5, enemy: Keese, slots: [3, 4] }
@@ -89,8 +89,8 @@ spawns:
     - { room: 2, enemy: Withered Baba, slots: [1] }
     - { room: 2, enemy: Skulltula, slots: [2, 3] }
     - { room: 2, enemy: Beamos, slots: [7, 8] }
-    - { room: 3, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_MQ_DC_LOWER_LIZALFOS, unchanged: base_can_kill_lizalfos }
-    - { room: 3, enemy: Lizalfos, slots: [3, 4], minibossEncounter: true, encounter: OOT_MQ_DC_UPPER_LIZALFOS, unchanged: base_can_kill_lizalfos }
+    - { room: 3, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, virtualFloor: true, encounter: OOT_MQ_DC_LOWER_LIZALFOS, unchanged: base_can_kill_lizalfos }
+    - { room: 3, enemy: Lizalfos, slots: [3, 4], minibossEncounter: true, virtualFloor: true, encounter: OOT_MQ_DC_UPPER_LIZALFOS, unchanged: base_can_kill_lizalfos }
     - { room: 4, enemy: Poe, slots: [0, 1, 2] }
     - { room: 5, enemy: Dodongo, slots: [4, 5, 6], encounter: OOT_MQ_DC_COMPASS_DODONGOS, unchanged: base_can_kill_dodongos }
     - { room: 6, enemy: Gohma Larva, slots: [1, 2], deny: chest-blockers, encounter: OOT_MQ_DC_CLEAR_LARVAE_ROOM, unchanged: base_can_kill_larvae_hatched }

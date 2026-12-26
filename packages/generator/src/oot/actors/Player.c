@@ -559,14 +559,23 @@ static s32 Player_FormEnvironmentalHazard(PlayState* play)
 }
 PATCH_FUNC(0x80079dd0, Player_FormEnvironmentalHazard);
 
-enum
+s32 Player_BlockJumpLedgeGrab(Player* player)
 {
-    DEKU_SIDE_HOP_LEDGE_INACTIVE,
-    DEKU_SIDE_HOP_LEDGE_CHECK,
-    DEKU_SIDE_HOP_LEDGE_RESTORE,
-};
+    if (!(player->stateFlags2 & PLAYER_STATE2_19))
+        return 0;
+    if (player != GET_PLAYER(gPlay))
+        return 1;
 
-static u8 sDekuSideHopLedgeCheck;
+    u8 form = OotPlayerForm();
+    int backflip = player->av1.actionVar1 == 2;
+    if (form == ITEM_OOT_FORM_DEKU)
+    {
+        int sideHop = player->av1.actionVar1 == 1 || player->av1.actionVar1 == 3;
+        int waterSideHop = sideHop && gOotFormWaterHopActive && player->ledgeClimbType >= 2;
+        return !gOotFormRemainingHops || !(backflip || waterSideHop);
+    }
+    return !backflip || (form != ITEM_OOT_FORM_ZORA && form != ITEM_OOT_FORM_FIERCE_DEITY);
+}
 
 static void Player_FormAction(Player* player, PlayState* play)
 {
@@ -580,15 +589,7 @@ static void Player_FormAction(Player* player, PlayState* play)
         FormCombatActor* combat = OotForm_CombatActor(play);
         if (combat && combat->actor.update && combat->playerAction)
         {
-            sDekuSideHopLedgeCheck = DEKU_SIDE_HOP_LEDGE_CHECK;
-            int handled = combat->playerAction(combat, play, player);
-            if (sDekuSideHopLedgeCheck == DEKU_SIDE_HOP_LEDGE_RESTORE &&
-                player->actionFunc == OverlayAddr(0x808421c8) &&
-                !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
-                !OotForm_IsClimbing(player))
-                player->stateFlags2 |= PLAYER_STATE2_19;
-            sDekuSideHopLedgeCheck = DEKU_SIDE_HOP_LEDGE_INACTIVE;
-            if (handled)
+            if (combat->playerAction(combat, play, player))
                 return;
         }
     }
@@ -734,6 +735,8 @@ PATCH_FUNC(0x808327b4, Player_FormUpperGuard);
 static void Player_FormBgCheck(PlayState* play, Actor* actor, f32 wallHeight, f32 wallRadius,
                                f32 ceilingHeight, u32 flags)
 {
+    if (Door_IsShaftLaunch() && actor->velocity.y > 0.f && actor == &GET_PLAYER(play)->actor)
+        flags &= ~(UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_CEILING | UPDBGCHECKINFO_FLAG_FLOOR);
     gFormPlayerBgCheck(play, actor, wallHeight, wallRadius, ceilingHeight, flags);
 }
 PATCH_CALL(0x80845e28, Player_FormBgCheck);
@@ -788,9 +791,6 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Input* kamaroInput;
     updateKokiriSwordLength();
 
-    if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU && sRutoRoom != play->roomCtx.curRoom.num)
-        Door_CheckRutoPickup(play);
-
     if (gBlastMaskDelayAcc)
     {
         gBlastMaskDelayAcc--;
@@ -814,6 +814,11 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     if (formOwnsFall)
         this->state3 |= PLAYER_STATE3_1;
     Player_Update(this, play);
+    Door_UpdatePlayerArrival(play);
+    Door_UpdateLaunch(this);
+    if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU && sRutoRoom != play->roomCtx.curRoom.num)
+        Door_CheckRutoPickup(play);
+
     if (formOwnsFall && this->actionFunc == actionBeforeUpdate)
         this->state3 &= ~PLAYER_STATE3_1;
     OotForm_AfterUpdate(play, this);
@@ -851,6 +856,13 @@ void (*gEnKanban_TalkedTo)(Actor*, PlayState*);
 
 void Player_TalkDisplayTextBox(PlayState* play, s16 textId, Actor* actor)
 {
+    if (actor && actor->id == ACTOR_EN_RU1 && (textId == 0x404c || textId == 0x404d) &&
+        Config_Flag(CFG_ER_DOORS))
+    {
+        BITMAP16_SET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_TALKED);
+        textId = 0x404e;
+    }
+
     PlayerDisplayTextBox(play, textId, actor);
     if (actor)
     {
@@ -2230,6 +2242,8 @@ enum {
     RUTO_CARRIED = 31,
 };
 
+PATCH_CALL(0x8095fd78, Ruto_UpdateBgCheckInfo);
+
 static Actor* Door_SpawnRuto(PlayState* play, Vec3f pos, s16 yaw, int action)
 {
     u16 params = BITMAP16_GET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ON_BLUE_SWITCH) ? 0x0206 :
@@ -2261,8 +2275,13 @@ static void Door_CheckRutoPickup(PlayState* play)
         return;
 
     Player* player = GET_PLAYER(play);
+    if (room == 2 && (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) ||
+        (player->stateFlags1 & (PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2))))
+        return;
+
     sRutoRoom = room;
-    if (!Config_Flag(CFG_ER_DOORS) || !Door_AllowsRutoPickup(room) || gSaveContext.gameMode != GAMEMODE_NORMAL ||
+    if (!Config_Flag(CFG_ER_DOORS) || !BITMAP16_GET(gSave.info.eventsMisc, EV_OOT_INF_RUTO_ESCORT) ||
+        !Door_AllowsRutoPickup(room) || gSaveContext.gameMode != GAMEMODE_NORMAL ||
         !comboHasSoulOot(GI_OOT_SOUL_NPC_RUTO) ||
         (player->heldActor && (player->heldActor->id == ACTOR_EN_RU1 || player->heldActor->id == ACTOR_DOOR_CARGO)))
         return;
@@ -2615,17 +2634,6 @@ void Player_CapSpeedXZ(Player* this, f32* speedTarget, s16* yawTarget)
     }
     if (deku && !mmAir && gOotFormWaterHopActive && !directionalJump && !this->focusActor)
         this->actor.shape.rot.y = this->yaw;
-    if (sDekuSideHopLedgeCheck == DEKU_SIDE_HOP_LEDGE_CHECK &&
-        deku && directionalJump && (this->stateFlags2 & PLAYER_STATE2_19) &&
-        gOotFormWaterHopActive && gOotFormRemainingHops &&
-        this->actionFunc == OverlayAddr(0x808421c8) &&
-        this->actor.velocity.y < 0.f && this->av2.actionVar2 < 0 &&
-        (this->actor.bgCheckFlags & BGCHECKFLAG_PLAYER_WALL_INTERACT) &&
-        this->ledgeClimbType >= 2 && this->speedXZ > 0.f)
-    {
-        this->stateFlags2 &= ~PLAYER_STATE2_19;
-        sDekuSideHopLedgeCheck = DEKU_SIDE_HOP_LEDGE_RESTORE;
-    }
 }
 
 PATCH_FUNC(0x8083c0a4, Player_CapSpeedXZ)

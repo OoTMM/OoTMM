@@ -52,6 +52,7 @@ export const ROOM_PRESETS = [
   ['PRESET_MOON_TRIAL_GORON', 'MM_MOON_TRIAL_GORON'],
   ['PRESET_MOON_TRIAL_LINK', 'MM_MOON_TRIAL_LINK'],
   ...MAP_CONTROLS,
+  ['PRESET_FOREST_WELL', 'OOT_FOREST_WELL', 'OOT_FOREST_MQ_DRAIN_WELL'],
 ] as const;
 
 export type RoomPreset = typeof ROOM_PRESETS[number][0];
@@ -82,6 +83,8 @@ export function preCompleteRoomEvents(world: World, dungeons: readonly string[])
         continue;
       presets.add(preset);
       spawn[event] = control ?? (preset === 'PRESET_JABU_RUTO' ? rule : exprTrue());
+      if (preset === 'PRESET_FOREST_WELL')
+        spawn.OOT_FOREST_WELL_DRY_ON_ENTRY = exprTrue();
     }
   }
   return presets;

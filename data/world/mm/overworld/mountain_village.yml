@@ -1,7 +1,7 @@
 
 "Mountain Village":
   resources:
-    has_fire: "is_spring"
+    has_fire: "is_spring && is_night"
   region: MOUNTAIN_VILLAGE
   exits:
     "GLOBAL": "true"

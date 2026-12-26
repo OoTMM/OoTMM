@@ -86,6 +86,8 @@
     "Ikana Graveyard Grotto Grass 14": "true"
 
 "Beneath The Graveyard Night 1":
+  resources:
+    has_fire: "true"
   region: ENTRANCE
   events:
     ARROWS: "true"
@@ -93,27 +95,41 @@
     "GLOBAL": "true"
     "Ikana Graveyard": "true"
     "Beneath The Graveyard Night 1/2 Exchange": "short_hook_anywhere || has_hover_boots"
-  doors:
-    "Beneath The Graveyard Night 1 Door to Flats Room":
-      requires: "has_fire_sticks"
-      carry: true
+  transitions:
+    "Beneath The Graveyard Night 1 Passage to Bat Room":
+      requires: "true"
+      carry: "true"
   locations:
-    "Beneath The Graveyard Chest": "can_clear_encounter(MM_GRAVEYARD_BAD_BAT)"
     "Beneath The Graveyard Pot Night 1 Early 1": "true"
     "Beneath The Graveyard Pot Night 1 Early 2": "true"
+
+"Beneath The Graveyard Bat Room":
+  region: ENTRANCE
+  exits:
+    "GLOBAL": "true"
+  transitions:
+    "Beneath The Graveyard Bat Room Passage to Night 1":
+      requires: "true"
+      carry: "true"
+    "Beneath The Graveyard Night 1 Door to Flats Room":
+      requires: "cond(setting(erDoorsHorizontalHoles) && !setting(erDoors, none) && !setting(erDoorsOverworld, none), can_use_fire_short_range || carrying_fire, has_fire_sticks)"
+      carry: "true"
+  locations:
+    "Beneath The Graveyard Chest": "can_clear_encounter(MM_GRAVEYARD_BAD_BAT)"
     "Beneath The Graveyard Pot Night 1 Bats 1": "true"
     "Beneath The Graveyard Pot Night 1 Bats 2": "true"
     "Beneath The Graveyard Pot Night 1 Bats 3": "true"
 
 "Beneath The Graveyard Flats Room":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
-  doors:
+  transitions:
     "Beneath The Graveyard Flats Room Door to Night 1":
       requires: "can_clear_encounter(MM_GRAVEYARD_FLATS_KNUCKLE)"
-      carry: true
+      carry: "true"
   locations:
     "Beneath The Graveyard Song of Storms": "soul_composer_bros && can_clear_encounter(MM_GRAVEYARD_FLATS_KNUCKLE_SONG)"
 
@@ -129,10 +145,10 @@
     "GLOBAL": "true"
     "Ikana Graveyard": "true"
     "Beneath The Graveyard Night 1/2 Exchange": "short_hook_anywhere || has_hover_boots"
-  doors:
+  transitions:
     "Beneath The Graveyard Main Area Door to Invisible Room":
       requires: "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
-      carry_out: { carried: false, burning_stick: true }
+      carry_out: "false"
   locations:
     "Beneath The Graveyard Pot Night 2 Early": "true"
     "Beneath The Graveyard Rupee 1": "true"
@@ -150,13 +166,13 @@
     ARROWS: "true"
   exits:
     "GLOBAL": "true"
-  doors:
+  transitions:
     "Beneath The Graveyard Invisible Room Door to Main Area":
       requires: "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
-      carry_out: { carried: false, burning_stick: true }
+      carry_out: "false"
     "Beneath The Graveyard Invisible Room Door to Heart Piece Room":
       requires: "(has_explosives || trick_keg_explosives) && (can_use_lens || short_hook_anywhere)"
-      carry: true
+      carry: "true"
   locations:
     "Beneath The Graveyard Pot Night 2 Before Pit 1": "can_use_lens"
     "Beneath The Graveyard Pot Night 2 Before Pit 2": "can_use_lens"
@@ -169,10 +185,10 @@
   region: ENTRANCE
   exits:
     "GLOBAL": "true"
-  doors:
+  transitions:
     "Beneath The Graveyard Heart Piece Room Door to Invisible Room":
       requires: "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
-      carry: true
+      carry: "true"
   locations:
     "Beneath The Graveyard HP": "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
 

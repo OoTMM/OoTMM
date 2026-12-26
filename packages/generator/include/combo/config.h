@@ -72,6 +72,7 @@ typedef struct
     u8              dungeonControls[DC_SIZE];
     u8              ganonTrialMask;
     u8              ganonTrialDungeons[6];
+    u8              rutoDungeon;
 }
 ComboConfig;
 

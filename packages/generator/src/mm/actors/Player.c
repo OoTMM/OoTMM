@@ -354,6 +354,7 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     int heldByHand = hand && hand->id == 0xca5 && (this->stateFlags2 & PLAYER_STATE2_MM_80);
     Dpad_Update(play);
     comboMmDarkLinkUpdatePlayer(this, play);
+    Door_UpdateLaunch(this);
     Player_CheckEntranceWaterVoid(this, play);
     if (heldByHand && this->actor.parent == hand && !(this->stateFlags2 & PLAYER_STATE2_MM_80))
     {

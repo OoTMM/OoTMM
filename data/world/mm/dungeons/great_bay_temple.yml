@@ -6,7 +6,8 @@
     "Great Bay Temple Entrance": "can_reset_time_dungeon"
 
 "Great Bay Temple Entrance":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: GB
   events:
     ARROWS: "true"
@@ -17,10 +18,10 @@
     "Great Bay Temple": "true"
     "Great Bay Temple Boss Access": "setting(bossWarpPads, remains) && has(REMAINS_GYORG)"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Entrance Room Door to Water Control Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Entrance Chest": "has_sticks || can_use_fire_short_range || (has_arrows && trick(MM_GBT_ENTRANCE_BOW))"
     "Great Bay Temple Barrel Entrance 1": "true"
@@ -37,12 +38,12 @@
   events:
     GB_WATER_WHEEL: "event(GB_PIPE_RED) && event(GB_PIPE_RED2) && (can_hookshot || short_hook_anywhere || has_hover_boots)"
   exits:
-    "Great Bay Temple Central Room": "underwater_walking || (has_mask_goron && trick(MM_GBT_WATERWHEEL_GORON)) || short_hook_anywhere || (has_hover_boots && trick(MM_GBT_WATERWHEEL_HOVERS))"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Great Bay Temple Water Wheel Passage to Central Room": "underwater_walking || (has_mask_goron && trick(MM_GBT_WATERWHEEL_GORON)) || short_hook_anywhere || (has_hover_boots && trick(MM_GBT_WATERWHEEL_HOVERS))"
     "Great Bay Temple Water Control Room Door to Entrance Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple SF Water Wheel Platform": "can_dive_small || underwater_walking || (has_mask_great_fairy && (has_arrows || can_hookshot)) || (short_hook_anywhere && trick(MM_GBT_FAIRY2_HOOK) && can_swim)"
     "Great Bay Temple SF Water Wheel Skulltula": "can_clear_encounter(MM_GBT_WATER_WHEEL_SKULLTULA)"
@@ -55,16 +56,37 @@
 "Great Bay Temple Central Room":
   dungeon: GB
   exits:
-    "Great Bay Temple Water Wheel": "true"
-    "Great Bay Temple Map Room Underwater": "underwater_walking || (can_swim && (hookshot_anywhere || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))))"
-    "Great Bay Temple Red Pipe 1": "underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))"
-    "Great Bay Temple Compass Room": "(underwater_walking || hookshot_anywhere || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))) && event(GB_WATER_WHEEL)"
-    "Great Bay Temple Pre-Boss": "(underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))) && event(GB_WATER_WHEEL)"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Great Bay Temple Central Room Passage to Water Wheel": "true"
+    "Great Bay Temple Central Room Red Pump North Passage to Red Pipe 1":
+      requires: "underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))"
+      carry: "false"
+      arrival: "event(GB_WATER_WHEEL)"
+    "Great Bay Temple Central Room Passage to Map Room Underwater":
+      requires: "underwater_walking || (can_swim && (hookshot_anywhere || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))))"
+      carry: "false"
+      arrival: "event(GB_WATER_WHEEL)"
+    "Great Bay Temple Central Room Passage to Compass Room":
+      requires: "((underwater_walking || hookshot_anywhere || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru)))) && event(GB_WATER_WHEEL)"
+      carry: "false"
+      vanilla: "(underwater_walking || hookshot_anywhere || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))) && event(GB_WATER_WHEEL)"
+    "Great Bay Temple Central Room Boss East Passage to Pre-Boss":
+      requires: "((underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru)))) && event(GB_WATER_WHEEL)"
+      carry: "false"
+      vanilla: "(underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))) && event(GB_WATER_WHEEL)"
+    "Great Bay Temple Central Room Red Pump South Passage to Red Pipe 1":
+      requires: "(underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))) && event(GB_WATER_WHEEL)"
+      carry: "false"
+      vanilla: "underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))"
+    "Great Bay Temple Central Room Boss West Passage to Pre-Boss":
+      requires: "(underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru)))"
+      carry: "false"
+      vanilla: "(underwater_walking || (trick(MM_GBT_CENTRAL_GEYSER) && ((can_use_fire_arrows && can_use_ice_arrows) || can_use_din || can_use_farore || can_use_nayru))) && event(GB_WATER_WHEEL)"
+      arrival: "event(GB_WATER_WHEEL)"
     "Great Bay Temple Main Room Door to Green Pump Room":
       requires: "can_use_ice_arrows || short_hook_anywhere"
-      carry: true
+      carry: "true"
   events:
     MAGIC: "true"
   locations:
@@ -74,12 +96,16 @@
     "Great Bay Temple Pot Central Room 2": "true"
 
 "Great Bay Temple Map Room Underwater":
+  transitions:
+    "Great Bay Temple Map Room Underwater Passage to Central Room":
+      requires: "underwater_walking && event(GB_WATER_WHEEL)"
+      carry: "false"
+      vanilla: "false"
   dungeon: GB
   events:
     MAGIC: "true"
   exits:
     "Great Bay Temple Map Room Surface": "can_swim || has_mask_zora || hookshot_anywhere" #Might need long hook anywhere, needs testing
-    #"Great Bay Temple Central Room": "has_mask_zora || (short_hook_anywhere && has_iron_boots) || (hookshot_anywhere && can_swim_or_sink)" #Can only go through tunnel if water is reversed. Iron+Short Hook only leads to bottom of the room, so not entirely accurate. Separate bottom and surface in dungeon rework.
     "WARP_SONGS": "true"
   locations:
     "Great Bay Temple Pot Map Room Water 1": "underwater_walking"
@@ -97,15 +123,17 @@
     MAGIC: "true"
   exits:
     "Great Bay Temple Map Room Underwater": "underwater_walking"
-    "Great Bay Temple Baba Room Underwater": "has_mask_zora || (((has_bombchu && trick(MM_GBT_BABA_ENTRY_BOMBCHU)) || has_mask_blast || has_boomerang) && ((short_hook_anywhere && can_swim_or_sink) || underwater_walking || (can_dive_big && has_tunic_zora))) || (hookshot_anywhere && can_swim_or_sink)"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Great Bay Temple Map Room Surface Bio Baba Tunnel to Baba Room Underwater":
+      requires: "has_mask_zora || (((has_bombchu && trick(MM_GBT_BABA_ENTRY_BOMBCHU)) || has_mask_blast || has_boomerang) && ((short_hook_anywhere && can_swim_or_sink) || underwater_walking || (can_dive_big && has_tunic_zora))) || (hookshot_anywhere && can_swim_or_sink)"
+      carry: "false"
     "Great Bay Temple Map Room Door to Red Valve Room":
       requires: "can_use_ice_arrows || short_hook_anywhere"
-      carry: true
+      carry: "true"
     "Great Bay Temple Map Room Door to Green Valve Room":
       requires: "short_hook_anywhere"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Map": "has_mask_zora || short_hook_anywhere || can_use_ice_arrows || can_hookshot || has_mask_deku"
     "Great Bay Temple SF Map Room Pot": "has_mask_zora || short_hook_anywhere || can_use_ice_arrows || has_mask_deku"
@@ -122,6 +150,11 @@
     "Great Bay Temple Pot Map Room Water 8": "hookshot_anywhere"
 
 "Great Bay Temple Baba Room Underwater":
+  transitions:
+    "Great Bay Temple Baba Room Underwater Bio Baba Tunnel to Map Room Surface":
+      requires: "has_mask_zora || (underwater_walking && short_hook_anywhere) || (hookshot_anywhere && can_swim_or_sink)"
+      carry: "false"
+      vanilla: "false"
   dungeon: GB
   exits:
     "Great Bay Temple Baba Room Surface": "has_mask_zora || can_swim || (underwater_walking && short_hook_anywhere)"
@@ -134,10 +167,10 @@
   exits:
     "Great Bay Temple Baba Room Underwater": "underwater_walking"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Bio Baba Room Door to Compass Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Baba Chest": "event(GBT_BABA_CHEST_SPAWN)"
 
@@ -146,17 +179,22 @@
   events:
     MAGIC: "true"
   exits:
-    "Great Bay Temple Central Room": "true"
     "Great Bay Temple After Boss Key": "(can_use_ice_arrows && trick(MM_GBT_FIRELESS) && is_tall) || short_hook_anywhere"
-    "Great Bay Temple Green Pipe 2": "event(GB_WATER_WHEEL)"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Great Bay Temple Compass Room Passage to Central Room":
+      requires: "true"
+      carry: "false"
+      arrival: "event(GB_WATER_WHEEL)"
+    "Great Bay Temple Compass Room Passage to Green Pipe 2":
+      requires: "event(GB_WATER_WHEEL)"
+      carry: "false"
     "Great Bay Temple Compass Room Door to Bio Baba Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Great Bay Temple Compass Room Frozen Door to Gekko Room":
       requires: "can_use_ice_arrows && (can_use_fire_short_range || has_hot_water_farore)"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Compass": "soul_enemy(SOUL_ENEMY_BIO_BABA) || can_hookshot || can_use_ice_arrows || short_hook_anywhere" # The lilypads from the biobabas aren't here without their souls
     "Great Bay Temple Compass Room Underwater": "underwater_walking"
@@ -179,12 +217,19 @@
 "Great Bay Temple Red Pipe 1":
   dungeon: GB
   exits:
-    "Great Bay Temple Central Room": "underwater_walking || hookshot_anywhere"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Great Bay Temple Red Pipe 1 Red Pump North Passage to Central Room":
+      requires: "(underwater_walking || hookshot_anywhere) && event(GB_WATER_WHEEL)"
+      carry: "false"
+      vanilla: "underwater_walking || hookshot_anywhere"
+    "Great Bay Temple Red Pipe 1 Red Pump South Passage to Central Room":
+      requires: "underwater_walking || hookshot_anywhere"
+      carry: "false"
+      arrival: "event(GB_WATER_WHEEL)"
     "Great Bay Temple Red Pump Room Door to Pre-Wart Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GB_PIPE_RED: "(soul_octorok && can_use_ice_arrows) || short_hook_anywhere || (has_hover_boots && has_mask_bunny && has_weapon && trick(MM_GBT_RED1_HOVERS))"
   locations:
@@ -199,10 +244,10 @@
     MAGIC: "soul_enemy(SOUL_ENEMY_CHUCHU) && (has_sword || has_mask_zora || has_mask_deku || has_explosives)"
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Wart Room Door to Pre-Wart Room":
       requires: "can_clear_encounter(MM_GBT_WART)"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Ice Arrow": "can_clear_encounter(MM_GBT_WART)"
     "Great Bay Temple Pot Wart 1": "true"
@@ -218,13 +263,13 @@
   dungeon: GB
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Pre-Wart Room Door to Red Pump Room":
       requires: "true"
-      carry: true
+      carry: "true"
     "Great Bay Temple Pre-Wart Room Door to Wart Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Pot Before Wart 01": "true"
     "Great Bay Temple Pot Before Wart 02": "true"
@@ -243,10 +288,10 @@
   dungeon: GB
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Red Valve Room Door to Map Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GB_PIPE_RED2: "(soul_enemy(SOUL_ENEMY_CHUCHU) && can_use_ice_arrows) || short_hook_anywhere"
     MAGIC: "true"
@@ -266,13 +311,13 @@
   dungeon: GB
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Gekko Room Barred Door to Compass Room":
       requires: "!setting(erDoors, none) && can_clear_encounter(MM_GBT_GEKKO)"
-      carry: true
+      carry: "true"
     "Great Bay Temple Gekko Room Door to Compass Room":
       requires: "can_clear_encounter(MM_GBT_GEKKO)"
-      carry: true
+      carry: "true"
   events:
     FROG_4: "has_mask_don_gero && can_clear_encounter(MM_GBT_GEKKO)"
   locations:
@@ -298,10 +343,10 @@
   exits:
     "Great Bay Temple Compass Room": "true"
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Compass Room Door to Gekko Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Boss Key": "true"
 
@@ -309,10 +354,10 @@
   dungeon: GB
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Green Pump Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GB_PIPE_GREEN: "true"
   locations:
@@ -328,14 +373,20 @@
     "Great Bay Temple Rupee Hookshot 2": "can_hookshot || short_hook_anywhere"
 
 "Great Bay Temple Green Pipe 2":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: GB
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
+    "Great Bay Temple Green Pipe 2 Passage to Compass Room":
+      requires: "underwater_walking"
+      carry: "false"
+      vanilla: "false"
+      arrival: "event(GB_WATER_WHEEL)"
     "Great Bay Temple Waterwheel Room Door to Green Valve Room":
       requires: "can_use_ice_arrows || hookshot_anywhere"
-      carry: true
+      carry: "true"
   locations:
     "Great Bay Temple Green Pipe 2 Lower Chest": "can_hookshot || (can_use_ice_arrows && can_hookshot_short) || has_hover_boots" #can just jump to the alcove after riding the platform, new trick?
     "Great Bay Temple Green Pipe 2 Upper Chest": "(can_hookshot && can_use_ice_arrows) || short_hook_anywhere || (has_hover_boots && trick(MM_GBT_GREEN2_UPPER_HOVERS))"
@@ -354,13 +405,13 @@
   dungeon: GB
   exits:
     "WARP_SONGS": "true"
-  doors:
+  transitions:
     "Great Bay Temple Green Valve Room Door to Map Room":
       requires: "(can_use_fire_arrows && can_use_ice_arrows) || (trick(MM_GBT_FIRELESS) && has_mask_deku && (has_mask_zora || (is_adult && (has_weapon || has_sticks)))) || short_hook_anywhere || has_hover_boots"
-      carry: true
+      carry: "true"
     "Great Bay Temple Green Valve Room Door to Waterwheel Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     GB_PIPE_GREEN2: "(can_use_fire_arrows && can_use_ice_arrows) || (trick(MM_GBT_FIRELESS) && has_mask_deku && (has_mask_zora || (is_adult && (has_weapon || has_sticks)))) || short_hook_anywhere || has_hover_boots"
   locations:
@@ -378,6 +429,16 @@
     "Great Bay Temple Crate Green Pipe 7": "true"
 
 "Great Bay Temple Pre-Boss":
+  transitions:
+    "Great Bay Temple Pre-Boss East Passage to Central Room":
+      requires: "underwater_walking"
+      carry: "false"
+      vanilla: "false"
+      arrival: "event(GB_WATER_WHEEL)"
+    "Great Bay Temple Pre-Boss West Passage to Central Room":
+      requires: "underwater_walking && event(GB_WATER_WHEEL)"
+      carry: "false"
+      vanilla: "false"
   dungeon: GB
   exits:
     "Great Bay Temple Boss Access": "boss_key(BOSS_KEY_GB) && ((event(GB_PIPE_GREEN) && event(GB_PIPE_GREEN2)) || short_hook_anywhere)"

@@ -1,6 +1,7 @@
 
 "Swamp Front":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   region: SOUTHERN_SWAMP
   exits:
     "GLOBAL": "true"

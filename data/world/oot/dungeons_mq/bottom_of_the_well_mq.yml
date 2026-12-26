@@ -32,13 +32,15 @@
     "Bottom of the Well Entrance": "can_crawl"
     "Bottom of the Well Main Room Center": "event(BOTW_MQ_CENTER_GATES_LOWERED)"
     "Bottom of the Well Main Room Center Switch Corner": "has_explosives_or_hammer || climb_anywhere || hookshot_anywhere"
-    "Bottom of the Well Basement": "true"
     "Bottom of the Well Before Dead Hand": "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
     "Bottom of the Well Main Side Room Before Pit": "can_crawl"
-  doors:
+  transitions:
+    "MQ Bottom of the Well Main Front Hole to Basement": "true"
+    "MQ Bottom of the Well Main West Hole to Basement": "true"
+    "MQ Bottom of the Well Main East Hole to Basement": "true"
     "MQ Bottom of the Well Main Room Door to Grave Room":
       requires: "(event(BOTW_MQ_DRAIN_WATER) || (has_iron_boots && hookshot_anywhere) || (can_swim && (is_child || can_dive_small || can_hookshot)))"
-      carry: true
+      carry: "true"
   events:
     BOTW_MQ_CENTER_GATES_LOWERED: "song_event(0x10)"
     BOTW_MQ_DRAIN_WATER: "has_ranged_weapon || has_explosives_or_hammer || can_use_sticks || can_use_sword"
@@ -60,31 +62,32 @@
     "MQ Bottom of the Well Boulder Alcove Solo": "has_explosives_or_hammer"
 
 "Bottom of the Well Main Room Center Switch Corner":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: BotW
   exits:
+    "Bottom of the Well Center Pit": "true"
     "Bottom of the Well Main": "has_explosives_or_hammer || climb_anywhere || hookshot_anywhere"
     "Bottom of the Well Main Room Center": "has_hover_boots || trick(OOT_BOTW_MQ_BACKFLIP) || hookshot_anywhere || climb_anywhere"
-    "Bottom of the Well Basement": "true"
   events:
     BOTW_CENTER_WEST_TORCH: "true"
 
 "Bottom of the Well Main Room Center":
   dungeon: BotW
   exits:
+    "Bottom of the Well Center Pit": "true"
     "Bottom of the Well Wallmaster Main": "soul_wallmaster"
     "Bottom of the Well Main Room Center Switch Corner": "has_hover_boots || trick(OOT_BOTW_MQ_BACKFLIP) || hookshot_anywhere || climb_anywhere"
-    "Bottom of the Well Basement": "true"
-  doors:
+  transitions:
     "MQ Bottom of the Well Main Room Door to Basement":
       requires: "event(BOTW_MQ_GATE_FROM_SWITCH)"
-      carry: true
+      carry: "true"
     "MQ Bottom of the Well Main Room Door to Big Hole Room":
       requires: "event(BOTW_CENTER_EAST_TORCH)"
-      carry: true
+      carry: "true"
     "MQ Bottom of the Well Main Room Door to Grave Skulltula Room":
       requires: "event(BOTW_CENTER_WEST_TORCH)"
-      carry: true
+      carry: "true"
   events:
     BOTW_CENTER_EAST_TORCH: "can_hit_triggers_distance || can_hookshot || has_explosives || can_use_mask_blast"
   locations:
@@ -95,9 +98,24 @@
     "MQ Bottom of the Well Lobby Cage Big Fairy": "can_play_sun"
 
 "Bottom of the Well Basement":
+  transitions:
+    "MQ Bottom of the Well Basement Front Hole to Main": "true"
+    "MQ Bottom of the Well Basement West Hole to Main": "true"
+    "MQ Bottom of the Well Basement Big Hole to East Center Room":
+      requires: "true"
+      vanilla: "false"
+    "MQ Bottom of the Well Basement East Hole to Main": "true"
+    "MQ Bottom of the Well Basement North Hole to Pit Before Cage":
+      requires: "true"
+      vanilla: "false"
+    "MQ Bottom of the Well Basement Middle Hole to Pit Before Cage":
+      requires: "true"
+      vanilla: "false"
+    "MQ Bottom of the Well Basement South Hole to Pit Before Cage":
+      requires: "true"
+      vanilla: "false"
   dungeon: BotW
   exits:
-    "Bottom of the Well Main": "true"
     "Bottom of the Well Basement Switch Ledge": "climb_anywhere || hookshot_anywhere"
     "Bottom of the Well Wallmaster Basement": "soul_wallmaster"
   locations:
@@ -110,19 +128,22 @@
 
 "Bottom of the Well West Center Room":
   dungeon: BotW
-  doors:
+  transitions:
     "MQ Bottom of the Well Grave Skulltula Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Bottom of the Well GS West Middle Room": "gs && can_damage_skull"
 
 "Bottom of the Well East Center Room":
   dungeon: BotW
-  doors:
+  transitions:
+    "MQ Bottom of the Well East Center Room Big Hole to Basement":
+      requires: "true"
+      vanilla: "false"
     "MQ Bottom of the Well Big Hole Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
   locations:
     "MQ Bottom of the Well East Middle Room Key": "true"
     "MQ Bottom of the Well Pot Side Room 1": "true"
@@ -137,20 +158,24 @@
   dungeon: BotW
   exits:
     "Bottom of the Well Basement": "true"
-  doors:
+  transitions:
+    "MQ Bottom of the Well Basement Switch Ledge Hole to Main Room Center":
+      requires: "true"
+      vanilla: "false"
     "MQ Bottom of the Well Basement Door to Main Room":
       requires: "event(BOTW_MQ_GATE_FROM_SWITCH) && climb_anywhere && hookshot_anywhere"
-      carry: true
+      carry: "true"
   events:
     BOTW_MQ_REDEAD_CHEST: "true"
 
 "Bottom of the Well Coffin Room":
-  resources: [has_fire]
+  resources:
+    has_fire: "true"
   dungeon: BotW
-  doors:
+  transitions:
     "MQ Bottom of the Well Grave Room Door to Main Room":
       requires: "(event(BOTW_MQ_DRAIN_WATER) || (has_iron_boots && hookshot_anywhere) || (can_swim && (is_child || can_dive_small || hookshot_anywhere)))"
-      carry: true
+      carry: "true"
   locations:
     "MQ Bottom of the Well GS Coffin Room": "gs && can_damage_skull"
     "MQ Bottom of the Well Heart Coffin 1": "has_fire_or_sticks"
@@ -160,17 +185,17 @@
   dungeon: BotW
   exits:
     "Bottom of the Well Main": "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
-  doors:
+  transitions:
     "MQ Bottom of the Well Main Room Door to Deadhand Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Bottom of the Well Dead Hand Room":
   dungeon: BotW
-  doors:
+  transitions:
     "MQ Bottom of the Well Deadhand Room Door to Main Room":
       requires: "soul_enemy(SOUL_ENEMY_DEAD_HAND) && (has_weapon || (can_use_sticks && trick(OOT_DEAD_HAND_STICKS)))"
-      carry: true
+      carry: "true"
   locations:
     "MQ Bottom of the Well Compass Chest": "soul_enemy(SOUL_ENEMY_DEAD_HAND) && (has_weapon || (can_use_sticks && trick(OOT_DEAD_HAND_STICKS)))"
     "MQ Bottom of the Well Dead Hand Key": "has_explosives"
@@ -183,28 +208,44 @@
   dungeon: BotW
   exits:
     "Bottom of the Well Main": "can_crawl"
-  doors:
+  transitions:
     "MQ Bottom of the Well Main Room Door to Three Holes Room":
       requires: "can_hit_triggers_distance || can_boomerang || has_explosives || can_hookshot"
-      carry: true
+      carry: "true"
 
 "Bottom of the Well Pit Before Cage":
   dungeon: BotW
   exits:
     "Bottom of the Well Wallmaster Pit": "soul_wallmaster"
-  doors:
+  transitions:
+    "MQ Bottom of the Well Pit Before Cage North Hole to Basement":
+      requires: "true"
+      vanilla: "false"
+    "MQ Bottom of the Well Pit Before Cage Middle Hole to Basement":
+      requires: "true"
+      vanilla: "false"
+    "MQ Bottom of the Well Pit Before Cage South Hole to Basement":
+      requires: "true"
+      vanilla: "false"
     "MQ Bottom of the Well Three Holes Room Door to Main Room Cage":
       requires: "true"
-      carry: true
+      carry: "true"
     "MQ Bottom of the Well Three Holes Room Door to Main Room":
       requires: "true"
-      carry: true
+      carry: "true"
 
 "Bottom of the Well Cage":
   dungeon: BotW
-  doors:
+  transitions:
     "MQ Bottom of the Well Main Room Cage Door to Three Holes Room":
       requires: "true"
-      carry: true
+      carry: "true"
   events:
     BOTW_MQ_GATE_FROM_SWITCH: "has_explosives"
+
+"Bottom of the Well Center Pit":
+  exits:
+    "Bottom of the Well Main Room Center": "has_hover_boots || trick(OOT_BOTW_MQ_BACKFLIP) || hookshot_anywhere || climb_anywhere"
+  dungeon: BotW
+  transitions:
+    "MQ Bottom of the Well Main Room Center Hole to Basement Switch Ledge": "true"
