@@ -4423,7 +4423,7 @@ export const SETTINGS = [{
   name: 'Include Vertical Holes',
   category: 'entrances',
   type: 'boolean',
-  description: 'Shuffle dungeon drops with doors. Climb back up ladders and vines. For other drops, press A at the sparkling return spot.',
+  description: 'Shuffle vertical dungeon drops with doors. Climb back up drops that have vines. For other drop returns, walk into the glowing light marking a return spot.',
   default: false,
   cond: (x: any) => x.erDoors !== 'none',
 }, {
