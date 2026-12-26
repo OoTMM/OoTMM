@@ -88,7 +88,7 @@ function(build game)
           --rename-section .bss=.${ovl}.bss
           --rename-section .meta=.${ovl}.meta
           "${target_file}"
-        DEPENDS $<TARGET_OBJECTS:${target_name}> "${LDSCRIPT_OVL}"
+        DEPENDS ${target_name} $<TARGET_OBJECTS:${target_name}> "${LDSCRIPT_OVL}"
         COMMENT "Merging objects for ${ovl}"
         VERBATIM
         COMMAND_EXPAND_LISTS
@@ -127,6 +127,8 @@ function(build game)
   list(REMOVE_ITEM SOURCES ${SOURCES_OVL})
 
   add_executable(${game} ${SOURCES} ${OVL_OBJECTS})
+  target_compile_options(${game} PRIVATE "-ffunction-sections" "-fdata-sections")
+  target_link_options(${game} PRIVATE "-Wl,--gc-sections")
   set_target_properties(${game} PROPERTIES LINK_DEPENDS "${ldscript}")
   add_dependencies(${game} ldscript_${game})
   target_compile_definitions(${game} PRIVATE ${game_define})
@@ -136,16 +138,19 @@ function(build game)
 
   # Extract main sections
   set(game_payload "${CMAKE_BINARY_DIR}/${game}_payload.bin")
+  set(game_item_names "${CMAKE_BINARY_DIR}/${game}_item_names.bin")
   set(game_patch "${CMAKE_BINARY_DIR}/${game}_patch.bin")
   set(game_symbols_name "${CMAKE_BINARY_DIR}/${game}_symbols_name.bin")
   set(game_symbols_addr "${CMAKE_BINARY_DIR}/${game}_symbols_addr.bin")
   add_custom_command(
     OUTPUT
       "${game_payload}"
+      "${game_item_names}"
       "${game_patch}"
       "${game_symbols_name}"
       "${game_symbols_addr}"
     COMMAND "${ARCH}-objcopy" --only-section=.text -O binary "$<TARGET_FILE:${game}>" ${game_payload}
+    COMMAND "${ARCH}-objcopy" --only-section=.item_names -O binary "$<TARGET_FILE:${game}>" ${game_item_names}
     COMMAND "${ARCH}-objcopy" --only-section=.patch -O binary "$<TARGET_FILE:${game}>" ${game_patch}
     COMMAND "${ARCH}-objcopy" --only-section=.symbols_name -O binary "$<TARGET_FILE:${game}>" ${game_symbols_name}
     COMMAND "${ARCH}-objcopy" --only-section=.symbols_addr -O binary "$<TARGET_FILE:${game}>" ${game_symbols_addr}
@@ -154,9 +159,9 @@ function(build game)
     VERBATIM
   )
   add_custom_target(
-    ${game}_sections ALL DEPENDS "${game_payload}" "${game_patch}" "${game_symbols_name}" "${game_symbols_addr}"
+    ${game}_sections ALL DEPENDS "${game_item_names}" "${game_payload}" "${game_patch}" "${game_symbols_name}" "${game_symbols_addr}"
   )
-  install(FILES ${game_payload} ${game_patch} ${game_symbols_name} ${game_symbols_addr} DESTINATION "bin")
+  install(FILES ${game_item_names} ${game_payload} ${game_patch} ${game_symbols_name} ${game_symbols_addr} DESTINATION "bin")
 
   # Extract overlays
   foreach(ovl ${OVL_NAMES})

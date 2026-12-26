@@ -4,6 +4,21 @@ animations:
     header_offset: 0xCF98
     frame_data_offset: 0x2CB480
 
+  - name: gPlayerAnim_link_normal_heavy_run_free
+    home_game: oot
+    header_offset: 0x2FB0
+    frame_data_offset: 0x18F050
+
+  - name: gPlayerAnim_link_normal_heavy_run
+    home_game: oot
+    header_offset: 0x2FA8
+    frame_data_offset: 0x18E5D0
+
+  - name: gPlayerAnim_link_fighter_heavy_run_long
+    home_game: oot
+    header_offset: 0x2A40
+    frame_data_offset: 0xFFF20
+
   - name: gPlayerAnim_link_hammer_hit
     home_game: oot
     header_offset: 0x2C40

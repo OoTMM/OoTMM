@@ -26,7 +26,6 @@ GetItem;
 
 extern const GetItem kExtendedGetItems[];
 extern const u8 kGetItemDrawGiParam[];
-extern const char* const kItemNames[];
 
 #endif
 

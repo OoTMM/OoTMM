@@ -7,7 +7,7 @@ import type { PatchGroup } from './group';
 import { GAMES } from '@ootmm/data';
 import { Monitor } from '@ootmm/core';
 import { isEntranceShuffle } from '@ootmm/logic';
-import { CONFIG } from '../config';
+import { CONFIG, PAYLOAD_LAYOUT } from '../config';
 import { Patcher } from './patcher';
 import { Patchfile } from './patchfile';
 import { patchRandomizer } from '../randomizer';
@@ -128,14 +128,20 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
         patchedFiles.add(f);
       }
       /* Pack the payload */
+      const layout = PAYLOAD_LAYOUT[game];
       const payload = await fileResolver.fetch(`${game}_payload.bin`);
-      if (payload.length > (game === 'mm' ? 0x60000 : 0x80000)) {
+      if (payload.length > layout.maxSize) {
         throw new Error(`Payload too large ${game}`);
       }
-      const payloadVrom = game === 'oot' ? 0xf0000000 : 0xf0100000;
-      const payloadVram = game === 'oot' ? 0x80400000 : 0x80720000; /* TODO: Codegen this */
+      const payloadVrom = layout.vrom;
+      const payloadVram = layout.vram;
       const payloadVramEnd = payloadVram + payload.length;
       p.addNewFile({ name: `${game}/payload`, vrom: payloadVrom, vram: { [game]: [payloadVram, payloadVramEnd] }, data: payload, compressed: false });
+
+      const itemNames = await fileResolver.fetch(`${game}_item_names.bin`);
+      if (itemNames.length > layout.itemNamesMaxSize || payloadVrom + payload.length > layout.itemNamesVrom)
+        throw new Error(`Payload/item-name VROM overlap ${game}`);
+      p.addNewFile({ name: `${game}/item_names`, vrom: layout.itemNamesVrom, data: itemNames, compressed: false });
 
       /* Handle extra overlays */
       const allOverlays = await fileResolver.glob(/ovl\/(oot|mm)\/.+\.zovlx$/);
