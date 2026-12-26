@@ -892,6 +892,9 @@ static void Interface_UpdateButtons_Horse(PlayState* play)
         sHorseBowManaged = 0;
         return;
     }
+    for (int i = EQUIP_SLOT_C_LEFT; i <= EQUIP_SLOT_C_RIGHT; ++i)
+        gSaveContext.buttonStatus[i] = BTN_DISABLED;
+
     if (!canUseBow)
     {
         if (*bItem == ITEM_MM_BOW)
