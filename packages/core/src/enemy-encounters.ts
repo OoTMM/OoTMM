@@ -2,7 +2,8 @@ import type { Game } from '@ootmm/data';
 import type { EnemyPlan } from './enemies';
 
 import { ENEMY_LOGIC_ENCOUNTERS, ENEMY_LOGIC_GOLD_SKULLTULA, SCENES, WORLD } from '@ootmm/data';
-import { enemyDefinition, enemyPlacementLogicName, mmNativeDefinition, MM_NATIVE_SCENES, ENEMY_GOLD_SKULLTULA_SOURCES, scopedEnemyEncounter } from './enemies';
+import { registeredEnemySpawns } from './enemy-spawn-rules';
+import { enemySpawnLogicName, enemyDefinition, enemyPlacementLogicName, mmNativeDefinition, MM_NATIVE_SCENES, ENEMY_GOLD_SKULLTULA_SOURCES, scopedEnemyEncounter } from './enemies';
 import { enemyScriptedRootOffsets } from './enemy-memory';
 
 const ENEMY_SCENE_NAMES = new Map(Object.entries(SCENES).map(([key, id]) => [
@@ -140,6 +141,40 @@ function isMq(areaSet: string, flags: LayoutFlags) {
   return Object.hasOwn(WORLD.mq, areaSet) && flags.mqDungeons.has(areaSet);
 }
 
+const dungeonByScene: Record<number, string> = {
+  0: 'DT', 1: 'DC', 2: 'JJ', 3: 'Forest', 4: 'Fire', 5: 'Water', 6: 'Spirit',
+  7: 'Shadow', 8: 'BotW', 9: 'IC', 11: 'GTG', 13: 'Ganon',
+};
+
+type SpawnAddress = ReturnType<typeof registeredEnemySpawns> extends Generator<infer T> ? T : never;
+const byRoom = new Map<string, SpawnAddress[]>();
+for (const point of registeredEnemySpawns()) {
+  const key = [point.game, point.mq, point.scene, point.room].join('/');
+  const entries = byRoom.get(key) ?? [];
+  entries.push(point);
+  byRoom.set(key, entries);
+}
+
+function directSpawn(game: Game, flags: LayoutFlags, plan: EnemyPlan, args: number[], where: string) {
+  const [scene, room, slot, setup, grotto] = args;
+  const mq = game === 'oot' && flags.mqDungeons.has(dungeonByScene[scene]);
+  const points = byRoom.get([game, mq, scene, room].join('/'))?.filter(p =>
+    (slot === undefined || slot === p.slot) && (setup === undefined || setup === p.setup) && (grotto === undefined || grotto === p.grotto));
+  if (!points?.length)
+    throw new Error(where + ' has no matching spawn. Check scene, room and spawn in spawn-key.md.');
+  if (slot !== undefined && (new Set(points.map(p => p.grotto)).size > 1 || new Set(points.map(p => p.setup)).size > 1))
+    throw new Error(where + ' is ambiguous. Include the setup and, for shared grottos, grotto ID from spawn-key.md.');
+  if (!plan.length) return [];
+  return points.flatMap(point => {
+    if (point.source)
+      return plan.filter(row => row.source === point.source && row.kind && row.kind !== 'variant');
+    if (game === 'oot')
+      return selectorPairs([scene, room, point.setup, point.slot], plan, mq);
+    const row = mmSlotReplacement({ ...point, slots: [point.slot] }, point.slot, plan);
+    return row ? [row] : [];
+  });
+}
+
 export function enemyAreaRules(game: Game, plan: EnemyPlan, flags: LayoutFlags) {
   const goldSkulltula = new Map<string, string>();
   for (const row of plan) {
@@ -149,32 +184,19 @@ export function enemyAreaRules(game: Game, plan: EnemyPlan, flags: LayoutFlags) 
       goldSkulltula.set(source.location, enemyPlacementLogicName(row)!);
   }
 
-  return (areaSet: string, area: string, ids: readonly string[] = []) => {
+  return (areaSet: string, area: string) => {
     const layout = game === 'oot' && isMq(areaSet, flags) ? 'mq' : game;
     const access = goldSkulltulaAccess[layout + '/' + area];
-    const spawnRule = (_text: string, macro: string, number = '') => {
-      const matches = new Set<string>();
-      const positions = new Set<string>();
-      for (const id of ids) {
-        const def = encounters[id];
-        for (const group of def.groups) {
-          for (const slot of group.slots.length ? group.slots : [-1]) {
-            if (number && slot !== Number(number)) continue;
-            positions.add(group.source ?? roomKey(group) + '/' + slot);
-            for (const row of replacements(def, group, slot, plan)) {
-              const name = enemyPlacementLogicName(row);
-              if (name) matches.add(`${macro}(${name})`);
-            }
-          }
-        }
-      }
-      if (!positions.size || (number && positions.size > 1))
-        throw new Error(`${area}: ${macro}(${number}) has ${positions.size ? 'ambiguous' : 'no matching'} encounter slots. Check the encounter or use a full spawn ID.`);
-      return matches.size ? '(' + [...matches].join(' || ') + ')' : 'false';
+    const spawnRule = (text: string, macro: string, input = '') => {
+      if (!/^\s*\d+\s*,\s*\d+(?:\s*,\s*-?\d+(?:\s*,\s*\d+){0,2})?\s*$/.test(input))
+        throw new Error(area + ': expected ' + macro + '(scene, room[, spawn[, setup[, grotto]]])');
+      const rows = directSpawn(game, flags, plan, input.split(',').map(Number), area + ': ' + text);
+      const names = new Set(rows.map(enemySpawnLogicName).filter(Boolean));
+      return names.size ? '(' + [...names].map(name => macro + '(' + name + ')').join(' || ') + ')' : 'false';
     };
     return (rule: string, location?: string) => {
       const target = location && goldSkulltula.get(location);
-      rule = rule.replace(/\b(ice_block|like_like_spit|can_hookshot_enemy)\b(?:\s*\(\s*(\d*)\s*\)|(?!\s*\())/g, spawnRule);
+      rule = rule.replace(/\b(ice_block|like_like_spit|can_hookshot_enemy_(?:short|long))\b(?:\s*\(([^()]*)\))?/g, spawnRule);
       return target ? '(' + (access?.[location!] ?? rule) + ') && ' + target : rule;
     };
   };

@@ -5320,6 +5320,14 @@ function enemyFightLogicName(source: string) {
   return 'fight_' + source.replace(/-(?:scripted|arena|restored)$/, '').replaceAll('-', '_');
 }
 
+// Spawners also support traversal checks without creating combat requirements.
+export function enemySpawnLogicName(pair: EnemyReplacement) {
+  if (pair.kind === 'field-spawner' || pair.kind === 'burial-spawner' ||
+      pair.kind === 'desert-spawner' || pair.kind === 'skullfish-spawner')
+    return 'spawn_' + pair.source.replaceAll('-', '_');
+  return enemyPlacementLogicName(pair);
+}
+
 export function enemyPlacementLogicName(pair: EnemyReplacement): string | undefined {
   if (pair.kind === 'gold')
     return pair.source.replaceAll('-', '_');

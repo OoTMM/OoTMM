@@ -6,7 +6,7 @@ import { buildDungeonControls } from './dungeon-controls';
 
 import { cloneDeep, mapValues } from 'lodash-es';
 import { gameId, MACROS, WORLD, REGIONS, CHECKS, GAMES, GOSSIPS_BY_LOCATION } from '@ootmm/data';
-import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyHookshotSoul, enemyPlacementLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules, isEmptyEnemyPlacement } from '@ootmm/core';
+import { Monitor, Random, SONG_EVENT_SONG_IDS, makeEnemyPlan, enemyDefinition, enemyHookshotSoul, enemyPlacementLogicName, enemySpawnLogicName, enemyLogicMacros, enemySoulSpecializations, enemyEncounterSpecializations, enemyAreaRules, isEmptyEnemyPlacement } from '@ootmm/core';
 import { itemByID, ItemHelpers, SharedItemGroups } from '../items';
 import { ExprParser, exprTrue, MM_TIME_SLICES } from '../expr';
 import { defaultPrices } from '../price';
@@ -235,14 +235,15 @@ class LogicPassWorld {
           }
         }
       }
-      for (const macro of ['ice_block', 'can_hookshot_enemy', 'like_like_spit'])
+      const hookshotMacros = ['can_hookshot_enemy_short', 'can_hookshot_enemy_long'] as const;
+      for (const macro of ['ice_block', ...hookshotMacros, 'like_like_spit'])
         parser.addMacro(macro, ['spawn'], 'false');
       if (enemyPlan.length)
         for (const row of enemyPlan) {
-          const name = enemyPlacementLogicName(row);
+          const name = enemySpawnLogicName(row);
           if (!name || isEmptyEnemyPlacement(row) || enemyDefinition(row.source).game !== g)
             continue;
-          if (settings.logic === 'allLocations')
+          if (settings.logic === 'allLocations' && enemyPlacementLogicName(row))
             parser.addEnemyMacro(name, row.target);
           if (row.chaoticMmChoices?.length || row.chaoticOotChoices?.length)
             continue;
@@ -252,7 +253,8 @@ class LogicPassWorld {
             parser.addMacroSpecialization('ice_block', [name], 'base_ice_block');
           const soul = enemyHookshotSoul(enemy, params);
           if (soul)
-            parser.addMacroSpecialization('can_hookshot_enemy', [name], MACROS.common.can_hookshot_enemy.replace('soul_hookshot_target', soul));
+            for (const macro of hookshotMacros)
+              parser.addMacroSpecialization(macro, [name], macros[macro].replace('soul_hookshot_target', soul));
           if (enemy.actorId === (enemy.game === 'oot' ? 0xdd : 0x6c))
             parser.addMacroSpecialization('like_like_spit', [name], 'base_like_like_spit');
         }
@@ -389,7 +391,7 @@ class LogicPassWorld {
       }
       for (let name in areaSet) {
         const area = areaSet[name];
-        const resolve = areaRules(areaSetName, name, area.encounters);
+        const resolve = areaRules(areaSetName, name);
         name = gameId(game, name, ' ');
         const boss = area.boss || false;
         const ageChange = area.age_change ?? (game === 'oot' ? true : false);
@@ -432,7 +434,7 @@ class LogicPassWorld {
             if (timeId === -1) {
               throw new Error(`Unknown time ${k}`);
             }
-            stay[timeId] = exprParser.parse(v as string);
+            stay[timeId] = exprParser.parse(resolve(v as string));
           }
         }
 

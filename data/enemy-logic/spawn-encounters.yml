@@ -121,7 +121,7 @@ spawns:
     - { room: 5, enemy: Biri, slots: [1, 2, 3, 4, 5] }
     - { room: 6, enemy: Biri, slots: [0, 1] }
     - { room: 7, enemy: Tailpasaran, slots: [0, 1, 2, 3, 4] }
-    - { room: 8, enemy: Biri, slots: [1, 2, 3, 4] }
+    - { room: 8, enemy: Biri, slots: [1, 2, 3, 4], encounter: OOT_JABU_PARASITE_BIRI, unchanged: base_can_kill_biri }
     - { room: 9, enemy: Ground Stinger, slots: [0, 1, 2, 3], encounter: OOT_JABU_BOOMERANG_STINGERS }
     - { room: 12, enemy: Shabom, slots: [2, 3, 4, 5, 6, 7, 8, 9, 10], encounter: OOT_JABU_COMPASS_SHABOMS, unchanged: base_can_kill_shaboms }
     - { room: 13, enemy: Octorok, slots: [0, 1] }

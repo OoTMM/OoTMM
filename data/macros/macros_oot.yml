@@ -109,6 +109,8 @@
 "can_use_bow": "age_bow && has_arrows"
 "has_hookshot(x)": "has(HOOKSHOT, x) || has(SHARED_HOOKSHOT, x)"
 "can_hookshot_n(x)": "age_hookshot && has_hookshot(x)"
+"can_hookshot_enemy_short": "soul_hookshot_target && can_hookshot"
+"can_hookshot_enemy_long": "soul_hookshot_target && can_longshot"
 "can_hookshot": "can_hookshot_n(1)"
 "can_longshot": "can_hookshot_n(2)"
 "can_boomerang": "can_form_zora || (age_boomerang && (has(BOOMERANG) || has(SHARED_BOOMERANG)))"
@@ -399,6 +401,7 @@
 "can_kill_biri": "soul_biri && (can_melee_sword_or_stick || can_boomerang || can_hookshot || has_explosives || can_use_din)"
 "can_kill_bari": "soul_bari && (can_melee_sword_or_stick || can_boomerang || has_explosives || can_use_din)"
 "can_kill_tailpasarans": "soul_tailpasarans && (can_boomerang || can_melee_sword_or_stick || can_hammer)" #It should be noted that Ruto can kill them but most players wouldn't know this.
+"can_use_jabu_ruto": "cond(setting(erDoors, none), event(RUTO_AVAILABLE), carrying_ruto)"
 "can_kill_jabu_parasites": "soul_enemy(SOUL_ENEMY_PARASITE) && can_boomerang" #Can have glitches or tricks for bombchu later on.
 "can_kill_torch_slugs": "soul_torch_slug && (can_use_sword || can_use_sticks || can_hammer || can_use_bow || can_use_mask_blast || has_explosives)"
 "can_kill_moblins": "soul_moblins && (can_melee_sword_or_stick || can_hammer || can_use_bow || can_hookshot)"

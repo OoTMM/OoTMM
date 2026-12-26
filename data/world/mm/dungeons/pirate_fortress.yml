@@ -42,16 +42,22 @@
   locations:
     "Pirate Fortress Sewers Chest 1": "underwater_walking_strict"
 
-"Pirate Fortress Sewers Cage Room":
+"Pirate Fortress Sewers Cage Room Landing":
   region: PIRATE_FORTRESS_SEWERS
   exits:
-    "GLOBAL": "true"
-    "Pirate Fortress Entrance": "true"
-    "Pirate Fortress Sewers After Gate": "has_weapon_range || (has_hover_boots && can_activate_crystal)"
+    "Pirate Fortress Sewers Cage Room": "can_swim"
   doors:
     "Pirate Fortress Cage Room Door to Water Current Room":
       requires: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
       carry: false
+
+"Pirate Fortress Sewers Cage Room":
+  region: PIRATE_FORTRESS_SEWERS
+  exits:
+    "Pirate Fortress Sewers Cage Room Landing": "true"
+    "GLOBAL": "true"
+    "Pirate Fortress Entrance": "true"
+    "Pirate Fortress Sewers After Gate": "has_weapon_range || (has_hover_boots && can_activate_crystal)"
   locations:
     "Pirate Fortress Sewers Chest 2": "underwater_walking"
     "Pirate Fortress Sewers Chest 3": "underwater_walking"

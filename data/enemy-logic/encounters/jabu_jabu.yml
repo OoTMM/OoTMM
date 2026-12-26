@@ -1,2 +1,3 @@
-OOT_JABU_BOOMERANG_STINGERS: "can_kill_stingers"
+OOT_JABU_BOOMERANG_STINGERS: "can_kill_stingers || (soul_stingers && can_use_jabu_ruto)"
+OOT_JABU_PARASITE_BIRI: "can_kill_biri"
 OOT_JABU_COMPASS_SHABOMS: "soul_enemy(SOUL_ENEMY_SHABOM)"

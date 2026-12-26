@@ -70,6 +70,26 @@ function makeWorld(areas: World['areas'], locations: string[] = []): World {
   };
 }
 
+it('requires swimming to reach the Pirate Fortress cage barrels from a shuffled door', async () => {
+  const settings = makeSettings({
+    erDoors: 'full', shuffleBarrelsMm: 'all', scalesMm: true, bronzeScale: true, sharedScales: false,
+  });
+  const { worlds: [world] } = await worldState(new Monitor({ onLog() {} }), {
+    settings, seed: 'cage', mode: 'create', random: makeRandomSettings({}), cosmetics: makeCosmetics({}),
+  });
+  world.areas['OOT SPAWN'] = makeArea({
+    events: { MM_ACCESS: exprTrue() },
+    exits: { 'MM Pirate Fortress Cage Room Door to Water Current Room': exprTrue() },
+  });
+  const barrel = makeLocation('MM Pirate Fortress Sewers Barrel Cage Room 14', 0);
+  const finder = new Pathfinder([world], settings, new Map());
+  expect(finder.run(null, { recursive: true }).locations.has(barrel)).toBe(false);
+  for (const item of [Items.MM_SCALE, Items.MM_MASK_ZORA]) {
+    const assumedItems = new Map([[makePlayerItem(item, 0), 1]]);
+    expect(finder.run(null, { recursive: true, assumedItems }).locations.has(barrel)).toBe(true);
+  }
+});
+
 describe('pre-completed dungeons', () => {
   it('opens only the trade doors guarded by Gibdos in the pre-completed room', async () => {
     const settings = makeSettings({ erDoors: 'mixedDungeons', preCompletedDungeons: true, beneathWell: 'vanilla' });

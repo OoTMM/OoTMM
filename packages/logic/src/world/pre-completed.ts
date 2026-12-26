@@ -83,8 +83,6 @@ export function preCompleteRoomEvents(world: World, dungeons: readonly string[])
       presets.add(preset);
       spawn[event] = control ?? (preset === 'PRESET_JABU_RUTO' ? rule : exprTrue());
     }
-    if (area.events.OOT_PARASITE)
-      spawn.OOT_PARASITE = area.events.OOT_PARASITE;
   }
   return presets;
 }

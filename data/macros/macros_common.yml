@@ -139,7 +139,6 @@
 "can_burn_web_with_stick": "carrying_fire"
 
 "ice_block": "soul_chuchu && can_use_ice_arrows"
-"can_hookshot_enemy": "soul_hookshot_target && can_hookshot"
 "like_like_spit": "soul_like_like"
 "soul_ruto": "shared_soul_npc(SOUL_NPC_RUTO, SHARED_SOUL_NPC_RUTO)"
 "soul_anju": "shared_soul_npc(SOUL_NPC_ANJU, SHARED_SOUL_NPC_ANJU)"

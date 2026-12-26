@@ -1,4 +1,4 @@
-import { ENEMY_SPAWN_RULES, parseEnemySpawnRules, type Game, type EnemySpawnHabitat, type EnemySpawnPredicate, type EnemySpawnRoom, type EnemySpawnRules, type EnemySpawnRule, type EnemySpawnEncounter } from '@ootmm/data';
+import { enemySpawnAddresses, ENEMY_SPAWN_RULES, parseEnemySpawnRules, type Game, type EnemySpawnHabitat, type EnemySpawnPredicate, type EnemySpawnRoom, type EnemySpawnRules, type EnemySpawnRule, type EnemySpawnEncounter } from '@ootmm/data';
 import type { Settings } from './settings';
 
 export type EnemySpawnLocation = {
@@ -252,6 +252,10 @@ export type SpawnInventoryRow = {
 export type SpawnRegistryRow = EnemySpawnEncounter;
 
 const registry = rules.encounters ?? {};
+
+export function registeredEnemySpawns() {
+  return enemySpawnAddresses(registry);
+}
 
 export function findSpawnEncounter(id: string): SpawnRegistryRow | undefined {
   return Object.hasOwn(registry, id) ? registry[id] : undefined;
