@@ -48,6 +48,9 @@ void Save_LoadOptions(void)
 
     Flash_ReadWrite(0x00000, ootHeader, sizeof(ootHeader), OS_READ);
 
+    if (ootHeader[0] > 3)
+        ootHeader[0] = 0;
+
 #if defined(GAME_OOT)
     gSaveContext.audioSetting = ootHeader[0];
     gSaveContext.zTargetSetting = ootHeader[1];

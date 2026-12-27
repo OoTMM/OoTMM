@@ -1305,6 +1305,11 @@ static void Door_SetSpawn(PlayState* play, u32 id)
     if (entry->sides[side].room < 0 || entry->sides[side].room >= play->numRooms)
         return;
 
+#if defined(GAME_MM)
+    if (gSaveContext.nextTransitionType == 0xff)
+        gSaveContext.nextTransitionType = TRANS_TYPE_FADE_BLACK_FAST;
+#endif
+
     if ((gSharedCustomSave.fromHole && entry->id == ACTOR_EN_DOOR) ||
         (entry->id == ACTOR_EN_HOLL && Door_IsSubmergedPassage(play, index, 1)) ||
         Door_IsCrawlspace(Entrance_ToAbsolute(id)))
