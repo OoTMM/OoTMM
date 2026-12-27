@@ -50,6 +50,7 @@ int     Audio_ReservePcm(void);
 void    Audio_ReleasePcm(void);
 #else
 void    Audio_WaitForRoomFramebuffer(void);
+int     Audio_RoomBridgeIdle(void);
 #endif
 int     Audio_RoomMusicPlaying(void);
 void    Audio_ExportRoomMusic(void);

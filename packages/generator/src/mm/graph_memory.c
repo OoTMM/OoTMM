@@ -50,7 +50,8 @@ static void Graph_ThreadEntryMemoryReclaim(void* arg)
     GameStateOverlay* nextOvl = &MM_GAMESTATE_OVERLAY_TABLE[0];
     GameStateOverlay* ovl;
     GameState* gameState;
-    int firstFrame = gComboCtx.musicBuffered;
+    int waitForFramebuffer = gComboCtx.musicBuffered;
+    int clearWorkBuffer = 1;
     size_t size;
 
     (void)arg;
@@ -79,10 +80,16 @@ static void Graph_ThreadEntryMemoryReclaim(void* arg)
 
         while (gameState->running)
         {
-            if (firstFrame)
+            if (waitForFramebuffer)
             {
                 Audio_WaitForRoomFramebuffer();
-                firstFrame = 0;
+                waitForFramebuffer = 0;
+            }
+            if (clearWorkBuffer && Audio_RoomBridgeIdle())
+            {
+                bzero((void*)MM_WORK_BUFFER_ADDR, MM_LORES_BUFFER_SIZE);
+                osWritebackDCache((void*)MM_WORK_BUFFER_ADDR, MM_LORES_BUFFER_SIZE);
+                clearWorkBuffer = 0;
             }
             MM_GRAPH_UPDATE(&gfxCtx, gameState);
         }

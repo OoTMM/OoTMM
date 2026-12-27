@@ -932,6 +932,11 @@ extern volatile u8 gViConfigUseBlack;
 extern void* volatile gSchedPendingSwap;
 void Sched_FlushTaskQueue(void);
 
+int Audio_RoomBridgeIdle(void)
+{
+    return sBridge == BRIDGE_IDLE;
+}
+
 ROOM_AUDIO void Audio_WaitForRoomFramebuffer(void)
 {
     u32 start = osGetCount();
