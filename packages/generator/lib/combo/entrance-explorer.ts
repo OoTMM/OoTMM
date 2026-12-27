@@ -194,7 +194,7 @@ summary{padding:16px}
 #isolate[aria-pressed=true]{background:var(--selected);border-color:var(--accent)}
 #plane .wire.gold{stroke:var(--gold);stroke-width:5}
 .node.winning{border:4px solid var(--gold)}
-.node.winning b{position:absolute;top:-14px;right:-6px;background:#ffcc48;color:#422006;padding:3px 7px;border-radius:6px;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.winning b{position:absolute;top:-14px;right:-6px;background:#ffcc48;color:#422006;padding:3px 5px;border-radius:6px;max-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #win[aria-pressed=true],#win:hover{background:var(--key-bg);color:var(--key);border-color:var(--gold)}
 #winPanel{border-left:4px solid var(--gold);padding:12px;margin:0 0 12px}
 #winPanel .row{margin-top:8px;gap:6px;flex-wrap:wrap}
@@ -443,25 +443,36 @@ $('enemyGame').onchange=()=>renderEnemies();
 $('more').onclick=()=>renderEnemies(true);
 
 const diagram=$('diagram'),plane=$('plane');
-const nodeW=184,nodeH=82,colGap=nodeW+36,rowGap=nodeH+94;
+const baseW=184,baseH=82;
 let map,scale=1,tx=0,ty=0;
 
 function buildMap(room){
   const inside=new Set(rooms.filter(r=>category(room)===category(r)).map(r=>r.id));
-  const adjacent=new Map(),pairs=new Map();
+  const adjacent=new Map(),pairs=[],pending=new Map();
   function add(id){
     if(!adjacent.has(id))adjacent.set(id,new Set());
     return adjacent.get(id);
   }
   inside.forEach(add);
-  for(const e of links){
+  // Match the two directions of one doorway, never every door between two rooms.
+  for(const [index,e] of links.entries()){
     if(!inside.has(e.from)&&!inside.has(e.to))continue;
     add(e.from).add(e.to);
     add(e.to).add(e.from);
-    const key=Math.min(e.from,e.to)+':'+Math.max(e.from,e.to);
-    const pair=pairs.get(key);
-    if(!pair)pairs.set(key,{from:e.from,to:e.to});
-    else if(e.from!==e.to&&pair.from===e.to)pair.both=true;
+    const reversible=e.from!==e.to&&(!e.ref||e.paired);
+    const key=(a,b)=>a+':'+b+':'+(e.ref||'');
+    const pair=reversible&&pending.get(key(e.to,e.from))?.shift();
+    if(pair){
+      pair.reverse=index;
+      continue;
+    }
+    const edge={from:e.from,to:e.to,index};
+    pairs.push(edge);
+    if(reversible){
+      const id=key(e.from,e.to);
+      if(!pending.has(id))pending.set(id,[]);
+      pending.get(id).push(edge);
+    }
   }
 
   function layers(root){
@@ -492,7 +503,7 @@ function buildMap(room){
         }
         if(moved.length)levels.unshift(moved);
       }
-      const w=Math.max(...levels.map(row=>row.length))*colGap,h=levels.length*rowGap;
+      const w=Math.max(...levels.map(row=>row.length))*(baseW+36),h=levels.length*(baseH+94);
       const score=Math.max(w/1.6,h)+.08*(w+h);
       if(score<best){best=score;chosen=levels;}
     }
@@ -510,31 +521,79 @@ function buildMap(room){
       prev=new Map(row.map((id,i)=>[id,i]));
     }
   }
-  const width=Math.max(...rows.map(row=>row.length))*colGap+40,height=rows.length*rowGap+40;
+  // Allocate both ends together, including outgoing lines without arrowheads.
   const pos=new Map();
-  rows.forEach((row,i)=>row.forEach((id,j)=>pos.set(id,{x:width/2+(j-(row.length-1)/2)*colGap,y:110+i*rowGap})));
-  function port(id,other){
-    const p=pos.get(id),q=pos.get(other);
-    const row=[...adjacent.get(id)].map(n=>pos.get(n)).filter(n=>n.y===q.y).sort((a,b)=>a.x-b.x);
-    return p.x+(row.indexOf(q)-(row.length-1)/2)*Math.min(32,(nodeW-32)/row.length);
+  rows.forEach((row,i)=>row.forEach((id,j)=>pos.set(id,{
+    row:i,col:j-(row.length-1)/2,top:[],bottom:[],left:[],right:[]
+  })));
+  const lanes=new Map();
+  for(const e of pairs){
+    const a=pos.get(e.from),b=pos.get(e.to);
+    const down=a.row<b.row,right=a.col<b.col;
+    e.horizontal=a.row===b.row&&Math.abs(a.col-b.col)===1;
+    e.start={other:b.col};
+    e.end={other:a.col};
+    if(e.horizontal){
+      a[right?'right':'left'].push(e.start);
+      b[right?'left':'right'].push(e.end);
+    }else if(a.row===b.row){
+      a.top.push(e.start);
+      b.top.push(e.end);
+      // Nested arcs need different heights, even when they share a room.
+      if(!lanes.has(a.row))lanes.set(a.row,[]);
+      lanes.get(a.row).push({e,lo:Math.min(a.col,b.col),hi:Math.max(a.col,b.col)});
+    }else{
+      a[down?'bottom':'top'].push(e.start);
+      b[down?'top':'bottom'].push(e.end);
+    }
   }
-  // Anchor each marker at its flat base and reserve space for its tip.
-  // Straight terminal segments keep even very wide curves normal to the card.
-  function path({from,to,both}){
-    const a=pos.get(from),b=pos.get(to);
-    const start=both?14:0,end=14;
-    if(a===b)return 'M'+(a.x+30)+' '+(a.y-nodeH/2-start)+'C'+[a.x+30,a.y-105,a.x-30,a.y-105,a.x-30,a.y-nodeH/2-end].join(' ');
-    if(a.y===b.y){
+  let depth=0;
+  for(const arcs of lanes.values()){
+    const tracks=[];
+    for(const arc of arcs.sort((a,b)=>(a.hi-a.lo)-(b.hi-b.lo))){
+      let i=0;
+      while(tracks[i]?.some(x=>x.lo<=arc.hi&&arc.lo<=x.hi))i++;
+      (tracks[i]??=[]).push(arc);
+      arc.e.lane=i;
+    }
+    depth=Math.max(depth,tracks.length);
+  }
+  const cards=[...pos.values()];
+  const pitch=22;
+  const nodeW=Math.max(baseW,...cards.map(p=>Math.max(p.top.length,p.bottom.length)*pitch+64));
+  const nodeH=Math.max(baseH,...cards.map(p=>Math.max(p.left.length,p.right.length)*pitch+16));
+  const colGap=nodeW+36,rowGap=nodeH+94+Math.max(0,depth-2)*18;
+  const width=Math.max(...rows.map(row=>row.length))*colGap+40,height=rows.length*rowGap+40;
+  function spread(list,center,space){
+    const step=Math.min(38,space/list.length);
+    list.sort((a,b)=>a.other-b.other);
+    list.forEach((end,i)=>end.at=center+(i-(list.length-1)/2)*step);
+  }
+  for(const p of cards){
+    p.x=width/2+p.col*colGap;
+    p.y=rowGap-nodeH/2-22+p.row*rowGap;
+    spread(p.top,p.x-20,nodeW-64);
+    spread(p.bottom,p.x,nodeW-24);
+    spread(p.left,p.y,nodeH-16);
+    spread(p.right,p.y,nodeH-16);
+  }
+  function path(e){
+    const a=pos.get(e.from),b=pos.get(e.to);
+    const start=e.reverse!=null?14:0,end=14;
+    const x=e.start.at,u=e.end.at;
+    if(e.horizontal){
       const side=Math.sign(b.x-a.x);
-      if(Math.abs(b.x-a.x)===colGap)return 'M'+(a.x+side*(nodeW/2+start))+' '+a.y+'H'+(b.x-side*(nodeW/2+end));
-      const top=a.y-80-Math.min(24,Math.abs(a.x-b.x)/50);
-      const x=a.x+side*58,u=b.x-side*58,bend=side*Math.min(95,Math.abs(u-x)/3);
+      return 'M'+(a.x+side*(nodeW/2+start))+' '+x+'H'+(b.x-side*(nodeW/2+end));
+    }
+    if(a.y===b.y){
+      const top=a.y-nodeH/2-43-e.lane*18;
       const y=a.y-nodeH/2-start,v=b.y-nodeH/2-end;
+      if(a===b)return 'M'+x+' '+y+'C'+[x,top-12,u,top-12,u,v].join(' ');
+      const bend=Math.sign(u-x)*Math.min(95,Math.abs(u-x)/3);
       return 'M'+x+' '+y+'C'+[x,top,x,top,x+bend,top].join(' ')+
         'H'+(u-bend)+'C'+[u,top,u,top,u,v].join(' ');
     }
     const sign=Math.sign(b.y-a.y),mid=(a.y+b.y)/2;
-    const x=port(from,to),u=port(to,from);
     const y=a.y+sign*(nodeH/2+start),v=b.y-sign*(nodeH/2+end);
     return 'M'+x+' '+y+'C'+[x,mid,u,mid,u,v].join(' ');
   }
@@ -545,9 +604,10 @@ function buildMap(room){
       '<path fill="var(--'+color+')" fill-rule="evenodd" d="M0 0L14 7L0 14Z'+cutout+'"/></marker>';
   }).join('');
   plane.innerHTML='<svg width="'+width+'" height="'+height+'" aria-hidden="true"><defs>'+markers+'</defs>'+
-    [...pairs.values()].map((e,i)=>{
+    pairs.map((e,i)=>{
       const d=path(e);
-      const text=destination(rooms[e.from])+(e.both?' ↔ ':' → ')+destination(rooms[e.to]);
+      const link=links[e.index];
+      const text=destination(rooms[e.from])+(e.reverse!=null?' ↔ ':' → ')+destination(rooms[e.to])+' · '+[link.ref,link.via].filter(Boolean).join(' ');
       return '<g class="connection" data-pair="'+i+'"><title>'+esc(text)+'</title><path class="bridge" d="'+d+'"/><path class="wire" d="'+d+'"/></g>';
     }).join('')+'</svg>'+
     [...pos].map(([id,p])=>{
@@ -557,7 +617,7 @@ function buildMap(room){
         '<small>'+esc(r.game+' · '+(outside?'Outside · ':'')+r.area)+'</small><span>'+esc(title(r))+'</span></button>';
     }).join('');
   $('mapName').textContent=category(room)+' · '+inside.size+(inside.size===1?' room':' rooms');
-  return {inside,adjacent,pos,width,height,pairs:[...pairs.values()]};
+  return {inside,adjacent,pos,width,height,pairs};
 }
 function transform(){
   tx=Math.max(32-map.width*scale,Math.min(diagram.clientWidth-32,tx));
@@ -739,7 +799,7 @@ function highlightPath(){
   const targets=new Set(win?pathTargets().filter(s=>!$('target').value||s.id===Number($('target').value)):[]);
   for(const s of relevant){
     if(s.room==null)continue;
-    if(s.link!=null)edges.add(s.from+'>'+s.room);
+    if(s.link!=null)edges.add(s.link);
     if(!visits.has(s.room))visits.set(s.room,[]);
     visits.get(s.room).push(s);
     if(targets.has(s)){
@@ -758,12 +818,12 @@ function highlightPath(){
   for(const group of groups){
     const e=map.pairs[group.dataset.pair],wire=group.querySelector('.wire');
     const hot=e.from===selected||e.to===selected;
-    const forward=edges.has(e.from+'>'+e.to),reverse=!!e.both&&edges.has(e.to+'>'+e.from);
+    const forward=edges.has(e.index),reverse=edges.has(e.reverse);
     wire.classList.toggle('hot',hot);
     wire.classList.toggle('gold',forward||reverse);
     const marker=forward||reverse?'url(#goldReturn)':hot?'url(#hot)':'url(#normal)';
     wire.setAttribute('marker-end',forward?'url(#goldArrow)':marker);
-    if(e.both)wire.setAttribute('marker-start',reverse?'url(#goldArrow)':marker);
+    if(e.reverse!=null)wire.setAttribute('marker-start',reverse?'url(#goldArrow)':marker);
     group.dataset.priority=forward||reverse?2:hot?1:0;
   }
   for(const group of groups.sort((a,b)=>a.dataset.priority-b.dataset.priority))svg.append(group);

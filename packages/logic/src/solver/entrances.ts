@@ -414,7 +414,7 @@ class WorldShuffler {
     this.allEntrances = this.computeAllEntrances();
     this.usedEntrancesSrc = new Set();
     this.usedEntrancesDst = new Set();
-    this.sotExpr = this.world.exprParsers.mm.parse('can_reset_time');
+    this.sotExpr = this.world.exprParsers.mm.parseRule('can_reset_time');
   }
 
   private entrancePolarity(entrance: Entrance): EntrancePolarity {
@@ -456,8 +456,8 @@ class WorldShuffler {
   private ootCycleResetExpr() {
     const { oot, mm } = this.world.exprParsers;
     return this.ootCycleReset ??= exprAnd([
-      mm.parse('has_song_time'),
-      oot.parse('has_ocarina && ocarina_button_a && ocarina_button_right && ocarina_button_down'),
+      mm.parseRule('has_song_time'),
+      oot.parseRule('has_ocarina && ocarina_button_a && ocarina_button_right && ocarina_button_down'),
     ]);
   }
 
@@ -524,7 +524,7 @@ class WorldShuffler {
 
     if (entranceReplacement.type === 'door' && /_CRAWLSPACE_PASSAGE_[AB]$/.test(replacement)) {
       const rule = entranceOriginal.game === 'mm' ? 'is_child' : 'can_crawl';
-      expr = exprAnd([expr, world.exprParsers.oot.parse(rule)]);
+      expr = exprAnd([expr, world.exprParsers.oot.parseRule(rule)]);
     }
 
     const dungeon = world.roomExchanges && entranceReplacement.type === 'door'

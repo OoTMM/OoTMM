@@ -67,11 +67,10 @@ function combine(type: 'and' | 'or', terms: Expr[]): Expr {
 function liveChecks(world: World, game: Game) {
   const parser = world.exprParsers[game];
   const bindings = new Map<Expr, Expr>();
-  const parse = (name: string) => canonicalExpr(parser.parse(name));
-  const magic = parse('has_magic');
-  const spells = new Set([parse('can_use_din_raw'), parse('can_use_farore_raw')]);
+  const magic = parser.parse('has_magic');
+  const spells = new Set([parser.parse('can_use_din_raw'), parser.parse('can_use_farore_raw')]);
   function bind(macro: string, name: string, age?: string) {
-    const source = parse(macro);
+    const source = parser.parse(macro);
     if (source.type === 'true' || source.type === 'false')
       return;
     const check = exprEvent(name);

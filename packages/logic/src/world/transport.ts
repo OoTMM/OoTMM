@@ -30,9 +30,9 @@ export function prepareRoutes(exits: Record<string, string>, overrides: Record<s
     const direction = (value: Direction, leaving: boolean): Conditions => {
       const condition = (kind: keyof Conditions) => {
         const rule = typeof value === 'object' ? value[kind] : value;
-        if (rule === undefined) return leaving ? parser.parse(resolve(text), kind) : exprTrue();
+        if (rule === undefined) return leaving ? parser.parseRule(resolve(text), kind) : exprTrue();
         if (typeof rule === 'boolean') return rule ? exprTrue() : exprFalse();
-        return parser.parse(resolve(rule));
+        return parser.parseRule(resolve(rule));
       };
       return { carried: condition('carried'), burning_stick: condition('burning_stick') };
     };
@@ -68,7 +68,7 @@ export function buildTransport(world: World, settings: Settings) {
   for (const [name, room] of Object.entries(world.areas))
     if (room.routes) rooms.set(name, room.routes());
   const sticks = settings.games === 'ootmm'
-    ? exprAnd([world.exprParsers.oot.parse('can_use_sticks'), world.exprParsers.mm.parse('can_use_sticks')]) : exprFalse();
+    ? exprAnd([world.exprParsers.oot.parseRule('can_use_sticks'), world.exprParsers.mm.parseRule('can_use_sticks')]) : exprFalse();
   for (const id of used) {
     const fire = id === 'burning_stick';
     const needed = new Set<string>();
@@ -80,7 +80,7 @@ export function buildTransport(world: World, settings: Settings) {
       const room = world.areas[name];
       const source = room.resources?.[id];
       if (source && source.type !== 'false')
-        pickups.set(name, fire ? exprAnd([source, world.exprParsers[room.game].parse('can_use_sticks')]) : source);
+        pickups.set(name, fire ? exprAnd([source, world.exprParsers[room.game].parseRule('can_use_sticks')]) : source);
       if ([...Object.values(room.events), ...Object.values(room.locations)].some(e => uses(e, id))) needed.add(name);
       const list: Link[] = [];
       links.set(name, list);

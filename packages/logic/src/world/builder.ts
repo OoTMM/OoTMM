@@ -154,7 +154,7 @@ const mapExprs = (exprParser: ExprParser | undefined, game: Game, char: string, 
   const result: ExprMap = {};
   for (const [k, rule] of Object.entries(data)) {
     const name = gameId(game, k, char);
-    result[name] = exprParser ? exprParser.parse(resolve(rule, locations ? k : undefined)) : exprTrue();
+    result[name] = exprParser ? exprParser.parseRule(resolve(rule, locations ? k : undefined)) : exprTrue();
   }
   return result;
 }
@@ -493,7 +493,7 @@ class LogicPassWorld {
         const exits = listsOnly ? {} : mapExprs(exprParser, game, ' ', exitRules || {}, resolve);
         const events = listsOnly ? {} : mapExprs(exprParser, game, '_', area.events || {}, resolve);
         const resources = area.resources && !listsOnly
-          ? mapValues(area.resources, rule => exprParser.parse(resolve(String(rule)))) : undefined;
+          ? mapValues(area.resources, rule => exprParser.parseRule(resolve(String(rule)))) : undefined;
         const gossip = listsOnly ? {} : mapExprs(exprParser, game, ' ', area.gossip || {}, resolve);
         const time = area.time || 'still';
         let stay: Expr[] | null = null;
@@ -517,7 +517,7 @@ class LogicPassWorld {
             if (timeId === -1) {
               throw new Error(`Unknown time ${k}`);
             }
-            stay[timeId] = exprParser.parse(resolve(v as string));
+            stay[timeId] = exprParser.parseRule(resolve(v as string));
           }
         }
 

@@ -4,6 +4,7 @@ import type { Expr } from './types';
 import type { ResolvedWorldFlags } from '../world';
 
 import { gameId } from '@ootmm/data';
+import { canonicalExpr } from './compile';
 import { blockedMacros } from '../data/transport';
 import { itemByID } from '../items';
 
@@ -112,6 +113,9 @@ export class ExprParser {
   readonly carryUses = new Set<string>();
 
   parse(input: string, traversal?: keyof typeof blockedMacros) {
+    return canonicalExpr(this.parseRule(input, traversal));
+  }
+  parseRule(input: string, traversal?: keyof typeof blockedMacros) {
     this.traversal = traversal;
     if (!this.macroCacheDepth)
       this.parsedMacros.clear();
