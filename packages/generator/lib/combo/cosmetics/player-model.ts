@@ -889,7 +889,15 @@ export async function resolvePlayerModelInput(
     return out;
   }
 
-  const models = await readPakPlayerModels(data);
+  return selectPakPlayerModels(await readPakPlayerModels(data), game, slotAge);
+}
+
+export function selectPakPlayerModels(
+  models: PakPlayerModel[],
+  game: PlayerModelGame,
+  slotAge: PlayerModelAge,
+): PlayerModelPair {
+  const out = emptyPair();
   let relevant = models.filter((model) => model.game === game);
   if (relevant.length === 0) {
     relevant = models.filter((model) => model.game === null);
@@ -935,6 +943,13 @@ export async function resolvePlayerModelInput(
     }
   } else if (unknown.length > 1) {
     throw new Error(`Model pak contains multiple unclassified ${game.toUpperCase()} player models`);
+  }
+  
+  if (game === 'mm' && out.child?.sourceGame === 'mm' && !out.adult) {
+    const adults = models.filter(model => model.game === 'oot' && model.age === 'adult');
+    const fallback = adults.find(model => !isProcessedPlayerModel(model.data)) ?? adults[0];
+    if (fallback)
+      out.adult = resolvedModel(fallback);
   }
 
   if (out.adult === null && out.child === null) {
