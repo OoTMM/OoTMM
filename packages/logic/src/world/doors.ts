@@ -5,7 +5,7 @@ import { chestGameUsesDungeonKeys, sample, shuffle, type Random, type Settings }
 import type { ExprMap, World, WorldArea } from './types';
 
 import { ENTRANCES, gameId, type Entrance } from '@ootmm/data';
-import { exprTrue, exprAnd, exprOr, exprHas, type Expr } from '../expr';
+import { annotate, exprTrue, exprAnd, exprOr, exprHas, type Expr } from '../expr';
 import { itemByID, type Item } from '../items';
 
 const doors = new Map(Object.values(ENTRANCES).filter(e => e.type === 'door').map(e => [e.from, e]));
@@ -436,7 +436,7 @@ export function withoutBossKey(expr: Expr): Expr {
   if (expr.type === 'item' && /^(MM|OOT)_BOSS_KEY_/.test(expr.item.id))
     return exprTrue();
   if (expr.type === 'and' || expr.type === 'or')
-    return (expr.type === 'and' ? exprAnd : exprOr)(expr.exprs.map(withoutBossKey));
+    return annotate((expr.type === 'and' ? exprAnd : exprOr)(expr.exprs.map(withoutBossKey)), expr.notes);
   return expr;
 }
 
