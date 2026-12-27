@@ -60,8 +60,97 @@ export type EntranceGuide = {
   crossings: Record<string, { entrances: number[]; exits: number[] }>;
 };
 
+function physicalGuide(world: EntranceGuide): EntranceGuide {
+  const incoming = world.rooms.map(() => [] as GuideLink[]);
+  const outgoing = world.rooms.map(() => [] as GuideLink[]);
+  for (const e of world.links) {
+    incoming[e.to].push(e);
+    outgoing[e.from].push(e);
+  }
+  const owner = world.rooms.map((_, i) => i);
+  const internal = (e: GuideLink) => !e.ref && !e.items.length && e.via === 'Continue';
+  const collection = / (?:Rupee Arrow|Grass|(?:Child |Adult )?Rupees|Soil(?: Early| Late)? Fairies|Butterflies|Pots|Trees|(?:Red|Silver|Maze) Boulders(?: Upper| Lower)?)$/;
+  const interaction = /^(?:Owl |Tingle |Kotake Reward$|Curiosity Shop 2$)| (?:Wallmaster\b.*|Postbox|Rewards|Heart Piece|Elder|Keaton|Pot Game|Water Void|After Boss)$/;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    world.rooms.forEach((room, i) => {
+      if (owner[i] !== i || !incoming[i].length || !incoming[i].every(internal)) return;
+      const parent = incoming[i][0].from;
+      const base = world.rooms[parent];
+      if (parent === i || owner[parent] !== parent || room.game !== base.game) return;
+      const suffix = room.name.slice(base.name.length);
+      const variant = room.name.startsWith(base.name) && /^ (Child|Adult|Items)$/.test(suffix);
+      const alternate = room.name.endsWith(' Alt') && room.name.slice(0, -4) + ' Normal' === base.name;
+      if (!variant && !alternate && !collection.test(room.name) && !interaction.test(room.name)) return;
+      const transport = / Wallmaster\b/.test(room.name) && incoming[i].every(e =>
+        e.from === parent || world.rooms[e.from].name.replace(/ Alt$/, ' Normal') === base.name.replace(/ Alt$/, ' Normal'));
+      if (!transport) {
+        if (incoming[i].length > 1 && (outgoing[i].length || variant)) return;
+        if (!outgoing[i].every(e => internal(e) && (e.to === parent || owner[e.to] !== e.to ||
+          world.rooms[e.to].name === 'Oath to Order'))) return;
+      }
+      owner[i] = parent;
+      changed = true;
+    });
+  }
+  world.rooms.forEach((room, i) => {
+    if (/ (Owl Flight|Telescope Exit)$/.test(room.name) && incoming[i].length === 1 && internal(incoming[i][0]))
+      owner[i] = incoming[i][0].from;
+    if (!incoming[i].length && !room.checks.length && outgoing[i].length &&
+        outgoing[i].every(e => !e.ref) && / (Fake Exit|Telescope Exit|Throne To Cage|Cage To Throne|Night 1\/2 Exchange)$/.test(room.name))
+      owner[i] = outgoing[i][0].to;
+    if (/^Lost Woods Lost (North|East|South|West|Forest)$/.test(room.name) &&
+        !incoming[i].length && outgoing[i].length === 1 && !outgoing[i][0].ref)
+      owner[i] = outgoing[i][0].to;
+  });
+  const rooms: GuideRoom[] = [];
+  const ids = owner.map((parent, i) => {
+    if (parent !== i) return -1;
+    const room = world.rooms[i];
+    const copy = { ...room, checks: [...room.checks] };
+    if (room.name === 'Oath to Order') copy.area = room.mapRegion ?? "Giant's Dream";
+    if (room.name === 'Woodfall Temple Main Pots') copy.title = 'Main Room Pot Ledge';
+    if (room.name === 'Swamp Rupee Flowers') {
+      copy.area = 'Southern Swamp';
+      copy.title = 'Flower Platforms';
+    }
+    if (room.name === 'Lost Woods Lost Forest') copy.title = 'Forest Exit';
+    if (room.name === 'Beneath The Graveyard Night 1/2 Exchange') copy.title = 'Passage Between Graves';
+    return rooms.push(copy) - 1;
+  });
+  owner.forEach((parent, i) => {
+    if (parent === i) return;
+    while (owner[parent] !== parent) parent = owner[parent];
+    ids[i] = ids[parent];
+    rooms[ids[i]].checks.push(...world.rooms[i].checks);
+  });
+  const links: GuideLink[] = [];
+  const edges = world.links.map(e => {
+    if (!e.ref && owner[e.to] !== e.to) return undefined;
+    if (!e.ref && owner[e.from] !== e.from && (!incoming[e.from].length || ids[e.from] === ids[e.to])) return undefined;
+    const origin = world.rooms[e.from].name;
+    const action = origin.endsWith(' Owl Flight') ? 'Owl flight' : / Wallmaster\b/.test(origin) ? 'Wallmaster' : '';
+    const via = action && !e.via.includes(action) ? action + ' · ' + e.via : e.via;
+    return links.push({ ...e, via, from: ids[e.from], to: ids[e.to] }) - 1;
+  });
+  const remap = (indices: number[]) => indices.flatMap(i => edges[i] ?? []);
+  const crossings = Object.fromEntries(Object.entries(world.crossings).map(([key, group]) =>
+    [key, { entrances: remap(group.entrances), exits: remap(group.exits) }]));
+  const enemies = world.enemies.map(e => ({ ...e, rooms: [...new Set(e.rooms.map(i => ids[i]))] }));
+  const steps: GuideStep[] = [];
+  for (const s of world.steps) {
+    const from = s.from == null ? undefined : ids[s.from];
+    let room = s.room == null ? undefined : ids[s.room];
+    if (s.room != null && incoming[s.room].length > 1 && owner[s.room] !== s.room)
+      room = from ?? steps[s.parents[0]]?.room ?? room;
+    steps.push({ ...s, room, from, link: s.link == null ? undefined : edges[s.link] });
+  }
+  return { ...world, rooms, links, crossings, enemies, steps };
+}
+
 export function entranceExplorer(seed: string, hash: string, worlds: EntranceGuide[]) {
-  const payload = JSON.stringify({ seed, hash, worlds }).replaceAll('<', '\\u003c');
+  const payload = JSON.stringify({ seed, hash, worlds: worlds.map(physicalGuide) }).replaceAll('<', '\\u003c');
   return String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -185,13 +274,24 @@ summary{padding:16px}
 #diagram:active{cursor:grabbing}
 #plane{position:absolute;transform-origin:0 0}
 #plane svg{position:absolute;overflow:visible;pointer-events:none}
+.trace{fill:none;stroke:#fffbd4;stroke-width:var(--glow);stroke-linecap:round;stroke-dasharray:.28 1.5;stroke-dashoffset:.3;filter:drop-shadow(0 0 var(--glow) #ff9900) drop-shadow(0 0 var(--glow) #ffc400)}
 .wire{fill:none;stroke:var(--muted);stroke-width:2.5}
 .bridge{fill:none;stroke:var(--field);stroke-width:9}
 .connection{pointer-events:stroke}
+.leader{stroke:var(--muted);stroke-width:1.6;stroke-dasharray:4 3}
+.passageLabel{position:absolute;width:max-content;max-width:196px;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--field);font:600 13px/1.3 var(--font-sans);overflow-wrap:anywhere;box-shadow:0 1px 4px #0002}
+.passageLabel strong{font:12px var(--font-mono);color:var(--accent)}
+.passageLabel div+div{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.passageLabel b,.passageLabel small{display:block;font-size:12px}
+.passageLabel b{color:var(--key);background:var(--key-bg);padding:1px 3px;border-radius:4px}
+.passageLabel.hot{border-color:var(--accent)}
+.passageLabel.gold{border-color:var(--gold)}
+.passageLabel.faded{opacity:.13}
+#layout{font-size:14px}
 .connection:hover .wire{stroke-width:7}
 .connection.faded{opacity:.09}
 .node.faded{opacity:.42}
-#isolate[aria-pressed=true]{background:var(--selected);border-color:var(--accent)}
+#passages[aria-pressed=true],#isolate[aria-pressed=true]{background:var(--selected);border-color:var(--accent)}
 #plane .wire.gold{stroke:var(--gold);stroke-width:5}
 .node.winning{border:4px solid var(--gold)}
 .node.winning b{position:absolute;top:-14px;right:-6px;background:#ffcc48;color:#422006;padding:3px 5px;border-radius:6px;max-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -285,10 +385,10 @@ header{gap:6px;min-height:auto}header b{font-size:21px}header img{width:36px;hei
 </section>
 <div id="mapHead"><h2 id="mapName"></h2><div class="actions">
 <button id="minus" aria-label="Zoom out">−</button><small id="zoom"></small><button id="plus" aria-label="Zoom in">+</button>
-<button id="isolate" aria-pressed="false" title="Show only connections touching the selected room">Focus links</button><button id="fit">Fit all</button><button id="locate">Center room</button>
+<button id="passages" aria-pressed="false" title="Show doors, entrances, other passages and recorded requirements">Passage Labels</button><select id="layout" aria-label="Map layout"><option value="spatial">Spatial</option><option value="layered">Layered</option></select><button id="isolate" aria-pressed="false" title="Show only connections touching the selected room">Focus links</button><button id="fit">Fit all</button><button id="locate">Center room</button>
 </div></div>
 <div id="diagram" tabindex="0" aria-label="Dungeon or overworld map. Arrow keys pan, plus and minus zoom, Home fits all rooms."><div id="plane"></div></div>
-<p class="note">Drag to pan · Scroll or pinch to zoom · Hover a line to isolate its endpoints · Dashed borders mark outside rooms</p>
+<p class="note">Drag to pan · Scroll or pinch to zoom · Dashed borders mark outside rooms. <span id="layoutNote"></span></p>
 <div id="roomPasses"></div>
 <div id="mapInfo"></div>
 </article>
@@ -444,37 +544,263 @@ $('more').onclick=()=>renderEnemies(true);
 
 const diagram=$('diagram'),plane=$('plane');
 const baseW=184,baseH=82;
-let map,scale=1,tx=0,ty=0;
+let map,arrivalZoom,scale=1,tx=0,ty=0;
 
-function buildMap(room){
-  const inside=new Set(rooms.filter(r=>category(room)===category(r)).map(r=>r.id));
-  const adjacent=new Map(),pairs=[],pending=new Map();
-  function add(id){
-    if(!adjacent.has(id))adjacent.set(id,new Set());
-    return adjacent.get(id);
+function cardSize(cards){
+  const pitch=22;
+  const nodeW=Math.max(baseW,...cards.map(p=>Math.max(p.top.length,p.bottom.length)*pitch+64));
+  const nodeH=Math.max(baseH,...cards.map(p=>Math.max(p.left.length,p.right.length)*pitch+16));
+  function spread(list,center,space){
+    const step=Math.min(38,space/list.length);
+    list.sort((a,b)=>a.other-b.other);
+    list.forEach((end,i)=>end.at=center+(i-(list.length-1)/2)*step);
   }
-  inside.forEach(add);
-  // Match the two directions of one doorway, never every door between two rooms.
-  for(const [index,e] of links.entries()){
-    if(!inside.has(e.from)&&!inside.has(e.to))continue;
-    add(e.from).add(e.to);
-    add(e.to).add(e.from);
-    const reversible=e.from!==e.to&&(!e.ref||e.paired);
-    const key=(a,b)=>a+':'+b+':'+(e.ref||'');
-    const pair=reversible&&pending.get(key(e.to,e.from))?.shift();
-    if(pair){
-      pair.reverse=index;
-      continue;
-    }
-    const edge={from:e.from,to:e.to,index};
-    pairs.push(edge);
-    if(reversible){
-      const id=key(e.from,e.to);
-      if(!pending.has(id))pending.set(id,[]);
-      pending.get(id).push(edge);
-    }
+  function placePorts(p){
+    spread(p.top,p.x-20,nodeW-64);
+    spread(p.bottom,p.x,nodeW-24);
+    spread(p.left,p.y,nodeH-16);
+    spread(p.right,p.y,nodeH-16);
   }
+  return {nodeW,nodeH,placePorts};
+}
+function obstacleRouter(cards,nodeW,nodeH){
+  const rx=nodeW/2+18,ry=nodeH/2+18;
+  function clear(a,b){
+    for(const c of cards){
+      let lo=0,hi=1;
+      for(const axis of ['x','y']){
+        const radius=(axis==='x'?rx:ry)-.1;
+        const d=b[axis]-a[axis],offset=c[axis]-a[axis];
+        if(!d){
+          if(Math.abs(offset)>=radius){hi=-1;break;}
+        }else{
+          const t=offset/d,h=radius/Math.abs(d);
+          lo=Math.max(lo,t-h);hi=Math.min(hi,t+h);
+        }
+      }
+      if(lo<hi)return false;
+    }
+    return true;
+  }
+  const corners=cards.flatMap(p=>[-rx,rx].flatMap(dx=>[-ry,ry].map(dy=>({x:p.x+dx,y:p.y+dy}))));
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  function route(start,end){
+    const pending=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
+    while(pending.size){
+      let current,score=Infinity;
+      for(const p of pending){
+        const est=cost.get(p)+distance(p,end);
+        if(est<score){score=est;current=p;}
+      }
+      if(clear(current,end)){
+        const result=[end];
+        for(let p=current;p;p=prev.get(p))result.push(p);
+        return result.reverse();
+      }
+      pending.delete(current);
+      for(const p of corners){
+        const next=cost.get(current)+distance(current,p)+10;
+        if(next<(cost.get(p)??Infinity)&&clear(current,p)){
+          prev.set(p,current);cost.set(p,next);pending.add(p);
+        }
+      }
+    }
+    return [start,end];
+  }
+  function toward(a,b){
+    const k=Math.min(.45,22/(distance(a,b)||1));
+    return [a.x+k*(b.x-a.x),a.y+k*(b.y-a.y)].join(' ');
+  }
+  return (a,b,c,d)=>{
+    const start={x:a.x+Math.sign(b.x-a.x)*a.stub,y:a.y+Math.sign(b.y-a.y)*a.stub};
+    const end={x:d.x+Math.sign(c.x-d.x)*d.stub,y:d.y+Math.sign(c.y-d.y)*d.stub};
+    const move='M'+a.x+' '+a.y;
+    const point=t=>{
+      const u=1-t;
+      const coord=k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k];
+      return {x:coord('x'),y:coord('y')};
+    };
+    let blocked=false;
+    const count=Math.ceil(distance(a,d)/10);
+    for(let i=1;i<count&&!blocked;i++){
+      const p=point(i/count);
+      blocked=cards.some(r=>r!==a.card&&r!==d.card&&Math.abs(p.x-r.x)<rx&&Math.abs(p.y-r.y)<ry);
+    }
+    if(!blocked)return move+'C'+[b.x,b.y,c.x,c.y,d.x,d.y].join(' ');
+    const points=[a,...route(start,end),d];
+    let path=move;
+    for(let i=1;i<points.length-1;i++){
+      const p=points[i];
+      path+='L'+toward(p,points[i-1])+'Q'+p.x+' '+p.y+' '+toward(p,points[i+1]);
+    }
+    return path+'L'+d.x+' '+d.y;
+  };
+}
 
+const landmarks={
+  'Kokiri Forest':{
+    'Kokiri Forest':[0,0], 'Lost Woods':[-.6,-2.4], 'Lost Woods Lost Forest':[-1.8,-2.4],
+    'Lost Woods Bridge from Forest':[-2.8,-.55], 'Lost Woods Bridge':[-2.8,.55],
+    "Mido's House":[-1.35,-1.25], 'Storms Grotto':[.7,-2.4], 'Kokiri Shop':[.5,-1.2],
+    'Know It All House':[-1.65,1.35], 'Kokiri Forest Sword Maze':[-1.65,2.55],
+    'House of Twins':[-.5,1.25], "Link's House":[.35,2.55], "Saria's House":[.8,1.25],
+    'Kokiri Forest Past Mido':[1.65,0], 'Kokiri Forest Near Deku Tree':[2.8,-.65], 'Deku Tree':[2.8,-1.85]
+  },
+  'Termina Field':{
+    'Termina Field':[0,0], 'Mountain Gossip Grotto':[.3,-2.4], 'Ocean Gossip Grotto':[-2.6,0],
+    'Canyon Gossip Grotto':[2.6,.3], 'Swamp Gossip Grotto':[.3,2.4],
+    'Great Bay Fence':[-1.45,-.3], 'Behind Large Icicles':[-.9,-2.4],
+    'North Clock Town':[0,-1.2], 'South Clock Town':[0,1.2],
+    'West Clock Town':[-1.3,1], 'East Clock Town':[1.3,-.25]
+  },
+  'South Clock Town':{
+    'South Clock Town':[0,0], 'North Clock Town':[0,-2.5], 'Termina Field':[0,2],
+    'Laundry Pool':[-1.5,2], 'West Clock Town':[-2.8,0], 'East Clock Town':[2.8,0],
+    'South Clock Town Upper East':[1.45,-.8], 'South Clock Town Lower East':[1.45,.8],
+    'South Clock Town Upper West':[-1.45,-.8], 'South Clock Town Lower West':[-1.45,.8],
+    'Clock Town Near Clock Tower':[0,-1.25]
+  },
+  'Market':{
+    'Market':[0,0], 'Market Entryway':[0,1.4], 'Market Castle Entry':[0,-1.5],
+    'Temple of Time Entryway':[1.5,-1.5], 'Back Alley':[-1.5,1.4],
+    'Bazaar':[-1.4,-.4], 'Potion Shop':[-1.4,-1.5], 'Shooting Gallery Child':[1.4,-.15]
+  },
+  'Hyrule Field':{
+    'Hyrule Field':[0,0], 'Hyrule Field Near Market':[0,-2], 'Hyrule Field Moat':[-1.3,-2],
+    'Kakariko':[2,-2], 'Zora River Front':[2.6,-.75], 'Lost Woods Bridge':[2.6,1.3],
+    'Lake Hylia':[-1.6,2.4], 'Gerudo Valley':[-2.6,.2], 'Lon Lon Ranch':[-.7,1.2],
+    'Southeast Grotto':[1.3,2.4], 'Grotto Near Market':[.75,-3.2],
+    'Grotto Near GV':[-2.6,-1], 'Grotto Near Kak':[1.3,-.8]
+  },
+  'Kakariko':{
+    'Kakariko':[0,0], 'Hyrule Field':[-2,2], 'Graveyard':[2.7,1],
+    'Kakariko Trail Start':[-.4,-2.5], 'Kakariko Back':[1,-2.5],
+    'Windmill':[2.6,-.6], 'Kakariko Well':[1.4,-.6], 'Bazaar':[-1.7,-1.25],
+    'Potion Shop':[.3,-1.25], 'Impa House Front':[.6,1.8], 'Skulltula House':[-.8,1.4]
+  }
+};
+function mapAnchors(inside,adjacent,pairs){
+  const anchors=new Map();
+  const area=category(rooms[inside.values().next().value]);
+  const points=landmarks[area];
+  if(!points)return anchors;
+  for(const id of adjacent.keys()){
+    const name=rooms[id].name;
+    if(Object.hasOwn(points,name))anchors.set(id,points[name]);
+  }
+  for(const pair of pairs)for(const index of [pair.index,pair.reverse]){
+    const e=links[index];
+    if(!e||!inside.has(e.from)||!e.via.startsWith('Exit toward '))continue;
+    const slot=e.via.slice('Exit toward '.length);
+    if(Object.hasOwn(points,slot))anchors.set(e.to,points[slot]);
+  }
+  return anchors;
+}
+
+function spatialLayout(inside,adjacent,pairs,labeled){
+  const pos=new Map();
+  const ids=[...adjacent.keys()].sort((a,b)=>adjacent.get(b).size-adjacent.get(a).size||a-b);
+  const anchors=mapAnchors(inside,adjacent,pairs);
+  const shuffled=(mixed&&dungeon(rooms[inside.values().next().value]))||pairs.some(e=>links[e.index].ref&&inside.has(e.from)&&inside.has(e.to));
+  for(const [i,id] of ids.entries()){
+    const outside=!inside.has(id);
+    const name=title(rooms[id]).toLowerCase();
+    const hint=(plus,minus)=>Number(plus.test(name))-Number(minus.test(name));
+    const hx=shuffled?0:hint(/\b((north|south)?east|right|ne|se|e)\b/,/\b((north|south)?west|left|nw|sw|w)\b/);
+    const hy=shuffled?0:hint(/\b(south(east|west)?|lower|basement|bottom|sw|se|s)\b/,/\b(north(east|west)?|upper|roof|top|nw|ne|n)\b/);
+    const angle=i*2.399963,radius=Math.sqrt(i)*.7;
+    const anchor=anchors.get(id);
+    pos.set(id,{id,outside,hx,hy,anchor,x:anchor?anchor[0]:Math.cos(angle)*radius+hx,y:anchor?anchor[1]:Math.sin(angle)*radius+hy,
+      top:[],bottom:[],left:[],right:[]});
+  }
+  const cards=[...pos.values()];
+  const springs=[];
+  for(const a of cards){
+    const dist=new Map([[a.id,0]]);
+    for(const [id,n] of dist)for(const next of adjacent.get(id))
+      if(!dist.has(next))dist.set(next,n+1);
+    for(const b of cards)if(a.id<b.id){
+      const hops=dist.get(b.id);
+      springs.push({a,b,length:hops?1+.74*(hops-1):Infinity,k:hops ? .42/(hops*hops):0});
+    }
+  }
+  for(let t=0;t<145;t++){
+    for(const a of cards){
+      const gravity=a.outside?-.018:.045;
+      a.dx=a.hx*.15-a.x*gravity;
+      a.dy=a.hy*.15-a.y*gravity;
+    }
+    for(const {a,b,length,k} of springs){
+      const x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.001;
+      const force=((k?(d-length)*k:0)-.24/(d*d+.07))/d;
+      a.dx+=x*force;a.dy+=y*force;b.dx-=x*force;b.dy-=y*force;
+    }
+    for(const a of cards){
+      if(a.anchor)continue;
+      const step=Math.min(.18,(1-t/145)*.32/(Math.hypot(a.dx,a.dy)||1));
+      a.x+=a.dx*step;a.y+=a.dy*step;
+    }
+  }
+  if(!anchors.size)for(const p of cards){p.x*=.78;p.y*=.78;}
+  for(let pass=0;pass<32;pass++){
+    let overlap=false;
+    for(const {a,b} of springs){
+      const axis=Math.abs(a.x-b.x)>Math.abs(a.y-b.y)?'x':'y';
+      const diff=b[axis]-a[axis];
+      if(Math.abs(diff)>=1)continue;
+      const delta=(1.01-Math.abs(diff))*(diff<0?-.5:.5);
+      if(a.anchor&&!b.anchor)b[axis]+=2*delta;
+      else if(b.anchor&&!a.anchor)a[axis]-=2*delta;
+      else {a[axis]-=delta;b[axis]+=delta;}overlap=true;
+    }
+    if(!overlap)break;
+  }
+  for(const e of pairs){
+    const a=pos.get(e.from),b=pos.get(e.to);
+    const dx=b.x-a.x,dy=b.y-a.y;
+    e.horizontal=Math.abs(dx)>Math.abs(dy);
+    e.start={other:e.horizontal?b.y:b.x};
+    e.end={other:e.horizontal?a.y:a.x};
+    if(a===b){
+      a.top.push(e.start,e.end);
+    }else if(e.horizontal){
+      a[dx>0?'right':'left'].push(e.start);
+      b[dx>0?'left':'right'].push(e.end);
+    }else{
+      a[dy>0?'bottom':'top'].push(e.start);
+      b[dy>0?'top':'bottom'].push(e.end);
+    }
+  }
+  const {nodeW,nodeH,placePorts}=cardSize(cards);
+  const gapX=nodeW+(labeled?272:70),gapY=nodeH+(labeled?190:78);
+  let zoom=1;
+  for(const {a,b} of springs)zoom=Math.max(zoom,1/Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y),.001));
+  const minX=Math.min(...cards.map(p=>p.x)),minY=Math.min(...cards.map(p=>p.y));
+  const pad=labeled?164:84;
+  for(const p of cards){
+    p.x=(p.x-minX)*zoom*gapX+pad+nodeW/2;
+    p.y=(p.y-minY)*zoom*gapY+pad+nodeH/2;
+    placePorts(p);
+  }
+  const width=Math.max(...cards.map(p=>p.x))+nodeW/2+pad;
+  const height=Math.max(...cards.map(p=>p.y))+nodeH/2+pad;
+  const curve=obstacleRouter(cards,nodeW,nodeH);
+  function path(e){
+    const a=pos.get(e.from),b=pos.get(e.to);
+    const start=e.reverse!=null?14:0;
+    const x=e.start.at,u=e.end.at;
+    if(a===b)return 'M'+x+' '+(a.y-nodeH/2)+'C'+[x,a.y-nodeH/2-70,u,a.y-nodeH/2-70,u,a.y-nodeH/2-14].join(' ');
+    const sign=e.horizontal?Math.sign(b.x-a.x):Math.sign(b.y-a.y);
+    const size=(e.horizontal?nodeW:nodeH)/2;
+    const y=(e.horizontal?a.x:a.y)+sign*(size+start),v=(e.horizontal?b.x:b.y)-sign*(size+14);
+    const mid=(y+v)/2;
+    const point=(i,j)=>e.horizontal?{x:j,y:i}:{x:i,y:j};
+    return curve({...point(x,y),card:a,stub:26-start},point(x,mid),point(u,mid),{...point(u,v),card:b,stub:12});
+  }
+  return {pos,width,height,nodeW,nodeH,path};
+}
+function layeredLayout(inside,adjacent,pairs,labeled){
+  const room=rooms[inside.values().next().value];
   function layers(root){
     const seen=new Set([root]),rows=[[root]];
     for(let i=0;i<rows.length;i++){
@@ -559,23 +885,13 @@ function buildMap(room){
     depth=Math.max(depth,tracks.length);
   }
   const cards=[...pos.values()];
-  const pitch=22;
-  const nodeW=Math.max(baseW,...cards.map(p=>Math.max(p.top.length,p.bottom.length)*pitch+64));
-  const nodeH=Math.max(baseH,...cards.map(p=>Math.max(p.left.length,p.right.length)*pitch+16));
-  const colGap=nodeW+36,rowGap=nodeH+94+Math.max(0,depth-2)*18;
-  const width=Math.max(...rows.map(row=>row.length))*colGap+40,height=rows.length*rowGap+40;
-  function spread(list,center,space){
-    const step=Math.min(38,space/list.length);
-    list.sort((a,b)=>a.other-b.other);
-    list.forEach((end,i)=>end.at=center+(i-(list.length-1)/2)*step);
-  }
+  const {nodeW,nodeH,placePorts}=cardSize(cards);
+  const colGap=nodeW+(labeled?272:36),rowGap=nodeH+(labeled?190:94)+Math.max(0,depth-2)*18;
+  const width=Math.max(...rows.map(row=>row.length))*colGap+40,height=rows.length*rowGap+(labeled?128:40);
   for(const p of cards){
     p.x=width/2+p.col*colGap;
     p.y=rowGap-nodeH/2-22+p.row*rowGap;
-    spread(p.top,p.x-20,nodeW-64);
-    spread(p.bottom,p.x,nodeW-24);
-    spread(p.left,p.y,nodeH-16);
-    spread(p.right,p.y,nodeH-16);
+    placePorts(p);
   }
   function path(e){
     const a=pos.get(e.from),b=pos.get(e.to);
@@ -597,6 +913,111 @@ function buildMap(room){
     const y=a.y+sign*(nodeH/2+start),v=b.y-sign*(nodeH/2+end);
     return 'M'+x+' '+y+'C'+[x,mid,u,mid,u,v].join(' ');
   }
+  return {pos,width,height,nodeW,nodeH,path};
+}
+
+function labelPassages(pairs,pos,nodeW,nodeH,width,height){
+  const boxes=[...pos.values()].map(p=>({x:p.x,y:p.y,w:nodeW+38,h:nodeH+40}));
+  const uses=new Map();
+  for(const s of steps)if(s.link!=null&&s.items.length&&!uses.has(s.link))
+    uses.set(s.link,[...new Set(s.items.map(i=>i.split(' — ')[0]))]);
+  const line=(index,arrow)=>{
+    const e=links[index];
+    const items=e.items.length?'<b>Requires '+esc(e.items.join(' + '))+'</b>':'';
+    const used=(uses.get(index)||[]).filter(i=>!e.items.includes(i)&&(!e.items.length||!i.includes('door key')));
+    const name=e.via==='Continue'?'To '+title(rooms[e.to]):e.via;
+    return '<div>'+arrow+' '+esc(name)+items+(used.length?'<small>Used '+esc(used.join(' + '))+'</small>':'')+'</div>';
+  };
+  const labels=[];
+  for(const group of plane.querySelectorAll('.connection')){
+    const pair=pairs[group.dataset.pair],a=pos.get(pair.from),b=pos.get(pair.to);
+    const arrows=a===b?['↻','↺']:Math.abs(a.x-b.x)>Math.abs(a.y-b.y)?
+      (a.x<b.x?['→','←']:['←','→']):(a.y<b.y?['↓','↑']:['↑','↓']);
+    const body=line(pair.index,arrows[0])+(pair.reverse!=null?line(pair.reverse,arrows[1]):'');
+    const label=document.createElement('div');
+    label.className='passageLabel';
+    label.dataset.pair=group.dataset.pair;
+    label.innerHTML=(links[pair.index].ref?'<strong>'+esc(links[pair.index].ref)+'</strong>':'')+body;
+    label.title=group.querySelector('title').textContent;
+    plane.append(label);
+    const path=group.querySelector('.wire');
+    labels.push({pair,group,label,path,length:path.getTotalLength()});
+  }
+  for(const row of labels){row.w=row.label.offsetWidth;row.h=row.label.offsetHeight;}
+  const fits=(x,y,w,h)=>x>w/2&&y>h/2&&x<width-w/2&&y<height-h/2&&
+    boxes.every(b=>Math.abs(x-b.x)>(w+b.w)/2+5||Math.abs(y-b.y)>(h+b.h)/2+5);
+  for(const {pair,group,label,path,length,w,h} of labels.sort((a,b)=>a.length-b.length)){
+    const points=[.5,.4,.6,.3,.7,.2,.8].map(t=>path.getPointAtLength(length*t));
+    let point=points.find(p=>fits(p.x,p.y,w,h));
+    if(!point){
+      const mid=points[0];
+      for(let radius=24;!point&&radius<Math.max(width,height);radius+=18){
+        for(let i=0;i<24;i++){
+          const angle=i*Math.PI/12;
+          const x=mid.x+radius*Math.cos(angle),y=mid.y+radius*Math.sin(angle);
+          if(fits(x,y,w,h)){point={x,y};break;}
+        }
+      }
+      if(!point)point=mid;
+      group.insertAdjacentHTML('afterbegin','<path class="leader" d="M'+mid.x+' '+mid.y+'L'+point.x+' '+point.y+'"/>');
+    }
+    label.style.left=(point.x-w/2)+'px';label.style.top=(point.y-h/2)+'px';
+    boxes.push({x:point.x,y:point.y,w,h});
+    pair.label=label;
+  }
+}
+
+function buildMap(room){
+  const inside=new Set(rooms.filter(r=>category(room)===category(r)).map(r=>r.id));
+  const adjacent=new Map(),pairs=[],pending=new Map();
+  function add(id){
+    if(!adjacent.has(id))adjacent.set(id,new Set());
+    return adjacent.get(id);
+  }
+  const boundaryLinks=new Set();
+  if(win){
+    const visible=new Set(inside);
+    for(const e of links){
+      if(inside.has(e.from))visible.add(e.to);
+      if(inside.has(e.to))visible.add(e.from);
+    }
+    for(const s of steps){
+      if(s.link==null)continue;
+      const e=links[s.link];
+      if(!inside.has(e.from)&&!inside.has(e.to)&&visible.has(e.from)&&visible.has(e.to)){
+        boundaryLinks.add(e.from+':'+e.to);
+        boundaryLinks.add(e.to+':'+e.from);
+      }
+    }
+  }
+  inside.forEach(add);
+  for(const [index,e] of links.entries()){
+    if(!inside.has(e.from)&&!inside.has(e.to)&&!boundaryLinks.has(e.from+':'+e.to))continue;
+    add(e.from).add(e.to);
+    add(e.to).add(e.from);
+    const reversible=e.from!==e.to&&(!e.ref||e.paired);
+    const key=(a,b)=>a+':'+b+':'+(e.ref||'');
+    const pair=reversible&&pending.get(key(e.to,e.from))?.shift();
+    if(pair){
+      pair.reverse=index;
+      continue;
+    }
+    const edge={from:e.from,to:e.to,index};
+    pairs.push(edge);
+    if(reversible){
+      const id=key(e.from,e.to);
+      if(!pending.has(id))pending.set(id,[]);
+      pending.get(id).push(edge);
+    }
+  }
+
+  const labeled=$('passages').getAttribute('aria-pressed')==='true';
+  const spatial=$('layout').value==='spatial';
+  const layout=spatial?spatialLayout:layeredLayout;
+  const {pos,width,height,nodeW,nodeH,path}=layout(inside,adjacent,pairs,labeled);
+  const note=landmarks[category(room)]?'Approximate landmark positions.':'Connection diagram, not geographic positions.';
+  $('layoutNote').textContent=(spatial?note:'Rows group connected rooms.')+
+    (labeled?' Labels show recorded locks and items used in the replay. Other logic may apply.':'');
   const markerColors={normal:'muted',hot:'accent',goldArrow:'gold',goldReturn:'gold'};
   const markers=Object.entries(markerColors).map(([name,color])=>{
     const cutout=name==='goldReturn'?' M3 4.5L8 7L3 9.5Z':'';
@@ -614,19 +1035,22 @@ function buildMap(room){
       const r=rooms[id],outside=!inside.has(id);
       return '<button class="node'+(outside?' outside':'')+'" data-room="'+id+'" title="'+esc(destination(r))+
         '" style="width:'+nodeW+'px;height:'+nodeH+'px;left:'+(p.x-nodeW/2)+'px;top:'+(p.y-nodeH/2)+'px">'+
-        '<small>'+esc(r.game+' · '+(outside?'Outside · ':'')+r.area)+'</small><span>'+esc(title(r))+'</span></button>';
+        '<small>'+esc(r.game+(outside?' · Outside':'')+(r.title?' · '+r.area:''))+'</small><span>'+esc(title(r))+'</span></button>';
     }).join('');
+  if(labeled)labelPassages(pairs,pos,nodeW,nodeH,width,height);
   $('mapName').textContent=category(room)+' · '+inside.size+(inside.size===1?' room':' rooms');
-  return {inside,adjacent,pos,width,height,pairs};
+  return {inside,adjacent,pos,width,height,pairs,room,win};
 }
 function transform(){
+  arrivalZoom?.cancel();
   tx=Math.max(32-map.width*scale,Math.min(diagram.clientWidth-32,tx));
   ty=Math.max(32-map.height*scale,Math.min(diagram.clientHeight-32,ty));
   plane.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';
   $('zoom').textContent=Math.round(scale*100)+'%';
 }
+function fitScale(){return Math.min(1.4,diagram.clientWidth/map.width,diagram.clientHeight/map.height);}
 function fitMap(){
-  scale=Math.min(1.4,diagram.clientWidth/map.width,diagram.clientHeight/map.height);
+  scale=fitScale();
   tx=(diagram.clientWidth-map.width*scale)/2;ty=(diagram.clientHeight-map.height*scale)/2;
   transform();
 }
@@ -641,6 +1065,30 @@ function zoomBy(factor,x=diagram.clientWidth/2,y=diagram.clientHeight/2){
   tx=x-(x-tx)*next/scale;ty=y-(y-ty)*next/scale;scale=next;
   transform();
 }
+function redrawMap(){
+  let anchor;
+  if(map&&scale>fitScale()+.001){
+    for(const [id,p] of map.pos){
+      const x=tx+p.x*scale,y=ty+p.y*scale;
+      const distance=Math.hypot(x-diagram.clientWidth/2,y-diagram.clientHeight/2);
+      if(!anchor||distance<anchor.distance)anchor={id,x,y,distance,scale};
+    }
+  }
+  const region=map?.pos.has(selected)?map.room:rooms[selected];
+  map=null;
+  flowchart(rooms[selected],region);
+  if(anchor&&map.pos.has(anchor.id)){
+    const p=map.pos.get(anchor.id);
+    scale=anchor.scale;
+    tx=anchor.x-p.x*scale;ty=anchor.y-p.y*scale;
+    transform();
+  }
+}
+$('layout').onchange=redrawMap;
+$('passages').onclick=()=>{
+  $('passages').setAttribute('aria-pressed',String($('passages').getAttribute('aria-pressed')!=='true'));
+  redrawMap();
+};
 $('fit').onclick=fitMap;
 $('locate').onclick=centerRoom;
 $('plus').onclick=()=>zoomBy(1.3);
@@ -756,7 +1204,10 @@ function follow(id){
   $('pass').value=String(id);
   $('prevStep').disabled=$('pass').selectedIndex===0;
   $('nextStep').disabled=$('pass').selectedIndex===$('pass').length-1;
-  $('why').innerHTML=explain(s);
+  const edge=s.link!=null?links[s.link]:null;
+  const branch=edge&&selected!==edge.from&&selected!==edge.to;
+  const route=edge?(branch?'Resuming branch at ':'')+destination(rooms[edge.from])+' → '+destination(rooms[edge.to]):'';
+  $('why').innerHTML=(route?'<div class="note">'+esc(route)+'</div>':'')+explain(s);
   $('expandProof').hidden=true;
   $('why').scrollTop=0;
   let room=s.room??s.from;
@@ -770,7 +1221,9 @@ function follow(id){
   }
   if(room!=null){
     if($('area').value&&$('area').value!==category(rooms[room]))$('area').value='';
-    visit(room);
+    // Manual navigation still opens the destination region immediately.
+    const stay=map?.win&&map.pos.has(room)&&(!edge||map.pos.has(edge.from));
+    visit(room,true,stay?map.room:undefined);
   }else show();
   if(matchMedia('(max-width:760px)').matches)$('winPanel').scrollIntoView();
   $('expandProof').hidden=!$('why').classList.contains('expanded')&&$('why').scrollHeight<=165;
@@ -789,9 +1242,103 @@ $('win').onclick=()=>{
 $('sphere').onchange=setSphere;
 $('target').onchange=selectPath;
 $('pass').onchange=()=>follow(Number($('pass').value));
+let replayAnimations=[];
+function stopTrace(){
+  for(const animation of replayAnimations)animation.cancel();
+  replayAnimations=[];
+  plane.querySelectorAll('.trace').forEach(path=>path.remove());
+}
+function frameArrival(room,route,reduceMotion){
+  // Measure in map coordinates so zoom and pan don't affect the bounds.
+  const cards=new Set([room]);
+  const bounds=[];
+  for(const {wire,edge,label} of route){
+    cards.add(edge.from);
+    cards.add(edge.to);
+    bounds.push(wire.getBBox());
+    if(label)bounds.push(label);
+  }
+  for(const id of cards)bounds.push(plane.querySelector('.node[data-room="'+id+'"]'));
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for(const box of bounds){
+    const x=box.offsetLeft??box.x,y=box.offsetTop??box.y;
+    left=Math.min(left,x);top=Math.min(top,y);
+    right=Math.max(right,x+(box.offsetWidth??box.width));
+    bottom=Math.max(bottom,y+(box.offsetHeight??box.height));
+  }
+  const before=plane.style.transform;
+  const w=diagram.clientWidth,h=diagram.clientHeight;
+  scale=Math.max(fitScale(),Math.min(1.4,(w-48)/(right-left),(h-48)/(bottom-top)));
+  tx=(w-(left+right)*scale)/2;
+  ty=(h-(top+bottom)*scale)/2;
+  transform();
+  if(reduceMotion||before===plane.style.transform)return 0;
+  const duration=260;
+  arrivalZoom=plane.animate({transform:[before,plane.style.transform]},{duration,easing:'ease-out'});
+  replayAnimations.push(arrivalZoom);
+  return duration;
+}
+function traceArrival(previousMap,previous){
+  if(!map)return;
+  const changed=previousMap!==map;
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step=steps[Number($('pass').value)];
+  if(step?.room==null){
+    if(changed&&map.pos.has(selected))frameArrival(selected,[],reduceMotion);
+    return;
+  }
+  const route=[];
+  let s=step;
+  while(s&&(changed||s.room!==previous)){
+    if(s.link!=null){
+      const pair=map.pairs.findIndex(e=>e.index===s.link||e.reverse===s.link);
+      if(pair<0)break;
+      const group=plane.querySelector('.connection[data-pair="'+pair+'"]');
+      if(group.style.display==='none')break;
+      const edge=links[s.link];
+      route.unshift({wire:group.querySelector('.wire'),edge,label:map.pairs[pair].label,reverse:map.pairs[pair].reverse===s.link});
+      if(changed&&!map.inside.has(edge.from))break;
+    }
+    const parent=steps[s.parents[0]];
+    if(parent?.room!==(s.from??s.room))break;
+    s=parent;
+  }
+  const delay=changed?frameArrival(step.room,route,reduceMotion):0;
+  if(reduceMotion)return;
+  const glow=Math.max(8,5/scale);
+  const duration=route.length?Math.min(850,360+100*route.length):0;
+  const svg=plane.querySelector('svg');
+  route.forEach(({wire,reverse},i)=>{
+    const path=document.createElementNS(svg.namespaceURI,'path');
+    path.setAttribute('class','trace');
+    path.style.setProperty('--glow',glow+'px');
+    path.setAttribute('d',wire.getAttribute('d'));
+    path.setAttribute('pathLength','1');
+    svg.append(path);
+    const offsets=['0.3','-1.02'];
+    const animation=path.animate({strokeDashoffset:reverse?offsets.reverse():offsets},
+      {duration:duration/route.length,delay:delay+i*duration/route.length});
+    animation.onfinish=()=>path.remove();
+    replayAnimations.push(animation);
+  });
+  const node=plane.querySelector('.node[data-room="'+step.room+'"]');
+  const clear='0 0 0 0 #ffcb4200';
+  if(node)replayAnimations.push(node.animate({boxShadow:[clear,'0 0 '+(glow*2)+'px '+glow+'px #ffcb42',clear]},
+    {delay:delay+duration*.85,duration:480,easing:'ease-out'}));
+}
 for(const [name,delta] of [['prev',-1],['next',1]]){
-  $(name+'Sphere').onclick=()=>{$('sphere').selectedIndex+=delta;setSphere()};
-  $(name+'Step').onclick=()=>{$('pass').selectedIndex+=delta;$('pass').onchange()};
+  $(name+'Sphere').onclick=()=>{
+    const previousMap=map;
+    $('sphere').selectedIndex+=delta;
+    setSphere();
+    if(delta>0)traceArrival(previousMap);
+  };
+  $(name+'Step').onclick=()=>{
+    const previousMap=map,previous=selected;
+    $('pass').selectedIndex+=delta;
+    $('pass').onchange();
+    if(delta>0)traceArrival(previousMap,previous);
+  };
 }
 function highlightPath(){
   const relevant=win?pathSteps:[];
@@ -819,6 +1366,8 @@ function highlightPath(){
     const e=map.pairs[group.dataset.pair],wire=group.querySelector('.wire');
     const hot=e.from===selected||e.to===selected;
     const forward=edges.has(e.index),reverse=edges.has(e.reverse);
+    e.label?.classList.toggle('hot',hot);
+    e.label?.classList.toggle('gold',forward||reverse);
     wire.classList.toggle('hot',hot);
     wire.classList.toggle('gold',forward||reverse);
     const marker=forward||reverse?'url(#goldReturn)':hot?'url(#hot)':'url(#normal)';
@@ -843,6 +1392,10 @@ function focusLinks(pair,room){
     group.style.display=focus&&!local?'none':'';
     const match=pair?group===pair:room!=null?e.from===room||e.to===room:true;
     group.classList.toggle('faded',!match);
+    if(e.label){
+      e.label.hidden=focus&&!local;
+      e.label.classList.toggle('faded',!match);
+    }
     if(match&&(!focus||local)){visible.add(e.from);visible.add(e.to);}
   }
   for(const node of plane.querySelectorAll('.node')){
@@ -857,12 +1410,15 @@ $('isolate').onclick=()=>{
 plane.onpointerover=e=>{
   if(e.pointerType!=='mouse'||e.buttons)return;
   const node=e.target.closest('.node');
-  focusLinks(e.target.closest('.connection'),node?Number(node.dataset.room):undefined);
+  const label=e.target.closest('.passageLabel');
+  const pair=label?plane.querySelector('.connection[data-pair="'+label.dataset.pair+'"]'):e.target.closest('.connection');
+  focusLinks(pair,node?Number(node.dataset.room):undefined);
 };
 plane.onpointerleave=()=>focusLinks();
-function flowchart(r){
-  if(!map||!map.inside.has(r.id)){
-    map=buildMap(r);
+function flowchart(r,region=r){
+  stopTrace();
+  if(!map||map.win!==win||!map.inside.has(region.id)){
+    map=buildMap(region);
     fitMap();
   }
   plane.querySelectorAll('.node').forEach(node=>{
@@ -872,11 +1428,16 @@ function flowchart(r){
   });
   highlightPath();
   const p=map.pos.get(r.id),x=tx+p.x*scale,y=ty+p.y*scale;
-  if(x<0||y<0||x>diagram.clientWidth||y>diagram.clientHeight)centerRoom();
+  if(x<0||y<0||x>diagram.clientWidth||y>diagram.clientHeight){
+    tx=diagram.clientWidth/2-p.x*scale;
+    ty=diagram.clientHeight/2-p.y*scale;
+    transform();
+  }
   $('mapInfo').innerHTML='<div class="row"><strong>'+badge(r)+esc(destination(r))+'</strong><button data-view="room">View room</button></div>'+
     edgeGroup('How to enter',r.ins,true)+edgeGroup('Where the exits lead',r.outs,false);
 }
-function show(){
+function show(region){
+  if(view!=='chart')stopTrace();
   $('winPanel').hidden=!win||view!=='chart';
   $('win').setAttribute('aria-pressed',String(win&&view==='chart'));
 
@@ -889,7 +1450,7 @@ function show(){
   $('back').disabled=cursor<=0;$('forward').disabled=cursor>=historyIds.length-1;
   if(view==='enemies')return renderEnemies();
   if(selected==null)return;
-  if(view==='chart')return flowchart(rooms[selected]);
+  if(view==='chart')return flowchart(rooms[selected],region);
   const r=rooms[selected],ins=r.ins.filter(e=>e.ref),outs=r.outs.filter(e=>e.ref);
   const otherIn=r.ins.filter(e=>!e.ref),otherOut=r.outs.filter(e=>!e.ref);
   const query=words().filter(q=>!norm(label(r)).includes(q));
@@ -905,11 +1466,11 @@ function show(){
     (otherIn.length+otherOut.length?'<details '+(!r.shuffled?'open':'')+'><summary>Unchanged paths</summary>'+edgeGroup('How to enter',otherIn,true)+edgeGroup('Where the exits lead',otherOut,false)+'</details>':'')+
     (ids.length?'<details><summary>Entrance IDs</summary><div id="ids">'+ids.map(esc).join('<br>')+'</div></details>':'');
 }
-function visit(id,record=true){
+function visit(id,record=true,region){
   if(id==null)return;
   if(record&&selected!==id){historyIds.splice(++cursor);historyIds.push(id);}
   if(view==='enemies'&&selected!=null)view='room';
-  selected=id;show();renderList();
+  selected=id;show(region);renderList();
   $('main').scrollTop=0;
   const active=$('list').querySelector('.active');
   if(active)$('list').scrollTop=active.offsetTop-$('list').offsetTop-40;
