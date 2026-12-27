@@ -306,7 +306,8 @@ class LogicPassWorld {
     /* Create expr parsers */
     const exprParsers = {} as ExprParsers;
     for (const g of GAMES) {
-      const parser = new ExprParser(this.state.settings, resolvedFlags, g);
+      const traceRules = !settingsListsOnly && this.state.settings.generateSpoilerLog && this.state.settings.logic !== 'none';
+      const parser = new ExprParser(this.state.settings, resolvedFlags, g, traceRules);
       exprParsers[g] = parser;
       if (settingsListsOnly)
         continue;

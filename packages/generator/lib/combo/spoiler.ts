@@ -7,7 +7,7 @@ import { ENTRANCES, REGIONS, WORLD, entranceRustyKeys, hintLocations } from '@oo
 import { SETTINGS, TRICKS, MM_GENERIC_GROTTOS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS, enemyPhysicalRoom, enemyDefinition, enemySceneName, ENEMIES, ENEMY_SCRIPTED_ROOMS, ENEMY_GOLD_SKULLTULA_SOURCES, OOT_DESERT_LEEVER_SLOTS, OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_ENCOUNTER_MEMORY_ROOMS } from '@ootmm/core';
 import { DUNGEONS, DUNGEONS_BY_KEY, PATH_EVENT_DATA, BOSS_METADATA_BY_DUNGEON, ANALYSIS_EVENTS, WORLD_FLAGS, locationData, makeLocation } from '@ootmm/logic';
 
-import { entranceExplorer, type EntranceGuide, type GuideEnemy, type GuideRoom, type GuideLink } from './entrance-explorer';
+import { entranceExplorer, type EntranceGuide, type GuideStep, type GuideEnemy, type GuideRoom, type GuideLink } from './entrance-explorer';
 import { itemName } from './names';
 import { regionName } from './regions';
 import { LogWriter } from './util/log-writer';
@@ -744,6 +744,66 @@ function worldListing(world: LogicResultWorld, settings: Settings, keys: Readonl
 
 type Row = ReturnType<typeof worldListing>['rows'][number];
 
+function winPath(result: LogicResult, world: number, names: ReadonlyMap<string, string>,
+  roomId: (area: string) => number | undefined, edges: ReadonlyMap<string, number>): GuideStep[] {
+  const trace = result.analysis.trace?.[world];
+  if (!trace) return [];
+  const locations = new Map<Location, number>();
+  const events = new Map<string, number>();
+  result.analysis.spheres.forEach((sphere, i) => {
+    for (const entry of sphere) {
+      if (entry.type === 'location') locations.set(entry.location, i);
+      else if (entry.playerId === world) events.set(entry.event, i);
+    }
+  });
+  const sphere = (s: typeof trace[number]) => s.location ? locations.get(makeLocation(s.location, world))
+    : s.event ? events.get(s.event) : undefined;
+  const keep = new Set<number>();
+  for (let i = trace.length - 1; i >= 0; --i) {
+    if (!keep.has(i) && sphere(trace[i]) === undefined) continue;
+    keep.add(i);
+    for (const parent of trace[i].parents) keep.add(parent);
+  }
+  const indices = new Map<number, number>();
+  const source = (loc: Location) => {
+    const { id, world: player } = locationData(loc);
+    const label = names.get(id) ?? id;
+    return (result.worlds.length > 1 ? 'World ' + (player! + 1) + ' · ' : '') + label +
+      (locations.has(loc) ? ' (S' + locations.get(loc) + ')' : '');
+  };
+  const starting = new Set<string>([...result.startingItems.keys()].filter(pi => pi.player === world).map(pi => pi.item.id));
+  const steps: GuideStep[] = [];
+  trace.forEach((s, i) => {
+    if (!keep.has(i)) return;
+    indices.set(i, steps.length);
+    const loc = s.location ? makeLocation(s.location, world) : undefined;
+    const placement = loc && result.items.get(loc);
+    const reward = placement && (result.worlds.length > 1 && placement.player !== 'all' ? 'Player ' + (placement.player + 1) + ' · ' : '') + itemName(placement.item.id);
+    const check = s.location ? names.get(s.location) ?? s.location : s.event && (ANALYSIS_EVENTS.get(s.event) ?? s.event);
+    const items = s.items.map(item => {
+      const origins = item.sources?.map(source) ?? [];
+      if (item.kind !== 'renewable' && starting.has(item.id)) origins.unshift('Starting inventory');
+      return itemName(item.id) + (item.count > 1 ? ' ×' + item.count : '') + (item.kind === 'item' ? '' : ' · ' + item.kind)
+        + (origins.length ? ' — ' + origins.join(', ') : '');
+    });
+    const macros: string[] = [];
+    for (const note of s.macros) {
+      if (note.startsWith('Starting item · ')) items.push(itemName(note.slice('Starting item · '.length)) + ' — Starting inventory');
+      else macros.push(note);
+    }
+    steps.push({
+      room: roomId(s.area), from: s.from ? roomId(s.from) : undefined,
+      link: s.from ? edges.get(s.from + '\n' + s.area) : undefined,
+      area: s.area, age: s.age, check, reward, sphere: sphere(s), location: loc,
+      sources: [...new Set(s.items.flatMap(item => item.sources ?? []).filter(loc => locations.has(loc)))],
+      required: loc && result.analysis.required.has(loc),
+      parents: [...new Set(s.parents.map(p => indices.get(p)!))],
+      items: [...new Set(items)], macros: [...new Set(macros)], conditions: [...new Set(s.conditions)],
+    });
+  });
+  return steps;
+}
+
 function roomGuide(result: LogicResult, index: number, enemies: GuideEnemy[], rows: Row[], settings: Settings, keys: ReadonlyMap<string, string>, names: ReadonlyMap<string, string>): EntranceGuide {
   const world = result.worlds[index];
   const graph = world.entranceGraph ?? {};
@@ -795,10 +855,10 @@ function roomGuide(result: LogicResult, index: number, enemies: GuideEnemy[], ro
       ? side.room.slice(room.title.length + 1) : side.room;
     return detail + ' · ' + side.via;
   }
-  const shuffled = new Set<string>();
+  const edgeIds = new Map<string, number>();
   for (const r of rows) {
     const a = entries[r.src].from, b = entries[r.dst].to;
-    shuffled.add(a + '\n' + b);
+    edgeIds.set(a + '\n' + b, links.length);
     const from = room(a, r.from), to = room(b, r.to);
     links.push({ from, to, via: direction(from, r.from), arrival: direction(to, r.to),
       ref: r.ref, paired: r.arrow === '↔', items: r.items, src: r.src, dst: r.dst });
@@ -814,7 +874,8 @@ function roomGuide(result: LogicResult, index: number, enemies: GuideEnemy[], ro
     for (const b of node.exits) {
       if (!graph[b] || hub.test(b) || parent(a) === parent(b)) continue;
       const key = a + '\n' + b;
-      if (shuffled.has(key)) continue;
+      if (edgeIds.has(key)) continue;
+      edgeIds.set(key, links.length);
       const id = vanilla.get(key);
       const e = id ? entries[id] : undefined;
       const label = e ? entranceEndpoint(e, false) : undefined;
@@ -869,7 +930,11 @@ function roomGuide(result: LogicResult, index: number, enemies: GuideEnemy[], ro
   }
   for (const enemy of enemies)
     enemy.rooms = [...new Set(enemy.rooms.flatMap(key => [...(areas.get(key) ?? [])]))];
-  return { rooms, links, mixed, crossings, enemies };
+  const steps = winPath(result, index, names, side => ids.get(parent(side)), edgeIds);
+  const goal = { ganon: 'Defeat Ganon', majora: 'Defeat Majora', both: 'Defeat Ganon and Majora',
+    any: 'Defeat Ganon or Majora', triforce: 'Collect ' + settings.triforceGoal + ' Triforce pieces',
+    triforce3: 'Collect Power, Wisdom and Courage' }[settings.goal];
+  return { rooms, links, mixed, crossings, enemies, steps, goal };
 }
 
 function place(r: GuideRoom) {
@@ -955,7 +1020,7 @@ export function makeVisualizerSpoilers(result: LogicResult, options: Options) {
   const hasEntrances = worlds.some(world => world.entranceOverrides.size);
   const enemies: GuideEnemy[][] = worlds.map(() => []);
   const enemyText = makeEnemySpoilerLog(result, options, enemies);
-  if (!hasEntrances && !enemyText) return;
+  if (!hasEntrances && !enemyText && !result.analysis.trace) return;
   const writer = new LogWriter();
   writeSeedHeader(writer, options);
   const { settings } = options;

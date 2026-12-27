@@ -1,3 +1,4 @@
+import type { PlaythroughTrace, TraceStep } from './trace';
 import type { Settings } from '@ootmm/core';
 import type { ItemPlacement, Location } from '../types';
 import type { World, WorldArea } from '../world';
@@ -7,7 +8,7 @@ import type { Item, ItemsCount, PlayerItems } from '../items';
 
 import { countMapAdd } from '@ootmm/core';
 import { ItemHelpers, Items } from '../items';
-import { exprEnemy, exprAnd, exprOr, MM_TIME_SLICES } from '../expr';
+import { exprEvent, exprEnemy, exprAnd, exprOr, MM_TIME_SLICES } from '../expr';
 import { AGE_ADULT, AGE_CHILD, AGES } from '../age';
 import { isLocationLicenseGranting, isLocationRenewable, locationData, makeLocation } from '../locations';
 import { ANALYSIS_EVENTS } from '../analysis';
@@ -226,6 +227,7 @@ type DoorCheck =
   | { type: 'pending'; world: number; key: Item; doors: number[] };
 
 type PathfinderOptions = {
+  trace?: PlaythroughTrace[];
   deferDoorChoices?: boolean;
   stopAfterOpening?: Extract<DoorCheck, { type: 'pending' }>;
   canOpenDoor?: (world: number, key: Item, id: number, count: number) => boolean;
@@ -246,7 +248,7 @@ type PathfinderOptions = {
 
 type EntranceCheck = 'reachability' | 'counts';
 type RunOptions = PathfinderOptions & { entranceCheck?: EntranceCheck; rules?: EntranceRules[] };
-type AreaVisit = { worldId: number; age: Age; area: string; data: AreaData; from: string };
+type AreaVisit = { worldId: number; age: Age; area: string; data: AreaData; from: string; step?: TraceStep };
 type DoorTrial = { complete: boolean; opened: Set<number>[] };
 type LocationInfo = { location: Location; renewable?: boolean; license?: boolean };
 
@@ -397,28 +399,45 @@ export class Pathfinder {
   /**
    * Explore an area, adding all locations and events to the queue
    */
-  private exploreArea(worldId: number, age: Age, area: string, sourceAreaData: AreaData, fromArea: string) {
-    this.pendingAreas.push({ worldId, age, area, data: sourceAreaData, from: fromArea });
+  private explainStep(worldId: number, age: Age, area: string, expr: Expr, step: TraceStep) {
+    const ws = this.state.ws[worldId];
+    this.opts.trace![worldId].rule(step, expr, {
+      settings: this.settings, world: this.worlds[worldId], areaData: ws.ages[age].areas.get(area)!,
+      items: ws.items, licenses: ws.licenses, renewables: ws.renewables, events: ws.events, age,
+    });
+  }
+
+  private exploreArea(worldId: number, age: Age, area: string, sourceAreaData: AreaData, fromArea: string, step?: TraceStep) {
+    this.pendingAreas.push({ worldId, age, area, data: sourceAreaData, from: fromArea, step });
     if (this.pendingAreas.length > 1)
       return;
     try {
       for (const next of this.pendingAreas) {
         if (this.state.stopped)
           break;
-        this.visitArea(next.worldId, next.age, next.area, next.data, next.from);
+        this.visitArea(next.worldId, next.age, next.area, next.data, next.from, next.step);
       }
     } finally {
       this.pendingAreas.length = 0;
     }
   }
 
-  private visitArea(worldId: number, age: Age, area: string, sourceAreaData: AreaData, fromArea: string) {
+  private visitArea(worldId: number, age: Age, area: string, sourceAreaData: AreaData, fromArea: string, step?: TraceStep) {
     const world = this.worlds[worldId];
     const ws = this.state.ws[worldId];
     const as = ws.ages[age];
     const previousAreaData = as.areas.get(area);
     const newAreaData = previousAreaData ? mergeAreaData(previousAreaData, sourceAreaData) : cloneAreaData(sourceAreaData);
     const worldArea = world.areas[area];
+
+    const trace = this.opts.trace?.[worldId];
+    if (trace && !step) {
+      step = trace.step(area, age, sourceAreaData);
+      if (area === 'OOT SPAWN') step.conditions.push('Spawn');
+      else if (worldArea.game === 'mm')
+        step.items.push({ id: Items.MM_MASK_ADULT.id, count: 1, kind: 'age change' });
+      else this.explainStep(worldId, age, area, exprEvent(EVENT_TIME_TRAVEL), step);
+    }
 
     if (worldArea.carrying === 'burning_stick') {
       if (worldArea.game === 'mm' && !newAreaData.mmTime && !newAreaData.mmTime2)
@@ -446,6 +465,7 @@ export class Pathfinder {
             const stayExpr = worldArea.stay![i];
             const result = this.evalExpr(worldId, stayExpr, age, area);
             if (result.result.result) {
+              if (step) this.explainStep(worldId, age, area, stayExpr, step);
               waitMode = true;
               newAreaData.mmTime = (newAreaData.mmTime | mask1) >>> 0;
               newAreaData.mmTime2 = (newAreaData.mmTime2 | mask2) >>> 0;
@@ -476,6 +496,7 @@ export class Pathfinder {
     }
     this.doorUndo?.push(() => previousAreaData ? as.areas.set(area, previousAreaData) : as.areas.delete(area));
     as.areas.set(area, newAreaData);
+    if (step) trace!.visit(step, newAreaData, previousAreaData && !coveringAreaData(sourceAreaData, previousAreaData) ? previousAreaData : undefined);
 
     /* Eval locations */
     if (this.opts.entranceCheck !== 'counts') {
@@ -717,6 +738,11 @@ export class Pathfinder {
         }
       }
 
+      if (this.opts.trace) {
+        for (const [player, trace] of this.opts.trace.entries())
+          if (playerItem.player === 'all' || player === playerItem.player)
+            trace.collect(playerItem.item, globalLoc, !!info.renewable, !!info.license);
+      }
       if (playerItem.player === 'all') {
         for (let i = 0; i < this.worlds.length; ++i) {
           this.requeueItem(i, playerItem.item);
@@ -818,7 +844,7 @@ export class Pathfinder {
     const undo: (() => void)[] = [];
     this.doorUndo = undo;
     try {
-      this.opts = opts;
+      this.opts = { ...opts, trace: undefined };
       this.state = forkDoorState(parent);
       if (reverse) {
         for (const ws of this.state.ws)
@@ -931,7 +957,7 @@ export class Pathfinder {
     const verifyState = (parent?: PathfinderState): boolean => {
       const initial = parent ? undefined : initialState;
       const replay: PathfinderOptions = {
-        ...opts, recursive: true, stopAtGoal: false, stopAfterOpening: target, assumedItems: initialState?.previousAssumedItems ?? opts.assumedItems,
+        ...opts, trace: undefined, recursive: true, stopAtGoal: false, stopAfterOpening: target, assumedItems: initialState?.previousAssumedItems ?? opts.assumedItems,
         canOpenDoor: (world, key, id, count) => (pool !== undefined && (world !== pool.world || key !== pool.key)) ||
           chosen[world].has(id) || count >= pools[world].get(key)!.size,
       };
@@ -1104,8 +1130,13 @@ export class Pathfinder {
         }
         if (!free)
           ws.spentKeys.set(key, spent + opening.size);
-        for (const id of opening.keys())
+        for (const id of opening.keys()) {
           ws.openDoors.add(id);
+          if (this.opts.trace) {
+            const used = [area.doorLock!.ring, skeleton, Items.SHARED_SKELETON_KEY].find(i => ws.items.has(i)) ?? key;
+            this.opts.trace[worldId].keys.set(id, used);
+          }
+        }
         const target = this.opts.stopAfterOpening;
         if (target && target.world === worldId && target.key === key && target.doors.every(id => ws.openDoors.has(id))) {
           this.state.stopped = true;
@@ -1174,7 +1205,14 @@ export class Pathfinder {
 
       /* Extremely aggressive optimization, skip some areas early if we know there won't be time expansion */
       if (!(previousAreaData && coveringAreaData(previousAreaData, areaData) && exitArea.stay === null)) {
-        this.exploreArea(worldId, age, exit, areaData, area);
+        const trace = this.opts.trace?.[worldId];
+        const step = trace?.step(exit, age, source, area);
+        if (step) {
+          this.explainStep(worldId, age, area, expr, step);
+          const key = lock && exit !== lock.room && trace!.keys.get(lock.id);
+          if (key) step.items.push({ id: key.id, count: 1, kind: 'door key' });
+        }
+        this.exploreArea(worldId, age, exit, areaData, area, step);
       }
     }
   }
@@ -1198,6 +1236,13 @@ export class Pathfinder {
     /* If the result is true, add the event to the state and queue up everything */
     /* Otherwise, track dependencies */
     if (result.result.result) {
+      const trace = this.opts.trace?.[worldId];
+      if (trace) {
+        const step = trace.step(area, age, as.areas.get(area));
+        step.event = event;
+        this.explainStep(worldId, age, area, expr, step);
+        trace.check(step);
+      }
       this.addEventDelayed(worldId, event);
     } else {
       /* Track dependencies */
@@ -1231,6 +1276,13 @@ export class Pathfinder {
     /* Otherwise, track dependencies */
     if (result.result.result) {
       if (isAllowed) {
+        const trace = this.opts.trace?.[worldId];
+        if (trace) {
+          const step = trace.step(area, age, as.areas.get(area));
+          step.location = location;
+          this.explainStep(worldId, age, area, expr, step);
+          trace.check(step);
+        }
         this.addLocationDelayed(worldId, location);
       } else {
         if (!this.doorUndo)

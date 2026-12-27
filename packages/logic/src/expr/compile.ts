@@ -341,7 +341,26 @@ let nextExprId = 0;
 const exprMemoIds: Record<string, number> = {};
 const exprMemo: Expr[] = [];
 
+export function canonicalExpr(expr: Expr): Expr {
+  return exprMemo[expr.id];
+}
 export function compileExpr(expr: ExprNode): Expr {
+  if (expr.type === 'enemy' && expr.expr !== exprMemo[expr.expr.id]) {
+    const base = intern({ ...expr, expr: exprMemo[expr.expr.id] });
+    return { ...base, ...expr };
+  }
+  if ((expr.type === 'and' || expr.type === 'or') && expr.exprs.some(e => e !== exprMemo[e.id])) {
+    const children = new Map(expr.exprs.map(e => [e.id, e]));
+    const base = intern({ type: expr.type, exprs: expr.exprs.map(e => exprMemo[e.id]) });
+    // Commutative rules can have been interned in a different evaluation order.
+    if (base.type === 'and' || base.type === 'or')
+      return { ...base, exprs: base.exprs.map(e => children.get(e.id)!) };
+    return base;
+  }
+  return intern(expr);
+}
+
+function intern(expr: ExprNode): Expr {
   const key = exprMemoKey(expr);
   let id = exprMemoIds[key];
   if (id !== undefined) {

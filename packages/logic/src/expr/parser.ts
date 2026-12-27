@@ -8,6 +8,7 @@ import { blockedMacros } from '../data/transport';
 import { itemByID } from '../items';
 
 import {
+  annotate,
   exprTrue,
   exprEnemy,
   exprFalse,
@@ -84,7 +85,7 @@ export class ExprParser {
     }
   }
 
-  constructor(private settings: Settings, private resolvedFlags: ResolvedWorldFlags, private game: Game) {}
+  constructor(private settings: Settings, private resolvedFlags: ResolvedWorldFlags, private game: Game, readonly traceRules = false) {}
 
   addMacro(name: string, args: string[], buffer: string) {
     this.parsedMacros.clear();
@@ -347,7 +348,8 @@ export class ExprParser {
     this.expect('(');
     const trick = this.expect('identifier');
     this.expect(')');
-    return exprTrick(this.settings, trick);
+    const enabled = exprTrick(this.settings, trick);
+    return this.traceRules ? annotate(enabled, ['Trick · ' + trick]) : enabled;
   }
 
   private parseExprSpecial(): Expr | undefined {
@@ -527,7 +529,11 @@ export class ExprParser {
     this.expect('EOF');
     this.ctx.pop();
     const target = this.enemyMacros.get(name);
-    const result = target === undefined ? expr : exprEnemy(name, target, expr);
+    let result = target === undefined ? expr : exprEnemy(name, target, expr);
+    if (this.traceRules) {
+      const params = args.map(arg => 'value' in arg ? arg.value : '').join(', ');
+      result = annotate(result, [args.length ? name + '(' + params + ')' : name]);
+    }
     this.parsedMacros.set(cacheKey, result);
     return result;
   }

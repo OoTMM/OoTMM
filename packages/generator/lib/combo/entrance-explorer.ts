@@ -32,7 +32,27 @@ export type GuideLink = {
   dst?: string;
 };
 
+export type GuideStep = {
+  area: string;
+  room?: number;
+  from?: number;
+  link?: number;
+  age: string;
+  check?: string;
+  reward?: string;
+  sphere?: number;
+  required?: boolean;
+  parents: number[];
+  location?: string;
+  sources: string[];
+  items: string[];
+  macros: string[];
+  conditions: string[];
+};
+
 export type EntranceGuide = {
+  steps: GuideStep[];
+  goal: string;
   enemies: GuideEnemy[];
   mixed: boolean;
   rooms: GuideRoom[];
@@ -60,6 +80,7 @@ document.documentElement.classList.toggle("dark", dark);
 <style>
 *{box-sizing:border-box}
 :root{
+  --gold:#b56a00;
   --font-sans:'Helvetica','Arial',sans-serif;
   --font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;
   color-scheme:light;
@@ -69,6 +90,7 @@ document.documentElement.classList.toggle("dark", dark);
   --key:#894b00;--key-bg:#fef3c6;--warn:#9f2d00;--warn-bg:#ffedd4;
 }
 :root.dark{
+  --gold:#ffca46;
   color-scheme:dark;
   --ink:#f9fafb;--muted:#d1d5dc;--line:#4a5565;--paper:#101828;--panel:#364153;--field:#1e2939;
   --accent:#8ec5ff;--selected:#1c398e;--hover:#4a5565;
@@ -164,13 +186,40 @@ summary{padding:16px}
 #plane{position:absolute;transform-origin:0 0}
 #plane svg{position:absolute;overflow:visible;pointer-events:none}
 .wire{fill:none;stroke:var(--muted);stroke-width:2.5}
+.bridge{fill:none;stroke:var(--field);stroke-width:9}
+.connection{pointer-events:stroke}
+.connection:hover .wire{stroke-width:7}
+.connection.faded{opacity:.09}
+.node.faded{opacity:.42}
+#isolate[aria-pressed=true]{background:var(--selected);border-color:var(--accent)}
+#plane .wire.gold{stroke:var(--gold);stroke-width:5}
+.node.winning{border:4px solid var(--gold)}
+.node.winning b{position:absolute;top:-14px;right:-6px;background:#ffcc48;color:#422006;padding:3px 7px;border-radius:6px;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#win[aria-pressed=true],#win:hover{background:var(--key-bg);color:var(--key);border-color:var(--gold)}
+#winPanel{border-left:4px solid var(--gold);padding:12px;margin:0 0 12px}
+#winPanel .row{margin-top:8px;gap:6px;flex-wrap:wrap}
+#winPanel button,#winPanel select{padding:6px 9px;font-size:14px}
+#target,#pass{flex:1;min-width:min(200px,100%);max-width:100%}
+#why{max-height:165px;overflow:auto}
+#why.expanded{max-height:none}
+#winPanel #expandProof{float:right;padding:3px 8px;font-size:12px;margin-top:5px}
+#winPanel .proof button{padding:0 4px;font-size:13px}
+.proof{padding:10px 2px 0;font-size:14px}
+.proof p{margin-top:4px}
+.proof code{display:inline-block;max-width:100%;background:var(--hover);border-radius:4px;padding:2px 5px;margin-top:2px;font:12px var(--font-mono)}
+.proof .used{color:var(--key);background:var(--key-bg);padding:3px 7px;border-radius:4px}
+.proof .jump{font-size:13px}
+.pass{margin:6px 0}
+.pass summary{font:600 14px var(--font-sans);padding:10px}
+.pass .proof{padding:12px}
+#winPanel:not([hidden])~#diagram{height:clamp(310px,calc(100dvh - 555px),750px)}
 .wire.hot{stroke:var(--accent);stroke-width:5}
 .node{position:absolute;padding:4px 7px;background:var(--panel);border:2px solid var(--line);font-size:15px;line-height:1.12}
 .node span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .node small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mm);font-size:12px}
 .node.outside{border-style:dashed;background:var(--warn-bg);color:var(--warn)}
 .node.neighbor{border-color:var(--accent)}
-.node[aria-pressed=true]{color:white;background:var(--action);border-color:var(--action);box-shadow:0 0 0 4px var(--accent)}
+.node[aria-pressed=true]{color:white;background:var(--action);border-color:var(--action);box-shadow:inset 0 0 0 2px var(--accent)}
 .node[aria-pressed=true] small{color:white}
 #mapInfo{margin:12px 0}
 #mapInfo strong{flex:1}
@@ -215,7 +264,7 @@ header{gap:6px;min-height:auto}header b{font-size:21px}header img{width:36px;hei
 <div class="actions" id="views" role="group" aria-label="View">
 <button data-view="room">Room guide</button><button data-view="chart">Flowchart</button><button data-view="enemies" id="enemyTab">Enemies</button>
 </div>
-<button class="primary" id="plan">Find a route</button>
+<div class="actions"><button id="win" hidden>The Way of the Hero</button><button class="primary" id="plan">Find a route</button></div>
 </div>
 <section class="panel" id="planner" hidden>
 <div class="row"><span>From</span><button id="start"></button></div>
@@ -226,12 +275,21 @@ header{gap:6px;min-height:auto}header b{font-size:21px}header img{width:36px;hei
 </section>
 <article id="room"></article>
 <article id="chart" hidden>
+<section id="winPanel" class="panel" hidden>
+<strong id="winGoal"></strong>
+<p class="note">Solid gold arrows show the direction taken. Outlined gold arrows show unused return paths. Steps follow discovery order across branches. ★ marks required checks. Select a check to isolate its path.</p>
+<div class="row"><button id="prevSphere" aria-label="Previous sphere">‹</button><select id="sphere" aria-label="Sphere"></select><button id="nextSphere" aria-label="Next sphere">›</button>
+<select id="target" aria-label="Progression check or event"></select></div>
+<div class="row"><button id="prevStep" aria-label="Previous step">←</button><select id="pass" aria-label="Replay step"></select><button id="nextStep" aria-label="Next step">→</button></div>
+<button id="expandProof" aria-expanded="false">Expand details</button><div id="why" aria-live="polite"></div>
+</section>
 <div id="mapHead"><h2 id="mapName"></h2><div class="actions">
 <button id="minus" aria-label="Zoom out">−</button><small id="zoom"></small><button id="plus" aria-label="Zoom in">+</button>
-<button id="fit">Fit all</button><button id="locate">Center room</button>
+<button id="isolate" aria-pressed="false" title="Show only connections touching the selected room">Focus links</button><button id="fit">Fit all</button><button id="locate">Center room</button>
 </div></div>
 <div id="diagram" tabindex="0" aria-label="Dungeon or overworld map. Arrow keys pan, plus and minus zoom, Home fits all rooms."><div id="plane"></div></div>
-<p class="note">Drag to pan · Scroll or pinch to zoom · Dashed borders mark outside rooms · Arrows show travel direction</p>
+<p class="note">Drag to pan · Scroll or pinch to zoom · Hover a line to isolate its endpoints · Dashed borders mark outside rooms</p>
+<div id="roomPasses"></div>
 <div id="mapInfo"></div>
 </article>
 <article id="enemies" hidden>
@@ -277,6 +335,7 @@ function loadWorld(){
     e.rooms.forEach(id=>rooms[id].enemies.push(e));
     e.search=norm([e.game,e.location,e.source,e.target,...e.details,...e.rooms.map(id=>destination(rooms[id]))].join(' '));
   });
+  loadPath(data.worlds[Number($('world').value)]);
   $('enemyTab').hidden=!enemies.length;
   $('enemySearch').value=$('enemyGame').value='';
   view=enemies.length&&!links.some(e=>e.ref)?'enemies':'room';
@@ -384,7 +443,7 @@ $('enemyGame').onchange=()=>renderEnemies();
 $('more').onclick=()=>renderEnemies(true);
 
 const diagram=$('diagram'),plane=$('plane');
-const nodeW=184,nodeH=82,colGap=nodeW+36,rowGap=nodeH+78;
+const nodeW=184,nodeH=82,colGap=nodeW+36,rowGap=nodeH+94;
 let map,scale=1,tx=0,ty=0;
 
 function buildMap(room){
@@ -402,7 +461,7 @@ function buildMap(room){
     const key=Math.min(e.from,e.to)+':'+Math.max(e.from,e.to);
     const pair=pairs.get(key);
     if(!pair)pairs.set(key,{from:e.from,to:e.to});
-    else if(pair.from===e.to)pair.both=true;
+    else if(e.from!==e.to&&pair.from===e.to)pair.both=true;
   }
 
   function layers(root){
@@ -459,22 +518,38 @@ function buildMap(room){
     const row=[...adjacent.get(id)].map(n=>pos.get(n)).filter(n=>n.y===q.y).sort((a,b)=>a.x-b.x);
     return p.x+(row.indexOf(q)-(row.length-1)/2)*Math.min(32,(nodeW-32)/row.length);
   }
-  function path({from,to}){
+  // Anchor each marker at its flat base and reserve space for its tip.
+  // Straight terminal segments keep even very wide curves normal to the card.
+  function path({from,to,both}){
     const a=pos.get(from),b=pos.get(to);
-    if(a===b)return 'M'+(a.x+30)+' '+(a.y-nodeH/2)+'c0 -58 -60 -58 -60 0';
+    const start=both?14:0,end=14;
+    if(a===b)return 'M'+(a.x+30)+' '+(a.y-nodeH/2-start)+'C'+[a.x+30,a.y-105,a.x-30,a.y-105,a.x-30,a.y-nodeH/2-end].join(' ');
     if(a.y===b.y){
       const side=Math.sign(b.x-a.x);
-      if(Math.abs(b.x-a.x)===colGap)return 'M'+(a.x+side*nodeW/2)+' '+a.y+'H'+(b.x-side*nodeW/2);
-      const top=a.y-65-Math.min(27,Math.abs(a.x-b.x)/50);
-      return 'M'+(a.x+side*45)+' '+(a.y-nodeH/2)+'V'+top+'H'+(b.x-side*45)+'V'+(b.y-nodeH/2);
+      if(Math.abs(b.x-a.x)===colGap)return 'M'+(a.x+side*(nodeW/2+start))+' '+a.y+'H'+(b.x-side*(nodeW/2+end));
+      const top=a.y-80-Math.min(24,Math.abs(a.x-b.x)/50);
+      const x=a.x+side*58,u=b.x-side*58,bend=side*Math.min(95,Math.abs(u-x)/3);
+      const y=a.y-nodeH/2-start,v=b.y-nodeH/2-end;
+      return 'M'+x+' '+y+'C'+[x,top,x,top,x+bend,top].join(' ')+
+        'H'+(u-bend)+'C'+[u,top,u,top,u,v].join(' ');
     }
     const sign=Math.sign(b.y-a.y),mid=(a.y+b.y)/2;
     const x=port(from,to),u=port(to,from);
-    return 'M'+x+' '+(a.y+sign*nodeH/2)+'C'+[x,mid,u,mid,u,b.y-sign*nodeH/2].join(' ');
+    const y=a.y+sign*(nodeH/2+start),v=b.y-sign*(nodeH/2+end);
+    return 'M'+x+' '+y+'C'+[x,mid,u,mid,u,v].join(' ');
   }
-  const markers=['normal','hot'].map((name,i)=>'<marker id="'+name+'" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="14" refY="7" orient="auto-start-reverse"><path fill="var(--'+(i?'accent':'muted')+')" d="M0 0L14 7L0 14Z"/></marker>').join('');
+  const markerColors={normal:'muted',hot:'accent',goldArrow:'gold',goldReturn:'gold'};
+  const markers=Object.entries(markerColors).map(([name,color])=>{
+    const cutout=name==='goldReturn'?' M3 4.5L8 7L3 9.5Z':'';
+    return '<marker id="'+name+'" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="0" refY="7" orient="auto-start-reverse">'+
+      '<path fill="var(--'+color+')" fill-rule="evenodd" d="M0 0L14 7L0 14Z'+cutout+'"/></marker>';
+  }).join('');
   plane.innerHTML='<svg width="'+width+'" height="'+height+'" aria-hidden="true"><defs>'+markers+'</defs>'+
-    [...pairs.values()].map(e=>'<path class="wire" d="'+path(e)+'"/>').join('')+'</svg>'+
+    [...pairs.values()].map((e,i)=>{
+      const d=path(e);
+      const text=destination(rooms[e.from])+(e.both?' ↔ ':' → ')+destination(rooms[e.to]);
+      return '<g class="connection" data-pair="'+i+'"><title>'+esc(text)+'</title><path class="bridge" d="'+d+'"/><path class="wire" d="'+d+'"/></g>';
+    }).join('')+'</svg>'+
     [...pos].map(([id,p])=>{
       const r=rooms[id],outside=!inside.has(id);
       return '<button class="node'+(outside?' outside':'')+'" data-room="'+id+'" title="'+esc(destination(r))+
@@ -552,6 +627,179 @@ diagram.onclick=e=>{if(dragged&&e.detail)e.stopPropagation();};
 new ResizeObserver(()=>{if(map&&view==='chart'&&diagram.clientWidth)fitMap();}).observe(diagram);
 
 const edgeGroup=(name,edges,incoming)=>edges.length?'<h2>'+name+' <small>'+edges.length+'</small></h2><div class="panel">'+edges.map(e=>edge(e,incoming)).join('')+'</div>':'';
+let steps=[],milestones=[],pathSteps=[],win=false;
+const providers=new Map();
+data.worlds.forEach((w,world)=>w.steps.forEach((s,id)=>{
+  if(s.location&&s.sphere!=null)providers.set(s.location,{world,id,s});
+}));
+$('expandProof').onclick=()=>{
+  const open=$('why').classList.toggle('expanded');
+  $('expandProof').setAttribute('aria-expanded',String(open));
+  $('expandProof').textContent=open?'Collapse details':'Expand details';
+};
+const caption=s=>(s.check||s.area)+(s.reward?' → '+s.reward:'')+(s.required?' ★':'');
+const sphereLabel=s=>'S'+s.sphere+' · '+caption(s);
+function loadPath(world){
+  steps=world.steps;
+  steps.forEach((s,i)=>s.id=i);
+  milestones=steps.filter(s=>s.sphere!=null);
+  win=false;
+  $('isolate').setAttribute('aria-pressed','false');
+  $('win').hidden=!milestones.length;
+  $('win').setAttribute('aria-pressed','false');
+  $('winGoal').textContent=world.goal;
+  $('sphere').replaceChildren(new Option('All spheres',''));
+  for(const number of new Set(milestones.map(s=>s.sphere)))
+    $('sphere').add(new Option('Sphere '+number,number));
+  $('winPanel').hidden=true;
+}
+function pathTargets(){
+  const value=$('sphere').value;
+  return milestones.filter(s=>!value||s.sphere===Number(value));
+}
+function setSphere(target){
+  const targets=pathTargets();
+  $('target').replaceChildren(new Option('All checks and events ('+targets.length+')',''));
+  for(const s of targets)$('target').add(new Option(sphereLabel(s),s.id));
+  $('prevSphere').disabled=$('sphere').selectedIndex===0;
+  $('nextSphere').disabled=$('sphere').selectedIndex===$('sphere').length-1;
+  if(typeof target==='number')$('target').value=String(target);
+  selectPath();
+}
+function selectPath(){
+  const id=$('target').value;
+  const targets=id?[steps[Number(id)]]:pathTargets();
+  const visible=new Set(targets.map(s=>s.id));
+  for(let i=steps.length-1;i>=0;i--)if(visible.has(i))
+    for(const parent of steps[i].parents)visible.add(parent);
+  pathSteps=steps.filter(s=>visible.has(s.id));
+  $('pass').replaceChildren(...pathSteps.map(s=>new Option('#'+(s.id+1)+' · '+caption(s),s.id)));
+  follow(targets[0].id);
+}
+function explain(s){
+  const sources=s.sources.map(loc=>providers.get(loc)).filter(Boolean);
+  const notes=s.macros.map(m=>'<code>'+esc(m)+'</code>').join(' ');
+  return '<div class="proof"><strong>'+esc(s.check?caption(s):s.area)+'</strong> <span class="pill">'+s.age+'</span>'+
+    (s.link!=null?' <small>'+esc([links[s.link].ref,links[s.link].via].filter(Boolean).join(' · '))+'</small>':'')+
+    (s.check?'<p class="note">'+esc(s.area)+'</p>':'')+
+    (s.room==null?'<p class="note">Logic step without a map room. The map stays on a nearby recorded room when available.</p>':'')+
+    s.items.map(item=>'<p class="used">'+esc(item)+'</p>').join('')+
+    (notes?'<p>'+notes+'</p>':'')+
+    (s.conditions.length?'<p class="note">'+s.conditions.map(esc).join(' · ')+'</p>':'')+
+    (!s.items.length&&!notes&&!s.conditions.length?'<p class="note">No additional rule</p>':'')+
+    (sources.length?'<p class="note">Trace item sources '+sources.map(x=>'<button class="jump" data-provider="'+x.world+'" data-branch="'+x.id+'">'+
+      (data.worlds.length>1?'W'+(x.world+1)+' · ':'')+'S'+x.s.sphere+' · '+esc(x.s.reward)+'</button>').join(' · ')+'</p>':'')+
+    (s.parents.length?'<p class="note">Reached from '+s.parents.map(i=>'<button class="jump" data-step="'+i+'" title="'+esc(caption(steps[i]))+'">#'+(i+1)+'</button>').join(' · ')+'</p>':'')+'</div>';
+}
+function follow(id){
+  const s=steps[id];
+  $('pass').value=String(id);
+  $('prevStep').disabled=$('pass').selectedIndex===0;
+  $('nextStep').disabled=$('pass').selectedIndex===$('pass').length-1;
+  $('why').innerHTML=explain(s);
+  $('expandProof').hidden=true;
+  $('why').scrollTop=0;
+  let room=s.room??s.from;
+  if(room==null){
+    let ancestor=s;
+    while(room==null&&ancestor.parents.length){
+      ancestor=steps[ancestor.parents[0]];
+      room=ancestor.room??ancestor.from;
+    }
+    room??=pathSteps.find(p=>p.room!=null)?.room;
+  }
+  if(room!=null){
+    if($('area').value&&$('area').value!==category(rooms[room]))$('area').value='';
+    visit(room);
+  }else show();
+  if(matchMedia('(max-width:760px)').matches)$('winPanel').scrollIntoView();
+  $('expandProof').hidden=!$('why').classList.contains('expanded')&&$('why').scrollHeight<=165;
+}
+function openWin(id){
+  win=true;view='chart';planner(false);
+  $('isolate').setAttribute('aria-pressed','false');
+  $('win').setAttribute('aria-pressed','true');
+  $('sphere').value=id!=null?String(steps[id].sphere):'';
+  setSphere(id);
+}
+$('win').onclick=()=>{
+  if(!win||view!=='chart')return openWin();
+  win=false;$('win').setAttribute('aria-pressed','false');show();
+};
+$('sphere').onchange=setSphere;
+$('target').onchange=selectPath;
+$('pass').onchange=()=>follow(Number($('pass').value));
+for(const [name,delta] of [['prev',-1],['next',1]]){
+  $(name+'Sphere').onclick=()=>{$('sphere').selectedIndex+=delta;setSphere()};
+  $(name+'Step').onclick=()=>{$('pass').selectedIndex+=delta;$('pass').onchange()};
+}
+function highlightPath(){
+  const relevant=win?pathSteps:[];
+  const edges=new Set(),visits=new Map(),badges=new Map();
+  const targets=new Set(win?pathTargets().filter(s=>!$('target').value||s.id===Number($('target').value)):[]);
+  for(const s of relevant){
+    if(s.room==null)continue;
+    if(s.link!=null)edges.add(s.from+'>'+s.room);
+    if(!visits.has(s.room))visits.set(s.room,[]);
+    visits.get(s.room).push(s);
+    if(targets.has(s)){
+      const ids=badges.get(s.room)??new Set();
+      ids.add(s.sphere);badges.set(s.room,ids);
+    }
+  }
+  for(const node of plane.querySelectorAll('.node')){
+    const id=Number(node.dataset.room),labels=badges.get(id);
+    node.classList.toggle('winning',visits.has(id));
+    node.querySelector('b')?.remove();
+    if(labels)node.insertAdjacentHTML('beforeend','<b>S'+[...labels].join(' · S')+'</b>');
+  }
+  const svg=plane.querySelector('svg');
+  const groups=[...svg.querySelectorAll('.connection')];
+  for(const group of groups){
+    const e=map.pairs[group.dataset.pair],wire=group.querySelector('.wire');
+    const hot=e.from===selected||e.to===selected;
+    const forward=edges.has(e.from+'>'+e.to),reverse=!!e.both&&edges.has(e.to+'>'+e.from);
+    wire.classList.toggle('hot',hot);
+    wire.classList.toggle('gold',forward||reverse);
+    const marker=forward||reverse?'url(#goldReturn)':hot?'url(#hot)':'url(#normal)';
+    wire.setAttribute('marker-end',forward?'url(#goldArrow)':marker);
+    if(e.both)wire.setAttribute('marker-start',reverse?'url(#goldArrow)':marker);
+    group.dataset.priority=forward||reverse?2:hot?1:0;
+  }
+  for(const group of groups.sort((a,b)=>a.dataset.priority-b.dataset.priority))svg.append(group);
+  focusLinks();
+  const here=visits.get(selected)??[];
+  $('roomPasses').innerHTML=win?(here.length?'<h2>Recorded steps here</h2>'+here.map(s=>
+    '<details class="pass"><summary>#'+(s.id+1)+' · '+esc(caption(s))+'</summary>'+explain(s)+'</details>').join(''):
+    '<p class="note">This room is outside the selected path.</p>'):'';
+}
+function focusLinks(pair,room){
+  if(!map)return;
+  const focus=$('isolate').getAttribute('aria-pressed')==='true';
+  const visible=new Set();
+  for(const group of plane.querySelectorAll('.connection')){
+    const e=map.pairs[group.dataset.pair];
+    const local=e.from===selected||e.to===selected;
+    group.style.display=focus&&!local?'none':'';
+    const match=pair?group===pair:room!=null?e.from===room||e.to===room:true;
+    group.classList.toggle('faded',!match);
+    if(match&&(!focus||local)){visible.add(e.from);visible.add(e.to);}
+  }
+  for(const node of plane.querySelectorAll('.node')){
+    const id=Number(node.dataset.room);
+    node.classList.toggle('faded',id!==selected&&!visible.has(id)&&(focus||!!pair||room!=null));
+  }
+}
+$('isolate').onclick=()=>{
+  $('isolate').setAttribute('aria-pressed',String($('isolate').getAttribute('aria-pressed')!=='true'));
+  focusLinks();
+};
+plane.onpointerover=e=>{
+  if(e.pointerType!=='mouse'||e.buttons)return;
+  const node=e.target.closest('.node');
+  focusLinks(e.target.closest('.connection'),node?Number(node.dataset.room):undefined);
+};
+plane.onpointerleave=()=>focusLinks();
 function flowchart(r){
   if(!map||!map.inside.has(r.id)){
     map=buildMap(r);
@@ -562,19 +810,15 @@ function flowchart(r){
     node.setAttribute('aria-pressed',String(id===r.id));
     node.classList.toggle('neighbor',map.adjacent.get(r.id).has(id));
   });
-  plane.querySelectorAll('.wire').forEach((wire,i)=>{
-    const e=map.pairs[i],hot=e.from===r.id||e.to===r.id;
-    wire.classList.toggle('hot',hot);
-    const marker=hot?'url(#hot)':'url(#normal)';
-    wire.setAttribute('marker-end',marker);
-    if(e.both)wire.setAttribute('marker-start',marker);
-  });
+  highlightPath();
   const p=map.pos.get(r.id),x=tx+p.x*scale,y=ty+p.y*scale;
   if(x<0||y<0||x>diagram.clientWidth||y>diagram.clientHeight)centerRoom();
   $('mapInfo').innerHTML='<div class="row"><strong>'+badge(r)+esc(destination(r))+'</strong><button data-view="room">View room</button></div>'+
     edgeGroup('How to enter',r.ins,true)+edgeGroup('Where the exits lead',r.outs,false);
 }
 function show(){
+  $('winPanel').hidden=!win||view!=='chart';
+  $('win').setAttribute('aria-pressed',String(win&&view==='chart'));
 
   for(const btn of $('views').children){
     const active=btn.dataset.view===view;
@@ -593,6 +837,7 @@ function show(){
   const ids=[...new Set(ins.concat(outs))].map(e=>e.ref+'  '+e.src+' -> '+e.dst);
   $('room').innerHTML=(mixed||category(r)!==r.area?'<div id="home">'+esc(category(r))+'</div>':'')+'<div class="eyebrow">'+badge(r)+esc(r.title?r.area:'Room guide')+'</div><h1>'+esc(title(r))+'</h1>'+
     '<div class="actions"><button data-pick="start">Route from here</button><button data-pick="goal">Route here</button></div>'+
+    milestones.filter(s=>s.room===selected).map(s=>'<div class="panel proof"><button class="jump" data-branch="'+s.id+'">The Way of the Hero · '+esc(sphereLabel(s))+'</button></div>').join('')+
     dungeonOverview(r)+
     (checks?'<details open><summary>Items <small>'+r.checks.length+'</small></summary>'+checks+'</details>':'')+
     (r.enemies.length?'<h2>Enemies in this physical room <small>'+r.enemies.length+'</small></h2><div class="panel">'+r.enemies.map(e=>placement(e,false)).join('')+'</div>':'')+
@@ -693,6 +938,11 @@ $('world').onchange=loadWorld;
 document.addEventListener('click',ev=>{
   const btn=ev.target.closest('button');
   if(!btn)return;
+  if(btn.dataset.provider!==undefined&&btn.dataset.provider!==$('world').value){
+    $('world').value=btn.dataset.provider;loadWorld();
+  }
+  if(btn.dataset.branch!==undefined)return openWin(Number(btn.dataset.branch));
+  if(btn.dataset.step!==undefined)return follow(Number(btn.dataset.step));
   if(btn.dataset.view){
     view=btn.dataset.view;
     show();$('main').scrollTop=0;

@@ -1,6 +1,7 @@
 import type { Game } from '@ootmm/data';
 import type { Expr } from './expr';
 import type { World } from './world/types';
+import { canonicalExpr } from './expr/compile';
 import { AGE_ADULT } from './age';
 import { exprAnd, exprEvent, exprFalse, exprOr, exprTrue } from './expr';
 import { MAP_CONTROLS } from './world/dungeon-controls';
@@ -66,10 +67,11 @@ function combine(type: 'and' | 'or', terms: Expr[]): Expr {
 function liveChecks(world: World, game: Game) {
   const parser = world.exprParsers[game];
   const bindings = new Map<Expr, Expr>();
-  const magic = parser.parse('has_magic');
-  const spells = new Set([parser.parse('can_use_din_raw'), parser.parse('can_use_farore_raw')]);
+  const parse = (name: string) => canonicalExpr(parser.parse(name));
+  const magic = parse('has_magic');
+  const spells = new Set([parse('can_use_din_raw'), parse('can_use_farore_raw')]);
   function bind(macro: string, name: string, age?: string) {
-    const source = parser.parse(macro);
+    const source = parse(macro);
     if (source.type === 'true' || source.type === 'false')
       return;
     const check = exprEvent(name);
@@ -91,6 +93,7 @@ function liveChecks(world: World, game: Game) {
   }
 
   function simplify(e: Expr): Expr {
+    e = canonicalExpr(e);
     const bound = bindings.get(e);
     if (bound)
       return bound;

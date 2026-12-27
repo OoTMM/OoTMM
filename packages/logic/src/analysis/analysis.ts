@@ -9,6 +9,7 @@ import { Monitor, Random, shuffle } from '@ootmm/core';
 import { ItemHelpers } from '../items';
 import { isLocationRenewable, makeLocation } from '../locations';
 import { ANALYSIS_EVENTS } from './events';
+import { PlaythroughTrace } from '../pathfind/trace';
 import { Pathfinder } from '../pathfind';
 
 type LogicPassAnalysisState = {
@@ -23,6 +24,7 @@ type LogicPassAnalysisState = {
 
 class LogicPassAnalysis {
   private pathfinder: Pathfinder;
+  private trace?: PlaythroughTrace[];
   private spheres: SphereEntry[][] = [];
   private requiredLocs = new Set<Location>();
   private requiredlocsByItem: Map<PlayerItem, Set<Location>> = new Map();
@@ -39,6 +41,8 @@ class LogicPassAnalysis {
 
   private makeSpheresRaw(restrictedLocations?: Set<Location>, restrictedAnalysisEvents?: Set<string>[], probe = false) {
     const spheres: SphereEntry[][] = [];
+    const trace = !probe && restrictedLocations && this.state.settings.generateSpoilerLog
+      ? this.state.worlds.map(() => new PlaythroughTrace()) : undefined;
     let pathfinderState: PathfinderState | null = null;
     let count = 0;
 
@@ -46,7 +50,7 @@ class LogicPassAnalysis {
       if (!probe)
         this.progress(count++, 10);
       pathfinderState = this.pathfinder.run(pathfinderState, {
-        items: this.state.items, stopAtGoal: true, restrictedLocations, restrictedAnalysisEvents,
+        items: this.state.items, stopAtGoal: true, restrictedLocations, restrictedAnalysisEvents, trace,
       });
       if (!pathfinderState.goal && !pathfinderState.newLocations.size && pathfinderState.ws.every(ws => !ws.newEvents.size))
         return null;
@@ -71,6 +75,7 @@ class LogicPassAnalysis {
       }
     } while (!pathfinderState.goal);
 
+    if (trace) this.trace = trace;
     return spheres;
   }
 
@@ -220,6 +225,7 @@ class LogicPassAnalysis {
 
     const analysis = {
       spheres: this.spheres,
+      trace: this.trace?.map(t => t.steps),
       required: this.requiredLocs,
       useless: this.uselessLocs,
       unreachable: this.unreachableLocs,

@@ -44,7 +44,7 @@ export type ExprNode =
   | ExprNodeFlagOff;
 
 export type ExprFunc = (state: ExprState, deps: ExprDependencies) => ExprResult;
-export type Expr = ExprNode & { readonly id: number; readonly eval: ExprFunc };
+export type Expr = ExprNode & { readonly notes?: readonly string[]; readonly id: number; readonly eval: ExprFunc };
 
 type ExprStateWorld = {
   songEventsOot: number[];

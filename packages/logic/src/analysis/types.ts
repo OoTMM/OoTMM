@@ -33,6 +33,7 @@ export type AnalysisPathBase = { player: number | 'all', locations: Set<Location
 export type AnalysisPath = AnalysisPathBase & AnalysisPathType;
 
 export type Analysis = {
+  trace?: import('../pathfind/trace').TraceStep[][];
   spheres: SphereEntry[][];
   required: Set<Location>;
   useless: Set<Location>;

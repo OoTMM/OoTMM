@@ -169,7 +169,7 @@ export const SETTINGS = [{
   name: 'Generate Spoiler Log',
   category: 'main',
   type: 'boolean',
-  description: 'Generate a spoiler log with item locations, hints and progression spheres. Shuffled entrances and doors include a text guide with tracker IDs. Enemy replacements get their own log. Either shuffle also includes the offline HTML Spoiler Visualizer with room diagrams, routes and search. It is strongly recommended to leave this option enabled.',
+  description: 'Generate a spoiler log with item locations, hints and progression spheres. Shuffled entrances and doors include a text guide with tracker IDs. Enemy replacements get their own log. The offline HTML Spoiler Visualizer shows the winning playthrough, items and logic rules. No Logic seeds with entrance or enemy shuffles include the visualizer without The Way of the Hero. It is strongly recommended to leave this option enabled.',
   default: true
 }, {
   key: 'probabilisticFoolish',

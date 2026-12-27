@@ -30,47 +30,39 @@ export function exprTrue() {
   return EXPR_TRUE;
 }
 
-export function exprAnd(exprs: Expr[]) {
-  /* Parse-time Optimizations */
-  exprs = exprs.filter((x) => x !== EXPR_TRUE);
-  if (exprs.length === 0) {
-    return EXPR_TRUE;
-  }
-  if (exprs.some((x) => x === EXPR_FALSE)) {
-    return EXPR_FALSE;
-  }
-
-  exprs = [...new Set(exprs)];
-  if (exprs.length === 1) {
-    return exprs[0];
-  }
-
-  return compileExpr({ type: 'and', exprs });
+export function annotate(expr: Expr, notes?: readonly string[]): Expr {
+  return notes?.length && expr.type !== 'false'
+    ? { ...expr, notes: [...notes, ...expr.notes ?? []] } : expr;
+}
+function distinct(exprs: Expr[]) {
+  const seen = new Set<number>();
+  return exprs.filter(e => {
+    if (seen.has(e.id)) return false;
+    seen.add(e.id);
+    return true;
+  });
 }
 
-export function exprOr(exprs: Expr[]) {
-  /* Optimizations */
-  exprs = exprs.filter((x) => x !== EXPR_FALSE);
-  if (exprs.length === 0) {
-    return EXPR_FALSE;
-  }
-  if (exprs.some((x) => x === EXPR_TRUE)) {
-    return EXPR_TRUE;
-  }
+export function exprAnd(exprs: Expr[]): Expr {
+  if (exprs.some(e => e.type === 'false')) return EXPR_FALSE;
+  const active = exprs.filter(e => e.type !== 'true');
+  const terms = distinct(active);
+  const result = terms.length < 2 ? terms[0] ?? EXPR_TRUE : compileExpr({ type: 'and', exprs: terms });
+  return active.length === exprs.length ? result : annotate(result, exprs.flatMap(e => e.type === 'true' ? e.notes ?? [] : []));
+}
 
-  exprs = [...new Set(exprs)];
-  if (exprs.length === 1) {
-    return exprs[0];
-  }
-
-  return compileExpr({ type: 'or', exprs });
+export function exprOr(exprs: Expr[]): Expr {
+  const always = exprs.find(e => e.type === 'true');
+  if (always) return always;
+  const terms = distinct(exprs.filter(e => e.type !== 'false'));
+  return terms.length < 2 ? terms[0] ?? EXPR_FALSE : compileExpr({ type: 'or', exprs: terms });
 }
 
 export function exprCond(cond: Expr, then: Expr, otherwise: Expr) {
-  if (cond === EXPR_TRUE) {
-    return then;
+  if (cond.type === 'true') {
+    return annotate(then, cond.notes);
   }
-  if (cond === EXPR_FALSE) {
+  if (cond.type === 'false') {
     return otherwise;
   }
 

@@ -269,7 +269,7 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
       doorLocks: w.roomExchanges && new Map(Object.entries(w.areas).flatMap(([area, { doorLock }]) =>
         doorLock ? [[area, { id: doorLock.id, key: doorLock.key.id }] as const] : [])),
       entranceOverrides: physicalEntrances(w),
-      entranceGraph: opts.settings.generateSpoilerLog && (w.entranceOverrides.size || w.enemyPlan.length) ? entranceGraph(w) : undefined,
+      entranceGraph: opts.settings.generateSpoilerLog && (w.entranceOverrides.size || w.enemyPlan.length || data.analysis.trace) ? entranceGraph(w) : undefined,
       bossIds: w.bossIds,
       songEventsOot: w.songEventsOot,
       songEventsMm: w.songEventsMm,

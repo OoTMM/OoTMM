@@ -3,23 +3,17 @@ import type { Expr } from '../expr';
 import type { World } from './types';
 
 import { makePlayerItem } from '../items';
-import { exprEnemy, exprAnd, exprFalse, exprOr, exprTrue } from '../expr';
-
-function exprTransformSingle(expr: Expr, cb: (x: Expr) => Expr | null): Expr {
-  const transformed = cb(expr);
-  if (transformed) {
-    return transformed;
-  }
-  return expr;
-}
+import { annotate, exprEnemy, exprAnd, exprFalse, exprOr, exprTrue } from '../expr';
 
 export function exprTransform(expr: Expr, cb: (x: Expr) => Expr | null): Expr {
+  let rebuilt = expr;
   switch (expr.type) {
-  case 'enemy': return exprTransformSingle(exprEnemy(expr.name, expr.target, exprTransform(expr.expr, cb)), cb);
-    case 'and': return exprTransformSingle(exprAnd(expr.exprs.map(e => exprTransform(e, cb))), cb);
-    case 'or': return exprTransformSingle(exprOr(expr.exprs.map(e => exprTransform(e, cb))), cb);
-    default: return exprTransformSingle(expr, cb);
+    case 'enemy': rebuilt = exprEnemy(expr.name, expr.target, exprTransform(expr.expr, cb)); break;
+    case 'and': rebuilt = exprAnd(expr.exprs.map(e => exprTransform(e, cb))); break;
+    case 'or': rebuilt = exprOr(expr.exprs.map(e => exprTransform(e, cb))); break;
   }
+  const result = cb(rebuilt) ?? rebuilt;
+  return result === expr ? result : annotate(result, expr.notes);
 }
 
 function transformEvalExprMap(exprMap: Record<string, Expr>, cb: (e: Expr) => Expr | null): Record<string, Expr> {
@@ -54,7 +48,7 @@ export function optimizeWorldStartingAndPool(world: World, worldId: number, star
       const pi = makePlayerItem(e.item, worldId);
 
       if ((startingItems.get(pi) || 0) >= e.count) {
-        return exprTrue();
+        return world.exprParsers.oot.traceRules ? annotate(exprTrue(), ['Starting item · ' + e.item.id]) : exprTrue();
       }
 
       if ((allItems.get(pi) || 0) < e.count) {
@@ -68,7 +62,7 @@ export function optimizeWorldStartingAndPool(world: World, worldId: number, star
       const pi = makePlayerItem(e.item, worldId);
 
       if (startingItems.has(pi)) {
-        return exprTrue();
+        return world.exprParsers.oot.traceRules ? annotate(exprTrue(), ['Starting item · ' + e.item.id]) : exprTrue();
       }
 
       if (!allItems.has(pi)) {
