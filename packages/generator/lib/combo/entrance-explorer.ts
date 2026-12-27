@@ -377,7 +377,7 @@ header{gap:6px;min-height:auto}header b{font-size:21px}header img{width:36px;hei
 <article id="chart" hidden>
 <section id="winPanel" class="panel" hidden>
 <strong id="winGoal"></strong>
-<p class="note">Solid gold arrows show the direction taken. Outlined gold arrows show unused return paths. Steps follow discovery order across branches. ★ marks required checks. Select a check to isolate its path.</p>
+<p class="note">Steps follow discovery order across branches. ★ marks required checks. Select a check to isolate its path.</p>
 <div class="row"><button id="prevSphere" aria-label="Previous sphere">‹</button><select id="sphere" aria-label="Sphere"></select><button id="nextSphere" aria-label="Next sphere">›</button>
 <select id="target" aria-label="Progression check or event"></select></div>
 <div class="row"><button id="prevStep" aria-label="Previous step">←</button><select id="pass" aria-label="Replay step"></select><button id="nextStep" aria-label="Next step">→</button></div>
@@ -388,7 +388,7 @@ header{gap:6px;min-height:auto}header b{font-size:21px}header img{width:36px;hei
 <button id="passages" aria-pressed="false" title="Show doors, entrances, other passages and recorded requirements">Passage Labels</button><select id="layout" aria-label="Map layout"><option value="spatial">Spatial</option><option value="layered">Layered</option></select><button id="isolate" aria-pressed="false" title="Show only connections touching the selected room">Focus links</button><button id="fit">Fit all</button><button id="locate">Center room</button>
 </div></div>
 <div id="diagram" tabindex="0" aria-label="Dungeon or overworld map. Arrow keys pan, plus and minus zoom, Home fits all rooms."><div id="plane"></div></div>
-<p class="note">Drag to pan · Scroll or pinch to zoom · Dashed borders mark outside rooms. <span id="layoutNote"></span></p>
+<p class="note">Drag to pan · Scroll or pinch to zoom · Dashed borders mark outside rooms. <span id="arrowKey" hidden>Solid gold arrows show the direction taken. Outlined gold arrows mark unused return paths.</span> <span id="layoutNote"></span></p>
 <div id="roomPasses"></div>
 <div id="mapInfo"></div>
 </article>
@@ -1015,9 +1015,7 @@ function buildMap(room){
   const spatial=$('layout').value==='spatial';
   const layout=spatial?spatialLayout:layeredLayout;
   const {pos,width,height,nodeW,nodeH,path}=layout(inside,adjacent,pairs,labeled);
-  const note=landmarks[category(room)]?'Approximate landmark positions.':'Connection diagram, not geographic positions.';
-  $('layoutNote').textContent=(spatial?note:'Rows group connected rooms.')+
-    (labeled?' Labels show recorded locks and items used in the replay. Other logic may apply.':'');
+  $('layoutNote').textContent=spatial?'':'Rows group connected rooms.';
   const markerColors={normal:'muted',hot:'accent',goldArrow:'gold',goldReturn:'gold'};
   const markers=Object.entries(markerColors).map(([name,color])=>{
     const cutout=name==='goldReturn'?' M3 4.5L8 7L3 9.5Z':'';
@@ -1439,6 +1437,7 @@ function flowchart(r,region=r){
 function show(region){
   if(view!=='chart')stopTrace();
   $('winPanel').hidden=!win||view!=='chart';
+  $('arrowKey').hidden=!win;
   $('win').setAttribute('aria-pressed',String(win&&view==='chart'));
 
   for(const btn of $('views').children){
