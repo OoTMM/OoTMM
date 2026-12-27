@@ -29,6 +29,21 @@ SECTIONS
   }
   ASSERT(SIZEOF(.mm_enemy_state) <= MM_DEBUG_TABLE_BYTES, "MM enemy state exceeds debug reserve")
 #endif
+#ifdef GAME_MM
+  /* mm/drawgi.S redirects the original 118 draw entries to kDrawGi.
+   * Reuse their space for read-only item metadata. The patch header is
+   * stripped by the generator, so link the tables at the write address. */
+  .patch.items 0x801bb170 : {
+    LONG(1) LONG(__item_data_start) LONG(__item_data_end - __item_data_start)
+    __item_data_start = .;
+    KEEP(*(.rodata.kAddItemParams))
+    KEEP(*(.rodata.kAddItemFuncs))
+    KEEP(*(.rodata.kAddItemHandlers))
+    __item_data_end = .;
+    . = ALIGN(8);
+  }
+  ASSERT(__item_data_end <= 0x801bc208, "Item metadata exceeds the original MM draw table")
+#endif
   . = PAYLOAD_RAM;
   .text : {
     SORT(*)(.text*);
@@ -47,7 +62,8 @@ SECTIONS
   .item_names 0 : { KEEP(*(.item_names)); }
 
 #ifdef GAME_MM
-  .patch 0x801d1e80 : {
+  /* Pack both patch records consecutively despite their distinct RAM addresses. */
+  .patch 0x801d1e80 : AT(LOADADDR(.patch.items) + SIZEOF(.patch.items)) {
     LONG(1) LONG(__room_audio_start) LONG(__room_audio_end - __room_audio_start)
     __room_audio_start = .;
     KEEP(*(.room_audio))

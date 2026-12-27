@@ -216,7 +216,7 @@ function(build game)
       "${game_symbols_addr}"
     COMMAND "${ARCH}-objcopy" --only-section=.text -O binary "$<TARGET_FILE:${game}>" ${game_payload}
     COMMAND "${ARCH}-objcopy" --only-section=.item_names -O binary "$<TARGET_FILE:${game}>" ${game_item_names}
-    COMMAND "${ARCH}-objcopy" --only-section=.patch -O binary "$<TARGET_FILE:${game}>" ${game_patch}
+    COMMAND "${ARCH}-objcopy" "--only-section=.patch*" -O binary "$<TARGET_FILE:${game}>" ${game_patch}
     COMMAND "${ARCH}-objcopy" --only-section=.symbols_name -O binary "$<TARGET_FILE:${game}>" ${game_symbols_name}
     COMMAND "${ARCH}-objcopy" --only-section=.symbols_addr -O binary "$<TARGET_FILE:${game}>" ${game_symbols_addr}
     DEPENDS ${game}
