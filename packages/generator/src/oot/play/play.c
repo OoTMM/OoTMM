@@ -238,6 +238,13 @@ u32 Play_EntranceForOverride(u32 entrance)
 {
     switch (entrance)
     {
+    case ENTR_OOT_CASTLE_STEALTH:
+    case ENTR_OOT_CASTLE_STEALTH_FROM_COURTYARD:
+    {
+        u32 key = entrance == ENTR_OOT_CASTLE_STEALTH ? ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_A :
+                                                       ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B;
+        return comboEntranceOverride(key) != ENTR_INVALID ? key : entrance;
+    }
     case ENTR_OOT_ZORA_RIVER_FROM_FIELD_WATER:
         /* Water entrance to zora river */
         return ENTR_OOT_ZORA_RIVER_FROM_FIELD;
@@ -459,10 +466,12 @@ static void playAdjustEntrance(PlayState* play)
         gSave.entrance = ENTR_OOT_LOST_WOODS_FROM_KOKIRI_FOREST;
         break;
     case ENTR_OOT_CASTLE_STEALTH:
-        gSave.entrance = ENTR_OOT_CASTLE_COURTYARD;
+        if (!Door_IsGuardTunnelArrival())
+            gSave.entrance = ENTR_OOT_CASTLE_COURTYARD;
         break;
     case ENTR_OOT_CASTLE_STEALTH_FROM_COURTYARD:
-        gSave.entrance = ENTR_OOT_GANON_CASTLE_EXTERIOR_FROM_CASTLE; /* Stealth exit as child */
+        if (gSave.age == AGE_CHILD || comboEntranceOverride(ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B) == ENTR_INVALID)
+            gSave.entrance = ENTR_OOT_GANON_CASTLE_EXTERIOR_FROM_CASTLE;
         break;
     case ENTR_OOT_SAGES_CHAMBER_END:
         endGame();
@@ -649,6 +658,10 @@ void hookPlay_Init(PlayState* play)
 void Play_MainWrapper(PlayState* play)
 {
     Play_ApplyClock();
+
+    int passageFrozen = Door_FreezePassage(play);
+    if (passageFrozen)
+        play->state.input[0] = (Input){ 0 };
 
     /* Auto-press A during credits */
     if (g.isCredits)

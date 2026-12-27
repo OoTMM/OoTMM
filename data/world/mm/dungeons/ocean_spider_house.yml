@@ -17,7 +17,7 @@
   exits:
     "Ocean Spider House": "true"
   transitions:
-    "Ocean Spider House Entrance Room Door to Main Room":
+    "Ocean Spider House Entrance Room Door to Main Room (2nd Room)":
       requires: "can_hookshot_short || can_goron_bomb_jump"
       carry_out: "false"
   locations:
@@ -34,16 +34,16 @@
     has_fire: "true"
   dungeon: OSH
   transitions:
-    "Ocean Spider House Main Room Door to Entrance Room":
+    "Ocean Spider House Main Room (2nd Room) Door to Entrance Room":
       requires: "can_hookshot_short || can_goron_bomb_jump"
       carry_out: "false"
-    "Ocean Spider House Main Room Door to Mask Room":
+    "Ocean Spider House Main Room (2nd Room) Door to Mask Room (Colored Skulls)":
       requires: "true"
       carry_out: "false"
-    "Ocean Spider House Main Room Door to Storage Room":
+    "Ocean Spider House Main Room (2nd Room) Door to Storage Room":
       requires: "has_fire_sticks"
       carry_out: "false"
-    "Ocean Spider House Main Room Door to Library":
+    "Ocean Spider House Main Room (2nd Room) Door to Library":
       requires: "has_arrows || has_sticks"
       carry_out: "false"
   locations:
@@ -64,8 +64,8 @@
 "Ocean Spider House Mask Room":
   dungeon: OSH
   transitions:
-    "Ocean Spider House Mask Room Passage to Mask Chest": "has_arrows && ((has_mask_captain && soul_stalchild) || trick(MM_CAPTAIN_SKIP))"
-    "Ocean Spider House Mask Room Door to Main Room":
+    "Ocean Spider House Mask Room (Colored Skulls) Passage to Mask Chest": "has_arrows && ((has_mask_captain && soul_stalchild) || trick(MM_CAPTAIN_SKIP))"
+    "Ocean Spider House Mask Room (Colored Skulls) Door to Main Room (2nd Room)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -90,7 +90,7 @@
 "Ocean Spider House Storage Room":
   dungeon: OSH
   transitions:
-    "Ocean Spider House Storage Room Door to Main Room":
+    "Ocean Spider House Storage Room Door to Main Room (2nd Room)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -113,7 +113,7 @@
     has_fire: "true"
   dungeon: OSH
   transitions:
-    "Ocean Spider House Library Door to Main Room":
+    "Ocean Spider House Library Door to Main Room (2nd Room)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -128,6 +128,6 @@
 "Ocean Spider House Mask Chest":
   dungeon: OSH
   transitions:
-    "Ocean Spider House Mask Chest Passage to Mask Room": "true"
+    "Ocean Spider House Mask Chest Passage to Mask Room (Colored Skulls)": "true"
   locations:
     "Ocean Spider House Chest HP": "true"

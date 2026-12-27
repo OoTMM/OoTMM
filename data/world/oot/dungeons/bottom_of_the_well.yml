@@ -3,7 +3,10 @@
   exits:
     "GLOBAL": "true"
     "Kakariko Well": "true"
-    "Bottom of the Well Front Hallway": "can_crawl"
+  transitions:
+    "Bottom of the Well Entrance Crawlspace to Front Hallway":
+      requires: "can_crawl"
+      carry: "false"
 
 "Bottom of the Well Wallmaster Main":
   region: BUFFER_DELAYED
@@ -13,11 +16,17 @@
 "Bottom of the Well Front Hallway":
   dungeon: BotW
   exits:
-    "Bottom of the Well": "can_crawl"
     "Bottom of the Well Main Room": "get_past_skulltulas_no_stone || climb_anywhere || setting(enemyShuffleOot)"
+  transitions:
+    "Bottom of the Well Front Hallway Crawlspace to Entrance":
+      requires: "can_crawl"
+      carry: "false"
 
 "Bottom of the Well Main Room":
   transitions:
+    "Bottom of the Well Main Room Crawlspace to Near Pits Room":
+      requires: "can_crawl"
+      carry: "false"
     "Bottom of the Well Main Room Front Hole to Basement": "true"
     "Bottom of the Well Main Room West Hole to Basement Grass": "true"
     "Bottom of the Well Main Room East Hole to Basement": "true"
@@ -25,10 +34,9 @@
   exits:
     "Bottom of the Well Front Hallway": "true" # Use pot to kill skulltula
     "Bottom of the Well Hidden Room": "has_lens"
+    "Bottom of the Well Front Pool": "true"
     "Bottom of the Well Basement Exit": "has_lens"
     "Bottom of the Well Coffin Room Ledge": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
-    "Bottom of the Well Near Pits Room": "can_crawl"
-    "Bottom of the Well Near Dead Hand": "event(BOTW_WATER_DRAINED) && can_crawl"
   events:
     STICKS: "true"
     BOTW_WATER_DRAINED: "song_event(0x10)"
@@ -39,7 +47,6 @@
     "Bottom of the Well East": "has_lens"
     "Bottom of the Well Front West": "has_lens"
     "Bottom of the Well Underwater": "event(BOTW_WATER_DRAINED) || can_sink"
-    "Bottom of the Well Underwater 2": "event(BOTW_WATER_DRAINED) || can_sink"
     "Bottom of the Well Pot Main Room 1": "true"
     "Bottom of the Well Pot Main Room 2": "true"
     "Bottom of the Well Pot Main Room Underwater": "event(BOTW_WATER_DRAINED) || (can_swim_or_sink && (has_ranged_weapon || has_bombchu))"
@@ -56,7 +63,7 @@
     "Bottom of the Well Basement Front Hole to Main Room":
       requires: "true"
       vanilla: "false"
-    "Bottom of the Well Basement Hole to Big Hole Room":
+    "Bottom of the Well Basement Hole to Big Hole Room (Inner East)":
       requires: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement East Hole to Main Room":
@@ -103,10 +110,10 @@
     "Bottom of the Well Wallmaster Main": "soul_wallmaster"
   transitions:
     "Bottom of the Well Hidden Room Center Hole to Basement Platform": "true"
-    "Bottom of the Well Main Room Door to Big Hole Room":
+    "Bottom of the Well Main Room Door to Big Hole Room (Inner East)":
       requires: "true"
       carry_out: "false"
-    "Bottom of the Well Main Room Door to Flying Pots Room":
+    "Bottom of the Well Main Room Door to Flying Pots Room (Inner West)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -117,7 +124,7 @@
   exits:
     "Bottom of the Well Main Room": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
   transitions:
-    "Bottom of the Well Main Room Door to Grave Room":
+    "Bottom of the Well Main Room Door to Grave Room (Coffin)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -125,23 +132,37 @@
 
 "Bottom of the Well Near Pits Room":
   dungeon: BotW
-  exits:
-    "Bottom of the Well Main Room": "can_crawl"
   transitions:
-    "Bottom of the Well Main Room Door to Three Holes Room":
+    "Bottom of the Well Near Pits Room Crawlspace to Main Room":
+      requires: "can_crawl"
+      carry: "false"
+    "Bottom of the Well Main Room Door to Three Holes Room (Pits)":
       requires: "true"
       carry_out: "false"
 
-"Bottom of the Well Near Dead Hand":
+"Bottom of the Well Front Pool":
   dungeon: BotW
   exits:
-    "Bottom of the Well Main Room": "(is_child && (can_swim || (has_iron_boots && hookshot_anywhere))) || can_form_deku"
+    "Bottom of the Well Main Room": "event(BOTW_WATER_DRAINED) || can_swim || (has_iron_boots && hookshot_anywhere) || can_form_deku"
   transitions:
-    "Bottom of the Well Main Room Door to Deadhand Room":
+    "Bottom of the Well Front Pool Crawlspace to Near Dead Hand":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "event(BOTW_WATER_DRAINED) && can_crawl"
+      arrival: "event(BOTW_WATER_DRAINED) || can_swim"
+  locations:
+    "Bottom of the Well Underwater 2": "event(BOTW_WATER_DRAINED) || can_sink"
+
+"Bottom of the Well Near Dead Hand":
+  dungeon: BotW
+  transitions:
+    "Bottom of the Well Near Dead Hand Crawlspace to Front Pool":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "can_crawl"
+    "Bottom of the Well Main Room Door to Deadhand Room (Lens)":
       requires: "true"
       carry: "true"
-  locations:
-    "Bottom of the Well Underwater 2": "(event(BOTW_WATER_DRAINED) || can_sink) && can_crawl"
 
 "Bottom of the Well Basement Exit":
   dungeon: BotW
@@ -198,7 +219,7 @@
 "Bottom of the Well Main Room Cage":
   dungeon: BotW
   transitions:
-    "Bottom of the Well Main Room Cage Door to Three Holes Room":
+    "Bottom of the Well Main Room Cage (East Cage) Door to Three Holes Room (Pits)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -211,7 +232,7 @@
     "Bottom of the Well Three Holes Room Unlocked Side": "has_lens"
   transitions:
     "Bottom of the Well Three Holes Room Locked Side North Hole to Basement Under Pits Room": "true"
-    "Bottom of the Well Three Holes Room Door to Main Room":
+    "Bottom of the Well Three Holes Room (Pits) Door to Main Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -225,7 +246,7 @@
   transitions:
     "Bottom of the Well Three Holes Room Unlocked Side Middle Hole to Basement Under Pits Room": "true"
     "Bottom of the Well Three Holes Room Unlocked Side South Hole to Basement Under Pits Room": "true"
-    "Bottom of the Well Three Holes Room Door to Main Room Cage":
+    "Bottom of the Well Three Holes Room (Pits) Door to Main Room Cage (East Cage)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -235,8 +256,8 @@
 "Bottom of the Well Big Hole Room":
   dungeon: BotW
   transitions:
-    "Bottom of the Well Big Hole Room Hole to Basement": "true"
-    "Bottom of the Well Big Hole Room Door to Main Room":
+    "Bottom of the Well Big Hole Room (Inner East) Hole to Basement": "true"
+    "Bottom of the Well Big Hole Room (Inner East) Door to Main Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -245,7 +266,7 @@
 "Bottom of the Well Flying Pots Room":
   dungeon: BotW
   transitions:
-    "Bottom of the Well Flying Pots Room Door to Main Room":
+    "Bottom of the Well Flying Pots Room (Inner West) Door to Main Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -259,7 +280,7 @@
     has_fire: "true"
   dungeon: BotW
   transitions:
-    "Bottom of the Well Grave Room Door to Main Room":
+    "Bottom of the Well Grave Room (Coffin) Door to Main Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -270,7 +291,7 @@
 "Bottom of the Well Deadhand Room":
   dungeon: BotW
   transitions:
-    "Bottom of the Well Deadhand Room Door to Main Room":
+    "Bottom of the Well Deadhand Room (Lens) Door to Main Room":
       requires: "can_clear_encounter(OOT_DEAD_HAND)"
       carry: "true"
   locations:

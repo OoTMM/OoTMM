@@ -73,7 +73,7 @@
     "Forest Temple Before Mini Boss Room Door to Main Room":
       requires: "true"
       carry_out: "false"
-    "Forest Temple Before Mini Boss Room Door to Mini Boss Room":
+    "Forest Temple Before Mini Boss Room Door to Mini Boss Room (Bow)":
       requires: "true"
       carry: "true"
 
@@ -102,7 +102,7 @@
   exits:
     "Forest Temple Mini-Boss 2": "hookshot_anywhere && can_use_sword"
   transitions:
-    "Forest Temple Mini Boss Room Door to Before Mini Boss Room":
+    "Forest Temple Mini Boss Room (Bow) Door to Before Mini Boss Room":
       requires: "can_clear_wave(OOT_FOREST_BOW, 1)"
       carry: "true"
   locations:
@@ -123,7 +123,7 @@
       requires: "event(FOREST_WELL) || can_dive_big"
       carry_out: "event(FOREST_WELL)"
       carry_in: "false"
-    "Forest Temple West Garden Door to Garden Link Room":
+    "Forest Temple West Garden Door to Garden Link Room (Map)":
       requires: "true"
       carry: "true"
     "Forest Temple West Garden Door to Main Room":
@@ -167,10 +167,10 @@
 "Forest Temple Map Room":
   dungeon: Forest
   transitions:
-    "Forest Temple Garden Link Room Door to West Garden":
+    "Forest Temple Garden Link Room (Map) Door to West Garden":
       requires: "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
       carry: "true"
-    "Forest Temple Garden Link Room Door to East Garden":
+    "Forest Temple Garden Link Room (Map) Door to East Garden":
       requires: "can_clear_encounter(OOT_FOREST_MAP_BUBBLE)"
       carry: "true"
   locations:
@@ -181,7 +181,7 @@
   exits:
     "Forest Temple Garden East": "true"
   transitions:
-    "Forest Temple East Garden Door to Garden Link Room":
+    "Forest Temple East Garden Door to Garden Link Room (Map)":
       requires: "true"
       carry: "true"
   events:
@@ -264,7 +264,7 @@
     "Forest Temple First Twistable Room Door to Maze Room":
       requires: "true"
       carry: "true"
-    "Forest Temple First Twistable Room Door to Red Poe Room":
+    "Forest Temple First Twistable Room Door to Red Poe Room (Poe Key)":
       requires: "true"
       carry: "true"
 
@@ -289,10 +289,10 @@
 "Forest Temple Poe 1":
   dungeon: Forest
   transitions:
-    "Forest Temple Red Poe Room Door to Mini Boss Room":
+    "Forest Temple Red Poe Room (Poe Key) Door to Mini Boss Room (Bow)":
       requires: "true"
       carry: "true"
-    "Forest Temple Red Poe Room Door to First Twistable Room":
+    "Forest Temple Red Poe Room (Poe Key) Door to First Twistable Room":
       requires: "true"
       carry: "true"
   events:
@@ -305,10 +305,10 @@
   exits:
     "Forest Temple Mini-Boss": "true"
   transitions:
-    "Forest Temple Mini Boss Room Door to Blue Poe Room":
+    "Forest Temple Mini Boss Room (Bow) Door to Blue Poe Room (Compass)":
       requires: "can_clear_encounter(OOT_FOREST_BOW)"
       carry: "true"
-    "Forest Temple Mini Boss Room Door to Red Poe Room":
+    "Forest Temple Mini Boss Room (Bow) Door to Red Poe Room (Poe Key)":
       requires: "can_clear_encounter(OOT_FOREST_BOW)"
       carry: "true"
   locations:
@@ -321,10 +321,10 @@
 "Forest Temple Poe 2":
   dungeon: Forest
   transitions:
-    "Forest Temple Blue Poe Room Door to Second Twistable Room":
+    "Forest Temple Blue Poe Room (Compass) Door to Second Twistable Room":
       requires: "true"
       carry: "true"
-    "Forest Temple Blue Poe Room Door to Mini Boss Room":
+    "Forest Temple Blue Poe Room (Compass) Door to Mini Boss Room (Bow)":
       requires: "true"
       carry: "true"
   events:
@@ -342,10 +342,10 @@
     "Forest Temple Twisted 2 Alt": "event(FOREST_SECOND_TWIST)"
   transitions:
     "Forest Temple Twisted 2 Normal Hole to Checkerboard": "event(FOREST_SECOND_TWIST)"
-    "Forest Temple Second Twistable Room Door to Blue Poe Room":
+    "Forest Temple Second Twistable Room Door to Blue Poe Room (Compass)":
       requires: "true"
       carry: "true"
-    "Forest Temple Second Twistable Room Door to Twist Switch Room":
+    "Forest Temple Second Twistable Room Door to Twist Switch Room (Rotating Room)":
       requires: "true"
       carry: "true"
 
@@ -354,7 +354,7 @@
     has_fire: "true"
   dungeon: Forest
   transitions:
-    "Forest Temple Twist Switch Room Door to Second Twistable Room":
+    "Forest Temple Twist Switch Room (Rotating Room) Door to Second Twistable Room":
       requires: "true"
       carry: "true"
   events:

@@ -11,10 +11,10 @@
     "Deku Tree Lobby Web Hole to Basement":
       requires: "event(DEKU_DESTROY_UPPER_WEB)"
       carry_in: "false"
-    "Deku Tree Main Room Door to Before Slingshot Room":
+    "Deku Tree Main Room (Lobby) Door to Before Slingshot Room":
       requires: "true"
       carry: "true"
-    "Deku Tree Main Room Door to Compass Room":
+    "Deku Tree Main Room (Lobby) Door to Compass Room":
       requires: "true"
       carry: "true"
   events:
@@ -38,7 +38,7 @@
     has_fire: "true"
   dungeon: DT
   transitions:
-    "Deku Tree Compass Room Door to Main Room":
+    "Deku Tree Compass Room Door to Main Room (Lobby)":
       requires: "has_fire_or_sticks"
       carry:
         carried: "true"
@@ -74,7 +74,7 @@
 "Deku Tree Scrub Room":
   dungeon: DT
   transitions:
-    "Deku Tree Before Slingshot Room Door to Main Room":
+    "Deku Tree Before Slingshot Room Door to Main Room (Lobby)":
       requires: "true"
       carry: "true"
     "Deku Tree Before Slingshot Room Door to Slingshot Room":
@@ -92,7 +92,7 @@
       requires: "true"
       carry: "false"
       vanilla: "trick(OOT_PASS_COLLISION) || event(DEKU_DESTROY_UPPER_WEB)"
-    "Deku Tree Basement Door to Before Water Room":
+    "Deku Tree Basement Door to Before Water Room (Eye Switch Room)":
       requires: "event(DEKU_BURN_WEB_BASEMENT)"
       carry:
         carried: "true"
@@ -111,10 +111,10 @@
 "Deku Tree Before Water Room":
   dungeon: DT
   transitions:
-    "Deku Tree Before Water Room Door to Basement":
+    "Deku Tree Before Water Room (Eye Switch Room) Door to Basement":
       requires: "true"
       carry: "true"
-    "Deku Tree Before Water Room Door to Water Room":
+    "Deku Tree Before Water Room (Eye Switch Room) Door to Water Room":
       requires: "can_hit_eye_switch"
       carry: "true"
   events:
@@ -139,12 +139,12 @@
     "Deku Tree Basement Back Room Crawlspace to Basement Ledge":
       requires: "can_crawl && has_fire_or_sticks"
       carry: "false"
-    "Deku Tree Back Room Door to Back Side Room":
+    "Deku Tree Back Room (Larva Room) Door to Back Side Room":
       requires: "event(DEKU_MUD_WALL) && has_fire_or_sticks"
       carry:
         carried: "true"
         burning_stick: "true"
-    "Deku Tree Back Room Door to After Water Room":
+    "Deku Tree Back Room (Larva Room) Door to After Water Room (Torch Room)":
       requires: "true"
       carry:
         carried: "true"
@@ -158,7 +158,7 @@
   exits:
     "Deku Tree Water Room Back": "can_swim || can_use_deku_flower || longshot_anywhere || (has_iron_boots && hookshot_anywhere) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   transitions:
-    "Deku Tree Water Room Door to Before Water Room":
+    "Deku Tree Water Room Door to Before Water Room (Eye Switch Room)":
       requires: "true"
       carry: "true"
 
@@ -167,7 +167,7 @@
   exits:
     "Deku Tree Water Room Front": "can_swim || longshot_anywhere || (has_iron_boots && (is_adult || hookshot_anywhere)) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   transitions:
-    "Deku Tree Water Room Door to After Water Room":
+    "Deku Tree Water Room Door to After Water Room (Torch Room)":
       requires: "true"
       carry: "true"
   events:
@@ -182,12 +182,12 @@
     has_fire: "true"
   dungeon: DT
   transitions:
-    "Deku Tree After Water Room Door to Water Room":
+    "Deku Tree After Water Room (Torch Room) Door to Water Room":
       requires: "has_fire_or_sticks"
       carry:
         carried: "true"
         burning_stick: "true"
-    "Deku Tree After Water Room Door to Back Room":
+    "Deku Tree After Water Room (Torch Room) Door to Back Room (Larva Room)":
       requires: "has_fire_or_sticks"
       carry:
         carried: "true"
@@ -203,7 +203,7 @@
 "Deku Tree Back Side Room":
   dungeon: DT
   transitions:
-    "Deku Tree Back Side Room Door to Back Room":
+    "Deku Tree Back Side Room Door to Back Room (Larva Room)":
       requires: "true"
       carry: "true"
   locations:

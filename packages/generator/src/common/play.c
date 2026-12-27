@@ -263,7 +263,14 @@ void Play_TransitionDone(PlayState* play)
             infoEntrance = override;
             if (isDoorEntrance(infoOriginal) && Door_IsCrawlspace(Entrance_ToAbsolute(override)) &&
                 !canEnterCrawlspace())
+            {
                 entrance = infoOriginal ^ 1;
+#if defined(GAME_OOT)
+                if (infoOriginal == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B)
+                    entrance = ENTR_OOT_CASTLE_COURTYARD;
+#endif
+                gComboCtx.waterReturn = ENTR_INVALID;
+            }
             else
                 entrance = override;
         }

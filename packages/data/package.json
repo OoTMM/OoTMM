@@ -35,6 +35,7 @@
       },
       "build": {
         "inputs": [
+          "{workspaceRoot}/packages/web/src/assets/logo.png",
           "{workspaceRoot}/data/**/*",
           "{projectRoot}/build/**/*",
           "{projectRoot}/lib/**/*"

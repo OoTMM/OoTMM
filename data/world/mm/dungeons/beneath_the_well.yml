@@ -81,7 +81,7 @@
     "Beneath The Well Bug and Bomb Room Door to Fairy Fountain":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_BUG_AND_BOMB) || (can_pass_gibdo && has_bugs)"
       carry: "true"
-    "Beneath The Well Bug and Bomb Room Door to Left Path Chest Room":
+    "Beneath The Well Bug and Bomb Room Door to Left Path Chest Room (Keese)":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_BUG_AND_BOMB) || (can_pass_gibdo && has_bugs)"
       carry: "true"
   locations:
@@ -116,7 +116,7 @@
     has_fire: "true"
   dungeon: BtW
   transitions:
-    "Beneath The Well Left Path Chest Room Door to Bug and Bomb Room":
+    "Beneath The Well Left Path Chest Room (Keese) Door to Bug and Bomb Room":
       requires: "true"
       carry: "true"
   events:
@@ -137,7 +137,7 @@
     "Beneath The Well Right Path Water Room Door to Entrance Room":
       requires: "true"
       carry: "true"
-    "Beneath The Well Right Path Water Room Door to Right Path Bug Room":
+    "Beneath The Well Right Path Water Room Door to Right Path Bug Room (Before Poe)":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_WATER) || (can_pass_gibdo_with_item(mmAgeReqDekuNuts) && has_nuts)"
       carry: "true"
   events:
@@ -154,13 +154,13 @@
     WELL_GIBDOS_RIGHT_BUG: "false"
     BUGS: "true"
   transitions:
-    "Beneath The Well Right Path Bug Room Door to Big Poe Room":
+    "Beneath The Well Right Path Bug Room (Before Poe) Door to Big Poe Room":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_BUG) || (can_pass_gibdo_with_item(mmAgeReqBomb) && has_bombs)"
       carry: "true"
-    "Beneath The Well Right Path Bug Room Door to Right Path Water Room":
+    "Beneath The Well Right Path Bug Room (Before Poe) Door to Right Path Water Room":
       requires: "true"
       carry: "true"
-    "Beneath The Well Right Path Bug Room Door to Cow Room":
+    "Beneath The Well Right Path Bug Room (Before Poe) Door to Cow Room":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_BUG) || (can_pass_gibdo && (has_hot_water_well || (has_hot_water_distance && has(OWL_IKANA_CANYON)) || has_hot_water_er))"
       carry: "true"
   locations:
@@ -174,7 +174,7 @@
     has_fire: "true"
   dungeon: BtW
   transitions:
-    "Beneath The Well Cow Room Door to Right Path Bug Room":
+    "Beneath The Well Cow Room Door to Right Path Bug Room (Before Poe)":
       requires: "true"
       carry: "true"
   locations:
@@ -191,7 +191,7 @@
   events:
     WELL_BIG_POE: "can_kill_enemy(MM_WELL_BIG_POE)"
   transitions:
-    "Beneath The Well Big Poe Room Door to Right Path Bug Room":
+    "Beneath The Well Big Poe Room Door to Right Path Bug Room (Before Poe)":
       requires: "true"
       carry: "true"
   locations:
@@ -211,7 +211,7 @@
     "Beneath The Well Mini Baba Room Door to Right Path Water Room":
       requires: "true"
       carry: "true"
-    "Beneath The Well Mini Baba Room Door to Right Path Chest Room":
+    "Beneath The Well Mini Baba Room Door to Right Path Chest Room (Skulltulla)":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_MINI_BABA) || (can_pass_gibdo && has_bugs)"
       carry: "true"
   events:
@@ -233,7 +233,7 @@
 "Beneath The Well Skulltulla Room":
   dungeon: BtW
   transitions:
-    "Beneath The Well Right Path Chest Room Door to Mini Baba Room":
+    "Beneath The Well Right Path Chest Room (Skulltulla) Door to Mini Baba Room":
       requires: "true"
       carry: "true"
   locations:
@@ -247,7 +247,7 @@
     "Beneath The Well Spike Roller Room Door to Mini Baba Room":
       requires: "true"
       carry: "true"
-    "Beneath The Well Spike Roller Room Door to Final Room":
+    "Beneath The Well Spike Roller Room Door to Final Room (Mirror Shield)":
       requires: "setting(beneathWell, open) || event(WELL_GIBDOS_SPIKE_ROLLER) || (can_pass_gibdo && has_milk)"
       carry: "true"
   events:
@@ -266,7 +266,7 @@
   exits:
     "Beneath The Well End": "setting(beneathWell, open) || has_mirror_shield || can_use_light_arrows"
   transitions:
-    "Beneath The Well Final Room Door to Spike Roller Room":
+    "Beneath The Well Final Room (Mirror Shield) Door to Spike Roller Room":
       requires: "true"
       carry: "true"
   locations:

@@ -10,7 +10,7 @@ import { pack } from './pack';
 import { buildPatchfiles } from './patch-build';
 import { Patchfile } from './patch-build/patchfile';
 import { makeAddresses } from './addresses';
-import { makeEnemySpoilerLog, makeEntranceSpoilerLog, makeSpoilerLog } from './spoiler';
+import { makeVisualizerSpoilers, makeSpoilerLog } from './spoiler';
 
 const env = process.env.NODE_ENV || 'development';
 const isDev = (env !== 'production');
@@ -152,12 +152,13 @@ export class Generator {
       if (this.opts.settings.generateSpoilerLog) {
         const log = makeSpoilerLog(logicResult, this.opts);
         files.push(makeFile({ name: 'Spoiler', hash: hashFileName, data: log, mime: 'text/plain', ext: 'txt' }));
-        const entranceLog = makeEntranceSpoilerLog(logicResult, this.opts);
-        if (entranceLog)
-          files.push(makeFile({ name: 'Entrance-Spoiler', hash: hashFileName, data: entranceLog, mime: 'text/plain', ext: 'txt' }));
-        const enemyLog = makeEnemySpoilerLog(logicResult, this.opts);
-        if (enemyLog)
-          files.push(makeFile({ name: 'Enemy-Spoiler', hash: hashFileName, data: enemyLog, mime: 'text/plain', ext: 'txt' }));
+        const logs = makeVisualizerSpoilers(logicResult, this.opts);
+        if (logs?.text)
+          files.push(makeFile({ name: 'Entrance-Spoiler', hash: hashFileName, data: logs.text, mime: 'text/plain', ext: 'txt' }));
+        if (logs?.enemyText)
+          files.push(makeFile({ name: 'Enemy-Spoiler', hash: hashFileName, data: logs.enemyText, mime: 'text/plain', ext: 'txt' }));
+        if (logs)
+          files.push(makeFile({ name: 'Spoiler-Visualizer', hash: hashFileName, data: logs.html, mime: 'text/html', ext: 'html' }));
       }
 
       /* Prepare multi stuff */

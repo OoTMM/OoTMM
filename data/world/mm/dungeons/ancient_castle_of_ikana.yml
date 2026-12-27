@@ -17,7 +17,7 @@
     "Ancient Castle of Ikana Entrance Room Door to Floor Master Room":
       requires: "can_use_fire_short_range"
       carry: "true"
-    "Ancient Castle of Ikana Entrance Room Door to Fire Ceiling Room":
+    "Ancient Castle of Ikana Entrance Room Door to Fire Ceiling Room (Left First Room)":
       requires: "can_use_fire_short_range"
       carry: "true"
   locations:
@@ -29,10 +29,10 @@
   exits:
     "GLOBAL": "true"
   transitions:
-    "Ancient Castle of Ikana Fire Ceiling Room Door to Entrance Room":
+    "Ancient Castle of Ikana Fire Ceiling Room (Left First Room) Door to Entrance Room":
       requires: "true"
       carry: "true"
-    "Ancient Castle of Ikana Fire Ceiling Room Door to Pit Room":
+    "Ancient Castle of Ikana Fire Ceiling Room (Left First Room) Door to Pit Room (Left Second Room)":
       requires: "has_mask_deku || short_hook_anywhere || (can_use_nayru && is_tall)"
       carry: "true"
   locations:
@@ -47,10 +47,10 @@
   exits:
     "GLOBAL": "true"
   transitions:
-    "Ancient Castle of Ikana Pit Room Door to Fire Ceiling Room":
+    "Ancient Castle of Ikana Pit Room (Left Second Room) Door to Fire Ceiling Room (Left First Room)":
       requires: "true"
       carry: "true"
-    "Ancient Castle of Ikana Pit Room Door to West Staircase Bottom":
+    "Ancient Castle of Ikana Pit Room (Left Second Room) Door to West Staircase Bottom (Left Third Room)":
       requires: "can_use_lens || short_hook_anywhere || has_hover_boots"
       carry: "true"
   locations:
@@ -65,7 +65,7 @@
     "GLOBAL": "true"
   transitions:
     "Ancient Castle of Ikana Interior North 3 Stairs to West Staircase Top": "true"
-    "Ancient Castle of Ikana West Staircase Bottom Door to Pit Room":
+    "Ancient Castle of Ikana West Staircase Bottom (Left Third Room) Door to Pit Room (Left Second Room)":
       requires: "true"
       carry: "true"
   locations:

@@ -35,7 +35,7 @@ export function isEntranceShuffle(settings: Settings) {
     return true;
   if (settings.erOneWaysMajor)
     return true;
-  if (settings.erOneWaysIkana)
+  if (settings.erOneWaysIkana || settings.erOneWaysPirateCurrents)
     return true;
   if (settings.erOneWaysSongs)
     return true;

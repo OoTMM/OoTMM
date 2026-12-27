@@ -195,10 +195,10 @@
   region: MOON
   transitions:
     "Moon Trial Link Dinolfos Room Door to Entrance Room":
-      requires: "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
+      requires: "can_clear_encounter(MM_MOON_DINOLFOS)"
       carry: "true"
     "Moon Trial Link Dinolfos Room Door to First Gossip Room":
-      requires: "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
+      requires: "can_clear_encounter(MM_MOON_DINOLFOS)"
       carry: "true"
 
 "Moon Trial Link Rest 1":

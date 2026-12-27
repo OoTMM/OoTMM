@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { parseChecks } from './checks';
 import {
   parseDrawGi,
@@ -66,6 +67,7 @@ async function run() {
   ].join('\n');
 
   await Promise.all([
+    emitJson('lib/ootmm-logo.json', { src: 'data:image/png;base64,' + await readFile(new URL('../../web/src/assets/logo.png', import.meta.url), 'base64') }),
     emitJson('lib/oot-deku-flowers.json', await parseOotDekuFlowers()),
     emitJson('lib/data-files.json', files),
     emitJson('lib/data-scenes.json', scenes),

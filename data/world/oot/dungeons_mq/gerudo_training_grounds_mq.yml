@@ -6,10 +6,10 @@
     "MQ Gerudo Training Grounds Entrance Room Door to Maze Entry Room":
       requires: "true"
       carry: "true"
-    "MQ Gerudo Training Grounds Entrance Room Door to Lizalfos Room":
+    "MQ Gerudo Training Grounds Entrance Room Door to Lizalfos Room (Right Side Dinolfos)":
       requires: "event(GTG_RIGHT_SIDE)"
       carry: "true"
-    "MQ Gerudo Training Grounds Entrance Room Door to Sand Room":
+    "MQ Gerudo Training Grounds Entrance Room Door to Sand Room (Left Side Iron Knuckle)":
       requires: "event(GTG_LEFT_SIDE)"
       carry: "true"
   events:
@@ -153,10 +153,10 @@
 "Gerudo Training Grounds Right Path First Room":
   dungeon: GTG
   transitions:
-    "MQ Gerudo Training Grounds Lizalfos Room Door to Entrance Room":
+    "MQ Gerudo Training Grounds Lizalfos Room (Right Side Dinolfos) Door to Entrance Room":
       requires: "true"
       carry: "true"
-    "MQ Gerudo Training Grounds Lizalfos Room Door to Lava Room":
+    "MQ Gerudo Training Grounds Lizalfos Room (Right Side Dinolfos) Door to Lava Room":
       requires: "event(GTG_MQ_RIGHT_FIRST_CLEAR)"
       carry: "true"
   events:
@@ -174,7 +174,7 @@
     "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (event(GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE) && event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Deep Side Ledge": "(hookshot_anywhere && trick(OOT_MQ_GTG_FLAMES)) || (can_longshot && has_hover_boots && climb_anywhere && event(GTG_LAVA_HOOK_TARGETS))"
   transitions:
-    "MQ Gerudo Training Grounds Lava Room Door to Lizalfos Room":
+    "MQ Gerudo Training Grounds Lava Room Door to Lizalfos Room (Right Side Dinolfos)":
       requires: "true"
       carry: "true"
   events:
@@ -242,7 +242,7 @@
     "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (event(GTG_LAVA_HOOK_TARGETS) && event(GTG_MQ_LAVA_HAMMER_SWITCH) && trick(OOT_MQ_GTG_FLAMES) && can_hookshot) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || hookshot_anywhere || climb_anywhere || (event(GTG_MQ_LAVA_TORCH_FAR) && (can_hookshot || has_hover_boots)) || (event(GTG_LAVA_HOOK_TARGETS) && (is_adult || has_hover_boots) && can_hookshot)"
   transitions:
-    "MQ Gerudo Training Grounds Lava Room Door to After Statue Room":
+    "MQ Gerudo Training Grounds Lava Room Door to After Statue Room (Torch Slug Room)":
       requires: "true"
       carry: "true"
   events:
@@ -274,10 +274,10 @@
 "Gerudo Training Grounds Left Path First Room":
   dungeon: GTG
   transitions:
-    "MQ Gerudo Training Grounds Sand Room Door to Slope Rooms":
+    "MQ Gerudo Training Grounds Sand Room (Left Side Iron Knuckle) Door to Slope Rooms":
       requires: "event(GTG_IRON_KNUCKLE)"
       carry: "true"
-    "MQ Gerudo Training Grounds Sand Room Door to Entrance Room":
+    "MQ Gerudo Training Grounds Sand Room (Left Side Iron Knuckle) Door to Entrance Room":
       requires: "true"
       carry: "true"
   events:
@@ -290,10 +290,10 @@
   exits:
     "Gerudo Training Grounds Wallmaster": "soul_wallmaster"
   transitions:
-    "MQ Gerudo Training Grounds Slope Rooms Door to Sand Room":
+    "MQ Gerudo Training Grounds Slope Rooms Door to Sand Room (Left Side Iron Knuckle)":
       requires: "true"
       carry: "true"
-    "MQ Gerudo Training Grounds Slope Rooms Door to Push Block Room":
+    "MQ Gerudo Training Grounds Slope Rooms Door to Push Block Room (Stalfos Room)":
       requires: "silver_rupees_gtg_slopes"
       carry: "true"
   events:
@@ -316,7 +316,7 @@
     "Gerudo Training Grounds Stalfos Room Ledge Before Red Ice": "has_lens && ((can_play_time && is_adult) || climb_anywhere || hookshot_anywhere)"
     "Gerudo Training Grounds Stalfos Room After Silver Block": "event(GTG_MQ_SILVER_BLOCK_PUSH)"
   transitions:
-    "MQ Gerudo Training Grounds Push Block Room Door to Slope Rooms":
+    "MQ Gerudo Training Grounds Push Block Room (Stalfos Room) Door to Slope Rooms":
       requires: "true"
       carry: "true"
   events:
@@ -331,14 +331,14 @@
   exits:
     "Gerudo Training Grounds Stalfos Room": "event(GTG_MQ_SILVER_BLOCK_PUSH)"
   transitions:
-    "MQ Gerudo Training Grounds Push Block Room Door to Push Block Side Room":
+    "MQ Gerudo Training Grounds Push Block Room (Stalfos Room) Door to Push Block Side Room (Silver Block Room)":
       requires: "event(GTG_MQ_STALFOS_CLEAR)"
       carry: "true"
 
 "Gerudo Training Grounds Stalfos Room Side Room":
   dungeon: GTG
   transitions:
-    "MQ Gerudo Training Grounds Push Block Side Room Door to Push Block Room":
+    "MQ Gerudo Training Grounds Push Block Side Room (Silver Block Room) Door to Push Block Room (Stalfos Room)":
       requires: "true"
       carry: "true"
   events:
@@ -357,7 +357,7 @@
   exits:
     "Gerudo Training Grounds Stalfos Room Ledge Before Red Ice": "has_blue_fire || trick(OOT_PASS_COLLISION)" #Only solid on one side.
   transitions:
-    "MQ Gerudo Training Grounds Push Block Room Door to Statue Room":
+    "MQ Gerudo Training Grounds Push Block Room (Stalfos Room) Door to Statue Room (Spinning Statue)":
       requires: "event(GTG_MQ_STALFOS_CLEAR)"
       carry: "true"
 
@@ -367,17 +367,17 @@
     "Gerudo Training Grounds Spinning Statue Room Lower": "true"
     "Gerudo Training Grounds Spinning Statue Room Statue Middle": "has_hover_boots || can_longshot || air_movement || hookshot_anywhere"
   transitions:
-    "MQ Gerudo Training Grounds Statue Room Door to Push Block Room":
+    "MQ Gerudo Training Grounds Statue Room (Spinning Statue) Door to Push Block Room (Stalfos Room)":
       requires: "true"
       carry: "true"
-    "MQ Gerudo Training Grounds Statue Room Door to Above Maze Room":
+    "MQ Gerudo Training Grounds Statue Room (Spinning Statue) Door to Above Maze Room (Ice Arrows)":
       requires: "event(GTG_MQ_SPINNING_STATUE_CRYSTAL)"
       carry: "true"
 
 "Gerudo Training Grounds Spinning Statue Room Upper Side Door":
   dungeon: GTG
   transitions:
-    "MQ Gerudo Training Grounds Above Maze Room Door to Statue Room":
+    "MQ Gerudo Training Grounds Above Maze Room (Ice Arrows) Door to Statue Room (Spinning Statue)":
       requires: "true"
       carry: "true"
   locations:
@@ -389,7 +389,7 @@
     "Gerudo Training Grounds Spinning Statue Room Upper": "can_longshot || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Spinning Statue Room Statue Middle": "hookshot_anywhere || climb_anywhere"
   transitions:
-    "MQ Gerudo Training Grounds Statue Room Door to After Statue Room":
+    "MQ Gerudo Training Grounds Statue Room (Spinning Statue) Door to After Statue Room (Torch Slug Room)":
       requires: "true"
       carry: "true"
   events:
@@ -409,10 +409,10 @@
 "Gerudo Training Grounds Room After Spinning Statue":
   dungeon: GTG
   transitions:
-    "MQ Gerudo Training Grounds After Statue Room Door to Statue Room":
+    "MQ Gerudo Training Grounds After Statue Room (Torch Slug Room) Door to Statue Room (Spinning Statue)":
       requires: "event(GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR)"
       carry: "true"
-    "MQ Gerudo Training Grounds After Statue Room Door to Lava Room":
+    "MQ Gerudo Training Grounds After Statue Room (Torch Slug Room) Door to Lava Room":
       requires: "event(GTG_MQ_KNUCKLE_AND_SLUGS_CLEAR)"
       carry: "true"
   events:

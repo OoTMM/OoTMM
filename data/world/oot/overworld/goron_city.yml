@@ -2,7 +2,7 @@
   region: GORON_CITY
   exits:
     "GLOBAL": "true"
-    "Lost Woods": "true"
+    "Lost Woods Goron Shortcut": "true"
     "Goron City": "event(GORON_CITY_SHORTCUT) || climb_anywhere || hookshot_anywhere"
   events:
     GORON_CITY_SHORTCUT: "has_explosives_or_hammer || can_use_din"

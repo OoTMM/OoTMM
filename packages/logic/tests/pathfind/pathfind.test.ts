@@ -109,7 +109,7 @@ describe('pre-completed dungeons', () => {
         const name = 'MM Beneath The Well ' + room;
         const area = source.areas[name];
         world.areas[name] = makeArea({ dungeon: room === selected ? 'WF' : 'BtW', events: { ...area.events } });
-        for (const door of Object.keys(area.exits).filter(id => id.includes(' Room Door to '))) {
+        for (const door of Object.keys(area.exits).filter(id => source.areas[id]?.doorParent === name)) {
           for (const [target, rule] of Object.entries(source.areas[door].exits)) {
             if (target === name || rule.type === 'true') continue;
             spawn.exits[door] = rule;

@@ -25,10 +25,10 @@
     "Swamp Spider House Main Room Door to Entrance Room":
       requires: "true"
       carry: "true"
-    "Swamp Spider House Main Room Door to Yellow Room":
+    "Swamp Spider House Main Room Door to Yellow Room (Gold Room)":
       requires: "true"
       carry: "true"
-    "Swamp Spider House Main Room Lower Door to Stone Pillar Room":
+    "Swamp Spider House Main Room Lower Door to Stone Pillar Room (Monument Room)":
       requires: "true"
       carry: "true"
     "Swamp Spider House Main Room Lower Door to Pot Room":
@@ -60,13 +60,13 @@
 "Swamp Spider House Yellow Room":
   dungeon: SSH
   transitions:
-    "Swamp Spider House Yellow Room Door to Main Room":
+    "Swamp Spider House Yellow Room (Gold Room) Door to Main Room":
       requires: "true"
       carry: "true"
-    "Swamp Spider House Yellow Room Door to Pot Room":
+    "Swamp Spider House Yellow Room (Gold Room) Door to Pot Room":
       requires: "true"
       carry: "true"
-    "Swamp Spider House Yellow Room Door to Tree Room":
+    "Swamp Spider House Yellow Room (Gold Room) Door to Tree Room":
       requires: "true"
       carry: "true"
   locations:
@@ -92,7 +92,7 @@
     has_fire: "true"
   dungeon: SSH
   transitions:
-    "Swamp Spider House Tree Room Door to Yellow Room":
+    "Swamp Spider House Tree Room Door to Yellow Room (Gold Room)":
       requires: "true"
       carry: "true"
   locations:
@@ -115,7 +115,7 @@
   exits:
     "Swamp Spider House Stone Pillar Room Upper": "short_hook_anywhere || can_use_beans"
   transitions:
-    "Swamp Spider House Stone Pillar Room Lower Door to Main Room":
+    "Swamp Spider House Stone Pillar Room (Monument Room) Lower Door to Main Room":
       requires: "true"
       carry: "true"
   locations:
@@ -171,7 +171,7 @@
   exits:
     "Swamp Spider House Main": "true"
   transitions:
-    "Swamp Spider House Main Room Upper Door to Stone Pillar Room":
+    "Swamp Spider House Main Room Upper Door to Stone Pillar Room (Monument Room)":
       requires: "true"
       carry: "true"
     "Swamp Spider House Main Room Upper Door to Pot Room":
@@ -192,7 +192,7 @@
   exits:
     "Swamp Spider House Stone Pillar Room Lower": "true"
   transitions:
-    "Swamp Spider House Stone Pillar Room Upper Door to Main Room":
+    "Swamp Spider House Stone Pillar Room (Monument Room) Upper Door to Main Room":
       requires: "true"
       carry: "true"
   locations:
@@ -207,7 +207,7 @@
     "Swamp Spider House Pot Room Upper Door to Main Room":
       requires: "true"
       carry: "true"
-    "Swamp Spider House Pot Room Door to Yellow Room":
+    "Swamp Spider House Pot Room Door to Yellow Room (Gold Room)":
       requires: "true"
       carry: "true"
   locations:

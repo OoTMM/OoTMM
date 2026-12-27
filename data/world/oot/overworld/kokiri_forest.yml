@@ -1,4 +1,3 @@
-
 "Link's House":
   region: ENTRANCE
   exits:
@@ -23,9 +22,9 @@
     "Lost Woods Bridge from Forest": "true"
     "Kokiri Shop": "true"
     "Kokiri Forest Storms Grotto": "hidden_grotto_storms"
-    "Kokiri Forest Near Deku Tree": "can_bypass_mido"
     "Kokiri Forest Adult Rupees": "is_adult && (can_ride_bean(BEAN_KOKIRI_FOREST) || can_use_deku_flower || has_hover_boots || hookshot_anywhere || climb_anywhere)"
     "Kokiri Forest Soil Fairies": "soil_fairies(BEAN_KOKIRI_FOREST)"
+    "Kokiri Forest Past Mido": "can_bypass_mido"
   events:
     BOMBS_OR_BOMBCHU: "true"
     RUPEES: "true"
@@ -49,6 +48,11 @@
     "Kokiri Forest Gossip Big Fairy Near Lost Woods": "gossip_fairy_big"
   gossip:
     "Kokiri Gossip Near Lost Woods Open": "true"
+  transitions:
+    "Kokiri Forest Crawlspace to Sword Maze":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "is_child"
 
 "Kokiri Forest Soil Fairies":
   region: KOKIRI_FOREST
@@ -62,12 +66,9 @@
   region: KOKIRI_FOREST
   age_change: false
   locations:
-    "Kokiri Forest Kokiri Sword Chest": "true"
     "Kokiri Forest GS Night Child": "gs_night && can_damage_skull"
     "Kokiri Forest Rupee Child 1": "true"
     "Kokiri Forest Rupee Child 2": "true"
-    "Kokiri Forest Rupee Crawl 1": "true"
-    "Kokiri Forest Rupee Crawl 2": "true"
     "Kokiri Forest Heart 1": "true"
     "Kokiri Forest Heart 2": "true"
     "Kokiri Forest Heart 3": "true"
@@ -78,8 +79,6 @@
     "Kokiri Forest Wonder Item Midair 1": "true"
     "Kokiri Forest Wonder Item Midair 2": "true"
     "Kokiri Forest Wonder Item Midair 3": "true"
-    "Kokiri Forest Wonder Item Crawl 1": "true"
-    "Kokiri Forest Wonder Item Crawl 2": "true"
     "Kokiri Forest Wonder Item Platforms 1": "true"
     "Kokiri Forest Wonder Item Platforms 2": "true"
     "Kokiri Forest Wonder Item Sign": "can_use_sword"
@@ -117,9 +116,6 @@
     "Kokiri Forest Grass Child 3": "true"
     "Kokiri Forest Grass Child 4": "true"
     "Kokiri Forest Grass Child Kokiri": "true"
-    "Kokiri Forest Grass Child Crawl 1": "true"
-    "Kokiri Forest Grass Child Crawl 2": "true"
-    "Kokiri Forest Grass Child Crawl 3": "true"
 
 "Kokiri Forest Grass Adult":
   region: KOKIRI_FOREST
@@ -160,7 +156,6 @@
   region: KOKIRI_FOREST
   exits:
     "GLOBAL": "true"
-    "Kokiri Forest": "can_bypass_mido"
     "Deku Tree": "(setting(dekuTree, open) || (is_child && setting(dekuTree, vanilla)) || event(MIDO_MOVED)) && (is_child || setting(openDungeonsOot, dekuTreeAdult))"
   events:
     STICKS: "is_child && soul_deku_baba && (can_boomerang || can_use_sword)"
@@ -173,6 +168,8 @@
   gossip:
     "Kokiri Gossip Left of Deku Tree": "true"
     "Kokiri Gossip Right of Deku Tree": "true"
+  transitions:
+    "Kokiri Forest Near Deku Tree Passage to Past Mido": "true"
 
 "Kokiri Shop":
   region: ENTRANCE
@@ -258,3 +255,31 @@
     "Kokiri Forest Storms Grotto Gossip Big Fairy": "gossip_fairy_big"
   gossip:
     "Kokiri Gossip Near Lost Woods Grotto": "true"
+
+"Kokiri Forest Sword Maze":
+  region: KOKIRI_FOREST
+  age_change: false
+  exits:
+    "GLOBAL": "true"
+  locations:
+    "Kokiri Forest Kokiri Sword Chest": "true"
+    "Kokiri Forest Rupee Crawl 1": "true"
+    "Kokiri Forest Rupee Crawl 2": "true"
+    "Kokiri Forest Wonder Item Crawl 1": "true"
+    "Kokiri Forest Wonder Item Crawl 2": "true"
+    "Kokiri Forest Grass Child Crawl 1": "can_cut_grass"
+    "Kokiri Forest Grass Child Crawl 2": "can_cut_grass"
+    "Kokiri Forest Grass Child Crawl 3": "can_cut_grass"
+  transitions:
+    "Kokiri Forest Sword Maze Crawlspace to Entrance":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "is_child"
+
+"Kokiri Forest Past Mido":
+  region: KOKIRI_FOREST
+  exits:
+    "GLOBAL": "true"
+    "Kokiri Forest": "can_bypass_mido"
+  transitions:
+    "Kokiri Forest Past Mido Passage to Near Deku Tree": "true"

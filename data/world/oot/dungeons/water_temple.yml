@@ -34,7 +34,7 @@
     "Water Temple Main Room Door to Large Pit Room":
       requires: "event(WATER_LEVEL_RESET)"
       carry_out: "false"
-    "Water Temple Main Room Door to Water Current Room":
+    "Water Temple Main Room Door to Water Current Room (Waterfalls)":
       requires: "can_breathe_underwater && (((can_longshot || can_use_ice_arrow_platforms || can_form_deku || climb_anywhere) && can_swim) || hookshot_anywhere) && (can_sink || (event(WATER_LEVEL_LOW) && can_swim))"
       carry: "false"
     "Water Temple Main Room Lower Door to Center Room":
@@ -208,17 +208,17 @@
   exits:
     "Water Temple Waterfalls Ledge": "(is_adult && (has_hover_boots || can_use_ice_arrow_platforms || air_movement || climb_anywhere || hookshot_anywhere)) || (is_child && ((can_sink && climb_anywhere) || (has_iron_boots && hookshot_anywhere)))"
   transitions:
-    "Water Temple Water Current Room Door to Main Room":
+    "Water Temple Water Current Room (Waterfalls) Door to Main Room":
       requires: "can_swim || can_sink"
       carry: "false"
-    "Water Temple Water Current Room Door to Block Room":
+    "Water Temple Water Current Room (Waterfalls) Door to Block Room":
       requires: "true"
       carry_out: "false"
 
 "Water Temple Blocks":
   dungeon: Water
   transitions:
-    "Water Temple Block Room Door to Water Current Room":
+    "Water Temple Block Room Door to Water Current Room (Waterfalls)":
       requires: "true"
       carry_out: "false"
     "Water Temple Block Room Door to Three Water Pillars Room":
@@ -234,17 +234,17 @@
     "Water Temple Three Water Pillars Room Door to Block Room":
       requires: "true"
       carry: "true"
-    "Water Temple Three Water Pillars Room Door to Water Current Room":
+    "Water Temple Three Water Pillars Room Door to Water Current Room (Waterfalls)":
       requires: "can_hit_triggers_distance || has_explosives || can_hookshot"
       carry: "true"
 
 "Water Temple Waterfalls Ledge":
   dungeon: Water
   transitions:
-    "Water Temple Water Current Room Door to Boss Key Room":
+    "Water Temple Water Current Room (Waterfalls) Door to Boss Key Room":
       requires: "(is_adult && can_dive_small) || can_sink || hookshot_anywhere"
       carry_out: "false"
-    "Water Temple Water Current Room Door to Three Water Pillars Room":
+    "Water Temple Water Current Room (Waterfalls) Door to Three Water Pillars Room":
       requires: "true"
       carry: "true"
   locations:
@@ -253,7 +253,7 @@
 "Water Temple Boss Key Room":
   dungeon: Water
   transitions:
-    "Water Temple Boss Key Room Door to Water Current Room":
+    "Water Temple Boss Key Room Door to Water Current Room (Waterfalls)":
       requires: "true"
       carry_out: "false"
   locations:

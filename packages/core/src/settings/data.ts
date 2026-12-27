@@ -169,7 +169,7 @@ export const SETTINGS = [{
   name: 'Generate Spoiler Log',
   category: 'main',
   type: 'boolean',
-  description: 'Generate a spoiler log with item locations, hints and progression spheres. Entrance and door mappings share a separate log. Enemy replacements get their own log. It is strongly recommended to leave this option enabled.',
+  description: 'Generate a spoiler log with item locations, hints and progression spheres. Shuffled entrances and doors include a text guide with tracker IDs. Enemy replacements get their own log. Either shuffle also includes the offline HTML Spoiler Visualizer with room diagrams, routes and search. It is strongly recommended to leave this option enabled.',
   default: true
 }, {
   key: 'probabilisticFoolish',
@@ -4431,9 +4431,25 @@ export const SETTINGS = [{
   name: 'Include Horizontal Holes',
   category: 'entrances',
   type: 'boolean',
-  description: 'Shuffle open passages between dungeon rooms with doors.',
+  description: 'Shuffle open passages and crawlspaces with doors, including crawlspaces within a single room. Overworld Doors adds Kokiri Forest, Lon Lon Ranch, and Hyrule Castle, with separate options for the Lost Woods and Woods of Mystery.',
   default: false,
   cond: (x: any) => x.erDoors !== 'none',
+}, {
+  key: 'erDoorsLostWoods',
+  name: 'Include Lost Woods',
+  category: 'entrances',
+  type: 'boolean',
+  description: 'Shuffle the nine internal passages in the Lost Woods. Wrong turns still lead out of the woods.',
+  default: false,
+  cond: (x: any) => hasOoT(x) && x.erDoorsHorizontalHoles && x.erDoorsOverworld !== 'none',
+}, {
+  key: 'erDoorsWoodsOfMystery',
+  name: 'Include Woods of Mystery',
+  category: 'entrances',
+  type: 'boolean',
+  description: 'Shuffle all twelve internal paths in the Woods of Mystery. Shuffled paths stay open on all three days. Koume, Kotake, and the grotto keep their normal schedules.',
+  default: false,
+  cond: (x: any) => hasMM(x) && x.erDoorsHorizontalHoles && x.erDoorsOverworld !== 'none',
 }, {
   key: 'erDoorsStaircases',
   name: 'Include Staircases',
@@ -4671,6 +4687,14 @@ export const SETTINGS = [{
   category: 'entrances',
   type: 'boolean',
   description: 'Shuffles the one-way entrances in Ikana Castle among the others. This is the keg-blocked entrance and the block moved by the switch.',
+  default: false,
+  cond: (x: any) => hasMM(x) && x.erOneWays !== 'none'
+}, {
+  key: 'erOneWaysPirateCurrents',
+  name: "Shuffle Pirates' Fortress Currents",
+  category: 'entrances',
+  type: 'boolean',
+  description: "Shuffle the mine channel and gate currents in the Pirates' Fortress sewers independently with other one-way entrances. Both normally lead to the same underwater spot in the moat. Door Shuffle does not affect them.",
   default: false,
   cond: (x: any) => hasMM(x) && x.erOneWays !== 'none'
 }, {

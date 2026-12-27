@@ -52,7 +52,30 @@ static void ClockRect(Gfx** dl, const u8* tex, int fmt, int bits, int w, int h, 
         (top + h) * 4, G_TX_RENDERTILE, s, t, 1 << 10, 1 << 10);
 }
 
-static void DrawFinalHours(Gfx** dl, const u8* bank, u32 frame, u16 time)
+static int FinalHoursDigitsRed(u16 time)
+{
+    static int red;
+    static int target = 255;
+    static int frames = 15;
+
+    if (time < 5 * 0x10000 / 24)
+    {
+        red = 0;
+        target = 255;
+        frames = 15;
+        return 0;
+    }
+
+    red += (target - red) / frames;
+    if (--frames == 0)
+    {
+        target = 255 - target;
+        frames = 6;
+    }
+    return red;
+}
+
+static void DrawFinalHours(Gfx** dl, const u8* bank, u16 time)
 {
     static const u8 pos[] = { 127, 136, 144, 151, 160, 168, 175, 184 };
     int ticks = 0x4000 - time;
@@ -63,7 +86,7 @@ static void DrawFinalHours(Gfx** dl, const u8* bank, u32 frame, u16 time)
 
     gDPSetPrimColor((*dl)++, 0, 0, 255, 255, 195, 255);
     ClockRect(dl, bank + (0x6b20 - CLOCK_START), G_IM_FMT_IA, 4, 80, 13, 119, 202, 0);
-    int red = minutes < 60 ? 190 + 65 * Math_SinS(frame * 0x1555) : 230;
+    int red = FinalHoursDigitsRed(time);
     gDPSetPrimColor((*dl)++, 0, 0, red, 0, 0, 255);
     for (int i = 0; i < 8; ++i)
         ClockRect(dl, bank + (0x6860 - CLOCK_START) + digits[i] * 64, G_IM_FMT_I, 8, 8, 8, pos[i], 205, 0);
@@ -128,7 +151,7 @@ static void DrawClock(PlayState* play, u32 dayNumber, u16 time)
     gDPPipeSync(dl++);
     gDPSetScissor(dl++, G_SC_NON_INTERLACE, 0, 0, 320, 240);
     if (final)
-        DrawFinalHours(&dl, bank, play->state.frameCount, time);
+        DrawFinalHours(&dl, bank, time);
     gDPPipeSync(dl++);
     gSPEndDisplayList(dl++);
 }

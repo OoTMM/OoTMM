@@ -9,7 +9,10 @@
   dungeon: BotW
   exits:
     "Bottom of the Well": "true"
-    "Bottom of the Well Main": "can_crawl"
+  transitions:
+    "MQ Bottom of the Well Entrance Crawlspace to Main":
+      requires: "can_crawl"
+      carry: "false"
 
 "Bottom of the Well Wallmaster Main":
   region: BUFFER_DELAYED
@@ -29,16 +32,24 @@
 "Bottom of the Well Main":
   dungeon: BotW
   exits:
-    "Bottom of the Well Entrance": "can_crawl"
     "Bottom of the Well Main Room Center": "event(BOTW_MQ_CENTER_GATES_LOWERED)"
     "Bottom of the Well Main Room Center Switch Corner": "has_explosives_or_hammer || climb_anywhere || hookshot_anywhere"
-    "Bottom of the Well Before Dead Hand": "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
-    "Bottom of the Well Main Side Room Before Pit": "can_crawl"
   transitions:
+    "MQ Bottom of the Well Main Crawlspace to Before Dead Hand":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
+      arrival: "event(BOTW_MQ_DRAIN_WATER) || can_swim"
+    "MQ Bottom of the Well Main Crawlspace to Main Side Room Before Pit":
+      requires: "can_crawl"
+      carry: "false"
+    "MQ Bottom of the Well Main Crawlspace to Entrance":
+      requires: "can_crawl"
+      carry: "false"
     "MQ Bottom of the Well Main Front Hole to Basement": "true"
     "MQ Bottom of the Well Main West Hole to Basement": "true"
     "MQ Bottom of the Well Main East Hole to Basement": "true"
-    "MQ Bottom of the Well Main Room Door to Grave Room":
+    "MQ Bottom of the Well Main Room Door to Grave Room (Coffin Room)":
       requires: "(event(BOTW_MQ_DRAIN_WATER) || (has_iron_boots && hookshot_anywhere) || (can_swim && (is_child || can_dive_small || can_hookshot)))"
       carry: "true"
   events:
@@ -82,10 +93,10 @@
     "MQ Bottom of the Well Main Room Door to Basement":
       requires: "event(BOTW_MQ_GATE_FROM_SWITCH)"
       carry: "true"
-    "MQ Bottom of the Well Main Room Door to Big Hole Room":
+    "MQ Bottom of the Well Main Room Door to Big Hole Room (East Middle Room)":
       requires: "event(BOTW_CENTER_EAST_TORCH)"
       carry: "true"
-    "MQ Bottom of the Well Main Room Door to Grave Skulltula Room":
+    "MQ Bottom of the Well Main Room Door to Grave Skulltula Room (West Middle Room)":
       requires: "event(BOTW_CENTER_WEST_TORCH)"
       carry: "true"
   events:
@@ -129,7 +140,7 @@
 "Bottom of the Well West Center Room":
   dungeon: BotW
   transitions:
-    "MQ Bottom of the Well Grave Skulltula Room Door to Main Room":
+    "MQ Bottom of the Well Grave Skulltula Room (West Middle Room) Door to Main Room":
       requires: "true"
       carry: "true"
   locations:
@@ -141,7 +152,7 @@
     "MQ Bottom of the Well East Center Room Big Hole to Basement":
       requires: "true"
       vanilla: "false"
-    "MQ Bottom of the Well Big Hole Room Door to Main Room":
+    "MQ Bottom of the Well Big Hole Room (East Middle Room) Door to Main Room":
       requires: "true"
       carry: "true"
   locations:
@@ -173,7 +184,7 @@
     has_fire: "true"
   dungeon: BotW
   transitions:
-    "MQ Bottom of the Well Grave Room Door to Main Room":
+    "MQ Bottom of the Well Grave Room (Coffin Room) Door to Main Room":
       requires: "(event(BOTW_MQ_DRAIN_WATER) || (has_iron_boots && hookshot_anywhere) || (can_swim && (is_child || can_dive_small || hookshot_anywhere)))"
       carry: "true"
   locations:
@@ -183,17 +194,19 @@
 
 "Bottom of the Well Before Dead Hand":
   dungeon: BotW
-  exits:
-    "Bottom of the Well Main": "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
   transitions:
-    "MQ Bottom of the Well Main Room Door to Deadhand Room":
+    "MQ Bottom of the Well Before Dead Hand Crawlspace to Main":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "event(BOTW_MQ_DRAIN_WATER) && can_crawl"
+    "MQ Bottom of the Well Main Room Door to Deadhand Room (Compass)":
       requires: "true"
       carry: "true"
 
 "Bottom of the Well Dead Hand Room":
   dungeon: BotW
   transitions:
-    "MQ Bottom of the Well Deadhand Room Door to Main Room":
+    "MQ Bottom of the Well Deadhand Room (Compass) Door to Main Room":
       requires: "soul_enemy(SOUL_ENEMY_DEAD_HAND) && (has_weapon || (can_use_sticks && trick(OOT_DEAD_HAND_STICKS)))"
       carry: "true"
   locations:
@@ -206,9 +219,10 @@
 
 "Bottom of the Well Main Side Room Before Pit":
   dungeon: BotW
-  exits:
-    "Bottom of the Well Main": "can_crawl"
   transitions:
+    "MQ Bottom of the Well Main Side Room Before Pit Crawlspace to Main":
+      requires: "can_crawl"
+      carry: "false"
     "MQ Bottom of the Well Main Room Door to Three Holes Room":
       requires: "can_hit_triggers_distance || can_boomerang || has_explosives || can_hookshot"
       carry: "true"

@@ -1,49 +1,29 @@
-
 "Woods of Mystery":
   region: SOUTHERN_SWAMP
   exits:
     "GLOBAL": "true"
     "Woods of Mystery Lost": "true"
-    "Near Woods of Mystery Grotto": "has_shovel && second_day"
-  events:
-    KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && has_red_or_blue_potion"
-    MEET_KOUME_DAY1: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && first_day"
-    MEET_KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE)"
-    MUSHROOM: "has_mask_scents"
   locations:
-    "Swamp Potion Shop Kotake": "soul_npc(SOUL_NPC_KOUME_KOTAKE) && event(SWAMP_KOTAKE) && (second_day || final_day)"
-    "Woods of Mystery Grass SW 1": "first_day"
-    "Woods of Mystery Grass SW 2": "first_day"
     "Woods of Mystery Grass S 1": "true"
     "Woods of Mystery Grass S 2": "true"
     "Woods of Mystery Grass S 3": "true"
-    "Woods of Mystery Grass W 1": "true"
-    "Woods of Mystery Grass W 2": "true"
-    "Woods of Mystery Grass Center 1": "true"
-    "Woods of Mystery Grass Center 2": "true"
-    "Woods of Mystery Grass Center 3": "true"
-    "Woods of Mystery Grass Center 4": "true"
-    "Woods of Mystery Grass E 1": "true"
-    "Woods of Mystery Grass E 2": "true"
-    "Woods of Mystery Grass NW 1": "final_day"
-    "Woods of Mystery Grass NW 2": "final_day"
-    "Woods of Mystery Grass N 1": "true"
-    "Woods of Mystery Grass N 2": "true"
-    "Woods of Mystery Grass NE 1": "true"
-    "Woods of Mystery Grass NE 2": "true"
-    "Woods of Mystery Grass NE 3": "true"
-    "Woods of Mystery Grass NE 4": "true"
-    "Woods of Mystery Grass NE 5": "true"
+  transitions:
+    "Woods of Mystery Passage to Center":
+      requires: "true"
+      vanilla: "final_day"
+    "Woods of Mystery Passage to SW":
+      requires: "true"
+      vanilla: "first_day"
+    "Woods of Mystery Passage to SE":
+      requires: "true"
+      vanilla: "second_day"
 
 "Near Woods of Mystery Grotto":
   region: SOUTHERN_SWAMP
   exits:
     "GLOBAL": "true"
-    "Woods of Mystery": "second_day"
-    "Woods of Mystery Lost": "true"
+    "Woods of Mystery SE": "true"
     "Woods of Mystery Grotto": "true"
-  locations:
-    "Woods of Mystery Grass SE": "true"
 
 "Woods of Mystery Lost":
   region: SOUTHERN_SWAMP
@@ -81,3 +61,152 @@
     "Woods of Mystery Grotto Grass 12": "true"
     "Woods of Mystery Grotto Grass 13": "true"
     "Woods of Mystery Grotto Grass 14": "true"
+
+"Woods of Mystery SW":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+  locations:
+    "Woods of Mystery Grass SW 1": "true"
+    "Woods of Mystery Grass SW 2": "true"
+  transitions:
+    "Woods of Mystery SW Passage to W":
+      requires: "true"
+      vanilla: "first_day"
+    "Woods of Mystery SW Passage to Entrance":
+      requires: "true"
+      vanilla: "first_day"
+
+"Woods of Mystery SE":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+    "Near Woods of Mystery Grotto": "has_shovel && second_day"
+  locations:
+    "Woods of Mystery Grass SE": "true"
+  transitions:
+    "Woods of Mystery SE Passage to E":
+      requires: "true"
+      vanilla: "second_day"
+    "Woods of Mystery SE Passage to Entrance":
+      requires: "true"
+      vanilla: "second_day"
+
+"Woods of Mystery W":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+  locations:
+    "Woods of Mystery Grass W 1": "true"
+    "Woods of Mystery Grass W 2": "true"
+  events:
+    MUSHROOM: "has_mask_scents"
+    KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && second_day && has_red_or_blue_potion"
+    MEET_KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && second_day"
+  transitions:
+    "Woods of Mystery W Passage to SW":
+      requires: "true"
+      vanilla: "first_day"
+    "Woods of Mystery W Passage to NW":
+      requires: "true"
+      vanilla: "final_day"
+    "Woods of Mystery W Passage to Center": "true"
+
+"Woods of Mystery Center":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+  locations:
+    "Woods of Mystery Grass Center 1": "true"
+    "Woods of Mystery Grass Center 2": "true"
+    "Woods of Mystery Grass Center 3": "true"
+    "Woods of Mystery Grass Center 4": "true"
+  transitions:
+    "Woods of Mystery Center Passage to Entrance":
+      requires: "true"
+      vanilla: "final_day"
+    "Woods of Mystery Center Passage to N":
+      requires: "true"
+      vanilla: "second_day"
+    "Woods of Mystery Center Passage to W": "true"
+    "Woods of Mystery Center Passage to E":
+      requires: "true"
+      vanilla: "first_day"
+
+"Woods of Mystery E":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+  locations:
+    "Woods of Mystery Grass E 1": "true"
+    "Woods of Mystery Grass E 2": "true"
+  events:
+    MUSHROOM: "has_mask_scents"
+    KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && final_day && has_red_or_blue_potion"
+    MEET_KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && final_day"
+  transitions:
+    "Woods of Mystery E Passage to SE":
+      requires: "true"
+      vanilla: "second_day"
+    "Woods of Mystery E Passage to NE": "true"
+    "Woods of Mystery E Passage to Center":
+      requires: "true"
+      vanilla: "first_day"
+
+"Woods of Mystery NW":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+    "Woods of Mystery Kotake": "final_day"
+  locations:
+    "Woods of Mystery Grass NW 1": "true"
+    "Woods of Mystery Grass NW 2": "true"
+  transitions:
+    "Woods of Mystery NW Passage to W":
+      requires: "true"
+      vanilla: "final_day"
+    "Woods of Mystery NW Passage to N":
+      requires: "true"
+      vanilla: "final_day"
+
+"Woods of Mystery N":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+  locations:
+    "Woods of Mystery Grass N 1": "true"
+    "Woods of Mystery Grass N 2": "true"
+  events:
+    MUSHROOM: "has_mask_scents"
+    KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && first_day && has_red_or_blue_potion"
+    MEET_KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && first_day"
+    MEET_KOUME_DAY1: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && first_day"
+  transitions:
+    "Woods of Mystery N Passage to Center":
+      requires: "true"
+      vanilla: "second_day"
+    "Woods of Mystery N Passage to NW":
+      requires: "true"
+      vanilla: "final_day"
+    "Woods of Mystery N Passage to NE": "true"
+
+"Woods of Mystery NE":
+  region: SOUTHERN_SWAMP
+  exits:
+    "GLOBAL": "true"
+    "Woods of Mystery Kotake": "second_day"
+  locations:
+    "Woods of Mystery Grass NE 1": "true"
+    "Woods of Mystery Grass NE 2": "true"
+    "Woods of Mystery Grass NE 3": "true"
+    "Woods of Mystery Grass NE 4": "true"
+    "Woods of Mystery Grass NE 5": "true"
+  transitions:
+    "Woods of Mystery NE Passage to E": "true"
+    "Woods of Mystery NE Passage to N": "true"
+
+"Woods of Mystery Kotake":
+  region: SOUTHERN_SWAMP
+  age_change: false
+  locations:
+    "Swamp Potion Shop Kotake": "soul_npc(SOUL_NPC_KOUME_KOTAKE) && event(SWAMP_KOTAKE)"

@@ -20,9 +20,19 @@ export function doorGroup(settings: Settings, name: Entrance, area: { region?: s
   return settings.erDoorsOverworld !== 'none' ? 'Overworld' : null;
 }
 
+const wellAlcoves = new Set<string>([
+  ENTRANCES.OOT_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B.from,
+  ENTRANCES.OOT_BOTTOM_OF_THE_WELL_PITS_CRAWLSPACE_PASSAGE_B.from,
+  ENTRANCES.OOT_BOTTOM_OF_THE_WELL_DEAD_HAND_CRAWLSPACE_PASSAGE_B.from,
+  ENTRANCES.OOT_MQ_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B.from,
+  ENTRANCES.OOT_MQ_BOTTOM_OF_THE_WELL_PITS_CRAWLSPACE_PASSAGE_B.from,
+  ENTRANCES.OOT_MQ_BOTTOM_OF_THE_WELL_DEAD_HAND_CRAWLSPACE_PASSAGE_B.from,
+]);
+
 export function buildDoorAreas(world: World, settings: Settings, arrivals: ExprMap) {
   const mixed = settings.erDoors === 'mixedDungeons';
   for (const [room, parent] of Object.entries(world.areas)) {
+    const alcove = parent.dungeon === 'BotW' && Object.keys(parent.exits).some(exit => wellAlcoves.has(exit));
     const chestGame = parent.dungeon === 'TCG' && chestGameUsesDungeonKeys(settings);
     if (chestGame)
       delete parent.events.OOT_CHEST_GAME_STARTED;
@@ -33,9 +43,10 @@ export function buildDoorAreas(world: World, settings: Settings, arrivals: ExprM
       if (world.areas[exit] || door.game !== parent.game)
         throw new Error(`Invalid or duplicate door exit: ${exit}`);
 
+      const doorRoom = physicalRoom(door.id) ?? room;
       const node: WorldArea = {
         ...parent, boss: false, locations: {}, events: {}, gossip: {},
-        doorRoom: physicalRoom(door.id) ?? room,
+        doorRoom, doorSection: alcove ? room : doorRoom,
         doorParent: room, routes: undefined,
         exits: { [room]: exprTrue(), [door.to]: chestGame ? exprTrue() : requirement },
       };
@@ -221,7 +232,7 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     const balance = ends.length - 2 * pieces.size;
     const counts = new Map<number | string, number>();
     for (const id of ends) {
-      const room = world.areas[ENTRANCES[id].from].doorRoom!;
+      const room = world.areas[ENTRANCES[id].from].doorSection!;
       counts.set(room, (counts.get(room) ?? 0) + 1);
     }
     const largest = Math.max(...counts.values());
@@ -452,7 +463,7 @@ export function isBlockedDoorLink(world: World, settings: Settings, src: Entranc
     return false;
   if (a.reverse === dst)
     return !settings.erSelfLoops;
-  return !settings.erDoorsSameRoom && world.areas[a.from].doorRoom === world.areas[b.to].doorRoom;
+  return !settings.erDoorsSameRoom && world.areas[a.from].doorSection === world.areas[b.to].doorSection;
 }
 
 export function retryDoorLinks(world: World, active: ReadonlySet<Entrance>, starts: readonly Entrance[], settings: Settings, slots: ReadonlySet<string>, dungeon: string, random: Random) {

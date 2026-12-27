@@ -859,7 +859,7 @@ class WorldShuffler {
       return;
     const counts = new Map<number | string, number>();
     const count = (area: string) => {
-      const room = this.world.areas[area].doorRoom!;
+      const room = this.world.areas[area].doorSection!;
       counts.set(room, (counts.get(room) ?? 0) + 1);
     };
     for (const src of pool.src)
@@ -909,9 +909,9 @@ class WorldShuffler {
     /* Build the candidates list */
     const required = poolName === 'DOORS' && this.groupedDoors
       ? this.requiredDoorRoom(pool) : undefined;
-    const anyRoom = required === undefined || this.world.areas[ENTRANCES[src].from].doorRoom === required;
+    const anyRoom = required === undefined || this.world.areas[ENTRANCES[src].from].doorSection === required;
     const dstCandidates = [...pool.dst].filter(x =>
-      (anyRoom || this.world.areas[ENTRANCES[x].to].doorRoom === required) &&
+      (anyRoom || this.world.areas[ENTRANCES[x].to].doorSection === required) &&
       this.isAssignableConstraints(src, x, !!pool.opts.ownGame));
 
     while (dstCandidates.length > 0) {
@@ -1269,6 +1269,9 @@ class WorldShuffler {
     }
     if (this.settings.erOneWaysIkana) {
       types.add('one-way-ikana');
+    }
+    if (this.settings.erOneWaysPirateCurrents) {
+      types.add('one-way-pf-current');
     }
     if (this.settings.erOneWaysSongs) {
       types.add('one-way-song');

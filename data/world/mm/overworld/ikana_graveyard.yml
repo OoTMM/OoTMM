@@ -111,7 +111,7 @@
     "Beneath The Graveyard Bat Room Passage to Night 1":
       requires: "true"
       carry: "true"
-    "Beneath The Graveyard Night 1 Door to Flats Room":
+    "Beneath The Graveyard Night 1 Door to Flats Room (Song of Storms)":
       requires: "cond(setting(erDoorsHorizontalHoles) && !setting(erDoors, none) && !setting(erDoorsOverworld, none), can_use_fire_short_range || carrying_fire, has_fire_sticks)"
       carry: "true"
   locations:
@@ -127,7 +127,7 @@
   exits:
     "GLOBAL": "true"
   transitions:
-    "Beneath The Graveyard Flats Room Door to Night 1":
+    "Beneath The Graveyard Flats Room (Song of Storms) Door to Night 1":
       requires: "can_clear_encounter(MM_GRAVEYARD_FLATS_KNUCKLE)"
       carry: "true"
   locations:

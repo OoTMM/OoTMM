@@ -34,7 +34,20 @@ function* worldAreaSets(game: Game, flags: ResolvedWorldFlags) {
   }
 }
 
-function areaConnections(settings: Settings, area: any) {
+function shuffleHorizontalPassages(settings: Settings, room: string) {
+  if (!settings.erDoorsHorizontalHoles) return false;
+  if (room.startsWith('OOT Lost Woods')) return settings.erDoorsLostWoods;
+  if (room.startsWith('MM Woods of Mystery')) return settings.erDoorsWoodsOfMystery;
+  return true;
+}
+
+function areaDungeon(settings: Settings, area: { dungeon?: string; region?: string }) {
+  if (settings.erDoors === 'mixedDungeons' && (settings.erDoorsHorizontalHoles || settings.erDoorsVerticalHoles) && area.region === 'PIRATE_FORTRESS_SEWERS')
+    return 'PF';
+  return area.dungeon;
+}
+
+function areaConnections(settings: Settings, area: any, room: string) {
   let exitRules = area.transitions ? { ...area.exits, ...area.transitions } : area.exits;
   let transport = area.transport;
   const passages = area.passages;
@@ -44,11 +57,12 @@ function areaConnections(settings: Settings, area: any) {
     transport = { ...transport };
     for (const [passage, enabled] of [
       [passages.vertical, settings.erDoorsVerticalHoles],
-      [passages.horizontal, settings.erDoorsHorizontalHoles],
+      [passages.horizontal, shuffleHorizontalPassages(settings, room)],
       [passages.stairs, settings.erDoorsStaircases],
     ] as const) {
       if (!passage) continue;
-      if (!enabled || settings.erDoors === 'none') {
+      const overworld = !area.dungeon && area.region !== 'PIRATE_FORTRESS_SEWERS';
+      if (!enabled || settings.erDoors === 'none' || (overworld && settings.erDoorsOverworld === 'none')) {
         Object.assign(exitRules, passage.exits);
         continue;
       }
@@ -71,10 +85,10 @@ export function enemyRoomDoors(settings: Settings, flags: ResolvedWorldFlags) {
     for (const [, set] of worldAreaSets(game, flags)) {
       for (const name in set) {
         const area = set[name];
-        const { exitRules } = areaConnections(settings, area);
+        const { exitRules } = areaConnections(settings, area, gameId(game, name, ' '));
         const region = area.dungeon ? DUNGEONS_REGIONS[area.dungeon] : area.region && gameId(game, area.region, '_');
         for (const exit in exitRules)
-          areas.set(gameId(game, exit, ' '), { region, dungeon: area.dungeon });
+          areas.set(gameId(game, exit, ' '), { region, dungeon: areaDungeon(settings, area) });
       }
     }
   }
@@ -149,6 +163,7 @@ function cloneWorldArea(worldArea: WorldArea): WorldArea {
   return {
     exits: { ...worldArea.exits },
     doorRoom: worldArea.doorRoom,
+    doorSection: worldArea.doorSection,
     doorParent: worldArea.doorParent,
     routes: worldArea.routes,
     resources: worldArea.resources,
@@ -458,16 +473,16 @@ class LogicPassWorld {
         name = gameId(game, name, ' ');
         const boss = area.boss || false;
         const ageChange = area.age_change ?? (game === 'oot' ? true : false);
-        const dungeon = area.dungeon || null;
+        const dungeon = areaDungeon(this.state.settings, area) || null;
         let region = area.region;
         if (region !== 'NONE' && region !== 'ENTRANCE' && region !== 'BUFFER' && region !== 'BUFFER_DELAYED') {
           region = region ? gameId(game, region, '_') : undefined;
         }
-        if (dungeon) {
-          region = DUNGEONS_REGIONS[dungeon];
+        if (area.dungeon) {
+          region = DUNGEONS_REGIONS[area.dungeon];
         }
         const settings = this.state.settings;
-        const { exitRules, transport, arrivals } = areaConnections(settings, area);
+        const { exitRules, transport, arrivals } = areaConnections(settings, area, name);
         if (!listsOnly)
           for (const arrival of arrivals)
             Object.assign(this.passageArrivals, mapExprs(exprParser, game, ' ', arrival, resolve));

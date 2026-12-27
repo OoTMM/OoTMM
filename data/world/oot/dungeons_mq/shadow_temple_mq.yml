@@ -64,14 +64,14 @@
   exits:
     "Shadow Temple Textured Maze First Half": "has_lens"
   transitions:
-    "MQ Shadow Temple Maze Room Door to Maze Side Room":
+    "MQ Shadow Temple Maze Room Door to Maze Side Room (Compass)":
       requires: "true"
       carry: "true"
 
 "Shadow Temple Textured Maze First Half Side Room":
   dungeon: Shadow
   transitions:
-    "MQ Shadow Temple Maze Side Room Door to Maze Room":
+    "MQ Shadow Temple Maze Side Room (Compass) Door to Maze Room":
       requires: "event(SHADOW_MQ_TEXTURED_MAZE_SIDE_ROOM_CLEAR)"
       carry: "true"
   events:
@@ -97,14 +97,14 @@
   exits:
     "Shadow Temple Textured Maze Second Half": "has_lens && event(SHADOW_MQ_TEXTURED_MAZE_LOWER_ICE_BLOCK)"
   transitions:
-    "MQ Shadow Temple Maze Room Door to Deadhand Room":
+    "MQ Shadow Temple Maze Room Door to Deadhand Room (Hover Boots)":
       requires: "true"
       carry: "true"
 
 "Shadow Temple Dead Hand Room":
   dungeon: Shadow
   transitions:
-    "MQ Shadow Temple Deadhand Room Door to Maze Room":
+    "MQ Shadow Temple Deadhand Room (Hover Boots) Door to Maze Room":
       requires: "event(SHADOW_MQ_TEXTURED_MAZE_DEAD_HAND_ROOM_CLEAR)"
       carry: "true"
   events:
@@ -139,7 +139,7 @@
   exits:
     "Shadow Temple First Beamos Fork": "has_lens"
   transitions:
-    "MQ Shadow Temple Beamos Room Door to Redead Key Room":
+    "MQ Shadow Temple Beamos Room Door to Redead Key Room (First Gibdos)":
       requires: "true"
       carry: "true"
 
@@ -148,7 +148,7 @@
     has_fire: "true"
   dungeon: Shadow
   transitions:
-    "MQ Shadow Temple Redead Key Room Door to Beamos Room":
+    "MQ Shadow Temple Redead Key Room (First Gibdos) Door to Beamos Room":
       requires: "event(SHADOW_MQ_FIRST_BEAMOS_FORK_GIBDOS_CLEAR)"
       carry: "true"
   events:
@@ -242,14 +242,14 @@
   exits:
     "Shadow Temple Upper Huge Pit After Drop": "has_lens"
   transitions:
-    "MQ Shadow Temple Open Room Door to Invisible Scythe Room":
+    "MQ Shadow Temple Open Room Door to Invisible Scythe Room (Invisible Blades)":
       requires: "true"
       carry_out: "false"
 
 "Shadow Temple Invisible Scythe Room":
   dungeon: Shadow
   transitions:
-    "MQ Shadow Temple Invisible Scythe Room Door to Open Room":
+    "MQ Shadow Temple Invisible Scythe Room (Invisible Blades) Door to Open Room":
       requires: "true"
       carry_out: "false"
   locations: #Should we add lens for the SR checks as a mercy for later damage settings?
@@ -309,7 +309,7 @@
     "Shadow Temple Lower Huge Pit": "has_lens && (has_hover_boots || hookshot_anywhere)"
     "Shadow Temple Lower Guillotine Hallway Before Upper Huge Pit": "climb_anywhere"
   transitions:
-    "MQ Shadow Temple Open Room Door to Spike Silver Rupee Room":
+    "MQ Shadow Temple Open Room Door to Spike Silver Rupee Room (Invisible Spike Floor)":
       requires: "true"
       carry_out: "false"
 
@@ -318,10 +318,10 @@
   exits: #Possibly add the ice platform as a region.
     "Shadow Temple Invisible Spike Floors Room Upper Ledge Before Door": "hookshot_anywhere || climb_anywhere || (((is_adult && can_hookshot && (event(SHADOW_MQ_INVISIBLE_SPIKE_FLOORS_ICE_PLATFORMS) || event(SHADOW_MQ_INVISIBLE_SPIKE_FLOORS_REDEADS_CLEAR))) || can_longshot) && (glitch_megaflip || has_hover_boots || can_jump_slash))" #Worst-case scenario because the ice platforms can block access to the door.
   transitions:
-    "MQ Shadow Temple Spike Silver Rupee Room Door to Open Room":
+    "MQ Shadow Temple Spike Silver Rupee Room (Invisible Spike Floor) Door to Open Room":
       requires: "true"
       carry_out: "false"
-    "MQ Shadow Temple Spike Silver Rupee Room Door to One Skull Pot Room":
+    "MQ Shadow Temple Spike Silver Rupee Room (Invisible Spike Floor) Door to One Skull Pot Room (Stalfos Room)":
       requires: "event(SHADOW_MQ_INVISIBLE_SPIKE_FLOORS_ICE_PLATFORMS)"
       carry: "true"
   events:
@@ -343,7 +343,7 @@
 "Shadow Temple Dual Staircase Stalfos Room":
   dungeon: Shadow
   transitions:
-    "MQ Shadow Temple One Skull Pot Room Door to Spike Silver Rupee Room":
+    "MQ Shadow Temple One Skull Pot Room (Stalfos Room) Door to Spike Silver Rupee Room (Invisible Spike Floor)":
       requires: "event(SHADOW_MQ_DUAL_STAIRCASE_STALFOS_CLEAR)"
       carry: "true"
   events:
@@ -356,7 +356,7 @@
   exits: #Possibly add the ice platform as a region.
     "Shadow Temple Invisible Spike Floors Room": "true"
   transitions:
-    "MQ Shadow Temple Spike Silver Rupee Room Door to Wind Room":
+    "MQ Shadow Temple Spike Silver Rupee Room (Invisible Spike Floor) Door to Wind Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -371,7 +371,7 @@
   exits:
     "Shadow Temple Wind Tunnel After Pit Before Drop": "(can_kill_skulltulas || has_nuts || can_boomerang || can_use_mask_stone || (trick(GLITCH_OOT_SKULLTULA_ELEVATOR) && has_iron_boots)) && (has_hover_boots || can_hookshot || air_movement || climb_anywhere)"
   transitions:
-    "MQ Shadow Temple Wind Room Door to Spike Silver Rupee Room":
+    "MQ Shadow Temple Wind Room Door to Spike Silver Rupee Room (Invisible Spike Floor)":
       requires: "true"
       carry_out: "false"
 
@@ -547,14 +547,14 @@
   exits:
     "Shadow Temple Invisible Wall Maze Navigation": "has_lens"
   transitions:
-    "MQ Shadow Temple Invisible Maze Room Door to Second Deadhand Room":
+    "MQ Shadow Temple Invisible Maze Room Door to Second Deadhand Room (Hidden Dead Hand)":
       requires: "true"
       carry: "true"
 
 "Shadow Temple Invisible Wall Maze Dead Hand Bomb Flower Room":
   dungeon: Shadow
   transitions:
-    "MQ Shadow Temple Second Deadhand Room Door to Invisible Maze Room":
+    "MQ Shadow Temple Second Deadhand Room (Hidden Dead Hand) Door to Invisible Maze Room":
       requires: "true"
       carry: "true"
   events:

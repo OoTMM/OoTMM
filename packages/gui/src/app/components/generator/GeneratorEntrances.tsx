@@ -50,6 +50,8 @@ export function GeneratorEntrances() {
             <Setting setting="erDoorsOverworld" label="Overworld" />
             <Setting setting="erDoorsVerticalHoles" label="Include Vertical Holes" />
             <Setting setting="erDoorsHorizontalHoles" label="Include Horizontal Holes" />
+            <Setting setting="erDoorsLostWoods" label="Include Lost Woods" />
+            <Setting setting="erDoorsWoodsOfMystery" label="Include Woods of Mystery" />
             <Setting setting="erDoorsStaircases" label="Include Staircases" />
             <Setting setting="erDoorsMoon" label="Moon trials" />
           </SettingsSubgroup>
@@ -88,6 +90,7 @@ export function GeneratorEntrances() {
           <SettingsSubgroup name="Include in the one-way shuffle">
             <Setting setting="erOneWaysMajor" label="Standard one-ways" />
             <Setting setting="erOneWaysIkana" label="Ikana Castle" />
+            <Setting setting="erOneWaysPirateCurrents" label="Pirates' Fortress currents" />
             <Setting setting="erOneWaysSongs" label="Warp songs" />
             <Setting setting="erOneWaysStatues" label="Soaring spots" />
             <Setting setting="erOneWaysOwls" label="Child owl flights" />

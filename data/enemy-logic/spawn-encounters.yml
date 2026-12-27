@@ -1009,7 +1009,7 @@ spawns:
     - { room: 7, enemy: Snapper, slots: [0] }
 
   MM_MOON_LINK:
-    - { room: 1, enemy: Dinolfos, slots: [0], minibossEncounter: true }
+    - { room: 1, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_MOON_DINOLFOS }
     - { room: 3, enemy: Iron Knuckle, slots: [1], minibossEncounter: true, deny: chest-blockers, encounter: MM_MOON_IRON_KNUCKLE }
 
 # A scripted encounter can control several locations. A missing slot means the whole room.
@@ -5544,12 +5544,6 @@ policies:
       - { scene: MM_IKANA_CANYON }
       - { scene: MM_TEMPLE_GREAT_BAY }
     spawns: [mm/Octorok]
-    preserve: true
-
-  "mm/Preserved Dinolfos placements":
-    rooms:
-      - { scene: MM_MOON_LINK }
-    spawns: [mm/Dinolfos]
     preserve: true
 
   "mm/Preserved Shabom placements":

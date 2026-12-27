@@ -34,7 +34,7 @@
     "MQ Jabu-Jabu Tall Room Door to Entrance Room":
       requires: "true"
       carry: "true"
-    "MQ Jabu-Jabu Tall Room Door to Ruto Room":
+    "MQ Jabu-Jabu Tall Room Door to Ruto Room (Main Room Top)":
       requires: "event(JABU_MQ_UNDERWATER_ALCOVE_SWITCH)"
       carry: "true"
   events:
@@ -52,7 +52,7 @@
     "Jabu-Jabu Main Elevator Room Upper": "true"
     "Jabu-Jabu Main Elevator Room Lower Switch Alcove Ledge": "can_swim && (is_child || (is_adult && can_dive_small))" #Adult cannot dive to the alcove without a scale. However, can hookshot through Jabu's flesh to the compass chest without bronze scale (only irons, and zora tunic?). Can be added as a glitch.
   transitions:
-    "MQ Jabu-Jabu Tall Room Door to Water Level Room":
+    "MQ Jabu-Jabu Tall Room Door to Water Level Room (Boomerang)":
       requires: "event(JABU_MQ_WATER_SPOUTS)"
       carry: "true"
   events:
@@ -112,7 +112,7 @@
       carry_in: "false"
     "MQ Jabu-Jabu Vanilla Ruto Falling Room East Hole to Ruto Section Bottom Floor": "true"
     "MQ Jabu-Jabu Vanilla Ruto Falling Room Far North Hole to Ruto Section Bottom Floor": "true"
-    "MQ Jabu-Jabu Ruto Room Door to Tall Room":
+    "MQ Jabu-Jabu Ruto Room (Main Room Top) Door to Tall Room":
       requires: "true"
       carry: "true"
   events:
@@ -133,7 +133,7 @@
   exits:
     "Jabu-Jabu Vanilla Ruto Falling Room": "can_boomerang"
   transitions:
-    "MQ Jabu-Jabu Ruto Room Door to Branching Room":
+    "MQ Jabu-Jabu Ruto Room (Main Room Top) Door to Branching Room (Back Forked Paths Main Room)":
       requires: "event(JABU_MQ_BACK_UNLOCK)"
       carry: "true"
 
@@ -153,10 +153,10 @@
       carry_out: "false"
     "MQ Jabu-Jabu Ruto Section Bottom Floor East Hole to Vanilla Ruto Falling Room": "true"
     "MQ Jabu-Jabu Ruto Section Bottom Floor Far North Hole to Vanilla Ruto Falling Room": "true"
-    "MQ Jabu-Jabu Basement Door to Water Level Room":
+    "MQ Jabu-Jabu Basement (Main Room Bottom) Door to Water Level Room (Boomerang)":
       requires: "event(RUTO_AVAILABLE) || can_play_emptiness"
       carry: "true"
-    "MQ Jabu-Jabu Basement Door to Basement Side Room":
+    "MQ Jabu-Jabu Basement (Main Room Bottom) Door to Basement Side Room":
       requires: "event(JABU_TENTACLE_RED)"
       carry: "true"
   locations:
@@ -173,7 +173,7 @@
   exits:
     "Jabu Jabu Basement Loop to Main Elevator East Side": "can_swim || can_hookshot || climb_anywhere || has_hover_boots"
   transitions:
-    "MQ Jabu-Jabu Water Level Room Door to Tall Room":
+    "MQ Jabu-Jabu Water Level Room (Boomerang) Door to Tall Room":
       requires: "event(JABU_MQ_WATER_SPOUTS)"
       carry: "true"
   events:
@@ -189,7 +189,7 @@
   exits:
     "Jabu Jabu Basement Loop to Main Elevator West Side": "true" #Can climb the vines on the wall from SoT block, and jump to west side as child, no items
   transitions:
-    "MQ Jabu-Jabu Water Level Room Door to Basement":
+    "MQ Jabu-Jabu Water Level Room (Boomerang) Door to Basement (Main Room Bottom)":
       requires: "true"
       carry: "true"
   events:
@@ -228,7 +228,7 @@
   exits:
     "Jabu-Jabu Basement Ledge Before Big Octo": "event(JABU_TENTACLE_GREEN)" #This tentacle can block in door rando, so it needs its own region.
   transitions:
-    "MQ Jabu-Jabu Basement Door to Octo Room":
+    "MQ Jabu-Jabu Basement (Main Room Bottom) Door to Octo Room":
       requires: "true"
       carry: "true"
 
@@ -239,7 +239,7 @@
   exits:
     "Jabu-Jabu Above Big Octo Fight": "event(JABU_BIG_OCTO)"
   transitions:
-    "MQ Jabu-Jabu Octo Room Door to Basement":
+    "MQ Jabu-Jabu Octo Room Door to Basement (Main Room Bottom)":
       requires: "true"
       carry: "true"
   events:
@@ -298,16 +298,16 @@
     "Jabu-Jabu Back Forked Paths Center After Rocks": "has_explosives_or_hammer || climb_anywhere" #These rocks can block in door rando, so it needs its own region.
     "Jabu-Jabu Back Forked Paths After Right 2 Web": "event(JABU_MQ_BACK_FIRE_WEB)"
   transitions:
-    "MQ Jabu-Jabu Branching Room Door to Ruto Room":
+    "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to Ruto Room (Main Room Top)":
       requires: "true"
       carry: "true"
-    "MQ Jabu-Jabu Branching Room Door to North West Branch Room":
+    "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to North West Branch Room":
       requires: "event(JABU_TENTACLE_BLUE)"
       carry: "true"
-    "MQ Jabu-Jabu Branching Room Door to North East Branch Room":
+    "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to North East Branch Room (Torch Room)":
       requires: "true"
       carry: "true"
-    "MQ Jabu-Jabu Branching Room Door to West Branch Room":
+    "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to West Branch Room":
       requires: "event(JABU_TENTACLE_BLUE)"
       carry: "true"
   events:
@@ -326,7 +326,7 @@
   exits:
     "Jabu-Jabu Back Forked Paths": "has_explosives_or_hammer || climb_anywhere"
   transitions:
-    "MQ Jabu-Jabu Branching Room Door to North Branch Room":
+    "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to North Branch Room":
       requires: "event(JABU_MQ_BACK_CENTER_SWITCH)"
       carry: "true"
   events:
@@ -337,7 +337,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "MQ Jabu-Jabu North Branch Room Door to Branching Room":
+    "MQ Jabu-Jabu North Branch Room Door to Branching Room (Back Forked Paths Main Room)":
       requires: "true"
       carry: "true"
   events:
@@ -348,7 +348,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "MQ Jabu-Jabu North East Branch Room Door to Branching Room":
+    "MQ Jabu-Jabu North East Branch Room (Torch Room) Door to Branching Room (Back Forked Paths Main Room)":
       requires: "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
       carry: "true"
   events:
@@ -375,7 +375,7 @@
   exits:
     "Jabu-Jabu Back Forked Paths": "true" #One-sided collision on the web
   transitions:
-    "MQ Jabu-Jabu Branching Room Door to East Branch Room":
+    "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to East Branch Room":
       requires: "true"
       carry: "true"
 
@@ -384,7 +384,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "MQ Jabu-Jabu East Branch Room Door to Branching Room":
+    "MQ Jabu-Jabu East Branch Room Door to Branching Room (Back Forked Paths Main Room)":
       requires: "true"
       carry: "true"
   events:
@@ -395,7 +395,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "MQ Jabu-Jabu West Branch Room Door to Branching Room":
+    "MQ Jabu-Jabu West Branch Room Door to Branching Room (Back Forked Paths Main Room)":
       requires: "true"
       carry: "true"
   events:
@@ -406,7 +406,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "MQ Jabu-Jabu North West Branch Room Door to Branching Room":
+    "MQ Jabu-Jabu North West Branch Room Door to Branching Room (Back Forked Paths Main Room)":
       requires: "true"
       carry: "true"
   locations:
@@ -421,7 +421,7 @@
   exits:
     "Jabu-Jabu Basement Side Room GS Side": "has_hover_boots || (event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && (can_hookshot || can_swim)) || climb_anywhere"
   transitions:
-    "MQ Jabu-Jabu Basement Side Room Door to Basement":
+    "MQ Jabu-Jabu Basement Side Room Door to Basement (Main Room Bottom)":
       requires: "(can_swim || (is_adult && event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && climb_anywhere)) && event(JABU_MQ_BASEMENT_SIDE_BUTTON)"
       carry: "true"
   events:

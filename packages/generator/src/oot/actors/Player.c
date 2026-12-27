@@ -2358,6 +2358,7 @@ void Player_AfterInit(PlayState* play)
 
     Player_ResetKamaroMaskStateOoT(player);
     OotForm_Init(play, player);
+    Door_StartCrawl(play);
     sRutoRoom = -1;
 
     Player_SetLastSafePos(play, player);

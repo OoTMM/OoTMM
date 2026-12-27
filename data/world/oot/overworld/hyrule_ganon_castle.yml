@@ -6,7 +6,7 @@
     "GLOBAL": "true"
     "Market Castle Entry": "true"
     "Near Fairy Fountain Din": "has_explosives_or_hammer"
-    "Hyrule Castle Courtyard": "woke_talon_child || (has_hover_boots && (soul_talon || setting(skipZelda))) || climb_anywhere || hookshot_anywhere || can_use_deku_flower"
+    "Hyrule Castle Crawlspace Ledge": "woke_talon_child || (has_hover_boots && (soul_talon || setting(skipZelda))) || climb_anywhere || hookshot_anywhere || can_use_deku_flower"
     "Hyrule Castle Near Grotto": "true"
     "Hyrule Castle Gate": "true"
     "Hyrule Castle Ladder": "true"
@@ -104,13 +104,28 @@
     "Hyrule Castle Grotto": "is_child && hidden_grotto_storms"
     "Ganon Castle Exterior": "is_adult"
 
-"Hyrule Castle Courtyard":
+"Hyrule Castle Crawlspace Ledge":
   region: HYRULE_CASTLE
   age_change: false
   time: flow
   exits:
-    "GLOBAL": "true"
     "Hyrule Castle": "true"
+  transitions:
+    "Hyrule Castle Crawlspace to Courtyard":
+      requires: "can_crawl"
+      carry: "false"
+      vanilla: "true"
+
+"Hyrule Castle Courtyard":
+  region: HYRULE_CASTLE
+  age_change: false
+  time: flow
+  transitions:
+    "Hyrule Castle Courtyard Crawlspace to Castle":
+      requires: "true"
+      carry: "false"
+  exits:
+    "GLOBAL": "true"
   events:
     MEET_ZELDA: "soul_npc(SOUL_NPC_ZELDA)"
   locations:
@@ -193,7 +208,7 @@
   exits:
     "GLOBAL": "true"
     "Ganon Castle Exterior": "is_adult && event(BRIDGE_OPEN)"
-    "Hyrule Castle Courtyard": "is_child && trick(OOT_COURTYARD_FROM_GANON)"
+    "Hyrule Castle Crawlspace Ledge": "is_child && trick(OOT_COURTYARD_FROM_GANON)"
     "Hyrule Castle": "is_child"
     "Ganon Castle": "is_adult"
   events:

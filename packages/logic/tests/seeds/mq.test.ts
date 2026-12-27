@@ -76,7 +76,8 @@ const layouts: DoorLayoutCase[] = [
 
 test.each(layouts)('uses the physical doors and key pools for $name', async ({ mqDungeons, jpLayouts, keys }) => {
   const opts = options({ seed: 'MQ-DOORS', settings: {
-    erDoors: 'full', erDoorsVerticalHoles: true, erDoorsHorizontalHoles: true, erDoorsStaircases: true,
+    erDoors: 'full', erDoorsOverworld: 'mixed', erDoorsVerticalHoles: true, erDoorsHorizontalHoles: true, erDoorsStaircases: true,
+    erDoorsLostWoods: true, erDoorsWoodsOfMystery: true,
     mqDungeons, jpLayouts, smallKeyShuffleOot: keys,
   } });
   const { worlds: [world] } = await worldState(new Monitor({ onLog: () => {} }), opts);

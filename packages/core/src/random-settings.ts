@@ -874,6 +874,7 @@ export async function applyRandomSettings(rnd: OptionRandomSettings, oldSettings
       base.erIndoorsExtra = true;
       base.erOneWaysMajor = true;
       base.erOneWaysIkana = true;
+      base.erOneWaysPirateCurrents = true;
       base.erOneWaysSongs = true;
       base.erOneWaysStatues = true;
       base.erOneWaysOwls = true;
@@ -895,6 +896,7 @@ export async function applyRandomSettings(rnd: OptionRandomSettings, oldSettings
       base.erIndoorsExtra = booleanWeighted(random, 0.5);
       base.erOneWaysMajor = booleanWeighted(random, 0.5);
       base.erOneWaysIkana = booleanWeighted(random, 0.5);
+      base.erOneWaysPirateCurrents = booleanWeighted(random, 0.5);
       base.erOneWaysSongs = booleanWeighted(random, 0.5);
       base.erOneWaysStatues = booleanWeighted(random, 0.5);
       base.erOneWaysOwls = booleanWeighted(random, 0.5);

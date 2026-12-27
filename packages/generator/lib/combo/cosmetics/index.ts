@@ -330,6 +330,24 @@ class CosmeticsPass {
     return winners;
   }
 
+  private async resolveVoices(game: 'OoT' | 'MM', childFile: BufferPath | null, adultFile: BufferPath | null) {
+    const child = await resolvePlayerVoiceInput(await this.getPathBuffer(childFile), 'child');
+    const adult = await resolvePlayerVoiceInput(await this.getPathBuffer(adultFile), 'adult');
+    const voices = mergePlayerVoiceInputs(child, adult);
+
+    for (const slot of ['child', 'adult', 'ocarina'] as const) {
+      const value = voices[slot];
+      if (!value) continue;
+      const path = value === child[slot] ? childFile : adultFile;
+      const source = typeof path === 'string' ? path.split(/[\\/]/).pop() :
+        typeof File !== 'undefined' && path instanceof File ? path.name : undefined;
+      const label = slot === 'ocarina' ? 'Ocarina' : slot === 'child' ? 'Child Link' : 'Adult Link';
+      const count = value instanceof Map ? ` (${value.size} voice event${value.size === 1 ? '' : 's'})` : '';
+      this.logWriter.write(`${game} ${label} — ${source || 'Uploaded archive'}${count}`);
+    }
+    return voices;
+  }
+
   private async resolveModel(path: BufferPath | null, game: Game, age: 'adult' | 'child') {
     const pair = await resolvePlayerModelInput(await this.getPathBuffer(path), game, age);
     const file = typeof path === 'string' ? path.split(/[\\/]/).pop() :
@@ -915,35 +933,13 @@ class CosmeticsPass {
       }
     }
 
-    const ootChildVoiceInput = await resolvePlayerVoiceInput(
-      await this.getPathBuffer(c.voiceOotChildLink),
-      'child'
-    );
-
-    const ootAdultVoiceInput = await resolvePlayerVoiceInput(
-      await this.getPathBuffer(c.voiceOotAdultLink),
-      'adult'
-    );
-
-    const mmChildVoiceInput = await resolvePlayerVoiceInput(
-      await this.getPathBuffer(c.voiceMmChildLink),
-      'child'
-    );
-
-    const mmAdultVoiceInput = await resolvePlayerVoiceInput(
-      await this.getPathBuffer(c.voiceMmAdultLink),
-      'adult'
-    );
-
-    const ootVoices = mergePlayerVoiceInputs(
-      ootChildVoiceInput,
-      ootAdultVoiceInput
-    );
-
-    const mmVoices = mergePlayerVoiceInputs(
-      mmChildVoiceInput,
-      mmAdultVoiceInput
-    );
+    const hasVoiceInputs = c.voiceOotChildLink || c.voiceOotAdultLink || c.voiceMmChildLink || c.voiceMmAdultLink;
+    if (hasVoiceInputs) {
+      this.logWriter.write('Link audio');
+      this.logWriter.writeSectionHeader();
+    }
+    const ootVoices = await this.resolveVoices('OoT', c.voiceOotChildLink, c.voiceOotAdultLink);
+    const mmVoices = await this.resolveVoices('MM', c.voiceMmChildLink, c.voiceMmAdultLink);
 
     prepareLashVoices(this.builder, ootVoices, mmVoices);
 
@@ -966,7 +962,7 @@ class CosmeticsPass {
       this.patchSymbol('GERUDO_TUNIC', new Uint8Array([0x01]));
     }
 
-    const voices = c.voiceOotChildLink || c.voiceOotAdultLink || c.voiceMmChildLink || c.voiceMmAdultLink
+    const voices = hasVoiceInputs
       ? { oot: ootVoices, mm: mmVoices } : null;
     return { log: this.logWriter.emit() || null, voices };
   }

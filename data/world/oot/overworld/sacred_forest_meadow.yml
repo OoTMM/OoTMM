@@ -2,7 +2,7 @@
   region: SACRED_MEADOW
   exits:
     "GLOBAL": "true"
-    "Lost Woods Deep": "true"
+    "Lost Woods Meadow Approach": "true"
     "Sacred Meadow": "(is_child && can_clear_encounter(OOT_SACRED_MEADOW_CHILD_WOLFOS)) || is_adult || climb_anywhere || hookshot_anywhere"
     "Wolfos Grotto": "hidden_grotto_bomb"
   events:

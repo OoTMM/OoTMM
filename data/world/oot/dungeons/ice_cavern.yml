@@ -24,7 +24,7 @@
     "Ice Cavern After Boss Corridor Passage to Freezard Room":
       requires: "can_sink"
       carry: "false"
-    "Ice Cavern After Boss Corridor Door to Boss Room":
+    "Ice Cavern After Boss Corridor Door to Boss Room (Iron Boots)":
       requires: "can_sink"
       carry: "false"
 
@@ -135,7 +135,7 @@
   exits:
     "Ice Cavern End Water Pit": "event(ICE_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   transitions:
-    "Ice Cavern Boss Room Door to Pre-Boss Corridor":
+    "Ice Cavern Boss Room (Iron Boots) Door to Pre-Boss Corridor":
       requires: "event(ICE_FINAL_ROOM_CLEAR)"
       carry: "true"
   events:
@@ -149,7 +149,7 @@
   exits:
     "Ice Cavern End": "can_swim"
   transitions:
-    "Ice Cavern Boss Room Door to After Boss Corridor":
+    "Ice Cavern Boss Room (Iron Boots) Door to After Boss Corridor":
       requires: "can_sink"
       carry: "false"
 
@@ -157,7 +157,7 @@
   dungeon: IC
   transitions:
     "Ice Cavern Pre-Boss Corridor Passage to Block Room": "has_blue_fire || climb_anywhere || hookshot_anywhere"
-    "Ice Cavern Pre-Boss Corridor Door to Boss Room":
+    "Ice Cavern Pre-Boss Corridor Door to Boss Room (Iron Boots)":
       requires: "has_blue_fire || climb_anywhere || hookshot_anywhere"
       carry: "true"
   locations:

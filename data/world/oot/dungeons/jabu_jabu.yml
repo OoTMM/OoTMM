@@ -86,7 +86,7 @@
     "Jabu-Jabu Branching Room Door to Ruto Room":
       requires: "true"
       carry: "true"
-    "Jabu-Jabu Branching Room Door to North West Branch Room":
+    "Jabu-Jabu Branching Room Door to North West Branch Room (Compass)":
       requires: "event(RED_PARASITE)"
       carry: "true"
     "Jabu-Jabu Branching Room Door to North Branch Room":
@@ -95,10 +95,10 @@
     "Jabu-Jabu Branching Room Door to North East Branch Room":
       requires: "event(RED_PARASITE)"
       carry: "true"
-    "Jabu-Jabu Branching Room Door to West Branch Room":
+    "Jabu-Jabu Branching Room Door to West Branch Room (Map)":
       requires: "event(RUTO_AVAILABLE) || can_play_emptiness"
       carry: "true"
-    "Jabu-Jabu Branching Room Door to East Branch Room":
+    "Jabu-Jabu Branching Room Door to East Branch Room (Boomerang)":
       requires: "event(RUTO_AVAILABLE)"
       carry: "true"
 
@@ -107,7 +107,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "Jabu-Jabu East Branch Room Door to Branching Room":
+    "Jabu-Jabu East Branch Room (Boomerang) Door to Branching Room":
       requires: "true"
       carry: "true"
   locations:
@@ -120,7 +120,7 @@
     RED_PARASITE: "can_kill_jabu_parasites"
   dungeon: JJ
   transitions:
-    "Jabu-Jabu West Branch Room Door to Branching Room":
+    "Jabu-Jabu West Branch Room (Map) Door to Branching Room":
       requires: "true"
       carry: "true"
   locations:
@@ -131,7 +131,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "Jabu-Jabu North West Branch Room Door to Branching Room":
+    "Jabu-Jabu North West Branch Room (Compass) Door to Branching Room":
       requires: "can_clear_encounter(OOT_JABU_COMPASS_SHABOMS)"
       carry: "true"
   locations:
@@ -174,7 +174,7 @@
     "Jabu-Jabu Basement Door to Water Level Room":
       requires: "true"
       carry: "true"
-    "Jabu-Jabu Basement Door to Basement Side Room":
+    "Jabu-Jabu Basement Door to Basement Side Room (Muscle Block Room)":
       requires: "true"
       carry: "true"
   locations:
@@ -186,7 +186,7 @@
     has_ruto: "event(RUTO_AVAILABLE)"
   dungeon: JJ
   transitions:
-    "Jabu-Jabu Basement Side Room Door to Basement":
+    "Jabu-Jabu Basement Side Room (Muscle Block Room) Door to Basement":
       requires: "true"
       carry: "true"
   locations:

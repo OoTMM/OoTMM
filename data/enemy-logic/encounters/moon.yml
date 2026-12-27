@@ -1,2 +1,3 @@
+MM_MOON_DINOLFOS: "soul_dinolfos && (can_fight || can_use_deku_bubble || has_arrows)"
 MM_MOON_GARO_MASTER: "can_kill_garo_master_world"
 MM_MOON_IRON_KNUCKLE: "soul_iron_knuckle && (has_weapon || has_mask_goron || has_bombs || has_bombchu || (has_mask_blast && masks(5)))"

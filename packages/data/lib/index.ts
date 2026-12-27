@@ -34,3 +34,5 @@ export { default as ENEMY_SPAWN_OOT_TEMPLATES } from '../dist/lib/enemy-spawn-oo
 export { default as ENEMY_SPAWN_MM_ACTORS } from '../dist/lib/enemy-spawn-mm-actors.json';
 export { default as ENEMY_SPAWN_ACTOR_TYPES } from '../dist/lib/enemy-spawn-actor-types.json';
 export * from './enemy-spawn-addresses';
+
+export { default as OOTMM_LOGO } from '../dist/lib/ootmm-logo.json';

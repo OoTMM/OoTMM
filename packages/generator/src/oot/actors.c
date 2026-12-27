@@ -377,6 +377,17 @@ Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId
     int ret;
     Actor* actor;
 
+    if (actorId == ACTOR_BG_SPOT15_RRBOX && play->sceneId == SCE_OOT_RANCH_HOUSE_SILO &&
+        Door_IsSiloCrawlArrival())
+    {
+        if (x == -370.f && z == -170.f)
+            x = -310.f;
+        else if (x == -370.f && z == -110.f)
+            x = -250.f;
+        else if (x == -330.f && z == -50.f)
+            x = -310.f;
+    }
+
     variable = Door_ApplyLock(play, actorId, variable);
     if (comboIsForeignEnemyActor(actorId))
         return comboSpawnForeignEnemy(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable, 0x7f, 0x3ff, NULL);
@@ -660,6 +671,8 @@ static void JabuTentacle_Talk(Actor* tentacle, PlayState* play)
 
 void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
+    if (this == (Actor*)GET_PLAYER(play) && Door_FreezePassage(play))
+        return;
     if (this->id == ACTOR_EN_HOLL && Door_UpdatePassage(play, this))
         return;
     int ignorePlayer;

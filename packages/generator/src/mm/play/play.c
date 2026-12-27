@@ -50,6 +50,11 @@ u32 Play_EntranceForOverride(u32 entrance)
 
     switch (entrance)
     {
+    case ENTR_MM_PIRATE_FORTRESS_MINE_CURRENT:
+        if (gPlay->sceneId == SCE_MM_PIRATE_FORTRESS_INTERIOR &&
+            GET_PLAYER(gPlay)->actor.world.pos.x > 1385.f)
+            return ENTR_MM_PIRATE_FORTRESS_GATE_CURRENT;
+        return entrance;
     case ENTR_MM_GROTTO_TYPE_GENERIC:
         switch (gGrottoData & 0x1f)
         {
@@ -297,6 +302,9 @@ static const u8 kGrottoDataGeneric[] = { 0x1a, 0x1f, 0x1e, 0x1c, 0x1d, 0x1b, 0x1
 
 u32 Play_ApplyCustomEntrance(u32 entrance)
 {
+    if (entrance == ENTR_MM_PIRATE_FORTRESS_GATE_CURRENT)
+        return ENTR_MM_PIRATE_FORTRESS_MINE_CURRENT;
+
     if (entrance >= 0x20000 && entrance <= 0x2ffff)
         return Door_DecodeEntrance(entrance);
 
@@ -870,6 +878,10 @@ PATCH_CALL(0x80168f48, Play_DrawMainWrapper);
 void Play_MainWrapper(PlayState* play)
 {
     Player* link;
+    int passageFrozen = Door_FreezePassage(play);
+    if (passageFrozen)
+        play->state.input[0] = (Input){ 0 };
+
     /* Auto-press A during credits */
     if (g.isCredits)
         play->state.input[0].press.button = (play->state.frameCount & 1) ? A_BUTTON : 0;
@@ -881,7 +893,8 @@ void Play_MainWrapper(PlayState* play)
     comboCacheGarbageCollect();
     comboObjectsGC();
     link = GET_PLAYER(play);
-    Player_TryUpdateForm(link, play);
+    if (!passageFrozen)
+        Player_TryUpdateForm(link, play);
 
     if (gSaveContext.gameMode == GAMEMODE_NORMAL)
         Multi_Update(play);

@@ -39,7 +39,19 @@ class LogicPipeline<State> {
   }
 };
 
+function entranceGraph(world: World) {
+  return Object.fromEntries(Object.entries(world.areas).filter(([, a]) => !a.carrying).map(([id, a]) => [id, {
+    parent: a.doorParent,
+    physical: typeof a.doorRoom === 'number' ? a.doorRoom : undefined,
+    dungeon: a.dungeon ?? undefined,
+    region: a.region,
+    exits: Object.keys(a.exits).filter(to => a.exits[to].type !== 'false' && !world.areas[to]?.carrying),
+    locations: Object.keys(a.locations),
+  }]));
+}
+
 export type LogicResultWorld = {
+  entranceGraph?: ReturnType<typeof entranceGraph>;
   resolvedFlags: ResolvedWorldFlags;
   enemyPlan: EnemyPlan;
   prices: number[];
@@ -257,6 +269,7 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
       doorLocks: w.roomExchanges && new Map(Object.entries(w.areas).flatMap(([area, { doorLock }]) =>
         doorLock ? [[area, { id: doorLock.id, key: doorLock.key.id }] as const] : [])),
       entranceOverrides: physicalEntrances(w),
+      entranceGraph: opts.settings.generateSpoilerLog && (w.entranceOverrides.size || w.enemyPlan.length) ? entranceGraph(w) : undefined,
       bossIds: w.bossIds,
       songEventsOot: w.songEventsOot,
       songEventsMm: w.songEventsMm,

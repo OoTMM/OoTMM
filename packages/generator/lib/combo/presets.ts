@@ -474,6 +474,7 @@ const ALLSANITY_HELL: PartialDeep<Settings> = {
   erOneWays: 'full',
   erOneWaysAnywhere: true,
   erOneWaysIkana: true,
+  erOneWaysPirateCurrents: true,
   erOneWaysMajor: true,
   erOneWaysOwls: true,
   erOneWaysSongs: true,

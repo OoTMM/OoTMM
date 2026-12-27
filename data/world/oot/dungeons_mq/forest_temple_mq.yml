@@ -20,7 +20,7 @@
   exits: #Maybe make the upper branches where the event takes place its own region?
     "Forest Temple": "true"
   transitions:
-    "MQ Forest Temple Entrance Room Door to Entrance Hall":
+    "MQ Forest Temple Entrance Room (First Room) Door to Entrance Hall":
       requires: "true"
       carry_out: "false"
   events: #longshot is for action shuffle and not being able to climb; redundant currently with can_hookshot within the has_ranged_weapon macro
@@ -33,7 +33,7 @@
   exits:
     "Forest Temple Initial Hallway Navigation": "get_past_skulltulas"
   transitions:
-    "MQ Forest Temple Entrance Hall Door to Entrance Room":
+    "MQ Forest Temple Entrance Hall Door to Entrance Room (First Room)":
       requires: "true"
       carry_out: "false"
 
@@ -102,14 +102,14 @@
     "MQ Forest Temple Before Lower Mini Boss Room Door to Main Room":
       requires: "true"
       carry_out: "false"
-    "MQ Forest Temple Before Lower Mini Boss Room Door to Mini Boss Room":
+    "MQ Forest Temple Before Lower Mini Boss Room Door to Mini Boss Room (Bow)":
       requires: "is_child || can_play_time"
       carry: "true"
 
 "Forest Temple Lower Section Of Stalfos Battle Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Mini Boss Room Door to Before Lower Mini Boss Room":
+    "MQ Forest Temple Mini Boss Room (Bow) Door to Before Lower Mini Boss Room":
       requires: "event(FOREST_MQ_UNDER_STALFOS_BATTLE_WOLFOS_CLEAR)"
       carry: "true"
   events:
@@ -126,7 +126,7 @@
 "Forest Temple Hallway Before Climbing Block Puzzle Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Before Maze Room Door to Maze Room":
+    "MQ Forest Temple Before Maze Room Door to Maze Room (Climb Room)":
       requires: "event(FOREST_MQ_HALLWAY_BEFORE_CLIMBING_BLOCKS_STALFOS_CLEAR)"
       carry: "true"
     "MQ Forest Temple Before Maze Room Door to Main Room":
@@ -144,7 +144,7 @@
     "Forest Temple Climbing Block Puzzle Room Second Block Floor": "climb_anywhere || longshot_anywhere"
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "climb_anywhere || longshot_anywhere || (can_hookshot && event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ICE_PLATFORM_SHORTCUT))"
   transitions:
-    "MQ Forest Temple Maze Room Door to Before Maze Room":
+    "MQ Forest Temple Maze Room (Climb Room) Door to Before Maze Room":
       requires: "true"
       carry: "true"
   events:
@@ -159,7 +159,7 @@
   exits:
     "Forest Temple Climbing Block Puzzle Room Ground Floor": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)"
   transitions:
-    "MQ Forest Temple Maze Room Door to West Garden":
+    "MQ Forest Temple Maze Room (Climb Room) Door to West Garden":
       requires: "true"
       carry_out: "false"
   events:
@@ -209,7 +209,7 @@
   exits:
     "Forest Temple Climbing Block Puzzle Room After Second Block Floor Crystal Switch Landing": "true"
   transitions:
-    "MQ Forest Temple Maze Room Door to First Twistable Room":
+    "MQ Forest Temple Maze Room (Climb Room) Door to First Twistable Room":
       requires: "true"
       carry: "true"
 
@@ -223,7 +223,7 @@
     "MQ Forest Temple Western Twisting Hallway Block Push Side Hole to Floormaster Battle Room Below Hallway":
       requires: "event(FOREST_TWISTED_HALL)"
       vanilla: "cond(setting(hookshotAnywhereOot, logical) || climb_anywhere || trick(OOT_FOREST_MQ_CLIMBING_BLOCK_ROOM_TWIST_SWITCH_EARLY), event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_FAR), true)"
-    "MQ Forest Temple First Twistable Room Door to Maze Room":
+    "MQ Forest Temple First Twistable Room Door to Maze Room (Climb Room)":
       requires: "true"
       carry: "true"
 
@@ -251,7 +251,7 @@
     "Forest Temple West Garden Ground Area": "true"
     "Forest Temple West Garden Ledge Above Well": "has_hover_boots || hookshot_anywhere || climb_anywhere"
   transitions:
-    "MQ Forest Temple West Garden Door to Maze Room":
+    "MQ Forest Temple West Garden Door to Maze Room (Climb Room)":
       requires: "true"
       carry_out: "false"
     "MQ Forest Temple West Garden Door to Floormaster Room":
@@ -414,7 +414,7 @@
   exits:
     "Forest Temple East Garden Hill With Chest": "true"
   transitions:
-    "MQ Forest Temple East Garden Door to Checkerboard Room":
+    "MQ Forest Temple East Garden Door to Checkerboard Room (Falling Ceiling)":
       requires: "true"
       carry: "true"
 
@@ -453,17 +453,17 @@
   exits:
     "Forest Temple Western Twisting Hallway Block Push Side": "event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_CLOSE) || event(FOREST_MQ_CLIMBING_BLOCK_ROOM_ALCOVE_SWITCH_EARLY)"
   transitions:
-    "MQ Forest Temple First Twistable Room Door to Red Poe Room":
+    "MQ Forest Temple First Twistable Room Door to Red Poe Room (Map)":
       requires: "true"
       carry: "true"
 
 "Forest Temple Red Poe Paintings Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Red Poe Room Door to Mini Boss Room":
+    "MQ Forest Temple Red Poe Room (Map) Door to Mini Boss Room (Bow)":
       requires: "true"
       carry: "true"
-    "MQ Forest Temple Red Poe Room Door to First Twistable Room":
+    "MQ Forest Temple Red Poe Room (Map) Door to First Twistable Room":
       requires: "true"
       carry: "true"
   locations:
@@ -474,10 +474,10 @@
 "Forest Temple Upper Section Of Stalfos Battle Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Mini Boss Room Door to Blue Poe Room":
+    "MQ Forest Temple Mini Boss Room (Bow) Door to Blue Poe Room (Compass)":
       requires: "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
       carry: "true"
-    "MQ Forest Temple Mini Boss Room Door to Red Poe Room":
+    "MQ Forest Temple Mini Boss Room (Bow) Door to Red Poe Room (Map)":
       requires: "event(FOREST_MQ_BOW_ROOM_STALFOS_BATTLE_CLEAR)"
       carry: "true"
   locations:
@@ -493,10 +493,10 @@
 "Forest Temple Blue Poe Paintings Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Blue Poe Room Door to Second Twistable Room":
+    "MQ Forest Temple Blue Poe Room (Compass) Door to Second Twistable Room":
       requires: "true"
       carry: "true"
-    "MQ Forest Temple Blue Poe Room Door to Mini Boss Room":
+    "MQ Forest Temple Blue Poe Room (Compass) Door to Mini Boss Room (Bow)":
       requires: "true"
       carry: "true"
   locations:
@@ -513,7 +513,7 @@
     "Forest Temple Eastern Twisting Hallway Red Pool Side": "true"
     "Forest Temple Wallmaster East": "soul_wallmaster"
   transitions:
-    "MQ Forest Temple Second Twistable Room Door to Blue Poe Room":
+    "MQ Forest Temple Second Twistable Room Door to Blue Poe Room (Compass)":
       requires: "true"
       carry: "true"
 
@@ -523,15 +523,15 @@
     "Forest Temple Eastern Twisting Hallway Blue Poe Side": "true"
     "Forest Temple Wallmaster East": "soul_wallmaster"
   transitions:
-    "MQ Forest Temple Eastern Twisting Hallway Red Pool Side Hole to Checkerboard Room": "event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE)"
-    "MQ Forest Temple Second Twistable Room Door to Twist Switch Room":
+    "MQ Forest Temple Eastern Twisting Hallway Red Pool Side Hole to Checkerboard Room (Falling Ceiling)": "event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE)"
+    "MQ Forest Temple Second Twistable Room Door to Twist Switch Room (Spinning Red Pool Room)":
       requires: "true"
       carry: "true"
 
 "Forest Temple Spinning Red Pool Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Twist Switch Room Door to Second Twistable Room":
+    "MQ Forest Temple Twist Switch Room (Spinning Red Pool Room) Door to Second Twistable Room":
       requires: "true"
       carry: "true"
   locations:
@@ -544,13 +544,13 @@
 "Forest Temple Checkerboard Room":
   dungeon: Forest
   transitions:
-    "MQ Forest Temple Checkerboard Room Hole to Eastern Twisting Hallway Red Pool Side":
+    "MQ Forest Temple Checkerboard Room (Falling Ceiling) Hole to Eastern Twisting Hallway Red Pool Side":
       requires: "true"
       vanilla: "event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE) && longshot_anywhere && climb_anywhere"
-    "MQ Forest Temple Checkerboard Room Door to East Garden":
+    "MQ Forest Temple Checkerboard Room (Falling Ceiling) Door to East Garden":
       requires: "event(FOREST_MQ_CHECKERBOARD_SWITCH_GARDEN_DOOR)"
       carry: "true"
-    "MQ Forest Temple Checkerboard Room Door to Green Poe Room":
+    "MQ Forest Temple Checkerboard Room (Falling Ceiling) Door to Green Poe Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -565,7 +565,7 @@
     "MQ Forest Temple Green Poe Room Door to After Green Poe Room":
       requires: "event(FOREST_MQ_AMY_CLEAR)"
       carry: "true"
-    "MQ Forest Temple Green Poe Room Door to Checkerboard Room":
+    "MQ Forest Temple Green Poe Room Door to Checkerboard Room (Falling Ceiling)":
       requires: "true"
       carry_out: "false"
   locations:

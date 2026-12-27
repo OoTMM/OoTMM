@@ -49,10 +49,23 @@
   exits:
     "GLOBAL": "true"
     "Lon Lon Ranch": "rusty_key(RUSTY_KEY_SILO)"
+  transitions:
+    "Lon Lon Ranch Silo Cows Crawlspace to Heart Piece":
+      requires: "can_crawl"
+      carry: "false"
   locations:
-    "Lon Lon Ranch Silo HP": "can_crawl"
     "Lon Lon Ranch Silo Cow Front": "cow"
     "Lon Lon Ranch Silo Cow Back": "cow"
+
+"Lon Lon Ranch Silo Heart Piece":
+  region: LON_LON_RANCH
+  age_change: false
+  transitions:
+    "Lon Lon Ranch Silo Heart Piece Crawlspace to Cows":
+      requires: "can_crawl"
+      carry: "false"
+  locations:
+    "Lon Lon Ranch Silo HP": "true"
 
 "Lon Lon Ranch House":
   region: ENTRANCE

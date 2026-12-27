@@ -55,8 +55,15 @@
   locations:
     "Pirate Fortress Sewers Chest 1": "underwater_walking_strict"
 
+"Pirate Fortress Moat Current Landing":
+  dungeon: PF
+  exits:
+    "Pirate Fortress Entrance": "can_swim"
+
 "Pirate Fortress Sewers Mine Channel":
   region: PIRATE_FORTRESS_SEWERS
+  exits:
+    "Pirate Fortress Moat Current Landing": "can_swim_or_sink"
   transitions:
     "Pirate Fortress Sewers Mine Channel Passage to Blocks":
       requires: "underwater_walking_strict"
@@ -80,7 +87,6 @@
   exits:
     "Pirate Fortress Sewers Cage Room Landing": "true"
     "GLOBAL": "true"
-    "Pirate Fortress Entrance": "true"
     "Pirate Fortress Sewers Gate Tunnel": "has_weapon_range || (has_hover_boots && can_activate_crystal)"
   locations:
     "Pirate Fortress Sewers Chest 2": "underwater_walking"
@@ -130,7 +136,7 @@
   region: PIRATE_FORTRESS_SEWERS
   exits:
     "GLOBAL": "true"
-    "Pirate Fortress Entrance": "true"
+    "Pirate Fortress Moat Current Landing": "can_swim_or_sink"
   locations:
     "Pirate Fortress Sewers Pot Waterway 1": "true"
     "Pirate Fortress Sewers Pot Waterway 2": "true"

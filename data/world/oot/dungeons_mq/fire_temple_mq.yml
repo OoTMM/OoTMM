@@ -17,7 +17,7 @@
     "Fire Temple Entrance": "true"
     "Fire Temple Upper Lobby": "is_adult || (is_child && (climb_anywhere || hookshot_anywhere))"
   transitions:
-    "MQ Fire Temple Entrance Room Door to Hammer Loop Jail":
+    "MQ Fire Temple Entrance Room Door to Hammer Loop Jail (Map)":
       requires: "true"
       carry: "true"
     "MQ Fire Temple Entrance Room Door to Hammer Loop First Room":
@@ -32,7 +32,7 @@
   exits:
     "Fire Temple Hammer Loop Goron Cell Map Chest Side": "event(FIRE_MQ_MAP_CHEST_HAMMER_SWITCH)"
   transitions:
-    "MQ Fire Temple Hammer Loop Jail Door to Entrance Room":
+    "MQ Fire Temple Hammer Loop Jail (Map) Door to Entrance Room":
       requires: "event(FIRE_MQ_1ST_GORON_LIKELIKE)"
       carry: "true"
   events:
@@ -117,7 +117,7 @@
 "Fire Temple Hammer Loop Iron Knuckle Room":
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Small Floor Tiles Room Door to Hammer Loop Flare Dancer Room":
+    "MQ Fire Temple Small Floor Tiles Room Door to Hammer Loop Flare Dancer Room (Hammer)":
       requires: "event(FIRE_MQ_HAMMER_LOOP_KNUCKLE_CLEAR)"
       carry: "true"
     "MQ Fire Temple Small Floor Tiles Room Door to Hammer Loop First Room":
@@ -139,10 +139,10 @@
 "Fire Temple Hammer Loop Flare Dancer Room":
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Hammer Loop Flare Dancer Room Door to Hammer Loop Jail":
+    "MQ Fire Temple Hammer Loop Flare Dancer Room (Hammer) Door to Hammer Loop Jail (Map)":
       requires: "event(FIRE_MQ_HAMMER_LOOP_FLARE_DANCER_CLEAR)"
       carry: "true"
-    "MQ Fire Temple Hammer Loop Flare Dancer Room Door to Small Floor Tiles Room":
+    "MQ Fire Temple Hammer Loop Flare Dancer Room (Hammer) Door to Small Floor Tiles Room":
       requires: "true"
       carry: "true"
   events:
@@ -155,7 +155,7 @@
   exits:
     "Fire Temple Hammer Loop Goron Cell Like Like Side": "event(FIRE_MQ_MAP_CHEST_HAMMER_SWITCH)"
   transitions:
-    "MQ Fire Temple Hammer Loop Jail Door to Hammer Loop Flare Dancer Room":
+    "MQ Fire Temple Hammer Loop Jail (Map) Door to Hammer Loop Flare Dancer Room (Hammer)":
       requires: "true"
       carry: "true"
   events:
@@ -199,7 +199,7 @@
   exits:
     "Fire Temple 1F Lava Bridge Room Main": "has_tunic_goron"
   transitions:
-    "MQ Fire Temple Lava Bridge Room Door to Large Floor Tiles Room":
+    "MQ Fire Temple Lava Bridge Room Door to Large Floor Tiles Room (Boss Key)":
       requires: "has_tunic_goron && event(FIRE_MQ_LAVA_BRIDGE_ROOM_TORCHES)"
       carry: "true"
 
@@ -208,7 +208,7 @@
     has_fire: "true"
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Large Floor Tiles Room Door to Lava Bridge Room":
+    "MQ Fire Temple Large Floor Tiles Room (Boss Key) Door to Lava Bridge Room":
       requires: "true"
       carry: "true"
   locations:
@@ -254,7 +254,7 @@
     has_fire: "true"
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Lava Elevator Room Door to Beneath Boulder Maze Room":
+    "MQ Fire Temple Lava Elevator Room Door to Beneath Boulder Maze Room (Shortcut Room)":
       requires: "has_tunic_goron_strict"
       carry_out: "false"
     "MQ Fire Temple Lava Elevator Room Door to Lava Bridge Room":
@@ -270,10 +270,10 @@
   exits:
     "Fire Temple Shortcut Cage Under Maze": "event(FIRE_MQ_MAZE_SHORTCUT_SWITCH)"
   transitions:
-    "MQ Fire Temple Beneath Boulder Maze Room Door to Lava Elevator Room":
+    "MQ Fire Temple Beneath Boulder Maze Room (Shortcut Room) Door to Lava Elevator Room":
       requires: "true"
       carry_out: "false"
-    "MQ Fire Temple Beneath Boulder Maze Room Door to Boulder Maze Room":
+    "MQ Fire Temple Beneath Boulder Maze Room (Shortcut Room) Door to Boulder Maze Room":
       requires: "(event(FIRE_MQ_ROOM_BEFORE_MAZE_HOOKSHOT_TARGET) && can_hookshot) || climb_anywhere || hookshot_anywhere"
       carry_out: "false"
   events:
@@ -315,7 +315,7 @@
     "MQ Fire Temple Boulder Maze Room Door to Above Lava Bridge Room":
       requires: "!setting(erDoors, none)"
       carry: "true"
-    "MQ Fire Temple Boulder Maze Room Door to Beneath Boulder Maze Room":
+    "MQ Fire Temple Boulder Maze Room Door to Beneath Boulder Maze Room (Shortcut Room)":
       requires: "true"
       carry_out: "false"
   events:
@@ -340,7 +340,7 @@
   exits:
     "Fire Temple Maze Room Lower": "true" #Might be solid from other side, need to see in door rando.
   transitions:
-    "MQ Fire Temple Boulder Maze Room Door to Boulder Maze Jail":
+    "MQ Fire Temple Boulder Maze Room Door to Boulder Maze Jail (Maze Side Room)":
       requires: "event(FIRE_MQ_MAZE_ROOM_BLUE_SWITCH)"
       carry: "true"
   events:
@@ -364,7 +364,7 @@
 "Fire Temple Maze Room Side Room":
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Boulder Maze Jail Door to Boulder Maze Room":
+    "MQ Fire Temple Boulder Maze Jail (Maze Side Room) Door to Boulder Maze Room":
       requires: "true"
       carry: "true"
   locations:
@@ -393,17 +393,17 @@
     "Fire Temple Maze Room Upper": "true"
     "Fire Temple Maze Room Lower": "true"
   transitions:
-    "MQ Fire Temple Boulder Maze Room Door to Above Boulder Maze Room":
+    "MQ Fire Temple Boulder Maze Room Door to Above Boulder Maze Room (East Climb)":
       requires: "true"
       carry_out: "false"
 
 "Fire Temple Tower Above Maze First Room":
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Above Boulder Maze Room Door to Boulder Maze Room":
+    "MQ Fire Temple Above Boulder Maze Room (East Climb) Door to Boulder Maze Room":
       requires: "true"
       carry_out: "false"
-    "MQ Fire Temple Above Boulder Maze Room Door to Highest East Room":
+    "MQ Fire Temple Above Boulder Maze Room (East Climb) Door to Highest East Room (Burning Block)":
       requires: "can_hookshot"
       carry: "true"
   locations:
@@ -416,7 +416,7 @@
   dungeon: Fire
   transitions:
     "MQ Fire Temple Tower Above Maze Burning Block Room East Tower Hole to Inside Maze Narrow Paths Room": "true"
-    "MQ Fire Temple Highest East Room Door to Above Boulder Maze Room":
+    "MQ Fire Temple Highest East Room (Burning Block) Door to Above Boulder Maze Room (East Climb)":
       requires: "true"
       carry: "true"
   events:
@@ -537,7 +537,7 @@
     "Fire Temple Fire Walls Room Large Fire Wall Side": "hookshot_anywhere || climb_anywhere"
     "Fire Temple Fire Walls Room Area After Large Fire Wall": "hookshot_anywhere || climb_anywhere"
   transitions:
-    "MQ Fire Temple Fire Wall Maze Room Door to Fire Wall Maze Jail":
+    "MQ Fire Temple Fire Wall Maze Room Door to Fire Wall Maze Jail (Fire Walls Side Room)":
       requires: "true"
       carry_out: "false"
   locations:
@@ -547,7 +547,7 @@
 "Fire Temple Fire Walls Room Side Room":
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Fire Wall Maze Jail Door to Fire Wall Maze Room":
+    "MQ Fire Temple Fire Wall Maze Jail (Fire Walls Side Room) Door to Fire Wall Maze Room":
       requires: "true"
       carry_out: "false"
   locations:
@@ -625,7 +625,7 @@
 "Fire Temple Tower After Flare Dancer First Room":
   dungeon: Fire
   transitions:
-    "MQ Fire Temple Before Highest West Room Door to Highest West Room":
+    "MQ Fire Temple Before Highest West Room Door to Highest West Room (Topmost)":
       requires: "true"
       carry_out: "false"
     "MQ Fire Temple Before Highest West Room Door to Flare Dancer Elevator Room":
@@ -640,7 +640,7 @@
     "Fire Temple Tower After Flare Dancer Area Before Staircase": "event(FIRE_MQ_TOWER_TOP_HAMMER_SWITCH_BEFORE_STAIRCASE)"
   transitions:
     "MQ Fire Temple Tower After Flare Dancer Pit Room West Tower Hole to Fire Walls Middle Hallway Lower": "true"
-    "MQ Fire Temple Highest West Room Door to Before Highest West Room":
+    "MQ Fire Temple Highest West Room (Topmost) Door to Before Highest West Room":
       requires: "true"
       carry_out: "false"
   events:
@@ -654,7 +654,7 @@
   exits:
     "Fire Temple Tower After Flare Dancer Pit Room": "event(FIRE_MQ_TOWER_TOP_HAMMER_SWITCH_BEFORE_STAIRCASE) && ((event(FIRE_MQ_TOWER_AFTER_FLARE_DANCER_CRYSTAL_SWITCH_FROM_BELOW) && can_hookshot) || hookshot_anywhere || climb_anywhere)"
   transitions:
-    "MQ Fire Temple Highest West Room Door to After Highest West Room":
+    "MQ Fire Temple Highest West Room (Topmost) Door to After Highest West Room (Staircase)":
       requires: "true"
       carry_out: "false"
   events:
@@ -665,7 +665,7 @@
   exits:
     "Fire Temple Tower After Flare Dancer Staircase Lower Alcove": "event(FIRE_MQ_STAIRCASE_LOWERED)"
   transitions:
-    "MQ Fire Temple After Highest West Room Door to Highest West Room":
+    "MQ Fire Temple After Highest West Room (Staircase) Door to Highest West Room (Topmost)":
       requires: "true"
       carry_out: "false"
   events:
@@ -678,7 +678,7 @@
   exits:
     "Fire Temple Tower After Flare Dancer Staircase Upper": "event(FIRE_MQ_STAIRCASE_LOWERED)"
   transitions:
-    "MQ Fire Temple After Highest West Room Door to Fire Wall Maze Room":
+    "MQ Fire Temple After Highest West Room (Staircase) Door to Fire Wall Maze Room":
       requires: "event(FIRE_MQ_STAIRCASE_LOWERED) && can_hookshot"
       carry: "true"
 
@@ -688,7 +688,7 @@
     "Fire Temple Fire Walls Room Pillar Side": "event(FIRE_MQ_HIGH_LEDGE_AFTER_STAIRCASE_PILLAR)" #TODO: Connect to ledge region after room rewrite
     #"Fire Temple Tower After Flare Dancer Staircase Lower Alcove": "false"
   transitions:
-    "MQ Fire Temple Fire Wall Maze Room Door to After Highest West Room":
+    "MQ Fire Temple Fire Wall Maze Room Door to After Highest West Room (Staircase)":
       requires: "!setting(erDoors, none)"
       carry: "true"
   events:

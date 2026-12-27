@@ -8,10 +8,10 @@
     "Gerudo Training Grounds Entrance Room Door to Maze Entry Room":
       requires: "true"
       carry: "true"
-    "Gerudo Training Grounds Entrance Room Door to Fire Ring Room":
+    "Gerudo Training Grounds Entrance Room Door to Fire Ring Room (Lizalfos)":
       requires: "true"
       carry: "true"
-    "Gerudo Training Grounds Entrance Room Door to Sand Room":
+    "Gerudo Training Grounds Entrance Room Door to Sand Room (Stalfos)":
       requires: "true"
       carry: "true"
   locations:
@@ -22,10 +22,10 @@
 "Gerudo Training Grounds Sand Room":
   dungeon: GTG
   transitions:
-    "Gerudo Training Grounds Sand Room Door to Slopes Room":
+    "Gerudo Training Grounds Sand Room (Stalfos) Door to Slopes Room":
       requires: "can_clear_encounter(OOT_GTG_STALFOS)"
       carry: "true"
-    "Gerudo Training Grounds Sand Room Door to Entrance Room":
+    "Gerudo Training Grounds Sand Room (Stalfos) Door to Entrance Room":
       requires: "can_clear_encounter(OOT_GTG_STALFOS)"
       carry: "true"
   locations:
@@ -42,7 +42,7 @@
     "Gerudo Training Grounds Slopes End": "can_hookshot || can_use_deku_flower || climb_anywhere"
     "Gerudo Training Grounds Wallmaster": "soul_wallmaster"
   transitions:
-    "Gerudo Training Grounds Slopes Room Door to Sand Room":
+    "Gerudo Training Grounds Slopes Room Door to Sand Room (Stalfos)":
       requires: "true"
       carry: "true"
   locations:
@@ -57,7 +57,7 @@
   exits:
     "Gerudo Training Grounds Slopes": "can_hookshot || can_use_deku_flower || climb_anywhere"
   transitions:
-    "Gerudo Training Grounds Slopes Room Door to Push Block Room":
+    "Gerudo Training Grounds Slopes Room Door to Push Block Room (Near Block)":
       requires: "silver_rupees_gtg_slopes"
       carry: "true"
 
@@ -67,7 +67,7 @@
     "Gerudo Training Grounds Silver Block Passage": "event(GTG_SILVER_BLOCK_PUSH)"
     "Gerudo Training Grounds Push Block Room Ledge": "(can_hookshot || climb_anywhere) && has_lens"
   transitions:
-    "Gerudo Training Grounds Push Block Room Door to Slopes Room":
+    "Gerudo Training Grounds Push Block Room (Near Block) Door to Slopes Room":
       requires: "true"
       carry: "true"
   events:
@@ -80,7 +80,7 @@
   exits:
     "Gerudo Training Grounds Left Side": "event(GTG_SILVER_BLOCK_PUSH)"
   transitions:
-    "Gerudo Training Grounds Push Block Room Door to Push Block Side Room":
+    "Gerudo Training Grounds Push Block Room (Near Block) Door to Push Block Side Room (Behind Block)":
       requires: "event(GTG_LIKE_LIKE_ROOM)"
       carry: "true"
 
@@ -89,7 +89,7 @@
   exits:
     "Gerudo Training Grounds Left Side": "has_lens"
   transitions:
-    "Gerudo Training Grounds Push Block Room Door to Statue Room":
+    "Gerudo Training Grounds Push Block Room (Near Block) Door to Statue Room (Eye Statue)":
       requires: "true"
       carry: "true"
   events:
@@ -98,7 +98,7 @@
 "Gerudo Training Grounds After Block":
   dungeon: GTG
   transitions:
-    "Gerudo Training Grounds Push Block Side Room Door to Push Block Room":
+    "Gerudo Training Grounds Push Block Side Room (Behind Block) Door to Push Block Room (Near Block)":
       requires: "true"
       carry: "true"
   locations:
@@ -112,10 +112,10 @@
   exits:
     "Gerudo Training Grounds Statue": "true"
   transitions:
-    "Gerudo Training Grounds Statue Room Door to Push Block Room":
+    "Gerudo Training Grounds Statue Room (Eye Statue) Door to Push Block Room (Near Block)":
       requires: "true"
       carry: "true"
-    "Gerudo Training Grounds Statue Room Door to Above Maze Room":
+    "Gerudo Training Grounds Statue Room (Eye Statue) Door to Above Maze Room (Maze Upper Cage)":
       requires: "can_use_bow"
       carry: "true"
   locations:
@@ -126,7 +126,7 @@
     has_fire: "true"
   dungeon: GTG
   transitions:
-    "Gerudo Training Grounds Above Maze Room Door to Statue Room":
+    "Gerudo Training Grounds Above Maze Room (Maze Upper Cage) Door to Statue Room (Eye Statue)":
       requires: "true"
       carry: "true"
   locations:
@@ -135,10 +135,10 @@
 "Gerudo Training Grounds Right Side":
   dungeon: GTG
   transitions:
-    "Gerudo Training Grounds Fire Ring Room Door to Entrance Room":
+    "Gerudo Training Grounds Fire Ring Room (Lizalfos) Door to Entrance Room":
       requires: "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
       carry: "true"
-    "Gerudo Training Grounds Fire Ring Room Door to Lava Room":
+    "Gerudo Training Grounds Fire Ring Room (Lizalfos) Door to Lava Room":
       requires: "can_clear_encounter(OOT_GTG_BEAMOS_ROOM)"
       carry: "true"
   locations:
@@ -158,7 +158,7 @@
     "Gerudo Training Grounds Lava Room Door to Water Room":
       requires: "silver_rupees_gtg_lava"
       carry: "true"
-    "Gerudo Training Grounds Lava Room Door to Fire Ring Room":
+    "Gerudo Training Grounds Lava Room Door to Fire Ring Room (Lizalfos)":
       requires: "true"
       carry: "true"
   locations:
@@ -247,7 +247,7 @@
 "Gerudo Training Grounds Hammer":
   dungeon: GTG
   transitions:
-    "Gerudo Training Grounds Hammer Statues Room Door to Statue Room":
+    "Gerudo Training Grounds Hammer Statues Room Door to Statue Room (Eye Statue)":
       requires: "can_hammer && can_hit_eye_switch"
       carry: "true"
     "Gerudo Training Grounds Hammer Statues Room Door to Lava Room":
@@ -263,7 +263,7 @@
   exits:
     "Gerudo Training Grounds Upper": "climb_anywhere || hookshot_anywhere"
   transitions:
-    "Gerudo Training Grounds Statue Room Door to Hammer Statues Room":
+    "Gerudo Training Grounds Statue Room (Eye Statue) Door to Hammer Statues Room":
       requires: "true"
       carry: "true"
   locations:

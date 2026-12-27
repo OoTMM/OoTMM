@@ -15,6 +15,7 @@ export type WorldArea = {
   doorParent?: string;
   carrying?: string;
   doorRoom?: number | string;
+  doorSection?: number | string;
   doorLock?: { id: number; room: string; key: Item; ring: Item };
   exits: ExprMap;
   events: ExprMap;

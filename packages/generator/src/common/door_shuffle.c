@@ -8,6 +8,7 @@
 #include <combo/dungeon_controls.h>
 #if defined(GAME_OOT)
 # include <combo/oot/actors/Door_Shutter.h>
+# include <combo/oot/player_action.h>
 #endif
 
 static u32 sDoorEntrance;
@@ -48,6 +49,10 @@ static u32 GetSceneEntranceForDoors(u16 sceneId)
         case SCE_OOT_GERUDO_TRAINING_GROUND:
         case SCE_OOT_INSIDE_GANON_CASTLE:
             return kDungeonEntrances[sceneId];
+        case SCE_OOT_KOKIRI_FOREST:
+            return ENTR_OOT_KOKIRI_FOREST_FROM_LOST_WOODS;
+        case SCE_OOT_LOST_WOODS:
+            return ENTR_OOT_LOST_WOODS_FROM_KOKIRI_FOREST;
         case SCE_OOT_RANCH_HOUSE_SILO:
             if (gSave.entrance != ENTR_OOT_SILO) {
                 return ENTR_OOT_HOUSE_LON_LON;
@@ -70,6 +75,51 @@ static u32 Door_Id(PlayState* play, u32 index, u32 side)
 #endif
 }
 
+static u32 sHoleSource;
+static int sPassageFrozen;
+static Vec3f sPassagePos;
+
+int Door_FreezePassage(PlayState* play)
+{
+    if (!play->transitionTrigger && !play->transitionMode)
+    {
+        sPassageFrozen = 0;
+        return 0;
+    }
+#if defined(GAME_OOT)
+    if (!sPassageFrozen && play->transitionTrigger == TRANS_TRIGGER_START && gIsEntranceOverride &&
+        (play->nextEntrance == ENTR_OOT_CASTLE_STEALTH || play->nextEntrance == ENTR_OOT_CASTLE_STEALTH_FROM_COURTYARD) &&
+        Play_EntranceForOverride(play->nextEntrance) != play->nextEntrance)
+    {
+        sPassagePos = GET_PLAYER(play)->actor.world.pos;
+        sPassageFrozen = 1;
+    }
+#endif
+    if (!sPassageFrozen)
+        return 0;
+
+    Player* player = GET_PLAYER(play);
+    player->actor.world.pos = player->actor.prevPos = sPassagePos;
+    player->actor.velocity = (Vec3f){ 0 };
+    player->actor.speed = player->pushedSpeed = 0.f;
+#if defined(GAME_OOT)
+    player->speedXZ = 0.f;
+#else
+    player->linearVelocity = player->windSpeed = 0.f;
+#endif
+    return 1;
+}
+
+static void Door_UsePassage(PlayState* play, u32 key, int hole)
+{
+    sHoleSource = hole ? key : 0;
+    sPassagePos = GET_PLAYER(play)->actor.world.pos;
+    sPassageFrozen = 1;
+    comboTransition(play, key);
+    gIsEntranceOverride = 1;
+    Door_FreezePassage(play);
+}
+
 #if defined(GAME_MM)
 typedef struct
 {
@@ -78,13 +128,18 @@ typedef struct
 }
 DoorWaterway;
 
+static int Door_IsSewerShaft(PlayState* play, u32 index)
+{
+    return play->sceneId == SCE_MM_PIRATE_FORTRESS_INTERIOR && index == 16;
+}
+
 static const DoorWaterway* Door_Waterway(PlayState* play, u32 index)
 {
     static const DoorWaterway gate = { 150, 200 };
     static const DoorWaterway sewer = { 200, 280 };
     static const DoorWaterway bay = { 200, 200 };
 
-    if (play->sceneId == SCE_MM_PIRATE_FORTRESS_INTERIOR && index >= 13 && index <= 16)
+    if (play->sceneId == SCE_MM_PIRATE_FORTRESS_INTERIOR && index >= 13 && index <= 15)
         return index == 13 ? &gate : &sewer;
     if (play->sceneId == SCE_MM_TEMPLE_GREAT_BAY && index >= 10 && index <= 18 && index != 15)
         return &bay;
@@ -97,25 +152,30 @@ static u32 Door_StairId(PlayState* play, u32 index)
     return index < other ? Door_Id(play, index, 1) : Door_Id(play, other, 0);
 }
 
-void Door_CheckStair(PlayState* play, Actor* actor)
+int Door_TryStairTransition(PlayState* play)
 {
     Player* player = GET_PLAYER(play);
-    u32 index = (u16)actor->params >> 10;
-    u32 key;
+    if (player->unk_397 != 4 || player->av1.actionVar1 != 1 ||
+        player->actionFunc != OverlayAddr(0x8084d820) || !Config_Flag(CFG_ER_DOORS) ||
+        R_PLAY_FILL_SCREEN_ON <= 0 || R_PLAY_FILL_SCREEN_ALPHA + R_PLAY_FILL_SCREEN_ON <= 255 ||
+        play->transitionTrigger || play->transitionMode)
+        return 0;
 
-    if (player->doorActor != actor || player->doorType != 4 ||
-        !Config_Flag(CFG_ER_DOORS) || index >= play->transiActorCtx.numActors)
-        return;
-    key = Door_StairId(play, index);
+    u32 next = (u8)player->doorNext;
+    if (next >= play->transiActorCtx.numActors)
+        return 0;
+    u32 index = (u16)play->transiActorCtx.list[next].params >> 10;
+    if (index >= play->transiActorCtx.numActors)
+        return 0;
+    u32 key = Door_StairId(play, index);
     if (comboEntranceOverride(key) == ENTR_INVALID)
-        return;
-    player->doorType = 0;
-    player->doorActor = NULL;
-    if (!play->transitionTrigger && !play->transitionMode)
-    {
-        comboTransition(play, key);
-        gIsEntranceOverride = 1;
-    }
+        return 0;
+
+    R_PLAY_FILL_SCREEN_ALPHA = 255;
+    R_PLAY_FILL_SCREEN_ON = -16;
+    Door_UsePassage(play, key, 0);
+    play->transitionType = TRANS_TYPE_INSTANT;
+    return 1;
 }
 #endif
 
@@ -215,7 +275,7 @@ static const DoorDrop* Door_Drop(PlayState* play, u32 index)
 int Door_IsSubmergedPassage(PlayState* play, u32 index, int arriving)
 {
 #if defined(GAME_MM)
-    return Door_Waterway(play, index) ||
+    return Door_Waterway(play, index) || Door_IsSewerShaft(play, index) ||
         (play->sceneId == SCE_MM_TEMPLE_STONE_TOWER && index == 3);
 #else
     if (play->sceneId == SCE_OOT_ICE_CAVERN)
@@ -238,14 +298,6 @@ int Door_IsSubmergedPassage(PlayState* play, u32 index, int arriving)
         return 0;
     }
 #endif
-}
-
-static u32 sHoleSource;
-static void Door_UsePassage(PlayState* play, u32 key)
-{
-    sHoleSource = key;
-    comboTransition(play, key);
-    gIsEntranceOverride = 1;
 }
 
 static const Vec3s* sLaunchTarget;
@@ -320,6 +372,129 @@ static const DoorClimb* Door_Climb(PlayState* play, u32 index, u32 side)
     return NULL;
 }
 
+typedef struct
+{
+    u8 scene;
+    u8 room;
+    u8 index;
+    u8 offset;
+    Vec3s pos;
+    s16 yaw;
+}
+DoorCrawl;
+
+#define CRAWL_INDEX(id) (((id) & 0xff) >> 1)
+static const DoorCrawl kCrawls[] = {
+    { SCE_OOT_BOTTOM_OF_THE_WELL, 0, CRAWL_INDEX(ENTR_OOT_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B), 180, { 0, 240, 1240 }, 0 },
+    { SCE_OOT_BOTTOM_OF_THE_WELL, 0, CRAWL_INDEX(ENTR_OOT_BOTTOM_OF_THE_WELL_PITS_CRAWLSPACE_PASSAGE_B), 140, { 920, 0, -1500 }, 0x4000 },
+    { SCE_OOT_BOTTOM_OF_THE_WELL, 0, CRAWL_INDEX(ENTR_OOT_BOTTOM_OF_THE_WELL_DEAD_HAND_CRAWLSPACE_PASSAGE_B), 180, { 260, -120, 210 }, 0x4000 },
+    { SCE_OOT_TEMPLE_SPIRIT, 1, CRAWL_INDEX(ENTR_OOT_SPIRIT_TEMPLE_CLIMB_CRAWLSPACE_PASSAGE_B), 180, { -1060, 0, -679 }, 0 },
+    { SCE_OOT_RANCH_HOUSE_SILO, 0, CRAWL_INDEX(ENTR_OOT_LON_LON_RANCH_SILO_CRAWLSPACE_PASSAGE_B), 120, { -368, -10, -300 }, 0 },
+};
+static u8 sCrawlMask;
+static u32 sCrawlArrival;
+static int sCastleCrawl;
+
+int Door_IsGuardTunnelArrival(void)
+{
+    return sDoorEntrance == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_A;
+}
+
+int Door_IsSiloCrawlArrival(void)
+{
+    return sCrawlArrival == ENTR_OOT_LON_LON_RANCH_SILO_CRAWLSPACE_PASSAGE_A;
+}
+
+void Door_StartCrawl(PlayState* play)
+{
+    if (!sCrawlArrival)
+        return;
+
+    Player* player = GET_PLAYER(play);
+    LinkAnimationHeader* anim = (LinkAnimationHeader*)0x04002708;
+    f32 frame = Animation_GetLastFrame(anim);
+    Player_SetupActionOoT(play, player, OverlayAddr(0x8084a7ec), 0);
+    player->stateFlags2 |= PLAYER_STATE2_CRAWLING;
+    player->skelAnime.moveFlags = 0;
+    player->actor.world.rot.y = player->yaw = player->actor.shape.rot.y;
+    player->speedXZ = player->actor.speed = 0.f;
+    player->actor.velocity = (Vec3f){ 0 };
+    player->unk_6ad = 0;
+    LinkAnimation_Change(play, &player->skelAnime, anim, 1.f, frame, frame, ANIMMODE_ONCE, 0.f);
+}
+
+static u32 Door_CrawlFloorExit(CollisionContext* col, CollisionPoly* poly, s32 bgId)
+{
+    return sCastleCrawl ? 0 : SurfaceType_GetSceneExitIndex(col, poly, bgId);
+}
+PATCH_CALL(0x808371bc, Door_CrawlFloorExit);
+
+static void Door_UpdateCastleCrawl(PlayState* play, Player* player)
+{
+    int guards = sCrawlArrival == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_A;
+    if (play->transitionTrigger || play->transitionMode)
+        return;
+    if (!(player->stateFlags2 & PLAYER_STATE2_CRAWLING))
+    {
+        sCastleCrawl = 0;
+        if (guards)
+        {
+            gIsEntranceOverride = 0;
+            comboTransition(play, ENTR_OOT_CASTLE_COURTYARD);
+        }
+        return;
+    }
+    if (player->actionFunc != OverlayAddr(0x8084a7ec))
+        return;
+
+    f32 distance = guards ? player->actor.world.pos.x - 2280.f : 560.f - player->actor.world.pos.x;
+    if (distance > 30.f)
+    {
+        player->speedXZ = 2.f;
+        return;
+    }
+
+    void (*startMovement)(PlayState*, Player*, s32) = OverlayAddr(0x80830f30);
+    Player_SetupActionOoT(play, player, OverlayAddr(0x8084a8a8), 0);
+    LinkAnimation_PlayOnce(play, &player->skelAnime, (LinkAnimationHeader*)0x04002700);
+    startMovement(play, player, 0x9d);
+    OnePointCutscene_Init(play, 9601, 999, NULL, CAM_ID_MAIN);
+}
+
+static int Door_CrawlOpen(PlayState* play, int i)
+{
+    const DoorCrawl* tunnel = &kCrawls[i];
+    if (!(sCrawlMask & (1 << i)) || play->roomCtx.curRoom.num != tunnel->room)
+        return 0;
+
+    return tunnel->scene != SCE_OOT_TEMPLE_SPIRIT || !Config_IsMq(MQ_TEMPLE_SPIRIT) || Flags_GetSwitch(play, 5);
+}
+
+static void Door_UpdateCrawls(PlayState* play, Player* player)
+{
+    Actor* actor = &player->actor;
+    if (!(player->stateFlags2 & PLAYER_STATE2_CRAWLING) || play->transitionTrigger || play->transitionMode)
+        return;
+
+    for (int i = 0; i < ARRAY_COUNT(kCrawls); ++i)
+    {
+        const DoorCrawl* tunnel = &kCrawls[i];
+        const Vec3s* p = &tunnel->pos;
+        f32 lateral = tunnel->yaw ? actor->world.pos.z - p->z : actor->world.pos.x - p->x;
+        f32 height = actor->world.pos.y - p->y;
+        if (!Door_CrawlOpen(play, i) || lateral < -16.f || lateral > 16.f || height < -10.f || height > 24.f)
+            continue;
+
+        f32 before = tunnel->yaw ? actor->prevPos.x - p->x : actor->prevPos.z - p->z;
+        f32 after = tunnel->yaw ? actor->world.pos.x - p->x : actor->world.pos.z - p->z;
+        if ((before < 0.f && after >= 0.f) || (before > 0.f && after <= 0.f))
+        {
+            Door_UsePassage(play, Door_Id(play, tunnel->index, before < 0.f), 1);
+            return;
+        }
+    }
+}
+
 void Door_UpdatePlayerArrival(PlayState* play)
 {
     const DoorClimb* c = sPendingClimb;
@@ -330,6 +505,11 @@ void Door_UpdatePlayerArrival(PlayState* play)
     s32 bgId;
     u32 flags;
     s32 (*start)(Player*, PlayState*, u32);
+
+    if (sCastleCrawl)
+        Door_UpdateCastleCrawl(play, player);
+    if (sCrawlMask)
+        Door_UpdateCrawls(play, player);
 
     if (sWellArrival)
     {
@@ -421,27 +601,31 @@ static int Door_ReturnSpot(PlayState* play, const Vec3s* lower, u32 index)
 int Door_FromHole(u32 source)
 {
     int result = sHoleSource && source == sHoleSource;
+#if defined(GAME_OOT)
+    if ((source & ~1u) == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B)
+        result = 1;
+#endif
     sHoleSource = 0;
+    sPassageFrozen = 0;
     return result;
 }
 
 static void Door_DrawReturnLight(PlayState* play, const Vec3s* pos, f32 radius)
 {
-#define RIM(x, z) {{{ x, 0, z }, 0, { 0, 0 }, { 255, 245, 156, 112 }}}
-#define TOP(x, z) {{{ x, 160, z }, 0, { 0, 0 }, { 255, 255, 206, 0 }}}
+    static const u64 streaks[] = { 0xa3c6ffdb9bb5d6adULL, 0xe6b59daacef2c7aaULL };
+#define RAY(x, y, z, u, a) {{{ x, y, z }, 0, { (u) * 32, 0 }, { 255, 249, 193, a }}}
+#define RING(y, a) RAY(0, y, 40, 0, a), RAY(35, y, 20, 16, a), RAY(35, y, -20, 32, a), \
+                   RAY(0, y, -40, 48, a), RAY(-35, y, -20, 64, a), RAY(-35, y, 20, 80, a), RAY(0, y, 40, 96, a)
     static const Vtx light[] = {
-        RIM(45, 0), RIM(32, 32), RIM(0, 45), RIM(-32, 32),
-        RIM(-45, 0), RIM(-32, -32), RIM(0, -45), RIM(32, -32),
-        TOP(35, 0), TOP(25, 25), TOP(0, 35), TOP(-25, 25),
-        TOP(-35, 0), TOP(-25, -25), TOP(0, -35), TOP(25, -25),
-        {{{ 0, 0, 0 }, 0, { 0, 0 }, { 255, 255, 245, 255 }}},
+        RING(0, 0), RING(124, 46), RING(400, 0), RAY(0, 0, 0, 0, 58),
     };
-#undef RIM
-#undef TOP
+#undef RING
+#undef RAY
+    int scroll = play->gameplayFrames & 63;
     OPEN_DISPS(play->state.gfxCtx);
     Matrix_Push();
-    Matrix_Translate(pos->x, pos->y + 4.f, pos->z, MTXMODE_NEW);
-    Matrix_Scale(radius / 45.f, 1.f + 0.1f * Math_SinS(play->gameplayFrames * 0x400), radius / 45.f, MTXMODE_APPLY);
+    Matrix_Translate(pos->x, pos->y + 3.f, pos->z, MTXMODE_NEW);
+    Matrix_Scale(radius / 45.f, 1.f, radius / 45.f, MTXMODE_APPLY);
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
     Matrix_Pop();
@@ -450,72 +634,37 @@ static void Door_DrawReturnLight(PlayState* play, const Vec3s* pos, f32 radius)
     gDPSetCycleType(POLY_XLU_DISP++, G_CYC_1CYCLE);
     gDPSetRenderMode(POLY_XLU_DISP++, G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2);
     gDPSetCombineMode(POLY_XLU_DISP++, G_CC_SHADE, G_CC_SHADE);
-    gSPVertex(POLY_XLU_DISP++, light, 17, 0);
-    for (int i = 0; i < 8; i += 2)
-        gSP2Triangles(POLY_XLU_DISP++, 16, i, i + 1, 0, 16, i + 1, (i + 2) & 7, 0);
-    for (int i = 0; i < 8; ++i)
+    gSPVertex(POLY_XLU_DISP++, light, 22, 0);
+    for (int i = 0; i < 6; i += 2)
+        gSP2Triangles(POLY_XLU_DISP++, 21, i, i + 1, 0, 21, i + 1, i + 2, 0);
+    gDPPipeSync(POLY_XLU_DISP++);
+    gDPLoadTextureBlock(POLY_XLU_DISP++, streaks, G_IM_FMT_I, G_IM_SIZ_8b, 16, 1,
+        0, G_TX_WRAP, G_TX_CLAMP, 4, 0, G_TX_NOLOD, G_TX_NOLOD);
+    gDPSetTileSize(POLY_XLU_DISP++, G_TX_RENDERTILE, scroll, 0, scroll + 60, 0);
+    gDPSetCombineMode(POLY_XLU_DISP++, G_CC_MODULATEI, G_CC_MODULATEI);
+    gSPSetGeometryMode(POLY_XLU_DISP++, G_CULL_BACK);
+    for (int ring = 0; ring < 2; ++ring)
     {
-        int j = (i + 1) & 7;
-        gSP2Triangles(POLY_XLU_DISP++, i, j, j + 8, 0, i, j + 8, i + 8, 0);
+        for (int side = 0; side < 6; ++side)
+        {
+            int i = ring * 7 + side;
+            gSP2Triangles(POLY_XLU_DISP++, i, i + 1, i + 8, 0, i, i + 8, i + 7, 0);
+        }
     }
     CLOSE_DISPS();
 }
 
 static void Door_DrawPassage(Actor* actor, PlayState* play)
 {
-    static const Vtx plane[] = {
-        {{{ -100, -100, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
-        {{{  100, -100, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
-        {{{  100,  100, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
-        {{{ -100,  100, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
-    };
     u32 index = (u16)actor->params >> 10;
-    f32 scale = 1.f / actor->scale.x;
-    Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
     const DoorDrop* drop = Door_Drop(play, index);
-    if (drop)
-    {
-        if (play->transiActorCtx.list[index].sides[1].room == play->roomCtx.curRoom.num
+    if (!drop || play->transiActorCtx.list[index].sides[1].room != play->roomCtx.curRoom.num)
+        return;
 #if defined(GAME_OOT)
-            && !Door_Climb(play, index, 0)
+    if (Door_Climb(play, index, 0))
+        return;
 #endif
-        )
-            Door_DrawReturnLight(play, &drop->lower, Door_ReturnRadius(play, index));
-        scale = 1.2f;
-#if defined(GAME_OOT)
-        if (play->sceneId == SCE_OOT_TEMPLE_FIRE && index >= 2)
-            scale = 5.f;
-        if (play->sceneId == SCE_OOT_TEMPLE_FOREST && (index == 18 || index == 19))
-        {
-            Matrix_Translate(index == 19 ? 3.f : 0.f, 4.f, 0.f, MTXMODE_APPLY);
-            scale = 0.81f;
-        }
-#endif
-        Matrix_RotateX(M_PI / 2.f, MTXMODE_APPLY);
-        Matrix_Scale(scale, scale, 1.f, MTXMODE_APPLY);
-    }
-    else
-    {
-#if defined(GAME_MM)
-        const DoorWaterway* water = Door_Waterway(play, index);
-        if (water)
-        {
-            Matrix_Translate(0.f, (water->top - 50.f) * 0.5f, 0.f, MTXMODE_APPLY);
-            Matrix_Scale(water->width * 0.01f, (water->top + 50.f) * 0.005f, 1.f, MTXMODE_APPLY);
-        }
-        else
-#endif
-            Matrix_Translate(0.f, 100.f, 0.f, MTXMODE_APPLY);
-    }
-    OPEN_DISPS(play->state.gfxCtx);
-    Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-    gSPClearGeometryMode(POLY_OPA_DISP++, G_CULL_BOTH | G_LIGHTING);
-    gDPSetCombineMode(POLY_OPA_DISP++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
-    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, 255);
-    gSPVertex(POLY_OPA_DISP++, plane, 4, 0);
-    gSP2Triangles(POLY_OPA_DISP++, 0, 1, 2, 0, 0, 2, 3, 0);
-    CLOSE_DISPS();
+    Door_DrawReturnLight(play, &drop->lower, Door_ReturnRadius(play, index));
 }
 
 static int Door_ReloadsBothWays(PlayState* play, int index)
@@ -587,6 +736,15 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
 
     if (!Config_Flag(CFG_ER_DOORS) || index >= play->transiActorCtx.numActors)
         return 0;
+#if defined(GAME_MM)
+    if (play->sceneId == SCE_MM_WOODS_MYSTERY && (actor->params & 0x380) == 0x200)
+    {
+        if (comboEntranceOverride(ENTR_MM_WOODS_OF_MYSTERY_CENTER_S_PASSAGE_A) == ENTR_INVALID)
+            return 0;
+        actor->draw = NULL;
+        return 1;
+    }
+#endif
     entry = &play->transiActorCtx.list[index];
     side = entry->sides[0].room == play->roomCtx.curRoom.num;
     key = Door_Id(play, index, side);
@@ -594,7 +752,8 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
         return comboEntranceOverride(key) != ENTR_INVALID && comboEntranceOverride(key ^ 1) != ENTR_INVALID;
     if (comboEntranceOverride(key) == ENTR_INVALID)
         return 0;
-    actor->draw = Door_DrawPassage;
+    drop = Door_Drop(play, index);
+    actor->draw = drop ? Door_DrawPassage : NULL;
     if (play->transitionTrigger || play->transitionMode)
         return 1;
 
@@ -602,7 +761,15 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
     x = pos->x - entry->pos.x;
     y = pos->y - entry->pos.y;
     z = pos->z - entry->pos.z;
-    drop = Door_Drop(play, index);
+#if defined(GAME_MM)
+    if (Door_IsSewerShaft(play, index))
+    {
+        if (pos->x >= 1380.f && pos->x <= 1660.f && pos->z >= 380.f && pos->z <= 660.f &&
+            (side ? pos->y >= -690.f : pos->y < -690.f))
+            Door_UsePassage(play, key, 1);
+        return 1;
+    }
+#endif
     if (drop)
     {
 #if defined(GAME_OOT)
@@ -648,6 +815,8 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
         f32 width = 100.f;
         f32 top = 200.f;
 #if defined(GAME_MM)
+        if (play->sceneId == SCE_MM_WOODS_MYSTERY)
+            width = 150.f;
         const DoorWaterway* water = Door_Waterway(play, index);
         if (water)
         {
@@ -659,7 +828,7 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
             depth < -100.f || depth > 100.f || (side ? depth < -10.f : depth > 10.f))
             return 1;
     }
-    Door_UsePassage(play, key);
+    Door_UsePassage(play, key, 1);
     return 1;
 }
 
@@ -983,6 +1152,17 @@ int Door_IsCrawlspace(u32 entrance)
 {
     switch (entrance & ~1u)
     {
+    case ENTR_OOT_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_BOTTOM_OF_THE_WELL_PITS_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_BOTTOM_OF_THE_WELL_DEAD_HAND_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_MQ_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_MQ_BOTTOM_OF_THE_WELL_PITS_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_MQ_BOTTOM_OF_THE_WELL_DEAD_HAND_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_SPIRIT_TEMPLE_CLIMB_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_MQ_SPIRIT_TEMPLE_CLIMB_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_LON_LON_RANCH_SILO_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B:
+    case ENTR_OOT_KOKIRI_FOREST_CRAWLSPACE_PASSAGE_B:
     case ENTR_OOT_DEKU_TREE_CRAWLSPACE_PASSAGE_B:
     case ENTR_OOT_MQ_DEKU_TREE_CRAWLSPACE_PASSAGE_B:
     case ENTR_OOT_SPIRIT_TEMPLE_CHILD_CRAWLSPACE_PASSAGE_B:
@@ -997,6 +1177,10 @@ u32 Door_DecodeEntrance(u32 entrance)
 {
     sDoorEntrance = entrance;
 #if defined(GAME_OOT)
+    if (entrance == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_A)
+        return ENTR_OOT_CASTLE_STEALTH;
+    if (entrance == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B)
+        return ENTR_OOT_CASTLE_STEALTH_FROM_COURTYARD;
     return (entrance >> 8) & 0xfff;
 #else
     return entrance & 0xfe00;
@@ -1066,6 +1250,12 @@ static void Door_SetSpawn(PlayState* play, u32 id)
 #endif
 
 #if defined(GAME_OOT)
+    TransitionActorEntry crawl = { 0 };
+    const DoorCrawl* tunnel = NULL;
+    for (int i = 0; i < ARRAY_COUNT(kCrawls); ++i)
+        if ((sCrawlMask & (1 << i)) && kCrawls[i].index == index)
+            tunnel = &kCrawls[i];
+
     static TransitionActorEntry gate = {
         { { 0, -1 }, { 0, -1 } }, ACTOR_EN_DOOR, { 1224, 1292, 944 }, 0x2a00, 0x3f,
     };
@@ -1074,6 +1264,22 @@ static void Door_SetSpawn(PlayState* play, u32 id)
     {
         entry = &gate;
         side ^= 1;
+    }
+    else if ((id & ~1u) == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B)
+    {
+        crawl.id = ACTOR_EN_HOLL;
+        crawl.pos = side ? (Vec3s){ 2280, 0, 82 } : (Vec3s){ 560, 1617, -309 };
+        crawl.rotY = -0x4000;
+        entry = &crawl;
+        sCastleCrawl = 1;
+    }
+    else if (tunnel)
+    {
+        crawl.id = ACTOR_EN_HOLL;
+        crawl.pos = tunnel->pos;
+        crawl.rotY = tunnel->yaw;
+        crawl.sides[side].room = tunnel->room;
+        entry = &crawl;
     }
     else
 #endif
@@ -1145,7 +1351,7 @@ static void Door_SetSpawn(PlayState* play, u32 id)
         }
 #else
         if (Door_IsCrawlspace(id))
-            offset = 180.f;
+            offset = tunnel ? tunnel->offset : 180.f;
         if (play->sceneId == SCE_OOT_ICE_CAVERN || play->sceneId == SCE_OOT_TEMPLE_SHADOW)
             spawn.pos.y += 40.f;
 #endif
@@ -1154,6 +1360,19 @@ static void Door_SetSpawn(PlayState* play, u32 id)
         spawn.yaw += 0x8000;
     spawn.pos.x = entry->pos.x + Math_SinS(spawn.yaw) * offset;
     spawn.pos.z = entry->pos.z + Math_CosS(spawn.yaw) * offset;
+#if defined(GAME_MM)
+    if (Door_IsSewerShaft(play, index))
+    {
+        spawn.pos = side ? (Vec3f){ 1520.f, -550.f, 340.f } : (Vec3f){ 1400.f, -900.f, 620.f };
+        spawn.yaw = side ? -0x8000 : -0x2000;
+    }
+#else
+    if (id == ENTR_OOT_LON_LON_RANCH_SILO_CRAWLSPACE_PASSAGE_A)
+    {
+        spawn.pos = (Vec3f){ -185.f, 0.f, 35.f };
+        spawn.yaw = -0x6000;
+    }
+#endif
     if (entry->id == ACTOR_EN_HOLL)
     {
         const DoorDrop* drop = Door_Drop(play, index);
@@ -1193,9 +1412,33 @@ static void Door_SetSpawn(PlayState* play, u32 id)
                 sLaunchTarget = pos;
         }
     }
+#if defined(GAME_OOT)
+    if (sCastleCrawl)
+    {
+        spawn.pos.x = side ? 2247.f : 575.f;
+        spawn.playerParams = 0x0dff;
+    }
+#endif
     gSaveContext.respawn[RESPAWN_MODE_DOWN] = spawn;
 #if defined(GAME_OOT)
     sLastDoor = spawn;
+    if (Door_IsCrawlspace(id))
+    {
+        sCrawlArrival = id;
+        if (sCastleCrawl)
+            offset = -48.f;
+        else if (tunnel && tunnel->scene == SCE_OOT_TEMPLE_SPIRIT)
+            offset = 76.f;
+        else if (tunnel)
+            offset = 20.f;
+        else
+            offset = 60.f;
+        spawn.yaw = entry->rotY + (side ? 0 : 0x8000);
+        spawn.pos.x = entry->pos.x + Math_SinS(spawn.yaw) * offset;
+        spawn.pos.y = entry->pos.y;
+        spawn.pos.z = entry->pos.z + Math_CosS(spawn.yaw) * offset;
+        spawn.playerParams = 0x0dff;
+    }
 #endif
     if (sLaunchTarget)
     {
@@ -1260,9 +1503,20 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
     sLaunchFrame = 0;
     sReturnArmed[0] = sReturnArmed[1] = 0;
     sHoleSource = 0;
+    sPassageFrozen = 0;
     g.doorArrival = id != 0;
     sHomeRoom = -1;
 #if defined(GAME_OOT)
+    sCrawlArrival = 0;
+    sCastleCrawl = 0;
+    sCrawlMask = 0;
+    if (Config_Flag(CFG_ER_DOORS))
+    {
+        for (int i = 0; i < ARRAY_COUNT(kCrawls); ++i)
+            if (play->sceneId == kCrawls[i].scene &&
+                comboEntranceOverride(Door_Id(play, kCrawls[i].index, 0)) != ENTR_INVALID)
+                sCrawlMask |= 1 << i;
+    }
     sPendingClimb = NULL;
     sCoveredLaunch = 0;
     sWellArrival = 0;

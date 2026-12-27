@@ -18,7 +18,7 @@
     "Stone Tower Temple Entrance Room Door to West Garden":
       requires: "true"
       carry: "true"
-    "Stone Tower Temple Entrance Room Door to Eyegore Bridge Room":
+    "Stone Tower Temple Entrance Room Door to Eyegore Bridge Room (Center Room)":
       requires: "!setting(erDoors, none) || event(STONE_TOWER_BRIDGE_OPEN)"
       carry: "true"
     "Stone Tower Temple Entrance Room Door to Deep Water Room":
@@ -61,7 +61,7 @@
     "Stone Tower Temple West Garden Hole to Under West Garden":
       requires: "has_explosives"
     "Stone Tower Temple West Garden Stairs to Under West Garden": "true"
-    "Stone Tower Temple West Garden Door to Eyegore Bridge Room":
+    "Stone Tower Temple West Garden Door to Eyegore Bridge Room (Center Room)":
       requires: "true"
       carry: "true"
   events:
@@ -108,7 +108,7 @@
     "Stone Tower Temple Water Bridge": "(can_goron_bomb_jump && can_use_ice_arrows) || short_hook_anywhere"
     "WARP_SONGS": "true"
   transitions:
-    "Stone Tower Temple Eyegore Bridge Room Door to West Garden":
+    "Stone Tower Temple Eyegore Bridge Room (Center Room) Door to West Garden":
       requires: "true"
       carry: "true"
   locations:
@@ -274,7 +274,7 @@
   exits:
     "WARP_SONGS": "true"
   transitions:
-    "Stone Tower Temple Before Water Bridge Door to Eyegore Bridge Room":
+    "Stone Tower Temple Before Water Bridge Door to Eyegore Bridge Room (Center Room)":
       requires: "true"
       carry: "true"
     "Stone Tower Temple Before Water Bridge Door to Light Arrow Room":
@@ -309,10 +309,10 @@
     "Stone Tower Temple Center West": "short_hook_anywhere || (can_goron_bomb_jump && can_use_ice_arrows)"
     "WARP_SONGS": "true"
   transitions:
-    "Stone Tower Temple Eyegore Bridge Room Door to Entrance Room":
+    "Stone Tower Temple Eyegore Bridge Room (Center Room) Door to Entrance Room":
       requires: "event(STONE_TOWER_BRIDGE_OPEN)"
       carry: "true"
-    "Stone Tower Temple Eyegore Bridge Room Door to Before Water Bridge":
+    "Stone Tower Temple Eyegore Bridge Room (Center Room) Door to Before Water Bridge":
       requires: "event(STONE_TOWER_BRIDGE_OPEN)"
       carry: "true"
   events:

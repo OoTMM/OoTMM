@@ -135,7 +135,7 @@
   dungeon: IC
   transitions:
     "MQ Ice Cavern Past Red Ice Before Shiek Passage to Vanilla Push Block Room": "has_blue_fire || hookshot_anywhere"
-    "MQ Ice Cavern Pre-Boss Corridor Door to Boss Room":
+    "MQ Ice Cavern Pre-Boss Corridor Door to Boss Room (Iron Boots)":
       requires: "true"
       carry: "true"
   locations:
@@ -150,7 +150,7 @@
   exits:
     "Ice Cavern Serenade Room Inside Pit of Water": "event(ICE_MQ_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   transitions:
-    "MQ Ice Cavern Boss Room Door to Pre-Boss Corridor":
+    "MQ Ice Cavern Boss Room (Iron Boots) Door to Pre-Boss Corridor":
       requires: "event(ICE_MQ_FINAL_ROOM_CLEAR)"
       carry: "true"
   events:
@@ -164,7 +164,7 @@
   exits:
     "Ice Cavern Serenade Room": "can_swim" #Might be able to use irons + hookshot anywhere too, rather than needing to float.
   transitions:
-    "MQ Ice Cavern Boss Room Door to After Boss Corridor":
+    "MQ Ice Cavern Boss Room (Iron Boots) Door to After Boss Corridor":
       requires: "can_sink"
       carry: "false"
 
@@ -173,7 +173,7 @@
   exits:
     "Ice Cavern Ledge After Shiek": "can_swim_or_sink"
   transitions:
-    "MQ Ice Cavern After Boss Corridor Door to Boss Room":
+    "MQ Ice Cavern After Boss Corridor Door to Boss Room (Iron Boots)":
       requires: "can_sink"
       carry: "false"
 

@@ -528,7 +528,7 @@
     "Stock Pot Inn Lobby Door to Staff Room":
       requires: "is_night3 && rusty_key(RUSTY_KEY_STOCK_POT_INN_STAFF_ROOM)"
       carry_out: "false"
-    "Stock Pot Inn Lobby Door to Knife Chamber":
+    "Stock Pot Inn Lobby Door to Knife Chamber (Guest Room)":
       requires: "has(ROOM_KEY)"
       carry_out: "false"
     "Stock Pot Inn Lobby Door to Bunk Bed Room":
@@ -573,7 +573,7 @@
   exits:
     "GLOBAL": "true"
   transitions:
-    "Stock Pot Inn Knife Chamber Door to Lobby":
+    "Stock Pot Inn Knife Chamber (Guest Room) Door to Lobby":
       requires: "true"
       carry_out: "false"
   locations:

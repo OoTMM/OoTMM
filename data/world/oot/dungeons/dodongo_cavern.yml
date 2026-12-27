@@ -13,10 +13,10 @@
     "Dodongo Cavern Main Bridge": "event(DC_SHORTCUT) || climb_anywhere || hookshot_anywhere"
   transitions:
     "Dodongo Cavern Main Lower Tunnel to Right Corridor": "has_bombflowers || break_mudwall"
-    "Dodongo Cavern Main Room Door to Skull Main Room":
+    "Dodongo Cavern Main Room (Lobby) Door to Skull Main Room (Pre-Boss)":
       requires: "event(DC_BOMB_EYES)"
       carry: "true"
-    "Dodongo Cavern Main Room Door to Stairs Room":
+    "Dodongo Cavern Main Room (Lobby) Door to Stairs Room":
       requires: "event(DC_MAIN_SWITCH)"
       carry: "true"
   locations:
@@ -31,10 +31,10 @@
   dungeon: DC
   transitions:
     "Dodongo Cavern Right Corridor Lower Tunnel to Main": "true"
-    "Dodongo Cavern Lower Tunnel Door to Lower Tunnel Side Room":
+    "Dodongo Cavern Lower Tunnel (Right Corridor) Door to Lower Tunnel Side Room":
       requires: "(can_kill_baby_dodongos && !setting(enemyShuffleOot)) || break_mudwall"
       carry: "true"
-    "Dodongo Cavern Lower Tunnel Door to Pre-Fight Corridor":
+    "Dodongo Cavern Lower Tunnel (Right Corridor) Door to Pre-Fight Corridor":
       requires: "true"
       carry: "true"
   locations:
@@ -50,7 +50,7 @@
     "Dodongo Cavern Pre-Fight Corridor Door to Miniboss Room":
       requires: "true"
       carry: "true"
-    "Dodongo Cavern Pre-Fight Corridor Door to Lower Tunnel":
+    "Dodongo Cavern Pre-Fight Corridor Door to Lower Tunnel (Right Corridor)":
       requires: "true"
       carry: "true"
   locations:
@@ -62,7 +62,7 @@
     has_fire: "true"
   dungeon: DC
   transitions:
-    "Dodongo Cavern Lower Tunnel Side Room Door to Lower Tunnel":
+    "Dodongo Cavern Lower Tunnel Side Room Door to Lower Tunnel (Right Corridor)":
       requires: "true"
       carry: "true"
   locations:
@@ -99,7 +99,7 @@
     "Dodongo Cavern Green Room Door to Green Side Room":
       requires: "has_bombflowers || break_mudwall"
       carry: "true"
-    "Dodongo Cavern Green Room Door to Main Room":
+    "Dodongo Cavern Green Room Door to Main Room (Lobby)":
       requires: "has_fire_or_sticks"
       carry: "true"
   locations:
@@ -122,7 +122,7 @@
   exits:
     "Dodongo Cavern Main": "true"
   transitions:
-    "Dodongo Cavern Main Room Door to Green Room":
+    "Dodongo Cavern Main Room (Lobby) Door to Green Room":
       requires: "true"
       carry: "true"
   events:
@@ -133,10 +133,10 @@
   exits:
     "Dodongo Cavern Stairs Top": "has_bombflowers || can_use_din || climb_anywhere || hookshot_anywhere"
   transitions:
-    "Dodongo Cavern Stairs Room Door to Stairs Side Room":
+    "Dodongo Cavern Stairs Room Door to Stairs Side Room (Compass)":
       requires: "has_bombflowers || break_mudwall"
       carry: "true"
-    "Dodongo Cavern Stairs Room Door to Main Room":
+    "Dodongo Cavern Stairs Room Door to Main Room (Lobby)":
       requires: "true"
       carry: "true"
 
@@ -162,7 +162,7 @@
     "Dodongo Cavern After Stairs Room Door to Stairs Room":
       requires: "true"
       carry: "true"
-    "Dodongo Cavern After Stairs Room Door to Main Room":
+    "Dodongo Cavern After Stairs Room Door to Main Room (Lobby)":
       requires: "true"
       carry: "true"
 
@@ -172,7 +172,7 @@
     "Dodongo Cavern Main": "true"
   transitions:
     "Dodongo Cavern Main Room Upper Crossing Passage to Bomb Bag Room 1": "true"
-    "Dodongo Cavern Main Room Door to After Stairs Room":
+    "Dodongo Cavern Main Room (Lobby) Door to After Stairs Room":
       requires: "true"
       carry: "true"
   events:
@@ -184,7 +184,7 @@
 "Dodongo Cavern Compass Room":
   dungeon: DC
   transitions:
-    "Dodongo Cavern Stairs Side Room Door to Stairs Room":
+    "Dodongo Cavern Stairs Side Room (Compass) Door to Stairs Room":
       requires: "can_clear_encounter(OOT_DODONGO_CAVERN_COMPASS_ARMOS)"
       carry: "true"
   locations:
@@ -196,7 +196,7 @@
     "Dodongo Cavern Bomb Bag Room 2": "can_longshot || has_hover_boots || ((is_adult || air_movement) && trick(OOT_DC_JUMP)) || climb_anywhere || hookshot_anywhere"
   transitions:
     "Dodongo Cavern Bomb Bag Room 1 Passage to Main Room Upper Crossing": "true"
-    "Dodongo Cavern Bomb Bag Room 1 Passage to One Pillar Room": "has_bombflowers || break_mudwall"
+    "Dodongo Cavern Bomb Bag Room 1 Passage to One Pillar Room (Pre-Miniboss)": "has_bombflowers || break_mudwall"
     "Dodongo Cavern Bomb Bag Room Door to Bomb Bag Side Room":
       requires: "break_mudwall"
       carry: "true"
@@ -211,8 +211,8 @@
 "Dodongo Cavern One Pillar Room":
   dungeon: DC
   transitions:
-    "Dodongo Cavern One Pillar Room Passage to Bomb Bag Room 1": "true"
-    "Dodongo Cavern One Pillar Room Door to Miniboss Room":
+    "Dodongo Cavern One Pillar Room (Pre-Miniboss) Passage to Bomb Bag Room 1": "true"
+    "Dodongo Cavern One Pillar Room (Pre-Miniboss) Door to Miniboss Room":
       requires: "can_hit_eye_switch || climb_anywhere || hookshot_anywhere"
       carry: "true"
   locations:
@@ -235,10 +235,10 @@
   exits:
     "Dodongo Cavern Miniboss 1": "true"
   transitions:
-    "Dodongo Cavern Miniboss Room Door to One Pillar Room":
+    "Dodongo Cavern Miniboss Room Door to One Pillar Room (Pre-Miniboss)":
       requires: "can_clear_encounter(OOT_DODONGO_CAVERN_UPPER_LIZALFOS)"
       carry: "true"
-    "Dodongo Cavern Miniboss Room Door to Two Pillar Room":
+    "Dodongo Cavern Miniboss Room Door to Two Pillar Room (Room After Miniboss)":
       requires: "can_clear_encounter(OOT_DODONGO_CAVERN_UPPER_LIZALFOS)"
       carry: "true"
   locations:
@@ -252,8 +252,8 @@
 "Dodongo Cavern Two Pillar Room":
   dungeon: DC
   transitions:
-    "Dodongo Cavern Two Pillar Room Passage to Bomb Bag Room 2": "can_hit_eye_switch || climb_anywhere || hookshot_anywhere"
-    "Dodongo Cavern Two Pillar Room Door to Miniboss Room":
+    "Dodongo Cavern Two Pillar Room (Room After Miniboss) Passage to Bomb Bag Room 2": "can_hit_eye_switch || climb_anywhere || hookshot_anywhere"
+    "Dodongo Cavern Two Pillar Room (Room After Miniboss) Door to Miniboss Room":
       requires: "true"
       carry: "true"
   locations:
@@ -263,7 +263,7 @@
 "Dodongo Cavern Bomb Bag Room 2":
   transitions:
     "Dodongo Cavern Bomb Bag Room 2 Passage to Main Bridge": "true"
-    "Dodongo Cavern Bomb Bag Room 2 Passage to Two Pillar Room": "true"
+    "Dodongo Cavern Bomb Bag Room 2 Passage to Two Pillar Room (Room After Miniboss)": "true"
   dungeon: DC
   exits:
     "Dodongo Cavern Bomb Bag Room 1": "true"
@@ -291,7 +291,7 @@
   transitions:
     "Dodongo Cavern Pre-Boss Lobby Skull South Passage to Skull Loop": "true"
     "Dodongo Cavern Pre-Boss Lobby Skull North Passage to Skull Loop": "true"
-    "Dodongo Cavern Skull Main Room Door to Main Room":
+    "Dodongo Cavern Skull Main Room (Pre-Boss) Door to Main Room (Lobby)":
       requires: "true"
       carry: "true"
   events:
