@@ -932,7 +932,7 @@ extern volatile u8 gViConfigUseBlack;
 extern void* volatile gSchedPendingSwap;
 void Sched_FlushTaskQueue(void);
 
-int Audio_RoomBridgeIdle(void)
+ROOM_AUDIO int Audio_RoomBridgeIdle(void)
 {
     return sBridge == BRIDGE_IDLE;
 }

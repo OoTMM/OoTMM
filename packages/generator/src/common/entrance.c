@@ -198,15 +198,14 @@ void comboInitEntrances(void)
 static u32 comboEntranceOverrideRaw(u32 entranceId)
 {
     ALIGNED(8) Entrance tmp;
-    Entrance* e;
-    u16 min;
-    u16 max;
-    u16 target;
+    u32 value = ENTR_INVALID;
+    u32 min;
+    u32 max;
+    u32 target;
 
     /* Check the cache */
-    for (int i = 0; i < ARRAY_COUNT(sEntranceCache); ++i)
+    for (const Entrance* e = sEntranceCache; e != sEntranceCache + ARRAY_COUNT(sEntranceCache); ++e)
     {
-        e = &sEntranceCache[i];
         if (e->key == entranceId)
             return e->value;
     }
@@ -222,25 +221,21 @@ static u32 comboEntranceOverrideRaw(u32 entranceId)
 
         if (tmp.key == entranceId)
         {
-            /* Write to the cache */
-            sEntranceCache[sEntranceCacheCursor].key = tmp.key;
-            sEntranceCache[sEntranceCacheCursor].value = tmp.value;
-            sEntranceCacheCursor = (sEntranceCacheCursor + 1) % ARRAY_COUNT(sEntranceCache);
-
-            return tmp.value;
+            value = tmp.value;
+            break;
         }
-        else if (tmp.key < entranceId)
+        if (tmp.key < entranceId)
             min = target + 1;
         else
             max = target;
     }
 
-    /* Negative cache */
+    /* Cache both overrides and misses. */
     sEntranceCache[sEntranceCacheCursor].key = entranceId;
-    sEntranceCache[sEntranceCacheCursor].value = ENTR_INVALID;
+    sEntranceCache[sEntranceCacheCursor].value = value;
     sEntranceCacheCursor = (sEntranceCacheCursor + 1) % ARRAY_COUNT(sEntranceCache);
 
-    return ENTR_INVALID;
+    return value;
 }
 
 u32 comboEntranceOverride(u32 entranceId)
