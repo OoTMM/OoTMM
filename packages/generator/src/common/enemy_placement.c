@@ -2627,18 +2627,12 @@ static void ootDcLizalfosPostFrame(PlayState* play)
         play->numActorEntries || sDeferRoomActors || keys->scene != play->sceneId || keys->count < 5)
         return;
 
-    Vec3f* pos = &GET_PLAYER(play)->actor.world.pos;
-    for (Actor* door = play->actorCtx.actors[ACTORCAT_DOOR].first; door; door = door->next)
+    static const s16 floorY[] = { 100, 531 };
+    for (int floor = 0; floor < 2; ++floor)
     {
-        int flag = door->params & 0x3f;
-        if (door->id != ACTOR_DOOR_SHUTTER || (flag != 5 && flag != 6) || !door->update)
-            continue;
-        int floor = flag - 5;
-        float dx = pos->x - door->home.pos.x;
-        float dz = pos->z - door->home.pos.z;
-        float dy = pos->y - door->home.pos.y;
+        float dy = GET_PLAYER(play)->actor.world.pos.y - floorY[floor];
         if ((sDcStarted & (1 << floor)) || dy < -100.f || dy > 100.f ||
-            dx * dx + dz * dz > 150.f * 150.f || Flags_GetSwitch(play, flag))
+            Flags_GetSwitch(play, 5 + floor))
             continue;
 
         int other = floor ^ 1;
