@@ -45,7 +45,7 @@
 
 # Lost Woods
 - { scene: 91, room: 5, x: -1107, y: 0, z: 928, type: pink }
-- { scene: 91, room: 6, x: 473, y: -20, z: -1615, type: pink }
+- { scene: 91, room: 6, x: 473, y: -20, z: -1615, type: gold }
 
 # Gerudo Fortress
 - { scene: 93, room: 0, x: -1143, y: 136, z: -2830, type: gold }
