@@ -7,8 +7,10 @@
     "Zora Fountain": "true"
   transitions:
     "MQ Jabu-Jabu Entrance Room Door to Tall Room":
-      requires: "event(JABU_MQ_START)"
-      carry: "true"
+      access: "event(JABU_MQ_START)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_START: "can_use_slingshot && (soul_cow || trick(OOT_MQ_JABU_WITHOUT_COW_SOUL))"
   locations:
@@ -32,11 +34,15 @@
     "Jabu-Jabu Main Elevator Room High Ledge": "climb_anywhere"
   transitions:
     "MQ Jabu-Jabu Tall Room Door to Entrance Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Tall Room Door to Ruto Room (Main Room Top)":
-      requires: "event(JABU_MQ_UNDERWATER_ALCOVE_SWITCH)"
-      carry: "true"
+      access: "event(JABU_MQ_UNDERWATER_ALCOVE_SWITCH)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_LOWER_BIG_OCTO_PLATFORM: "climb_anywhere || longshot_anywhere" #This lowering platform actually has solid collision to longshot to.
     JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH: "can_use_slingshot"
@@ -53,8 +59,10 @@
     "Jabu-Jabu Main Elevator Room Lower Switch Alcove Ledge": "can_swim && (is_child || (is_adult && can_dive_small))" #Adult cannot dive to the alcove without a scale. However, can hookshot through Jabu's flesh to the compass chest without bronze scale (only irons, and zora tunic?). Can be added as a glitch.
   transitions:
     "MQ Jabu-Jabu Tall Room Door to Water Level Room (Boomerang)":
-      requires: "event(JABU_MQ_WATER_SPOUTS)"
-      carry: "true"
+      access: "event(JABU_MQ_WATER_SPOUTS)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_MAIN_ELEVATOR_COMPASS_CHEST_COW_SWITCH: "can_hit_triggers_distance || has_bombchu || can_longshot || can_hookshot_underwater"
   locations:
@@ -90,8 +98,10 @@
     "Jabu-Jabu Main Elevator Room Lower": "true"
   transitions:
     "MQ Jabu-Jabu Tall Room Door to Pre-Boss Room":
-      requires: "event(JABU_TENTACLE_RED)"
-      carry: "true"
+      access: "event(JABU_TENTACLE_RED)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_MAIN_ELEVATOR_UPPER_COW_SWITCH: "can_use_slingshot"
   locations:
@@ -104,17 +114,41 @@
   exits:
     "Jabu-Jabu Vanilla Ruto Falling Room After Wiggling Thing": "can_boomerang" #This can block in door rando, so it needs its own region.
   transitions:
-    "MQ Jabu-Jabu Vanilla Ruto Falling Room South Hole to Ruto Section Bottom Floor": "true"
-    "MQ Jabu-Jabu Vanilla Ruto Falling Room North Hole to Ruto Section Bottom Floor": "true"
-    "MQ Jabu-Jabu Vanilla Ruto Falling Room Octo Ledge Hole to Basement Ledge Before Big Octo": "true"
+    "MQ Jabu-Jabu Vanilla Ruto Falling Room South Hole to Ruto Section Bottom Floor":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Jabu-Jabu Vanilla Ruto Falling Room North Hole to Ruto Section Bottom Floor":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Jabu-Jabu Vanilla Ruto Falling Room Octo Ledge Hole to Basement Ledge Before Big Octo":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Vanilla Ruto Falling Room Southwest Hole to Ruto Section Bottom Floor":
-      requires: "true"
-      carry_in: "false"
-    "MQ Jabu-Jabu Vanilla Ruto Falling Room East Hole to Ruto Section Bottom Floor": "true"
-    "MQ Jabu-Jabu Vanilla Ruto Falling Room Far North Hole to Ruto Section Bottom Floor": "true"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "true"
+    "MQ Jabu-Jabu Vanilla Ruto Falling Room East Hole to Ruto Section Bottom Floor":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Jabu-Jabu Vanilla Ruto Falling Room Far North Hole to Ruto Section Bottom Floor":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Ruto Room (Main Room Top) Door to Tall Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_BACK_UNLOCK: "can_use_slingshot && (has_explosives || (climb_anywhere && (can_hammer || can_use_mask_blast)))"
   locations:
@@ -134,8 +168,10 @@
     "Jabu-Jabu Vanilla Ruto Falling Room": "can_boomerang"
   transitions:
     "MQ Jabu-Jabu Ruto Room (Main Room Top) Door to Branching Room (Back Forked Paths Main Room)":
-      requires: "event(JABU_MQ_BACK_UNLOCK)"
-      carry: "true"
+      access: "event(JABU_MQ_BACK_UNLOCK)"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Jabu-Jabu Ruto Section Bottom Floor":
   resources:
@@ -146,19 +182,41 @@
   exits:
     "Jabu-Jabu Basement Ledge Before Big Octo": "climb_anywhere"
   transitions:
-    "MQ Jabu-Jabu Ruto Section Bottom Floor South Hole to Vanilla Ruto Falling Room": "true"
-    "MQ Jabu-Jabu Ruto Section Bottom Floor North Hole to Vanilla Ruto Falling Room": "true"
+    "MQ Jabu-Jabu Ruto Section Bottom Floor South Hole to Vanilla Ruto Falling Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Jabu-Jabu Ruto Section Bottom Floor North Hole to Vanilla Ruto Falling Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Ruto Section Bottom Floor Southwest Hole to Vanilla Ruto Falling Room":
-      requires: "true"
-      carry_out: "false"
-    "MQ Jabu-Jabu Ruto Section Bottom Floor East Hole to Vanilla Ruto Falling Room": "true"
-    "MQ Jabu-Jabu Ruto Section Bottom Floor Far North Hole to Vanilla Ruto Falling Room": "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "false"
+    "MQ Jabu-Jabu Ruto Section Bottom Floor East Hole to Vanilla Ruto Falling Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Jabu-Jabu Ruto Section Bottom Floor Far North Hole to Vanilla Ruto Falling Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Basement (Main Room Bottom) Door to Water Level Room (Boomerang)":
-      requires: "event(RUTO_AVAILABLE) || can_play_emptiness"
-      carry: "true"
+      access: "event(RUTO_AVAILABLE) || can_play_emptiness"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Basement (Main Room Bottom) Door to Basement Side Room":
-      requires: "event(JABU_TENTACLE_RED)"
-      carry: "true"
+      access: "event(JABU_TENTACLE_RED)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Jabu-Jabu Third Room West Chest": "can_use_slingshot"
     "MQ Jabu-Jabu Third Room East Chest": "can_use_slingshot"
@@ -174,8 +232,10 @@
     "Jabu Jabu Basement Loop to Main Elevator East Side": "can_swim || can_hookshot || climb_anywhere || has_hover_boots"
   transitions:
     "MQ Jabu-Jabu Water Level Room (Boomerang) Door to Tall Room":
-      requires: "event(JABU_MQ_WATER_SPOUTS)"
-      carry: "true"
+      access: "event(JABU_MQ_WATER_SPOUTS)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
   locations:
@@ -190,8 +250,10 @@
     "Jabu Jabu Basement Loop to Main Elevator West Side": "true" #Can climb the vines on the wall from SoT block, and jump to west side as child, no items
   transitions:
     "MQ Jabu-Jabu Water Level Room (Boomerang) Door to Basement (Main Room Bottom)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
   locations:
@@ -205,7 +267,10 @@
 "Jabu-Jabu Basement Ledge Before Big Octo":
   transitions:
     "MQ Jabu-Jabu Basement Ledge Before Big Octo Ledge Hole to Vanilla Ruto Falling Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
   resources:
     has_ruto: "event(RUTO_AVAILABLE)"
@@ -229,8 +294,10 @@
     "Jabu-Jabu Basement Ledge Before Big Octo": "event(JABU_TENTACLE_GREEN)" #This tentacle can block in door rando, so it needs its own region.
   transitions:
     "MQ Jabu-Jabu Basement (Main Room Bottom) Door to Octo Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Jabu-Jabu Big Octo Room":
   resources:
@@ -240,8 +307,10 @@
     "Jabu-Jabu Above Big Octo Fight": "event(JABU_BIG_OCTO)"
   transitions:
     "MQ Jabu-Jabu Octo Room Door to Basement (Main Room Bottom)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_BIG_OCTO: "soul_octorok && (can_use_sticks || has_weapon) && event(RUTO_AVAILABLE)"
 
@@ -251,8 +320,10 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu Octo Room Door to After Octo Room":
-      requires: "can_use_slingshot"
-      carry: "true"
+      access: "can_use_slingshot"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Jabu-Jabu Grass Big Octo Top 1": "can_cut_grass"
     "MQ Jabu-Jabu Grass Big Octo Top 2": "can_cut_grass"
@@ -262,11 +333,15 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu After Octo Room Door to Octo Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu After Octo Room Door to Tall Room":
-      requires: "(can_play_emptiness && (climb_anywhere || longshot_anywhere || can_boomerang)) || (can_boomerang && event(MQ_JABU_AFTER_ABOVE_BIG_OCTO_SPAWN_COW_AND_CRATES))"
-      carry: "true"
+      access: "(can_play_emptiness && (climb_anywhere || longshot_anywhere || can_boomerang)) || (can_boomerang && event(MQ_JABU_AFTER_ABOVE_BIG_OCTO_SPAWN_COW_AND_CRATES))"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     MQ_JABU_AFTER_ABOVE_BIG_OCTO_SPAWN_COW_AND_CRATES: "can_use_slingshot"
   locations:
@@ -285,8 +360,10 @@
     "Jabu-Jabu Main Elevator Room Lower": "true"
   transitions:
     "MQ Jabu-Jabu Tall Room Door to After Octo Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_LOWER_BIG_OCTO_PLATFORM: "true"
 
@@ -299,17 +376,25 @@
     "Jabu-Jabu Back Forked Paths After Right 2 Web": "event(JABU_MQ_BACK_FIRE_WEB)"
   transitions:
     "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to Ruto Room (Main Room Top)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to North West Branch Room":
-      requires: "event(JABU_TENTACLE_BLUE)"
-      carry: "true"
+      access: "event(JABU_TENTACLE_BLUE)"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to North East Branch Room (Torch Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to West Branch Room":
-      requires: "event(JABU_TENTACLE_BLUE)"
-      carry: "true"
+      access: "event(JABU_TENTACLE_BLUE)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_BACK_CENTER_SWITCH: "has_explosives_or_hammer" #Event is split up because of the rocks.
     JABU_MQ_BACK_FIRE_WEB: "has_fire || (can_use_sticks && event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR))" #Good for now, but can't use sticks method with door rando.
@@ -327,8 +412,10 @@
     "Jabu-Jabu Back Forked Paths": "has_explosives_or_hammer || climb_anywhere"
   transitions:
     "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to North Branch Room":
-      requires: "event(JABU_MQ_BACK_CENTER_SWITCH)"
-      carry: "true"
+      access: "event(JABU_MQ_BACK_CENTER_SWITCH)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_BACK_CENTER_SWITCH: "can_play_emptiness" #Event is split up because of the rocks.
 
@@ -338,8 +425,10 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu North Branch Room Door to Branching Room (Back Forked Paths Main Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_TENTACLE_RED: "can_boomerang && soul_enemy(SOUL_ENEMY_PARASITE)"
 
@@ -349,8 +438,10 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu North East Branch Room (Torch Room) Door to Branching Room (Back Forked Paths Main Room)":
-      requires: "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
-      carry: "true"
+      access: "event(JABU_MQ_LIKE_LIKE_ROOM_CLEAR)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_MQ_LIKE_LIKE_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_JABU_FALLING_LIKE_LIKE)"
   locations:
@@ -376,8 +467,10 @@
     "Jabu-Jabu Back Forked Paths": "true" #One-sided collision on the web
   transitions:
     "MQ Jabu-Jabu Branching Room (Back Forked Paths Main Room) Door to East Branch Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Jabu-Jabu Back Forked Paths Right 2":
   resources:
@@ -385,8 +478,10 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu East Branch Room Door to Branching Room (Back Forked Paths Main Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_TENTACLE_BLUE: "can_boomerang && soul_enemy(SOUL_ENEMY_PARASITE)"
 
@@ -396,8 +491,10 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu West Branch Room Door to Branching Room (Back Forked Paths Main Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     JABU_TENTACLE_GREEN: "can_boomerang && soul_enemy(SOUL_ENEMY_PARASITE)"
 
@@ -407,8 +504,10 @@
   dungeon: JJ
   transitions:
     "MQ Jabu-Jabu North West Branch Room Door to Branching Room (Back Forked Paths Main Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Jabu-Jabu GS Back": "gs && ((climb_anywhere && (can_hammer || can_use_mask_blast)) || (has_explosives && can_collect_distance))"
     "MQ Jabu-Jabu Room Boulder Side Room Wall": "has_explosives"
@@ -422,8 +521,10 @@
     "Jabu-Jabu Basement Side Room GS Side": "has_hover_boots || (event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && (can_hookshot || can_swim)) || climb_anywhere"
   transitions:
     "MQ Jabu-Jabu Basement Side Room Door to Basement (Main Room Bottom)":
-      requires: "(can_swim || (is_adult && event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && climb_anywhere)) && event(JABU_MQ_BASEMENT_SIDE_BUTTON)"
-      carry: "true"
+      access: "(can_swim || (is_adult && event(JABU_MQ_BASEMENT_SIDE_PLATFORM) && climb_anywhere)) && event(JABU_MQ_BASEMENT_SIDE_BUTTON)"
+      carry:
+        enter: "true"
+        exit: "false"
   events:
     JABU_MQ_BASEMENT_SIDE_PLATFORM: "has_lens && can_clear_encounter(OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES)"
     JABU_MQ_BASEMENT_SIDE_BUTTON: "can_swim || can_dive_small" #Listed here for action shuffle
@@ -448,8 +549,10 @@
     "Jabu-Jabu Boss": "event(JABU_MQ_END)"
   transitions:
     "MQ Jabu-Jabu Pre-Boss Room Door to Tall Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     "JABU_MQ_END": "can_use_slingshot"
   locations:

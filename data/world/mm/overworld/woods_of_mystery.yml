@@ -9,13 +9,22 @@
     "Woods of Mystery Grass S 3": "true"
   transitions:
     "Woods of Mystery Passage to Center":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "final_day"
     "Woods of Mystery Passage to SW":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "first_day"
     "Woods of Mystery Passage to SE":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "second_day"
 
 "Near Woods of Mystery Grotto":
@@ -71,10 +80,16 @@
     "Woods of Mystery Grass SW 2": "true"
   transitions:
     "Woods of Mystery SW Passage to W":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "first_day"
     "Woods of Mystery SW Passage to Entrance":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "first_day"
 
 "Woods of Mystery SE":
@@ -86,10 +101,16 @@
     "Woods of Mystery Grass SE": "true"
   transitions:
     "Woods of Mystery SE Passage to E":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "second_day"
     "Woods of Mystery SE Passage to Entrance":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "second_day"
 
 "Woods of Mystery W":
@@ -105,12 +126,22 @@
     MEET_KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && second_day"
   transitions:
     "Woods of Mystery W Passage to SW":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "first_day"
     "Woods of Mystery W Passage to NW":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "final_day"
-    "Woods of Mystery W Passage to Center": "true"
+    "Woods of Mystery W Passage to Center":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Woods of Mystery Center":
   region: SOUTHERN_SWAMP
@@ -123,14 +154,27 @@
     "Woods of Mystery Grass Center 4": "true"
   transitions:
     "Woods of Mystery Center Passage to Entrance":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "final_day"
     "Woods of Mystery Center Passage to N":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "second_day"
-    "Woods of Mystery Center Passage to W": "true"
+    "Woods of Mystery Center Passage to W":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woods of Mystery Center Passage to E":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "first_day"
 
 "Woods of Mystery E":
@@ -146,11 +190,21 @@
     MEET_KOUME: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && final_day"
   transitions:
     "Woods of Mystery E Passage to SE":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "second_day"
-    "Woods of Mystery E Passage to NE": "true"
+    "Woods of Mystery E Passage to NE":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woods of Mystery E Passage to Center":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "first_day"
 
 "Woods of Mystery NW":
@@ -163,10 +217,16 @@
     "Woods of Mystery Grass NW 2": "true"
   transitions:
     "Woods of Mystery NW Passage to W":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "final_day"
     "Woods of Mystery NW Passage to N":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "final_day"
 
 "Woods of Mystery N":
@@ -183,12 +243,22 @@
     MEET_KOUME_DAY1: "soul_npc(SOUL_NPC_KOUME_KOTAKE) && first_day"
   transitions:
     "Woods of Mystery N Passage to Center":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "second_day"
     "Woods of Mystery N Passage to NW":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "final_day"
-    "Woods of Mystery N Passage to NE": "true"
+    "Woods of Mystery N Passage to NE":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Woods of Mystery NE":
   region: SOUTHERN_SWAMP
@@ -202,8 +272,16 @@
     "Woods of Mystery Grass NE 4": "true"
     "Woods of Mystery Grass NE 5": "true"
   transitions:
-    "Woods of Mystery NE Passage to E": "true"
-    "Woods of Mystery NE Passage to N": "true"
+    "Woods of Mystery NE Passage to E":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Woods of Mystery NE Passage to N":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Woods of Mystery Kotake":
   region: SOUTHERN_SWAMP

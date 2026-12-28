@@ -250,7 +250,7 @@ export const TRICKS: Tricks = {
   OOT_WATER_REVERSE_RIVER: {
     game: 'oot',
     name: 'Water Temple Reverse River with Hookshot Anywhere',
-    tooltip: 'Using Hookshot Anywhere, Link can hookshot up from the Dragon Statue room, and then hookshot through the gate blocking the river before it has loaded.',
+    tooltip: 'With Hookshot Anywhere, Link can climb to the Dragon Room ledge and hookshot past the river gate before it loads. This trick is unavailable when horizontal holes are shuffled.',
   },
   OOT_WATER_PIT_GS_CHU: {
     game: 'oot',

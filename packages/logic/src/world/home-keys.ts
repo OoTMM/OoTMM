@@ -46,6 +46,10 @@ export function homeKeyPlan(world: World, assignments: RoomExchange[], settings:
     const door = doorNames.get(name)!;
     const home = homes.get(door) ?? area.dungeon;
     const keys = homeKeys.get(home);
+    if (home === 'PF') {
+      locks.set(name, undefined);
+      continue;
+    }
     if (!keys)
       continue;
     if ((keys.isMm ? settings.smallKeyShuffleMm : settings.smallKeyShuffleOot) === 'removed') {
@@ -58,7 +62,7 @@ export function homeKeyPlan(world: World, assignments: RoomExchange[], settings:
     if (reverse && partner(reverse) === door) {
       const end = ENTRANCES[reverse];
       const other = world.areas[end.from];
-      if (other?.dungeon && (homes.get(reverse) ?? other.dungeon) === home) {
+      if (other && (homes.get(reverse) ?? other.dungeon) === home) {
         if (!other.doorLock && !isPlainDoor(end.id)) {
           locks.set(name, undefined);
           continue;

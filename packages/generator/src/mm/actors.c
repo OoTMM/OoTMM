@@ -981,6 +981,7 @@ void Actor_AfterDrawAll(PlayState *play)
         Actor_DrawLensActors(play, play->actorCtx.numLensActors, play->actorCtx.lensActors);
     }
 
+    Door_DrawArrival(play);
     comboEnemySoulPreviewDraw(play);
     Actor_DrawFaroresWindPointer(play);
     Multi_DrawWisps(play);

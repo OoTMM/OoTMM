@@ -278,8 +278,11 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   const { monitor, roms, patchfile } = args;
   const { romBuilder, runtime, optimized } = prepareRomFiles(args);
 
+  prepareSoulPreviewSources(romBuilder, patchfile);
+  let compactedSizes: ReadonlyMap<string, number> | undefined;
+
   async function prepareStorage(builder: RomBuilder, log?: (message: string) => void) {
-    prepareSoulPreviewSources(builder, patchfile);
+    prepareSoulPreviewSources(builder, patchfile, compactedSizes);
     const audioDedupe = process.env.OOTMM_DISABLE_AUDIO_DEDUPE ? null : applyAudioOnlyDedupe(roms, builder);
     if (audioDedupe) {
       for (const row of audioDedupe.savings)
@@ -306,7 +309,7 @@ export async function pack(args: PackArgs): Promise<PackOutput> {
   }
 
   if (optimized) {
-    await compactAssets(romBuilder, message => monitor.log(message));
+    compactedSizes = await compactAssets(romBuilder, message => monitor.log(message));
     const scenes = budgetObjects(romBuilder, 'mm');
     monitor.log(`Sized object buffers for ${scenes} mm scenes`);
   }

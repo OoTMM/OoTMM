@@ -73,11 +73,10 @@
     "Ikana Valley": "true"
   transitions:
     "Sakon's Hideout Entrance Room Door to Puzzle Room":
-      requires: "true"
-      carry: "true"
-  locations:
-    "Sakon Hideout Pot First Room 1": "true"
-    "Sakon Hideout Pot First Room 2": "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Sakon's Hideout Puzzle Room":
   region: ENTRANCE
@@ -85,11 +84,15 @@
     "GLOBAL": "true"
   transitions:
     "Sakon's Hideout Puzzle Room Door to Entrance Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     SUN_MASK: "can_clear_encounter(MM_SAKON_HIDEOUT) && event(MEET_KAFEI) && at(NIGHT3_PM_06_00)"
   locations:
+    "Sakon Hideout Pot First Room 1": "true"
+    "Sakon Hideout Pot First Room 2": "true"
     "Sakon Hideout Pot Second Room 1": "soul_deku_baba"
     "Sakon Hideout Pot Second Room 2": "soul_deku_baba"
     "Sakon Hideout Pot Third Room": "soul_deku_baba"

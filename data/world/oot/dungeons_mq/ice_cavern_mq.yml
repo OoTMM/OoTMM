@@ -1,49 +1,73 @@
 "Ice Cavern":
   transitions:
-    "MQ Ice Cavern Entrance Passage to Room After Entrance Boulder": "true"
+    "MQ Ice Cavern Entrance Passage to Room After Entrance Boulder":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: IC
   exits:
     "GLOBAL": "true"
     "Zora Fountain Frozen": "true"
   locations:
+    "MQ Ice Cavern Icicle Entrance 1": "break_icicle_ice_cavern"
+    "MQ Ice Cavern Icicle Entrance 2": "break_icicle_ice_cavern"
     "MQ Ice Cavern Pot Entrance": "true"
 
 "Ice Cavern Room After Entrance Boulder":
   transitions:
-    "MQ Ice Cavern Room After Entrance Boulder Passage to Entrance": "true"
+    "MQ Ice Cavern Room After Entrance Boulder Passage to Entrance":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Ice Cavern Room After Entrance Boulder Passage to Ledge After Shiek":
-      requires: "climb_anywhere || hookshot_anywhere"
-      carry: "false"
+      access: "climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "false"
+        exit: "false"
   dungeon: IC
   exits:
     "Ice Cavern After Initial Ice Block": "event(ICE_MQ_FIRST_CRYSTAL)"
   events:
     ICE_MQ_FIRST_CRYSTAL: "has_ranged_weapon || has_explosives || (is_adult && (has(SWORD_BIGGORON) || can_use_mask_blast))" #Biggoron Jump Slash as Adult hits it, so does Adult Blast Mask. The pot carry is very trick territory; this crystal switch is a problem.
-  locations:
-    "MQ Ice Cavern Icicle Entrance 1": "break_icicle_ice_cavern"
-    "MQ Ice Cavern Icicle Entrance 2": "break_icicle_ice_cavern"
 
 "Ice Cavern After Initial Ice Block":
   transitions:
-    "MQ Ice Cavern After Initial Ice Block Passage to Entrance Corridor": "true"
+    "MQ Ice Cavern After Initial Ice Block Passage to Entrance Corridor":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: IC
   exits:
     "Ice Cavern Room After Entrance Boulder": "event(ICE_MQ_FIRST_CRYSTAL)"
   locations:
     "MQ Ice Cavern Pot First Room 1": "true"
     "MQ Ice Cavern Pot First Room 2": "true"
-    "MQ Ice Cavern Icicle Before Main Room 1": "break_icicle_ice_cavern"
-    "MQ Ice Cavern Icicle Before Main Room 2": "break_icicle_ice_cavern"
-    "MQ Ice Cavern Icicle Before Main Room 3": "break_icicle_ice_cavern"
-    "MQ Ice Cavern Icicle Before Main Room 4": "break_icicle_ice_cavern"
-    "MQ Ice Cavern Icicle Before Main Room 5": "break_icicle_ice_cavern"
 
 "Ice Cavern Main Room":
   transitions:
-    "MQ Ice Cavern Main Room Passage to Entrance Corridor": "true"
-    "MQ Ice Cavern Main Room Passage to Map Room": "event(ICE_MQ_MAIN_ENEMIES_CLEAR)"
-    "MQ Ice Cavern Main Room Passage to North Corridor": "(has_blue_fire && is_adult) || climb_anywhere || hookshot_anywhere"
-    "MQ Ice Cavern Main Room Passage to West Corridor": "has_blue_fire || climb_anywhere || hookshot_anywhere"
+    "MQ Ice Cavern Main Room Passage to Entrance Corridor":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Ice Cavern Main Room Passage to Map Room":
+      access: "event(ICE_MQ_MAIN_ENEMIES_CLEAR)"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Ice Cavern Main Room Passage to North Corridor":
+      access: "(has_blue_fire && is_adult) || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "is_adult"
+    "MQ Ice Cavern Main Room Passage to West Corridor":
+      access: "has_blue_fire || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "has_blue_fire"
   dungeon: IC
   events:
     ICE_MQ_MAIN_ENEMIES_CLEAR: "can_clear_encounter(OOT_MQ_ICE_MAIN_ENEMIES_CLEAR)"
@@ -66,7 +90,11 @@
 
 "Ice Cavern Map Room":
   transitions:
-    "MQ Ice Cavern Map Room Passage to Main Room": "true"
+    "MQ Ice Cavern Map Room Passage to Main Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: IC
   events:
     BLUE_FIRE: "has_bottle && event(ICE_MQ_MAP_STALAGMITES)"
@@ -74,7 +102,6 @@
     ICE_MQ_MAP_SWITCH: "has_weapon || has_bombs || can_use_mask_blast || has_bombchu || can_use_bow || can_use_slingshot || can_hookshot || can_use_sticks || can_hammer || can_boomerang" #Many ways to hit crystal switch
   locations:
     "MQ Ice Cavern Map Chest": "event(ICE_MQ_MAP_SWITCH) && has_blue_fire"
-    "MQ Ice Cavern Icicle Before Map Room": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Map Room 1": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Map Room 2": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Map Room 3": "break_icicle_ice_cavern"
@@ -88,7 +115,11 @@
 
 "Ice Cavern Compass Room":
   transitions:
-    "MQ Ice Cavern Compass Room Passage to North Corridor": "has_blue_fire || climb_anywhere || hookshot_anywhere"
+    "MQ Ice Cavern Compass Room Passage to North Corridor":
+      access: "has_blue_fire || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "has_blue_fire"
   dungeon: IC
   exits:
   events:
@@ -104,14 +135,19 @@
     "MQ Ice Cavern Icicle Compass Room 3": "break_icicle_ice_cavern"
     "MQ Ice Cavern Icicle Compass Room 4": "break_icicle_ice_cavern"
     "MQ Ice Cavern Red Ice Compass Room": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Upper Main Room 1": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Upper Main Room 2": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Upper Main Room 3": "has_blue_fire"
 
 "Ice Cavern Vanilla Push Block Room":
   transitions:
-    "MQ Ice Cavern Vanilla Push Block Room Passage to Past Red Ice Before Shiek": "climb_anywhere || hookshot_anywhere || (has_blue_fire && (is_adult || (can_play_time && has_hover_boots)))"
-    "MQ Ice Cavern Vanilla Push Block Room Passage to West Corridor": "has_blue_fire || hookshot_anywhere"
+    "MQ Ice Cavern Vanilla Push Block Room Passage to Past Red Ice Before Shiek":
+      access: "climb_anywhere || hookshot_anywhere || (has_blue_fire && (is_adult || (can_play_time && has_hover_boots)))"
+      carry:
+        enter: "true"
+        exit: "is_adult || (can_play_time && has_hover_boots)"
+    "MQ Ice Cavern Vanilla Push Block Room Passage to West Corridor":
+      access: "has_blue_fire || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "has_blue_fire"
   dungeon: IC
   exits:
     "Ice Cavern Vanilla Push Block Room Scarecrow Ledge": "climb_anywhere || hookshot_anywhere || scarecrow_hookshot || (is_adult && trick(OOT_MQ_ICE_SCARE_NOTHING)) || (has_hover_boots && (can_longshot || (is_adult && trick(OOT_MQ_ICE_SCARE_HOVER))))"
@@ -134,16 +170,19 @@
 "Ice Cavern Past Red Ice Before Shiek":
   dungeon: IC
   transitions:
-    "MQ Ice Cavern Past Red Ice Before Shiek Passage to Vanilla Push Block Room": "has_blue_fire || hookshot_anywhere"
+    "MQ Ice Cavern Past Red Ice Before Shiek Passage to Vanilla Push Block Room":
+      access: "has_blue_fire || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "has_blue_fire"
     "MQ Ice Cavern Pre-Boss Corridor Door to Boss Room (Iron Boots)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Ice Cavern Pot Final Corridor 1": "true"
     "MQ Ice Cavern Pot Final Corridor 2": "true"
-    "MQ Ice Cavern Red Ice Block Room 1": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Block Room 2": "has_blue_fire"
-    "MQ Ice Cavern Red Ice Block Room 3": "has_blue_fire"
 
 "Ice Cavern Serenade Room":
   dungeon: IC
@@ -151,8 +190,10 @@
     "Ice Cavern Serenade Room Inside Pit of Water": "event(ICE_MQ_FINAL_ROOM_CLEAR) && can_swim_or_sink"
   transitions:
     "MQ Ice Cavern Boss Room (Iron Boots) Door to Pre-Boss Corridor":
-      requires: "event(ICE_MQ_FINAL_ROOM_CLEAR)"
-      carry: "true"
+      access: "event(ICE_MQ_FINAL_ROOM_CLEAR)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     ICE_MQ_FINAL_ROOM_CLEAR: "can_clear_encounter(OOT_MQ_ICE_FINAL_ROOM_CLEAR)"
   locations:
@@ -165,8 +206,10 @@
     "Ice Cavern Serenade Room": "can_swim" #Might be able to use irons + hookshot anywhere too, rather than needing to float.
   transitions:
     "MQ Ice Cavern Boss Room (Iron Boots) Door to After Boss Corridor":
-      requires: "can_sink"
-      carry: "false"
+      access: "can_sink"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Ice Cavern Ledge After Shiek Water Section":
   dungeon: IC
@@ -174,32 +217,68 @@
     "Ice Cavern Ledge After Shiek": "can_swim_or_sink"
   transitions:
     "MQ Ice Cavern After Boss Corridor Door to Boss Room (Iron Boots)":
-      requires: "can_sink"
-      carry: "false"
+      access: "can_sink"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Ice Cavern Ledge After Shiek":
   transitions:
     "MQ Ice Cavern Ledge After Shiek Passage to Room After Entrance Boulder":
-      requires: "true"
-      carry: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   dungeon: IC
   exits:
     "Ice Cavern Ledge After Shiek Water Section": "can_swim_or_sink"
 
 "MQ Ice Cavern Entrance Corridor":
   transitions:
-    "MQ Ice Cavern Entrance Corridor Passage to After Initial Ice Block": "true"
-    "MQ Ice Cavern Entrance Corridor Passage to Main Room": "true"
+    "MQ Ice Cavern Entrance Corridor Passage to After Initial Ice Block":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Ice Cavern Entrance Corridor Passage to Main Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: IC
+  locations:
+    "MQ Ice Cavern Icicle Before Main Room 1": "break_icicle_ice_cavern"
+    "MQ Ice Cavern Icicle Before Main Room 2": "break_icicle_ice_cavern"
+    "MQ Ice Cavern Icicle Before Main Room 3": "break_icicle_ice_cavern"
+    "MQ Ice Cavern Icicle Before Main Room 4": "break_icicle_ice_cavern"
+    "MQ Ice Cavern Icicle Before Main Room 5": "break_icicle_ice_cavern"
 
 "MQ Ice Cavern North Corridor":
   transitions:
-    "MQ Ice Cavern North Corridor Passage to Main Room": "true"
-    "MQ Ice Cavern North Corridor Passage to Compass Room": "true"
+    "MQ Ice Cavern North Corridor Passage to Main Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Ice Cavern North Corridor Passage to Compass Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: IC
 
 "MQ Ice Cavern West Corridor":
   transitions:
-    "MQ Ice Cavern West Corridor Passage to Main Room": "true"
-    "MQ Ice Cavern West Corridor Passage to Vanilla Push Block Room": "true"
+    "MQ Ice Cavern West Corridor Passage to Main Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Ice Cavern West Corridor Passage to Vanilla Push Block Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: IC
+  locations:
+    "MQ Ice Cavern Icicle Before Map Room": "break_icicle_ice_cavern"

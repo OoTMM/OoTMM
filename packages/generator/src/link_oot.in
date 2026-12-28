@@ -224,6 +224,7 @@ Actor_SetScale = 0x80020f88;
 Actor_SetFocus = 0x80020f04;
 SkelAnime_Init = 0x8008c684;
 SkelAnime_Update = 0x8008c9c0;
+Camera_ChangeDoorCam = 0x80049ae0;
 Camera_GetCamDir = 0x80049730;
 Matrix_SetTranslateRotateYXZ = 0x800ab510;
 Actor_Noop = 0x80027ef4;
@@ -577,6 +578,8 @@ Math_SinF = 0x800a45fc;
 Player_IsBurningStickInRange = 0x80079a20;
 
 sQuakeRequestCount = 0x800f7d24;
+sQuakeCallbacks = 0x800f7d28;
+Camera_CalcUpFromPitchYawRoll = 0x80036b9c;
 Quake_AddVecGeoToVec3f	  = 0x8007cdd0;
 Quake_UpdateShakeInfo	    = 0x8007ce50;
 Quake_CallbackType1	      = 0x8007d078;

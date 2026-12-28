@@ -5,7 +5,20 @@ import { bufReadI16BE, bufReadU32BE as read, bufWriteU16BE, bufWriteU32BE as wri
 type Site = { pos: number; type: number; high: number; offset: number };
 type Overlay = { data: Uint8Array; capacity: number; live: number; ordered: boolean };
 
-const preserveLayout = new Set([0x11b, 0x12f, 0x219]);
+const preserveLayoutOot = new Set([
+  0x33,
+  0xfe,
+  0x175,
+]);
+const preserveLayoutMm = new Set([
+  0x115,
+  0x11b,
+  0x12f,
+  0x159,
+  0x18f,
+  0x219,
+  0x291,
+]);
 
 function orderedStream(src: Uint8Array, body: number, count: number, bss: number): Overlay | undefined {
   const data = new Uint8Array(src.length);
@@ -35,7 +48,7 @@ function orderedStream(src: Uint8Array, body: number, count: number, bss: number
 
 export function encodeOverlay(src: Uint8Array, base: number, capacity: number, profile: number,
   game: Game, actor: number, absolute: boolean): Overlay | undefined {
-  if (game === 'oot' && actor === 0x33) return;
+  if (game === 'oot' && preserveLayoutOot.has(actor)) return;
   if (src.length < 24 || (src.length & 15) || (base & 15)) return;
   const tail = read(src, src.length - 4);
   const body = src.length - tail;
@@ -47,7 +60,7 @@ export function encodeOverlay(src: Uint8Array, base: number, capacity: number, p
   const count = read(src, body + 16);
   if (text + data + ro !== body || count * 4 + 24 > tail || src.length + bss !== capacity ||
       bss >= 0x100000 || (bss & 15)) return;
-  if (game === 'mm' && preserveLayout.has(actor)) return orderedStream(src, body, count, bss);
+  if (game === 'mm' && preserveLayoutMm.has(actor)) return orderedStream(src, body, count, bss);
 
   const sections = [0, 0, text, text + data];
   const upper = new Int32Array(32).fill(-1);

@@ -182,8 +182,10 @@
     "Romani Ranch": "rusty_key(RUSTY_KEY_RANCH_HOUSE)"
   transitions:
     "Ranch House Kitchen Door to Bedroom":
-      requires: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
-      carry_out: "false"
+      access: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Ranch House Bedroom":
   region: ENTRANCE
@@ -191,5 +193,7 @@
     "GLOBAL": "true"
   transitions:
     "Ranch House Bedroom Door to Kitchen":
-      requires: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
-      carry_out: "false"
+      access: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
+      carry:
+        enter: "false"
+        exit: "false"

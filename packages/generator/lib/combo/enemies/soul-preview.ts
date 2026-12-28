@@ -560,7 +560,8 @@ export function storeSoulPreview(data: Uint8Array, fragments: readonly SoulPrevi
   return out;
 }
 
-export function prepareSoulPreviewSources(builder: Pick<RomBuilder, 'fileByNameRequired'>, patch: Patchfile): void {
+export function prepareSoulPreviewSources(builder: Pick<RomBuilder, 'fileByNameRequired'>, patch: Patchfile,
+  compactedSizes?: ReadonlyMap<string, number>): void {
   const sources: SourceProof[] = patch.meta.enemySoulPreviewSources ?? [];
   const allowed = new Set(['oot/objects/gameplay_keep', 'oot/objects/gameplay_dangeon_keep', MOTH_SOURCE]);
   if (!Array.isArray(sources) || sources.length > allowed.size)
@@ -571,7 +572,8 @@ export function prepareSoulPreviewSources(builder: Pick<RomBuilder, 'fileByNameR
       throw Error('Invalid soul preview source identity');
     seen.add(source.name);
     const file = builder.fileByNameRequired(source.name);
-    if (file.type === 'dummy' || file.alias || file.injected || file.vaddr !== source.vrom || file.data.length !== source.size ||
+    if (file.type === 'dummy' || file.alias || file.injected || file.vaddr !== source.vrom ||
+      file.data.length !== (compactedSizes?.get(source.name) ?? source.size) ||
       !Array.isArray(source.ranges) || !source.ranges.length)
       throw Error('Soul preview source changed: ' + source.name);
     for (const range of source.ranges) {

@@ -51,8 +51,10 @@
     "Lon Lon Ranch": "rusty_key(RUSTY_KEY_SILO)"
   transitions:
     "Lon Lon Ranch Silo Cows Crawlspace to Heart Piece":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Lon Lon Ranch Silo Cow Front": "cow"
     "Lon Lon Ranch Silo Cow Back": "cow"
@@ -62,8 +64,10 @@
   age_change: false
   transitions:
     "Lon Lon Ranch Silo Heart Piece Crawlspace to Cows":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Lon Lon Ranch Silo HP": "true"
 
@@ -74,8 +78,10 @@
     "Lon Lon Ranch": "rusty_key(RUSTY_KEY_RANCH_HOUSE)"
   transitions:
     "Lon Lon Ranch Cucco Room Door to Bedroom":
-      requires: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
-      carry_out: "false"
+      access: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Lon Lon Ranch Talon Bottle": "is_child && woke_talon_child && can_use_wallet(1) && is_day && soul_talon && soul_cucco"
     "Lon Lon Ranch Talon Buy Milk": "is_child && woke_talon_child && can_use_wallet(1) && is_day && soul_talon && soul_cucco && merchant_price(0x03)"
@@ -86,8 +92,10 @@
     "GLOBAL": "true"
   transitions:
     "Lon Lon Ranch Bedroom Door to Cucco Room":
-      requires: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
-      carry_out: "false"
+      access: "rusty_key(RUSTY_KEY_RANCH_HOUSE_ROOM)"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Lon Lon Ranch Talon House Pot 1": "true"
     "Lon Lon Ranch Talon House Pot 2": "true"

@@ -5,8 +5,10 @@
     "Kakariko Well": "true"
   transitions:
     "Bottom of the Well Entrance Crawlspace to Front Hallway":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Bottom of the Well Wallmaster Main":
   region: BUFFER_DELAYED
@@ -19,17 +21,33 @@
     "Bottom of the Well Main Room": "get_past_skulltulas_no_stone || climb_anywhere || setting(enemyShuffleOot)"
   transitions:
     "Bottom of the Well Front Hallway Crawlspace to Entrance":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Bottom of the Well Main Room":
   transitions:
     "Bottom of the Well Main Room Crawlspace to Near Pits Room":
-      requires: "can_crawl"
-      carry: "false"
-    "Bottom of the Well Main Room Front Hole to Basement": "true"
-    "Bottom of the Well Main Room West Hole to Basement Grass": "true"
-    "Bottom of the Well Main Room East Hole to Basement": "true"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
+    "Bottom of the Well Main Room Front Hole to Basement":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Bottom of the Well Main Room West Hole to Basement Grass":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Bottom of the Well Main Room East Hole to Basement":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: BotW
   exits:
     "Bottom of the Well Front Hallway": "true" # Use pot to kill skulltula
@@ -61,19 +79,30 @@
     "Bottom of the Well Basement Grass": "has_explosives_or_hammer || hookshot_anywhere || climb_anywhere"
   transitions:
     "Bottom of the Well Basement Front Hole to Main Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Bottom of the Well Basement Hole to Big Hole Room (Inner East)":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement East Hole to Main Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Bottom of the Well Basement Door to Main Room":
-      requires: "silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
-      carry: "true"
+      access: "silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
-    "Bottom of the Well Compass": "hookshot_anywhere && climb_anywhere"
+    "Bottom of the Well Compass": "(setting(erDoors, none) || !setting(erDoorsVerticalHoles)) && hookshot_anywhere && climb_anywhere"
     "Bottom of the Well Map": "has_explosives_or_hammer || (has_bombflowers && (event(BOTW_PITS_BOULDERS) || can_use_din)) || climb_anywhere || hookshot_anywhere"
     "Bottom of the Well SR 1": "true"
     "Bottom of the Well SR 2": "true"
@@ -109,13 +138,21 @@
     "Bottom of the Well Main Room": "has_lens"
     "Bottom of the Well Wallmaster Main": "soul_wallmaster"
   transitions:
-    "Bottom of the Well Hidden Room Center Hole to Basement Platform": "true"
+    "Bottom of the Well Hidden Room Center Hole to Basement Platform":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Bottom of the Well Main Room Door to Big Hole Room (Inner East)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Bottom of the Well Main Room Door to Flying Pots Room (Inner West)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well Blood Chest": "true"
 
@@ -125,8 +162,10 @@
     "Bottom of the Well Main Room": "can_swim || event(BOTW_WATER_DRAINED) || (has_iron_boots && hookshot_anywhere)"
   transitions:
     "Bottom of the Well Main Room Door to Grave Room (Coffin)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well Underwater": "event(BOTW_WATER_DRAINED) || can_sink"
 
@@ -134,11 +173,15 @@
   dungeon: BotW
   transitions:
     "Bottom of the Well Near Pits Room Crawlspace to Main Room":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
     "Bottom of the Well Main Room Door to Three Holes Room (Pits)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Bottom of the Well Front Pool":
   dungeon: BotW
@@ -146,8 +189,10 @@
     "Bottom of the Well Main Room": "event(BOTW_WATER_DRAINED) || can_swim || (has_iron_boots && hookshot_anywhere) || can_form_deku"
   transitions:
     "Bottom of the Well Front Pool Crawlspace to Near Dead Hand":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "event(BOTW_WATER_DRAINED) && can_crawl"
       arrival: "event(BOTW_WATER_DRAINED) || can_swim"
   locations:
@@ -157,12 +202,16 @@
   dungeon: BotW
   transitions:
     "Bottom of the Well Near Dead Hand Crawlspace to Front Pool":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "can_crawl"
     "Bottom of the Well Main Room Door to Deadhand Room (Lens)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Bottom of the Well Basement Exit":
   dungeon: BotW
@@ -170,8 +219,10 @@
     "Bottom of the Well Main Room": "has_lens"
   transitions:
     "Bottom of the Well Main Room Door to Basement":
-      requires: "!setting(erDoors, none) && silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
-      carry: "true"
+      access: "!setting(erDoors, none) && silver_rupees(BotW, RUPEE_SILVER_BOTW, POUCH_SILVER_BOTW, 5)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Bottom of the Well Pot Main Room Hidden 1": "true"
     "Bottom of the Well Pot Main Room Hidden 2": "true"
@@ -180,7 +231,10 @@
 "Bottom of the Well Basement Grass":
   transitions:
     "Bottom of the Well Basement Grass West Hole to Main Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "climb_anywhere"
   dungeon: BotW
   exits:
@@ -199,13 +253,22 @@
 "Bottom of the Well Basement Under Pits Room":
   transitions:
     "Bottom of the Well Basement Under Pits Room North Hole to Three Holes Room Locked Side":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement Under Pits Room Middle Hole to Three Holes Room Unlocked Side":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement Under Pits Room South Hole to Three Holes Room Unlocked Side":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "climb_anywhere"
   dungeon: BotW
   exits:
@@ -220,8 +283,10 @@
   dungeon: BotW
   transitions:
     "Bottom of the Well Main Room Cage (East Cage) Door to Three Holes Room (Pits)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well East Cage": "true"
     "Bottom of the Well GS East Cage": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
@@ -231,10 +296,16 @@
   exits:
     "Bottom of the Well Three Holes Room Unlocked Side": "has_lens"
   transitions:
-    "Bottom of the Well Three Holes Room Locked Side North Hole to Basement Under Pits Room": "true"
+    "Bottom of the Well Three Holes Room Locked Side North Hole to Basement Under Pits Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Bottom of the Well Three Holes Room (Pits) Door to Main Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well Pits": "has_lens"
     "Bottom of the Well Pot Side Room": "has_lens"
@@ -244,11 +315,21 @@
   exits:
     "Bottom of the Well Three Holes Room Locked Side": "has_lens"
   transitions:
-    "Bottom of the Well Three Holes Room Unlocked Side Middle Hole to Basement Under Pits Room": "true"
-    "Bottom of the Well Three Holes Room Unlocked Side South Hole to Basement Under Pits Room": "true"
+    "Bottom of the Well Three Holes Room Unlocked Side Middle Hole to Basement Under Pits Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Bottom of the Well Three Holes Room Unlocked Side South Hole to Basement Under Pits Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Bottom of the Well Three Holes Room (Pits) Door to Main Room Cage (East Cage)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well Pits": "has_lens"
     "Bottom of the Well Pot Side Room": "has_lens"
@@ -256,10 +337,16 @@
 "Bottom of the Well Big Hole Room":
   dungeon: BotW
   transitions:
-    "Bottom of the Well Big Hole Room (Inner East) Hole to Basement": "true"
+    "Bottom of the Well Big Hole Room (Inner East) Hole to Basement":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Bottom of the Well Big Hole Room (Inner East) Door to Main Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well GS Inner East": "gs && has_lens && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
 
@@ -267,8 +354,10 @@
   dungeon: BotW
   transitions:
     "Bottom of the Well Flying Pots Room (Inner West) Door to Main Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well GS Inner West": "gs && (can_collect_distance || (climb_anywhere && (can_use_sword_master || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
     "Bottom of the Well Flying Pot 1": "soul_flying_pot"
@@ -281,8 +370,10 @@
   dungeon: BotW
   transitions:
     "Bottom of the Well Grave Room (Coffin) Door to Main Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Bottom of the Well Coffin": "has_fire_or_sticks"
     "Bottom of the Well Heart 1": "has_fire_or_sticks"
@@ -292,8 +383,10 @@
   dungeon: BotW
   transitions:
     "Bottom of the Well Deadhand Room (Lens) Door to Main Room":
-      requires: "can_clear_encounter(OOT_DEAD_HAND)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_DEAD_HAND)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Bottom of the Well Lens": "can_clear_encounter(OOT_DEAD_HAND)"
     "Bottom of the Well Lens Side Chest": "has_lens"
@@ -301,7 +394,10 @@
 "Bottom of the Well Basement Platform":
   transitions:
     "Bottom of the Well Basement Platform Center Hole to Hidden Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "hookshot_anywhere && climb_anywhere"
   dungeon: BotW
   exits:

@@ -162,7 +162,7 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
     Actor* link = &p->actor;
     if (this->base.action == FORM_ACTION_WATER_FAIL)
         return;
-    if (OotForm_IsClimbing(p))
+    if (OotForm_IsClimbing(p) || (p->stateFlags2 & PLAYER_STATE2_CRAWLING))
     {
         this->base.waterPose = NULL;
         gOotFormWaterHopActive = 0;
@@ -225,7 +225,8 @@ static void waterHop(Actor* actor, PlayState* play, Player* p, u8* hops)
 
 static int waterOwnsAction(FormCombatActor* combat, PlayState* play, Player* p)
 {
-    if (p->actor.parent || p->csAction || play->pauseCtx.state || play->msgCtx.msgMode || OotForm_IsClimbing(p) ||
+    if (p->actor.parent || p->csAction || play->pauseCtx.state || play->msgCtx.msgMode ||
+        OotForm_IsClimbing(p) || (p->stateFlags2 & PLAYER_STATE2_CRAWLING) ||
         (p->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_TALKING | PLAYER_ACTOR_STATE_CLIMB | PLAYER_ACTOR_STATE_CLIMB2)))
         return 0;
     u8 form = FORM_MASK;

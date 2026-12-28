@@ -11,6 +11,16 @@ PATCH_START 0x808b86f4
 PATCH_END
 
 PATCH_GROUP PG_ER_DOORS
+PATCH_START 0x808b9620
+  jal Door_FinishShutterClose
+PATCH_END
+PATCH_START 0x808b9668
+  jal Door_FinishShutterClose
+PATCH_END
+PATCH_START 0x808ba544
+  .int 0, 0
+PATCH_END
+
 /* DoorShutter_SetupDoor: resolve the back side after the room and key */
 PATCH_START 0x808b8424
   sw a2,0x18(sp)

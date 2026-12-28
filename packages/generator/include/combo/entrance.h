@@ -14,6 +14,7 @@
 
 typedef struct PlayState PlayState;
 
+void Door_DrawArrival(PlayState* play);
 int Door_RoomHome(PlayState* play);
 u32 Door_DecodeEntrance(u32 entrance);
 int Door_IsCrawlspace(u32 entrance);

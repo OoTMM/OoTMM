@@ -753,7 +753,9 @@ PATCH_CALL(0x808230e4, KaleidoScope_DrawMapMenu);
 
 static void KaleidoScope_DrawDungeonMenu(PlayState *play)
 {
+    int saved = g.menuScreen ? -1 : Menu_BeginDungeonMap(play);
     KaleidoScope_DrawMapDungeonMenu(play, 0x8081d6dc);
+    Menu_EndDungeonMap(saved);
 }
 
 PATCH_CALL(0x808229cc, KaleidoScope_DrawDungeonMenu);
@@ -779,7 +781,9 @@ PATCH_CALL(0x8082ae00, KaleidoScope_UpdateMapMenu);
 
 static void KaleidoScope_UpdateDungeonMenu(PlayState* play)
 {
+    int saved = g.menuScreen ? -1 : Menu_BeginDungeonMap(play);
     KaleidoScope_UpdateMapDungeonMenu(play, 0x8081e118);
+    Menu_EndDungeonMap(saved);
 }
 
 PATCH_CALL(0x8082adf0, KaleidoScope_UpdateDungeonMenu);

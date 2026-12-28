@@ -135,6 +135,42 @@ int Menu_HomeKeys(int dungeon)
     return g.maxKeysMm[def->id] ? *MmKeyCount(def->id) : -1;
 }
 
+#if defined(GAME_OOT)
+# define MAP_INDEX gSaveContext.mapIndex
+#else
+# define MAP_INDEX gSaveContext.dungeonId2
+#endif
+
+int Menu_BeginDungeonMap(PlayState* play)
+{
+    const DungeonDef* def = homeDefinition(Door_RoomHome(play));
+    int saved;
+    int key = 0;
+
+    if (!def || MAP_INDEX >= ARRAY_COUNT(gSave.info.inventory.dungeonItems))
+        return -1;
+    if (def->dungeonId == DUNGEONID_GANON_CASTLE || def->dungeonId == DUNGEONID_GANON_TOWER)
+        key = gOotSave.info.inventory.dungeonItems[SCE_OOT_GANON_TOWER].bossKey;
+    else if (def->flags & DD_BOSS_KEY)
+    {
+        if (def->flags & DD_MM)
+            key = gMmSave.info.inventory.dungeonItems[def->id == MM_KEY_POOL_IST ? 3 : def->id].bossKey;
+        else
+            key = gOotSave.info.inventory.dungeonItems[def->id].bossKey;
+    }
+    saved = gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey;
+    gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey = key;
+    return saved;
+}
+
+void Menu_EndDungeonMap(int saved)
+{
+    if (saved >= 0)
+        gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey = saved;
+}
+
+#undef MAP_INDEX
+
 static const DungeonDef kDungeonDataTokens = { "Tokens", 1, -1, DD_MISC };
 static const DungeonDef kDungeonDataTriforce = { "Triforce", 2, -1, DD_MISC };
 

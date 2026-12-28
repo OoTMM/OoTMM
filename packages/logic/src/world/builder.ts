@@ -487,7 +487,8 @@ class LogicPassWorld {
         if (!listsOnly)
           for (const arrival of arrivals)
             Object.assign(this.passageArrivals, mapExprs(exprParser, game, ' ', arrival, resolve));
-        const routes = dungeon && !boss && !listsOnly && this.state.settings.erDoors !== 'none'
+        const hasDoors = area.transitions || area.passages;
+        const routes = (dungeon || hasDoors) && !boss && !listsOnly && settings.erDoors !== 'none'
           ? () => prepareRoutes(exitRules ?? {}, transport, game, exprParser, resolve) : undefined;
         const locations = mapExprs(listsOnly ? undefined : exprParser, game, ' ', area.locations || {}, resolve, true);
         const exits = listsOnly ? {} : mapExprs(exprParser, game, ' ', exitRules || {}, resolve);

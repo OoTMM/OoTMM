@@ -50,8 +50,10 @@
     "Kokiri Gossip Near Lost Woods Open": "true"
   transitions:
     "Kokiri Forest Crawlspace to Sword Maze":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "is_child"
 
 "Kokiri Forest Soil Fairies":
@@ -169,7 +171,11 @@
     "Kokiri Gossip Left of Deku Tree": "true"
     "Kokiri Gossip Right of Deku Tree": "true"
   transitions:
-    "Kokiri Forest Near Deku Tree Passage to Past Mido": "true"
+    "Kokiri Forest Near Deku Tree Passage to Past Mido":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Kokiri Shop":
   region: ENTRANCE
@@ -272,8 +278,10 @@
     "Kokiri Forest Grass Child Crawl 3": "can_cut_grass"
   transitions:
     "Kokiri Forest Sword Maze Crawlspace to Entrance":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "is_child"
 
 "Kokiri Forest Past Mido":
@@ -282,4 +290,8 @@
     "GLOBAL": "true"
     "Kokiri Forest": "can_bypass_mido"
   transitions:
-    "Kokiri Forest Past Mido Passage to Near Deku Tree": "true"
+    "Kokiri Forest Past Mido Passage to Near Deku Tree":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"

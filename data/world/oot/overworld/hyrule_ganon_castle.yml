@@ -80,8 +80,10 @@
     "Hyrule Castle": "true"
   transitions:
     "Hyrule Castle Gate Door to Ladder":
-      requires: "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
-      carry_out: "false"
+      access: "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Hyrule Castle Ladder":
   region: HYRULE_CASTLE
@@ -92,8 +94,10 @@
     "Hyrule Castle": "true"
   transitions:
     "Hyrule Castle Ladder Door to Gate":
-      requires: "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
-      carry_out: "false"
+      access: "rusty_key(RUSTY_KEY_HYRULE_CASTLE)"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Hyrule Castle Near Grotto":
   region: HYRULE_CASTLE
@@ -112,8 +116,10 @@
     "Hyrule Castle": "true"
   transitions:
     "Hyrule Castle Crawlspace to Courtyard":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "true"
 
 "Hyrule Castle Courtyard":
@@ -122,8 +128,10 @@
   time: flow
   transitions:
     "Hyrule Castle Courtyard Crawlspace to Castle":
-      requires: "true"
-      carry: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   exits:
     "GLOBAL": "true"
   events:

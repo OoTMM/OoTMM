@@ -1544,7 +1544,10 @@ void comboTextAppendRegionName(char** b, u8 regionId, u8 world, int flags)
         comboTextAppendStr(b, regName->prepos);
         comboTextAppendStr(b, " ");
     }
-    comboTextAppendStr(b, regName->name);
+    if ((flags & TF_NO_ARTICLE) && !memcmp(regName->name, "the ", 4))
+        comboTextAppendStr(b, regName->name + 4);
+    else
+        comboTextAppendStr(b, regName->name);
     comboTextAppendClearColor(b);
 
     if (world != 0 && world != 0xff && world != Multi_WorldID())

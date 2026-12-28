@@ -7,8 +7,13 @@
 #include <combo/dungeon.h>
 #include <combo/dungeon_controls.h>
 #if defined(GAME_OOT)
+# include <combo/oot/actors/En_Door.h>
+# include <assets/oot/objects/gameplay_keep.h>
 # include <combo/oot/actors/Door_Shutter.h>
 # include <combo/oot/player_action.h>
+# include <combo/camera.h>
+#else
+# include <assets/mm/objects/gameplay_keep.h>
 #endif
 
 static u32 sDoorEntrance;
@@ -152,9 +157,31 @@ static u32 Door_StairId(PlayState* play, u32 index)
     return index < other ? Door_Id(play, index, 1) : Door_Id(play, other, 0);
 }
 
+static int sStairArrival = -1;
+
 int Door_TryStairTransition(PlayState* play)
 {
     Player* player = GET_PLAYER(play);
+
+    if (sStairArrival >= 0)
+    {
+        int index = sStairArrival;
+        sStairArrival = -1;
+        TransitionActorEntry* landing = &play->transiActorCtx.list[index];
+        if (player->actionFunc == OverlayAddr(0x8084d820) &&
+            landing->sides[0].room == play->roomCtx.curRoom.num)
+        {
+            player->doorNext = index;
+            player->av2.actionVar2 = 1;
+            player->doorDirection = 1 - ((landing->params >> 7) & 1);
+            player->unk_397 = 4;
+            R_PLAY_FILL_SCREEN_R = R_PLAY_FILL_SCREEN_G = R_PLAY_FILL_SCREEN_B = 0;
+            R_PLAY_FILL_SCREEN_ALPHA = 255;
+            R_PLAY_FILL_SCREEN_ON = 16;
+        }
+        return 0;
+    }
+
     if (player->unk_397 != 4 || player->av1.actionVar1 != 1 ||
         player->actionFunc != OverlayAddr(0x8084d820) || !Config_Flag(CFG_ER_DOORS) ||
         R_PLAY_FILL_SCREEN_ON <= 0 || R_PLAY_FILL_SCREEN_ALPHA + R_PLAY_FILL_SCREEN_ON <= 255 ||
@@ -303,8 +330,231 @@ int Door_IsSubmergedPassage(PlayState* play, u32 index, int arriving)
 static const Vec3s* sLaunchTarget;
 static int sLaunchFrame;
 
+static u8 sArrivalFrames;
+static u8 sArrivalIndex;
+static s16 sArrivalActorId;
+static s8 sArrivalDirection;
+static u8 sArrivalStarted;
+
+static Vec3f sDoorOrigin;
+static s16 sDoorFacing;
+
+#if defined(GAME_MM)
+typedef struct {
+    DynaPolyActor dyna;
+    SkelAnime skelAnime;
+    u8 openAnim;
+    u8 playerIsOpening;
+} ArrivalKnob;
+
+typedef struct {
+    DynaPolyActor dyna;
+    s16 active;
+    s16 timer;
+    s16 csId;
+    u8 type;
+    u8 style;
+} ArrivalShutter;
+
+ASSERT_OFFSET(ArrivalKnob, openAnim, 0x1a0);
+ASSERT_OFFSET(ArrivalShutter, style, 0x163);
+#else
+typedef Actor_EnDoor ArrivalKnob;
+static Actor* sClosingShutter;
+
+void Door_FinishShutterClose(Actor* actor, PlayState* play)
+{
+    if (sClosingShutter == actor)
+    {
+        actor->velocity.y = 0.f;
+        sArrivalFrames = 0;
+        return;
+    }
+    void (*setupClosed)(Actor*, PlayState*) = actorAddr(ACTOR_DOOR_SHUTTER, 0x808b932c);
+    setupClosed(actor, play);
+}
+#endif
+
+void Door_DrawArrival(PlayState* play)
+{
+    static const Vtx backing[] = {
+        {{{ -110, -10, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
+        {{{  110, -10, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
+        {{{  110, 210, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
+        {{{ -110, 210, 0 }, 0, { 0, 0 }, { 0, 0, 0, 255 }}},
+    };
+    if (!sArrivalFrames || !sArrivalStarted || play->activeCamId ||
+        play->cameraPtrs[0]->setting != CAM_SET_DOORC || play->cameraPtrs[0]->animState != 2)
+        return;
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Matrix_Push();
+    Matrix_Translate(sDoorOrigin.x, sDoorOrigin.y, sDoorOrigin.z, MTXMODE_NEW);
+    Matrix_RotateY(sDoorFacing * (M_PI / 32768.f), MTXMODE_APPLY);
+    Matrix_Translate(0.f, 0.f, -12.f, MTXMODE_APPLY);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    Matrix_Pop();
+    gSPClearGeometryMode(POLY_OPA_DISP++, G_CULL_BOTH | G_LIGHTING | G_FOG);
+    gDPSetRenderMode(POLY_OPA_DISP++, G_RM_AA_ZB_OPA_SURF, G_RM_AA_ZB_OPA_SURF2);
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, 255);
+    gDPSetCombineMode(POLY_OPA_DISP++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+    gSPVertex(POLY_OPA_DISP++, backing, 4, 0);
+    gSP2Triangles(POLY_OPA_DISP++, 0, 1, 2, 0, 0, 2, 3, 0);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    CLOSE_DISPS();
+}
+
+static s16 Door_ShotDuration(PlayState* play, Player* player)
+{
+    Vec3f start = player->actor.world.pos;
+    Vec3f end;
+    Vec3f hit;
+    CollisionPoly* poly;
+    s32 bgId;
+
+    start.y += 44.f;
+    end.x = start.x + 195.f * Math_SinS(sDoorFacing);
+    end.y = start.y + 70.f;
+    end.z = start.z + 195.f * Math_CosS(sDoorFacing);
+    if (BgCheck_EntityLineTest2(&play->colCtx, &start, &end, &hit, &poly, 1, 1, 1, 0, &bgId, &player->actor))
+        return 1;
+    return sArrivalActorId == ACTOR_EN_DOOR ? 26 : 15;
+}
+
+static void Door_StartKnobArrival(PlayState* play, Player* player, Actor* door, f32 offset)
+{
+    ArrivalKnob* knob = (ArrivalKnob*)door;
+    SkelAnime* skel = &knob->skelAnime;
+    player->doorDirection = -sArrivalDirection;
+    player->doorTimer = 0;
+    player->doorType = 3;
+    player->doorActor = door;
+    Vec3f pos = player->actor.world.pos;
+    pos.x = door->world.pos.x + offset * Math_SinS(player->actor.shape.rot.y);
+    pos.z = door->world.pos.z + offset * Math_CosS(player->actor.shape.rot.y);
+#if defined(GAME_OOT)
+    static void* const anims[] = {
+        gDoorAdultOpeningLeftAnim, gDoorChildOpeningLeftAnim,
+        gDoorAdultOpeningRightAnim, gDoorChildOpeningRightAnim,
+    };
+    s32 (*open)(Player*, PlayState*) = OverlayAddr(0x80837910);
+    player->actionFunc = OverlayAddr(0x8084daa0);
+    open(player, play);
+#else
+    static void* const anims[] = {
+        gDoorFierceDeityZoraOpenLeftAnim, gDoorGoronOpenLeftAnim,
+        gDoorFierceDeityZoraOpenLeftAnim, gDoorDekuOpenLeftAnim, gDoorHumanOpenLeftAnim,
+        gDoorFierceDeityZoraOpenRightAnim, gDoorGoronOpenRightAnim,
+        gDoorFierceDeityZoraOpenRightAnim, gDoorDekuOpenRightAnim, gDoorHumanOpenRightAnim,
+    };
+    void (*open)(PlayState*, Player*, Actor*) = OverlayAddr(0x80836258);
+    open(play, player, door);
+#endif
+    knob->playerIsOpening = 0;
+    player->doorType = 0;
+    player->actor.world.pos = pos;
+    player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
+    player->skelAnime.curFrame = 38.f;
+    Animation_PlayOnceSetSpeed(skel, anims[knob->openAnim], 1.5f);
+    skel->curFrame = 38.f;
+}
+
+static void Door_CloseBehindPlayer(PlayState* play)
+{
+    Player* player = GET_PLAYER(play);
+    --sArrivalFrames;
+    for (Actor* door = play->actorCtx.actors[ACTORCAT_DOOR].first; door; door = door->next)
+    {
+        if (door->id != sArrivalActorId || ((u16)door->params >> 10) != sArrivalIndex || !door->draw)
+            continue;
+        if (!sArrivalStarted)
+        {
+            if (sArrivalFrames > 37)
+                return;
+            if (sArrivalFrames < 30 || play->activeCamId != 0 || (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+            {
+                sArrivalFrames = 0;
+                return;
+            }
+            sArrivalStarted = 1;
+            sDoorOrigin = door->world.pos;
+            sDoorFacing = player->actor.shape.rot.y;
+            s16 duration = Door_ShotDuration(play, player);
+            if (door->id == ACTOR_EN_DOOR)
+            {
+                f32 offset = 8.f;
+#if defined(GAME_OOT)
+                if (play->sceneId == SCE_OOT_TEMPLE_FIRE && duration == 1)
+                    offset = 50.f;
+#endif
+                Door_StartKnobArrival(play, player, door, offset);
+            }
+            else
+            {
+                door->velocity.y = 0;
+#if defined(GAME_OOT)
+                DoorShutter* shutter = (DoorShutter*)door;
+                if (shutter->styleType == 4)
+                {
+                    sDoorOrigin.y -= 80.f;
+                    shutter->jabuDoorClosedAmount = 0;
+                }
+#else
+                if (door->id == ACTOR_BG_OPEN_SHUTTER)
+                    door->world.pos.y += 120.f;
+                else if (((ArrivalShutter*)door)->style == 7)
+                {
+                    door->world.pos.x += 120.f * Math_CosS(door->shape.rot.y);
+                    door->world.pos.z -= 120.f * Math_SinS(door->shape.rot.y);
+                }
+#endif
+                else
+                    door->world.pos.y += 200.f;
+            }
+            s16 restore = duration == 1 && door->id == ACTOR_EN_DOOR ? 34 : 10;
+            Camera_ChangeDoorCam(play->cameraPtrs[0], door, -1, 0.f, 1, duration, restore);
+        }
+        if (door->id == ACTOR_EN_DOOR)
+        {
+            if (SkelAnime_Update(&((ArrivalKnob*)door)->skelAnime))
+                sArrivalFrames = 0;
+            return;
+        }
+        if (sArrivalFrames > 30)
+            return;
+#if defined(GAME_MM)
+        if (door->id == ACTOR_DOOR_SHUTTER)
+        {
+            s32 (*close)(Actor*) = actorAddr(door->id, 0x808a1a70);
+            if (close(door))
+            {
+                door->velocity.y = 0.f;
+                sArrivalFrames = 0;
+            }
+            return;
+        }
+        void (*close)(Actor*, PlayState*) = actorAddr(door->id, 0x80acaef0);
+        close(door, play);
+        if (door->world.pos.y == door->home.pos.y)
+            sArrivalFrames = 0;
+#else
+        DoorShutter* shutter = (DoorShutter*)door;
+        int iris = shutter->styleType == 4;
+        void (*close)(Actor*, PlayState*) = actorAddr(door->id, iris ? 0x808b963c : 0x808b94f8);
+        sClosingShutter = door;
+        close(door, play);
+        sClosingShutter = NULL;
+#endif
+        return;
+    }
+}
+
 void Door_UpdateLaunch(Player* player)
 {
+    if (sArrivalFrames && player == GET_PLAYER(gPlay))
+        Door_CloseBehindPlayer(gPlay);
+
     const Vec3s* target = sLaunchTarget;
     if (!target)
         return;
@@ -508,6 +758,18 @@ void Door_UpdatePlayerArrival(PlayState* play)
 
     if (sCastleCrawl)
         Door_UpdateCastleCrawl(play, player);
+    if (!(player->stateFlags2 & PLAYER_STATE2_CRAWLING) && !sCastleCrawl)
+        sCrawlArrival = 0;
+    if (sCrawlArrival && player->actionFunc == OverlayAddr(0x8084a7ec))
+    {
+        const u16 contacts = BGCHECKFLAG_GROUND | BGCHECKFLAG_CEILING;
+        if ((actor->bgCheckFlags & contacts) == contacts)
+            actor->velocity.y = -4.f;
+
+        Camera* camera = GET_ACTIVE_CAM(play);
+        if (camera->setting == CAM_SET_CRAWLSPACE)
+            memcpy(camera->unk_000 + 0x34, &player->yaw, sizeof(player->yaw));
+    }
     if (sCrawlMask)
         Door_UpdateCrawls(play, player);
 
@@ -832,6 +1094,9 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
     return 1;
 }
 
+#if defined(GAME_OOT)
+static u32 sWellLanding;
+#endif
 static int sHomeRoom = -1;
 static int sHomeDungeon;
 
@@ -845,6 +1110,17 @@ int Door_RoomHome(PlayState* play)
 
     sHomeRoom = room;
     sHomeDungeon = -1;
+#if defined(GAME_OOT)
+    if (room == 0 && play->sceneId == SCE_OOT_BOTTOM_OF_THE_WELL && sWellLanding)
+    {
+        u32 value = comboEntranceOverride(0x20000000 | sWellLanding);
+        if (value != ENTR_INVALID)
+        {
+            sHomeDungeon = Entrance_ToAbsolute(value);
+            return sHomeDungeon;
+        }
+    }
+#endif
     for (int i = 0; i < play->transiActorCtx.numActors; ++i)
     {
         TransitionActorEntry* door = &play->transiActorCtx.list[i];
@@ -1299,6 +1575,7 @@ static void Door_SetSpawn(PlayState* play, u32 id)
             entry = &play->transiActorCtx.list[other];
         }
         side = 1;
+        sStairArrival = entry - play->transiActorCtx.list;
         offset = 90.f;
     }
 #endif
@@ -1310,7 +1587,11 @@ static void Door_SetSpawn(PlayState* play, u32 id)
         gSaveContext.nextTransitionType = TRANS_TYPE_FADE_BLACK_FAST;
 #endif
 
-    if ((gSharedCustomSave.fromHole && entry->id == ACTOR_EN_DOOR) ||
+    if (entry->id == ACTOR_EN_DOOR ||
+#if defined(GAME_OOT)
+        (id & ~1u) == ENTR_OOT_ICE_CAVERN_AFTER_BOSS_CORRIDOR_DOOR_TO_BOSS_ROOM ||
+        (id & ~1u) == ENTR_OOT_MQ_ICE_CAVERN_AFTER_BOSS_CORRIDOR_DOOR_TO_BOSS_ROOM ||
+#endif
         (entry->id == ACTOR_EN_HOLL && Door_IsSubmergedPassage(play, index, 1)) ||
         Door_IsCrawlspace(Entrance_ToAbsolute(id)))
     {
@@ -1318,11 +1599,31 @@ static void Door_SetSpawn(PlayState* play, u32 id)
         gSharedCustomSave.heldStick = 0;
         gSharedCustomSave.stickTimer = 0;
     }
+    if (entry->id == ACTOR_EN_DOOR || entry->id == ACTOR_DOOR_SHUTTER
+#if defined(GAME_MM)
+        || entry->id == ACTOR_BG_OPEN_SHUTTER
+#endif
+    )
+    {
+        sArrivalActorId = entry->id;
+        sArrivalIndex = index;
+        sArrivalDirection = side ? 1 : -1;
+        sArrivalFrames = 40;
+        sArrivalStarted = 0;
+    }
     spawn.roomIndex = entry->sides[side].room;
     spawn.entrance = gSave.entrance;
     spawn.playerParams = 0x0eff;
     spawn.pos.y = entry->pos.y;
 #if defined(GAME_OOT)
+    if ((id == ENTR_OOT_DODONGO_CAVERN_SKULL_MAIN_ROOM_DOOR_TO_MAIN_ROOM ||
+         id == ENTR_OOT_MQ_DODONGO_CAVERN_SKULL_MAIN_ROOM_DOOR_TO_MAIN_ROOM) &&
+        !(gSave.info.perm[SCE_OOT_DODONGO_CAVERN].switches & (1u << 0x1a)))
+    {
+        offset = 720.f;
+        spawn.pos.y = 0.f;
+        sArrivalFrames = 0;
+    }
     spawn.yaw = entry->rotY;
     if (play->sceneId == SCE_OOT_INSIDE_JABU_JABU && entry->id == ACTOR_DOOR_SHUTTER)
     {
@@ -1332,6 +1633,22 @@ static void Door_SetSpawn(PlayState* play, u32 id)
             spawn.pos.y -= 80.f;
             break;
         }
+    }
+    if (id == ENTR_OOT_TEMPLE_FOREST_GREEN_POE_ROOM_DOOR_TO_CHECKERBOARD_ROOM ||
+        id == ENTR_OOT_MQ_TEMPLE_FOREST_GREEN_POE_ROOM_DOOR_TO_CHECKERBOARD_ROOM)
+    {
+        offset = 16.f;
+        spawn.playerParams = 0x0dff;
+    }
+    if (id == ENTR_OOT_MQ_DODONGO_CAVERN_MINIBOSS_ROOM_DOOR_TO_ONE_PILLAR_ROOM)
+        offset = 105.f;
+    if ((id == ENTR_OOT_MQ_INSIDE_JABU_JABU_PRE_BOSS_ROOM_DOOR_TO_TALL_ROOM ||
+         id == ENTR_OOT_MQ_INSIDE_JABU_JABU_BASEMENT_SIDE_ROOM_DOOR_TO_BASEMENT) &&
+        !(gSave.info.perm[SCE_OOT_INSIDE_JABU_JABU].switches & (1u << 0x0b)))
+    {
+        offset = id == ENTR_OOT_MQ_INSIDE_JABU_JABU_PRE_BOSS_ROOM_DOOR_TO_TALL_ROOM ? 240.f : 285.f;
+        spawn.playerParams = 0x0dff;
+        sArrivalFrames = 0;
     }
     if (id == ENTR_OOT_MQ_ICE_CAVERN_BOSS_ROOM_DOOR_TO_AFTER_BOSS_CORRIDOR && Config_IsMq(MQ_ICE_CAVERN))
         spawn.tempSwitchFlags |= 1u << (0x28 - 0x20);
@@ -1349,6 +1666,8 @@ static void Door_SetSpawn(PlayState* play, u32 id)
         DungeonControls_QueuePassage((u8)(id ^ 1));
         offset = 64.f;
 #if defined(GAME_MM)
+        if (play->sceneId == SCE_MM_TEMPLE_STONE_TOWER_INVERTED && index == 1)
+            spawn.pos.y = 124.f;
         if (Door_Waterway(play, index))
         {
             offset = 130.f;
@@ -1506,6 +1825,10 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
     sDoorEntrance = 0;
     sLaunchTarget = NULL;
     sLaunchFrame = 0;
+    sArrivalFrames = 0;
+#if defined(GAME_MM)
+    sStairArrival = -1;
+#endif
     sReturnArmed[0] = sReturnArmed[1] = 0;
     sHoleSource = 0;
     sPassageFrozen = 0;
@@ -1528,6 +1851,8 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
     if (gSaveContext.respawnFlag != RESPAWN_MODE_RETURN + 1 ||
         memcmp(&sLastDoor, &gSaveContext.respawn[RESPAWN_MODE_RETURN], sizeof(sLastDoor)) != 0)
         sLastDoor.playerParams = 0;
+    if (id || !sLastDoor.playerParams)
+        sWellLanding = id && play->sceneId == SCE_OOT_BOTTOM_OF_THE_WELL ? (id ^ 1u) : 0;
     if (!id)
         Door_CheckStairRespawn(play);
 #endif

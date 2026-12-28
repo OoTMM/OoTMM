@@ -18,8 +18,10 @@
     "Ocean Spider House": "true"
   transitions:
     "Ocean Spider House Entrance Room Door to Main Room (2nd Room)":
-      requires: "can_hookshot_short || can_goron_bomb_jump"
-      carry_out: "false"
+      access: "can_hookshot_short || can_goron_bomb_jump"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Ocean Skulltula Entrance Right Wall": "gs && can_hookshot_short"
     "Ocean Skulltula Entrance Left Wall": "gs && can_hookshot_short"
@@ -35,18 +37,35 @@
   dungeon: OSH
   transitions:
     "Ocean Spider House Main Room (2nd Room) Door to Entrance Room":
-      requires: "can_hookshot_short || can_goron_bomb_jump"
-      carry_out: "false"
+      access: "can_hookshot_short || can_goron_bomb_jump"
+      carry:
+        enter: "false"
+        exit: "false"
     "Ocean Spider House Main Room (2nd Room) Door to Mask Room (Colored Skulls)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Ocean Spider House Main Room (2nd Room) Door to Storage Room":
-      requires: "has_fire_sticks"
-      carry_out: "false"
+      access: "has_fire_sticks"
+      carry:
+        enter: "false"
+        exit: "false"
     "Ocean Spider House Main Room (2nd Room) Door to Library":
-      requires: "has_arrows || has_sticks"
-      carry_out: "false"
+      access: "has_arrows || has_sticks"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
+    "Ocean Spider House Wonder Item Masks 1": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 2": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 3": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 4": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 5": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 6": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 7": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 8": "hit_target_range_close"
+    "Ocean Spider House Wonder Item Masks 9": "hit_target_range_close"
     "Ocean Skulltula 2nd Room Ceiling Edge": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
     "Ocean Skulltula 2nd Room Ceiling Plank": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
     "Ocean Skulltula 2nd Room Jar": "gs"
@@ -64,10 +83,16 @@
 "Ocean Spider House Mask Room":
   dungeon: OSH
   transitions:
-    "Ocean Spider House Mask Room (Colored Skulls) Passage to Mask Chest": "has_arrows && ((has_mask_captain && soul_stalchild) || trick(MM_CAPTAIN_SKIP))"
+    "Ocean Spider House Mask Room (Colored Skulls) Passage to Mask Chest":
+      access: "has_arrows && ((has_mask_captain && soul_stalchild) || trick(MM_CAPTAIN_SKIP))"
+      carry:
+        enter: "true"
+        exit: "true"
     "Ocean Spider House Mask Room (Colored Skulls) Door to Main Room (2nd Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Ocean Skulltula Colored Skulls Chandelier 1": "gs"
     "Ocean Skulltula Colored Skulls Chandelier 2": "gs"
@@ -77,22 +102,15 @@
     "Ocean Skulltula Colored Skulls Ceiling Edge": "gs && (can_hookshot_short || has_boomerang || has_mask_zora)"
     "Ocean Spider House Pot Colored Skulls 1": "true"
     "Ocean Spider House Pot Colored Skulls 2": "true"
-    "Ocean Spider House Wonder Item Masks 1": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 2": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 3": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 4": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 5": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 6": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 7": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 8": "hit_target_range_close"
-    "Ocean Spider House Wonder Item Masks 9": "hit_target_range_close"
 
 "Ocean Spider House Storage Room":
   dungeon: OSH
   transitions:
     "Ocean Spider House Storage Room Door to Main Room (2nd Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Ocean Skulltula Storage Room Behind Boat": "gs"
     "Ocean Skulltula Storage Room Ceiling Web": "gs && can_use_fire_short_range && (can_hookshot_short || has_boomerang || has_mask_zora)"
@@ -114,8 +132,10 @@
   dungeon: OSH
   transitions:
     "Ocean Spider House Library Door to Main Room (2nd Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Ocean Skulltula Library Hole Behind Picture": "gs && (can_hookshot || short_hook_anywhere)"
     "Ocean Skulltula Library Hole Behind Cabinet": "gs && can_hookshot_short"
@@ -128,6 +148,10 @@
 "Ocean Spider House Mask Chest":
   dungeon: OSH
   transitions:
-    "Ocean Spider House Mask Chest Passage to Mask Room (Colored Skulls)": "true"
+    "Ocean Spider House Mask Chest Passage to Mask Room (Colored Skulls)":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Ocean Spider House Chest HP": "true"

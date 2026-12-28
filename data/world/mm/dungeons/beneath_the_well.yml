@@ -9,11 +9,15 @@
     "Ikana Canyon": "can_reset_time"
   transitions:
     "Beneath The Well Entrance Room Door to Left Path Water Room":
-      requires: "(setting(beneathWell, open) || event(WELL_GIBDOS_ENTRANCE) || (can_pass_gibdo && has_blue_potion)) && can_reset_time_dungeon"
-      carry: "true"
+      access: "(setting(beneathWell, open) || event(WELL_GIBDOS_ENTRANCE) || (can_pass_gibdo && has_blue_potion)) && can_reset_time_dungeon"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Entrance Room Door to Right Path Water Room":
-      requires: "(setting(beneathWell, open) || event(WELL_GIBDOS_ENTRANCE) || (can_pass_gibdo_with_item(mmAgeReqMagicBean) && has_beans)) && can_reset_time_dungeon"
-      carry: "true"
+      access: "(setting(beneathWell, open) || event(WELL_GIBDOS_ENTRANCE) || (can_pass_gibdo_with_item(mmAgeReqMagicBean) && has_beans)) && can_reset_time_dungeon"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Beneath The Well Wallmaster Near Entrance":
   region: BUFFER_DELAYED
@@ -40,14 +44,20 @@
     FISH: "true"
   transitions:
     "Beneath The Well Left Path Water Room Door to Entrance Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Left Path Water Room Door to Bug and Bomb Room":
-      requires: "(setting(beneathWell, open) || event(WELL_GIBDOS_LEFT_WATER) || (can_pass_gibdo && has_water))"
-      carry: "true"
+      access: "(setting(beneathWell, open) || event(WELL_GIBDOS_LEFT_WATER) || (can_pass_gibdo && has_water))"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Left Path Water Room Door to Hot Spring Water Room":
-      requires: "(setting(beneathWell, open) || event(WELL_GIBDOS_LEFT_WATER) || (can_pass_gibdo && has_fish))"
-      carry: "true"
+      access: "(setting(beneathWell, open) || event(WELL_GIBDOS_LEFT_WATER) || (can_pass_gibdo && has_fish))"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Beneath The Well Hot Spring Water":
   resources:
@@ -60,8 +70,10 @@
     WATER: "true"
   transitions:
     "Beneath The Well Hot Spring Water Room Door to Left Path Water Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Beneath The Well Near Fountain":
   resources:
@@ -69,29 +81,35 @@
   dungeon: BtW
   events:
     WELL_GIBDOS_BUG_AND_BOMB: "false"
-    BUGS: "has_fire_sticks"             # No longer valid in door rando
-    BOMBS_OR_BOMBCHU: "has_fire_sticks" # No longer valid in door rando
+    BUGS: "has_fire_sticks"
+    BOMBS_OR_BOMBCHU: "has_fire_sticks"
     RUPEES: "(can_fight || has_weapon_range || has_explosives) && soul_wallmaster"
   exits:
     "Beneath The Well Wallmaster Near Fountain": "soul_wallmaster"
   transitions:
     "Beneath The Well Bug and Bomb Room Door to Left Path Water Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Bug and Bomb Room Door to Fairy Fountain":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_BUG_AND_BOMB) || (can_pass_gibdo && has_bugs)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_BUG_AND_BOMB) || (can_pass_gibdo && has_bugs)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Bug and Bomb Room Door to Left Path Chest Room (Keese)":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_BUG_AND_BOMB) || (can_pass_gibdo && has_bugs)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_BUG_AND_BOMB) || (can_pass_gibdo && has_bugs)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
-    "Beneath The Well Pot Left Side 1": "has_fire_sticks"   # No longer valid in door rando
-    "Beneath The Well Pot Left Side 2": "has_fire_sticks"   # No longer valid in door rando
-    "Beneath The Well Pot Left Side 3": "has_fire_sticks"   # No longer valid in door rando
-    "Beneath The Well Pot Left Side 4": "has_fire_sticks"   # No longer valid in door rando
-    "Beneath The Well Pot Left Side 5": "has_fire_sticks"   # No longer valid in door rando
-    "Beneath The Well Grass Left Side 1": "has_fire_sticks" # No longer valid in door rando
-    "Beneath The Well Grass Left Side 2": "has_fire_sticks" # No longer valid in door rando
+    "Beneath The Well Pot Left Side 1": "has_fire_sticks"
+    "Beneath The Well Pot Left Side 2": "has_fire_sticks"
+    "Beneath The Well Pot Left Side 3": "has_fire_sticks"
+    "Beneath The Well Pot Left Side 4": "has_fire_sticks"
+    "Beneath The Well Pot Left Side 5": "has_fire_sticks"
+    "Beneath The Well Grass Left Side 1": "has_fire_sticks"
+    "Beneath The Well Grass Left Side 2": "has_fire_sticks"
 
 "Beneath The Well Fairy Fountain":
   dungeon: BtW
@@ -99,8 +117,10 @@
     FAIRY: "true"
   transitions:
     "Beneath The Well Fairy Fountain Door to Bug and Bomb Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Well Fairy Fountain Fairy 1": "true"
     "Beneath The Well Fairy Fountain Fairy 2": "true"
@@ -117,8 +137,10 @@
   dungeon: BtW
   transitions:
     "Beneath The Well Left Path Chest Room (Keese) Door to Bug and Bomb Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     RUPEES: "soul_keese && can_use_light_arrows"
   locations:
@@ -132,14 +154,20 @@
     "Beneath The Well Wallmaster Near Entrance": "soul_wallmaster"
   transitions:
     "Beneath The Well Right Path Water Room Door to Mini Baba Room":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_WATER) || (can_pass_gibdo && has_fish)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_WATER) || (can_pass_gibdo && has_fish)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Right Path Water Room Door to Entrance Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Right Path Water Room Door to Right Path Bug Room (Before Poe)":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_WATER) || (can_pass_gibdo_with_item(mmAgeReqDekuNuts) && has_nuts)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_WATER) || (can_pass_gibdo_with_item(mmAgeReqDekuNuts) && has_nuts)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WELL_GIBDOS_RIGHT_WATER: "false"
     STICKS: "can_kill_enemy(MM_WELL_EAST_BABA_STICKS)"
@@ -155,14 +183,20 @@
     BUGS: "true"
   transitions:
     "Beneath The Well Right Path Bug Room (Before Poe) Door to Big Poe Room":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_BUG) || (can_pass_gibdo_with_item(mmAgeReqBomb) && has_bombs)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_BUG) || (can_pass_gibdo_with_item(mmAgeReqBomb) && has_bombs)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Right Path Bug Room (Before Poe) Door to Right Path Water Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Right Path Bug Room (Before Poe) Door to Cow Room":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_BUG) || (can_pass_gibdo && (has_hot_water_well || (has_hot_water_distance && has(OWL_IKANA_CANYON)) || has_hot_water_er))"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_RIGHT_BUG) || (can_pass_gibdo && (has_hot_water_well || (has_hot_water_distance && has(OWL_IKANA_CANYON)) || has_hot_water_er))"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Well Grass Before Poe 1": "true"
     "Beneath The Well Grass Before Poe 2": "true"
@@ -175,8 +209,10 @@
   dungeon: BtW
   transitions:
     "Beneath The Well Cow Room Door to Right Path Bug Room (Before Poe)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Well Cow": "cow"
     "Beneath The Well Grass Cow 1": "true"
@@ -192,8 +228,10 @@
     WELL_BIG_POE: "can_kill_enemy(MM_WELL_BIG_POE)"
   transitions:
     "Beneath The Well Big Poe Room Door to Right Path Bug Room (Before Poe)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Well Pot Big Poe 1": "true"
     "Beneath The Well Pot Big Poe 2": "true"
@@ -206,14 +244,20 @@
   dungeon: BtW
   transitions:
     "Beneath The Well Mini Baba Room Door to Spike Roller Room":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_MINI_BABA) || (can_pass_gibdo && has_big_poe)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_MINI_BABA) || (can_pass_gibdo && has_big_poe)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Mini Baba Room Door to Right Path Water Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Mini Baba Room Door to Right Path Chest Room (Skulltulla)":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_MINI_BABA) || (can_pass_gibdo && has_bugs)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_MINI_BABA) || (can_pass_gibdo && has_bugs)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WELL_GIBDOS_MINI_BABA: "false"
     STICKS: "can_kill_enemy(MM_WELL_MIDDLE_BABA_BOTH_STICKS)"
@@ -234,10 +278,12 @@
   dungeon: BtW
   transitions:
     "Beneath The Well Right Path Chest Room (Skulltulla) Door to Mini Baba Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
-    "Beneath The Well Skulltulla Chest": "has_fire_sticks"
+    "Beneath The Well Skulltulla Chest": "cond(setting(erDoors, none), has_fire_sticks, can_use_fire_short_range || carrying_fire)"
 
 "Beneath The Well Final Hall":
   dungeon: BtW
@@ -245,21 +291,25 @@
     "Beneath The Well Wallmaster Near Exit": "soul_wallmaster"
   transitions:
     "Beneath The Well Spike Roller Room Door to Mini Baba Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Well Spike Roller Room Door to Final Room (Mirror Shield)":
-      requires: "setting(beneathWell, open) || event(WELL_GIBDOS_SPIKE_ROLLER) || (can_pass_gibdo && has_milk)"
-      carry: "true"
+      access: "setting(beneathWell, open) || event(WELL_GIBDOS_SPIKE_ROLLER) || (can_pass_gibdo && has_milk)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WELL_GIBDOS_SPIKE_ROLLER: "false"
     RUPEES: "(can_fight || has_weapon_range || has_explosives) && soul_wallmaster"
-    BUGS: "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
+    BUGS: "well_final_hall_fire"
   locations:
-    "Beneath The Well Grass Near End 1": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
-    "Beneath The Well Grass Near End 2": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
-    "Beneath The Well Grass Near End 3": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
-    "Beneath The Well Grass Near End 4": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
-    "Beneath The Well Grass Near End 5": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && can_pass_gibdo)))" # No longer valid in door rando
+    "Beneath The Well Grass Near End 1": "well_final_hall_fire"
+    "Beneath The Well Grass Near End 2": "well_final_hall_fire"
+    "Beneath The Well Grass Near End 3": "well_final_hall_fire"
+    "Beneath The Well Grass Near End 4": "well_final_hall_fire"
+    "Beneath The Well Grass Near End 5": "well_final_hall_fire"
 
 "Beneath The Well Sun Block":
   dungeon: BtW
@@ -267,10 +317,12 @@
     "Beneath The Well End": "setting(beneathWell, open) || has_mirror_shield || can_use_light_arrows"
   transitions:
     "Beneath The Well Final Room (Mirror Shield) Door to Spike Roller Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
-    "Beneath The Well Mirror Shield": "can_use_fire_short_range || (has_sticks && (setting(beneathWell, open) || (has_big_poe && has_milk && can_pass_gibdo)))" # No longer valid in door rando
+    "Beneath The Well Mirror Shield": "can_use_fire_short_range || cond(setting(erDoors, none), has_sticks && (setting(beneathWell, open) || (has_big_poe && has_milk && can_pass_gibdo)), carrying_fire)"
 
 "Beneath The Well End":
   dungeon: BtWE

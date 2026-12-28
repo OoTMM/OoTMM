@@ -285,7 +285,7 @@ static void EnKanban_WaterLevels(PlayState* play)
     if (Config_Flag(CFG_PRESET_WATER_HIGH))
         comboTextAppendRoomHint(&b, ROOM_HINT_PRECOMPLETED);
     else if (gComboConfig.waterHighDoorRegion)
-        comboTextAppendRegionName(&b, gComboConfig.waterHighDoorRegion, 0, TF_CAPITALIZE);
+        comboTextAppendRegionName(&b, gComboConfig.waterHighDoorRegion, 0, TF_CAPITALIZE | TF_NO_ARTICLE);
     else
         comboTextAppendStr(&b, "No known route");
     comboTextAppendStr(&b, TEXT_END);

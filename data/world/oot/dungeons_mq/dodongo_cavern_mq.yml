@@ -15,16 +15,26 @@
   dungeon: DC
   exits:
     "Dodongo Cavern Entrance": "has_explosives_or_hammer || (is_adult && has_bombflowers) || has_blue_fire_arrows_mudwall" #We need to see if you can go backwards without breaking it, like other mudwalls.
-    "Dodongo Cavern Main Room Inside Skull": "event(DC_MQ_OPEN_SKULL)"
     "Dodongo Cavern Main Room Upper Skull Side": "event(DC_MQ_PILLAR_RAISE) || climb_anywhere || hookshot_anywhere" #You can use hook anywhere to get on top of the skull and again to get on the bridge without longshot.
     "Dodongo Cavern Main Room Upper Entrance Side": "climb_anywhere || longshot_anywhere"
     "Dodongo Cavern Bomb Bag Ledge": "is_tall || climb_anywhere || can_hookshot"
     "MQ Dodongo Cavern Near Gossip": "has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall"
   transitions:
-    "MQ Dodongo Cavern Main Room (Lobby) Lower Passage to Lower Tunnel (Right Corridor)": "has_explosives_or_hammer || (event(DC_MQ_SHORTCUT) && has_goron_bracelet) || has_blue_fire_arrows_mudwall"
+    "MQ Dodongo Cavern Main Room (Lobby) Lower Passage to Lower Tunnel (Right Corridor)":
+      access: "has_explosives_or_hammer || (event(DC_MQ_SHORTCUT) && has_goron_bracelet) || has_blue_fire_arrows_mudwall"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Dodongo Cavern Main Room (Lobby) Door to Skull Main Room":
+      access: "event(DC_MQ_OPEN_SKULL)"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Main Room (Lobby) Door to Stairs Room":
-      requires: "event(DC_MQ_STAIRCASE_SWITCH)"
-      carry: "true"
+      access: "event(DC_MQ_STAIRCASE_SWITCH)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_PILLAR_RAISE: "has_bombflowers || can_hammer"
     DC_MQ_OPEN_SKULL: "(hookshot_anywhere || climb_anywhere) && has_explosives"
@@ -45,7 +55,11 @@
 
 "Dodongo Cavern Main Room Upper Skull Side":
   transitions:
-    "MQ Dodongo Cavern Main Room Upper Skull Side Passage to Vanilla Bomb Bag Room Upper": "event(DC_MQ_SHORTCUT) || hookshot_anywhere || (climb_anywhere && can_jump_slash)"
+    "MQ Dodongo Cavern Main Room Upper Skull Side Passage to Vanilla Bomb Bag Room Upper":
+      access: "event(DC_MQ_SHORTCUT) || hookshot_anywhere || (climb_anywhere && can_jump_slash)"
+      carry:
+        enter: "true"
+        exit: "event(DC_MQ_SHORTCUT)"
   dungeon: DC
   exits:
     "Dodongo Cavern Main Room Lower": "true"
@@ -67,11 +81,15 @@
     "Dodongo Cavern Staircase Room Upper Walkways": "event(DC_MQ_STAIRCASE) || climb_anywhere || hookshot_anywhere"
   transitions:
     "MQ Dodongo Cavern Stairs Room Door to Stairs Side Room (Time Blocks)":
-      requires: "has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall"
-      carry: "true"
+      access: "has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Stairs Room Door to Main Room (Lobby)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     STICKS: "soul_deku_baba && ((has_bombflowers || can_hammer || has_blue_fire_arrows_mudwall) && (has_weapon || can_boomerang))"
     DC_MQ_STAIRCASE: "has_bombflowers || can_use_din" #Permenant flag in MQ. Can lower it in one age and use in another. blast mask and bow work too
@@ -89,8 +107,10 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Stairs Side Room (Time Blocks) Door to Stairs Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern GS Time Blocks": "gs && can_play_time && can_damage_skull"
 
@@ -115,8 +135,10 @@
     "Dodongo Cavern Staircase Room Lower": "true"
   transitions:
     "MQ Dodongo Cavern Stairs Room Door to After Stairs Room (Compass)":
-      requires: "silver_rupees_dc"
-      carry: "true"
+      access: "silver_rupees_dc"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern SR Vines": "true"
 
@@ -124,11 +146,15 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern After Stairs Room (Compass) Door to Stairs Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern After Stairs Room (Compass) Door to Main Room (Lobby)":
-      requires: "event(DC_MQ_DEFEAT_DONDONGOS_AFTER_STAIRCASE)"
-      carry: "true"
+      access: "event(DC_MQ_DEFEAT_DONDONGOS_AFTER_STAIRCASE)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_DEFEAT_DONDONGOS_AFTER_STAIRCASE: "can_clear_encounter(OOT_MQ_DC_COMPASS_DODONGOS)"
   locations:
@@ -144,10 +170,16 @@
     "Dodongo Cavern Main Room Lower": "true"
     "Dodongo Cavern Main Room Upper Skull Side": "longshot_anywhere"
   transitions:
-    "MQ Dodongo Cavern Main Room Upper Entrance Side Passage to Vanilla Bomb Bag Room Lower": "true"
+    "MQ Dodongo Cavern Main Room Upper Entrance Side Passage to Vanilla Bomb Bag Room Lower":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Main Room (Lobby) Door to After Stairs Room (Compass)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Dodongo Cavern Vanilla Bomb Bag Room Lower":
   resources:
@@ -156,11 +188,21 @@
   exits:
     "Dodongo Cavern Vanilla Bomb Bag Room Upper": "can_hookshot || has_hover_boots || ((is_adult || air_movement) && trick(OOT_DC_JUMP)) || climb_anywhere"
   transitions:
-    "MQ Dodongo Cavern Vanilla Bomb Bag Room Lower Passage to Main Room Upper Entrance Side": "true"
-    "MQ Dodongo Cavern Vanilla Bomb Bag Room Lower Passage to Before Upper Lizalfos Room": "has_fire_or_sticks"
+    "MQ Dodongo Cavern Vanilla Bomb Bag Room Lower Passage to Main Room Upper Entrance Side":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Dodongo Cavern Vanilla Bomb Bag Room Lower Passage to Before Upper Lizalfos Room":
+      access: "has_fire_or_sticks"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Vanilla Bomb Bag Room Door to Vanilla Bomb Bag Side Room (Larvae Room)":
-      requires: "has_fire_or_sticks || event(DC_MQ_SOLVE_3_TORCH_PUZZLE_TIME_TRAVEL)"
-      carry: "true"
+      access: "has_fire_or_sticks || event(DC_MQ_SOLVE_3_TORCH_PUZZLE_TIME_TRAVEL)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_SOLVE_3_TORCH_PUZZLE_TIME_TRAVEL: "time_travel_at_will && has_fire_or_sticks" # Temp flag: not reset when using age change. Only age swap allows you to keep the puzzle solved for an age that can't solve it.
   locations:
@@ -170,8 +212,16 @@
 
 "Dodongo Cavern Vanilla Bomb Bag Room Upper":
   transitions:
-    "MQ Dodongo Cavern Vanilla Bomb Bag Room Upper Passage to Main Room Upper Skull Side": "event(DC_MQ_SHORTCUT) || climb_anywhere"
-    "MQ Dodongo Cavern Vanilla Bomb Bag Room Upper Passage to Room After Upper Lizalfos": "true"
+    "MQ Dodongo Cavern Vanilla Bomb Bag Room Upper Passage to Main Room Upper Skull Side":
+      access: "event(DC_MQ_SHORTCUT) || climb_anywhere"
+      carry:
+        enter: "true"
+        exit: "event(DC_MQ_SHORTCUT)"
+    "MQ Dodongo Cavern Vanilla Bomb Bag Room Upper Passage to Room After Upper Lizalfos":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: DC
   exits:
     "Dodongo Cavern Vanilla Bomb Bag Room Lower": "true"
@@ -186,8 +236,10 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Vanilla Bomb Bag Side Room (Larvae Room) Door to Vanilla Bomb Bag Room":
-      requires: "event(DC_MQ_CLEAR_LARVAE_ROOM)"
-      carry: "true"
+      access: "event(DC_MQ_CLEAR_LARVAE_ROOM)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_CLEAR_LARVAE_ROOM: "can_clear_encounter(OOT_MQ_DC_CLEAR_LARVAE_ROOM)"
   locations:
@@ -202,7 +254,11 @@
 
 "Dodongo Cavern Before Upper Lizalfos Room":
   transitions:
-    "MQ Dodongo Cavern Before Upper Lizalfos Room Passage to Vanilla Bomb Bag Room Lower": "true"
+    "MQ Dodongo Cavern Before Upper Lizalfos Room Passage to Vanilla Bomb Bag Room Lower":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: DC
   exits:
     "Dodongo Cavern Before Upper Lizalfos Corridor End": "true" # If you got past skulltulas to get in here, you can get past them to get out
@@ -218,18 +274,26 @@
     "Dodongo Cavern Before Upper Lizalfos Room": "get_past_skulltulas" # Possible to get knocked by them to the other side, but inconsistent
   transitions:
     "MQ Dodongo Cavern One Pillar Room Door to Miniboss Room (Lizalfos)":
-      requires: "event(DC_MQ_UPPER_LIZALFOS_MUDWALL_DESTROYED)"
-      carry: "true"
+      access: "event(DC_MQ_UPPER_LIZALFOS_MUDWALL_DESTROYED)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
-    "DC_MQ_UPPER_LIZALFOS_MUDWALL_DESTROYED": "(can_use_sticks && has_goron_bracelet) || has_explosives_or_hammer || has_blue_fire_arrows_mudwall"  # Permenant flag. Sticks alone is enough to carry fire from 3-torch puzzle
+    "DC_MQ_UPPER_LIZALFOS_MUDWALL_DESTROYED": "break_mudwall || (has_goron_bracelet && cond(!setting(erDoors, none) && setting(erDoorsHorizontalHoles), has_fire || carrying_fire, can_use_sticks))"
 
 "Dodongo Cavern Room After Upper Lizalfos":
   dungeon: DC
   transitions:
-    "MQ Dodongo Cavern Room After Upper Lizalfos Passage to Vanilla Bomb Bag Room Upper": "(has_goron_bracelet && (has_weapon || can_use_sticks || has_ranged_weapon)) || has_explosives_or_hammer || is_adult || climb_anywhere || hookshot_anywhere"
+    "MQ Dodongo Cavern Room After Upper Lizalfos Passage to Vanilla Bomb Bag Room Upper":
+      access: "(has_goron_bracelet && (has_weapon || can_use_sticks || has_ranged_weapon)) || has_explosives_or_hammer || is_adult || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Two Pillar Room (After Miniboss) Door to Miniboss Room (Lizalfos)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern Pot After Miniboss 1": "true"
     "MQ Dodongo Cavern Pot After Miniboss 2": "true"
@@ -243,11 +307,15 @@
     "Dodongo Cavern Lower Lizalfos": "has_explosives_or_hammer || hookshot_anywhere || climb_anywhere"
   transitions:
     "MQ Dodongo Cavern Miniboss Room (Lizalfos) Door to One Pillar Room":
-      requires: "can_clear_encounter(OOT_MQ_DC_UPPER_LIZALFOS)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_MQ_DC_UPPER_LIZALFOS)"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Miniboss Room (Lizalfos) Door to Two Pillar Room (After Miniboss)":
-      requires: "can_clear_encounter(OOT_MQ_DC_UPPER_LIZALFOS)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_MQ_DC_UPPER_LIZALFOS)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern GS Upper Lizalfos": "gs && (has_explosives_or_hammer || (climb_anywhere && can_damage_skull) || longshot_anywhere)"
     "MQ Dodongo Cavern Pot Miniboss 1": "true"
@@ -270,13 +338,21 @@
 "Dodongo Cavern Lower Tunnel":
   dungeon: DC
   transitions:
-    "MQ Dodongo Cavern Lower Tunnel (Right Corridor) Passage to Main Room (Lobby) Lower": "true"
+    "MQ Dodongo Cavern Lower Tunnel (Right Corridor) Passage to Main Room (Lobby) Lower":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Lower Tunnel (Right Corridor) Door to Lower Tunnel Side Room":
-      requires: "has_bombflowers || has_explosives_or_hammer || has_blue_fire_arrows_mudwall"
-      carry: "true"
+      access: "has_bombflowers || has_explosives_or_hammer || has_blue_fire_arrows_mudwall"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Lower Tunnel (Right Corridor) Door to Pre-Fight Corridor":
-      requires: "event(DC_MQ_LOWER_TUNNEL_EYE_SWITCH)"
-      carry: "true"
+      access: "event(DC_MQ_LOWER_TUNNEL_EYE_SWITCH)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_LOWER_TUNNEL_EYE_SWITCH: "can_use_bow || ((has_bombflowers || can_use_din) && can_use_slingshot_seeds)"
   locations:
@@ -291,8 +367,10 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Lower Tunnel Side Room Door to Lower Tunnel (Right Corridor)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern Tunnel Side Scrub": "business_scrub(0x1e)"
 
@@ -300,11 +378,15 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Pre-Fight Corridor Door to Miniboss Room (Lizalfos)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Pre-Fight Corridor Door to Lower Tunnel (Right Corridor)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Dodongo Cavern Lower Lizalfos":
   dungeon: DC
@@ -312,11 +394,15 @@
     "Dodongo Cavern Upper Lizalfos": "climb_anywhere || longshot_anywhere"
   transitions:
     "MQ Dodongo Cavern Miniboss Room (Lizalfos) Door to Green Room (Poe Room)":
-      requires: "can_clear_encounter(OOT_MQ_DC_LOWER_LIZALFOS)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_MQ_DC_LOWER_LIZALFOS)"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Miniboss Room (Lizalfos) Door to Pre-Fight Corridor":
-      requires: "can_clear_encounter(OOT_MQ_DC_LOWER_LIZALFOS)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_MQ_DC_LOWER_LIZALFOS)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern Heart Lizalfos Room": "true"
     "MQ Dodongo Cavern GS Upper Lizalfos": "gs && (longshot_anywhere || (climb_anywhere && can_damage_skull))"
@@ -325,14 +411,20 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Green Room (Poe Room) Door to Miniboss Room (Lizalfos)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Green Room (Poe Room) Door to Green Side Room":
-      requires: "event(DC_MQ_POE_ROOM_BOMB_SWITCHES)"
-      carry: "true"
+      access: "event(DC_MQ_POE_ROOM_BOMB_SWITCHES)"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Dodongo Cavern Green Room (Poe Room) Door to Main Room (Lobby)":
-      requires: "event(DC_MQ_POE_ROOM_BOMB_SWITCHES)"
-      carry: "true"
+      access: "event(DC_MQ_POE_ROOM_BOMB_SWITCHES)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_POE_ROOM_BOMB_SWITCHES: "can_use_bow || has_bombflowers || can_use_din"
   locations:
@@ -353,8 +445,10 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Green Side Room Door to Green Room (Poe Room)":
-      requires: "soul_keese && soul_deku_scrub && can_damage"
-      carry: "true"
+      access: "soul_keese && soul_deku_scrub && can_damage"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern GS Poe Room Side": "gs && can_collect_distance"
     "MQ Dodongo Cavern Grass Green Corridor Side Room 1": "can_cut_grass"
@@ -366,37 +460,44 @@
     "Dodongo Cavern Main Room Lower": "true"
   transitions:
     "MQ Dodongo Cavern Main Room (Lobby) Door to Green Room (Poe Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern Bomb Bag Chest": "true"
-
-"Dodongo Cavern Main Room Inside Skull":
-  dungeon: DC
-  exits:
-    "Dodongo Cavern Main Room Lower": "event(DC_MQ_OPEN_SKULL)"
-  transitions:
-    "MQ Dodongo Cavern Main Room (Lobby) Door to Skull Main Room":
-      requires: "true"
-      carry: "true"
 
 "Dodongo Cavern Pre-Boss Lobby":
   dungeon: DC
   exits:
     "Dodongo Cavern Boss": "event(DC_MQ_BOSS_SWITCH)"
   transitions:
-    "MQ Dodongo Cavern Pre-Boss Lobby Passage to Boss Loop Start": "true"
-    "MQ Dodongo Cavern Pre-Boss Lobby Passage to Boss Loop Ending Ledge": "is_tall || climb_anywhere || hookshot_anywhere"
+    "MQ Dodongo Cavern Pre-Boss Lobby Passage to Boss Loop Start":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "MQ Dodongo Cavern Pre-Boss Lobby Passage to Boss Loop Ending Ledge":
+      access: "is_tall || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "true"
+        exit: "is_tall"
     "MQ Dodongo Cavern Skull Main Room Door to Main Room (Lobby)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern Pot Before Boss 1": "true"
     "MQ Dodongo Cavern Pot Before Boss 2": "true"
 
 "Dodongo Cavern Boss Loop Start":
   transitions:
-    "MQ Dodongo Cavern Boss Loop Start Passage to Pre-Boss Lobby": "true"
+    "MQ Dodongo Cavern Boss Loop Start Passage to Pre-Boss Lobby":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: DC
   exits:
     "Dodongo Cavern Boss Loop After Fire Wall": "is_adult || climb_anywhere || hookshot_anywhere || event(DC_MQ_BOSS_LOOP_FIRE_WALL_CRYSTAL_BEFORE_FIRE)"
@@ -413,8 +514,10 @@
     "Dodongo Cavern Boss Loop After Armos Wall": "climb_anywhere || hookshot_anywhere || has_fire || has_explosives"
   transitions:
     "MQ Dodongo Cavern Skull Loop Door to Skull Side Room (Under Grave)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     DC_MQ_BOSS_LOOP_FIRE_WALL_CRYSTAL_AFTER_FIRE: "has_weapon || has_bombs || can_use_mask_blast || has_bombchu || can_use_bow || can_use_slingshot || can_hookshot || can_use_sticks || can_hammer || can_boomerang" #Many ways to hit crystal switch
   locations:
@@ -425,8 +528,10 @@
   dungeon: DC
   transitions:
     "MQ Dodongo Cavern Skull Side Room (Under Grave) Door to Skull Loop":
-      requires: "can_damage"
-      carry: "true"
+      access: "can_damage"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Dodongo Cavern Chest Under Grave": "true"
     "MQ Dodongo Cavern Pot Before Boss Loop Side Room 1": "true"
@@ -444,7 +549,11 @@
 
 "Dodongo Cavern Boss Loop Ending Ledge":
   transitions:
-    "MQ Dodongo Cavern Boss Loop Ending Ledge Passage to Pre-Boss Lobby": "true"
+    "MQ Dodongo Cavern Boss Loop Ending Ledge Passage to Pre-Boss Lobby":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: DC
   exits:
     "Dodongo Cavern Boss Loop After Armos Wall": "true"

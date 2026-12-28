@@ -179,6 +179,7 @@ void MaskCamera_Request(struct Player* player, s16 csId);
 void MaskCamera_ChangeMode(Camera* camera, s16 mode);
 #endif
 
+s32 Camera_ChangeDoorCam(Camera* camera, Actor* door, s16 bgCamIndex, f32 offset, s16 timer1, s16 timer2, s16 timer3);
 s32 Camera_RequestSetting(Camera* camera, s16 setting);
 int Play_CanUseMaskCamera(PlayState* play);
 int Camera_CheckValidMode(Camera* camera, s16 mode);

@@ -32,8 +32,16 @@
   events:
     RUPEES: "true"
   transitions:
-    "Lost Woods Passage to Target Clearing": "true"
-    "Lost Woods Passage to Skull Kid Clearing": "true"
+    "Lost Woods Passage to Target Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Passage to Skull Kid Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Soil Early Fairies":
   region: LOST_WOODS
@@ -115,9 +123,21 @@
     "Lost Woods Lost Forest": "!setting(alterLostWoodsExits)"
     "Lost Woods Lost East": "setting(alterLostWoodsExits)"
   transitions:
-    "Lost Woods Deep Passage to Past Mido": "true"
-    "Lost Woods Deep Passage to Theater Clearing": "true"
-    "Lost Woods Deep Passage to Boulder Clearing": "true"
+    "Lost Woods Deep Passage to Past Mido":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Deep Passage to Theater Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Deep Passage to Boulder Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Soil Late Fairies":
   region: LOST_WOODS
@@ -162,8 +182,16 @@
     "Lost Woods Wonder Item 2": "is_child"
     "Lost Woods Wonder Item 3": "is_child"
   transitions:
-    "Lost Woods Target Clearing Passage to Goron Shortcut": "true"
-    "Lost Woods Target Clearing Passage to Entrance": "true"
+    "Lost Woods Target Clearing Passage to Goron Shortcut":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Target Clearing Passage to Entrance":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Goron Shortcut":
   region: LOST_WOODS
@@ -186,8 +214,16 @@
     "Lost Woods Grass 3": "can_cut_grass"
     "Lost Woods Boulder Early": "has_explosives_or_hammer"
   transitions:
-    "Lost Woods Goron Shortcut Passage to Pool": "true"
-    "Lost Woods Goron Shortcut Passage to Target Clearing": "true"
+    "Lost Woods Goron Shortcut Passage to Pool":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Goron Shortcut Passage to Target Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Pool":
   region: LOST_WOODS
@@ -201,7 +237,11 @@
   locations:
     "Lost Woods Pool Big Fairy": "can_play_storms"
   transitions:
-    "Lost Woods Pool Passage to Goron Shortcut": "true"
+    "Lost Woods Pool Passage to Goron Shortcut":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Under Bridge":
   region: LOST_WOODS
@@ -219,7 +259,11 @@
   events:
     BEAN_LOST_WOODS_EARLY: "can_use_beans"
   transitions:
-    "Lost Woods Under Bridge Passage to Skull Kid Clearing": "true"
+    "Lost Woods Under Bridge Passage to Skull Kid Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Theater Clearing":
   region: LOST_WOODS
@@ -240,7 +284,11 @@
   events:
     BEAN_LOST_WOODS_LATE: "can_use_beans"
   transitions:
-    "Lost Woods Theater Clearing Passage to Deep": "true"
+    "Lost Woods Theater Clearing Passage to Deep":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Boulder Clearing":
   region: LOST_WOODS
@@ -262,8 +310,16 @@
     "Lost Woods Rupee Boulder": "has_explosives_or_hammer"
     "Lost Woods Boulder Deep 1": "has_explosives_or_hammer"
   transitions:
-    "Lost Woods Boulder Clearing Passage to Deep": "true"
-    "Lost Woods Boulder Clearing Passage to Meadow Approach": "true"
+    "Lost Woods Boulder Clearing Passage to Deep":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Boulder Clearing Passage to Meadow Approach":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Meadow Approach":
   region: LOST_WOODS
@@ -287,7 +343,11 @@
     "Lost Woods Grass Deep 6": "can_cut_grass"
     "Lost Woods Boulder Deep 2": "has_explosives_or_hammer"
   transitions:
-    "Lost Woods Meadow Approach Passage to Boulder Clearing": "true"
+    "Lost Woods Meadow Approach Passage to Boulder Clearing":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Skull Kid Clearing":
   region: LOST_WOODS
@@ -299,8 +359,16 @@
     "Lost Woods Odd Mushroom": "soul_grog && adult_trade(COJIRO)"
     "Lost Woods Poacher's Saw": "adult_trade(ODD_POTION) && soul_npc(SOUL_NPC_KOKIRI)"
   transitions:
-    "Lost Woods Skull Kid Clearing Passage to Entrance": "true"
-    "Lost Woods Skull Kid Clearing Passage to Under Bridge": "true"
+    "Lost Woods Skull Kid Clearing Passage to Entrance":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Lost Woods Skull Kid Clearing Passage to Under Bridge":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Lost Woods Past Mido":
   region: LOST_WOODS
@@ -308,4 +376,8 @@
     "GLOBAL": "true"
     "Lost Woods Pool": "is_child || can_play_saria || (climb_anywhere && has_hover_boots) || hookshot_anywhere"
   transitions:
-    "Lost Woods Past Mido Passage to Deep": "true"
+    "Lost Woods Past Mido Passage to Deep":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"

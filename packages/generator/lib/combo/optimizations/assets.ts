@@ -180,5 +180,13 @@ export async function compactAssets(builder: RomBuilder, log: (message: string) 
       count++;
     }
   }
+  const sizes = new Map<string, number>();
+  if (!skipped) {
+    for (const [name, archive, , after] of objects) {
+      if (!archive)
+        sizes.set(name, after);
+    }
+  }
   log(`Compacted ${skipped ? 0 : objects.length} object layouts and ${count} rooms`);
+  return sizes;
 }

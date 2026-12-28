@@ -5,17 +5,25 @@
     "Death Mountain Crater Near Temple": "true"
   transitions:
     "Fire Temple Entrance Room Door to Pre-Boss Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Entrance Room Door to Boss Key Loop Jail":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Entrance Room Door to Boss Key Loop First Room":
-      requires: "can_hammer"
-      carry_out: "false"
+      access: "can_hammer"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Entrance Room Door to Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple Pre-Boss Room Entrance Side":
   dungeon: Fire
@@ -23,11 +31,16 @@
     "Fire Temple Pre-Boss": "has_tunic_goron && ((is_adult && (trick(OOT_FIRE_TEMPLE_BOSS_DOOR_ROLL_JUMP) || air_movement)) || (event(FIRE_TEMPLE_PILLAR_HAMMER) && (is_adult || air_movement)) || has_hover_boots || climb_anywhere || hookshot_anywhere)"
   transitions:
     "Fire Temple Pre-Boss Room Entrance Side Hole to Pillar Ledge":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Fire Temple Pre-Boss Room Door to Entrance Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   events:
     BOMBS_OR_BOMBCHU: "has_tunic_goron"
   locations:
@@ -49,21 +62,29 @@
   dungeon: Fire
   transitions:
     "Fire Temple Boss Key Loop First Room Door to Small Floor Tiles Room (Hammer Statues)":
-      requires: "can_clear_encounter(OOT_FIRE_LOWER_LOCKED_DOOR)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_FIRE_LOWER_LOCKED_DOOR)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Boss Key Loop First Room Door to Entrance Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple Boss Key Loop Floor Tiles":
   dungeon: Fire
   transitions:
     "Fire Temple Small Floor Tiles Room (Hammer Statues) Door to Boss Key Loop Flare Dancer Room":
-      requires: "can_clear_flying_floor_tiles"
-      carry: "true"
+      access: "can_clear_flying_floor_tiles"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Small Floor Tiles Room (Hammer Statues) Door to Boss Key Loop First Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Fire Temple GS Hammer Statues": "gs && can_clear_flying_floor_tiles"
 
@@ -71,11 +92,15 @@
   dungeon: Fire
   transitions:
     "Fire Temple Boss Key Loop Flare Dancer Room Door to Boss Key Loop Jail":
-      requires: "can_clear_encounter(OOT_FIRE_LOWER_FLARE_DANCER)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_FIRE_LOWER_FLARE_DANCER)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Boss Key Loop Flare Dancer Room Door to Small Floor Tiles Room (Hammer Statues)":
-      requires: "can_clear_encounter(OOT_FIRE_LOWER_FLARE_DANCER)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_FIRE_LOWER_FLARE_DANCER)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Fire Temple Boss Key Side Chest": "can_clear_encounter(OOT_FIRE_LOWER_FLARE_DANCER) && (is_adult || can_hookshot || climb_anywhere)"
 
@@ -85,8 +110,10 @@
     "Fire Temple Boss Key Loop Jail Exit": "true"
   transitions:
     "Fire Temple Boss Key Loop Jail Door to Boss Key Loop Flare Dancer Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     FIRE_TEMPLE_BOSS_KEY_GATE: "true"
   locations:
@@ -98,30 +125,45 @@
     "Fire Temple Boss Key Loop End": "event(FIRE_TEMPLE_BOSS_KEY_GATE)"
   transitions:
     "Fire Temple Boss Key Loop Jail Door to Entrance Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple Lava Room":
   dungeon: Fire
   transitions:
     "Fire Temple Lava Room Lava Bridge Hole to Ledge Above Main":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Fire Temple Lava Bridge Room Door to Large Floor Tiles Room (Lava Side Room)":
-      requires: "has_tunic_goron && (is_adult || climb_anywhere || hookshot_anywhere) && (has_explosives || can_play_time)"
-      carry_out: "false"
+      access: "has_tunic_goron && (is_adult || climb_anywhere || hookshot_anywhere) && (has_explosives || can_play_time)"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Lava Bridge Room Door to North Jail":
-      requires: "has_tunic_goron"
-      carry_out: "false"
+      access: "has_tunic_goron"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Lava Bridge Room Door to Lava Elevator Room":
-      requires: "has_tunic_goron"
-      carry_out: "false"
+      access: "has_tunic_goron"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Lava Bridge Room Door to South Jail":
-      requires: "has_tunic_goron && has_explosives && (is_adult || climb_anywhere || hookshot_anywhere)"
-      carry_out: "false"
+      access: "has_tunic_goron && has_explosives && (is_adult || climb_anywhere || hookshot_anywhere)"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Lava Bridge Room Door to Entrance Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Pot Lava Room 1": "has_tunic_goron"
     "Fire Temple Pot Lava Room 2": "has_tunic_goron"
@@ -131,8 +173,10 @@
   dungeon: Fire
   transitions:
     "Fire Temple North Jail Door to Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Lava Room North Jail Chest": "has_tunic_goron"
 
@@ -140,8 +184,10 @@
   dungeon: Fire
   transitions:
     "Fire Temple South Jail Door to Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Lava Room South Jail Chest": "(is_adult || climb_anywhere || hookshot_anywhere) && has_tunic_goron && has_explosives"
 
@@ -149,8 +195,10 @@
   dungeon: Fire
   transitions:
     "Fire Temple Large Floor Tiles Room (Lava Side Room) Door to Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple GS Lava Side Room": "gs && has_tunic_goron && (climb_anywhere || hookshot_anywhere || (is_adult && can_play_time)) && can_damage_skull"
 
@@ -160,11 +208,15 @@
   dungeon: Fire
   transitions:
     "Fire Temple Lava Elevator Room Door to Beneath Boulder Maze Room":
-      requires: "has_tunic_goron_strict && (hookshot_anywhere || (((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere))"
-      carry_out: "false"
+      access: "has_tunic_goron_strict && (hookshot_anywhere || (((is_adult || time_travel_at_will) && has_goron_bracelet) || climb_anywhere))"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Lava Elevator Room Door to Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Heart Elevator 1": "has_tunic_goron_strict"
     "Fire Temple Heart Elevator 2": "has_tunic_goron_strict"
@@ -176,38 +228,60 @@
     "Fire Temple Maze Upper": "climb_anywhere || hookshot_anywhere"
   transitions:
     "Fire Temple Boulder Maze Room Door to Boulder Maze Jail":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Boulder Maze Room Door to Above Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Boulder Maze Room Door to Beneath Boulder Maze Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Maze Chest": "true"
     "Fire Temple GS Maze": "gs && has_explosives && (climb_anywhere || can_collect_distance)"
 
-"Fire Temple Beneath Boulder Maze Room":
+"Fire Temple Below Maze Cell":
   dungeon: Fire
   transitions:
     "Fire Temple Beneath Boulder Maze Room Hole to Maze Upper":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "false"
       vanilla: "false"
+  exits:
+    "Fire Temple Beneath Boulder Maze Room": "true"
+  locations:
+    "Fire Temple Below Maze Chest": "true"
+
+"Fire Temple Beneath Boulder Maze Room":
+  dungeon: Fire
+  transitions:
     "Fire Temple Beneath Boulder Maze Room Door to Lava Elevator Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Beneath Boulder Maze Room Door to Boulder Maze Room":
-      requires: "has_ranged_weapon || has_explosives || hookshot_anywhere"
-      carry_out: "false"
+      access: "has_ranged_weapon || has_explosives || hookshot_anywhere"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple Boulder Maze Jail":
   dungeon: Fire
   transitions:
     "Fire Temple Boulder Maze Jail Door to Boulder Maze Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Maze Jail Chest": "true"
 
@@ -217,27 +291,42 @@
     "Fire Temple Third Floor Lava Room": "true"
   transitions:
     "Fire Temple Third Floor Lava Room Cage Area Door to Above Lava Bridge Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Fire Temple Map": "true" #while Child can't climb into it normally, the only way child can even be here is with climb or hook anywhere.
 
 "Fire Temple Ledge Above Main":
   dungeon: Fire
   transitions:
-    "Fire Temple Ledge Above Main Lava Bridge Hole to Lava Room": "true"
+    "Fire Temple Ledge Above Main Lava Bridge Hole to Lava Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Ledge Above Main East Tower Hole to Scarecrow":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Fire Temple Above Lava Bridge Room Door to Third Floor Lava Room (Map Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Above Lava Bridge Room Door to Third Floor Lava Room Cage Area":
-      requires: "can_hit_eye_switch"
-      carry: "true"
+      access: "can_hit_eye_switch"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Above Lava Bridge Room Door to Boulder Maze Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Heart Ledge Above Main 1": "true"
     "Fire Temple Heart Ledge Above Main 2": "true"
@@ -252,15 +341,18 @@
     "Fire Temple Maze": "true"
   transitions:
     "Fire Temple Maze Upper Hole to Beneath Boulder Maze Room":
-      requires: "event(FIRE_MAZE_FLOOR_BROKEN)"
-      carry_in: "false"
+      access: "event(FIRE_MAZE_FLOOR_BROKEN)"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "has_explosives"
     "Fire Temple Boulder Maze Room Door to Third Floor Lava Room (Map Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Above Maze Chest": "true"
-    "Fire Temple Below Maze Chest": "has_explosives"
 
 "Fire Temple Third Floor Lava Room":
   dungeon: Fire
@@ -268,14 +360,20 @@
     "Fire Temple Third Floor Lava Room Cage Area": "is_adult || climb_anywhere || hookshot_anywhere"
   transitions:
     "Fire Temple Third Floor Lava Room (Map Room) Door to Upper Linking Room":
-      requires: "is_adult || climb_anywhere || hookshot_anywhere"
-      carry_out: "false"
+      access: "is_adult || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Third Floor Lava Room (Map Room) Door to Above Lava Bridge Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Third Floor Lava Room (Map Room) Door to Boulder Maze Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Heart Map Room 1": "is_adult || climb_anywhere || hookshot_anywhere || can_boomerang"
     "Fire Temple Heart Map Room 2": "is_adult || climb_anywhere || hookshot_anywhere || can_boomerang"
@@ -287,16 +385,24 @@
     "Fire Temple Maze Upper": "true"
   transitions:
     "Fire Temple Boulder Maze Room Door to Above Boulder Maze Room (Scarecrow Wall)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple Scarecrow":
   dungeon: Fire
   transitions:
-    "Fire Temple Scarecrow East Tower Hole to Ledge Above Main": "true"
+    "Fire Temple Scarecrow East Tower Hole to Ledge Above Main":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Highest East Room (Scarecrow) Door to Above Boulder Maze Room (Scarecrow Wall)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Scarecrow Chest": "true"
     "Fire Temple GS Scarecrow Top": "gs && (can_collect_distance || has_ranged_weapon || has_explosives || can_use_din)"
@@ -305,11 +411,15 @@
   dungeon: Fire
   transitions:
     "Fire Temple Above Boulder Maze Room (Scarecrow Wall) Door to Boulder Maze Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Above Boulder Maze Room (Scarecrow Wall) Door to Highest East Room (Scarecrow)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple GS Scarecrow Wall": "gs && (can_use_sword || has_ranged_weapon || has_explosives || can_use_sticks || can_use_din)"
 
@@ -319,8 +429,10 @@
     "Fire Temple After Hammer Room Stairway Top": "event(FIRE_TEMPLE_STAIRS) && (is_adult || climb_anywhere || hookshot_anywhere)"
   transitions:
     "Fire Temple After Hammer Room Door to Fire Wall Maze Room (Ring)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Fire Temple Ring":
   dungeon: Fire
@@ -329,14 +441,20 @@
     "Fire Temple Pillar Ledge": "has_hover_boots || (is_adult && air_movement) || hookshot_anywhere || climb_anywhere"
   transitions:
     "Fire Temple Fire Wall Maze Room (Ring) Door to Upper Linking Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Fire Wall Maze Room (Ring) South Door to Jail Below Hammer (Ring Jail)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Fire Wall Maze Room (Ring) Door to Fire Wall Maze Jail (Compass)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Pot Ring 1": "true"
     "Fire Temple Pot Ring 2": "true"
@@ -347,18 +465,24 @@
   dungeon: Fire
   transitions:
     "Fire Temple Upper Linking Room Door to Third Floor Lava Room (Map Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Upper Linking Room Door to Fire Wall Maze Room (Ring)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple Fire Wall Maze Jail":
   dungeon: Fire
   transitions:
     "Fire Temple Fire Wall Maze Jail (Compass) Door to Fire Wall Maze Room (Ring)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Compass": "true"
 
@@ -368,11 +492,15 @@
     "Fire Temple Pillar Ledge": "can_play_time || hookshot_anywhere || climb_anywhere"
   transitions:
     "Fire Temple Fire Wall Maze Room (Ring) North Door to Jail Below Hammer (Ring Jail)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Fire Wall Maze Room (Ring) Door to Flare Dancer Elevator Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Fire Temple Pot Before Miniboss 1": "true"
     "Fire Temple Pot Before Miniboss 2": "true"
@@ -383,14 +511,21 @@
   dungeon: Fire
   transitions:
     "Fire Temple Jail Below Hammer Passage West Tower Hole to After Miniboss":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Fire Temple Jail Below Hammer (Ring Jail) North Door to Fire Wall Maze Room (Ring)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Jail Below Hammer (Ring Jail) South Door to Fire Wall Maze Room (Ring)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Ring Jail": "event(FIRE_TEMPLE_RING_JAIL)"
 
@@ -398,11 +533,15 @@
   dungeon: Fire
   transitions:
     "Fire Temple Flare Dancer Elevator Room Door to Before Hammer Room":
-      requires: "can_clear_encounter(OOT_FIRE_UPPER_FLARE_DANCER)"
-      carry_out: "false"
+      access: "can_clear_encounter(OOT_FIRE_UPPER_FLARE_DANCER)"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Flare Dancer Elevator Room Door to Fire Wall Maze Room (Ring)":
-      requires: "can_clear_encounter(OOT_FIRE_UPPER_FLARE_DANCER)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_FIRE_UPPER_FLARE_DANCER)"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Fire Temple Pillar Ledge":
   dungeon: Fire
@@ -412,10 +551,15 @@
     "Fire Temple Fire Wall Maze Room Hammer Landing": "climb_anywhere || hookshot_anywhere"
   transitions:
     "Fire Temple Pillar Ledge Hole to Pre-Boss Room Entrance Side":
-      requires: "event(FIRE_TEMPLE_PILLAR_HAMMER) && has_tunic_goron && (is_adult || has_hover_boots || air_movement || hookshot_anywhere || climb_anywhere)"
+      access: "event(FIRE_TEMPLE_PILLAR_HAMMER) && has_tunic_goron && (is_adult || has_hover_boots || air_movement || hookshot_anywhere || climb_anywhere)"
+      carry:
+        enter: "true"
+        exit: "is_adult || has_hover_boots"
     "Fire Temple Fire Wall Maze Room (Ring) Door to Jail Below Hammer (Ring Jail)":
-      requires: "can_hammer"
-      carry: "true"
+      access: "can_hammer"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     FIRE_TEMPLE_PILLAR_HAMMER: "can_hammer"
 
@@ -425,8 +569,10 @@
     "Fire Temple Jail Below Hammer Passage": "true"
   transitions:
     "Fire Temple Jail Below Hammer (Ring Jail) Door to Fire Wall Maze Room (Ring)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     FIRE_TEMPLE_RING_JAIL: "can_hammer"
 
@@ -436,8 +582,10 @@
     "Fire Temple Pillar Ledge": "can_hammer"
   transitions:
     "Fire Temple Fire Wall Maze Room (Ring) Door to After Hammer Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Fire Temple After Miniboss":
   resources:
@@ -446,10 +594,16 @@
   exits:
     "Fire Temple Hammer Room Drop": "can_hammer"
   transitions:
-    "Fire Temple After Miniboss West Tower Hole to Jail Below Hammer Passage": "true"
+    "Fire Temple After Miniboss West Tower Hole to Jail Below Hammer Passage":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Fire Temple Hammer Room Door to Before Hammer Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Fire Temple Hammer": "true"
     # TODO: Move these to a staircase region
@@ -458,11 +612,15 @@
   dungeon: Fire
   transitions:
     "Fire Temple Before Hammer Room Door to Hammer Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
     "Fire Temple Before Hammer Room Door to Flare Dancer Elevator Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Fire Temple After Hammer Room Stairway Top":
   resources:
@@ -472,8 +630,10 @@
     "Fire Temple After Hammer Room Stairway Bottom": "event(FIRE_TEMPLE_STAIRS)"
   transitions:
     "Fire Temple After Hammer Room Door to Hammer Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   events:
     FIRE_TEMPLE_STAIRS: "can_hammer"
   locations:
@@ -484,5 +644,7 @@
   dungeon: Fire
   transitions:
     "Fire Temple Hammer Room Door to After Hammer Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"

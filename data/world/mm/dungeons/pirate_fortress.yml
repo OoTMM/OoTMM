@@ -38,20 +38,26 @@
     "WARP_SONGS": "has_mask_zora"
   transitions:
     "Pirate Fortress Sewers Entrance Passage to Blocks":
-      requires: "underwater_walking_strict"
-      carry: "false"
+      access: "underwater_walking_strict"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "true"
 
 "Pirate Fortress Sewers Blocks":
   region: PIRATE_FORTRESS_SEWERS
   transitions:
     "Pirate Fortress Sewers Blocks Passage to Entrance":
-      requires: "underwater_walking_strict"
-      carry: "false"
+      access: "underwater_walking_strict"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "true"
     "Pirate Fortress Sewers Blocks Passage to Mine Channel":
-      requires: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
-      carry: "false"
+      access: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Pirate Fortress Sewers Chest 1": "underwater_walking_strict"
 
@@ -66,12 +72,16 @@
     "Pirate Fortress Moat Current Landing": "can_swim_or_sink"
   transitions:
     "Pirate Fortress Sewers Mine Channel Passage to Blocks":
-      requires: "underwater_walking_strict"
-      carry: "false"
+      access: "underwater_walking_strict"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "true"
     "Pirate Fortress Water Current Room Door to Cage Room":
-      requires: "can_reset_time && can_swim"
-      carry: "false"
+      access: "can_reset_time && can_swim"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Pirate Fortress Sewers Cage Room Landing":
   region: PIRATE_FORTRESS_SEWERS
@@ -79,8 +89,10 @@
     "Pirate Fortress Sewers Cage Room": "can_swim"
   transitions:
     "Pirate Fortress Cage Room Door to Water Current Room":
-      requires: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
-      carry: "false"
+      access: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Pirate Fortress Sewers Cage Room":
   region: PIRATE_FORTRESS_SEWERS
@@ -120,18 +132,24 @@
   region: PIRATE_FORTRESS_SEWERS
   transitions:
     "Pirate Fortress Sewers Gate Tunnel Passage to After Gate":
-      requires: "true"
-      carry: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Pirate Fortress Sewers After Gate":
   transitions:
     "Pirate Fortress Sewers After Gate Passage to Gate Tunnel":
-      requires: "can_swim"
-      carry: "false"
+      access: "can_swim"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "false"
     "Pirate Fortress Sewers After Gate Passage to Water Elevator":
-      requires: "can_swim"
-      carry: "false"
+      access: "can_swim"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "true"
   region: PIRATE_FORTRESS_SEWERS
   exits:
@@ -147,8 +165,10 @@
     "Pirate Fortress Sewers End": "has_weapon_range || has_bombs || has_bombchu"
   transitions:
     "Pirate Fortress Sewers Water Elevator Passage to After Gate":
-      requires: "can_swim"
-      carry: "false"
+      access: "can_swim"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "true"
 
 "Pirate Fortress Sewers End":
@@ -277,8 +297,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Pirate Fortress Barrel Maze Room Door to Barrel Maze Fight Room":
-      requires: "can_evade_gerudo"
-      carry: "true"
+      access: "can_evade_gerudo"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Pirate Fortress Barrel Maze Aquarium":
   region: PIRATE_FORTRESS_INTERIOR
@@ -286,8 +308,10 @@
     "Pirate Fortress Barrel Maze Exit": "true"
   transitions:
     "Pirate Fortress Barrel Maze Egg Room Door to Barrel Maze Fight Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     ZORA_EGGS_BARREL_MAZE: "can_hookshot_short && underwater_walking"
     ARROWS: "true"
@@ -305,11 +329,15 @@
     "WARP_SONGS": "true"
   transitions:
     "Pirate Fortress Barrel Maze Fight Room Door to Barrel Maze Room":
-      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
-      carry: "true"
+      access: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Pirate Fortress Barrel Maze Fight Room Door to Barrel Maze Egg Room":
-      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
-      carry: "true"
+      access: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Pirate Fortress Barrel Maze Exit":
   region: PIRATE_FORTRESS_INTERIOR
@@ -332,16 +360,20 @@
     "Pirate Fortress Lone Guard Entry": "true"
   transitions:
     "Pirate Fortress Twin Barrel Room Door to Twin Barrel Fight Room":
-      requires: "can_evade_gerudo"
-      carry: "true"
+      access: "can_evade_gerudo"
+      carry:
+        enter: "true"
+        exit: "true"
 "Pirate Fortress Lone Guard Aquarium":
   region: PIRATE_FORTRESS_INTERIOR
   exits:
     "Pirate Fortress Lone Guard Exit": "true"
   transitions:
     "Pirate Fortress Twin Barrel Egg Room Door to Twin Barrel Fight Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     ZORA_EGGS_LONE_GUARD: "can_hookshot_short && underwater_walking"
     ARROWS: "true"
@@ -355,11 +387,15 @@
   region: PIRATE_FORTRESS_INTERIOR
   transitions:
     "Pirate Fortress Twin Barrel Fight Room Door to Twin Barrel Egg Room":
-      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
-      carry: "true"
+      access: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Pirate Fortress Twin Barrel Fight Room Door to Twin Barrel Room":
-      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
-      carry: "true"
+      access: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Pirate Fortress Lone Guard Exit":
   region: PIRATE_FORTRESS_INTERIOR
@@ -383,8 +419,10 @@
     "Pirate Fortress Treasure Room Entry": "true"
   transitions:
     "Pirate Fortress Three Guards Room Door to Three Guards Fight Room":
-      requires: "can_evade_gerudo"
-      carry: "true"
+      access: "can_evade_gerudo"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Pirate Fortress Interior Silver Rupee Chest": "can_evade_gerudo"
 
@@ -394,8 +432,10 @@
     "Pirate Fortress Treasure Room Exit": "true"
   transitions:
     "Pirate Fortress Three Guards Egg Room Door to Three Guards Fight Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     PHOTO_GERUDO: "can_use_pictograph_box && soul_thief_fighter"
     ZORA_EGGS_TREASURE_ROOM: "can_hookshot_short && underwater_walking"
@@ -409,11 +449,15 @@
   region: PIRATE_FORTRESS_INTERIOR
   transitions:
     "Pirate Fortress Three Guards Fight Room Door to Three Guards Egg Room":
-      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
-      carry: "true"
+      access: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Pirate Fortress Three Guards Fight Room Door to Three Guards Room":
-      requires: "can_clear_encounter(MM_PIRATE_FIGHTER)"
-      carry: "true"
+      access: "can_clear_encounter(MM_PIRATE_FIGHTER)"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Pirate Fortress Treasure Room Exit":
   region: PIRATE_FORTRESS_INTERIOR

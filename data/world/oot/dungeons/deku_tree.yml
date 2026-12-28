@@ -9,14 +9,12 @@
   dungeon: DT
   transitions:
     "Deku Tree Lobby Web Hole to Basement":
-      requires: "event(DEKU_DESTROY_UPPER_WEB)"
-      carry_in: "false"
-    "Deku Tree Main Room (Lobby) Door to Before Slingshot Room":
-      requires: "true"
-      carry: "true"
-    "Deku Tree Main Room (Lobby) Door to Compass Room":
-      requires: "true"
-      carry: "true"
+      access: "event(DEKU_DESTROY_UPPER_WEB)"
+      carry:
+        enter: "false"
+        exit: "true"
+  exits:
+    "Deku Tree Lobby Middle": "true"
   events:
     STICKS: "can_farm_baba_sticks"
     NUTS: "can_farm_baba_nuts"
@@ -24,13 +22,43 @@
     ARROWS: "is_adult && can_cut_grass"
     DEKU_DESTROY_UPPER_WEB: "get_past_skulltulas || has_fire"
   locations:
-    "Deku Tree Map Chest": "true"
     "Deku Tree Grass Lobby 1": "can_cut_grass"
     "Deku Tree Grass Lobby 2": "can_cut_grass"
     "Deku Tree Grass Lobby 3": "can_cut_grass"
     "Deku Tree Grass Lobby 4": "can_cut_grass"
     "Deku Tree Grass Lobby 5": "can_cut_grass"
     "Deku Tree Heart Main Room Lower": "true"
+
+"Deku Tree Lobby Middle":
+  dungeon: DT
+  exits:
+    "Deku Tree Lobby": "true"
+    "Deku Tree Lobby Upper":
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  transitions:
+    "Deku Tree Main Room (Lobby) Door to Before Slingshot Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+  locations:
+    "Deku Tree Map Chest": "true"
+
+"Deku Tree Lobby Upper":
+  dungeon: DT
+  exits:
+    "Deku Tree Lobby Middle": "true"
+    "Deku Tree Lobby": "true"
+  transitions:
+    "Deku Tree Main Room (Lobby) Door to Compass Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+  locations:
     "Deku Tree Heart Main Room Upper": "get_past_skulltulas"
 
 "Deku Tree Compass Room":
@@ -39,10 +67,10 @@
   dungeon: DT
   transitions:
     "Deku Tree Compass Room Door to Main Room (Lobby)":
-      requires: "has_fire_or_sticks"
+      access: "has_fire_or_sticks"
       carry:
-        carried: "true"
-        burning_stick: "true"
+        enter: "true"
+        exit: "true"
   events:
     STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
@@ -58,8 +86,10 @@
   dungeon: DT
   transitions:
     "Deku Tree Slingshot Room Door to Before Slingshot Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
@@ -75,11 +105,15 @@
   dungeon: DT
   transitions:
     "Deku Tree Before Slingshot Room Door to Main Room (Lobby)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Deku Tree Before Slingshot Room Door to Slingshot Room":
-      requires: "can_clear_encounter(OOT_DEKU_TREE_SLINGSHOT_SCRUB)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_DEKU_TREE_SLINGSHOT_SCRUB)"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Deku Tree Basement":
   resources:
@@ -89,14 +123,16 @@
     "Deku Tree Basement Ledge": "trick(OOT_DEKU_SKIP) || can_use_ice_arrow_platforms || is_tall || has_hover_boots || air_movement || can_use_deku_flower || climb_anywhere || hookshot_anywhere || event(DEKU_BASEMENT_LEDGE_BLOCK_PUSHED)"
   transitions:
     "Deku Tree Basement Web Hole to Lobby":
-      requires: "true"
-      carry: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
       vanilla: "trick(OOT_PASS_COLLISION) || event(DEKU_DESTROY_UPPER_WEB)"
     "Deku Tree Basement Door to Before Water Room (Eye Switch Room)":
-      requires: "event(DEKU_BURN_WEB_BASEMENT)"
+      access: "event(DEKU_BURN_WEB_BASEMENT)"
       carry:
-        carried: "true"
-        burning_stick: "true"
+        enter: "true"
+        exit: "true"
   events:
     DEKU_BURN_WEB_BASEMENT: "has_fire_or_sticks"
     SEEDS: "is_child && can_cut_grass"
@@ -112,11 +148,15 @@
   dungeon: DT
   transitions:
     "Deku Tree Before Water Room (Eye Switch Room) Door to Basement":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Deku Tree Before Water Room (Eye Switch Room) Door to Water Room":
-      requires: "can_hit_eye_switch"
-      carry: "true"
+      access: "can_hit_eye_switch"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
@@ -137,18 +177,28 @@
     ARROWS: "is_adult && can_cut_grass"
   transitions:
     "Deku Tree Basement Back Room Crawlspace to Basement Ledge":
-      requires: "can_crawl && has_fire_or_sticks"
-      carry: "false"
+      access: "can_crawl && has_fire_or_sticks"
+      carry:
+        enter: "false"
+        exit: "false"
     "Deku Tree Back Room (Larva Room) Door to Back Side Room":
-      requires: "event(DEKU_MUD_WALL) && has_fire_or_sticks"
+      access: "event(DEKU_MUD_WALL) && has_fire_or_sticks"
       carry:
-        carried: "true"
-        burning_stick: "true"
+        enter:
+          carried: "true"
+          burning_stick: "true"
+        exit:
+          carried: "true"
+          burning_stick: "true"
     "Deku Tree Back Room (Larva Room) Door to After Water Room (Torch Room)":
-      requires: "true"
+      access: "true"
       carry:
-        carried: "true"
-        burning_stick: "true"
+        enter:
+          carried: "true"
+          burning_stick: "true"
+        exit:
+          carried: "true"
+          burning_stick: "true"
   locations:
     "Deku Tree Grass Larva Room 1": "can_cut_grass"
     "Deku Tree Grass Larva Room 2": "can_cut_grass"
@@ -159,8 +209,10 @@
     "Deku Tree Water Room Back": "can_swim || can_use_deku_flower || longshot_anywhere || (has_iron_boots && hookshot_anywhere) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   transitions:
     "Deku Tree Water Room Door to Before Water Room (Eye Switch Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Deku Tree Water Room Back":
   dungeon: DT
@@ -168,8 +220,10 @@
     "Deku Tree Water Room Front": "can_swim || longshot_anywhere || (has_iron_boots && (is_adult || hookshot_anywhere)) || trick(OOT_DEKU_WATER_ROOM_SPIKE_NOTHING)"
   transitions:
     "Deku Tree Water Room Door to After Water Room (Torch Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     SEEDS: "is_child && can_cut_grass"
     ARROWS: "is_adult && can_cut_grass"
@@ -183,15 +237,15 @@
   dungeon: DT
   transitions:
     "Deku Tree After Water Room (Torch Room) Door to Water Room":
-      requires: "has_fire_or_sticks"
+      access: "has_fire_or_sticks"
       carry:
-        carried: "true"
-        burning_stick: "true"
+        enter: "true"
+        exit: "true"
     "Deku Tree After Water Room (Torch Room) Door to Back Room (Larva Room)":
-      requires: "has_fire_or_sticks"
+      access: "has_fire_or_sticks"
       carry:
-        carried: "true"
-        burning_stick: "true"
+        enter: "true"
+        exit: "true"
   events:
     STICKS: "can_farm_withered_baba_sticks"
     SEEDS: "is_child && can_cut_grass"
@@ -204,8 +258,10 @@
   dungeon: DT
   transitions:
     "Deku Tree Back Side Room Door to Back Room (Larva Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Deku Tree GS Basement Back Room": "gs && (can_collect_distance || (climb_anywhere && (has_explosives || has_ranged_weapon || can_use_din || (age_sword_adult && has(SWORD_BIGGORON)))))"
 
@@ -214,11 +270,15 @@
     has_fire: "true"
   transitions:
     "Deku Tree Basement Ledge Web Hole to Before Boss":
-      requires: "event(DEKU_BURN_WEB_BASEMENT_LEDGE) && can_swim_or_sink"
-      carry_in: "false"
+      access: "event(DEKU_BURN_WEB_BASEMENT_LEDGE) && can_swim_or_sink"
+      carry:
+        enter: "false"
+        exit: "false"
     "Deku Tree Basement Ledge Crawlspace to Basement Back Room":
-      requires: "can_crawl"
-      carry: "false"
+      access: "can_crawl"
+      carry:
+        enter: "false"
+        exit: "false"
   dungeon: DT
   exits:
     "Deku Tree Basement": "true"
@@ -231,8 +291,10 @@
 "Deku Tree Before Boss":
   transitions:
     "Deku Tree Before Boss Web Hole to Basement Ledge":
-      requires: "can_swim || can_hookshot"
-      carry_out: "false"
+      access: "can_swim || can_hookshot"
+      carry:
+        enter: "true"
+        exit: "false"
       vanilla: "(can_swim || can_hookshot) && (trick(OOT_PASS_COLLISION) || event(DEKU_BURN_WEB_BASEMENT_LEDGE))"
   dungeon: DT
   exits:

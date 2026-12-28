@@ -69,8 +69,10 @@
     "Graveyard": "true"
   transitions:
     "Graveyard Royal Tomb Entrance Room Door to Redead Room":
-      requires: "can_clear_encounter(OOT_ROYAL_TOMB_KEESE)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_ROYAL_TOMB_KEESE)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Graveyard Royal Tomb Chest": "has_fire"
     "Graveyard Royal Tomb Big Fairy": "can_play_sun"
@@ -83,8 +85,10 @@
     "GLOBAL": "true"
   transitions:
     "Graveyard Royal Tomb Redead Room Door to Entrance Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Graveyard Royal Tomb Song": "true"
 

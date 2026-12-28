@@ -20,6 +20,8 @@ export function doorGroup(settings: Settings, name: Entrance, area: { region?: s
   return settings.erDoorsOverworld !== 'none' ? 'Overworld' : null;
 }
 
+export const towerStairs = ENTRANCES.OOT_GANON_TOWER.from;
+
 const wellAlcoves = new Set<string>([
   ENTRANCES.OOT_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B.from,
   ENTRANCES.OOT_BOTTOM_OF_THE_WELL_PITS_CRAWLSPACE_PASSAGE_B.from,
@@ -31,8 +33,12 @@ const wellAlcoves = new Set<string>([
 
 export function buildDoorAreas(world: World, settings: Settings, arrivals: ExprMap) {
   const mixed = settings.erDoors === 'mixedDungeons';
+  if (mixed && world.areas[towerStairs])
+    world.areas[towerStairs].dungeon = 'Ganon';
   for (const [room, parent] of Object.entries(world.areas)) {
     const alcove = parent.dungeon === 'BotW' && Object.keys(parent.exits).some(exit => wellAlcoves.has(exit));
+    if (mixed && settings.erDoorsVerticalHoles && room === 'OOT Bottom of the Well Basement')
+      delete parent.locations['OOT Bottom of the Well Compass'];
     const chestGame = parent.dungeon === 'TCG' && chestGameUsesDungeonKeys(settings);
     if (chestGame)
       delete parent.events.OOT_CHEST_GAME_STARTED;
@@ -138,6 +144,8 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     }
   }
 
+  fixed.delete(towerStairs);
+
   type Group = Room & { checks: number; locks: number; balance: number; largest: number };
   const components = new Map<string, string>();
   const owners = new Map<number | string, string>();
@@ -155,10 +163,12 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     const area = world.areas[name];
     const identities: (string | number)[] = Object.keys(area.locations);
     for (const exit of Object.keys(area.exits)) {
-      const door = doors.get(exit);
-      const room = door && physicalRoom(door.id);
-      if (room !== undefined)
-        identities.push(room);
+      const end = world.areas[exit];
+      if (end?.doorSection !== undefined && typeof end.doorRoom === 'number') {
+        const entrance = exit === ENTRANCES.OOT_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B.from ||
+          exit === ENTRANCES.OOT_MQ_BOTTOM_OF_THE_WELL_ENTRANCE_CRAWLSPACE_PASSAGE_B.from;
+        identities.push(entrance ? end.doorRoom : end.doorSection);
+      }
     }
     for (const id of identities) {
       const owner = owners.get(id);
@@ -273,6 +283,10 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
   }
 
   const rejected = new Map<Group, Set<Home>>();
+  const hall = groups.find(group => group.names.includes(towerStairs));
+  if (hall && completed?.size)
+    rejected.set(hall, new Set([...homes.values()].filter(home =>
+      completed.has(home.dungeon === 'IST' ? 'ST' : home.dungeon))));
   function evaluate(home: Home, rooms: Set<Group>) {
     const d = home.dungeon;
     const base = fixedDoors.get(d);
@@ -336,9 +350,13 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     type Bin = typeof bins[number];
     const refresh = (bin: Bin) => Object.assign(bin, evaluate(bin.home, bin.rooms));
     const towerCost = () => 4 * Math.max(0, sharedStoneTower - (byDungeon.get('ST')?.free ?? 0) - (byDungeon.get('IST')?.free ?? 0));
-    function move(room: Group, from: Bin, to: Bin) {
+    function move(room: Group, from: Bin, to: Bin, swap?: Group) {
       from.rooms.delete(room);
       to.rooms.add(room);
+      if (swap) {
+        to.rooms.delete(swap);
+        from.rooms.add(swap);
+      }
       refresh(from);
       refresh(to);
     }
@@ -351,24 +369,30 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
           return bins.flatMap(b => [...b.rooms].filter(r => r.dungeon !== b.home.dungeon).map((r): RoomExchange => [r, b.home]));
         const target = sample(random, invalid);
         let best = 0;
-        const choices: [Group, Bin, Bin][] = [];
+        const choices: Parameters<typeof move>[] = [];
         for (const other of bins) {
           if (other === target)
             continue;
           for (const [from, to] of [[target, other], [other, target]]) {
             const before = from.cost + to.cost + tower;
             for (const room of [...from.rooms]) {
-              if (room.boss)
-                continue;
-              move(room, from, to);
+              let swap: Group | undefined;
+              if (room.boss) {
+                if (!rejected.get(room)?.has(from.home))
+                  continue;
+                swap = [...to.rooms].find(r => r.boss);
+                if (!swap)
+                  continue;
+              }
+              move(room, from, to, swap);
               const gain = before - from.cost - to.cost - towerCost();
-              move(room, to, from);
+              move(room, to, from, swap);
               if (gain > best) {
                 best = gain;
                 choices.length = 0;
               }
               if (gain > 0 && gain === best)
-                choices.push([room, from, to]);
+                choices.push([room, from, to, swap]);
             }
           }
         }
@@ -380,11 +404,20 @@ export function roomExchanges(world: World, active: ReadonlySet<Entrance>, rando
     const assignments = balance();
     if (!assignments)
       return;
-    function repair(missing: ReadonlySet<string>) {
+    function repair(missing: ReadonlySet<string>, layout: World) {
+      const missingBosses = new Set<string>();
+      const hasMissing = (area: WorldArea) => Object.keys(area.locations).some(id => missing.has(id));
+      for (const names of Object.values(layout.dungeonsBossAreas)) {
+        for (const name of names) {
+          const area = layout.areas[name];
+          if (area.dungeon && hasMissing(area))
+            missingBosses.add(area.dungeon);
+        }
+      }
       let changed = false;
       for (const { rooms, home } of bins) {
         for (const room of rooms) {
-          if (room.boss || !room.names.some(name => Object.keys(world.areas[name].locations).some(id => missing.has(id))))
+          if (!(room.boss && missingBosses.has(home.dungeon)) && !room.names.some(name => hasMissing(world.areas[name])))
             continue;
           const failed = rejected.get(room) ?? new Set<Home>();
           failed.add(home);

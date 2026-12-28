@@ -261,18 +261,7 @@ void Play_TransitionDone(PlayState* play)
             if (override != infoOriginal)
                 gComboCtx.waterReturn = waterReturnForEntrance(infoOriginal);
             infoEntrance = override;
-            if (isDoorEntrance(infoOriginal) && Door_IsCrawlspace(Entrance_ToAbsolute(override)) &&
-                !canEnterCrawlspace())
-            {
-                entrance = infoOriginal ^ 1;
-#if defined(GAME_OOT)
-                if (infoOriginal == ENTR_OOT_HYRULE_CASTLE_CRAWLSPACE_PASSAGE_B)
-                    entrance = ENTR_OOT_CASTLE_COURTYARD;
-#endif
-                gComboCtx.waterReturn = ENTR_INVALID;
-            }
-            else
-                entrance = override;
+            entrance = override;
         }
         else
         {
@@ -292,6 +281,17 @@ void Play_TransitionDone(PlayState* play)
     gSharedCustomSave.storedRuto = 0;
     gSharedCustomSave.heldStick = 0;
     gSharedCustomSave.stickTimer = 0;
+    if (Door_IsCrawlspace(Entrance_ToAbsolute(entrance)) && !canEnterCrawlspace())
+    {
+        gComboCtx.waterReturn = ENTR_INVALID;
+        gSharedCustomSave.fromHole = 0;
+#if defined(GAME_OOT)
+        Play_TriggerVoidOut(play);
+#else
+        func_80169EFC(play);
+#endif
+        return;
+    }
     if (Config_Flag(CFG_ER_DOORS) && isDoorEntrance(infoOriginal) &&
         !(gSharedCustomSave.fromHole && Door_IsSubmergedPassage(play, (infoOriginal >> 1) & 0x7f, 0)))
     {

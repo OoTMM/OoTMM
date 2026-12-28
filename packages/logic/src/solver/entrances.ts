@@ -16,7 +16,7 @@ import { BOSS_METADATA_BY_ENTRANCE } from '../data';
 import { Pathfinder } from '../pathfind';
 import { DungeonPlacementError, EnemyCompatibilityError, LogicEntranceError, LogicError, PreCompletionCapacityError } from '../error';
 import { makeLocation } from '../locations';
-import { doorGroup, retryDoorLinks, isBlockedDoorLink, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
+import { towerStairs, doorGroup, retryDoorLinks, isBlockedDoorLink, isBossPad, withoutBossKey, homeBossKey, type RoomExchange, applyRoomHomes, roomExchanges } from '../world/doors';
 import { dungeonSpareSlots, logicPassSolverValidate } from './solve';
 
 type EntrancePolarity = 'in' | 'out' | 'any';
@@ -622,7 +622,7 @@ class WorldShuffler {
 
     for (const pool of Object.values(pools)) {
       const cardinality = pool.src.size * pool.dst.size;
-      if (cardinality > 5000 && pool.src.size > 50) {
+      if (cardinality > 5000 && pool.src.size > 50 && !base.roomExchanges) {
         assumedSets.push(pool.dst);
       } else {
         for (const oldName of pool.src) {
@@ -1050,7 +1050,7 @@ class WorldShuffler {
       let pending: EntrancePools | undefined;
       if (this.settings.erDoorsOverworld === 'separate' && groups.Overworld)
         pending = { Overworld: groups.Overworld };
-      else if (this.settings.erDoorsOverworld === 'mixed')
+      if (this.settings.erDoorsOverworld === 'mixed' || (plan && pools.DUNGEONS && this.settings.erGanonTower))
         pending = { DOORS: doors };
       this.placePoolSet(pools, undefined, pending);
       if (plan && this.settings.logic === 'allLocations') {
@@ -1061,7 +1061,7 @@ class WorldShuffler {
           this.worlds[this.worldId] = this.changeWorldAssumePools(world, groups);
           const reachable = this.pathfinder.run(null, { singleWorld: this.worldId, assumedItems: this.allItems, recursive: true });
           const missing = new Set([...world.locations].filter(id => !reachable.locations.has(makeLocation(id, this.worldId))));
-          const repaired = attempt < 10 && plan.repair(missing);
+          const repaired = attempt < 10 && plan.repair(missing, world);
           if (!repaired)
             throw new LogicEntranceError('Unreachable locations in mixed dungeon assignment');
           plan.assignments = repaired;
@@ -1498,6 +1498,12 @@ class WorldShuffler {
       capacity?.completed[this.worldId], capacity?.shortage) : undefined;
     const exchanges = this.placePools(this.makePools(), plan);
     const world = this.changedWorld(this.overrides, undefined, exchanges);
+    if (exchanges && world.areas[towerStairs]) {
+      const target = ENTRANCES[this.overrides.OOT_GANON_TOWER ?? 'OOT_GANON_TOWER'].to;
+      const host = world.areas[towerStairs].dungeon;
+      if (host && host === world.areas[target]?.dungeon)
+        throw new LogicEntranceError("The trial hall cannot contain its own dungeon entrance");
+    }
     return { world, changed: this.worldChanged };
   }
 };
@@ -1605,7 +1611,8 @@ class LogicPassEntrances {
   }
 
   private simplifyRegions(worldId: number) {
-    this.replaceAllRegions(worldId, 'OOT_GANON_CASTLE_TOWER', 'OOT_GANON_CASTLE');
+    if (this.input.settings.erDoors !== 'mixedDungeons')
+      this.replaceAllRegions(worldId, 'OOT_GANON_CASTLE_TOWER', 'OOT_GANON_CASTLE');
     this.replaceAllRegions(worldId, 'MM_TEMPLE_STONE_TOWER_INVERTED', 'MM_TEMPLE_STONE_TOWER');
     this.replaceAllRegions(worldId, 'MM_BUTLER_RACE', 'ENTRANCE');
     this.replaceAllRegions(worldId, 'MM_GORON_RACETRACK', 'ENTRANCE');

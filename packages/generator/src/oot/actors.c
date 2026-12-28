@@ -725,6 +725,7 @@ void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 
 void Actor_AfterDrawAll(void)
 {
+    Door_DrawArrival(gPlay);
     comboEnemySoulPreviewDraw(gPlay);
     Multi_DrawWisps(gPlay);
 }

@@ -1,3 +1,4 @@
+import { towerStairs } from '../world/doors';
 import { homeKeys } from '../world/home-keys';
 import type { Settings } from '@ootmm/core';
 import type { World } from '../world';
@@ -931,6 +932,9 @@ class LogicPassSolver {
       if (dungeons.includes('ST')) {
         dungeons.push('IST');
       }
+      const hall = world.areas[towerStairs]?.dungeon;
+      if (world.roomExchanges && hall && dungeons.includes(hall))
+        throw new LogicSeedError("Ganon's Tower entrance is inside a pre-completed dungeon");
       world.roomPresets = preCompleteRoomEvents(world, dungeons);
       let locNames = dungeons.map(x => Array.from(world.dungeons[x])).flat();
       const locs = locNames.map(x => makeLocation(x, worldId));

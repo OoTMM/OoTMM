@@ -51,6 +51,8 @@ export function buildDungeonControls(world: World, shuffleDoors: boolean) {
   }
   if (world.resolvedFlags.mqDungeons.has('Forest') && world.areas['OOT Forest Temple Western Twisting Hallway Block Push Side'])
     rules[westSwitch] = forestWestRule(world, shuffleDoors);
+  if (rules.OOT_WATER_LEVEL_MIDDLE)
+    rules.OOT_WATER_LEVEL_MIDDLE = rules.OOT_WATER_LEVEL_LOW;
   if (rules.OOT_WATER_LEVEL_RESET)
     rules.OOT_WATER_LEVEL_RESET = rules.OOT_WATER_LEVEL_LOW;
   if (rules.OOT_WATER_LEVEL_HIGH)

@@ -26,10 +26,16 @@
     "Water Temple High Water Level Ledge": "can_hookshot || (is_adult && (has_hover_boots || air_movement))"
     "Water Temple Main Room Antichamber Ledge": "((can_longshot || can_use_ice_arrow_platforms || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && has_scale_bronze)) && event(WATER_LEVEL_HIGH)) || climb_anywhere || longshot_anywhere"
   transitions:
-    "MQ Water Temple Main Room Top Floor Passage to Lizalfos Hallway": "(event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)) || (underwater_walking_strict && event(WATER_LEVEL_HIGH))"
+    "MQ Water Temple Main Room Top Floor Passage to Lizalfos Hallway":
+      access: "(event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)) || (underwater_walking_strict && event(WATER_LEVEL_HIGH))"
+      carry:
+        enter: "true"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
     "MQ Water Temple Main Room Door to Large Pit Room (Hookshot Staircase)":
-      requires: "event(WATER_LEVEL_HIGH)"
-      carry_out: "false"
+      access: "event(WATER_LEVEL_HIGH)"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Water Temple Main Room Middle Floor":
   dungeon: Water
@@ -43,11 +49,15 @@
     "Water Temple Main Room Antichamber Ledge": "can_hookshot_from_water_mq_2f && ((event(WATER_LEVEL_HIGH) && can_longshot) || longshot_anywhere)"
   transitions:
     "MQ Water Temple Main Room Upper Door to Center Room (Central Tower)":
-      requires: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking)"
-      carry: "true"
+      access: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
     "MQ Water Temple Main Room Lower Door to Elevator Room (Room Before High Water)":
-      requires: "event(WATER_LEVEL_MID) && (can_play_emptiness || hookshot_anywhere || (can_hookshot && event(WATER_MQ_CARRY_SMALL_CRATE) && (is_adult || has_hover_boots || can_use_ice_arrow_platforms)))"
-      carry: "true"
+      access: "event(WATER_LEVEL_MID) && (can_play_emptiness || hookshot_anywhere || (can_hookshot && event(WATER_MQ_CARRY_SMALL_CRATE) && (is_adult || has_hover_boots || can_use_ice_arrow_platforms)))"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "false"
 
 "Water Temple Main Room Bottom Floor":
   dungeon: Water
@@ -56,22 +66,28 @@
     "Water Temple Storage Room Entrance": "(event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking) || (event(WATER_LEVEL_LOW) && longshot_anywhere))"
     "Water Temple Main Room Top Floor": "event(WATER_LEVEL_HIGH) || (event(WATER_LEVEL_LOW) && has_iron_boots && has_tunic_zora && longshot_anywhere)"
     "Water Temple Main Room Middle Floor": "event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking) || (event(WATER_LEVEL_LOW) && hookshot_anywhere)"
-    "Water Temple Boss Key Room Switch Side": "event(WATER_GATES) && ((can_dive_big && event(WATER_LEVEL_LOW) && climb_anywhere) || (event(WATER_LEVEL_LOW) && hookshot_anywhere && climb_anywhere) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && ((has_tunic_zora && has_iron_boots && hookshot_anywhere) || (underwater_walking && climb_anywhere))))"
+    "Water Temple Leading To Side Loop Before Spikes": "event(WATER_GATES) && (((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking) || (event(WATER_LEVEL_LOW) && (hookshot_anywhere || can_dive_small)))"
   transitions:
     "MQ Water Temple Main Room Bottom Floor Passage to Ruto Column Bottom":
-      requires: "underwater_walking"
-      carry_in: "event(WATER_LEVEL_LOW)"
-      carry_out: "false"
+      access: "underwater_walking"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "false"
     "MQ Water Temple Main Room Bottom Floor Passage to Three Torch Room":
-      requires: "event(WATER_GATES) && ((event(WATER_LEVEL_LOW) && (hookshot_anywhere || can_dive_big)) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking_strict))"
-      carry_in: "event(WATER_LEVEL_LOW)"
-      carry_out: "false"
-    "MQ Water Temple Main Room Bottom Floor Passage to Leading To Side Loop Before Spikes":
-      requires: "event(WATER_GATES) && (((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking) || (event(WATER_LEVEL_LOW) && (hookshot_anywhere || can_dive_small)))"
-      carry: "false"
+      access: "event(WATER_GATES) && ((event(WATER_LEVEL_LOW) && (hookshot_anywhere || can_dive_big)) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking_strict))"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "false"
+    "MQ Water Temple Main Room Bottom Floor Passage to Boss Key Room Switch Side":
+      access: "event(WATER_GATES) && ((can_dive_big && event(WATER_LEVEL_LOW) && climb_anywhere) || (event(WATER_LEVEL_LOW) && hookshot_anywhere && climb_anywhere) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && ((has_tunic_zora && has_iron_boots && hookshot_anywhere) || (underwater_walking && climb_anywhere))))"
+      carry:
+        enter: "false"
+        exit: "false"
     "MQ Water Temple Main Room Lower Door to Center Room (Central Tower)":
-      requires: "event(WATER_LEVEL_LOW)"
-      carry: "true"
+      access: "event(WATER_LEVEL_LOW)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "event(WATER_LEVEL_LOW)"
 
 "Water Temple Ruto Column Bottom":
   resources:
@@ -82,11 +98,15 @@
     "Water Temple Ruto Column Top": "event(WATER_LEVEL_HIGH)"
   transitions:
     "MQ Water Temple Ruto Column Bottom Passage to Main Room Bottom Floor":
-      requires: "true"
-      carry: "event(WATER_LEVEL_LOW)"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "event(WATER_LEVEL_LOW)"
     "MQ Water Temple Ruto Room Door to Compass Room":
-      requires: "event(WATER_LEVEL_LOW) && event(WATER_LEVEL_HIGH) && (can_use_bow || has_fire)"
-      carry: "true"
+      access: "event(WATER_LEVEL_LOW) && event(WATER_LEVEL_HIGH) && (can_use_bow || has_fire)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "event(WATER_LEVEL_LOW)"
   locations:
     "MQ Water Temple Pot Ruto 1": "can_hookshot_underwater || event(WATER_LEVEL_LOW)"
     "MQ Water Temple Pot Ruto 2": "can_hookshot_underwater || event(WATER_LEVEL_LOW)"
@@ -95,8 +115,10 @@
   dungeon: Water
   transitions:
     "MQ Water Temple Compass Room Door to Ruto Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "event(WATER_LEVEL_LOW)"
   events:
     RUTO_COLUMN_HOOKSHOTS: "soul_enemy(SOUL_ENEMY_SPIKE) && soul_lizalfos && can_damage"
   locations:
@@ -119,8 +141,10 @@
     "Water Temple Ruto Column Middle": "event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking) || (event(WATER_LEVEL_LOW) && (longshot_anywhere || (hookshot_anywhere && climb_anywhere)))"
   transitions:
     "MQ Water Temple Ruto Room Door to Map Room":
-      requires: "has_fire"
-      carry: "true"
+      access: "has_fire"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WATER_LEVEL_LOW: "song_event(0x0b)"
 
@@ -128,8 +152,10 @@
   dungeon: Water
   transitions:
     "MQ Water Temple Map Room Door to Ruto Room":
-      requires: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
-      carry: "true"
+      access: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Map Chest": "can_hookshot"
     "MQ Water Temple Wonder Item Stalfos Room": "can_hookshot"
@@ -137,8 +163,10 @@
 "Water Temple Storage Room":
   transitions:
     "MQ Water Temple Storage Room Passage to Main Room Middle Floor":
-      requires: "true"
-      carry: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
   resources:
     has_fire: "true"
   dungeon: Water
@@ -166,8 +194,10 @@
     "Water Temple Hookshot Staircase Before Dark Link": "can_longshot"
   transitions:
     "MQ Water Temple Large Pit Room (Hookshot Staircase) Door to Main Room":
-      requires: "event(WATER_LEVEL_HIGH)"
-      carry_out: "false"
+      access: "event(WATER_LEVEL_HIGH)"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Water Temple Hookshot Staircase Before Dark Link":
   dungeon: Water
@@ -175,8 +205,10 @@
     "Water Temple Hookshot Staircase from Main": "can_longshot"
   transitions:
     "MQ Water Temple Large Pit Room (Hookshot Staircase) Door to Before Dark Link Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Wonder Item Hookshot Staircase Right 1": "can_hookshot"
     "MQ Water Temple Wonder Item Hookshot Staircase Right 2": "can_hookshot"
@@ -191,8 +223,10 @@
     "Water Temple Room Before Dark Link Upper": "(soul_enemy(SOUL_ENEMY_STALFOS) && is_adult && has_weapon && can_hookshot) || hookshot_anywhere || ((is_adult || can_swim || has_hover_boots) && climb_anywhere)"
   transitions:
     "MQ Water Temple Before Dark Link Room Door to Large Pit Room (Hookshot Staircase)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Pot Before Dark Link Ledge 1": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
     "MQ Water Temple Pot Before Dark Link Ledge 2": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
@@ -205,8 +239,10 @@
     "Water Temple Room Before Dark Link Lower": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
   transitions:
     "MQ Water Temple Before Dark Link Room Door to Dark Link Room":
-      requires: "can_hookshot || climb_anywhere"
-      carry: "true"
+      access: "can_hookshot || climb_anywhere"
+      carry:
+        enter: "true"
+        exit: "false"
   locations:
     "MQ Water Temple Pot Before Dark Link Near Door 1": "true"
     "MQ Water Temple Pot Before Dark Link Near Door 2": "true"
@@ -217,19 +253,29 @@
   dungeon: Water
   transitions:
     "MQ Water Temple Dark Link Room Door to Before Dark Link Room":
-      requires: "soul_enemy(SOUL_ENEMY_DARK_LINK) && has_weapon"
-      carry: "true"
+      access: "soul_enemy(SOUL_ENEMY_DARK_LINK) && has_weapon"
+      carry:
+        enter: "true"
+        exit: "true"
     "MQ Water Temple Dark Link Room Door to After Dark Link Room":
-      requires: "soul_enemy(SOUL_ENEMY_DARK_LINK) && has_weapon"
-      carry: "true"
+      access: "soul_enemy(SOUL_ENEMY_DARK_LINK) && has_weapon"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Water Temple After Dark Link":
   dungeon: Water
   transitions:
-    "MQ Water Temple After Dark Link Hole to River Start": "can_hookshot"
+    "MQ Water Temple After Dark Link Hole to River Start":
+      access: "can_hookshot"
+      carry:
+        enter: "true"
+        exit: "false"
     "MQ Water Temple After Dark Link Room Door to Dark Link Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Wonder Item After Dark Link": "can_hookshot"
     "MQ Water Temple Pot After Dark Link 1": "true"
@@ -238,7 +284,10 @@
 "Water Temple River Start":
   transitions:
     "MQ Water Temple River Start Hole to After Dark Link":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
   dungeon: Water
   exits:
@@ -251,7 +300,11 @@
 
 "Water Temple River End":
   transitions:
-    "MQ Water Temple River End Passage to Dragon Room": "true"
+    "MQ Water Temple River End Passage to Dragon Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   dungeon: Water
   exits:
     "Water Temple River Start": "can_hookshot_underwater"
@@ -259,10 +312,16 @@
 "Water Temple Dragon Room":
   dungeon: Water
   transitions:
-    "MQ Water Temple Dragon Room Passage to River End": "can_longshot || climb_anywhere"
+    "MQ Water Temple Dragon Room Passage to River End":
+      access: "can_longshot || climb_anywhere"
+      carry:
+        enter: "true"
+        exit: "false"
     "MQ Water Temple Dragon Room Door to One Water Pillar Room (Boss Key Room)":
-      requires: "has_fire && can_dive_small && can_breathe_underwater"
-      carry: "false"
+      access: "has_fire && can_dive_small && can_breathe_underwater"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "MQ Water Temple Wonder Item Dragon Room Eyes 1": "can_hookshot_underwater"
     "MQ Water Temple Wonder Item Dragon Room Eyes 2": "can_hookshot_underwater"
@@ -285,8 +344,10 @@
     "Water Temple Boss Key Room Switch Side": "(has_explosives_or_hammer || can_hit_triggers_distance || can_use_sword_or_sticks) && can_use_din"
   transitions:
     "MQ Water Temple One Water Pillar Room (Boss Key Room) Door to Dragon Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Pot Boss Key Room": "true"
     "MQ Water Temple Boss Key Room By Switch Large Crate": "true"
@@ -299,7 +360,12 @@
   dungeon: Water
   exits:
     "Water Temple Boss Key Room Dragon Side": "can_use_din && (can_hit_triggers_distance || climb_anywhere || can_hookshot)"
-    "Water Temple Main Room Bottom Floor": "event(WATER_GATES)"
+  transitions:
+    "MQ Water Temple Boss Key Room Switch Side Passage to Main Room Bottom Floor":
+      access: "event(WATER_GATES)"
+      carry:
+        enter: "false"
+        exit: "false"
   events:
     WATER_GATES: "underwater_walking"
   locations:
@@ -308,9 +374,10 @@
 "Water Temple Three Torch Room":
   transitions:
     "MQ Water Temple Three Torch Room Passage to Main Room Bottom Floor":
-      requires: "underwater_walking_strict || (longshot_anywhere && has_tunic_zora_strict)"
-      carry_in: "event(WATER_LEVEL_LOW)"
-      carry_out: "false"
+      access: "underwater_walking_strict || (longshot_anywhere && has_tunic_zora_strict)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "false"
   dungeon: Water
   exits:
     "Water Temple Three Torch Room Behind Gate": "event(WATER_MQ_THREE_TORCH_ROOM_GATE) && (scarecrow_hookshot || has_hover_boots || (is_adult && air_movement) || hookshot_anywhere || climb_anywhere)"
@@ -340,12 +407,9 @@
     "MQ Water Temple Three Torch Room Behind Gate Large Crate 3": "true"
 
 "Water Temple Leading To Side Loop Before Spikes":
-  transitions:
-    "MQ Water Temple Leading To Side Loop Before Spikes Passage to Main Room Bottom Floor":
-      requires: "event(WATER_GATES) && underwater_walking"
-      carry: "false"
   dungeon: Water
   exits:
+    "Water Temple Main Room Bottom Floor": "event(WATER_GATES) && underwater_walking"
     "Water Temple Leading To Side Loop After Spikes": "can_longshot || can_use_ice_arrow_platforms || hookshot_anywhere || climb_anywhere"
 
 "Water Temple Leading To Side Loop After Spikes":
@@ -354,8 +418,10 @@
     "Water Temple Leading To Side Loop Before Spikes": "true"
   transitions:
     "MQ Water Temple Main Room Door to Water Current Room (Side Loop First Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Water Temple Side Loop Gate Room Main":
   dungeon: Water
@@ -364,8 +430,10 @@
     "Water Temple Side Loop Gate Room Past Gate": "(has_iron_boots && hookshot_anywhere) || (climb_anywhere && can_jump_slash)"
   transitions:
     "MQ Water Temple Water Current Room (Side Loop First Room) Door to Main Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Side Loop First Room At Door Large Crate 1": "true"
     "MQ Water Temple Side Loop First Room At Door Large Crate 2": "true"
@@ -383,8 +451,10 @@
     "Water Temple Side Loop Scarecrow Alcove Underwater Path": "underwater_walking || (hookshot_anywhere && has_tunic_zora)"
   transitions:
     "MQ Water Temple Water Current Room (Side Loop First Room) Door to Three Water Pillars Room (Water Sprouts)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Water Temple Side Loop Room After Locked Door Switch Side":
   dungeon: Water
@@ -392,8 +462,10 @@
     "Water Temple Side Loop Room After Locked Door Target Side": "((has_explosives_or_hammer || can_hit_triggers_distance || can_use_sword_or_sticks)) || can_hookshot || climb_anywhere"
   transitions:
     "MQ Water Temple Three Water Pillars Room (Water Sprouts) Door to Water Current Room (Side Loop First Room)":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "MQ Water Temple Wonder Item Water Sprouts 1": "can_hookshot || (has_explosives_or_hammer || can_hit_triggers_distance || can_use_sword_or_sticks)"
     "MQ Water Temple Wonder Item Water Sprouts 2": "can_hookshot || (has_explosives_or_hammer || can_hit_triggers_distance || can_use_sword_or_sticks)"
@@ -404,8 +476,10 @@
     "Water Temple Side Loop Room After Locked Door Switch Side": "can_hit_triggers_distance || can_hookshot || climb_anywhere"
   transitions:
     "MQ Water Temple Three Water Pillars Room (Water Sprouts) Door to Dodongo Room":
-      requires: "can_hit_triggers_distance && has_fire"
-      carry: "true"
+      access: "can_hit_triggers_distance && has_fire"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Wonder Item Water Sprouts 1": "(can_hit_triggers_distance || can_longshot) || (climb_anywhere && (has_explosives_or_hammer || can_hit_triggers_distance || can_use_sword_or_sticks))"
     "MQ Water Temple Wonder Item Water Sprouts 2": "(can_hit_triggers_distance || can_longshot) || (climb_anywhere && (has_explosives_or_hammer || can_hit_triggers_distance || can_use_sword_or_sticks))"
@@ -414,11 +488,15 @@
   dungeon: Water
   transitions:
     "MQ Water Temple Dodongo Room Door to Water Current Room (Side Loop First Room)":
-      requires: "can_clear_encounter(OOT_MQ_WATER_SIDE_LOOP_DODONGO) && (can_hookshot || climb_anywhere)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_MQ_WATER_SIDE_LOOP_DODONGO) && (can_hookshot || climb_anywhere)"
+      carry:
+        enter: "true"
+        exit: "false"
     "MQ Water Temple Dodongo Room Door to Three Water Pillars Room (Water Sprouts)":
-      requires: "can_clear_encounter(OOT_MQ_WATER_SIDE_LOOP_DODONGO) && (can_hookshot || climb_anywhere)"
-      carry: "true"
+      access: "can_clear_encounter(OOT_MQ_WATER_SIDE_LOOP_DODONGO) && (can_hookshot || climb_anywhere)"
+      carry:
+        enter: "true"
+        exit: "false"
   locations:
     "MQ Water Temple Pot Loop 1": "true"
     "MQ Water Temple Pot Loop 2": "true"
@@ -434,8 +512,10 @@
     "Water Temple Side Loop Gate Room Main": "hookshot_anywhere"
   transitions:
     "MQ Water Temple Water Current Room (Side Loop First Room) Door to Dodongo Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple GS Side Loop": "gs && can_damage_skull"
     "MQ Water Temple Side Loop First Room In Gate Large Crate 1": "true"
@@ -449,15 +529,19 @@
     "Water Temple Side Loop Scarecrow Alcove": "underwater_walking || (hookshot_anywhere && has_tunic_zora) || can_dive_small"
   transitions:
     "MQ Water Temple Water Current Room (Side Loop First Room) Door to Water Current Side Room (Side Loop)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
 
 "Water Temple Side Loop Stalfos Room":
   dungeon: Water
   transitions:
     "MQ Water Temple Water Current Side Room (Side Loop) Door to Water Current Room (Side Loop First Room)":
-      requires: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
-      carry: "true"
+      access: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple Side Loop Key": "true"
     "MQ Water Temple Pot Stalfos Room 1": "true"
@@ -477,8 +561,10 @@
     "Water Temple Main Room Bottom Floor": "event(WATER_LEVEL_LOW) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking)"
   transitions:
     "MQ Water Temple Main Room Door to Pre-Boss Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
 
 "Water Temple Antichamber Room":
   dungeon: Water
@@ -486,8 +572,10 @@
     "Water Temple Boss": "boss_key(BOSS_KEY_WATER) && (can_longshot || climb_anywhere)"
   transitions:
     "MQ Water Temple Pre-Boss Room Door to Main Room":
-      requires: "true"
-      carry_out: "false"
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "MQ Water Temple Wonder Item Before Boss 1": "can_hookshot"
     "MQ Water Temple Wonder Item Before Boss 2": "can_hookshot"
@@ -498,11 +586,15 @@
     "Water Temple Central Tower Middle Door": "(event(WATER_LEVEL_MID) && is_adult) || ((event(WATER_LEVEL_LOW) || has_iron_boots) && (can_longshot || hookshot_anywhere)) || climb_anywhere"
   transitions:
     "MQ Water Temple Central Tower Lower Door Passage to Central Tower Under Gate":
-      requires: "event(WATER_CENTRAL_GATE) && (event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking_strict"
-      carry: "false"
+      access: "event(WATER_CENTRAL_GATE) && (event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking_strict"
+      carry:
+        enter: "false"
+        exit: "false"
     "MQ Water Temple Center Room (Central Tower) Lower Door to Main Room":
-      requires: "event(WATER_LEVEL_LOW) || (event(WATER_LEVEL_MID) && (can_hookshot_underwater || is_adult || climb_anywhere))"
-      carry: "true"
+      access: "event(WATER_LEVEL_LOW) || (event(WATER_LEVEL_MID) && (can_hookshot_underwater || is_adult || climb_anywhere))"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "event(WATER_LEVEL_LOW)"
 
 "Water Temple Central Tower Middle Door":
   dungeon: Water
@@ -510,8 +602,10 @@
     "Water Temple Central Tower Lower Door": "event(WATER_LEVEL_LOW) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking)"
   transitions:
     "MQ Water Temple Center Room (Central Tower) Upper Door to Main Room":
-      requires: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking)"
-      carry: "true"
+      access: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID) || (event(WATER_LEVEL_HIGH) && underwater_walking)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
   events:
     WATER_LEVEL_MID: "event(WATER_LEVEL_LOW) && song_event(0x0b)"
     MOVE_WATER_TIME_BLOCK: "can_play_time && (can_longshot || hookshot_anywhere || climb_anywhere)"
@@ -523,8 +617,10 @@
 "Water Temple Central Tower Under Gate":
   transitions:
     "MQ Water Temple Central Tower Under Gate Passage to Central Tower Lower Door":
-      requires: "(event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH))"
-      carry: "false"
+      access: "(event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH))"
+      carry:
+        enter: "false"
+        exit: "false"
   dungeon: Water
   locations:
     "MQ Water Temple Central Pillar Chest": "can_hookshot_underwater && has_tunic_zora_strict"
@@ -546,10 +642,16 @@
 
 "Water Temple Lizalfos Hallway":
   transitions:
-    "MQ Water Temple Lizalfos Hallway Passage to Main Room Top Floor": "climb_anywhere || can_hookshot_from_water_mq_2f"
+    "MQ Water Temple Lizalfos Hallway Passage to Main Room Top Floor":
+      access: "climb_anywhere || can_hookshot_from_water_mq_2f"
+      carry:
+        enter: "true"
+        exit: "false"
     "MQ Water Temple Lizalfos Hallway Passage to Main Room Middle Floor":
-      requires: "true"
-      carry: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
       vanilla: "false"
   dungeon: Water
   locations:
@@ -580,8 +682,10 @@
     "Water Temple Main Room Bottom Floor": "event(WATER_LEVEL_LOW) || ((event(WATER_LEVEL_MID) || event(WATER_LEVEL_HIGH)) && underwater_walking)"
   transitions:
     "MQ Water Temple Main Room Upper Door to Elevator Room (Room Before High Water)":
-      requires: "!setting(erDoors, none)"
-      carry: "true"
+      access: "!setting(erDoors, none)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WATER_LEVEL_HIGH: "song_event(0x0b)"
 
@@ -591,8 +695,10 @@
     "Water Temple Room Before Water Raise": "can_longshot || (hookshot_anywhere && climb_anywhere)"
   transitions:
     "MQ Water Temple Elevator Room (Room Before High Water) Lower Door to Main Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
   locations:
     "MQ Water Temple Pot Room Before High Water 1": "true"
     "MQ Water Temple Pot Room Before High Water 2": "true"
@@ -612,8 +718,10 @@
     "Water Temple Blue Switch Path": "true"
   transitions:
     "MQ Water Temple Elevator Room (Room Before High Water) Upper Door to Main Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "MQ Water Temple GS High Water Changer": "gs && can_damage_skull"
     "MQ Water Temple Room Before High Water Upper Large Crate 1": "true"
@@ -628,8 +736,10 @@
   dungeon: Water
   transitions:
     "MQ Water Temple Main Room Middle Floor Passage to Storage Room":
-      requires: "true"
-      carry: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
 
 "Water Temple Lizalfos Hallway Entrance":
   exits:
@@ -637,5 +747,7 @@
   dungeon: Water
   transitions:
     "MQ Water Temple Main Room Middle Floor Passage to Lizalfos Hallway":
-      requires: "true"
-      carry: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+      access: "true"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MID)"

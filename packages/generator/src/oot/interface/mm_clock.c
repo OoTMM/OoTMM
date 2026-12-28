@@ -400,6 +400,67 @@ int Interface_UpdateMmTimeSong(PlayState* play)
 
 extern s16 sQuakeRequestCount;
 
+typedef struct {
+    s16 index;
+    s16 duration;
+    Camera* camera;
+    u32 type;
+    s16 y, x, fov, roll;
+    Vec3s orientation;
+    s16 speed;
+    s16 isRelativeToScreen;
+    s16 timer;
+    s16 camId;
+} OotQuakeRequest;
+
+extern s16 (*sQuakeCallbacks[])(OotQuakeRequest*, ShakeInfo*);
+extern void Quake_UpdateShakeInfo(OotQuakeRequest* req, ShakeInfo* shake, float y, float x);
+extern Vec3f Camera_CalcUpFromPitchYawRoll(s16 pitch, s16 yaw, s16 roll);
+
+#define MOON_QUAKE_TAG 0x4d4d
+
+static Camera* sQuakeCamera;
+static s16 sMoonRoll;
+
+static s16 UpdateCameraQuakes(Camera* camera, ShakeInfo* shake)
+{
+    sQuakeCamera = camera;
+    sMoonRoll = 0;
+    return Quake_Update(camera, shake);
+}
+PATCH_CALL(0x80048b98, UpdateCameraQuakes);
+
+static s16 UpdateQuakeRequest(OotQuakeRequest* req, ShakeInfo* shake)
+{
+    if (req->orientation.z != MOON_QUAKE_TAG)
+        return sQuakeCallbacks[req->type](req, shake);
+
+    if (req->timer <= 0)
+        return 0;
+
+    if (req->type == QUAKE_TYPE_4)
+    {
+        float y = (2.f * Rand_ZeroOne() - 1.f) * ((float)req->timer / req->duration);
+        Quake_UpdateShakeInfo(req, shake, y, Rand_ZeroOne() * y);
+        --req->timer;
+    }
+    else
+        sQuakeCallbacks[req->type](req, shake);
+
+    if (req->timer && req->camera == sQuakeCamera && shake->upPitchOffset > sMoonRoll)
+        sMoonRoll = shake->upPitchOffset;
+    shake->upPitchOffset = 0;
+    shake->upYawOffset = 0;
+    return req->timer;
+}
+PATCH_CALL(0x8007da04, UpdateQuakeRequest);
+
+static Vec3f QuakeCameraUp(s16 pitch, s16 yaw, s16 roll)
+{
+    return Camera_CalcUpFromPitchYawRoll(pitch, yaw, roll + sMoonRoll);
+}
+PATCH_CALL(0x80048c54, QuakeCameraUp);
+
 static void UpdateMoonQuakes(PlayState* play)
 {
     static const u16 masks[] = { 0xffc, 0x7fc, 0x3fc, 0x1fc };
@@ -417,6 +478,7 @@ static void UpdateMoonQuakes(PlayState* play)
         if (quake)
         {
             Quake_SetSpeed(quake, 30000);
+            Quake_SetOrientation(quake, 1, (Vec3s){ 0, 0, MOON_QUAKE_TAG });
             Quake_SetPerturbations(quake, (time >> 12) + 2, 1, 5, 60);
             timer = 80 + (time >> 10) - gMmSave.daySpeed;
             Quake_SetDuration(quake, timer);
@@ -429,6 +491,7 @@ static void UpdateMoonQuakes(PlayState* play)
         if (quake)
         {
             Quake_SetSpeed(quake, 16000);
+            Quake_SetOrientation(quake, 1, (Vec3s){ 0, 0, MOON_QUAKE_TAG });
             Quake_SetPerturbations(quake, 1, 0, 0, time & 0x3f);
             timer = 120 - gMmSave.daySpeed;
             Quake_SetDuration(quake, timer);

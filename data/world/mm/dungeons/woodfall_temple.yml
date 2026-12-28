@@ -36,8 +36,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Entrance Room Door to Main Room (Center)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Entrance Chest": "can_hookshot || (has_mask_deku && (can_goron_bomb_jump || short_hook_anywhere))"
     "Woodfall Temple SF Entrance": "has_mask_great_fairy"
@@ -58,26 +60,45 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Main Entrance Ledge Pit 1 to Pits Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 2 to Pits Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 3 to Pits Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 4 to Pits Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 5 to Pits Room":
-      requires: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Room (Center) Door to Entrance Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Main Room (Center) Door to Wooden Bridge Room (Maze)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WOODFALL_TEMPLE_MAIN_FLOWER: "can_use_fire_short_range"
     STICKS: "can_farm_baba_sticks"
@@ -98,8 +119,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Main Room (Center) Lower Door to Platform Room (Water Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Pot Main Room Lower 2": "true"
     "Woodfall Temple Pot Main Room Lower 3": "true"
@@ -131,8 +154,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Platform Room (Water Room) Lower Door to Main Room (Center)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Water Chest": "has_mask_deku || can_hookshot || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)) || can_use_ice_arrows"
     "Woodfall Temple SF Water Room Beehive": "can_use_deku_bubble || (has_arrows && (can_hookshot || can_use_ice_arrows || has_mask_deku || (enter_woodfall_temple_water && can_swim_or_sink) || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)))) || (has_mask_great_fairy && (has_arrows || has_bombchu || can_hookshot))"
@@ -148,8 +173,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Platform Room (Water Room) Door to Map Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Water Chest": "has_mask_deku || can_hookshot || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)) || can_use_ice_arrows"
     "Woodfall Temple SF Water Room Beehive": "can_use_deku_bubble || (has_arrows && (can_hookshot || can_use_ice_arrows || has_mask_deku || (enter_woodfall_temple_water && can_swim_or_sink) || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)))) || (has_mask_great_fairy && (has_arrows || can_hookshot))"
@@ -162,8 +189,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Map Room Door to Platform Room (Water Room)":
-      requires: "event(WFT_MAP_ROOM_ENEMIES)"
-      carry: "true"
+      access: "event(WFT_MAP_ROOM_ENEMIES)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WFT_MAP_ROOM_ENEMIES: "can_clear_encounter(MM_WFT_MAP_ROOM_ENEMIES)"
   locations:
@@ -181,13 +210,21 @@
   exits:
     "WARP_SONGS": "true"
   transitions:
-    "Woodfall Temple Maze Stairs to Dark Room": "has_sticks || can_use_fire_short_range"
+    "Woodfall Temple Maze Stairs to Dark Room":
+      access: "has_sticks || can_use_fire_short_range"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Wooden Bridge Room (Maze) Door to Compass Room":
-      requires: "has_sticks || can_use_fire_short_range"
-      carry: "true"
+      access: "has_sticks || can_use_fire_short_range"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Wooden Bridge Room (Maze) Door to Main Room (Center)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple SF Maze Skulltula": "can_clear_encounter(MM_WFT_MAZE_SKULLTULA)"
     "Woodfall Temple SF Maze Beehive": "has_weapon_range || has_explosives"
@@ -202,8 +239,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Compass Room Door to Wooden Bridge Room (Maze)":
-      requires: "event(WFT_COMPASS_ROOM_ENEMIES)"
-      carry: "true"
+      access: "event(WFT_COMPASS_ROOM_ENEMIES)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WFT_COMPASS_ROOM_ENEMIES: "can_clear_encounter(MM_WFT_COMPASS_ROOM_ENEMIES)"
   locations:
@@ -219,10 +258,16 @@
   exits:
     "WARP_SONGS": "true"
   transitions:
-    "Woodfall Temple Dark Room Stairs to Maze": "has_sticks || has_arrows"
+    "Woodfall Temple Dark Room Stairs to Maze":
+      access: "has_sticks || has_arrows"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Dark Room Door to Pit Room":
-      requires: "has_sticks || can_use_fire_short_range"
-      carry: "true"
+      access: "has_sticks || can_use_fire_short_range"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     STICKS: "can_farm_baba_sticks"
     NUTS: "can_farm_baba_nuts"
@@ -237,15 +282,41 @@
   exits:
     "WARP_SONGS": "true"
   transitions:
-    "Woodfall Temple Pits Room Pit 1 to Main Entrance Ledge": "true"
-    "Woodfall Temple Pits Room Pit 2 to Main Entrance Ledge": "true"
-    "Woodfall Temple Pits Room Pit 3 to Main Entrance Ledge": "true"
-    "Woodfall Temple Pits Room Pit 4 to Main Entrance Ledge": "true"
-    "Woodfall Temple Pits Room Pit 5 to Main Entrance Ledge": "true"
-    "Woodfall Temple Pits Room Stairs to Main Upper Ledge": "has_mask_deku || short_hook_anywhere"
+    "Woodfall Temple Pits Room Pit 1 to Main Entrance Ledge":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Woodfall Temple Pits Room Pit 2 to Main Entrance Ledge":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Woodfall Temple Pits Room Pit 3 to Main Entrance Ledge":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Woodfall Temple Pits Room Pit 4 to Main Entrance Ledge":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Woodfall Temple Pits Room Pit 5 to Main Entrance Ledge":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
+    "Woodfall Temple Pits Room Stairs to Main Upper Ledge":
+      access: "has_mask_deku || short_hook_anywhere"
+      carry:
+        enter: "true"
+        exit: "false"
     "Woodfall Temple Pit Room Door to Dark Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Grass Pits Room 01": "true"
     "Woodfall Temple Grass Pits Room 02": "true"
@@ -268,13 +339,21 @@
     "Woodfall Temple Main Water Room Ledge": "true"
     "WARP_SONGS": "true"
   transitions:
-    "Woodfall Temple Main Upper Ledge Stairs to Pits Room": "true"
+    "Woodfall Temple Main Upper Ledge Stairs to Pits Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Main Room (Center) Door to Pre-Boss Room":
-      requires: "has_arrows || can_use_din"
-      carry: "true"
+      access: "has_arrows || can_use_din"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Main Room (Center) Upper Door to Platform Room (Water Room)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WOODFALL_TEMPLE_MAIN_FLOWER: "has_arrows"
     WOODFALL_TEMPLE_MAIN_LADDER: "true"
@@ -293,11 +372,15 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Platform Room (Water Room) Upper Door to Main Room (Center)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Platform Room (Water Room) Door to Dinolfos Room (Bow)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Water Chest": "has_mask_deku || has_hover_boots || can_hookshot || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)) || can_use_ice_arrows"
     "Woodfall Temple SF Water Room Beehive": "can_use_deku_bubble || (has_arrows && (can_hookshot || can_use_ice_arrows || has_mask_deku || (enter_woodfall_temple_water && can_swim_or_sink) || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)))) || (has_mask_great_fairy && (has_arrows || can_hookshot))"
@@ -312,8 +395,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Dinolfos Room (Bow) Door to Platform Room (Water Room)":
-      requires: "event(WFT_BOW_ROOM_ENEMIES)"
-      carry: "true"
+      access: "event(WFT_BOW_ROOM_ENEMIES)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WFT_BOW_ROOM_ENEMIES: "can_clear_encounter(MM_WFT_BOW_ROOM_ENEMIES)"
   locations:
@@ -330,8 +415,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Platform Room (Water Room) Door to Gekko Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Water Chest": "has_mask_deku || has_hover_boots || (can_hookshot_short && (event(WOODFALL_TEMPLE_MAIN_FLOWER) || has_bombs || has_mask_goron)) || can_use_ice_arrows || short_hook_anywhere"
     "Woodfall Temple SF Water Room Beehive": "can_use_deku_bubble || has_arrows || has_bombs || (has_mask_great_fairy && (has_mask_zora || has_boomerang || can_hookshot_short))"
@@ -342,11 +429,15 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Gekko Room Door to Platform Room (Water Room)":
-      requires: "event(WOODFALL_TEMPLE_GEKKO)"
-      carry: "true"
+      access: "event(WOODFALL_TEMPLE_GEKKO)"
+      carry:
+        enter: "true"
+        exit: "true"
     "Woodfall Temple Gekko Room Door to Boss Key Enclosure":
-      requires: "event(WOODFALL_TEMPLE_GEKKO)"
-      carry: "true"
+      access: "event(WOODFALL_TEMPLE_GEKKO)"
+      carry:
+        enter: "true"
+        exit: "true"
   events:
     WOODFALL_TEMPLE_GEKKO: "can_clear_encounter(MM_WFT_GEKKO)"
     FROG_2: "event(WOODFALL_TEMPLE_GEKKO) && has_mask_don_gero"
@@ -357,8 +448,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Boss Key Enclosure Door to Gekko Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple Boss Key Chest": "true"
     "Woodfall Temple Pot Miniboss Room 1": "true"
@@ -374,8 +467,10 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Pre-Boss Room Door to Main Room (Center)":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Woodfall Temple SF Pre-Boss Bottom Right": "true"
     "Woodfall Temple SF Pre-Boss Left": "has_mask_deku || short_hook_anywhere || (has_mask_great_fairy && (has_arrows || can_hookshot))"

@@ -94,6 +94,9 @@ function normalizeRoom(name: string, area: Room) {
   const condition = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
   const direction = (v: unknown) => condition(v) || (v && typeof v === 'object' &&
     Object.keys(v).length && Object.entries(v).every(([k, value]) => ['carried', 'burning_stick'].includes(k) && condition(value)));
+  const directional = (v: unknown) => v && typeof v === 'object' &&
+    Object.keys(v).length === 2 && Object.hasOwn(v, 'enter') && Object.hasOwn(v, 'exit') &&
+    Object.values(v).every(direction);
   if (area.resources !== undefined) {
     if (!area.resources || typeof area.resources !== 'object' || Array.isArray(area.resources))
       throw new Error('Expected a resource mapping: ' + name);
@@ -114,14 +117,16 @@ function normalizeRoom(name: string, area: Room) {
       if (typeof value === 'string') continue;
       if (!value || typeof value !== 'object')
         throw new Error('Invalid exit: ' + name + '/' + exit);
-      const { requires, carry, carry_in, carry_out, ...extra } = value as Record<string, unknown>;
-      if (!condition(requires) || Object.keys(extra).length ||
-          [carry, carry_in, carry_out].some(rule => rule !== undefined && !direction(rule)) ||
+      const { access, carry, ...extra } = value as Record<string, unknown>;
+      if (!condition(access) || Object.keys(extra).length ||
+          (carry !== undefined && !directional(carry)) ||
           Object.hasOwn(area.transport ?? {}, exit))
         throw new Error('Invalid door or carry rule: ' + name + '/' + exit);
-      routes[exit] = String(requires);
-      area.transport ??= {};
-      area.transport[exit] = { enter: carry_in ?? carry, exit: carry_out ?? carry };
+      routes[exit] = String(access);
+      if (carry !== undefined) {
+        area.transport ??= {};
+        area.transport[exit] = carry;
+      }
     }
   }
 }
@@ -137,8 +142,8 @@ function passageGroup(area: Room, kind: PassageKind) {
 
 function compilePassage(area: Room, kind: PassageKind, name: string, target: string, rule: unknown) {
   const group = passageGroup(area, kind);
-  const { vanilla, arrival, ...route } = (typeof rule === 'string' ? { requires: rule } : rule) as Record<string, unknown>;
-  const direct = vanilla ?? route.requires;
+  const { vanilla, arrival, ...route } = rule as Record<string, unknown>;
+  const direct = vanilla ?? route.access;
   if (vanilla !== 'false') {
     if (typeof direct !== 'string' || Object.hasOwn(area.exits ?? {}, target) ||
         (Object.hasOwn(group.exits, target) && group.exits[target] !== direct))
@@ -151,7 +156,7 @@ function compilePassage(area: Room, kind: PassageKind, name: string, target: str
     group.arrivals ??= {};
     group.arrivals[name] = arrival;
   }
-  group.transitions![name] = Object.keys(route).length === 1 ? route.requires : route;
+  group.transitions![name] = route;
   delete area.transitions![name];
 }
 
@@ -166,6 +171,9 @@ export function prepareWorldDoors(world: Record<Game | 'mq' | 'mm_us' | 'mm_jp',
         if ('doors' in area || area.passages)
           throw new Error('Declare doors and passages under transitions: ' + room);
         for (const name of Object.keys(area.transitions ?? {})) {
+          const route = area.transitions![name];
+          if (!route || typeof route !== 'object' || !Object.hasOwn(route, 'carry'))
+            throw new Error('Missing carry rule: ' + room + '/' + name);
           const exit = gameId(game, name, ' ');
           if (!doors.has(exit) || Object.hasOwn(area.exits ?? {}, name))
             throw new Error('Invalid door exit: ' + room + '/' + name);

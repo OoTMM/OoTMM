@@ -415,6 +415,7 @@ $('theme').onclick = () => {
 const data = JSON.parse($('data').textContent);
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const norm = s => s.toLowerCase().replace(/[^a-z0-9#]+/g,' ').trim();
+const searchFields = fields => fields.filter(Boolean).map(norm).join('|');
 const badge = r => '<span class="badge '+(r.game==='MM'?'mm':'')+'">'+esc(r.game)+'</span>';
 const label = r => r.area + (r.title ? ' / '+r.title : '');
 const title = r => r.title || r.area;
@@ -433,7 +434,7 @@ function loadWorld(){
   rooms.forEach((r,i)=>{r.id=i;r.ins=[];r.outs=[];r.enemies=[];});
   enemies.forEach(e=>{
     e.rooms.forEach(id=>rooms[id].enemies.push(e));
-    e.search=norm([e.game,e.location,e.source,e.target,...e.details,...e.rooms.map(id=>destination(rooms[id]))].join(' '));
+    e.search=searchFields([e.game,e.location,e.source,e.target,...e.details,...e.rooms.map(id=>destination(rooms[id]))]);
   });
   loadPath(data.worlds[Number($('world').value)]);
   $('enemyTab').hidden=!enemies.length;
@@ -443,10 +444,10 @@ function loadWorld(){
   rooms.forEach(r=>{
     const edges=r.ins.concat(r.outs);
     r.shuffled=edges.some(e=>e.ref);
-    r.place=norm([r.game,category(r)==='Market'?'Hyrule Market':category(r),r.area,r.title,r.name].join(' '));
-    r.loot=norm(r.checks.flatMap(c=>[c.name,c.id,c.item]).join(' '));
-    r.search=norm([r.place,r.loot,...r.enemies.map(e=>e.search),
-      ...edges.flatMap(e=>[e.ref,e.src,e.dst,...e.items]),...r.outs.map(e=>e.via)].join(' '));
+    r.place=searchFields([r.game,category(r)==='Market'?'Hyrule Market':category(r),label(r),r.name]);
+    r.loot=searchFields(r.checks.flatMap(c=>[c.name,c.id,c.item]));
+    const connections=searchFields([...edges.flatMap(e=>[e.ref,e.src,e.dst,...e.items]),...r.outs.map(e=>e.via)]);
+    r.search=[r.place,r.loot,...r.enemies.map(e=>e.search),connections].join('|');
   });
   order=rooms.slice().sort((a,b)=>Number(b.shuffled)-Number(a.shuffled)||b.game.localeCompare(a.game)||label(a).localeCompare(label(b),undefined,{numeric:true}));
   if(mixed)order.sort(byDungeon);
@@ -475,19 +476,39 @@ function areas(){
     $('area').append(group);
   }
 }
-function words(){return norm($('search').value).split(' ').filter(Boolean)}
+function search(entries,value){
+  const phrase=norm(value);
+  if(!phrase)return {matches:entries,query:[]};
+  const matches=entries.filter(entry=>entry.search.includes(phrase));
+  if(matches.length||!phrase.includes(' '))return {matches,query:[phrase]};
+  const query=phrase.split(' ');
+  return {matches:entries.filter(entry=>query.every(q=>entry.search.includes(q))),query};
+}
+function roomSearch(){
+  const game=$('game').value,area=$('area').value;
+  return search(order.filter(r=>(!game||game===r.game)&&(!area||area===category(r))),$('search').value);
+}
 function renderList(){
-  const query=words(), game=$('game').value, area=$('area').value;
-  const matches=order.filter(r=>(!game||game===r.game)&&(!area||area===category(r))&&query.every(q=>r.search.includes(q)));
+  const {matches,query}=roomSearch();
+  const phrase=query.join(' ');
   if(query.length){
-    const rank=r=>query.every(q=>r.place.includes(q))?0:query.every(q=>r.place.includes(q)||r.loot.includes(q))?1:2;
+    const rank=r=>{
+      if(query.every(q=>r.place.includes(q)))return 0;
+      if(query.every(q=>r.place.includes(q)||r.loot.includes(q)))return 1;
+      return 2;
+    };
     matches.sort((a,b)=>rank(a)-rank(b));
   }
-  if(mixed&&query.length)matches.sort(byDungeon);
   let previous;
   $('count').textContent=matches.length+(matches.length===1?' room':' rooms')+(query.length?' found':' · shuffled connections first');
   $('list').innerHTML=matches.map(r=>{
-    const hit=query.length&&r.checks.find(c=>query.some(q=>!norm(label(r)).includes(q)&&norm(c.name+' '+c.item).includes(q)));
+    let hit=query.length&&r.checks.find(c=>norm(c.item).includes(phrase));
+    if(query.length&&!hit){
+      const roomLabel=norm(label(r));
+      const extra=query.filter(q=>!roomLabel.includes(q));
+      if(extra.length)hit=r.checks.find(c=>norm(c.name).includes(phrase))||
+        r.checks.find(c=>extra.some(q=>searchFields([c.name,c.item]).includes(q)));
+    }
     const heading=mixed&&previous!==category(r)?'<div class="group">'+esc(category(r))+'</div>':'';
     previous=category(r);
     return heading+'<button data-room="'+r.id+'" class="'+(selected===r.id?'active':'')+'">'+badge(r)+esc(title(r))+
@@ -528,8 +549,8 @@ function placement(e,withRooms){
     (withRooms?e.rooms.map(id=>'<p>'+jump(id)+'</p>').join(''):'')+'</details>';
 }
 function renderEnemies(append=false){
-  const query=norm($('enemySearch').value).split(' '),game=$('enemyGame').value;
-  const matches=enemies.filter(e=>(!game||game===e.game)&&query.every(q=>e.search.includes(q)));
+  const game=$('enemyGame').value;
+  const {matches}=search(enemies.filter(e=>!game||game===e.game),$('enemySearch').value);
   const list=$('placements');
   if(!append)list.replaceChildren();
   const offset=list.childElementCount;
@@ -1452,8 +1473,8 @@ function show(region){
   if(view==='chart')return flowchart(rooms[selected],region);
   const r=rooms[selected],ins=r.ins.filter(e=>e.ref),outs=r.outs.filter(e=>e.ref);
   const otherIn=r.ins.filter(e=>!e.ref),otherOut=r.outs.filter(e=>!e.ref);
-  const query=words().filter(q=>!norm(label(r)).includes(q));
-  const checks=r.checks.map(c=>'<div class="check '+(query.length&&query.every(q=>norm(c.name+' '+c.item+' '+c.id).includes(q))?'hit':'')+'"><span>'+esc(c.name)+'</span><b>'+esc(c.item)+'</b></div>').join('');
+  const query=roomSearch().query.filter(q=>!norm(label(r)).includes(q));
+  const checks=r.checks.map(c=>'<div class="check '+(query.length&&query.every(q=>searchFields([c.name,c.item,c.id]).includes(q))?'hit':'')+'"><span>'+esc(c.name)+'</span><b>'+esc(c.item)+'</b></div>').join('');
   const ids=[...new Set(ins.concat(outs))].map(e=>e.ref+'  '+e.src+' -> '+e.dst);
   $('room').innerHTML=(mixed||category(r)!==r.area?'<div id="home">'+esc(category(r))+'</div>':'')+'<div class="eyebrow">'+badge(r)+esc(r.title?r.area:'Room guide')+'</div><h1>'+esc(title(r))+'</h1>'+
     '<div class="actions"><button data-pick="start">Route from here</button><button data-pick="goal">Route here</button></div>'+
@@ -1540,7 +1561,7 @@ $('swap').onclick=()=>{[start,goal]=[goal,start];picking=null;route();};
 $('reset').onclick=()=>{start=goal=null;choose('start');};
 $('back').onclick=()=>visit(historyIds[--cursor],false);
 $('forward').onclick=()=>visit(historyIds[++cursor],false);
-$('search').oninput=()=>{renderList();show()};
+$('search').oninput=()=>{renderList();$('list').scrollTop=0;show()};
 $('game').onchange=()=>{areas();renderList()};
 $('area').onchange=()=>{
   renderList();
@@ -1548,7 +1569,7 @@ $('area').onchange=()=>{
     const candidates=[...$('list').querySelectorAll('button')].map(btn=>rooms[Number(btn.dataset.room)]);
     if(candidates.length){
       const hub=candidates.reduce((a,b)=>b.outs.length>a.outs.length?b:a);
-      visit(dungeon(hub)||words().length?candidates[0].id:hub.id);
+      visit(dungeon(hub)||norm($('search').value)?candidates[0].id:hub.id);
       const overview=$('room').querySelector('.overview');
       if(overview)overview.open=true;
     }

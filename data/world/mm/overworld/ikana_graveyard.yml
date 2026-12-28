@@ -97,8 +97,10 @@
     "Beneath The Graveyard Night 1/2 Exchange": "short_hook_anywhere || has_hover_boots"
   transitions:
     "Beneath The Graveyard Night 1 Passage to Bat Room":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Graveyard Pot Night 1 Early 1": "true"
     "Beneath The Graveyard Pot Night 1 Early 2": "true"
@@ -109,11 +111,15 @@
     "GLOBAL": "true"
   transitions:
     "Beneath The Graveyard Bat Room Passage to Night 1":
-      requires: "true"
-      carry: "true"
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "true"
     "Beneath The Graveyard Night 1 Door to Flats Room (Song of Storms)":
-      requires: "cond(setting(erDoorsHorizontalHoles) && !setting(erDoors, none) && !setting(erDoorsOverworld, none), can_use_fire_short_range || carrying_fire, has_fire_sticks)"
-      carry: "true"
+      access: "cond(setting(erDoorsHorizontalHoles) && !setting(erDoors, none) && !setting(erDoorsOverworld, none), can_use_fire_short_range || carrying_fire, has_fire_sticks)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Graveyard Chest": "can_clear_encounter(MM_GRAVEYARD_BAD_BAT)"
     "Beneath The Graveyard Pot Night 1 Bats 1": "true"
@@ -128,8 +134,10 @@
     "GLOBAL": "true"
   transitions:
     "Beneath The Graveyard Flats Room (Song of Storms) Door to Night 1":
-      requires: "can_clear_encounter(MM_GRAVEYARD_FLATS_KNUCKLE)"
-      carry: "true"
+      access: "can_clear_encounter(MM_GRAVEYARD_FLATS_KNUCKLE)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Graveyard Song of Storms": "soul_composer_bros && can_clear_encounter(MM_GRAVEYARD_FLATS_KNUCKLE_SONG)"
 
@@ -147,8 +155,10 @@
     "Beneath The Graveyard Night 1/2 Exchange": "short_hook_anywhere || has_hover_boots"
   transitions:
     "Beneath The Graveyard Main Area Door to Invisible Room":
-      requires: "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
-      carry_out: "false"
+      access: "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Beneath The Graveyard Pot Night 2 Early": "true"
     "Beneath The Graveyard Rupee 1": "true"
@@ -168,11 +178,15 @@
     "GLOBAL": "true"
   transitions:
     "Beneath The Graveyard Invisible Room Door to Main Area":
-      requires: "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
-      carry_out: "false"
+      access: "can_use_lens && rusty_key(RUSTY_KEY_BENEATH_GRAVEYARD)"
+      carry:
+        enter: "false"
+        exit: "false"
     "Beneath The Graveyard Invisible Room Door to Heart Piece Room":
-      requires: "(has_explosives || trick_keg_explosives) && (can_use_lens || short_hook_anywhere)"
-      carry: "true"
+      access: "(has_explosives || trick_keg_explosives) && (can_use_lens || short_hook_anywhere)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Graveyard Pot Night 2 Before Pit 1": "can_use_lens"
     "Beneath The Graveyard Pot Night 2 Before Pit 2": "can_use_lens"
@@ -187,8 +201,10 @@
     "GLOBAL": "true"
   transitions:
     "Beneath The Graveyard Heart Piece Room Door to Invisible Room":
-      requires: "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
-      carry: "true"
+      access: "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
+      carry:
+        enter: "true"
+        exit: "true"
   locations:
     "Beneath The Graveyard HP": "can_clear_encounter(MM_GRAVEYARD_IRON_KNUCKLE)"
 

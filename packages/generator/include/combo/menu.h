@@ -27,6 +27,8 @@ typedef struct PlayState PlayState;
 
 /* Menu */
 int Menu_HomeKeys(int dungeon);
+int Menu_BeginDungeonMap(PlayState* play);
+void Menu_EndDungeonMap(int saved);
 void comboMenuTick(void);
 void comboMenuUpdate(PlayState* play);
 void comboMenuDraw(PlayState* play);

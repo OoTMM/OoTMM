@@ -364,7 +364,9 @@ PATCH_CALL(0x80820b48, KaleidoScope_HandleMapMenu);
 
 static void KaleidoScope_HandleDungeonMenu(PlayState* play, void* unk)
 {
+    int saved = g.menuScreen ? -1 : Menu_BeginDungeonMap(play);
     KaleidoScope_HandleMapDungeonMenu(play, unk, 0x8081b660);
+    Menu_EndDungeonMap(saved);
 }
 
 PATCH_CALL(0x808207e4, KaleidoScope_HandleDungeonMenu);
