@@ -2,3 +2,7 @@ OOT_FOREST_TEMPLE_FLOORMASTER: "soul_floormaster && (can_use_sword || can_use_st
 OOT_FOREST_MAP_BUBBLE: "soul_bubble && (can_use_bow || has_explosives || ((can_hookshot || has_nuts || can_boomerang || has_shield) && (can_use_sword || can_use_slingshot || can_use_sticks)))"
 OOT_FOREST_GARDEN_BUBBLE: "soul_bubble && (can_use_bow || can_hammer || has_explosives || has_nuts || can_collect_distance || has_shield)"
 OOT_FOREST_BOW: "can_use_sword && soul_enemy(SOUL_ENEMY_STALFOS)"
+OOT_FOREST_MEG: "can_kill_poe_meg"
+OOT_FOREST_JOELLE: "can_kill_poe_sisters"
+OOT_FOREST_BETH: "can_kill_poe_sisters"
+OOT_FOREST_AMY: "can_kill_poe_sisters"

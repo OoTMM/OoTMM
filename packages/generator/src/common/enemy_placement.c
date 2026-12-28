@@ -1439,9 +1439,9 @@ static Actor* nativePlacementPolicySpawn(ActorContext* ctx, ActorEntry* entry, P
         return comboEnemyNativeBigPoeSpawn(ctx, entry, play);
     case 12:
         return comboEnemyNativeFighterSpawn(ctx, entry, play);
+#if defined(GAME_MM)
     case 13:
         return comboEnemyNativePoeSisterSpawn(ctx, entry, play);
-#if defined(GAME_MM)
     case 30:
         return comboEnemyNativeRenewableSpawn(ctx, entry, play);
     case 31:

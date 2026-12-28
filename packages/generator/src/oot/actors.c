@@ -1,4 +1,5 @@
 #include <combo/enemy_placement.h>
+#include <combo/enemy_native.h>
 #include <combo/enemy_oot_enemizer.h>
 #include <combo/enemy_soul_preview.h>
 #include <combo/enemy_gold_skulltula.h>
@@ -372,6 +373,55 @@ static int canSpawnActor(PlayState* play, s16 actorId, u16 param)
     }
 }
 
+typedef struct
+{
+    u16 id, params, operation, enabled;
+} ForestPoeChoice;
+
+static const Vec3s kForestPoePositions[] = {
+    { 119, 245, -1740 }, { -632, 828, -3440 }, { 752, 828, -3440 }, { 1850, 404, -1440 },
+};
+static ForestPoeChoice sForestPoeChoices[4] __attribute__((section(".data")));
+static EnemyFamily sForestPoeFamilies[4];
+EXPORT_SYMBOL(ENEMY_FOREST_POE_CHOICES, sForestPoeChoices);
+
+static void ForestPoeComplete(EnemyFamily* family, PlayState* play)
+{
+    int slot = family - sForestPoeFamilies;
+    if (!comboEnemyFamilyDone(family) || play->sceneId != SCE_OOT_TEMPLE_FOREST)
+        return;
+    Flags_SetSwitch(play, 0x1c + slot);
+    if (slot == 0)
+        ClearSwitchFlag(play, 0x1b);
+    play->envCtx.lightSettingOverride = LIGHT_SETTING_OVERRIDE_NONE;
+}
+
+static Actor* ForestPoeSpawn(ActorContext* ctx, PlayState* play, int slot, s16 yaw)
+{
+    const ForestPoeChoice* choice = &sForestPoeChoices[slot];
+    EnemyFamily* family = &sForestPoeFamilies[slot];
+    if (Flags_GetSwitch(play, 0x1c + slot) || family->live)
+        return NULL;
+    *family = (EnemyFamily){ .flags = ENEMY_FAMILY_COMBAT_CHILDREN, .complete = ForestPoeComplete };
+    if (choice->operation == ENEMY_NATIVE_EMPTY)
+    {
+        family->started = 1;
+        ForestPoeComplete(family, play);
+        return NULL;
+    }
+    ActorEntry entry = { choice->id, kForestPoePositions[slot], { 0, yaw, 0 }, choice->params };
+    u32 segment = gSegments[6];
+    Actor* actor = comboEnemyFamilySpawn(family, ctx, &entry, play, choice->operation);
+    gSegments[6] = segment;
+    if (!actor || (!actor->init && !actor->update))
+    {
+        family->blocked = 1;
+        g.roomEnemyLackSoul = 1;
+        return NULL;
+    }
+    return actor;
+}
+
 Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId, float x, float y, float z, s16 rx, s16 ry, s16 rz, u16 variable)
 {
     int ret;
@@ -386,6 +436,19 @@ Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId
             x = -250.f;
         else if (x == -330.f && z == -50.f)
             x = -310.f;
+    }
+
+    if (actorId == ACTOR_EN_PO_SISTERS && play->sceneId == SCE_OOT_TEMPLE_FOREST)
+    {
+        int slot = (variable >> 8) & 3;
+        u16 combat = (slot << 8) | (0x1c + slot);
+        if (sForestPoeChoices[slot].enabled)
+        {
+            if (variable == combat)
+                return ForestPoeSpawn(actorCtx, play, slot, ry);
+            if (variable == (combat | 0x1000) && play->roomCtx.curRoom.num != 2)
+                return NULL;
+        }
     }
 
     variable = Door_ApplyLock(play, actorId, variable);
@@ -486,7 +549,8 @@ Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId
 
 static int ForestPoeRoomClear(PlayState* play, int room, int clear)
 {
-    if (play->sceneId == SCE_OOT_TEMPLE_FOREST && (room == 12 || room == 13) && Config_Flag(CFG_ER_DOORS))
+    if (play->sceneId == SCE_OOT_TEMPLE_FOREST && (room == 12 || room == 13) &&
+        (Config_Flag(CFG_ER_DOORS) || sForestPoeChoices[room - 11].enabled))
         return Flags_GetSwitch(play, room == 12 ? 0x1d : 0x1e);
     return clear;
 }

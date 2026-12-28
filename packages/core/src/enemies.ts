@@ -504,8 +504,6 @@ const OOT_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
   ...[0x8000, 0x8004].map(params => ({ key: `oot-native-keese-${params.toString(16)}`, name: params === 0x8000 ? 'Invisible Fire Keese' : 'Invisible Ice Keese', game: 'oot' as const, actorId: 0x13, objectId: 0xd, habitat: 'air' as const, nativeOnly: true, params: [], spawnParams: params, killMacro: 'can_kill_keese_lens', logicMacros: [], soulMacro: 'soul_keese' })),
   { key: 'oot-dark-link-native-target', name: 'Dark Link', game: 'oot', actorId: 0x33, objectId: 0x20, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 0, killMacro: 'can_kill_dark_link', logicMacros: [], soulMacro: 'soul_dark_link', soulItem: 'SOUL_ENEMY_DARK_LINK' },
   { key: 'oot-dead-hand-native-target', name: 'Dead Hand', game: 'oot', actorId: 0xa4, objectId: 0xa6, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 0, killMacro: 'can_kill_dead_hand', logicMacros: [], soulMacro: 'soul_dead_hand', soulItem: 'SOUL_ENEMY_DEAD_HAND' },
-  ...['Meg', 'Joelle', 'Beth', 'Amy'].map((name, type) => ({ key: `oot-poe-sister-native-${type}`, name, game: 'oot' as const, actorId: 0x91, objectId: 0x99, habitat: 'air' as const, miniboss: type === 0, nativeOnly: true, params: [], spawnParams: type << 8, killMacro: type === 0 ? 'can_kill_poe_meg' : 'can_kill_poe_sisters', logicMacros: [], soulMacro: 'soul_poe' })),
-  { key: 'oot-poe-sisters-encounter-native-target', name: 'Meg', game: 'oot', actorId: 0x91, objectId: 0x99, habitat: 'air', miniboss: true, nativeOnly: true, params: [], spawnParams: 0x4000, killMacro: 'can_kill_poe_meg', logicMacros: [], soulMacro: 'soul_poe' },
   { key: 'oot-gerudo-fighter-native-target', name: 'Gerudo Fighter', game: 'oot', actorId: 0x197, objectId: 0x169, habitat: 'ground', params: [], spawnParams: 0, killMacro: 'can_kill_gerudo_fighter', logicMacros: [], soulMacro: 'soul_thief_fighter' },
   ...[{ params: 0x00fd, name: 'White Bubble' }, { params: 0x02fc, name: 'Green Bubble' }, { params: 0x02fb, name: 'Big Green Bubble' }].map(row => ({ key: `oot-bubble-patrol-native-${row.params.toString(16)}`, name: row.name, game: 'oot' as const, actorId: 0x69, objectId: 0x5d, habitat: 'air' as const, nativeOnly: true, params: [], spawnParams: row.params, killMacro: 'can_kill_bubbles', logicMacros: [], soulMacro: 'soul_bubble' })),
   { key: 'oot-big-poe-native-target', name: 'Big Poe', game: 'oot', actorId: 0x175, objectId: 0x6d, habitat: 'air', nativeOnly: true, params: [], spawnParams: 1, killMacro: 'can_kill_poes', logicMacros: [], soulMacro: 'soul_poe' },
@@ -1282,14 +1280,16 @@ function ootSpawnRegistryId(location: OotEnemizerLocation): string {
     namedSpawnId('oot', OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key);
 }
 
-function ootDynamicSpawnKind(scene: number) {
+function ootDynamicSpawnKind(scene: number, room: number) {
+  if (scene === 3 && room !== 6)
+    return 'forest-poe';
   return scene === 3 ? 'forest-bow' : scene === 0x51 ? 'field-spawner' : 'burial-spawner';
 }
 
 function ootSpawnLogicName(location: OotEnemizerLocation) {
   if (location.fieldSlot !== undefined) {
     const slot = OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot];
-    return ootDynamicSpawnKind(slot.scene) === 'forest-bow' ? enemyFightLogicName(slot.key) : undefined;
+    return slot.scene === 3 ? enemyFightLogicName(slot.key) : undefined;
   }
   return `enemy_oot_${location.scene}_${location.room}_${location.setup}_${location.slot}`;
 }
@@ -1668,7 +1668,11 @@ export const OOT_BURIAL_ENEMY_SLOTS = [
   })),
 ];
 
-const OOT_DYNAMIC_PLANNER_SLOTS = [...OOT_FIELD_STALCHILD_SLOTS, ...OOT_FOREST_BOW_SLOTS, ...OOT_BURIAL_ENEMY_SLOTS];
+export const OOT_FOREST_POE_SLOTS = ['Meg', 'Joelle', 'Beth', 'Amy'].map((name, slot) => ({
+  key: 'oot-forest-' + name.toLowerCase(), name, scene: 3, room: [2, 12, 13, 16][slot], slot,
+}));
+
+const OOT_DYNAMIC_PLANNER_SLOTS = [...OOT_FIELD_STALCHILD_SLOTS, ...OOT_FOREST_BOW_SLOTS, ...OOT_BURIAL_ENEMY_SLOTS, ...OOT_FOREST_POE_SLOTS];
 
 function ootBurialEnemyLocations(mq: ReadonlySet<string>): OotEnemizerLocation[] {
   const first = OOT_FIELD_STALCHILD_SLOTS.length + OOT_FOREST_BOW_SLOTS.length;
@@ -1698,6 +1702,14 @@ function ootFieldStalchildLocations(): OotEnemizerLocation[] {
     mq: false, dungeon: null, scene, room, setup: 0, slot: -1 - slot, fieldSlot: slot,
     actorId: 0x1b0,
     ...ootSpawnTemplate(key), switchFlag: -1,
+  }));
+}
+
+function ootForestPoeLocations(mq: boolean): OotEnemizerLocation[] {
+  return OOT_FOREST_POE_SLOTS.map(source => ({
+    mq, dungeon: 'Forest', scene: source.scene, room: source.room, setup: 0, slot: -1,
+    fieldSlot: OOT_DYNAMIC_PLANNER_SLOTS.indexOf(source), actorId: 0x91,
+    ...ootSpawnTemplate(source.key), switchFlag: -1,
   }));
 }
 
@@ -1740,7 +1752,7 @@ function ootSupplementalMemoryRows(plan: EnemyPlan, options: EnemyMemoryOptions,
 }
 
 function ootDynamicSpawnsInLayout(scene: number, mq: boolean) {
-  return !mq || ootDynamicSpawnKind(scene) === 'forest-bow';
+  return !mq || scene === 3;
 }
 
 function ootPreservedSpawnMemoryRows(plannedSources: ReadonlySet<string>, options: EnemyMemoryOptions, scene: number, mq: boolean) {
@@ -1815,7 +1827,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     };
     rows.push(location.fieldSlot === undefined
       ? { source: ootEnemizerSourceKey(defs, location), target: target.key, ootr: choice }
-      : { source: OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key, target: target.key, field: choice, kind: ootDynamicSpawnKind(location.scene) });
+      : { source: OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key, target: target.key, field: choice, kind: ootDynamicSpawnKind(location.scene, location.room) });
   };
   const duplicates = ootDuplicateSpawns(locations);
   for (const group of duplicates) {
@@ -2154,7 +2166,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
       };
       rows.push({
         source, target: targetKey,
-        ...(location.fieldSlot === undefined ? { ootr: choice } : { kind: ootDynamicSpawnKind(location.scene), field: choice }),
+        ...(location.fieldSlot === undefined ? { ootr: choice } : { kind: ootDynamicSpawnKind(location.scene, location.room), field: choice }),
         ...(adaptiveGroups.has(location) ? { adaptiveGroup: adaptiveGroups.get(location) } : {}),
         ...(protectedPicks.has(location) ? { protectedPick: true } : {})
       });
@@ -2187,6 +2199,7 @@ function ootSourceGroups(defs: readonly EnemyDefinition[], settings: Settings, m
     ...ootEnemizerLocations(mq, settings),
     ...(settings.enemyShuffleOotExcludeScriptedSpawns ? [] : ootFieldStalchildLocations()),
     ...ootForestBowLocations(mq.has(DUNGEONS.Forest)),
+    ...ootForestPoeLocations(mq.has(DUNGEONS.Forest)),
     ...ootBurialEnemyLocations(mq),
   ];
   return ootDuplicateSpawns(sources).filter(group => group.every(location => {
@@ -4256,6 +4269,11 @@ export const ENEMIES: readonly EnemyDefinition[] = [
     targetAllowed: false, params: [], spawnParams: slot.scene === 8 ? 2 : 1,
     killMacro: slot.scene === 8 ? 'can_kill_keese_close' : 'can_kill_poes', logicMacros: [],
   })),
+  ...OOT_FOREST_POE_SLOTS.map(({ key, name, slot }) => ({
+    key, name, game: 'oot' as const, actorId: 0x91, objectId: 0x99, miniboss: slot === 0,
+    habitat: 'ground' as const, targetAllowed: false, params: [], spawnParams: (slot << 8) | (0x1c + slot),
+    killMacro: slot === 0 ? 'can_kill_poe_meg' : 'can_kill_poe_sisters', logicMacros: [], soulMacro: 'soul_poe',
+  })),
   ...OOT_FOREST_BOW_SLOTS.map(slot => ({
     key: slot.key, name: 'Forest Bow Stalfos', game: 'oot' as const, actorId: 2, objectId: 0x32,
     habitat: 'ground' as const, targetAllowed: false, params: [], spawnParams: 3,
@@ -4296,7 +4314,7 @@ type EnemyReplacement = {
   duplicateGroup?: string;
   adaptiveGroup?: string;
   protectedPick?: boolean;
-  kind?: 'arena' | 'variant' | 'restore' | 'scripted' | 'keeta-guards' | 'poe-hut' | 'skullfish-spawner' | 'gold' | 'desert-spawner' | 'field-spawner' | 'forest-bow' | 'burial-spawner';
+  kind?: 'arena' | 'variant' | 'restore' | 'scripted' | 'keeta-guards' | 'poe-hut' | 'skullfish-spawner' | 'gold' | 'desert-spawner' | 'field-spawner' | 'forest-bow' | 'forest-poe' | 'burial-spawner';
   placement?: MmPlacement;
   ootr?: OotEnemizerChoice;
   field?: OotEnemizerChoice;
@@ -4906,7 +4924,7 @@ export function enemySpawnInventory(): SpawnInventoryRow[] {
       throw new Error('Conflicting physical enemy spawn inventory: ' + id);
     rows.set(id, row);
   };
-  const ootLocations: readonly OotEnemizerLocation[] = [...OOT_ENEMIZER.locations, ...ootFieldStalchildLocations(), ...ootForestBowLocations(false), ...ootBurialEnemyLocations(new Set())];
+  const ootLocations: readonly OotEnemizerLocation[] = [...OOT_ENEMIZER.locations, ...ootFieldStalchildLocations(), ...ootForestBowLocations(false), ...ootForestPoeLocations(false), ...ootBurialEnemyLocations(new Set())];
   for (const location of ootLocations) {
     const points = ootSpawnLocations(location);
     if (location.fieldSlot !== undefined && ootDynamicSpawnsInLayout(location.scene, true))
@@ -5319,7 +5337,7 @@ export function enemySoulSpecializations(macros: Readonly<Record<string, string>
 }
 
 export function scopedEnemyEncounter(pair: EnemyReplacement): boolean {
-  return pair.kind === 'forest-bow' || pair.kind === 'poe-hut' || pair.kind === 'keeta-guards' ||
+  return pair.kind === 'forest-poe' || pair.kind === 'forest-bow' || pair.kind === 'poe-hut' || pair.kind === 'keeta-guards' ||
     pair.kind === 'scripted' || pair.kind === 'arena' || pair.kind === 'restore';
 }
 

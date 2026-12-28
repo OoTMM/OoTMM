@@ -1206,6 +1206,31 @@ named:
     locations:
       - { scene: OOT_HYRULE_FIELD, room: 0, slot: -2 }
 
+  oot-forest-meg:
+    enemy: Poe Sister
+    locations:
+      - { scene: OOT_TEMPLE_FOREST, room: 2, slot: -1, encounter: OOT_FOREST_MEG }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 2, slot: -1, encounter: OOT_MQ_FOREST_MEG }
+    minibossEncounter: true
+
+  oot-forest-joelle:
+    enemy: Poe Sister
+    locations:
+      - { scene: OOT_TEMPLE_FOREST, room: 12, slot: -1, encounter: OOT_FOREST_JOELLE }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 12, slot: -1, encounter: OOT_MQ_FOREST_JOELLE }
+
+  oot-forest-beth:
+    enemy: Poe Sister
+    locations:
+      - { scene: OOT_TEMPLE_FOREST, room: 13, slot: -1, encounter: OOT_FOREST_BETH }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 13, slot: -1, encounter: OOT_MQ_FOREST_BETH }
+
+  oot-forest-amy:
+    enemy: Poe Sister
+    locations:
+      - { scene: OOT_TEMPLE_FOREST, room: 16, slot: -1, encounter: OOT_FOREST_AMY }
+      - { scene: OOT_TEMPLE_FOREST_MQ, room: 16, slot: -1, encounter: OOT_MQ_FOREST_AMY }
+
   oot-forest-bow-0:
     enemy: Stalfos
     locations:
@@ -2598,6 +2623,30 @@ policies:
     spawns: [oot-field-stalchild-1]
     allow: [oot-outdoor, other-roster-forms, oot-relaxed-native-pool]
     meets: [OUTSIDE]
+
+  "oot/Forest Temple Meg":
+    rooms:
+      - { scene: OOT_TEMPLE_FOREST, layout: both, room: 2, setup: 0 }
+    spawns: [oot-forest-meg]
+    allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
+
+  "oot/Forest Temple Joelle":
+    rooms:
+      - { scene: OOT_TEMPLE_FOREST, layout: both, room: 12, setup: 0 }
+    spawns: [oot-forest-joelle]
+    allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
+
+  "oot/Forest Temple Beth":
+    rooms:
+      - { scene: OOT_TEMPLE_FOREST, layout: both, room: 13, setup: 0 }
+    spawns: [oot-forest-beth]
+    allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
+
+  "oot/Forest Temple Amy":
+    rooms:
+      - { scene: OOT_TEMPLE_FOREST, layout: both, room: 16, setup: 0 }
+    spawns: [oot-forest-amy]
+    allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
 
   "oot/Forest Temple Bow encounter":
     rooms:
@@ -4242,7 +4291,6 @@ policies:
       - { game: oot, actor: Keese, params: [0, 2, 4] }
       - { game: oot, actor: Poe, params: 0 }
       - { game: oot, actor: Composer Poe, params: [2, 3] }
-      - { game: oot, actor: Poe Sister, params: [0, 0x0100, 0x0200, 0x0300] }
       - { game: oot, actor: Biri, params: 0 }
       - { game: oot, actor: Guay, params: 0 }
       - { game: mm, actor: Bad Bat, params: [0x0101, 0x0102, 0x0103, 0x0134] }

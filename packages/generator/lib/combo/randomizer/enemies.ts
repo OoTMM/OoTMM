@@ -20,7 +20,7 @@ import {
 } from '../enemies/enemy-rom-data';
 import { align, toU32Buffer } from '../util';
 import {
-  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, MM_SKULLFISH_SPAWNERS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, type EnemyRoomOptions, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ootResourceExcess, ENEMY_MEMORY_POLICY,
+  OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_FOREST_POE_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_DESERT_LEEVER_SLOTS, MM_POE_HUT_SLOTS, MM_SKULLFISH_SPAWNERS, ENEMY_GOLD_SKULLTULA_SOURCES, nativeGoldSkulltulaTarget, verifyOotRoomOverlaps, verifyMmRoomOverlaps, type EnemyRoomOptions, mmRoomOverlapStates, enemySceneMemoryReports, enemyOotSceneMemoryReports, ootResourceExcess, ENEMY_MEMORY_POLICY,
   enemyKeepsNativeEncounter, mmScriptedReleasedObjects, enemyWeight, enemyFormWeights, ootNativeEnemyDefinitionKey, ARWING_ENEMIES, enemySpawnMacroMatches,
   ENEMIES, nativeResourceSource, nativeResourceTarget, NATIVE_ARENA_COMBAT_TARGETS,
   nativeFightRestorationSource, nativeFightRestorationRoomAllowed, nativeFightRestorationCombat, scriptedMmSource, scriptedMmTargetAllowed, BIG_OCTO_ARENA_COMBAT_TARGETS,
@@ -467,7 +467,6 @@ type OotEnemizerEntryResult = {
 type OotEnemizerPhysicalKey = EnemyRoomLocation & { slot: number; mq: boolean };
 
 const OOT_ACTOR_ADJUSTMENTS: Readonly<Partial<Record<number, number>>> = {
-  0x91: 13,
   0x11d: 15,
   0x175: 11,
   0x197: 12,
@@ -1068,7 +1067,7 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
         throw new Error('Missing native fighter combat adapter');
       verifySource('Fighter', () => verifyNativeActivationSource('Fighter', game, nativeFighterFacts[game], rom, addresses, patch));
     } else if (operation === 13) {
-      if (row.targetId !== (game === 'oot' ? 0x91 : 0x1e8) || ![0, 0x100, 0x200, 0x300, 0x4000].includes(row.targetParams) ||
+      if (game !== 'mm' || row.targetId !== 0x1e8 || ![0, 0x100, 0x200, 0x300, 0x4000].includes(row.targetParams) ||
         (bufReadU16BE(row.replacement, 0) & 0x1fff) !== row.targetId || bufReadU16BE(row.replacement, 14) !== row.targetParams ||
         patch.symbols[game].get('ENEMY_NATIVE_POE_SISTER_V1')?.length !== 1)
         throw new Error('Missing native Poe Sister combat adapter');
@@ -1628,7 +1627,7 @@ const nativeGaroFacts = { 'mm': { 'actorId': 275, 'objectId': 341, 'table': 1287
 
 const nativeLeeverFacts = { 'oot': { 'actorId': 28, 'objectId': 23, 'table': 11921424, 'tableBytes': '00c2de6000c2f8d080890590808920000000000080891d100000000000000000', 'vromStart': 12770912, 'vromEnd': 12777680, 'vramStart': 2156463504, 'crc32': 104559866, 'profileOffset': 12776928, 'profileBytes': '001c08000800001500170000000002cc808905908089076c8089199880891c48', 'objectTable': 11989008, 'objectBytes': '0105000001051ef0', 'objectStart': 17104896, 'objectEnd': 17112816, 'objectCrc32': 1335972952, 'hooks': [{ 'vrom': 12771312, 'original': '0c00d0f5' }, { 'vrom': 12772416, 'original': '0c00d0f5' }, { 'vrom': 12772736, 'original': '0c00d0f5' }] }, 'mm': { 'actorId': 534, 'objectId': 513, 'table': 12883920, 'tableBytes': '00fe1a1000fe3ab080b7c89080b7e9300000000080b7e4e00000000000000000', 'vromStart': 16652816, 'vromEnd': 16661168, 'vramStart': 2159528080, 'crc32': 2594600561, 'profileOffset': 16660064, 'profileBytes': '0216050000000205020100000000031480b7c89080b7ca0880b7e2c480b7e424', 'objectTable': 12950664, 'objectBytes': '01b6000001b61ef0', 'objectStart': 28704768, 'objectEnd': 28712688, 'objectCrc32': 1335972952, 'hooks': [] } };
 
-const nativePoeSisterFacts = { 'oot': { 'actorId': 145, 'objectId': 153, 'table': 11925168, 'tableBytes': '00cd9a6000cde7508093c340809410300000000080940a900000000000000000', 'vromStart': 13474400, 'vromEnd': 13494096, 'vramStart': 2157167424, 'crc32': 3284649197, 'profileOffset': 13492656, 'profileBytes': '009105000000521500990000000003288093c3408093c58c8093f6988094040c', 'objectTable': 11990048, 'objectBytes': '013a5000013b33c0', 'objectStart': 20598784, 'objectEnd': 20657088, 'objectCrc32': 106976798, 'hooks': [{ 'vrom': 13479432, 'original': '0c008134', 'symbol': 'ENEMY_NATIVE_POE_SISTER_SWITCH_V1' }, { 'vrom': 13483152, 'original': '0c008134', 'symbol': 'ENEMY_NATIVE_POE_SISTER_SWITCH_V1' }, { 'vrom': 13483196, 'original': '0c008144', 'symbol': 'ENEMY_NATIVE_POE_SISTER_UNSET_V1' }, { 'vrom': 13484328, 'original': '0c031a08', 'symbol': 'ENEMY_NATIVE_POE_SISTER_BGM_V1' }, { 'vrom': 13475052, 'original': '0c031a25', 'symbol': 'ENEMY_NATIVE_POE_SISTER_RESTORE_V1' }, { 'vrom': 13477144, 'original': '0c01adbf', 'symbol': 'ENEMY_NATIVE_POE_SISTER_CS_V1' }, { 'vrom': 13478180, 'original': '0c01adbf', 'symbol': 'ENEMY_NATIVE_POE_SISTER_CS_V1' }, { 'vrom': 13486036, 'original': '0c01adbf', 'symbol': 'ENEMY_NATIVE_POE_SISTER_CS_V1' }, { 'vrom': 13487676, 'original': '0c24f5c7', 'symbol': 'ENEMY_NATIVE_POE_SISTER_HOVER_V1' }], 'patches': [{ 'vrom': 13493732, 'original': '440033dc', 'replacement': '00000000', 'required': true }, { 'vrom': 13477667, 'original': '64', 'replacement': '1e' }] }, 'mm': { 'actorId': 488, 'objectId': 453, 'table': 12882448, 'tableBytes': '00f7f6b000f831b080b1a3b080b1deb00000000080b1da500000000000000000', 'vromStart': 16250544, 'vromEnd': 16265648, 'vramStart': 2159125424, 'crc32': 2145189594, 'profileOffset': 16264528, 'profileBytes': '01e805000000501501c500000000039880b1a3b080b1a60080b1c61c80b1d484', 'objectTable': 12950184, 'objectBytes': '019f6000019fc5d0', 'objectStart': 27222016, 'objectEnd': 27248080, 'objectCrc32': 45628473, 'hooks': [], 'patches': [] } };
+const nativePoeSisterFacts = { 'mm': { 'actorId': 488, 'objectId': 453, 'table': 12882448, 'tableBytes': '00f7f6b000f831b080b1a3b080b1deb00000000080b1da500000000000000000', 'vromStart': 16250544, 'vromEnd': 16265648, 'vramStart': 2159125424, 'crc32': 2145189594, 'profileOffset': 16264528, 'profileBytes': '01e805000000501501c500000000039880b1a3b080b1a60080b1c61c80b1d484', 'objectTable': 12950184, 'objectBytes': '019f6000019fc5d0', 'objectStart': 27222016, 'objectEnd': 27248080, 'objectCrc32': 45628473, 'hooks': [], 'patches': [] } };
 
 const nativeTakkuriFacts = { 'actorId': 657, 'objectId': 34, 'table': 12887856, 'tableBytes': '010756f0010788a080c1077080c139300000000080c135a00000000000000000', 'vromStart': 17258224, 'vromEnd': 17270944, 'vramStart': 2160134000, 'crc32': 1889822134, 'profileOffset': 17270048, 'profileBytes': '0291050080001205002200000000099080c1077080c1095880c12ed480c134d0', 'objectTable': 12946832, 'objectBytes': '0126c000012723e0', 'objectStart': 19316736, 'objectEnd': 19342304, 'objectCrc32': 319473385, 'hooks': [{ 'vrom': 17263500, 'original': '0c3044ce' }, { 'vrom': 17266736, 'original': '0c3044ce' }], 'patches': [{ 'vrom': 17259148, 'original': '27bdffd0afbf0014', 'replacement': '03e0000824020000' }, { 'vrom': 17270584, 'original': '4400149c', 'replacement': '00000000', 'required': true }, { 'vrom': 17270788, 'original': '44002140', 'replacement': '00000000', 'required': true }] };
 
@@ -3327,19 +3326,24 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
   }
   for (const game of floorGames)
     installVirtualFloorRaycast(game, roms[game].rom, addresses, patch);
-  const forestBow = new Uint8Array(OOT_FOREST_BOW_SLOTS.length * 8);
-  OOT_FOREST_BOW_SLOTS.forEach((slot, i) => {
-    const row = plan.find(row => row.kind === 'forest-bow' && row.source === slot.key);
-    if (!row)
-      return;
-    const choice = dynamicEnemyChoice('oot', enemyDefinition(row.target), foreignTargets);
-    [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), 1].forEach((value, field) =>
-      bufWriteU16BE(forestBow, i * 8 + field * 2, value));
-    if (!isEmptyEnemyPlacement(row))
-      supplementalRooms.push({ game: 'oot', source: row.source, target: row.target, scene: slot.scene, room: slot.room });
-  });
-  if (forestBow.some(value => value))
-    patch.addSymbolPatch('ENEMY_FOREST_BOW_CHOICES', forestBow);
+  for (const [kind, slots, symbol] of [
+    ['forest-bow', OOT_FOREST_BOW_SLOTS, 'ENEMY_FOREST_BOW_CHOICES'],
+    ['forest-poe', OOT_FOREST_POE_SLOTS, 'ENEMY_FOREST_POE_CHOICES'],
+  ] as const) {
+    const choices = new Uint8Array(slots.length * 8);
+    slots.forEach((slot, i) => {
+      const row = plan.find(row => row.kind === kind && row.source === slot.key);
+      if (!row)
+        return;
+      const choice = dynamicEnemyChoice('oot', enemyDefinition(row.target), foreignTargets);
+      [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), 1].forEach((value, field) =>
+        bufWriteU16BE(choices, i * 8 + field * 2, value));
+      if (!isEmptyEnemyPlacement(row))
+        supplementalRooms.push({ game: 'oot', source: row.source, target: row.target, scene: slot.scene, room: slot.room });
+    });
+    if (choices.some(value => value))
+      patch.addSymbolPatch(symbol, choices);
+  }
   const burial = new Uint8Array(OOT_BURIAL_ENEMY_SLOTS.length * 8);
   OOT_BURIAL_ENEMY_SLOTS.forEach((slot, i) => {
     const row = plan.find(row => row.kind === 'burial-spawner' && row.source === slot.key);
