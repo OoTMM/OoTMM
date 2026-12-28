@@ -226,6 +226,11 @@ export function roomHintDungeons(world: World, erDoors: Settings['erDoors'] = 'n
   return {
     ganonTrialMask,
     ganonTrialDungeons,
+    moonChildDungeons: [
+      dungeonFor('PRESET_MOON_TRIAL_DEKU', 'Moon'),
+      dungeonFor('PRESET_MOON_TRIAL_GORON', 'Moon'),
+      dungeonFor('PRESET_MOON_TRIAL_LINK', 'Moon'),
+    ],
     poeDungeons: FOREST_POES.map(([preset]) => dungeonFor(preset, 'Forest')),
     rutoDungeon: erDoors === 'mixedDungeons' ? dungeonFor('PRESET_JABU_RUTO', 'JJ') : 0xff,
     parasiteDungeons: [

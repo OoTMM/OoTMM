@@ -72,6 +72,7 @@ export const PATCH_GROUPS = [
   'ER_DOORS_HINTS',
   'GAME_SWITCH_BUFFER',
   'ER_DOORS_MOON',
+  'ER_DOORS_MOON_HINTS',
 ] as const;
 
 export type PatchGroup = typeof PATCH_GROUPS[number];

@@ -107,6 +107,7 @@ typedef struct EnKanban {
 #define ENKANBAN_LOCATION_NAME  0x1000
 #define ENKANBAN_GB_VALVES      0x1001
 #define ENKANBAN_SH_PILLAR      0x1002
+#define ENKANBAN_MOON_CHILDREN  0x1003
 #define ENKANBAN_SPECIAL_COND   0x1100
 
 extern void (*gEnKanban_TalkedTo)(Actor*, PlayState*);

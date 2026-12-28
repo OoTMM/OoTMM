@@ -8,6 +8,7 @@ export function doorShuffleFlags(settings: Settings) {
   const ownDungeon = settings.erDoors === 'ownDungeon';
   return {
     ER_DOORS: enabled,
+    ER_DOORS_MOON_HINTS: settings.erDoors === 'mixedDungeons' && settings.erDoorsMoon,
     ER_DOORS_MOON: enabled && settings.erDoorsMoon,
     ER_DOORS_MIX_ROOMS: settings.erDoors === 'mixedDungeons',
     ER_DOORS_HINTS: enabled && !ownDungeon,

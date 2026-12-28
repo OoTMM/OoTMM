@@ -4463,7 +4463,7 @@ export const SETTINGS = [{
   name: 'Include Moon Doors',
   category: 'entrances',
   type: 'boolean',
-  description: 'Include doors in the Deku, Goron, and Link trials. With Mixed Dungeons enabled, these rooms join regular dungeons. A pre-completed entrance room covers the field child’s mask payment. A pre-completed child room covers the payment inside the trial. The Fierce Deity check still requires collecting all 20 masks. The Moon field and Zora trial stay outside the door shuffle. A trial shortcut can bypass Moon Access and let you fight Majora early. To require all four Remains, set Majora Child Requirements to Custom and select only Boss Remains with a count of 4.',
+  description: 'Include doors in the Deku, Goron, and Link trials. With Mixed Dungeons enabled, these rooms join regular dungeons. A sign near the tree on the Moon tells you where the Deku, Goron, and Link trial children are hiding. A pre-completed entrance room covers the field child’s mask payment. A pre-completed child room covers the payment inside the trial. The Fierce Deity check still requires collecting all 20 masks. The Moon field and Zora trial stay outside the door shuffle. A trial shortcut can bypass Moon Access and let you fight Majora early. To require all four Remains, set Majora Child Requirements to Custom and select only Boss Remains with a count of 4.',
   default: false,
   cond: (x: any) => hasMM(x) && x.erDoors !== 'none' && x.erDoors !== 'ownDungeon',
 }, {

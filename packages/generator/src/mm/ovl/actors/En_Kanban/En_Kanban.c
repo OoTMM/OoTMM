@@ -191,6 +191,21 @@ static void EnKanban_ValveText(PlayState* play)
     comboTextAppendStr(&b, TEXT_END);
 }
 
+static void EnKanban_MoonChildrenText(PlayState* play)
+{
+    char* b = play->msgCtx.font.textBuffer.schar;
+
+    comboTextAppendHeader(&b);
+    play->msgCtx.font.textBuffer.schar[0] = 0x01;
+    comboTextAppendStr(&b, TEXT_COLOR_GREEN "Odolwa child (Deku)" TEXT_NL);
+    comboTextAppendRoomHint(&b, gComboConfig.moonChildDungeons[0]);
+    comboTextAppendStr(&b, TEXT_NL TEXT_COLOR_RED "Goht child (Goron)" TEXT_NL);
+    comboTextAppendRoomHint(&b, gComboConfig.moonChildDungeons[1]);
+    comboTextAppendStr(&b, TEXT_BB TEXT_FAST TEXT_COLOR_YELLOW "Twinmold child (Link)" TEXT_NL);
+    comboTextAppendRoomHint(&b, gComboConfig.moonChildDungeons[2]);
+    comboTextAppendStr(&b, TEXT_END);
+}
+
 static void EnKanban_PillarText(PlayState* play)
 {
     char* b = play->msgCtx.font.textBuffer.schar;
@@ -222,6 +237,8 @@ void EnKanban_TalkedTo(Actor* thisx, PlayState* play)
         EnKanban_ValveText(play);
     } else if (thisx->params == ENKANBAN_SH_PILLAR) {
         EnKanban_PillarText(play);
+    } else if (thisx->params == ENKANBAN_MOON_CHILDREN) {
+        EnKanban_MoonChildrenText(play);
     } else if ((thisx->params & 0xff00) == ENKANBAN_SPECIAL_COND) {
         SpecialConds_HijackTextRequirements(play, thisx->params & 0xff);
     }
@@ -249,7 +266,7 @@ void EnKanban_Init(Actor* thisx, PlayState* play) {
         } else {
             this->actor.messageId = this->actor.params | ENKANBAN_FISHING;
             if (this->actor.params == ENKANBAN_LOCATION_NAME || this->actor.params == ENKANBAN_GB_VALVES ||
-                this->actor.params == ENKANBAN_SH_PILLAR)
+                this->actor.params == ENKANBAN_SH_PILLAR || this->actor.params == ENKANBAN_MOON_CHILDREN)
                 this->actor.messageId = 0x303;
         }
 

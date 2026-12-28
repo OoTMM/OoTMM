@@ -73,6 +73,7 @@ typedef struct
     u8              ganonTrialMask;
     u8              ganonTrialDungeons[6];
     u8              rutoDungeon;
+    u8              moonChildDungeons[3];
 }
 ComboConfig;
 
