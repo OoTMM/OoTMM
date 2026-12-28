@@ -748,6 +748,7 @@ static void Door_UpdateCrawls(PlayState* play, Player* player)
 void Door_UpdatePlayerArrival(PlayState* play)
 {
     const DoorClimb* c = sPendingClimb;
+    f32 gripY = c ? c->grip.y : 0.f;
     Player* player = GET_PLAYER(play);
     Actor* actor = &player->actor;
     CollisionPoly* poly;
@@ -784,12 +785,16 @@ void Door_UpdatePlayerArrival(PlayState* play)
             if (bg->id == ACTOR_BG_MORI_IDOMIZU && bg->init)
                 return;
         sWellArrival = 0;
-        if (WaterBox_GetSurface1(play, &play->colCtx, x, z, &surface, &box) &&
-            surface > shaft->y)
+        int flooded = WaterBox_GetSurface1(play, &play->colCtx, x, z, &surface, &box) &&
+                      surface > shaft->y;
+        if (flooded && c)
+        {
+            gripY = surface + (c->index == 18 ? 2.f : 12.f);
+        }
+        else if (flooded)
         {
             s32 (*setStartingMovement)(PlayState*, Player*, f32) = OverlayAddr(0x8083a9c0);
-            f32 y = c ? surface - 90.f : -172.f;
-            sPendingClimb = NULL;
+            f32 y = -172.f;
             actor->world.pos = (Vec3f){ x, y, z };
             actor->prevPos = actor->world.pos;
             actor->velocity.y = 0.f;
@@ -816,7 +821,7 @@ void Door_UpdatePlayerArrival(PlayState* play)
     Vec3f safe = actor->world.pos;
     u16 bgFlags = actor->bgCheckFlags;
     actor->world.pos = from;
-    actor->world.pos.y = c->grip.y;
+    actor->world.pos.y = gripY;
     actor->wallPoly = poly;
     actor->wallBgId = bgId;
     actor->wallYaw = c->yaw + 0x8000;
