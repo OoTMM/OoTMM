@@ -3,7 +3,7 @@
   age_change: false
   dungeon: Spirit
   events:
-    BOSS_TWINROVA: "can_kill_twinrova"
+    BOSS_TWINROVA: "can_clear_encounter(OOT_TWINROVA_IRON_KNUCKLE) && can_kill_twinrova"
   exits:
     "Spirit Temple After Boss": "event(BOSS_TWINROVA)"
 

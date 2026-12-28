@@ -120,7 +120,7 @@
         enter: "event(WATER_LEVEL_LOW)"
         exit: "event(WATER_LEVEL_LOW)"
   events:
-    RUTO_COLUMN_HOOKSHOTS: "soul_enemy(SOUL_ENEMY_SPIKE) && soul_lizalfos && can_damage"
+    RUTO_COLUMN_HOOKSHOTS: "can_clear_encounter(OOT_MQ_WATER_COMPASS_ROOM)"
   locations:
     "MQ Water Temple Compass Chest": "event(RUTO_COLUMN_HOOKSHOTS)"
     "MQ Water Temple Wonder Item Lizalfos Room": "can_hookshot"
@@ -220,7 +220,7 @@
 "Water Temple Room Before Dark Link Lower":
   dungeon: Water
   exits:
-    "Water Temple Room Before Dark Link Upper": "(soul_enemy(SOUL_ENEMY_STALFOS) && is_adult && has_weapon && can_hookshot) || hookshot_anywhere || ((is_adult || can_swim || has_hover_boots) && climb_anywhere)"
+    "Water Temple Room Before Dark Link Upper": "(is_adult && can_clear_encounter(OOT_MQ_WATER_BEFORE_DARK_LINK) && can_hookshot) || hookshot_anywhere || ((is_adult || can_swim || has_hover_boots) && climb_anywhere)"
   transitions:
     "MQ Water Temple Before Dark Link Room Door to Large Pit Room (Hookshot Staircase)":
       access: "true"
@@ -228,15 +228,15 @@
         enter: "true"
         exit: "true"
   locations:
-    "MQ Water Temple Pot Before Dark Link Ledge 1": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
-    "MQ Water Temple Pot Before Dark Link Ledge 2": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
-    "MQ Water Temple Pot Before Dark Link Ledge 3": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
+    "MQ Water Temple Pot Before Dark Link Ledge 1": "(can_clear_encounter(OOT_MQ_WATER_BEFORE_DARK_LINK) && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
+    "MQ Water Temple Pot Before Dark Link Ledge 2": "(can_clear_encounter(OOT_MQ_WATER_BEFORE_DARK_LINK) && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
+    "MQ Water Temple Pot Before Dark Link Ledge 3": "(can_clear_encounter(OOT_MQ_WATER_BEFORE_DARK_LINK) && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
     "MQ Water Temple Big Fairy Before Dark Link Ledge": "can_play_sun && ((can_clear_encounter(OOT_MQ_WATER_BEFORE_DARK_LINK) && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere)"
 
 "Water Temple Room Before Dark Link Upper":
   dungeon: Water
   exits:
-    "Water Temple Room Before Dark Link Lower": "(soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
+    "Water Temple Room Before Dark Link Lower": "(can_clear_encounter(OOT_MQ_WATER_BEFORE_DARK_LINK) && can_hookshot) || has_hover_boots || hookshot_anywhere || climb_anywhere"
   transitions:
     "MQ Water Temple Before Dark Link Room Door to Dark Link Room":
       access: "can_hookshot || climb_anywhere"

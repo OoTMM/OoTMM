@@ -237,7 +237,7 @@
         enter: "true"
         exit: "true"
   events:
-    JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
+    JABU_MQ_WATER_SPOUTS: "can_clear_encounter(OOT_MQ_JABU_WATER_SPOUTS)"
   locations:
     "MQ Jabu-Jabu Boomerang Chest": "event(JABU_MQ_WATER_SPOUTS)"
     "MQ Jabu-Jabu GS SoT Block": "gs && can_play_time && can_damage_skull"
@@ -255,7 +255,7 @@
         enter: "true"
         exit: "true"
   events:
-    JABU_MQ_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"
+    JABU_MQ_WATER_SPOUTS: "can_clear_encounter(OOT_MQ_JABU_WATER_SPOUTS)"
   locations:
     "MQ Jabu-Jabu SoT Room Lower Chest": "true"
     "MQ Jabu-Jabu Pot Boomerang Room 1": "true"

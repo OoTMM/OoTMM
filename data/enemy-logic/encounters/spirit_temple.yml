@@ -2,3 +2,5 @@ OOT_SPIRIT_CHILD_ENTRANCE: "soul_keese && soul_armos && (can_use_sticks || has_e
 OOT_SPIRIT_CHILD_ANUBIS: "soul_enemy(SOUL_ENEMY_ANUBIS)"
 OOT_SPIRIT_CHILD_IRON_KNUCKLE: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
 OOT_SPIRIT_ADULT_ANUBIS: "has_explosives && soul_beamos && soul_enemy(SOUL_ENEMY_ANUBIS)"
+OOT_TWINROVA_IRON_KNUCKLE: "soul_iron_knuckle"
+OOT_SPIRIT_ADULT_IRON_KNUCKLE: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"

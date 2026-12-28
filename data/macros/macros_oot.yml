@@ -449,7 +449,7 @@
 "can_kill_volvagia": "soul_boss(SOUL_BOSS_VOLVAGIA) && can_hammer && has_tunic_goron_strict"
 "can_kill_morpha": "soul_boss(SOUL_BOSS_MORPHA) && can_hookshot && (can_hammer || can_boss_melee_sword)"
 "can_kill_bongo": "soul_boss(SOUL_BOSS_BONGO_BONGO) && can_boss_melee_sword && has_lens && (can_use_bow || can_hookshot || can_use_slingshot)"
-"can_kill_twinrova": "soul_boss(SOUL_BOSS_TWINROVA) && soul_iron_knuckle && has_mirror_shield && (can_hammer || can_boss_melee_sword)"
+"can_kill_twinrova": "soul_boss(SOUL_BOSS_TWINROVA) && has_mirror_shield && (can_hammer || can_boss_melee_sword)"
 
 # Masks
 "has_mask_keaton": "has(MASK_KEATON) || has(SHARED_MASK_KEATON)"

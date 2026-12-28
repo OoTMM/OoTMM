@@ -1,2 +1,3 @@
 OOT_MQ_JABU_FALLING_LIKE_LIKE: "soul_like_like && can_use_slingshot"
 OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES: "soul_keese && can_kill_stingers && has_ranged_weapon"
+OOT_MQ_JABU_WATER_SPOUTS: "soul_lizalfos && soul_like_like && can_kill_stingers && has_weapon"

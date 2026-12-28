@@ -146,9 +146,9 @@ spawns:
     - { room: 12, enemy: Shabom, slots: [9, 10] }
     - { room: 13, enemy: Keese, slots: [1, 2, 3], encounter: OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES, unchanged: base_can_kill_invisible_keese }
     - { room: 13, enemy: Water Stinger, slots: [5, 6], encounter: OOT_MQ_JABU_BASEMENT_INVISIBLE_ENEMIES, unchanged: base_can_kill_stingers_underwater }
-    - { room: 14, enemy: Ground Stinger, slots: [0, 1] }
-    - { room: 14, enemy: Like Like, slots: [3] }
-    - { room: 14, enemy: Lizalfos, slots: [4], minibossEncounter: true }
+    - { room: 14, enemy: Ground Stinger, slots: [0, 1], encounter: OOT_MQ_JABU_WATER_SPOUTS, unchanged: base_can_kill_stingers }
+    - { room: 14, enemy: Like Like, slots: [3], encounter: OOT_MQ_JABU_WATER_SPOUTS, unchanged: base_can_kill_like_like }
+    - { room: 14, enemy: Lizalfos, slots: [4], minibossEncounter: true, encounter: OOT_MQ_JABU_WATER_SPOUTS, unchanged: base_can_kill_lizalfos }
 
   OOT_TEMPLE_FOREST:
     - { room: 0, enemy: Wolfos, slots: [0, 1] }
@@ -270,8 +270,8 @@ spawns:
     - { room: 10, enemy: Lizalfos, slots: [0], minibossEncounter: true }
     - { room: 14, enemy: Dodongo, slots: [1, 2, 3, 4, 5, 6, 7], encounter: OOT_MQ_WATER_SIDE_LOOP_DODONGO, unchanged: base_can_kill_dodongos }
     - { room: 16, enemy: Stalfos, slots: [1] }
-    - { room: 18, enemy: Spike, slots: [0], deny: chest-blockers }
-    - { room: 18, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true }
+    - { room: 18, enemy: Spike, slots: [0], deny: chest-blockers, encounter: OOT_MQ_WATER_COMPASS_ROOM, unchanged: base_can_kill_spike_enemies }
+    - { room: 18, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_MQ_WATER_COMPASS_ROOM, unchanged: base_can_kill_lizalfos }
     - { room: 19, enemy: Stalfos, slots: [0, 1, 2], deny: chest-blockers }
     - { room: 20, enemy: Lizalfos, slots: [0, 1], minibossEncounter: true }
 
@@ -303,7 +303,7 @@ spawns:
     - { room: 17, enemy: Anubis, slots: [0, 1, 2], encounter: OOT_SPIRIT_ADULT_ANUBIS, unchanged: base_soul_enemy(SOUL_ENEMY_ANUBIS) }
     - { room: 17, enemy: Beamos, slots: [3], encounter: OOT_SPIRIT_ADULT_ANUBIS, unchanged: base_can_kill_beamos }
     - { room: 18, enemy: Armos, slots: [0, 1, 2, 3], source: null }
-    - { room: 20, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
+    - { room: 20, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, encounter: OOT_SPIRIT_ADULT_IRON_KNUCKLE, unchanged: base_can_kill_iron_knuckles }
     - { room: 22, enemy: Torch Slug, slots: [10, 11, 12, 13] }
     - { room: 23, enemy: Skullwalltula, slots: [1] }
     - { room: 23, enemy: Beamos, slots: [4, 5, 6, 7] }
@@ -341,7 +341,8 @@ spawns:
     - { room: 19, enemy: Floormaster, slots: [0], encounter: OOT_MQ_SPIRIT_FLOORMASTER, unchanged: base_has_lens && base_can_kill_floormasters }
     - { room: 20, enemy: Iron Knuckle, slots: [5], minibossEncounter: true, encounter: OOT_MQ_SPIRIT_ADULT_KNUCKLE }
     - { room: 21, enemy: ReDead, slots: [0], deny: chest-blockers }
-    - { room: 22, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
+    # The Iron Knuckle must break the statues covering both Gold Skulltulas.
+    - { room: 22, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, excluded: true }
     - { room: 23, enemy: Skullwalltula, slots: [0] }
     - { room: 23, enemy: Torch Slug, slots: [1] }
     - { room: 23, enemy: Keese, slots: [2, 3, 4, 5] }
@@ -406,7 +407,7 @@ spawns:
     - { room: 21, enemy: Stalfos, slots: [16, 17] }
 
   OOT_BOTTOM_OF_THE_WELL:
-    - { room: 0, enemy: Skulltula, slots: [0, 1, 2, 3], deny: large-enemies }
+    - { room: 0, enemy: Skulltula, slots: [0, 1, 2, 3] }
     - { room: 0, enemy: Wallmaster, slots: [4] }
     - { room: 0, enemy: Like Like, slots: [5] }
     - { room: 0, enemy: Bubble, slots: [33] }
@@ -420,7 +421,7 @@ spawns:
 
   OOT_BOTTOM_OF_THE_WELL_MQ:
     - { room: 0, enemy: Skullwalltula, slots: [0, 1] }
-    - { room: 0, enemy: Skulltula, slots: [2], deny: large-enemies }
+    - { room: 0, enemy: Skulltula, slots: [2] }
     - { room: 0, enemy: Wallmaster, slots: [3], deny: chest-blockers }
     - { room: 0, enemy: ReDead, slots: [4] }
     - { room: 1, enemy: Skulltula, slots: [1, 2, 3], deny: large-enemies }
@@ -566,7 +567,7 @@ spawns:
     - { room: 0, enemy: ReDead, slots: [4] }
 
   OOT_LAIR_TWINROVA:
-    - { room: 1, enemy: Iron Knuckle, slots: [0], minibossEncounter: true }
+    - { room: 1, enemy: Iron Knuckle, slots: [0], minibossEncounter: true, encounter: OOT_TWINROVA_IRON_KNUCKLE }
 
   OOT_MARKET_ADULT:
     - { room: 0, enemy: ReDead, slots: [0, 1, 2, 3, 4, 5, 6, 7] }
@@ -1415,6 +1416,11 @@ policies:
       - { scene: OOT_TEMPLE_SHADOW, layout: both, room: 8 }
       - { scene: OOT_TEMPLE_SHADOW, layout: both, room: 18 }
       - { scene: OOT_ICE_CAVERN, layout: both, room: 6 }
+      - { scene: OOT_BOTTOM_OF_THE_WELL, layout: both, room: 0 }
+      - { scene: OOT_BOTTOM_OF_THE_WELL, layout: both, room: 2 }
+      - { scene: OOT_BOTTOM_OF_THE_WELL, layout: both, room: 3 }
+      - { scene: OOT_BOTTOM_OF_THE_WELL, layout: both, room: 5 }
+      - { scene: OOT_BOTTOM_OF_THE_WELL, layout: both, room: 6 }
     deny: large-enemies
 
   "oot/Temple Shadow - exclude scrubs from spike trap rooms":

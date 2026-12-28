@@ -1,2 +1,3 @@
 OOT_MQ_WATER_BEFORE_DARK_LINK: "soul_enemy(SOUL_ENEMY_STALFOS) && has_weapon"
 OOT_MQ_WATER_SIDE_LOOP_DODONGO: "soul_dodongo && (has_explosives_or_hammer || has_weapon)"
+OOT_MQ_WATER_COMPASS_ROOM: "soul_enemy(SOUL_ENEMY_SPIKE) && soul_lizalfos && can_damage"

@@ -530,12 +530,12 @@
   dungeon: Spirit
   transitions:
     "Spirit Temple Adult Iron Knuckle Room Door to Adult Hand Exit Room (Mirror Shield)":
-      access: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
+      access: "can_clear_encounter(OOT_SPIRIT_ADULT_IRON_KNUCKLE)"
       carry:
         enter: "true"
         exit: "true"
     "Spirit Temple Adult Iron Knuckle Room Door to Adult Straight Stairs (Adult Invisible)":
-      access: "soul_iron_knuckle && (can_use_sword || has_explosives || can_use_sticks)"
+      access: "can_clear_encounter(OOT_SPIRIT_ADULT_IRON_KNUCKLE)"
       carry:
         enter: "true"
         exit: "true"
