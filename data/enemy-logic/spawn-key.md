@@ -2204,7 +2204,7 @@ OoT 81 — Hyrule Field
     (81, 0, -2) Stalchild
     (81, 0, -1) Stalchild
     (81, 0, 8, 0) Peahat
-    (81, 0, 9) Peahat
+    (81, 0, 9, 0) Peahat
     (81, 0, 10, 0) Peahat
     (81, 0, 11) Peahat
     (81, 0, 12) Peahat
@@ -2215,6 +2215,7 @@ OoT 81 — Hyrule Field
     (81, 0, 6, 1) Peahat
     (81, 0, 7, 1) Peahat
     (81, 0, 8, 1) Peahat
+    (81, 0, 9, 1) Peahat
     (81, 0, 10, 1) Peahat
 
 OoT 82 — Kakariko Village

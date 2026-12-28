@@ -598,7 +598,7 @@ spawns:
     - { room: 0, enemy: Peahat, slots: [10], aliases: [{ scene: OOT_HYRULE_FIELD, room: 0, setup: 1, slot: 6 }] }
     - { room: 0, enemy: Peahat, slots: [11], aliases: [{ scene: OOT_HYRULE_FIELD, room: 0, setup: 1, slot: 7 }] }
     - { room: 0, enemy: Peahat, slots: [12], aliases: [{ scene: OOT_HYRULE_FIELD, room: 0, setup: 1, slot: 8 }] }
-    - { room: 0, enemy: Peahat, slots: [13] }
+    - { room: 0, enemy: Peahat, slots: [13], aliases: [{ scene: OOT_HYRULE_FIELD, room: 0, setup: 1, slot: 9 }] }
     - { room: 0, enemy: Peahat, slots: [14], aliases: [{ scene: OOT_HYRULE_FIELD, room: 0, setup: 1, slot: 10 }] }
 
   OOT_GRAVEYARD:
