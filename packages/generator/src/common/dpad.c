@@ -96,7 +96,8 @@ static int canUseItem(PlayState* play, u8 item, int page)
     if (page == DPAD_WEAPONS && (play->shootingGalleryStatus || play->bombchuBowlingStatus ||
         gSave.info.equips.buttonItems[0] == ITEM_OOT_FISHING_POLE))
         return 0;
-    if (page == DPAD_MASKS && !OotForm_MaskAllowed(play, item))
+    if (page == DPAD_MASKS && ((gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(item) == AGE_CHILD) ||
+        !OotForm_MaskAllowed(play, item)))
         return 0;
     if (page == DPAD_TRADE && play->interfaceCtx.restrictions.tradeItems)
     {

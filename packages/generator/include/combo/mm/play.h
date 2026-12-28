@@ -72,7 +72,7 @@ typedef struct
     /* 0x226 */ u8 pad226[0xa];
     s32     stickAdjX;
     s32     stickAdjY;
-    /* 0x238 */ u8 cells1[0xa]; /* PauseCells */
+    s16     cursorPoint[5];
     s16     cursorIndexX[5];
     s16     cursorIndexY[5];
     s16     cursorMapDungeonItem;
@@ -84,7 +84,9 @@ typedef struct
     u16     equipTargetItem;
     char    unk_274[0x010];
     s16     cursorColorIndex;
-    char    unk_286[0x033];
+    char    unk_286[0x12];
+    f32     cursorShrinkRate;
+    char    unk_29c[0x1d];
     u8      itemDescriptionOn;
     char    unk_2ba[0x016];
 }
@@ -97,6 +99,8 @@ ASSERT_OFFSET(PauseContext, pageIndex,          0x204);
 ASSERT_OFFSET(PauseContext, savePromptState,    0x208);
 ASSERT_OFFSET(PauseContext, stickAdjX,          0x230);
 ASSERT_OFFSET(PauseContext, stickAdjY,          0x234);
+ASSERT_OFFSET(PauseContext, cursorPoint,        0x238);
+ASSERT_OFFSET(PauseContext, cursorShrinkRate,   0x298);
 ASSERT_OFFSET(PauseContext, cursorSpecialPos,   0x258);
 ASSERT_OFFSET(PauseContext, itemDescriptionOn,  0x2b9);
 _Static_assert(sizeof(PauseContext) == 0x2d0, "MM PauseContext size is wrong");

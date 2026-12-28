@@ -332,6 +332,15 @@ PATCH_START 0x8082F58C
    or   a2, v0, zero
 PATCH_END
 
+/* Keep the remaining vanilla exceptions for swimming, riding and animations. */
+PATCH_START 0x80838ab4
+  jal   Player_CanStartItemActionOffGround
+   move a0,s0
+  move  t8,v0
+  bnez  t8,.+0x5c
+   lw   a0,0x3c(sp)
+PATCH_END
+
 Player_CustomCsItem_Hook:
   addiu     sp, sp, -0x20
   sw        ra, 0x0014 (sp)

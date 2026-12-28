@@ -1452,6 +1452,30 @@ u16 KaleidoScope_ResolveMoonMaskCursorItem(u16 maskSlot, u16 cursorItem) {
     return activeItem != ITEM_NONE ? activeItem : ITEM_NONE;
 }
 
+int KaleidoScope_MoveInventoryCursorY(PauseContext* pause, int movedX)
+{
+    int page = pause->pageIndex;
+    int step = pause->stickAdjY > 0 ? -1 : 1;
+    int point = pause->cursorPoint[page];
+    int row = pause->cursorIndexY[page];
+
+    for (row += step; row >= 0 && row < ITEM_GRID_ROWS; row += step)
+    {
+        point += step * ITEM_GRID_COLS;
+        if (movedX)
+        {
+            u8 item = gSave.info.inventory.items[point + (page == PAUSE_MASK ? ITEM_NUM_SLOTS : 0)];
+            if (item == ITEM_NONE || (page == PAUSE_MASK && KaleidoScope_ResolveMoonMaskCursorItem(point, item) == ITEM_NONE))
+                continue;
+        }
+        pause->cursorShrinkRate = 4.0f;
+        pause->cursorPoint[page] = point;
+        pause->cursorIndexY[page] = row;
+        return 1;
+    }
+    return 2;
+}
+
 void KaleidoScope_DrawMaskIconCustom(GraphicsContext* gfxCtx, u8 item, u16 width, u16 height, u32 maskSlot, u16 point, u16 vertIdx)
 {
     u32 slot;

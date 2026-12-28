@@ -104,8 +104,6 @@ int OotForm_MaskAllowed(PlayState* play, u8 item)
     unsigned index = item - ITEM_OOT_FORM_DEKU;
     if (!gOotFormBank || index >= ARRAY_COUNT(kModels) || !Config_Flag(kModels[index].config))
         return 0;
-    if (gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(item) == AGE_CHILD)
-        return 0;
     return item != ITEM_OOT_FORM_FIERCE_DEITY || comboFierceDeitySceneAllowed(play->sceneId);
 }
 
@@ -146,6 +144,12 @@ int OotForm_DeitySwordInHand(Player* player)
 
 extern u8 gPlayerAnim_link_swimer_swim_wait[];
 extern u8 gPlayerAnim_link_normal_fall_wait[];
+
+static int isGroundMovementAction(Player* player)
+{
+    u32 action = (u32)player->actionFunc - (u32)OverlayAddr(0x8083e4d4);
+    return action <= 0x808405c8 - 0x8083e4d4;
+}
 
 void OotForm_SetNow(PlayState* play, Player* player, u8 item)
 {
@@ -202,7 +206,10 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
         Player_SetupActionOoT(play, player, OverlayAddr(0x8084b6c8), 0);
         LinkAnimation_Change(play, &player->skelAnime, swim, 1.f, 0.f, 0.f, ANIMMODE_LOOP, 0.f);
     }
-    else if (sFastHold && !(player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)))
+    /* ISG holds Link in a ground action over empty space. Let idle preserve
+     * that hover without turning an airborne attack into a new hover. */
+    else if (sFastHold && !(player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) &&
+             !(player->meleeWeaponState && isGroundMovementAction(player)))
     {
         Player_SetupActionOoT(play, player, OverlayAddr(0x808421c8), 1);
         LinkAnimation_Change(play, &player->skelAnime, (LinkAnimationHeader*)gPlayerAnim_link_normal_fall_wait,
@@ -358,17 +365,15 @@ void OotForm_LeaveFirstPerson(PlayState* play, Player* player)
 void OotForm_Use(PlayState* play, Player* player, u8 item)
 {
     u8 current = OotPlayerForm();
-    int swimmingMask = (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) && isSwimmingMask(item);
     int firstPerson = inFirstPersonAction(player);
     const u32 blockedActions = PLAYER_STATE1_DEAD | PLAYER_STATE1_CHARGING_SPIN_ATTACK |
-        PLAYER_STATE1_13 | PLAYER_STATE1_14 | PLAYER_STATE1_18 | PLAYER_STATE1_19 |
+        PLAYER_STATE1_13 | PLAYER_STATE1_14 |
         PLAYER_STATE1_21 | PLAYER_STATE1_SHIELDING | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
     if (sTransformFrame || sFastHold || sFlash || sRecovery || !player->actor.draw ||
         player->rideActor || player->csAction || Player_InCsMode(play) || play->transitionTrigger ||
         ((player->stateFlags1 & PLAYER_STATE1_20) && !firstPerson) ||
         (player->stateFlags2 & (PLAYER_STATE2_GRABBED | PLAYER_STATE2_CRAWLING | PLAYER_STATE2_USING_OCARINA)) ||
-        (player->stateFlags1 & ((blockedActions & ~(swimmingMask ?
-            (PLAYER_STATE1_18 | PLAYER_STATE1_19) : 0u)) |
+        (player->stateFlags1 & (blockedActions |
             PLAYER_STATE1_ACTOR_CARRY | PLAYER_ACTOR_STATE_GET_ITEM |
             PLAYER_ACTOR_STATE_TRANSITION | PLAYER_STATE1_TALKING)) ||
         sGoronRoll.curlFrame || OotForm_IsClimbing(player) ||
@@ -383,15 +388,12 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
             return;
         if (player->stateFlags1 & PLAYER_ACTOR_STATE_WATER)
         {
-            if (!swimmingMask &&
+            if (!isSwimmingMask(item) &&
                 !(gOotFormZoraSink && (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND)))
                 return;
         }
         else
         {
-            if (!(player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) &&
-                !(player->state3 & PLAYER_STATE3_3) && !(player->skelAnime.moveFlags & 8))
-                return;
             static const u8 heights[] = { 35, 70, 56, 84 };
             f32 height = target == ITEM_NONE ? *(f32*)sNativeAgeProperties : heights[target - ITEM_OOT_FORM_DEKU];
             CollisionPoly* poly;
@@ -540,8 +542,8 @@ static int useMovementMask(PlayState* play, Player* player, Input* input, int fo
     int firstPerson = formAim || inFirstPersonAction(player);
     if (!inWater && !firstPerson)
     {
-        u32 action = (u32)player->actionFunc - (u32)OverlayAddr(0x8083e4d4);
-        if (action > 0x808405c8 - 0x8083e4d4 || player->heldItemAction != player->itemAction ||
+        int falling = player->actionFunc == OverlayAddr(0x808421c8);
+        if ((!falling && !isGroundMovementAction(player)) || player->heldItemAction != player->itemAction ||
             Player_UsingItem(player) ||
             !((int (*)(Player*))OverlayAddr(0x80834688))(player))
             return 0;

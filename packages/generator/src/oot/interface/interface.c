@@ -279,8 +279,7 @@ void Interface_UpdateButtonsPart2Wrapper(PlayState* play)
         ptr = &gSave.info.equips.buttonItems[i + 1];
         *ptr = buttons[i];
         if (gSaveContext.buttonStatus[i + 1] == BTN_ENABLED &&
-            ((gSave.age == AGE_ADULT && OotFormMaskAgeRequirement(*ptr) == AGE_CHILD) ||
-             (*ptr == ITEM_OOT_FORM_FIERCE_DEITY && !comboFierceDeitySceneAllowed(play->sceneId))))
+            *ptr == ITEM_OOT_FORM_FIERCE_DEITY && !comboFierceDeitySceneAllowed(play->sceneId))
         {
             gSaveContext.buttonStatus[i + 1] = BTN_DISABLED;
             sMaskDisabledButtons |= 1 << i;

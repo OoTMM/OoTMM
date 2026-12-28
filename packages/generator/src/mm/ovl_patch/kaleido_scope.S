@@ -1,5 +1,31 @@
 #include <combo.h>
 
+/* Better equip swap */
+PATCH_START 0x8081c0e0
+  sw      t1,0x20(sp)
+  move    a0,s0
+  jal     KaleidoScope_MoveInventoryCursorY
+   move   a1,s1
+  move    s1,v0
+  lw      t1,0x20(sp)
+  li      t2,0xff
+  .int    0x10000020 /* b 0x8081c180 */
+   li     t9,2
+PATCH_END
+
+PATCH_START 0x808209a4
+  sw      t2,0x28(sp)
+  sw      t3,0x2c(sp)
+  move    a0,s0
+  jal     KaleidoScope_MoveInventoryCursorY
+   move   a1,t1
+  move    t1,v0
+  lw      t2,0x28(sp)
+  lw      t3,0x2c(sp)
+  .int    0x1000001f /* b 0x80820a44 */
+   li     t4,0xff
+PATCH_END
+
 /* Hook into out menu handler */
 KaleidoScope_AfterSetCutsorColor_Trampoline:
   lw      a0,0x40(sp)

@@ -2417,14 +2417,15 @@ void KaleidoScope_DrawQuadEquipment(GraphicsContext* gfxCtx, u32 dlist, int w, i
     }
 }
 
-u8 KaleidoScope_GetSlotAgeRequirement(u16 item, u8 vanillaAgeRequirement)
+u8 KaleidoScope_GetSlotAgeRequirement(u16 item, u8 vanillaAgeRequirement, u16 slot)
 {
     if (item >= 0xff)
     {
         return 0xff;
     }
-    if (item >= ITEM_OOT_FORM_DEKU && item <= ITEM_OOT_FORM_FIERCE_DEITY)
-        return OotFormMaskAgeRequirement(item);
+    u8 slotItem = gSave.info.inventory.items[slot];
+    if (slotItem >= ITEM_OOT_FORM_DEKU && slotItem <= ITEM_OOT_FORM_FIERCE_DEITY)
+        return OotFormMaskAgeRequirement(slotItem);
     if (comboIsTradeBottleOot(item))
     {
         return 9; /* AGE_REQ_NONE */

@@ -8,6 +8,7 @@ ItemPreventEmptyEquip:
   sw      t1, 0x18 (sp)
   sw      v1, 0x14 (sp)
 
+  lhu     a2, 0x246(s0) /* cursorSlot[PAUSE_ITEM] */
   or      a0, t1, zero
   jal     KaleidoScope_GetSlotAgeRequirement
    lbu    a1, 0x00(s1)
@@ -31,14 +32,9 @@ PATCH_START 0x80819e74
   nop
 PATCH_END
 
-/* Item Menu - Bottom Check */
-PATCH_START 0x8081a1dc
-  nop
-PATCH_END
-
-/* Item Menu - Top Check */
-PATCH_START 0x8081a180
-  nop
+/* Better equip swap */
+PATCH_START 0x8081a13c
+  sltiu   s1,s1,1
 PATCH_END
 
 /* Item Menu - Disable "To Equip" on empty slots */
