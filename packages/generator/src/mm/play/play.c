@@ -1042,6 +1042,9 @@ void Play_FastInit(GameState* gs)
 
     if (gComboCtx.isDungeonEntranceSpawn)
     {
+        if (gSave.info.playerData.health == 0)
+            gSave.info.playerData.health = MIN(0x30, gSave.info.playerData.healthCapacity);
+
         gComboCtx.isDungeonEntranceSpawn = 0;
         Entrance_RestoreDungeonRespawn();
     }
