@@ -909,7 +909,6 @@ static int zoraFins(FormStrike* this, PlayState* play, Player* p, Input* input)
     static const ComboImportedPlayerAnimationHeader* const ready[] = {
         &gPlayerAnim_pz_cutterwaitA, &gPlayerAnim_pz_cutterwaitB, &gPlayerAnim_pz_cutterwaitC,
     };
-    const ComboImportedPlayerAnimationHeader* pose = punching ? ready[this->combo] : &gPlayerAnim_pz_cutterwaitanim;
     finish(this, play, p);
     this->base.action = FORM_ACTION_FIN_AIM;
     p->upperLimbRot = p->headLimbRot = (Vec3s){0};
@@ -919,7 +918,7 @@ static int zoraFins(FormStrike* this, PlayState* play, Player* p, Input* input)
     this->base.aiming = 0;
     this->base.aimYaw = p->actor.shape.rot.y;
     this->base.aimPitch = 0;
-    this->base.meleePose = pose;
+    this->base.meleePose = ready[this->combo];
     this->base.meleeFrame = this->poseTime = 0;
     this->finChangeFrame = 0.f;
     this->base.zoraFinFrame = 0.f;
