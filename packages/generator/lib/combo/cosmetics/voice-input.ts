@@ -325,38 +325,12 @@ export async function resolvePlayerVoiceInput(
   }
 
   const pair = await readPlayerVoiceArchive(data);
-  const adult = hasClips(pair.adult);
-  const child = hasClips(pair.child);
-
-  if (adult && child) {
-    return pair;
-  }
-
-  if (adult) {
-    if (slotAge === 'adult') {
-      return pair;
-    }
-
-    return {
-      ...pair, adult: null,
-      child: pair.adult,
-    };
-  }
-
-  if (child) {
-    if (slotAge === 'child') {
-      return pair;
-    }
-
-    return {
-      ...pair, adult: pair.child,
-      child: null,
-    };
-  }
-
-  if (pair.ocarina)
-    return pair;
-  throw new Error('Unable to determine voice archive age');
+  const otherAge = slotAge === 'child' ? 'adult' : 'child';
+  return {
+    ...emptyPair(),
+    ocarina: pair.ocarina,
+    [slotAge]: pair[slotAge] ?? pair[otherAge],
+  };
 }
 
 export function mergePlayerVoiceInputs(
@@ -365,7 +339,7 @@ export function mergePlayerVoiceInputs(
 ): PlayerVoicePair {
   return {
     ocarina: childSlot.ocarina ?? adultSlot.ocarina,
-    child: childSlot.child ?? adultSlot.child,
-    adult: adultSlot.adult ?? childSlot.adult,
+    child: childSlot.child,
+    adult: adultSlot.adult,
   };
 }
