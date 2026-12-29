@@ -1876,7 +1876,10 @@ u32 Door_SetupFirstRoom(PlayState* play, RoomContext* roomCtx)
 #endif
     u32 size = Door_AllocateRooms(play, roomCtx);
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
-        Audio_SetRoomMusic(play, Door_RoomHome(play));
+    {
+        int home = (g.isCredits || gSaveContext.gameMode == GAMEMODE_END_CREDIT) ? -1 : Door_RoomHome(play);
+        Audio_SetRoomMusic(play, home);
+    }
     return size;
 }
 
