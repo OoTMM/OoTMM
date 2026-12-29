@@ -167,6 +167,8 @@ export type EnemyMemoryOptions = OotFormOptions & EnemyRoomOptions & {
   enemyShuffleEeno?: boolean;
 };
 
+export const MM_DINOLFOS_EFFECT_OBJECTS = [0x0a] as const;
+
 const costs = new Map<string, EnemyMemoryCost>();
 
 export function enemyMemoryCost(host: Game, game: Game, actorId: number, params: number, options: EnemyMemoryOptions = {}): EnemyMemoryCost {
@@ -225,7 +227,8 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     shared[`code/${key}`] = Math.max(row.code, port?.code ?? 0);
     if (row.object > 3)
       shared[`model/${game}/${row.object}`] = align(enemyObjectBytes(game, row.object)) + 16;
-    for (const object of port?.objects ?? [])
+    const extraObjects = !foreign && game === 'mm' && id === 0x19 ? MM_DINOLFOS_EFFECT_OBJECTS : port?.objects;
+    for (const object of extraObjects ?? [])
       shared[`model/${game}/${object}`] = align(enemyObjectBytes(game, object)) + 16;
     instances += count * (Math.max(row.instance, align(port?.instance ?? 0) + 16) + (foreign ? 128 : 0));
     actors += count;

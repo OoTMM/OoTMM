@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest';
-import { MM_COSMETIC_SHARED_EXPANSION, mmModelEnemyReserve, mmPatchModelReserve, options } from '@ootmm/core';
+import { MM_COSMETIC_SHARED_EXPANSION, mmModelEnemyReserve, mmPatchModelReserve, nativeEnemyOnDemandObjects, options } from '@ootmm/core';
+import { enemyMemoryCost } from '@ootmm/core/src/enemy-memory';
+
+test.each([
+  ['Octorok ice block', 0x08, 0x167],
+  ['Dinolfos fire breath', 0x19, 0x0a],
+] as const)('MM loads and budgets the model for %s', (_, actor, object) => {
+  expect(nativeEnemyOnDemandObjects('mm', actor, 0)).toContain(object);
+  expect(enemyMemoryCost('mm', 'mm', actor, 0).shared[`model/mm/${object}`]).toBeGreaterThan(16);
+});
 
 test('MM enemy placement leaves room for a model chosen after generation', () => {
   const { cosmetics } = options({ seed: 'ENEMY-MODEL' });
