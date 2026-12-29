@@ -93,7 +93,6 @@ int comboEnemyNativeArenaCurrent(PlayState*);
 int comboEnemyNativeArenaTarget(PlayState*, s16*, u16*);
 u32 comboEnemyNativeSplitKey(PlayState*, s16 actorId);
 #if defined(GAME_OOT)
-void comboEnemyNativeFloorEntry(PlayState*, const ActorEntry*, ActorEntry*);
 int comboMqEnemyPlacementKey(PlayState*, const ActorEntry*, u32*);
 Actor* comboEnemyNativeSkullKidSpawn(ActorContext*, ActorEntry*, PlayState*);
 int comboEnemyNativeArenaTrackTarget(PlayState*, Actor*);

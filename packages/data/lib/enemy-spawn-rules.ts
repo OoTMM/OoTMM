@@ -67,6 +67,8 @@ export type EnemySpawnEncounter = {
   excluded: boolean;
   virtualFloor?: boolean;
   spawnOffset?: [number, number, number];
+  airOffset?: [number, number, number];
+  wallAnchor?: [number, number, number];
   spawnHabitat?: 'ground' | 'air';
   policies: Record<string, EnemySpawnRule>;
 };
@@ -232,7 +234,7 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
   const rules = Object.fromEntries(Object.entries(record(root.rules, 'shared policies')).map(([name, input]) => [name, normalizeRule(name, input)]));
   const encounters: Record<string, EnemySpawnEncounter> = {};
   for (const [id, input] of Object.entries(record(root.encounters ?? {}, 'encounters'))) {
-    const row = object(input, ['game', 'actorId', 'sourceKey', 'locations', 'sharedController', 'minibossEncounter', 'excluded', 'virtualFloor', 'spawnOffset', 'spawnHabitat', 'policies', ...encounterPolicyFields], id);
+    const row = object(input, ['game', 'actorId', 'sourceKey', 'locations', 'sharedController', 'minibossEncounter', 'excluded', 'virtualFloor', 'spawnOffset', 'airOffset', 'wallAnchor', 'spawnHabitat', 'policies', ...encounterPolicyFields], id);
     const game = row.game;
     if (game !== 'oot' && game !== 'mm')
       return fail(id + ': invalid game');
@@ -247,22 +249,22 @@ export function parseEnemySpawnRules(value: unknown): EnemySpawnRules {
     } else if (!spawnPointFromId(id) || !locations.includes(id) || locations.some(point => !spawnPointFromId(point)))
       fail(id + ': invalid physical locations');
     const policies: Record<string, EnemySpawnRule> = {};
-    const placement: Pick<EnemySpawnEncounter, 'spawnOffset' | 'spawnHabitat'> = {};
+    const placement: Pick<EnemySpawnEncounter, 'spawnOffset' | 'airOffset' | 'wallAnchor' | 'spawnHabitat'> = {};
     const goldSkulltula = id.startsWith(game + '/named/' + game + '-gold-');
-    if (goldSkulltula || (id.startsWith('mm/normal/') && row.spawnOffset !== undefined)) {
-      const offset = row.spawnOffset;
+    for (const field of ['spawnOffset', 'airOffset', 'wallAnchor'] as const) {
+      const offset = row[field];
+      if (offset === undefined && !(goldSkulltula && field === 'spawnOffset'))
+        continue;
       if (!Array.isArray(offset) || offset.length !== 3 || !offset.every(Number.isSafeInteger))
-        return fail(id + ': expected spawnOffset [dx, dy, dz]');
-      placement.spawnOffset = [offset[0], offset[1], offset[2]];
-      if (row.spawnHabitat !== undefined) {
-        if (!goldSkulltula)
-          return fail(id + ': spawnHabitat requires a Gold Skulltula source');
-        if (row.spawnHabitat !== 'ground' && row.spawnHabitat !== 'air')
-          return fail(id + ': invalid spawnHabitat');
-        placement.spawnHabitat = row.spawnHabitat;
-      }
-    } else if (row.spawnOffset !== undefined || row.spawnHabitat !== undefined) {
-      return fail(id + ': unsupported fixed placement');
+        return fail(id + ': expected three integers for ' + field);
+      if (field === 'wallAnchor' && (game !== 'mm' || offset[0] < 0 || offset[0] >= 0xffff))
+        return fail(id + ': invalid MM wall polygon');
+      placement[field] = [offset[0], offset[1], offset[2]];
+    }
+    if (row.spawnHabitat !== undefined) {
+      if (row.spawnHabitat !== 'ground' && row.spawnHabitat !== 'air')
+        return fail(id + ': invalid spawnHabitat');
+      placement.spawnHabitat = row.spawnHabitat;
     }
     const local = (name: string, input: unknown) => {
       const body = object(input, [...encounterPolicyFields, 'preserve'], id + ': ' + name);

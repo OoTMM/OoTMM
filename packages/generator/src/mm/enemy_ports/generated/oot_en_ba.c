@@ -216,11 +216,6 @@ void EnBa_Init(Actor* thisx, PlayState* play)
     Vec3f sp38 = D_809B80E4;
     s16 i;
 
-    if ((u16)this->actor.params >= 0xff00 && !comboEnemyTentacleCeiling(play, &this->actor.home.pos))
-    {
-        Actor_Kill(thisx);
-        return;
-    }
     Actor_ProcessInitChain(&this->actor, sInitChain);
     this->actor.world.pos.y = this->actor.home.pos.y + 100.0f;
     for (i = 13; i >= 0; i--)

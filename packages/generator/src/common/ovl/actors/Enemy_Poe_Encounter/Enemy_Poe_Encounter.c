@@ -1,7 +1,6 @@
 #include <combo.h>
 #include <combo/enemy_gold_skulltula.h>
 #include <combo/enemy_native.h>
-#include <combo/enemy_soul_preview.h>
 
 #if defined(GAME_OOT)
 #define POE_SISTER_ID 0x91
@@ -53,8 +52,8 @@ static void encounterUpdate(Actor* actor, PlayState* play)
                 pos.x += 50.f * Math_SinS(yaw);
                 pos.z += 50.f * Math_CosS(yaw);
             }
-            if (!comboEnemyGoldSkulltulaIsTarget(actor) && !comboEnemyFindFloor(play, actor, &pos, 30.f, 50, 0))
-                comboEnemyFindFloor(play, actor, &pos, 30.f, 150, 0);
+            if (!comboEnemyGoldSkulltulaIsTarget(actor))
+                pos.y += 30.f;
             ActorEntry entry = { .id = POE_SISTER_ID, .params = forms[encounter->phase][i],
                 .pos = { pos.x, pos.y, pos.z } };
 #if defined(GAME_MM)

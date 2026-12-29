@@ -67,6 +67,8 @@ static Actor* EnGb2_SpawnOpponent(ActorContext* ctx, Actor* owner, PlayState* pl
         }
         ActorEntry entry = { .id = choice->id, .params = choice->params,
             .pos = { x, y, z }, .rot = { 7, 0x7f, 0x7f } };
+        if (choice->enabled == 2)
+            entry.pos.y += 40;
         u32 segment = gSegments[6];
         family->flags = ENEMY_FAMILY_COMBAT_CHILDREN;
         actor = comboEnemyFamilySpawn(family, ctx, &entry, play, choice->operation);

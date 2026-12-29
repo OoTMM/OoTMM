@@ -103,10 +103,26 @@ static void goldSkulltulaFini(Actor* actor, PlayState* play)
         *at = m->next;
 }
 
-static int goldBatHeight(s16 id)
+#if defined(GAME_OOT)
+# define BIRI_ID ACTOR_EN_BILI
+# define BARI_ID ACTOR_EN_VALI
+# define DRAGONFLY_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x109)
+# define BEE_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x204)
+# define TAKKURI_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x291)
+#else
+# define BIRI_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x034)
+# define BARI_ID (FOREIGN_ENEMY_ACTOR_BASE + 0x063)
+# define DRAGONFLY_ID ACTOR_EN_GRASSHOPPER
+# define BEE_ID ACTOR_EN_BEE
+# define TAKKURI_ID ACTOR_EN_THIEFBIRD
+#endif
+
+static int flyingEnemyHeight(s16 id)
 {
     if (id == ACTOR_EN_FIREFLY)
         return 10;
+    if (id == BIRI_ID)
+        return 12;
 #if defined(GAME_OOT)
     if (id == FOREIGN_ENEMY_ACTOR_BASE + 0x00c)
         return 10;
@@ -120,57 +136,9 @@ static int goldBatHeight(s16 id)
     return 0;
 }
 
-static void goldBatClearance(PlayState* play, Vec3s* anchor, int height)
-{
-    Vec3f pos = { anchor->x, anchor->y, anchor->z };
-    for (int pass = 0; pass < 2; ++pass)
-    {
-        for (int axis = 0; axis < 2; ++axis)
-        {
-            Vec3f from = pos, to = pos, hit;
-            CollisionPoly* wall = NULL;
-            CollisionPoly* other;
-            Vec3f reverseHit;
-            s32 bgId;
-            from.y += pass * height;
-            to.y = from.y;
-            if (axis)
-            {
-                from.z -= 32.f;
-                to.z += 32.f;
-            }
-            else
-            {
-                from.x -= 32.f;
-                to.x += 32.f;
-            }
-            if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &wall, 1, 0, 0, 1, &bgId))
-                wall = NULL;
-            if (BgCheck_EntityLineTest1(&play->colCtx, &to, &from, &reverseHit, &other, 1, 0, 0, 1, &bgId) &&
-                (!wall || fabsf(reverseHit.x - pos.x) + fabsf(reverseHit.z - pos.z) <
-                          fabsf(hit.x - pos.x) + fabsf(hit.z - pos.z)))
-            {
-                wall = other;
-                hit = reverseHit;
-            }
-            if (!wall)
-                continue;
-            f32 nx = wall->normal.x / 32767.f, nz = wall->normal.z / 32767.f;
-            f32 distance = (pos.x - hit.x) * nx + (pos.z - hit.z) * nz;
-            if (distance >= 18.f || distance < -12.f)
-                continue;
-            f32 push = (18.f - distance) / (nx * nx + nz * nz);
-            pos.x += push * nx;
-            pos.z += push * nz;
-        }
-    }
-    anchor->x = pos.x;
-    anchor->z = pos.z;
-}
-
 void comboEnemyGoldBatSpawned(EnemyFamily* family, Actor* actor)
 {
-    int height = goldBatHeight(actor->id);
+    int height = flyingEnemyHeight(actor->id);
     if (!height)
         return;
     for (GoldSkulltulaMonitor* m = sMonitors; m; m = m->next)
@@ -178,22 +146,62 @@ void comboEnemyGoldBatSpawned(EnemyFamily* family, Actor* actor)
         if (&m->family != family)
             continue;
         Vec3f origin = { m->batAnchor.x, m->batAnchor.y, m->batAnchor.z };
-        Vec3f from = origin, to = actor->world.pos;
-        from.y += height;
-        to.y += height;
-        if (!enemyFlightClear(gPlay, &from, &to) || !enemyFlightClear(gPlay, &origin, &actor->world.pos))
-            actor->world.pos = actor->prevPos = actor->home.pos = origin;
+        actor->world.pos = actor->prevPos = actor->home.pos = origin;
         break;
     }
 }
 
-void comboEnemyGoldBatUpdate(PlayState* play, Actor* actor, Vec3f before)
+void comboEnemyCheckWallMovement(PlayState* play, Actor* actor, Vec3f before)
 {
-    int height = goldBatHeight(actor->id);
-    if (!height || !actor->colChkInfo.health)
+    if (!actor->update)
         return;
-    enemyFlightCheckWallAt(play, actor, before, height);
+#if defined(GAME_OOT)
+    const s16 stinger = ACTOR_EN_EIYER;
+#else
+    const s16 stinger = FOREIGN_ENEMY_ACTOR_BASE + 0x03a;
+#endif
+    if (actor->id == BARI_ID)
+    {
+        if (actor->draw && actor->colChkInfo.health)
+            Actor_UpdateBgCheckInfo(play, actor, 0.f, 60.f, 0.f, UPDBGCHECKINFO_FLAG_WALL);
+        return;
+    }
+    if (before.x == actor->world.pos.x && before.z == actor->world.pos.z)
+        return;
+    if (actor->id == stinger && actor->params == 10 && actor->speed < 0.f &&
+        actor->world.pos.y <= actor->home.pos.y + 2.f)
+    {
+        Vec3f from = before, to = actor->world.pos;
+        from.y = to.y = actor->home.pos.y + 16.f;
+        to.x += (to.x - from.x) * 44.f;
+        to.z += (to.z - from.z) * 44.f;
+        Vec3f hit;
+        CollisionPoly* wall;
+        s32 bg;
+        if (BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &wall, 1, 0, 0, 0, &bg))
+        {
+            actor->world.pos.x = before.x;
+            actor->world.pos.z = before.z;
+            Vec3f away = { wall->normal.x, 0.f, wall->normal.z };
+            Vec3f zero = { 0.f, 0.f, 0.f };
+            actor->world.rot.y = Math_Vec3f_Yaw(&away, &zero);
+            if ((to.x - from.x) * away.x + (to.z - from.z) * away.z > 0.f)
+                actor->world.rot.y += 0x8000;
+            actor->shape.rot.y = actor->world.rot.y;
+        }
+        return;
+    }
+    if (!actor->colChkInfo.health)
+        return;
+    int height = flyingEnemyHeight(actor->id);
+    if (height)
+        enemyFlightCheckWallAt(play, actor, before, height);
+    else if (actor->id != ACTOR_EN_CROW && actor->id != ACTOR_EN_BUBBLE &&
+             actor->id != DRAGONFLY_ID && actor->id != BEE_ID && actor->id != TAKKURI_ID)
+        return;
     enemyFlightCheckWallAt(play, actor, before, 0.f);
+    if (actor->id == BIRI_ID)
+        enemyFlightCheckWallAt(play, actor, before, -20.f);
 }
 
 static void goldSkulltulaUpdate(Actor* actor, PlayState* play)
@@ -233,16 +241,20 @@ static void goldSkulltulaUpdate(Actor* actor, PlayState* play)
     if (m->family.started || m->preview)
         return;
 #if defined(GAME_OOT)
-
     if (((u16)actor->params >> 13) == 2 && IS_DAY)
         return;
+#else
+    if (m->choice.operation & 0x8000)
+    {
+        if (!actor->parent)
+            return;
+        actor->parent = NULL;
+        m->choice.operation &= ~0x8000;
+    }
 #endif
     int previous = sSpawning;
     sSpawning = 1;
     ActorEntry entry = { .id = m->choice.id, .pos = m->choice.anchor, .params = m->choice.params };
-    int height = goldBatHeight(entry.id);
-    if (height)
-        goldBatClearance(play, &entry.pos, height);
     m->batAnchor = entry.pos;
 #if defined(GAME_MM)
     entry.rot = (Vec3s){ 7, 0x7f, 0x7f };

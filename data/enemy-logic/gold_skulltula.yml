@@ -1,4 +1,9 @@
+"mm/Ocean Spider House Back":
+  "Ocean Skulltula 2nd Room Webbed Hole": "gs && has_fire_sticks"
+
 "mm/Ocean Spider House Library":
+  "Ocean Skulltula Library Hole Behind Picture": "gs"
+  "Ocean Skulltula Library Hole Behind Cabinet": "gs"
   "Ocean Skulltula Library Behind Picture": "gs"
 
 "mm/Swamp Spider House Main":

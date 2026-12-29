@@ -537,8 +537,6 @@ static void enemyActorCallback(Actor* actor, PlayState* play, u32 callback)
     inDefeatAction = callback == 2 && comboEnemyDefeatState(actor, &instance->defeat, entry->data, instance->defeat.from);
     Vec3f before = actor->world.pos;
     EnemyGroundGuard ground;
-    if (callback == 0 && (flags & FOREIGN_ENEMY_AIR_BOUND))
-        comboEnemyAirPlacement(play, actor, 40.f);
     if (callback == 2)
         comboEnemyGroundGuardBegin(play, actor, &ground);
 #if defined(DEBUG)
@@ -1258,39 +1256,13 @@ static int enemySplitChild(PlayState* play, u32 key, u16* id, u16* params)
     return 0;
 }
 
-static void enemySplitChildPosition(PlayState* play, u16* id, Vec3f* pos)
+static void enemySplitChildPosition(Actor* owner, u16* id, Vec3f* pos)
 {
     if (!(*id & 0x8000))
         return;
     *id &= 0x7fff;
-
-    CollisionPoly* floor = NULL;
-    s32 bgId;
-    Vec3f start = { pos->x, pos->y + 8.f, pos->z };
-    f32 y = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, NULL, &start);
-    if (!floor || !(y > BGCHECK_Y_MIN && y <= start.y))
-        return;
-
-    WaterBox* box;
-    f32 waterY;
-    if (WaterBox_GetSurface1_2(play, &play->colCtx, pos->x, pos->z, &waterY, &box) && waterY > y + 6.f)
-        return;
-
-    Vec3f center = { pos->x, y + 30.f, pos->z };
-    static const Vec3f offsets[] = { { 18.f, 0.f, 0.f }, { -18.f, 0.f, 0.f }, { 0.f, 0.f, 18.f }, { 0.f, 0.f, -18.f } };
-    for (int i = 0; i < ARRAY_COUNT(offsets); ++i)
-    {
-        Vec3f probe = { center.x + offsets[i].x, center.y, center.z + offsets[i].z };
-        Vec3f hit;
-        CollisionPoly* wall = NULL;
-        if (BgCheck_EntityLineTest1(&play->colCtx, &center, &probe, &hit, &wall, 1, 0, 1, 0, &bgId))
-            return;
-        floor = NULL;
-        f32 probeY = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, NULL, &probe);
-        if (!floor || !(fabsf(probeY - y) <= 12.f))
-            return;
-    }
-    pos->y = y;
+    if (owner && owner->floorPoly && owner->floorHeight > BGCHECK_Y_MIN && owner->floorHeight <= pos->y + 8.f)
+        pos->y = owner->floorHeight;
 }
 
 #if defined(GAME_MM)
@@ -1395,16 +1367,7 @@ static int enemyEenoReplaceSplit(Actor* owner, PlayState* play, u32 key)
         positions[i] = origin;
         positions[i].x += 40.f * Math_SinS(yaws[i]);
         positions[i].z += 40.f * Math_CosS(yaws[i]);
-        Vec3f from = origin;
-        Vec3f to = positions[i];
-        from.y += 20.f;
-        to.y += 20.f;
-        Vec3f hit;
-        CollisionPoly* wall = NULL;
-        s32 bgId;
-        if (BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &wall, 1, 0, 1, 0, &bgId))
-            return 0;
-        enemySplitChildPosition(play, &targets[i], &positions[i]);
+        enemySplitChildPosition(owner, &targets[i], &positions[i]);
     }
 
     EnemyNativeSegments scope = { 0 };
@@ -1474,7 +1437,7 @@ static Actor* enemyNativeBariSplit(ActorContext* ctx, PlayState* play, s16 id,
     if (id == ACTOR_EN_BILI && !rx && !rz && !params &&
         enemySplitChild(play, comboEnemyNativeSplitKey(play, ACTOR_EN_VALI), &target, &targetParams))
     {
-        enemySplitChildPosition(play, &target, &pos);
+        enemySplitChildPosition(NULL, &target, &pos);
         int previousLackSoul = g.roomEnemyLackSoul;
         Actor* child = enemyDynamicChild(ctx, play, target, targetParams, &pos, ry, NULL);
         if (child)
@@ -1578,7 +1541,7 @@ static Actor* enemyBariSplit(ActorContext* ctx, PlayState* play, s16 id,
     Vec3f pos = { x, y, z };
     if (valid && enemySplitChild(play, comboEnemyEncounterSplitKey(play, &group), &target, &targetParams))
     {
-        enemySplitChildPosition(play, &target, &pos);
+        enemySplitChildPosition(owner, &target, &pos);
         int previousLackSoul = g.roomEnemyLackSoul;
         Actor* child = enemyDynamicChild(ctx, play, target, targetParams, &pos, ry, NULL);
         if (child)

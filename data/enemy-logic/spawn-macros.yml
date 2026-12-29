@@ -17,6 +17,32 @@
 
 "flying": { habitat: air }
 
+"wide-ground-enemies":
+  - { game: oot, actor: [Big Octo (ported), Flare Dancer] }
+  - { game: mm, actor: [Big Octo (ported), Eyegore] }
+"burrowing-stinger": { game: oot, actor: Ground Stinger }
+"mm-poe-sister": { game: mm, actor: Poe Sister }
+"real-bombchu": { game: mm, actor: Real Bombchu }
+"native-height-ground":
+  - spawn-with-gravity
+  - { game: oot, actor: [Wallmaster, Gerudo Fighter] }
+  - { game: mm, actor: [Wallmaster, Boe, Pirate Fighter, Bio Baba], habitat: ground }
+"ground-without-anchor":
+  all:
+    - { habitat: ground }
+    - not:
+        - { game: oot, actor: Skulltula }
+        - { game: mm, actor: Skullwalltula }
+        - real-bombchu
+        - burrowing-stinger
+"ground-needs-space":
+  all:
+    - ground-without-anchor
+    - not:
+        - spawn-with-gravity
+        - { game: mm, actor: [Wallmaster, Boe, Pirate Fighter] }
+        - { game: oot, actor: [Wallmaster, Gerudo Fighter] }
+
 "water": { habitat: underwater }
 
 "water-surface": { habitat: water-surface }

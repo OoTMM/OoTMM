@@ -37,6 +37,7 @@ typedef struct EnFd
     ColliderJntSph collider;
     ColliderJntSphElement colliderElements[12];
     u8 coreActive;
+    u8 corePosValid;
     s16 initYawToInitPos;
     s16 curYawToInitPos;
     s16 runDir;
@@ -395,6 +396,11 @@ s32 EnFd_SpawnCore(EnFd* this, PlayState* play)
         return false;
     }
 
+    if (!this->corePosValid)
+    {
+        this->corePos = this->actor.world.pos;
+        this->corePos.y += 40.f;
+    }
     if (Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_EN_FW, this->corePos.x, this->corePos.y,
                            this->corePos.z, 0, this->actor.shape.rot.y, 0, this->runDir) == NULL)
     {
@@ -934,6 +940,7 @@ void EnFd_Update(Actor* thisx, PlayState* play)
     {
         EnFd_ColliderCheck(this, play);
     }
+    this->corePosValid = false;
     Actor_MoveXZGravity(&this->actor);
     Actor_UpdateBgCheckInfo(play, &this->actor, 0.0f, 0.0f, 0.0f, UPDBGCHECKINFO_FLAG_2);
     EnFd_Fade(this, play);
@@ -987,6 +994,7 @@ void EnFd_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, 
     if (limbIndex == 21)
     {
         Matrix_MultVec3f(&initialPos, &this->corePos);
+        this->corePosValid = true;
     }
 
     if (limbIndex == 13)

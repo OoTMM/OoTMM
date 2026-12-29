@@ -139,7 +139,7 @@ EXPORT_SYMBOL(ENEMY_CHAOTIC_PLACEMENTS_MM, sChaoticPlacementVrom);
 #endif
 EXPORT_SYMBOL(ENEMY_NATIVE_PLACEMENTS_V1, comboEnemyNativePlacementSpawn);
 EXPORT_SYMBOL(ENEMY_EMPTY_PLACEMENT_V1, comboEnemySkippedRoomSpawn);
-EXPORT_SYMBOL(ENEMY_GROUND_PLACEMENT_V1, comboEnemyNativePlacementSpawn);
+EXPORT_SYMBOL(ENEMY_FIXED_SPAWN_V1, comboEnemyNativePlacementSpawn);
 EXPORT_SYMBOL(ENEMY_NATIVE_PLACEMENT_TRAITS_V1, comboEnemyNativePlacementSpawn);
 
 static NativePlacement* sNativeRows;
@@ -762,8 +762,6 @@ static void nativePlacementInit(Actor* actor, PlayState* play)
     actor->update = state->update;
     actor->fini = state->fini;
     sNativeScope = state;
-    if (state->hadHealth & 2)
-        comboEnemyAirPlacement(play, actor, 40.f);
     if (state->init)
         state->init(actor, play);
 #if defined(GAME_OOT)
@@ -1486,21 +1484,6 @@ Actor* comboEnemyNativeStandaloneSpawn(ActorContext* ctx, ActorEntry* entry, Pla
     return nativePlacementPolicySpawn(ctx, entry, play, operation);
 }
 
-#if defined(GAME_MM)
-static void nativePlacementSnapRatToFloor(PlayState* play, ActorEntry* entry)
-{
-    if ((entry->id & 0x1fff) != ACTOR_EN_RAT)
-        return;
-    Actor probe = { 0 };
-    CollisionPoly* floor = NULL;
-    s32 bgId;
-    Vec3f start = { entry->pos.x, entry->pos.y + 40.f, entry->pos.z };
-    f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, &probe, &start);
-    if (floor && y > -30000.f && y < 30000.f)
-        entry->pos.y = (s16)y + 1;
-}
-#endif
-
 static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, PlayState* play, u32 operation, u32 key)
 {
     NativePlacementState* state = NULL;
@@ -1518,10 +1501,6 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
     {
         return NULL;
     }
-#if defined(GAME_OOT)
-    if ((operation & ENEMY_NATIVE_FLOOR) && !comboEnemyVirtualFloorActive())
-        comboEnemyNativeFloorEntry(play, entry, &copy);
-#endif
     if (traits & ENEMY_NATIVE_UPRIGHT)
     {
 #if defined(GAME_MM)
@@ -1534,19 +1513,6 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
         copy.rot.x = copy.rot.z = 0;
 #endif
     }
-    if (traits & ENEMY_NATIVE_AIR)
-    {
-        Actor proxy;
-        memset(&proxy, 0, sizeof(proxy));
-        proxy.home.pos.x = proxy.world.pos.x = copy.pos.x;
-        proxy.home.pos.y = proxy.world.pos.y = copy.pos.y;
-        proxy.home.pos.z = proxy.world.pos.z = copy.pos.z;
-        comboEnemyAirPlacement(play, &proxy, 40.f);
-        copy.pos.y = proxy.home.pos.y;
-    }
-#if defined(GAME_MM)
-    nativePlacementSnapRatToFloor(play, &copy);
-#endif
     state->operation = base ? base : 14;
     state->resource.original = copy;
     NativePlacementState* previousScope = sNativeScope;
@@ -1579,9 +1545,6 @@ static Actor* nativePlacementTraitsSpawn(ActorContext* ctx, ActorEntry* entry, P
 #else
     if (actor->id == 0x13 || actor->id == 0xa4)
         actor->flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
-#endif
-#if defined(GAME_MM)
-    nativePlacementSnapRatToFloor(play, &copy);
 #endif
     state->operation = base ? base : 14;
     state->hadHealth = (actor->colChkInfo.health != 0) | ((traits & ENEMY_NATIVE_AIR) ? 2 : 0) | ((traits & ENEMY_NATIVE_UPRIGHT) ? 4 : 0);
@@ -1691,13 +1654,7 @@ retrySeed:;
     int virtualFloor = virtualFloorPlacement(record.vrom);
     if (record.operation & ENEMY_NATIVE_GROUND)
     {
-        Vec3f pos = { entry->pos.x, entry->pos.y, entry->pos.z };
         adjusted = *entry;
-        if (!virtualFloor && !comboEnemyVirtualFloorActive() && (comboEnemyFindFloor(play, NULL, &pos, 0.f, 50, 1) ||
-            comboEnemyFindFloor(play, NULL, &pos, 0.f, 150, 1) ||
-            comboEnemyFindFloor(play, NULL, &pos, 0.f, 512, 1)))
-            adjusted.pos = (Vec3s){ pos.x, pos.y, pos.z };
-
 #if defined(GAME_MM)
         adjusted.rot.x &= 0x7f;
         adjusted.rot.z &= 0x7f;
@@ -1749,12 +1706,7 @@ retrySeed:;
         ActorEntry copy = *entry;
         u32 operation = record.operation;
 #if defined(GAME_OOT)
-        if (operation & ENEMY_NATIVE_FLOOR)
-        {
-            if (!virtualFloor && !comboEnemyVirtualFloorActive())
-                comboEnemyNativeFloorEntry(play, entry, &copy);
-            operation &= ~ENEMY_NATIVE_FLOOR;
-        }
+        operation &= ~ENEMY_NATIVE_FLOOR;
         if (!comboOotEnemizerCanSpawn(play, &copy))
         {
             if (chaotic)
@@ -1772,15 +1724,7 @@ retrySeed:;
         return 1;
     }
 #if defined(GAME_OOT)
-    if (record.operation & ENEMY_NATIVE_FLOOR)
-    {
-        if (!virtualFloor && !comboEnemyVirtualFloorActive())
-        {
-            comboEnemyNativeFloorEntry(play, entry, &adjusted);
-            entry = &adjusted;
-        }
-        record.operation &= ~ENEMY_NATIVE_FLOOR;
-    }
+    record.operation &= ~ENEMY_NATIVE_FLOOR;
     if (!comboOotEnemizerCanSpawn(play, entry))
     {
         if (chaotic)
@@ -2150,6 +2094,7 @@ static void enemyGroundLand(Actor* actor)
 
 void comboEnemyCheckFloorCrossing(PlayState* play, Actor* actor, Vec3f before)
 {
+    comboEnemyCheckWallMovement(play, actor, before);
     if (!enemyGroundActive(actor) || !actor->colChkInfo.health || actor->world.pos.y >= before.y ||
         actor->velocity.y > 0.f || comboEnemyBurrows(actor->id))
         return;
@@ -2306,39 +2251,6 @@ void comboEnemyGroundGuardEnd(PlayState* play, EnemyGroundGuard* guard)
 {
     enemyGroundConstrain(play, &guard->steps[0]);
     enemyGroundConstrain(play, &guard->steps[1]);
-}
-
-int comboEnemyAirPlacement(PlayState* play, Actor* actor, f32 clearance)
-{
-    CollisionPoly* floor = NULL;
-    Vec3f probe;
-    f32 height;
-    s32 bgId;
-    if (!play || !actor || !(clearance > 0.f && clearance <= 200.f))
-        return 0;
-    if (comboEnemyGoldSkulltulaSpawning() || comboEnemyGoldSkulltulaIsTarget(actor))
-        return 0;
-    probe = actor->home.pos;
-    if (!(probe.x >= -32768.f && probe.x <= 32767.f &&
-          probe.z >= -32768.f && probe.z <= 32767.f &&
-          probe.y >= -30000.f && probe.y <= 30000.f))
-        return 0;
-    probe.y += 20.f;
-#if defined(GAME_MM)
-    height = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, actor, &probe);
-#else
-    height = BgCheck_EntityRaycastDown4(&play->colCtx, &floor, &bgId, actor, &probe);
-#endif
-    if (!floor || !(height > -30000.f && height < 30000.f) ||
-        height + clearance <= actor->home.pos.y)
-        return 0;
-    actor->home.pos.y = height + clearance;
-    actor->world.pos.y = height + clearance;
-    actor->prevPos.y = height + clearance;
-    actor->floorPoly = floor;
-    actor->floorHeight = height;
-    actor->floorBgId = bgId;
-    return 1;
 }
 
 extern u8 gCurrentSpawnActorNum;

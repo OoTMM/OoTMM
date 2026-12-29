@@ -422,9 +422,11 @@ export class RomBuilder {
     /* Build extra DMA table */
     const extraDmaBuffer = new Uint8Array(this.extraDma.length * 0x10);
     const extraDma = new DmaData(extraDmaBuffer);
-    for (let i = 0; i < this.extraDma.length; ++i) {
-      extraDma.write(i, this.extraDma[i]);
-    }
+    const sorted = [...this.extraDma].sort((a, b) => a.virtStart - b.virtStart);
+    sorted.forEach((entry, i) => extraDma.write(i, entry));
+    const searchable = extraDma.isSearchable();
+    if (!searchable)
+      this.extraDma.forEach((entry, i) => extraDma.write(i, entry));
 
     /* Write extra DMA */
     const extraDmaPaddr = this.addPaddr(extraDmaBuffer.length, 'extra DMA table');
@@ -440,6 +442,8 @@ export class RomBuilder {
     bufWriteU32BE(meta, 0x0c, payloadOot.data.length);
     bufWriteU32BE(meta, 0x10, payloadMm.paddr!);
     bufWriteU32BE(meta, 0x14, payloadMm.data.length);
+    bufWriteU32BE(meta, 0x18, (searchable ? 1 : 0) |
+      (this.dma.oot.isSearchable() ? 2 : 0) | (this.dma.mm.isSearchable() ? 4 : 0));
     this.out.set(meta, this.out.length - meta.length);
 
     /* Patch rom header */

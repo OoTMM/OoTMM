@@ -2,7 +2,7 @@
 #include <combo/enemy_native.h>
 #include <combo/global.h>
 
-#define LilyWaterSurface ((s32 (*)(PlayState*, CollisionContext*, f32, f32, f32*, WaterBox**))0x800ca1ac)
+
 
 typedef struct
 {
@@ -111,18 +111,6 @@ Actor* comboEnemyNativeLilySpawn(ActorContext* ctx, ActorEntry* entry, PlayState
     u8 previous;
     if (!ctx || !entry || !play || ((u16)entry->id & 0x1fff) != 0x13a || (u16)entry->params != 0x0fff)
         return NULL;
-    ActorEntry copy = *entry;
-    Vec3f probe = { copy.pos.x, copy.pos.y + 80.f, copy.pos.z };
-    CollisionPoly* floor = NULL;
-    WaterBox* water;
-    s32 bgId;
-    f32 surface;
-    f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, NULL, &probe);
-    if (LilyWaterSurface(play, &play->colCtx, probe.x, probe.z, &surface, &water) && surface > y)
-        y = surface;
-    if (y > -30000.f)
-        copy.pos.y = y;
-    entry = &copy;
     previous = lilyBegin();
     actor = ((Actor * (*)(ActorContext*, ActorEntry*, PlayState*))0x800bb2d0)(ctx, entry, play);
     lilyEnd(previous);

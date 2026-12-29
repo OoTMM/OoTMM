@@ -13,13 +13,8 @@ typedef struct
     s16 id, yaw, soul;
     u16 params;
     u8 sourceGame, soulGame;
-    struct Actor* actor;
-    Vec3f* position;
-    f32 height;
-    u16 radius;
 } EnemySoulPreviewRequest;
 
-int comboEnemyFindFloor(PlayState*, struct Actor*, Vec3f*, f32, u16, int);
 void comboEnemySoulPreviewGateBegin(void);
 extern u32 gEnemySoulPreviewSerial;
 void comboEnemySoulPreviewObserve(int game, s16 gi, int present, int enemy);

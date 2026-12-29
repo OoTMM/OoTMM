@@ -102,11 +102,3 @@ void comboEnemySoulPreviewReset(void)
     sDispatch = NULL;
     sMissingSoul = 0;
 }
-
-int comboEnemyFindFloor(PlayState* play, Actor* actor, Vec3f* position, f32 height, u16 radius, int grounded)
-{
-    if (!previewLoad())
-        return 0;
-    EnemySoulPreviewRequest request = { .play = play, .actor = actor, .position = position, .height = height, .radius = radius };
-    return sDispatch(grounded ? 5 : 3, &request);
-}

@@ -29,7 +29,7 @@ import {
   enemyIsElevatedSource, enemyPreservesNativeHeight, enemySpawnsWithGravity,
   bossRemainsPreviewId, ODOLWA_BUG, BIG_OCTO, mmAquaticSlot, isSwampBigOcto, enemyIsCarnivorousLily, ootWaterSurfaceSlot, mmWaterSurfaceSlot, tentacleSlotAt, MM_NATIVE_SCENES, isOotEnemizerNativeExtensionChoice, ootNativeChoiceAllows,
   OOT_ENEMIZER, ENEMY_SOURCE_ADDITIONS, ootEnemizerLocationKey, ootFormMemory, ootEnemizerChoiceTarget,
-  enemyPlanVirtualFloor, enemyPlanEncounterId, spawnEncounter, isEmptyEnemyPlacement,
+  enemyPlanVirtualFloor, enemyPlanEncounterId, ootSpawnRegistryId, spawnEncounter, isEmptyEnemyPlacement,
   type EnemyDefinition, type EnemyPlan, type Settings, type Monitor, type BigOctoArenaCombatTargetKey, type NativeArenaCombatTargetKey, type NativeMinibossVariantKey, type OotEnemizerReplacement, type OotEnemizerChoice,
 } from '@ootmm/core';
 import { debugEnemyForms, installDebugEnemyCatalog } from '../enemies/debug-catalog';
@@ -77,9 +77,22 @@ function verifyMmSkullwalltulaSlot(rom: Uint8Array, placement: NonNullable<Enemy
     throw new Error('MM native Skullwalltula requires a certified authored wall slot without cutscene');
 }
 
-function mmSpawnEntryChanges(scene: WaterScene, placement: NonNullable<EnemyPlan[number]['placement']>, delta?: readonly number[]): Change[] {
+function spawnDelta(encounter: ReturnType<typeof spawnEncounter>, target: EnemyDefinition) {
+  if (target.habitat === 'air')
+    return encounter.airOffset ?? encounter.spawnOffset ?? (encounter.spawnHabitat ? undefined : [0, 40, 0]);
+  if (target.habitat === 'ground')
+    return encounter.spawnOffset;
+}
+
+function mmSpawnEntryChanges(scene: WaterScene, row: EnemyPlan[number]): Change[] {
+  const placement = row.placement!;
   const { rom } = scene;
   const { actorOffset, sourceActorId, targetActorId, targetGame, targetParams } = placement;
+  const encounter = spawnEncounter(enemyPlanEncounterId(row));
+  const wall = targetGame === 'mm' && targetActorId === 0x50;
+  const attached = targetGame === 'mm' ? targetActorId === 0x24 : targetActorId === 0xde;
+  const delta = wall || attached || encounter.virtualFloor || mmPreservesBioBabaAnchor(placement) ||
+    mmAquaticTarget(targetGame, targetActorId, targetParams) ? undefined : spawnDelta(encounter, enemyDefinition(row.target));
   const changes = (delta ?? []).map((amount, axis) => {
     const offset = actorOffset + 2 + axis * 2;
     const value = bufReadI16BE(rom, offset) + amount;
@@ -87,6 +100,15 @@ function mmSpawnEntryChanges(scene: WaterScene, placement: NonNullable<EnemyPlan
       throw new Error('MM spawn position outside signed coordinate range');
     return { offset, value: value & 0xffff };
   });
+  if (wall) {
+    const [polygon, dx, dz] = encounter.wallAnchor ?? [-1, 0, 0];
+    const index = polygon + 1;
+    for (const [at, bits] of [[8, index & 0x1ff], [12, index >>> 9]])
+      changes.push({ offset: actorOffset + at, value: (bufReadU16BE(rom, actorOffset + at) & 0x7f) | (bits << 7) });
+    for (const [at, amount] of [[2, dx], [6, dz]])
+      if (amount)
+        changes.push({ offset: actorOffset + at, value: (bufReadI16BE(rom, actorOffset + at) + amount) & 0xffff });
+  }
   const surface = (enemyIsCarnivorousLily(targetGame, targetActorId) || isSwampBigOcto(targetActorId, targetParams))
     && mmWaterSurfaceSlot(actorOffset);
   if (surface) {
@@ -146,8 +168,7 @@ function planExactMmPlacements(rom: Uint8Array, plan: EnemyPlan, foreign: Readon
     }
     writes.set(actorOffset, (bufReadU16BE(rom, actorOffset) & 0xf000) | actorId);
     writes.set(actorOffset + 14, targetParams);
-    const { spawnOffset } = spawnEncounter(enemyPlanEncounterId(row));
-    for (const change of mmSpawnEntryChanges({ rom, addresses: addresses.mm, patch }, placement, preserveAnchor ? undefined : spawnOffset))
+    for (const change of mmSpawnEntryChanges({ rom, addresses: addresses.mm, patch }, row))
       writes.set(change.offset, change.value);
     if (targetGame === 'mm' && targetActorId === 0x1a8)
       writes.set(actorOffset + 4, nativeBigOctoPlacementY(rom, actorOffset, addresses, patch) & 0xffff);
@@ -234,7 +255,7 @@ function exactMmActivationRecords(rom: Uint8Array, plan: EnemyPlan, patch: Patch
       verifyMmSkullwalltulaSlot(rom, placement);
 
     const changes = [
-      ...mmSpawnEntryChanges({ rom, addresses: addresses.mm, patch }, placement, preserveAnchor ? undefined : spawnOffset),
+      ...mmSpawnEntryChanges({ rom, addresses: addresses.mm, patch }, row),
       { offset: actorOffset, value: (bufReadU16BE(rom, actorOffset) & 0xf000) | runtimeId },
       { offset: actorOffset + 14, value: targetParams },
     ];
@@ -385,7 +406,7 @@ function applyExactOotEnemizer(roms: DecompressedRoms, addresses: GameAddresses,
           continue;
         }
       }
-      const entry = prepareOotEnemizerActor(choice, original, key, imported, { rom, addresses: addresses.oot, patch });
+      const entry = prepareOotEnemizerActor(choice, original, key, imported, { rom, addresses: addresses.oot, patch }, virtualFloor);
       if (!entry)
         continue;
       const previous = writes.get(resolved.vrom);
@@ -494,7 +515,7 @@ function ootFlareReplacementPosition(source: Uint8Array, targetActorId: number,
 }
 
 function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array, key: OotEnemizerPhysicalKey,
-  imported?: { actorId: number; params?: number }, scene?: WaterScene): OotEnemizerEntryResult | undefined {
+  imported?: { actorId: number; params?: number }, scene?: WaterScene, virtualFloor = false): OotEnemizerEntryResult | undefined {
   if (original.length !== 16)
     throw Error('Invalid OoT ActorEntry length');
   const locationKey = ootEnemizerLocationKey(key);
@@ -569,6 +590,13 @@ function prepareOotEnemizerActor(choice: OotEnemizerChoice, original: Uint8Array
     !(metadata?.meets as readonly string[] | undefined)?.includes('ABOVE_WATER');
   const falling = !!target && enemySpawnsWithGravity(target.game, target.actorId);
   const raycast = !dryAquatic && (ceiling || waterSurface || grounded || falling || metadata?.skipRaycast || (!imported && id === 0x95)) ? 0 : 32;
+  if (scene && !virtualFloor && !attached && !waterSurface && !flarePosition && !metadata?.position?.length) {
+    const delta = spawnDelta(spawnEncounter(ootSpawnRegistryId(choice.location)), target);
+    delta?.forEach((amount, i) => {
+      const at = 2 + i * 2;
+      bufWriteU16BE(out, at, (bufReadI16BE(out, at) + amount) & 0xffff);
+    });
+  }
   let adjustment = 0;
   if (!imported) {
     if (dryAquatic)
@@ -884,8 +912,8 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
     if (!Number.isInteger(row.operation) || row.operation < 0 || (operation && ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 24, 25, 28, 29, 30, 31, 64, 128, 129, ENEMY_NATIVE_EMPTY].includes(operation)))
       throw new Error('Unsupported native placement operation');
     if (traits & 1024) {
-      if (patch.symbols[game].get('ENEMY_GROUND_PLACEMENT_V1')?.length !== 1)
-        throw Error('Missing safe enemy floor placement runtime');
+      if (patch.symbols[game].get('ENEMY_FIXED_SPAWN_V1')?.length !== 1)
+        throw Error('Missing fixed enemy spawn support');
       const imported = row.targetId >= 0xc00;
       const target = ENEMIES.find(enemy => enemy.game === (imported ? (game === 'oot' ? 'mm' : 'oot') : game) &&
         enemy.actorId === row.targetId - (imported ? 0xc00 : 0) &&
@@ -959,14 +987,14 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
       if (row.targetId !== row.ootPlacement.choice.target.actorId + (imported ? 0xc00 : 0))
         throw new Error('OoT selected actor identity mismatch');
       const expected = prepareOotEnemizerActor(row.ootPlacement.choice, row.original, row.ootPlacement.key,
-        imported ? { actorId: row.targetId, params: row.targetParams } : undefined, { rom, addresses: addresses.oot, patch });
+        imported ? { actorId: row.targetId, params: row.targetParams } : undefined, { rom, addresses: addresses.oot, patch }, row.virtualFloor);
       if (!expected || expected.operation !== row.operation || expected.targetParams !== row.targetParams ||
         !bufEqual(expected.replacement, row.replacement))
         throw new Error('OoT selected placement bytes mismatch');
     }
     if (floor) {
-      if (game !== 'oot' || !row.ootPlacement || patch.symbols.oot.get('ENEMY_NATIVE_FLOOR_V1')?.length !== 1)
-        throw new Error('Missing certified native floor placement adapter');
+      if (game !== 'oot' || !row.ootPlacement || patch.symbols.oot.get('ENEMY_FIXED_SPAWN_V1')?.length !== 1)
+        throw new Error('Missing fixed enemy spawn support');
     }
     if (!Number.isInteger(row.vrom) || row.vrom < 0 || (!row.mq && row.vrom % 4) || sourceOffset < 0 || sourceOffset + 16 > sourceData.length ||
       row.original.length !== 16 || row.replacement.length !== 16 ||
@@ -991,7 +1019,7 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
         verifyNativeOotCallback(patch, 'ENEMY_NATIVE_STALCHILD_V1', 'Stalchild');
       });
     } else if (operation === 5) {
-      if (game !== 'mm' || (patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_V1')?.length !== 1 || patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_WALL_V2')?.length !== 1))
+      if (game !== 'mm' || (patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_V1')?.length !== 1 || patch.symbols.mm.get('ENEMY_NATIVE_SKULLWALLTULA_WALL_V3')?.length !== 1))
         throw new Error('Missing native Skullwalltula attachment adapter');
       validateNativeSkullwalltulaPlacement(game, row);
       verifySource('skullwalltula', () => verifyNativeSkullwalltulaSource(game, rom, addresses, patch));
@@ -2109,6 +2137,8 @@ function validRoomModelId(id: number): boolean {
 
 function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap<string, ForeignEnemyPlacement>,
   supplemental: readonly EnemySupplementalRoom[]): EnemyRoomModelRoster[] {
+  const setupMask = (scene: number, room: number, setup: number) =>
+    scene === 0x53 && room === 1 && setup >= 0 && setup < 4 ? 1 << setup : 0x3ff;
   const rooms = new Map<string, { scene: number; room: number; ids: Map<number, number> }>();
   const add = (scene: number, room: number, ids: readonly number[], halfDays = 0x3ff) => {
     if (!Number.isInteger(scene) || scene < 0 || scene > 112 || !Number.isInteger(room) || room < 0 || (room > 31 && (game !== 'mm' || scene !== 7 || room < 0x113 || room > 0x11f)))
@@ -2142,11 +2172,11 @@ function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap
       throw Error('Invalid room model identity');
     if (row.ootr) {
       const location = row.ootr.location;
-      add(location.scene, location.room, ids);
+      add(location.scene, location.room, ids, setupMask(location.scene, location.room, location.setup));
       for (const alias of row.ootr.aliases) {
         if (alias.length !== 4)
           throw Error('Invalid OoT room model alias');
-        add(alias[0], alias[1], ids);
+        add(alias[0], alias[1], ids, setupMask(alias[0], alias[1], alias[2]));
       }
     } else if (row.placement) {
       const placement = row.placement;
@@ -2177,14 +2207,14 @@ function enemyRoomModelRosters(game: Game, plan: EnemyPlan, foreign: ReadonlyMap
     });
 }
 
-function encodeEnemyRoomModels(game: Game, rows: readonly EnemyRoomModelRoster[]): Uint8Array {
+function encodeEnemyRoomModels(game: Game, rows: readonly EnemyRoomModelRoster[], scheduled: boolean): Uint8Array {
   const modelDataOffset = 16 + rows.length * 16;
   const size = modelDataOffset + rows.reduce((count, row) => count + row.modelIds.length, 0) * 4;
   if (rows.length > 4096 || size > 0x10000)
     throw Error('Enemy room model metadata capacity exceeded');
 
   const data = new Uint8Array(size);
-  data.set(toU32Buffer([0x45524d31, game === 'mm' ? 2 : 1, game === 'oot' ? 0 : 1, rows.length]));
+  data.set(toU32Buffer([0x45524d31, scheduled ? 2 : 1, game === 'oot' ? 0 : 1, rows.length]));
   const maxModels = 128 - (game === 'oot' ? 19 : 35);
   let cursor = 0;
   rows.forEach((row, index) => {
@@ -2201,7 +2231,7 @@ function encodeEnemyRoomModels(game: Game, rows: readonly EnemyRoomModelRoster[]
 
     [row.scene, row.room, cursor, row.modelIds.length].forEach((word, j) => bufWriteU32BE(data, 16 + index * 16 + j * 4, word));
     row.modelIds.forEach((id, j) => bufWriteU32BE(data, modelDataOffset + cursor++ * 4,
-      game === 'mm' ? id | (row.halfDays[j] << 16) : id));
+      scheduled ? id | (row.halfDays[j] << 16) : id));
   });
   return data;
 }
@@ -2251,7 +2281,8 @@ function installEnemyRoomModels(patch: Patchfile, plan: EnemyPlan, foreign: Read
     }
     if (game === 'mm')
       verifyMmEnemyRoomModelSlots(rows, options);
-    const data = encodeEnemyRoomModels(game, rows);
+    const scheduled = game === 'mm' || patch.symbols.oot.has('ENEMY_ROOM_MODEL_SCHEDULE_OOT_V2');
+    const data = encodeEnemyRoomModels(game, rows, scheduled);
     const vrom = game === 'oot' ? 0xd9b00000 : 0xd9b10000;
     if (patch.newFiles.some(file => vrom < file.vrom + file.data.length && file.vrom < vrom + data.length))
       throw Error('Enemy room model metadata VROM collision');
@@ -2443,6 +2474,13 @@ const MM_EXTRA_SETUPS: Readonly<Record<number, number>> = {
 type List = { offset: number; count: number };
 
 type Header = { actors?: List; objects?: List; objectCommand?: number; rooms?: List; alternates?: number };
+
+function goldWaitsForImpact(source: typeof ENEMY_GOLD_SKULLTULA_SOURCES[number]) {
+  if (source.game !== 'mm' || source.slots[0].actorId !== 0x50)
+    return false;
+  const triggers = source.scene === 0x27 ? [16, 17, 21, 24, 29] : [16, 17, 18, 23, 24, 25, 27];
+  return triggers.includes(source.reward);
+}
 
 type Room = {
   start: number; end: number; headers: (Header & EnemyRoomLocation)[]; mq?: boolean;
@@ -3058,17 +3096,20 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
       }
       const choice = dynamicEnemyChoice(game, target, foreign);
       const at = 8 + i * 16;
-      const { spawnOffset, spawnHabitat } = spawnEncounter(enemyPlanEncounterId(row));
+      const { spawnOffset, airOffset, spawnHabitat } = spawnEncounter(enemyPlanEncounterId(row));
       if (!spawnOffset)
         throw Error(`Missing Gold Skulltula spawn offset: ${source.key}`);
       const slot = source.slots[0];
       const rom = slot.mq ? patch.newFiles.find(file => file.name === 'custom/mq_rooms')!.data : roms[game].rom;
-      const anchor = spawnOffset.map((delta, axis) => bufReadI16BE(rom, slot.offset + 2 + axis * 2) + delta);
-      if (!spawnHabitat && target.habitat === 'air')
+      const flying = target.habitat === 'air';
+      const delta = flying && airOffset ? airOffset : spawnOffset;
+      const anchor = delta.map((amount, axis) => bufReadI16BE(rom, slot.offset + 2 + axis * 2) + amount);
+      if (flying && !airOffset && !spawnHabitat)
         anchor[1] += 40;
+      const waitForImpact = goldWaitsForImpact(source) ? 0x8000 : 0;
       if (anchor.some(v => v < -0x8000 || v > 0x7fff))
         throw Error(`Gold Skulltula anchor coordinates exceed signed 16-bit range: ${source.key}`);
-      [source.scene, source.reward, choice.id, choice.params, encounterDynamicOperation(row, choice.operation), ...anchor]
+      [source.scene, source.reward, choice.id, choice.params, encounterDynamicOperation(row, choice.operation) | waitForImpact, ...anchor]
         .forEach((v, j) => bufWriteU16BE(data, at + j * 2, v & 0xffff));
     }
     const vrom = allocatePlacementMetadata(patch, game, data.length, 'Gold Skulltula choice metadata capacity exceeded');
@@ -3290,8 +3331,9 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     const row = plan.find(row => row.kind === 'poe-hut' && row.source === slot.key);
     if (!row)
       return;
-    const choice = dynamicEnemyChoice('mm', enemyDefinition(row.target), foreignTargets);
-    [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), 1].forEach((value, field) =>
+    const target = enemyDefinition(row.target);
+    const choice = dynamicEnemyChoice('mm', target, foreignTargets);
+    [choice.id, choice.params, encounterDynamicOperation(row, choice.operation), target.habitat === 'air' ? 2 : 1].forEach((value, field) =>
       bufWriteU16BE(poeHut, i * 8 + field * 2, value));
     if (!isEmptyEnemyPlacement(row))
       supplementalRooms.push({ game: 'mm', source: row.source, target: row.target, scene: 0x51, room: 0 });
@@ -3353,7 +3395,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
     const choice = dynamicEnemyChoice('oot', target, foreignTargets);
     const grounded = !isEmptyEnemyPlacement(row) && target.habitat === 'ground' && !enemySpawnsWithGravity(target.game, target.actorId);
     const operation = choice.operation | (grounded ? 1024 : 0);
-    [choice.id, choice.params, encounterDynamicOperation(row, operation), 1].forEach((value, field) =>
+    [choice.id, choice.params, encounterDynamicOperation(row, operation), target.habitat === 'air' ? 2 : 1].forEach((value, field) =>
       bufWriteU16BE(burial, i * 8 + field * 2, value));
     if (!isEmptyEnemyPlacement(row))
       supplementalRooms.push({ game: 'oot', source: row.source, target: row.target, scene: slot.scene, room: slot.room });
@@ -3398,7 +3440,7 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
         if (!options?.length)
           continue;
         const alternatives = options.flatMap(option => {
-          const entry = prepareOotEnemizerActor(option, seed.original, key, undefined, { rom: roms.oot.rom, addresses: addresses.oot, patch });
+          const entry = prepareOotEnemizerActor(option, seed.original, key, undefined, { rom: roms.oot.rom, addresses: addresses.oot, patch }, seed.virtualFloor);
           return entry?.operation ? [{ ...seed, ...entry }] : [];
         });
         if (!alternatives.length)
@@ -3593,7 +3635,16 @@ export function patchEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses:
           if (!restored)
             continue;
           changes.push(...restored.changes);
-          const operation = 1 | (needsGroundPlacement(game, bufReadU16BE(rom, restored.actorOffset) & 0x1fff, target) ? 1024 : 0);
+          const grounded = needsGroundPlacement(game, bufReadU16BE(rom, restored.actorOffset) & 0x1fff, target);
+          const operation = 1 | (grounded ? 1024 : 0);
+          const delta = spawnEncounter(enemyPlanEncounterId(pair)).spawnOffset;
+          if (grounded && delta && !enemyPlanVirtualFloor(pair) && (pair.source !== 'mm-pirate-fighter-restored' || header.room === 2)) {
+            delta.forEach((amount, axis) => {
+              const offset = restored.actorOffset + 2 + 2 * axis;
+              if (amount)
+                changes.push({ offset, value: (bufReadI16BE(rom, offset) + amount) & 0xffff });
+            });
+          }
           records.push({ ...nativePlacementRecord(rom, restored.actorOffset, operation, changes, actorId, target.spawnParams), virtualFloor: enemyPlanVirtualFloor(pair) });
           if (imported || nativeEnemyOnDemandObjects(game, target.actorId))
             for (const alias of room.headers)

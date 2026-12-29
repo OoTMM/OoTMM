@@ -215,13 +215,18 @@ static void ArenaUpdate(Actor* actor, PlayState* play)
         }
         else
         {
-            CollisionPoly* floor = NULL;
-            s32 bgId;
-            Vec3f pos = actor->world.pos;
-            pos.y += 100.f;
-            f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, actor, &pos);
-            if (floor && y != BGCHECK_Y_MIN)
-                actor->world.pos.y = y + 8.f;
+            if (sourceId(arena) == ACTOR_EN_BIGSLIME)
+                actor->world.pos.y = -682.f;
+            else
+            {
+                CollisionPoly* floor = NULL;
+                s32 bgId;
+                Vec3f pos = actor->world.pos;
+                pos.y += 100.f;
+                f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, actor, &pos);
+                if (floor && y != BGCHECK_Y_MIN)
+                    actor->world.pos.y = y + 8.f;
+            }
             arena->phase = ARENA_ACTIVE;
         }
     }

@@ -37,12 +37,15 @@ static Actor* burialSpawn(s32 slot, ActorContext* ctx, PlayState* play, s16 id,
         return NULL;
     }
     ActorEntry entry = { choice->id, { x, y, z }, { rx, ry, rz }, choice->params };
-    if ((choice->operation & ENEMY_NATIVE_GROUND) && !(choice->operation & ENEMY_DYNAMIC_VIRTUAL_FLOOR))
+    int airborne = choice->enabled == 2;
+    if (slot < 6)
     {
-        ActorEntry grounded;
-        comboEnemyNativeFloorEntry(play, &entry, &grounded);
-        entry = grounded;
+        entry.pos.x = slot < 2 ? -2030 : -2260;
+        entry.pos.y = airborne ? 56 : 0;
+        entry.pos.z = (slot / 2 == 1 ? -908 : -668) + (slot % 2) * 96;
     }
+    else if (airborne)
+        entry.pos.y += 40;
     u32 segment = gSegments[6];
     Actor* actor = comboEnemyDynamicSpawn(ctx, &entry, play, choice->operation & ~ENEMY_NATIVE_GROUND);
     gSegments[6] = segment;
@@ -657,20 +660,8 @@ static void lilySourceUpdate(Actor* actor, PlayState* play)
         --s->retry;
         return;
     }
-    Vec3f pos = actor->world.pos;
-    CollisionPoly* floor = NULL;
-    s32 bgId;
-    pos.y += 80.f;
-    f32 y = BgCheck_EntityRaycastFloor5_2(play, &play->colCtx, &floor, &bgId, NULL, &pos);
-    if (!floor || y < actor->world.pos.y - 20.f)
-    {
-        s->retry = 15;
-        return;
-    }
-    if (s->choice.id == ACTOR_EN_OKUTA)
-        pos.y = y - 5.f;
-    else
-        pos.y = y + (s->choice.air ? 40.f : 1.f);
+    Vec3f pos = actor->home.pos;
+    pos.y += s->choice.id == ACTOR_EN_OKUTA ? -5.f : (s->choice.air ? 40.f : 1.f);
     ActorEntry entry = { .id = s->choice.id, .pos = { pos.x, pos.y, pos.z }, .rot = { 7, 0x7f, 0x7f }, .params = s->choice.targetParams };
     int previous = sSpawning;
     sSpawning = 1;

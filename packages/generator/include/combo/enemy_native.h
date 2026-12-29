@@ -75,7 +75,7 @@ int comboEnemyVirtualFloorActive(void);
 void comboEnemyNativeCancelInit(Actor*, PlayState*);
 void comboEnemyFamilySpawned(Actor*);
 void comboEnemyGoldBatSpawned(EnemyFamily*, Actor*);
-void comboEnemyGoldBatUpdate(PlayState*, Actor*, Vec3f);
+void comboEnemyCheckWallMovement(PlayState*, Actor*, Vec3f);
 int comboEnemyFamilySpawning(void);
 int comboEnemyFamilyIsGoldSkulltula(Actor*);
 #if defined(GAME_OOT)
@@ -89,7 +89,6 @@ Actor* comboEnemyNativeArenaSpawn(ActorContext*, ActorEntry*, PlayState*);
 Actor* comboEnemyNativeStandaloneSpawn(struct ActorContext*, struct ActorEntry*, struct PlayState*, u32);
 int comboEnemyNativeEnter(struct PlayState* play, EnemyNativeSegments* scope, u32 required);
 void comboEnemyNativeLeave(EnemyNativeSegments* scope);
-int comboEnemyTentacleCeiling(struct PlayState*, Vec3f*);
 u16 comboEnemyNativeIronKnuckleParams(u16);
 void comboEnemyNativeIronKnuckleActivate(struct Actor*, struct PlayState*, u16);
 

@@ -67,11 +67,17 @@ void comboEnemyDependenciesBeginRoom(PlayState* play, ActorEntry* list, u32 coun
         file.vend - file.vstart < 8 || comboDmaLoadFilePartial(header, sDependencyVrom, 0, 8) != 8 ||
         header[0] != 0x45445031 || header[1] > (file.vend - file.vstart - 8) / 16)
         return;
+    ALIGNED(16) EnemyDependency batch[8];
     for (u32 i = 0; i < header[1]; ++i)
     {
-        EnemyDependency data;
-        if (comboDmaLoadFilePartial(&data, sDependencyVrom, 8 + i * 16, 16) != 16)
-            return;
+        u32 slot = i % ARRAY_COUNT(batch);
+        if (!slot)
+        {
+            u32 bytes = MIN(header[1] - i, ARRAY_COUNT(batch)) * sizeof(*batch);
+            if (comboDmaLoadFilePartial(batch, sDependencyVrom, 8 + i * sizeof(*batch), bytes) != bytes)
+                return;
+        }
+        EnemyDependency data = batch[slot];
         if (data.key < key || data.key >= key + count * sizeof(*list) || (data.key - key) % sizeof(*list))
             continue;
         if (data.type < 1 || data.type > 4 || data.hostSlot >= count)

@@ -1276,7 +1276,7 @@ function spawnPointId(location: EnemySpawnLocation, grotto?: number): string {
   return `${location.game}/${layout}/${location.scene ?? '-'}/${location.room ?? '-'}/${location.setup ?? '-'}/${location.slot ?? '-'}`;
 }
 
-function ootSpawnRegistryId(location: OotEnemizerLocation): string {
+export function ootSpawnRegistryId(location: OotEnemizerLocation): string {
   return location.fieldSlot === undefined ? spawnPointId({ ...location, game: 'oot' }) :
     namedSpawnId('oot', OOT_DYNAMIC_PLANNER_SLOTS[location.fieldSlot].key);
 }
@@ -2465,7 +2465,9 @@ function submergedLikeLike(actor: MmActor) {
   return actor.actorId === 0x6c && !!mmAquaticSlot(actor.offset);
 }
 
-function mmSlotTypeAllows({ actor, source }: MmSourceSlot, target: MmEnemy) {
+function mmSlotTypeAllows(scene: MmScene, { actor, source }: MmSourceSlot, target: MmEnemy) {
+  if (enemyDefinition(target.key).habitat === 'air' && spawnEncounter(mmSpawnRegistryId(scene, actor)).spawnHabitat === 'air')
+    return true;
   return mmPlacementTypeAllows(source, target) ||
     (submergedLikeLike(actor) && enemyDefinition(target.key).habitat === 'underwater');
 }
@@ -2492,7 +2494,7 @@ function solveMmSceneGrouped(scene: MmScene, nativeRoster: readonly MmEnemy[], t
     const sources = [...new Set(row.entries.map(e => e.source))];
     const compatible = targetRoster.filter(target => groupAllows(sources, target, undefined, row.entries.map(entry => entry.actor)) &&
       row.entries.every(entry => groupAllows([entry.source], target, entry.actor) &&
-        (ignoreRestrictions || mmSlotTypeAllows(entry, target))));
+        (ignoreRestrictions || mmSlotTypeAllows(scene, entry, target))));
     return groupedEnemyPool(compatible, row.copies,
       target => ({ ...target, spawnParams: target.variables[0] }), weight, next);
   });
@@ -3063,7 +3065,7 @@ function solveMmSceneIndividual(scene: MmScene, nativeRoster: readonly MmEnemy[]
     if (row.planned)
       return [row.planned];
     const pool = targets.filter(target => row.entries.every(entry =>
-      (ignoreRestrictions || mmSlotTypeAllows(entry, target)) && allows([entry.source], target, entry.actor)));
+      (ignoreRestrictions || mmSlotTypeAllows(scene, entry, target)) && allows([entry.source], target, entry.actor)));
     return mmWeightedOrder(pool, next, target => weight(target, row.source));
   });
   const skipped = rows.flatMap((row, i) => pools[i].length ? [] :
@@ -3915,8 +3917,11 @@ export function enemyGoldSkulltulaTargetPool(settings: Settings, source: typeof 
     return [];
   const encounter = spawnEncounter(id);
   const planned = plannedEnemy(settings, id);
-  if (planned)
+  if (planned) {
+    if (encounter.spawnHabitat === 'air' && planned.habitat !== 'air')
+      throw new Error('Gold Skulltula requires a flying enemy at ' + source.location);
     return [planned];
+  }
   const targets = dynamicEnemyPool(settings, source.game, source.game === 'oot' ? 0x95 : 0x39, source.scene, encounter.minibossEncounter)
     .filter(target => !(target.game === 'oot' && target.actorId === 0x63))
     .filter(target => encounter.spawnHabitat === undefined || target.habitat === encounter.spawnHabitat)

@@ -23,7 +23,6 @@ typedef struct
 int comboEnemyBurrows(s16 id);
 void comboEnemyCheckFloorCrossing(PlayState* play, Actor* actor, Vec3f before);
 int comboEnemyAirBound(Actor* actor);
-int comboEnemyAirPlacement(PlayState* play, Actor* actor, f32 clearance);
 void comboEnemyGroundGuardBegin(PlayState* play, Actor* actor, EnemyGroundGuard* guard);
 void comboEnemyGroundGuardBeginNative(Actor* actor, EnemyGroundGuard* guard);
 void comboEnemyGroundGuardEnd(PlayState* play, EnemyGroundGuard* guard);

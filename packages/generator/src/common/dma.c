@@ -94,11 +94,27 @@ static int dmaLookupAlt(DmaEntry* buf, u32 dmaAddr, u32 dmaCount, u32 dmaFlag, u
         return 0;
     rawVromAddr = vromAddr & ~dmaFlag;
     offset = 0;
+    u32 tableBit = !dmaFlag ? 1 : (dmaAddr == OOT_DMA_ADDR ? 2 : 4);
+    int searchable = IO_ReadPhysU32(COMBO_META_ROM + 0x18) & tableBit;
+    if (searchable)
+    {
+        u32 low = 0, high = (dmaCount - 1) / ARRAY_COUNT(sTmpDmaEntries);
+        while (low < high)
+        {
+            u32 mid = (low + high + 1) / 2;
+            if (IO_ReadPhysU32(dmaAddr + mid * sizeof(sTmpDmaEntries)) <= rawVromAddr)
+                low = mid;
+            else
+                high = mid - 1;
+        }
+        offset = low * ARRAY_COUNT(sTmpDmaEntries);
+    }
     for (;;)
     {
-        DMARomToRam((dmaAddr + offset * sizeof(DmaEntry)) | PI_DOM1_ADDR2, sTmpDmaEntries, sizeof(sTmpDmaEntries));
-        offset += ARRAY_COUNT(sTmpDmaEntries);
-        for (int i = 0; i < ARRAY_COUNT(sTmpDmaEntries); ++i)
+        u32 count = MIN(dmaCount - offset, ARRAY_COUNT(sTmpDmaEntries));
+        DMARomToRam((dmaAddr + offset * sizeof(DmaEntry)) | PI_DOM1_ADDR2, sTmpDmaEntries, count * sizeof(DmaEntry));
+        offset += count;
+        for (u32 i = 0; i < count; ++i)
         {
             e = sTmpDmaEntries + i;
 
@@ -114,7 +130,7 @@ static int dmaLookupAlt(DmaEntry* buf, u32 dmaAddr, u32 dmaCount, u32 dmaFlag, u
         }
 
         /* Didn't find the entry - try the next table */
-        if (offset >= dmaCount)
+        if (searchable || offset >= dmaCount)
             return 0;
     }
 }

@@ -33,6 +33,17 @@ export class DmaData {
     return this.buffer.length / 16;
   }
 
+  isSearchable() {
+    let end = 0;
+    for (let i = 0; i < this.count(); ++i) {
+      const { virtStart, virtEnd } = this.read(i);
+      if (virtStart < end || virtEnd < virtStart)
+        return false;
+      end = Math.max(virtEnd, virtStart + 1);
+    }
+    return true;
+  }
+
   data() {
     return this.buffer;
   }

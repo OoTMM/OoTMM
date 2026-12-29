@@ -454,6 +454,8 @@ u16 comboEnemyRoomModelHalfDays(PlayState* play, s32 room, u16 objectId)
 }
 #if defined(GAME_MM)
 EXPORT_SYMBOL(ENEMY_ROOM_MODEL_SCHEDULE_MM_V2, comboEnemyRoomModelHalfDays);
+#else
+EXPORT_SYMBOL(ENEMY_ROOM_MODEL_SCHEDULE_OOT_V2, comboEnemyRoomModelHalfDays);
 #endif
 
 int comboEnemyRoomHasNativeModel(PlayState* play, u16 objectId)
@@ -494,6 +496,10 @@ int comboEnemyRoomModelsPreload(PlayState* play)
 #if defined(GAME_MM)
         u16 days = sRoomModelVersion < 2 ? 0x3ff : model >> 16;
         if (play->actorCtx.halfDaysBit && !(days & play->actorCtx.halfDaysBit))
+            continue;
+#else
+        if (sRoomModelVersion == 2 && (u32)gSaveContext.sceneSetupId < 4 &&
+            !((model >> 16) & (1u << gSaveContext.sceneSetupId)))
             continue;
 #endif
         u32 size = comboLoadObject(NULL, objectId);

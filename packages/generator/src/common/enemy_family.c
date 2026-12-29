@@ -124,29 +124,18 @@ int comboEnemyFamilySetVirtualFloor(EnemyFamily* family, PlayState* play, const 
     floor->header = play->colCtx.colHeader;
     floor->origin = (Vec3f){ entry->pos.x, entry->pos.y, entry->pos.z };
     floor->targetId = entry->id;
-    static const s16 dirs[][2] = {
-        { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
-        { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 },
-    };
-    for (s32 radius = 0; radius <= 384 && !floor->surface; radius += 32)
-        for (u32 i = 0; i < ARRAY_COUNT(dirs); ++i)
+    if (floor->header && floor->header->polyList && floor->header->surfaceTypeList)
+    {
+        for (u32 i = 0; i < floor->header->numPolygons; ++i)
         {
-            Vec3f probe = { floor->origin.x + radius * dirs[i][0], floor->origin.y + 50.f,
-                floor->origin.z + radius * dirs[i][1] };
-            CollisionPoly* poly = NULL;
-            s32 bgId = BGCHECK_SCENE;
-#if defined(GAME_OOT)
-            f32 y = BgCheck_EntityRaycastDown4(&play->colCtx, &poly, &bgId, NULL, &probe);
-#else
-            f32 y = BgCheck_EntityRaycastFloor5(&play->colCtx, &poly, &bgId, NULL, &probe);
-#endif
-            if (poly && bgId == BGCHECK_SCENE && poly->normal.y > 0x6000 &&
-                y >= floor->origin.y - 120.f && y <= floor->origin.y + 50.f)
+            CollisionPoly* poly = &floor->header->polyList[i];
+            if (poly->normal.y > 0x6000 && !(floor->header->surfaceTypeList[poly->type].data[0] & 0x1f00))
             {
                 floor->surface = poly;
                 break;
             }
         }
+    }
     return 1;
 }
 
@@ -426,8 +415,6 @@ static void familyRun(Actor* actor, PlayState* play, int action)
         comboEnemyCheckFloorCrossing(play, actor, before);
     if (action != 2 && actor->update)
         familyFloorClamp(actor, play);
-    if (action == 0 && actor->update && (child->family->flags & ENEMY_FAMILY_GOLD_SKULLTULA))
-        comboEnemyGoldBatUpdate(play, actor, before);
     sFamily = previous;
     if (action == 0 && comboEnemyIsRedeadCorpse(actor) &&
         !(child->family->flags & (ENEMY_FAMILY_GOLD_SKULLTULA | ENEMY_FAMILY_FIELD_STALCHILD |
