@@ -289,16 +289,6 @@
         enter: "false"
         exit: "false"
   exits:
-    "Water Temple Blocks Lower": "true"
-
-"Water Temple Blocks Lower":
-  dungeon: Water
-  exits:
-    "Water Temple Blocks Entrance":
-      access: "(has_explosives && has_goron_bracelet && can_swim) || climb_anywhere || hookshot_anywhere"
-      carry:
-        enter: "false"
-        exit: "false"
     "Water Temple Blocks Exit":
       access: "(has_explosives && has_goron_bracelet && can_swim) || climb_anywhere || hookshot_anywhere"
       carry:
@@ -317,7 +307,14 @@
         enter: "false"
         exit: "false"
   exits:
-    "Water Temple Blocks Lower": "true"
+    "Water Temple Blocks Entrance":
+      access: "(has_explosives && has_goron_bracelet && can_swim) || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "false"
+        exit: "false"
+  locations:
+    "Water Temple Pot Blocks Room 1": "can_swim || can_form_deku || climb_anywhere || hookshot_anywhere"
+    "Water Temple Pot Blocks Room 2": "can_swim || can_form_deku || climb_anywhere || hookshot_anywhere"
 
 "Water Temple Three Water Pillars Room":
   dungeon: Water
