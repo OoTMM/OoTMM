@@ -76,16 +76,32 @@
     "Water Temple Pot Main Room Near Boss 1": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement)) && event(WATER_LEVEL_RESET)) || climb_anywhere"
     "Water Temple Pot Main Room Near Boss 2": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement)) && event(WATER_LEVEL_RESET)) || climb_anywhere"
 
-"Water Temple One Water Pillar Room":
+"Water Temple One Water Pillar Room Near Main":
   dungeon: Water
   transitions:
     "Water Temple One Water Pillar Room Passage to Main":
-      access: "can_swim || can_sink"
+      access: "can_swim_or_sink"
       carry:
         enter: "false"
         exit: "false"
+  exits:
+    "Water Temple One Water Pillar Room Near Dragon Room":
+      access: "can_hit_crystal_switch_close || (is_adult && has_hover_boots)"
+      carry:
+        enter: "false"
+        exit: "false"
+
+"Water Temple One Water Pillar Room Near Dragon Room":
+  dungeon: Water
+  transitions:
     "Water Temple One Water Pillar Room Door to Dragon Room":
       access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  exits:
+    "Water Temple One Water Pillar Room Near Main":
+      access: "has_ranged_weapon || has_bombchu || (is_adult && has_hover_boots)"
       carry:
         enter: "false"
         exit: "false"
