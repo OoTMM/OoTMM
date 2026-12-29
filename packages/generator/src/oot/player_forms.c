@@ -444,7 +444,7 @@ int OotForm_ActorMayUpdate(Actor* actor, Player* player, u32 ocarinaExceptionFla
 {
     if (ocarinaExceptionFlag && !(actor->flags & ocarinaExceptionFlag))
         return 0;
-    if (!sTransformFrame && !sRecovery)
+    if (!OotForm_CutsceneFrame())
         return 1;
     return !actor->update || actor == &player->actor || actor->id == ACTOR_OOT_FORM_TRANSFORM_FX ||
         actor == player->naviActor || actor == player->heldActor || actor->parent == &player->actor;

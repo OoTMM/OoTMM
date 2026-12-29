@@ -2922,28 +2922,6 @@ static void Player_FormChangeDeleteEffects(void)
     }
 }
 
-static Vec3f sTransformPos;
-
-static void Player_FormChangeResetState(Player* this)
-{
-    this->actor.speed = 0.f;
-    this->actor.velocity.x = 0.f;
-    this->actor.velocity.y = 0.f;
-    this->actor.velocity.z = 0.f;
-    this->actor.world.pos.x = sTransformPos.x;
-    this->actor.world.pos.y = sTransformPos.y;
-    this->actor.world.pos.z = sTransformPos.z;
-
-    /*
-     * KLUDGE: This is a workaround for various glitches related to fast-masking
-     * quickly on a shore. Should be fixed properly someday.
-     */
-    this->stateFlags1 ^= 0x08000000;
-    this->stateFlags3 &= ~0x8000;
-
-    Player_FormChangeDeleteEffects();
-}
-
 static void Player_ToggleForm(PlayState* play, Player* link, int form)
 {
     /* Sanity checks */
@@ -2961,6 +2939,8 @@ static void Player_ToggleForm(PlayState* play, Player* link, int form)
     }
     if (link->stateFlags3 & 0x1000)
         return;
+    if (link->actionFunc == OverlayAddr(0x808519fc))
+        return;
 
     /* Toggle form */
     if (gSave.playerForm == form)
@@ -2968,14 +2948,14 @@ static void Player_ToggleForm(PlayState* play, Player* link, int form)
     else
         gSave.playerForm = (u8)form;
 
-    /* Start the process */
-    *((u8*)link + 0xae7) = 0;
+    link->stateFlags1 |= PLAYER_ACTOR_STATE_TRANSFORM | PLAYER_ACTOR_STATE_FROZEN;
+    link->av1.actionVar1 = 1;
     link->actor.update = Player_UpdateForm;
     link->actor.draw = NULL;
-    sTransformPos.x = link->actor.world.pos.x;
-    sTransformPos.y = link->actor.world.pos.y;
-    sTransformPos.z = link->actor.world.pos.z;
-    Player_FormChangeResetState(link);
+    link->actor.speed = 0.f;
+    link->actor.velocity = (Vec3f){ 0 };
+    link->stateFlags3 &= ~PLAYER_STATE3_MM_8000;
+    Player_UpdateForm(link, play);
 }
 
 static s8 sNextForm = -1;
@@ -2992,10 +2972,10 @@ void Player_TryUpdateForm(Player* this, PlayState* play)
     }
     else if (this->actor.update == Player_UpdateForm)
     {
-        Player_FormChangeResetState(this);
+        Player_FormChangeDeleteEffects();
         Player_UpdateForm(this, play);
         if (this->actor.update != Player_UpdateForm)
-            this->stateFlags1 &= ~PLAYER_ACTOR_STATE_FROZEN;
+            this->stateFlags1 &= ~(PLAYER_ACTOR_STATE_TRANSFORM | PLAYER_ACTOR_STATE_FROZEN);
     }
 }
 
