@@ -58,10 +58,10 @@ static ColliderCylinderInit sBody = {
     { 20, 15, -5, { 0, 0, 0 } },
 };
 
-static int Arwing_HitGeometry(PlayState* play, Vec3f* from, Vec3f* to, Vec3f* hit, CollisionPoly** poly)
+static int Arwing_HitGeometry(PlayState* play, Vec3f* from, Vec3f* to, Vec3f* hit, CollisionPoly** poly, int oneFace)
 {
     s32 bgId;
-    return BgCheck_EntityLineTest1(&play->colCtx, from, to, hit, poly, 1, 1, 1, 0, &bgId);
+    return BgCheck_EntityLineTest1(&play->colCtx, from, to, hit, poly, 1, 1, 1, oneFace, &bgId);
 }
 
 static Vec3f Arwing_Velocity(s16 yaw, s16 pitch, f32 speed)
@@ -89,7 +89,7 @@ static void Arwing_Init(Actor* actor, PlayState* play)
                        from.z + actor->velocity.z * .5f };
         Vec3f hit;
         CollisionPoly* poly;
-        if (Arwing_HitGeometry(play, &from, &next, &hit, &poly))
+        if (Arwing_HitGeometry(play, &from, &next, &hit, &poly, 0))
         {
             Actor_Kill(actor);
             return;
@@ -148,7 +148,7 @@ static void Arwing_Retarget(EnemyArwing* wing, PlayState* play, Player* player, 
         }
         Vec3f hit;
         CollisionPoly* poly;
-        if (!Arwing_HitGeometry(play, &actor->world.pos, &candidate, &hit, &poly))
+        if (!Arwing_HitGeometry(play, &actor->world.pos, &candidate, &hit, &poly, 1))
         {
             wing->target = candidate;
         }
@@ -164,7 +164,7 @@ static void Arwing_Retarget(EnemyArwing* wing, PlayState* play, Player* player, 
                 candidate.x += radius * Math_SinS(direction);
                 candidate.z += radius * Math_CosS(direction);
                 candidate.y += i & 1 ? 18.f : 0.f;
-                if (!Arwing_HitGeometry(play, &actor->world.pos, &candidate, &hit, &poly))
+                if (!Arwing_HitGeometry(play, &actor->world.pos, &candidate, &hit, &poly, 1))
                 {
                     wing->target = candidate;
                     break;
@@ -212,7 +212,7 @@ static void Arwing_UpdateDebris(EnemyArwing* wing, PlayState* play)
         Vec3f next = { part->pos.x + part->velocity.x, part->pos.y + part->velocity.y, part->pos.z + part->velocity.z };
         Vec3f hit;
         CollisionPoly* poly;
-        if (Arwing_HitGeometry(play, &part->pos, &next, &hit, &poly))
+        if (Arwing_HitGeometry(play, &part->pos, &next, &hit, &poly, 0))
         {
             part->velocity.x *= -.45f;
             part->velocity.z *= -.45f;
@@ -335,7 +335,8 @@ static void Arwing_Update(Actor* actor, PlayState* play)
                    actor->world.pos.z + actor->velocity.z };
     Vec3f hit;
     CollisionPoly* poly;
-    if (Arwing_HitGeometry(play, &actor->world.pos, &next, &hit, &poly))
+    if (Arwing_HitGeometry(play, &actor->world.pos, &next, &hit, &poly,
+                           wing->state != ARWING_LASER && wing->state != ARWING_CRASHING))
     {
         if (wing->state == ARWING_LASER)
         {

@@ -26,7 +26,7 @@ int comboEnemyClampWall(PlayState* play, Actor* actor, Vec3f from)
     from.y += 18.f;
     to.y += 18.f;
     if (!((AnubisLineTest)AnubisLineTestAddress)(&play->colCtx, &from, &to, &hit, &poly,
-                                                 1, 0, 0, 0, &bgId, actor))
+                                                 1, 0, 0, 1, &bgId, actor))
         return 0;
 
     actor->world.pos.x = from.x;

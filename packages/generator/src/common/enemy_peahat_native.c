@@ -43,7 +43,7 @@ void comboEnemyPeahatLimitCeiling(Actor* actor, PlayState* play, Vec3f from)
         start.y += clearance;
         end.y += clearance;
         if (BgCheck_EntityLineTest1(&play->colCtx, &start, &end, &hit, &poly,
-                                    1, 0, 1, 0, &bgId))
+                                    1, 0, 1, 1, &bgId))
         {
             actor->world.pos.x = from.x;
             actor->world.pos.z = from.z;
