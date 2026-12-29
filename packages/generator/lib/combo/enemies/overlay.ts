@@ -3088,11 +3088,11 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
       throw new Error('Source sound sequence table revision mismatch');
     return rom.slice(audioseq + offset, audioseq + offset + size);
   };
-  const parameters = (source: Game, bank: 3 | 6 = 3) => {
+  const parameters = (source: Game, bank: 0 | 3 | 6 = 3) => {
     const rom = roms[source].rom;
     const ptr = addresses[source].fileFromRAM(source === 'oot' ? 0x8010433c : 0x801db450).addr;
     const base = bufReadU32BE(rom, ptr + bank * 4);
-    const count = bank === 6 ? (source === 'oot' ? 128 : 400) : (source === 'oot' ? 499 : 736);
+    const count = bank === 0 ? OOT_PLAYER_COUNT : bank === 6 ? (source === 'oot' ? 128 : 400) : (source === 'oot' ? 499 : 736);
     const first = addresses[source].fileFromRAM(base), last = addresses[source].fileFromRAM(base + count * 4 - 1);
     if (first.name !== `${source}/code` || last.name !== first.name || last.addr !== first.addr + count * 4 - 1)
       throw new Error('Native SFX parameter table is outside the original code file');
@@ -3119,6 +3119,7 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
   const result = buildHybridEnemySoundBank({
     game, sequence,
     nativeSounds: nativeMetadata.sounds, nativeParameters: parameters(game),
+    formSounds, nativePlayerParameters: formSounds?.size ? parameters('oot', 0) : undefined,
     nativeVoiceParameters: foreignMetadata.sharedSounds.some(s => (s.id >>> 12) === 6 && enemyRequests.includes(s.name)) ? parameters(game, 6) : undefined,
     foreignSequence: sourceSequence(foreign), foreignGraph: foreignMetadata,
     foreignSounds: [...foreignMetadata.sounds, ...foreignMetadata.sharedSounds].map(sound =>
@@ -3133,13 +3134,20 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
     installEnemySoundMap(patch, game, bindings);
     return;
   }
-  const symbols = [2, 3].map(v => `FOREIGN_ENEMY_AUDIO_V${v}_${game.toUpperCase()}`);
-  const symbol = symbols[result.voiceParameters ? 1 : 0];
+  const symbols = [2, 3, 4].map(v => `FOREIGN_ENEMY_AUDIO_V${v}_${game.toUpperCase()}`);
+  const version = result.playerParameters ? 4 : result.voiceParameters ? 3 : 2;
+  const symbol = symbols[version - 2];
   if (symbols.some(s => patch.symPatches.has(s)))
     throw new Error('Foreign enemy audio is already installed');
   if (!patch.symbols[game].has(symbol))
     throw new Error('Rebuild the native payload to include foreign enemy audio support');
   const staged = patch.dup();
+  if (result.playerParameters) {
+    const largePlayerBank = addresses.oot.fileFromRAM(0x80101880);
+    if (roms.oot.rom[largePlayerBank.addr] !== 0)
+      throw new Error('OoT player bank revision mismatch');
+    staged.addPatch(largePlayerBank.name, largePlayerBank.offset, Uint8Array.of(1));
+  }
   if (game === 'oot' && result.voiceParameters && result.voiceParameters.length > 256 * 4) {
     const largeVoiceBank = addresses.oot.fileFromRAM(0x80101886);
     if (roms.oot.rom[largeVoiceBank.addr] !== 0)
@@ -3186,15 +3194,20 @@ function installForeignEnemyAudio(patch: Patchfile, game: Game, requested: Reado
     staged.addNewFile({ name: prefix + name, vrom, data, compressed: false });
     return vrom;
   };
-  const allParams = new Uint8Array(result.parameters.length + (result.voiceParameters?.length ?? 0));
+  const playerOffset = result.parameters.length + (result.voiceParameters?.length ?? 0);
+  const allParams = new Uint8Array(playerOffset + (result.playerParameters?.length ?? 0));
   allParams.set(result.parameters);
   if (result.voiceParameters)
     allParams.set(result.voiceParameters, result.parameters.length);
+  if (result.playerParameters)
+    allParams.set(result.playerParameters, playerOffset);
   const seqVrom = add('sequence', result.sequence), paramsVrom = add('parameters', allParams);
-  const words = [0x46585331, result.voiceParameters ? 3 : 2, game === 'oot' ? 0 : 1, seqVrom, result.sequence.length,
+  const words = [0x46585331, version, game === 'oot' ? 0 : 1, seqVrom, result.sequence.length,
     paramsVrom, result.parameters.length / 4, result.programStart, result.programEnd];
   if (result.voiceParameters)
     words.push(result.voiceParameters.length / 4);
+  if (result.playerParameters)
+    words.push(result.playerParameters.length / 4);
   const pointer = toU32Buffer([add('config', toU32Buffer(words))]);
   staged.addSymbolPatch(symbol, pointer);
   installEnemySoundMap(staged, game, bindings);
@@ -3487,12 +3500,16 @@ function mmComputedDamageVoices(overlay: string): readonly string[] {
   return ['En_Bigslime', 'En_Raf', 'En_Dragon'].includes(overlay) ? VOICE_ENTRIES.mm.map(([name]) => name) : [];
 }
 
+const OOT_PLAYER_COUNT = 224;
+
 type HybridEnemySoundInput = {
   game: Game;
   sequence: Uint8Array;
   nativeSounds: readonly EnemySound[];
   nativeParameters: Uint8Array;
   nativeVoiceParameters?: Uint8Array;
+  nativePlayerParameters?: Uint8Array;
+  formSounds?: ReadonlySet<string>;
   foreignSequence: Uint8Array;
   foreignGraph: SoundSequenceGraph;
   foreignSounds: readonly EnemySound[];
@@ -3582,6 +3599,54 @@ function emitVoiceDispatch(b: SoundAssembler, input: HybridEnemySoundInput, voic
   return parameters;
 }
 
+function emitPlayerDispatch(b: SoundAssembler, input: HybridEnemySoundInput, players: EnemySoundBinding[],
+  linked: Readonly<Record<string, number>>) {
+  if (input.game !== 'oot' || input.nativePlayerParameters?.length !== OOT_PLAYER_COUNT * 4)
+    throw new Error('OoT player sound parameter table revision mismatch');
+  const count = OOT_PLAYER_COUNT + players.length;
+  if (count > 512)
+    throw new Error('OoT player sound bank exceeds its 9-bit index');
+  const parameters = new Uint8Array(count * 4);
+  parameters.set(input.nativePlayerParameters);
+
+  b.label('player-dispatch');
+  b.emit(0x93, 0xc6, 0, 0x65);
+  b.jump(0xfa, 'player-page-0');
+  for (const page of [1, 0]) {
+    b.label(`player-page-${page}`);
+    b.emit(0x64);
+    b.jump(0xf5, `player-positive-${page}`);
+    b.emit(0xc9, 0x7f);
+    b.jump(0xc2, `player-table-${page * 2 + 1}`);
+    b.jump(0xfb, 0x00c3);
+    b.label(`player-positive-${page}`);
+    b.jump(0xc2, page ? 'player-table-2' : 0x00e1);
+    b.jump(0xfb, 0x00c3);
+  }
+  players.forEach((binding, i) => {
+    const { name, id } = binding.source;
+    const params = input.foreignSharedParameters?.[name];
+    if (!params)
+      throw new Error(`Missing form sound parameters: ${name}`);
+    const index = OOT_PLAYER_COUNT + i;
+    binding.target = { name, id: 0x0800 + index };
+    parameters.set(translateEnemySoundParameters(params, 'mm', 'oot', input.mmSpatial), index * 4);
+    b.label(`player-${index}`);
+    // MM surface effects use the original index to select the material layer.
+    b.emit(0xc6, 2, 0xcc, id & 0xff, 0x74, 0xcc, (id & 0x3ff) >>> 7, 0x75, 0xcc, id & 0x7f);
+    b.jump(0xfb, linked[name]);
+  });
+  b.align(2);
+  for (let i = 128; i < 512; ++i) {
+    if (i % 128 === 0)
+      b.label(`player-table-${i / 128}`);
+    b.ptr(i < OOT_PLAYER_COUNT ? bufReadU16BE(input.sequence, 0xe1 + i * 2) : i < count ? `player-${i}` : 'player-silent');
+  }
+  b.label('player-silent');
+  b.emit(0xff);
+  return parameters;
+}
+
 function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   const { game, sequence, nativeSounds, foreignSounds, foreignGraph } = input;
   if (game === foreignGraph.game)
@@ -3610,9 +3675,11 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   const bindings = bindEnemySounds(selected, nativeSounds);
   const imports = bindings.filter(b => b.mode === 'import');
   const voices = imports.filter(b => (b.source.id >>> 12) === 6);
-  const enemies = imports.filter(b => (b.source.id >>> 12) !== 6);
+  const effects = imports.filter(b => (b.source.id >>> 12) !== 6);
+  const players = effects.filter(b => input.formSounds?.has(b.source.name));
+  const enemies = effects.filter(b => !input.formSounds?.has(b.source.name));
   if (!imports.length)
-    return { sequence: sequence.slice(), parameters: input.nativeParameters.slice(), bindings, imports: 0, enemyImports: 0, voiceParameters: undefined, programStart: 0, programEnd: 0 };
+    return { sequence: sequence.slice(), parameters: input.nativeParameters.slice(), bindings, imports: 0, enemyImports: 0, voiceParameters: undefined, playerParameters: undefined, programStart: 0, programEnd: 0 };
   if (nativeCount + enemies.length > 1024)
     throw new Error('Hybrid enemy sound bank exceeds its 10-bit index');
 
@@ -3623,6 +3690,11 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   const resetCall = game === 'oot' ? 0x310e : 0x5634;
   const resetRoutine = game === 'oot' ? 0x7c : 0x76;
   const voiceHook = game === 'oot' ? 0x5fc4 : 0xb2d5;
+  if (players.length) {
+    if (!voices.length)
+      throw new Error('Form audio requires the form voice bank');
+    fingerprint(0xb4, [0x64, 0xf5, 0, 0xc0, 0xc9, 0x7f, 0xc2, 1, 0xe1, 0xfb, 0, 0xc3, 0xc2, 0, 0xe1, 0xe4]);
+  }
   if (voices.length)
     fingerprint(voiceHook, game === 'oot' ?
       [0xcc, 0, 0x71, 0x64, 0xf5, 0x5f, 0xd2] : [0xcc, 0, 0x71, 0x65, 0xc9, 0x7f, 0xb2, 0xb2, 0xfe]);
@@ -3653,6 +3725,7 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
     { mmLayerFlags: true, mmSampleStartZero: true, channelCalls: calls });
   const b = new SoundAssembler(programStart + linked.data.length);
   const voiceParameters = voices.length ? emitVoiceDispatch(b, input, voices, linked.entries) : undefined;
+  const playerParameters = players.length ? emitPlayerDispatch(b, input, players, linked.entries) : undefined;
   const parameters = new Uint8Array((nativeCount + enemies.length) * 4);
   parameters.set(input.nativeParameters);
   if (enemies.length) {
@@ -3725,6 +3798,10 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
   result.set(helperData, sequence.length);
   result.set(linked.data, programStart);
   result.set(tail, programStart + linked.data.length);
+  if (playerParameters) {
+    result[0xb4] = 0xfb;
+    bufWriteU16BE(result, 0xb5, b.address('player-dispatch'));
+  }
   if (voiceParameters) {
     result[voiceHook] = 0xfb;
     bufWriteU16BE(result, voiceHook + 1, b.address('voice-dispatch'));
@@ -3739,7 +3816,7 @@ function buildHybridEnemySoundBank(input: HybridEnemySoundInput) {
     }
   }
   return {
-    sequence: result, parameters, voiceParameters, bindings: bindings as EnemySoundBinding[], imports: imports.length, enemyImports: enemies.length,
+    sequence: result, parameters, voiceParameters, playerParameters, bindings: bindings as EnemySoundBinding[], imports: imports.length, enemyImports: enemies.length,
     programStart, programEnd: programStart + linked.data.length
   };
 }
