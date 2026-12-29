@@ -280,7 +280,7 @@
         enter: "false"
         exit: "false"
 
-"Water Temple Blocks":
+"Water Temple Blocks Entrance":
   dungeon: Water
   transitions:
     "Water Temple Block Room Door to Water Current Room (Waterfalls)":
@@ -288,14 +288,36 @@
       carry:
         enter: "false"
         exit: "false"
-    "Water Temple Block Room Door to Three Water Pillars Room":
-      access: "(has_explosives && has_goron_bracelet) || climb_anywhere || hookshot_anywhere"
+  exits:
+    "Water Temple Blocks Lower": "true"
+
+"Water Temple Blocks Lower":
+  dungeon: Water
+  exits:
+    "Water Temple Blocks Entrance":
+      access: "(has_explosives && has_goron_bracelet && can_swim) || climb_anywhere || hookshot_anywhere"
       carry:
-        enter: "true"
-        exit: "has_explosives && has_goron_bracelet"
+        enter: "false"
+        exit: "false"
+    "Water Temple Blocks Exit":
+      access: "(has_explosives && has_goron_bracelet && can_swim) || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "false"
+        exit: "false"
   locations:
     "Water Temple Pot Blocks Room 1": "true"
     "Water Temple Pot Blocks Room 2": "true"
+
+"Water Temple Blocks Exit":
+  dungeon: Water
+  transitions:
+    "Water Temple Block Room Door to Three Water Pillars Room":
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  exits:
+    "Water Temple Blocks Lower": "true"
 
 "Water Temple Three Water Pillars Room":
   dungeon: Water
