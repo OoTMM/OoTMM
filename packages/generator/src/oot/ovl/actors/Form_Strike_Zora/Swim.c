@@ -339,7 +339,7 @@ void Form_UpdateZoraSwim(FormCombatActor* combat, PlayState* play, Player* playe
     sStartedSink = 0;
     sSwimRecoil &= player->actionFunc == OverlayAddr(0x808427bc) && player->av2.actionVar2 == 1;
     player->underwaterTimer = 0;
-    if (underwaterJump(combat, player) || sSwimRecoil)
+    if (player->unk_6ad == 1 || underwaterJump(combat, player) || sSwimRecoil)
     {
         stopSwim(combat, player, state);
         sInputOwner = NULL;
