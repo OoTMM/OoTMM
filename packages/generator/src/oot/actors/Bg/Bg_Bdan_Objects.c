@@ -37,6 +37,10 @@ static void BgBdanObjects_Update_Hook(Actor* actor, PlayState* play)
     actor->focus.pos = actor->world.pos;
     actor->focus.pos.y += 50.f;
     actor->focus.rot = actor->world.rot;
+    if (actor->room >= 0 && platform->action == (ActorFunc)actorAddr(0xc8, 0x809bc340) &&
+        Flags_GetClear(play, actor->room))
+        platform->action = (ActorFunc)actorAddr(0xc8, 0x809bc39c);
+
     if (owner == actor && actor->id == 0xc8 && comboEnemyNativeArenaTarget(play, &id, &params))
     {
         if (!comboEnemyNativeArenaCurrent(play) || actor->room != play->roomCtx.curRoom.num)

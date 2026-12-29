@@ -776,6 +776,20 @@ function spatialLayout(inside,adjacent,pairs,labeled){
     }
     if(!overlap)break;
   }
+  const placed=[];
+  for(const p of [...cards].sort((a,b)=>Number(!!b.anchor)-Number(!!a.anchor))){
+    const free=(x,y)=>placed.every(q=>Math.abs(q.x-x)>=1||Math.abs(q.y-y)>=1);
+    if(!free(p.x,p.y)){
+      search:for(let ring=1;;ring++){
+        for(let i=0;i<8*ring;i++){
+          const angle=i*Math.PI/(4*ring);
+          const x=p.x+ring*.25*Math.cos(angle),y=p.y+ring*.25*Math.sin(angle);
+          if(free(x,y)){p.x=x;p.y=y;break search;}
+        }
+      }
+    }
+    placed.push(p);
+  }
   for(const e of pairs){
     const a=pos.get(e.from),b=pos.get(e.to);
     const dx=b.x-a.x,dy=b.y-a.y;
@@ -794,13 +808,11 @@ function spatialLayout(inside,adjacent,pairs,labeled){
   }
   const {nodeW,nodeH,placePorts}=cardSize(cards);
   const gapX=nodeW+(labeled?272:70),gapY=nodeH+(labeled?190:78);
-  let zoom=1;
-  for(const {a,b} of springs)zoom=Math.max(zoom,1/Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y),.001));
   const minX=Math.min(...cards.map(p=>p.x)),minY=Math.min(...cards.map(p=>p.y));
   const pad=labeled?164:84;
   for(const p of cards){
-    p.x=(p.x-minX)*zoom*gapX+pad+nodeW/2;
-    p.y=(p.y-minY)*zoom*gapY+pad+nodeH/2;
+    p.x=(p.x-minX)*gapX+pad+nodeW/2;
+    p.y=(p.y-minY)*gapY+pad+nodeH/2;
     placePorts(p);
   }
   const width=Math.max(...cards.map(p=>p.x))+nodeW/2+pad;

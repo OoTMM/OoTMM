@@ -8,6 +8,7 @@
 #include <combo/context.h>
 #include <combo/entrance.h>
 #include <combo/multi.h>
+#include <combo/magic.h>
 
 static void fixSpawn(void)
 {
@@ -84,6 +85,13 @@ void Sram_AfterOpenSave(void)
         SetEventChk(EV_OOT_CHK_DEKU_MIDO_SWORD_SHIELD);
 
     Save_OnLoad();
+
+    gSave.info.playerData.magicLevel = gSave.info.playerData.isMagicAcquired ?
+        (gSave.info.playerData.isDoubleMagicAcquired ? 2 : 1) : 0;
+    gSaveContext.magicCapacity = gSave.info.playerData.magicLevel * 0x30;
+    gSaveContext.magicState = gSaveContext.prevMagicState = MAGIC_STATE_IDLE;
+    gSaveContext.magicTarget = gSaveContext.magicFillTarget = gSave.info.playerData.magic;
+
     fixSpawn();
 }
 

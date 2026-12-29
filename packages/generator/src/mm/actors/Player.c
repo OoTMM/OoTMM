@@ -2949,7 +2949,7 @@ static void Player_ToggleForm(PlayState* play, Player* link, int form)
         gSave.playerForm = (u8)form;
 
     link->stateFlags1 |= PLAYER_ACTOR_STATE_TRANSFORM | PLAYER_ACTOR_STATE_FROZEN;
-    link->av1.actionVar1 = 1;
+    link->av1.actionVar1 = 0;
     link->actor.update = Player_UpdateForm;
     link->actor.draw = NULL;
     link->actor.speed = 0.f;

@@ -5786,6 +5786,8 @@ export function ootWaterSurfaceSlot(key: OotEnemySlot & { mq?: boolean }): Water
 
 export function ootWaterSurfaceTargetAllowed(location: OotEnemySlot & { mq?: boolean }, sourceActorId: number,
   target: Pick<EnemyDefinition, 'game' | 'actorId' | 'spawnParams'> & Partial<Pick<EnemyDefinition, 'habitat'>>): boolean {
+  if (location.scene === 0x54 && target.game === 'mm' && target.actorId === 0x12d && ootWaterSurfaceSlot(location))
+    return false;
   if (isSwampBigOcto(target.actorId, target.spawnParams))
     return !!ootWaterSurfaceSlot(location);
   if (sourceActorId !== 0x1b || !ootWaterSurfaceSlot(location))

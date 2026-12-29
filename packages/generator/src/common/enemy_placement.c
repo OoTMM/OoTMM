@@ -2076,7 +2076,7 @@ int comboEnemyBurrows(s16 id)
         id -= 0xc00;
     if (oot)
     {
-        return id == 0x1c || id == 0x2f || id == 0x3a || id == 0x60 || id == 0xa4 ||
+        return id == 0x1c || id == 0x2f || id == 0x35 || id == 0x3a || id == 0x60 || id == 0xa4 ||
             id == 0xa5 || id == 0x192 || id == 0x195 || id == 0x1b0;
     }
     return id == 0x3b || id == 0xed || id == 0x155 || id == 0x1e6 || id == 0x216;

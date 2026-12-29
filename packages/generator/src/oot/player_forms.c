@@ -179,6 +179,8 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
         Actor_Kill(&outgoing->actor);
         Actor_Destroy(&outgoing->actor, play);
     }
+    if (OotPlayerForm() == ITEM_OOT_FORM_FIERCE_DEITY && item != ITEM_OOT_FORM_FIERCE_DEITY)
+        player->actor.shape.yOffset = 0.f;
     gCustomSave.playerForm = item == ITEM_NONE ? 0 : item - ITEM_OOT_FORM_DEKU + 1;
     if (item == ITEM_OOT_FORM_DEKU)
         player->actor.flags &= ~ACTOR_FLAG_CAN_PRESS_SWITCHES;

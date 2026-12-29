@@ -13,7 +13,6 @@
 #include <combo/global.h>
 #include <combo/interface.h>
 #include <combo/inventory.h>
-#include <combo/magic.h>
 #include <combo/mark.h>
 #include <combo/menu.h>
 #include <combo/message.h>
@@ -823,7 +822,6 @@ void Play_RestoreFaroresWind(const OotFaroreWind* fw)
 void Play_FastInit(GameState* gs)
 {
     u32 entrance;
-    u16 magicCapacity;
 
     /* Normal boot if the game was actually cold-started */
     if (!gComboCtx.valid)
@@ -891,15 +889,6 @@ void Play_FastInit(GameState* gs)
     entrance = gComboCtx.entrance;
     entrance = Play_ApplyCustomEntrance(entrance);
     gSave.entrance = (s32)entrance;
-
-    /* Set magic */
-    magicCapacity = 0;
-    if (gSave.info.playerData.isMagicAcquired)
-        magicCapacity = gSave.info.playerData.isDoubleMagicAcquired ? 0x60 : 0x30;
-    gSaveContext.magicState = MAGIC_STATE_IDLE;
-    gSaveContext.magicCapacity = magicCapacity;
-    gSaveContext.magicFillTarget = gSave.info.playerData.magic;
-    gSaveContext.magicTarget = gSave.info.playerData.magic;
 
     /* Done */
     gComboCtx.valid = 0;

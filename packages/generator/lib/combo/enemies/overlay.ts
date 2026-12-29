@@ -1966,7 +1966,7 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
         nativePort: true,
         sourceOverlayCrc32: actorFacts.program.manifest.sourceCrc32,
         nativeDefeat: compiled.nativeDefeat,
-        groundBound: (root?.habitat === 'ground' && (foreign === 'oot' ? id !== 0x6b : id !== 0x7)) || (foreign === 'oot' && id === 0xe0),
+        groundBound: (root?.habitat === 'ground' && (foreign === 'oot' ? id !== 0x35 && id !== 0x6b : id !== 0x7)) || (foreign === 'oot' && id === 0xe0),
         airBound: root?.habitat === 'air' && !(foreign === 'oot' ? id === 0x37 : id === 0x24),
         sourceDamage: actorFacts.sourceDamage, sourceAudio: actorFacts.sourceAudio, mainKeep: actorFacts.mainKeep || damageEffects,
         subKeep: actorFacts.subKeep, manifest
