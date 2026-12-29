@@ -287,8 +287,6 @@
 
 "Fire Temple Third Floor Lava Room Cage Area":
   dungeon: Fire
-  exits:
-    "Fire Temple Third Floor Lava Room": "true"
   transitions:
     "Fire Temple Third Floor Lava Room Cage Area Door to Above Lava Bridge Room":
       access: "true"
