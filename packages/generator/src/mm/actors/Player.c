@@ -2970,7 +2970,7 @@ void Player_TryUpdateForm(Player* this, PlayState* play)
         Player_ToggleForm(play, this, sNextForm);
         sNextForm = -1;
     }
-    else if (this->actor.update == Player_UpdateForm)
+    else if (this->actor.update == Player_UpdateForm && (this->stateFlags1 & PLAYER_ACTOR_STATE_FROZEN))
     {
         Player_FormChangeDeleteEffects();
         Player_UpdateForm(this, play);
@@ -3034,6 +3034,9 @@ void Player_UseItem(PlayState* play, Player* this, s16 itemId)
             useDefault = 0;
             break;
         case ITEM_MM_MASK_ZORA:
+            if ((this->stateFlags2 & PLAYER_STATE2_MM_800) ||
+                (this->currentBoots == 4 && this->prevBoots == 5))
+                break;
             Player_ToggleFormDelayed(MM_PLAYER_FORM_ZORA);
             useDefault = 0;
             break;

@@ -1248,12 +1248,23 @@ PATCH_VROM 0x0108CD38
 PATCH_END
 
 PATCH_GROUP PG_MM_FAST_MASKS
-/* Skip mask pull out cutscene */
+/* Only the instant loader clears PLAYER_ACTOR_STATE_TRANSFORM before
+ * Player_Init. A native transformation still needs Player_Action_87. */
 PATCH_START 0x80841ebc
-  b .+0x640
-   nop
+  jal Player_FinishMaskInit_Hook
+   move a0,s1
 PATCH_END
 PATCH_GROUP_END
+
+Player_FinishMaskInit_Hook:
+  lw      t0,0xa6c(s0)
+  andi    t0,t0,2
+  bnez    t0,1f
+   move   a1,s0
+  addiu   ra,ra,(0x808424fc - 0x80841ec4)
+1:
+  jr      ra
+   nop
 
 /* Use our item hook */
 PATCH_START 0x8082ff1c
