@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 - Giants knife in MM can now be repaired by medigoron at goron village
 - Add glitch: "Skulltula Elevator"
 - Add trick for jumping to the small slither of space in front of Forest MQ's first room skulltula (on the tree) and then getting past the skulltula using either hammer, bombchu or (if enabled) Skulltula Elevator.
+- Add trick for backwalking with hover boots and backflipping over the spikes on the way to the waterfalls room in Water Temple.
 
 ### Changed
 
