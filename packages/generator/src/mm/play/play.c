@@ -669,6 +669,56 @@ static void Play_ApplyRoomPresets(void)
 
 u32 gGameEntrance;
 void ComboPlayer_ApplyAgeModelTables(void);
+static RespawnData sCycleEntrance;
+
+void Play_RememberCycleEntrance(void)
+{
+    sCycleEntrance = gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE];
+}
+
+static u32 Play_SongOfTimeEntrance(void)
+{
+    if (sCycleEntrance.playerParams && (sCycleEntrance.data & 0x80) && sCycleEntrance.entrance != 0xffff)
+    {
+        sCycleEntrance.tempSwitchFlags = 0;
+        sCycleEntrance.unk_18 = 0;
+        sCycleEntrance.tempCollectFlags = 0;
+        gSharedCustomSave.respawn[CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE] = sCycleEntrance;
+        sCycleEntrance.playerParams = 0;
+        Entrance_RestoreDungeonRespawn();
+        return sCycleEntrance.entrance;
+    }
+    return Play_ApplyCustomEntrance(g.initialEntrance);
+}
+
+static void Play_ResetCycleFromOot(PlayState* play)
+{
+    const MmCycleSceneFlags* flags = &gSaveContext.cycleSceneFlags[SCE_MM_CUTSCENE_MAP];
+    play->sceneId = SCE_MM_CUTSCENE_MAP;
+    play->actorCtx.sceneFlags.chest = flags->chest;
+    play->actorCtx.sceneFlags.switches[0] = flags->switch0;
+    play->actorCtx.sceneFlags.switches[1] = flags->switch1;
+    play->actorCtx.sceneFlags.collectible[0] = flags->collectible;
+    play->actorCtx.sceneFlags.clearedRoom = flags->clearedRoom;
+    _Static_assert(sizeof(play->msgCtx) >= 0x4000 + 15, "Cycle save scratch space");
+    u8* scratch = (u8*)ALIGN16((uintptr_t)&play->msgCtx);
+    play->interfaceCtx.iconItemSegment = scratch;
+    Sram_SaveEndOfCycle(play);
+    gSaveContext.timerStates[TIMER_ID_MOON_CRASH] = 0;
+    gSave.isNight = 0;
+    gSave.cutscene = 0;
+    play->sramCtx.saveBuf = scratch;
+    PrepareSave(&play->sramCtx);
+    Save_Write();
+    play->sramCtx.saveBuf = NULL;
+    play->interfaceCtx.iconItemSegment = NULL;
+    bzero(scratch, 0x4000);
+
+    gSave.entrance = Play_SongOfTimeEntrance();
+    g.isNextEntranceInitialSong = gSave.entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER;
+    fixupOriginalSceneSetup();
+}
+
 void hookPlay_Init(PlayState* play)
 {
     u32 entrance;
@@ -745,14 +795,21 @@ void hookPlay_Init(PlayState* play)
         comboLoadCustomKeep();
     }
 
+    if (gComboCtx.pendingCycleReset)
+    {
+        gComboCtx.pendingCycleReset = 0;
+        Play_ResetCycleFromOot(play);
+    }
+
     if (gSave.entrance == ENTR_MM_TERMINA_FIELD_FROM_CLOCK_TOWN_WEST && gSaveContext.nextCutscene == 0xfff7)
     {
         isEndOfGame = 1;
     }
 
-    if ((gSave.entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER && gLastEntrance == ENTR_MM_CLOCK_TOWN_FROM_SONG_OF_TIME) || gSave.entrance == ENTR_MM_CLOCK_TOWER_MOON_CRASH)
+    if (gSave.entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER && gLastEntrance == ENTR_MM_CLOCK_TOWN_FROM_SONG_OF_TIME)
+        gSave.entrance = Play_SongOfTimeEntrance();
+    else if (gSave.entrance == ENTR_MM_CLOCK_TOWER_MOON_CRASH)
     {
-        /* Song of Time / Moon crash */
         entrance = Play_ApplyCustomEntrance(g.initialEntrance);
         gSave.entrance = entrance;
     }
@@ -811,25 +868,6 @@ void hookPlay_Init(PlayState* play)
     Play_Init(play);
     DungeonControls_Init(play);
     Play_AfterInit(play);
-
-    if (gComboCtx.pendingCycleReset)
-    {
-        gComboCtx.pendingCycleReset = 0;
-        Sram_SaveEndOfCycle(play);
-        gSaveContext.timerStates[TIMER_ID_MOON_CRASH] = 0;
-        gSave.isNight = 0;
-        gSave.cutscene = 0;
-        PrepareSave(&play->sramCtx);
-        Save_Write();
-
-        gSave.entrance = Play_ApplyCustomEntrance(g.initialEntrance);
-        g.isNextEntranceInitialSong = gSave.entrance == ENTR_MM_CLOCK_TOWN_FROM_CLOCK_TOWER;
-        fixupOriginalSceneSetup();
-        play->state.nextGameStateInit = Play_Init;
-        play->state.nextGameStateSize = sizeof(PlayState);
-        play->state.running = 0;
-        return;
-    }
 
     if (gComboCtx.pendingMoonCrash)
     {

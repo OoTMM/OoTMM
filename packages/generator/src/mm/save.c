@@ -2,6 +2,7 @@
 #include <combo/config.h>
 #include <combo/inventory.h>
 #include <combo/entrance.h>
+#include <combo/play.h>
 
 void Sram_AfterOpenSave(void)
 {
@@ -32,7 +33,7 @@ void Sram_SaveEndOfCycle(PlayState* play)
     gOotSave.info.sceneId = SCE_OOT_TEMPLE_OF_TIME;
     gOotSave.entrance = ENTR_OOT_WARP_SONG_TEMPLE;
 
-    /* Erase dungeon respawn data */
+    Play_RememberCycleEntrance();
     comboClearCustomRespawn(CUSTOM_RESPAWN_MODE_DUNGEON_ENTRANCE);
 
     Save_DoSave(play, SF_NOCOMMIT);

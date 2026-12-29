@@ -158,7 +158,14 @@ typedef struct ActorContext
     /* 0x00F */ u8 numLensActors;
     ActorList   actors[12];
     /* 0x0A0 */ Actor* lensActors[32]; /* LENS_ACTOR_MAX // Draws up to LENS_ACTOR_MAX number of invisible actors */
-    char        unk_120[0xc4];
+    char        unk_120[0x98];
+    /* 0x1B8 */ struct {
+        u32 switches[4];
+        u32 chest;
+        u32 clearedRoom;
+        u32 clearedRoomTemp;
+        u32 collectible[4];
+    } sceneFlags;
     /* 0x1E4 */ TitleCardContext titleCtx;
     /* 0x1F4 */ PlayerImpact playerImpact;
     char        unk_208[0x4c];
@@ -170,6 +177,7 @@ ActorContext;
 
 ASSERT_OFFSET(ActorContext, actors,            0x010);
 ASSERT_OFFSET(ActorContext, unk_120,           0x120);
+ASSERT_OFFSET(ActorContext, sceneFlags,        0x1b8);
 ASSERT_OFFSET(ActorContext, titleCtx,          0x1e4);
 ASSERT_OFFSET(ActorContext, elegyStatues,      0x254);
 ASSERT_OFFSET(ActorContext, isOverrideInputOn, 0x268);

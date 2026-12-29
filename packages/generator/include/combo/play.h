@@ -31,6 +31,8 @@ typedef enum TransitionMode
 
 #if defined(GAME_OOT)
 int Play_ExpandMQ(PlayState* play, int sceneId);
+#else
+void Play_RememberCycleEntrance(void);
 #endif
 int Play_MergeMQ(int sceneId);
 
