@@ -918,7 +918,7 @@ spawns:
     - { room: 6, enemy: Shell Blade, slots: [2, 3] }
     - { room: 6, enemy: Skullfish, slots: [6] }
     - { room: 6, enemy: Real Bombchu, slots: [7] }
-    - { room: 8, enemy: Skulltula, slots: [7], encounter: MM_GBT_WATER_WHEEL_SKULLTULA }
+    - { room: 8, enemy: Skulltula, slots: [7], encounter: MM_GBT_WATER_WHEEL_SKULLTULA, deny: mm-native/Snapper }
     - { room: 8, enemy: Skulltula, slots: [8, 9] }
     - { room: 10, enemy: ChuChu, slots: [0, 1, 2] }
     - { room: 10, enemy: Real Bombchu, slots: [3] }
@@ -3624,7 +3624,6 @@ policies:
     allow:
       - mm-native/MadScrub
       - { game: mm, actor: Tektite, params: [0xffff, 0xfffe] }
-      - mm-native/Nejiron
       - mm-native/RealBombchu
       - mm-native/Boe
       - mm-native/Shabom
@@ -5715,6 +5714,9 @@ policies:
       - { game: mm }
     when: { field: source.actorId, equals: mm/Eyegore }
     deny:
+      - { game: oot, actor: Lizalfos }
+      - { game: oot, actor: Dinolfos }
+      - { game: mm, actor: Dinolfos }
       - { game: mm, actor: Garo }
       - { game: mm, actor: Garo Master }
       - { game: oot, actor: Gerudo Fighter }
