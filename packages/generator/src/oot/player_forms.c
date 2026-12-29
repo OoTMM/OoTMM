@@ -151,6 +151,11 @@ static int isGroundMovementAction(Player* player)
     return action <= 0x808405c8 - 0x8083e4d4;
 }
 
+static int isBombHovering(Player* player)
+{
+    return player->meleeWeaponState && isGroundMovementAction(player);
+}
+
 void OotForm_SetNow(PlayState* play, Player* player, u8 item)
 {
     int refreshIdle = !sTransformFrame && !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
@@ -206,10 +211,8 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
         Player_SetupActionOoT(play, player, OverlayAddr(0x8084b6c8), 0);
         LinkAnimation_Change(play, &player->skelAnime, swim, 1.f, 0.f, 0.f, ANIMMODE_LOOP, 0.f);
     }
-    /* ISG holds Link in a ground action over empty space. Let idle preserve
-     * that hover without turning an airborne attack into a new hover. */
     else if (sFastHold && !(player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) &&
-             !(player->meleeWeaponState && isGroundMovementAction(player)))
+             !isBombHovering(player))
     {
         Player_SetupActionOoT(play, player, OverlayAddr(0x808421c8), 1);
         LinkAnimation_Change(play, &player->skelAnime, (LinkAnimationHeader*)gPlayerAnim_link_normal_fall_wait,
@@ -380,6 +383,9 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
         OotForm_CombatAction(play) == FORM_ACTION_WATER_FAIL ||
         play->activeCamId != CAM_ID_MAIN || !OotForm_MaskAllowed(play, item))
         return;
+    if (!(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
+        !(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && !isBombHovering(player))
+        return;
     u8 target = current == item ? ITEM_NONE : item;
     int fast = Config_Flag(CFG_MM_FAST_MASKS);
     if (!fast)
@@ -542,8 +548,7 @@ static int useMovementMask(PlayState* play, Player* player, Input* input, int fo
     int firstPerson = formAim || inFirstPersonAction(player);
     if (!inWater && !firstPerson)
     {
-        int falling = player->actionFunc == OverlayAddr(0x808421c8);
-        if ((!falling && !isGroundMovementAction(player)) || player->heldItemAction != player->itemAction ||
+        if (!isGroundMovementAction(player) || player->heldItemAction != player->itemAction ||
             Player_UsingItem(player) ||
             !((int (*)(Player*))OverlayAddr(0x80834688))(player))
             return 0;

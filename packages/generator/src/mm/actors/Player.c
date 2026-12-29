@@ -2922,13 +2922,6 @@ static void Player_FormChangeDeleteEffects(void)
     }
 }
 
-int Player_CanStartItemActionOffGround(Player* player)
-{
-    return (player->actor.bgCheckFlags & (BGCHECKFLAG_GROUND | BGCHECKFLAG_GROUND_TOUCH)) ||
-        (player->unk_AA5 == 5 && player->itemAction >= PLAYER_IA_MASK_TRANSFORMATION_MIN &&
-         player->itemAction <= PLAYER_IA_MASK_MAX);
-}
-
 static Vec3f sTransformPos;
 
 static void Player_FormChangeResetState(Player* this)
@@ -2960,9 +2953,12 @@ static void Player_ToggleForm(PlayState* play, Player* link, int form)
         return;
     if (link->stateFlags1 & 0x20707080)
         return;
-    if ((link->stateFlags1 & (PLAYER_ACTOR_STATE_JUMPING | PLAYER_STATE1_MM_80000)) &&
-        (link->actor.bgCheckFlags & BGCHECKFLAG_WATER))
-        return;
+    if (link->stateFlags1 & (PLAYER_ACTOR_STATE_JUMPING | PLAYER_STATE1_MM_80000))
+    {
+        if (!link->meleeWeaponState || !(link->actor.bgCheckFlags & BGCHECKFLAG_GROUND_TOUCH) ||
+            (link->actor.bgCheckFlags & BGCHECKFLAG_WATER))
+            return;
+    }
     if (link->stateFlags3 & 0x1000)
         return;
 
