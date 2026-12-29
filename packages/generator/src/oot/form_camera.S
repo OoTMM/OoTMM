@@ -19,8 +19,17 @@ OotForm_AimCameraParameters:
   beq   t9,at,.LaimCameraParameters_Deku
    nop
   li    at,10
+  beq   t9,at,.LaimCameraParameters_Fins
+   li   at,7
   bne   t9,at,.LaimCameraParameters_End
    nop
+  /* Underwater AIM_ADULT uses bow offsets. Match land fin aim instead. */
+  lui   at,0x4059
+  ori   at,at,0x999a /* 5% of Zora's 68-unit height */
+  sw    at,0x00(s0)
+  sw    zero,0x14(s0)
+  sw    zero,0x18(s0)
+.LaimCameraParameters_Fins:
   lui   at,0x42c8 /* 100.0f */
   sw    at,0x04(s0)
   sw    at,0x08(s0)

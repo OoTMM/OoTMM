@@ -463,6 +463,7 @@ enum
     FORM_CAM_TALK = 3,
     FORM_CAM_BATTLE = 4,
     FORM_CAM_FIRST_PERSON = 6,
+    FORM_CAM_AIM_ADULT = 7,
     FORM_CAM_Z_AIM = 8,
     FORM_CAM_FIN_AIM = 10,
     FORM_CAM_DEKU_AIM = 11,
@@ -637,6 +638,8 @@ static s16 Form_AimCameraMode(FormCombatActor* combat, Camera* camera, s16 mode)
             if (FORM_MASK == ITEM_OOT_FORM_ZORA)
             {
                 gOotFormAimCamera = camera;
+                if (camera->setting == CAM_SET_NORMAL3)
+                    return FORM_CAM_AIM_ADULT;
                 return FORM_CAM_FIN_AIM;
             }
             if (combat->bubbleAimMode != FORM_BUBBLE_AIM_FREE)
