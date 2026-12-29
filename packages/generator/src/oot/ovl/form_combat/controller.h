@@ -231,6 +231,7 @@ static void Strike_Init(FormStrike* this, PlayState* play)
     gFlowerPlacerDebugDraw = FlowerPlacer_Draw;
 #endif
     gFormGetItemCamera = Form_GetItemCamera;
+    sBurnVoidTimer = 0;
     gFormUpdateBodyBurn = Form_UpdateBodyBurn;
     gFormUpdateHud = Form_UpdateHud;
     this->base.input = combatInput;

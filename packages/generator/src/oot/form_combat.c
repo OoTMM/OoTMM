@@ -43,7 +43,7 @@ static void formBodyBurn(PlayState* play, Player* player)
     if (player->actor.id == ACTOR_PLAYER &&
         (form == ITEM_OOT_FORM_DEKU || form == ITEM_OOT_FORM_ZORA))
     {
-        if (gFormUpdateBodyBurn)
+        if (gFormUpdateBodyBurn && !OotForm_CutsceneFrame())
             gFormUpdateBodyBurn(play, player);
         return;
     }

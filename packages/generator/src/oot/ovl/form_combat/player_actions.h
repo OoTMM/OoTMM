@@ -50,6 +50,8 @@ static void queuePose(PlayState* play, const ComboImportedPlayerAnimationHeader*
         ((QueueFrame)0x8008b4c4)(play, animation, frame % length, 22, joints);
 }
 
+static u8 sBurnVoidTimer;
+
 static void Form_UpdateBodyBurn(PlayState* play, Player* player)
 {
     if (player->stateFlags1 & PLAYER_STATE1_DEAD)
@@ -59,13 +61,13 @@ static void Form_UpdateBodyBurn(PlayState* play, Player* player)
     for (unsigned i = 0; i < ARRAY_COUNT(player->flameTimers); ++i)
         EffectSsFireTail_SpawnFlameOnPlayer(play, 0.2f, i, 0.3f);
 
-    if (player->skelAnime.animation != (void*)&gPlayerAnim_form_deku_zora_burn)
+    if (!sBurnVoidTimer)
     {
         if (!(player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) || player->csAction ||
             play->transitionTrigger || Player_InCsMode(play))
             return;
         player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
-        player->av2.actionVar2 = 0;
+        sBurnVoidTimer = 10;
         LinkAnimation_Change(play, &player->skelAnime,
             (LinkAnimationHeader*)&gPlayerAnim_form_deku_zora_burn,
             1.f, 0.f, 84.f, ANIMMODE_ONCE, -6.f);
@@ -297,11 +299,13 @@ static void Form_TriggerVoidOut(PlayState* play)
 
 static int Form_RunPlayerAction(FormCombatActor* combat, PlayState* play, Player* player)
 {
-    if (player->isBurning &&
-        player->skelAnime.animation == (void*)&gPlayerAnim_form_deku_zora_burn)
+    if (sBurnVoidTimer)
     {
-        LinkAnimation_Update(play, &player->skelAnime);
-        if (++player->av2.actionVar2 >= 10)
+        if (player->skelAnime.animation == (void*)&gPlayerAnim_form_deku_zora_burn)
+            LinkAnimation_Update(play, &player->skelAnime);
+        if (sBurnVoidTimer > 1)
+            --sBurnVoidTimer;
+        else
             Form_TriggerVoidOut(play);
         return 1;
     }
