@@ -38,6 +38,15 @@ typedef enum BadBatBodyPart
     BAD_BAT_BODYPART_MAX
 } BadBatBodyPart;
 
+typedef struct
+{
+    StaticLookup layers[8];
+    SSNode nodes[64];
+    StaticLookup* column;
+    Vec3f center;
+    u16 count;
+} BatTerrain;
+
 typedef struct EnBat
 {
     Actor actor;
@@ -54,6 +63,10 @@ typedef struct EnBat
     f32 drawDmgEffAlpha;
     Vec3f bodyPartsPos[BAD_BAT_BODYPART_MAX];
     ColliderSphere collider;
+    Vec3f lastBgCheck;
+    u8 canCoast;
+    u8 checkPhase;
+    BatTerrain terrain;
 } EnBat;
 
 #undef ACTOR_EN_CLEAR_TAG
@@ -265,6 +278,7 @@ void EnBat_Init(Actor* thisx, PlayState* play)
     ActorShape_Init(&thisx->shape, 2000.0f, ActorShadow_DrawCircle, 25.0f);
 
     this->animationFrame = Rand_ZeroOne() * 9.0f;
+    this->checkPhase = this->animationFrame & 3;
 
     this->paramFlags = BAD_BAT_GET_PARAMFLAGS(thisx);
     this->switchFlag = BAD_BAT_GET_SWITCH_FLAG(thisx);
@@ -661,6 +675,93 @@ void EnBat_UpdateDamage(EnBat* this, PlayState* play)
     }
 }
 
+static int EnBat_FilterList(BatTerrain* cache, CollisionContext* ctx, u16 head, SSList* out)
+{
+    CollisionHeader* mesh = ctx->colHeader;
+    u16* link = &out->head;
+    u32 remaining = ctx->polyNodes.count;
+    while (head != 0xffff)
+    {
+        if (head >= ctx->polyNodes.count || !remaining--)
+            return 0;
+        SSNode node = ctx->polyNodes.tbl[head];
+        head = node.next;
+        if ((u16)node.polyId >= mesh->numPolygons)
+            return 0;
+        CollisionPoly* poly = &mesh->polyList[node.polyId];
+        u16 ia = poly->vtxData[0] & 0x1fff;
+        u16 ib = poly->vtxData[1] & 0x1fff;
+        u16 ic = poly->vtxData[2];
+        if (ia >= mesh->numVertices || ib >= mesh->numVertices || ic >= mesh->numVertices)
+            return 0;
+        Vec3s* a = &mesh->vtxList[ia];
+        Vec3s* b = &mesh->vtxList[ib];
+        Vec3s* c = &mesh->vtxList[ic];
+        if ((a->x < cache->center.x - 72 && b->x < cache->center.x - 72 && c->x < cache->center.x - 72) ||
+            (a->x > cache->center.x + 72 && b->x > cache->center.x + 72 && c->x > cache->center.x + 72) ||
+            (a->z < cache->center.z - 72 && b->z < cache->center.z - 72 && c->z < cache->center.z - 72) ||
+            (a->z > cache->center.z + 72 && b->z > cache->center.z + 72 && c->z > cache->center.z + 72))
+            continue;
+        if (cache->count == ARRAY_COUNT(cache->nodes))
+            return 0;
+        *link = cache->count;
+        SSNode* dst = &cache->nodes[cache->count++];
+        dst->polyId = node.polyId;
+        link = &dst->next;
+    }
+    *link = 0xffff;
+    return 1;
+}
+
+static int EnBat_Terrain(EnBat* this, CollisionContext* ctx)
+{
+    BatTerrain* cache = &this->terrain;
+    Vec3f pos = this->actor.world.pos;
+    Vec3f prev = this->actor.prevPos;
+    if (!(this->paramFlags & 1) || (u32)ctx->subdivAmount.y > ARRAY_COUNT(cache->layers) ||
+        ctx->subdivAmount.x <= 0 || ctx->subdivAmount.y <= 0 || ctx->subdivAmount.z <= 0 ||
+        ctx->polyNodes.count > ctx->polyNodes.max)
+        return 0;
+    int x = (pos.x - ctx->minBounds.x) * ctx->subdivLengthInv.x;
+    int z = (pos.z - ctx->minBounds.z) * ctx->subdivLengthInv.z;
+    if ((u32)x >= ctx->subdivAmount.x || (u32)z >= ctx->subdivAmount.z)
+        return 0;
+    f32 minX = ctx->minBounds.x + x * ctx->subdivLength.x;
+    f32 minZ = ctx->minBounds.z + z * ctx->subdivLength.z;
+    if (prev.x < minX || prev.x >= minX + ctx->subdivLength.x ||
+        prev.z < minZ || prev.z >= minZ + ctx->subdivLength.z ||
+        fabsf(pos.x - prev.x) > 16 || fabsf(pos.z - prev.z) > 16)
+        return 0;
+    StaticLookup* column = ctx->lookupTbl + x + z * ctx->subdivAmount.x * ctx->subdivAmount.y;
+    if (cache->column != column || fabsf(pos.x - cache->center.x) > 32 || fabsf(pos.z - cache->center.z) > 32)
+    {
+        cache->column = column;
+        cache->center = pos;
+        cache->count = 0;
+        for (int y = 0; y < ctx->subdivAmount.y; ++y)
+        {
+            StaticLookup* layer = &cache->layers[y];
+            StaticLookup* src = column + y * ctx->subdivAmount.x;
+            if (!EnBat_FilterList(cache, ctx, src->wall.head, &layer->wall) ||
+                !EnBat_FilterList(cache, ctx, src->floor.head, &layer->floor) ||
+                !EnBat_FilterList(cache, ctx, src->ceiling.head, &layer->ceiling))
+            {
+                cache->count = 0;
+                return 0;
+            }
+        }
+    }
+    if (!cache->count)
+        return 0;
+    ctx->minBounds.x = minX;
+    ctx->minBounds.z = minZ;
+    ctx->subdivAmount.x = ctx->subdivAmount.z = 1;
+    ctx->lookupTbl = cache->layers;
+    ctx->polyNodes.tbl = cache->nodes;
+    ctx->polyNodes.count = cache->count;
+    return 1;
+}
+
 void EnBat_Update(Actor* thisx, PlayState* play)
 {
     EnBat* this = (EnBat*)thisx;
@@ -692,12 +793,45 @@ void EnBat_Update(Actor* thisx, PlayState* play)
             Actor_MoveWithGravity(&this->actor);
         }
 
-        Vec3f previous = this->actor.prevPos;
-        Actor_UpdateBgCheckInfo(play, &this->actor, 12.0f, 15.0f, 50.0f,
-                                UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2 | UPDBGCHECKINFO_FLAG_4);
-        if ((this->actor.colChkInfo.health != 0) && (this->actionFunc != EnBat_Stunned))
+        Actor* actor = &this->actor;
+        int idle = (this->paramFlags & 1) && this->actionFunc == EnBat_FlyIdle;
+        int nearby = actor->xzDistToPlayer < 400.f && actor->projectedPos.z > 0.f;
+        int check = !idle || !this->canCoast || !((play->gameplayFrames + this->checkPhase) & 3);
+        if (this->canCoast && Math3D_Dist2DSq(actor->world.pos.x, actor->world.pos.z,
+                this->lastBgCheck.x, this->lastBgCheck.z) > SQ(14.f))
+            check = 1;
+        if (check || (nearby && actor->world.pos.y < actor->prevPos.y))
         {
-            enemyFlightCheckWall(play, &this->actor, previous);
+            Vec3f previous = actor->prevPos;
+            if (check && this->canCoast)
+                actor->prevPos = this->lastBgCheck;
+            CollisionContext* ctx = &play->colCtx;
+            Vec3f minBounds = ctx->minBounds;
+            Vec3i subdivisions = ctx->subdivAmount;
+            StaticLookup* lookup = ctx->lookupTbl;
+            SSNodeList nodes = ctx->polyNodes;
+            int filtered = EnBat_Terrain(this, ctx);
+            u32 flags = UPDBGCHECKINFO_FLAG_4;
+            if (check)
+                flags |= UPDBGCHECKINFO_FLAG_1 | UPDBGCHECKINFO_FLAG_2;
+            Actor_UpdateBgCheckInfo(play, actor, 12.0f, 15.0f, 50.0f, flags);
+            if (check && actor->colChkInfo.health && this->actionFunc != EnBat_Stunned)
+            {
+                enemyFlightCheckWall(play, actor, actor->prevPos);
+                enemyFlightCheckWallAt(play, actor, actor->prevPos, 0.f);
+            }
+            if (filtered)
+            {
+                ctx->minBounds = minBounds;
+                ctx->subdivAmount = subdivisions;
+                ctx->lookupTbl = lookup;
+                ctx->polyNodes = nodes;
+            }
+            actor->prevPos = previous;
+            if (check)
+                this->lastBgCheck = actor->world.pos;
+            this->canCoast = idle && !(actor->bgCheckFlags & (BGCHECKFLAG_WALL | BGCHECKFLAG_GROUND | BGCHECKFLAG_CEILING)) &&
+                actor->world.pos.y > actor->floorHeight + 16.f;
         }
 
         Actor_SetFocus(&this->actor, this->actor.shape.yOffset * 0.01f);

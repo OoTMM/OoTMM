@@ -197,7 +197,7 @@
     "Fire Temple Lava Bridge Room South Side Ledge": "(has_tunic_goron && can_hookshot) || (has_tunic_goron_strict && climb_anywhere)" #Found a glitch too with climb anywhere and damage boosting through the moving platform.
   transitions:
     "MQ Fire Temple 1F Lava Bridge Room Main Hole to Inside Maze Narrow Paths Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -571,7 +571,7 @@
         enter: "true"
         exit: "true"
     "MQ Fire Temple Inside Maze Narrow Paths Room East Tower Hole to Tower Above Maze Burning Block Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -676,7 +676,7 @@
     "Fire Temple Fire Walls Middle Hallway Upper": "hookshot_anywhere || climb_anywhere"
   transitions:
     "MQ Fire Temple Fire Walls Middle Hallway Lower West Tower Hole to Tower After Flare Dancer Pit Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -857,7 +857,7 @@
   dungeon: Fire
   transitions:
     "MQ Fire Temple Pre-Boss Room Entrance Side Hole to Fire Walls Room Pillar Side":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

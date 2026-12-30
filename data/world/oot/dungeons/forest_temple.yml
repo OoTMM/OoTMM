@@ -352,7 +352,7 @@
   dungeon: Forest
   transitions:
     "Forest Temple Two Bubbles Room Hole to Twisted 1 Normal":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (event(FOREST_TWISTED_HALL) && hookshot_anywhere && climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
@@ -472,7 +472,7 @@
   dungeon: Forest
   transitions:
     "Forest Temple Checkerboard Hole to Twisted 2 Normal":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

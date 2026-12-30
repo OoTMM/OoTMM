@@ -170,6 +170,7 @@ function EnemySettings() {
           <Setting setting="enemyShuffleGoldSkulltulas" label="Shuffle Gold Skulltulas" />
           <Setting setting="enemyShuffleBari" label="Shuffle Bari splits" />
           <Setting setting="enemyShuffleEeno" label="Shuffle Eeno splits" />
+          <Setting setting="enemyShuffleEasyTakkuri" label="Easy Takkuri's" />
         </div>
         <Setting setting="enemyShuffleInfiniteRange" label="Infinite enemy engagement range" />
         <Setting setting="soulsEnemyLens" label="Enemy Soul ghosts" />

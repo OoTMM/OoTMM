@@ -533,7 +533,12 @@ static void enemyActorCallback(Actor* actor, PlayState* play, u32 callback)
     }
 #endif
     comboEnemyHintEnter(actor, instance->hint);
-    comboEnemyCollisionEnter(actor);
+    int syncCollision = 1;
+#if defined(GAME_OOT)
+    syncCollision = callback != 3 || actor->id != FOREIGN_ENEMY_ACTOR_BASE + 0x15b;
+#endif
+    if (syncCollision)
+        comboEnemyCollisionEnter(actor);
     inDefeatAction = callback == 2 && comboEnemyDefeatState(actor, &instance->defeat, entry->data, instance->defeat.from);
     Vec3f before = actor->world.pos;
     EnemyGroundGuard ground;
@@ -565,9 +570,13 @@ static void enemyActorCallback(Actor* actor, PlayState* play, u32 callback)
     if (callback == 2)
     {
         comboEnemyGroundGuardEnd(play, &ground);
-        comboEnemyCheckFloorCrossing(play, actor, before);
+#if defined(GAME_OOT)
+        if (actor->id != FOREIGN_ENEMY_ACTOR_BASE + 0x15b || !(flags & FOREIGN_ENEMY_NATIVE_PORT))
+#endif
+            comboEnemyCheckFloorCrossing(play, actor, before);
     }
-    comboEnemyCollisionLeave(actor);
+    if (syncCollision)
+        comboEnemyCollisionLeave(actor);
     instance->hint = comboEnemyHintLeave(actor);
 #if defined(GAME_MM)
     if (flags & FOREIGN_ENEMY_SOURCE_AUDIO)

@@ -8,6 +8,7 @@ export function doorShuffleFlags(settings: Settings) {
   const ownDungeon = settings.erDoors === 'ownDungeon';
   return {
     ER_DOORS: enabled,
+    ER_DOORS_CONVERT_ONE_WAY_DROPS: enabled && settings.erDoorsVerticalHoles && settings.erDoorsConvertOneWayDrops,
     ER_DOORS_MOON_HINTS: settings.erDoors === 'mixedDungeons' && settings.erDoorsMoon,
     ER_DOORS_MOON: enabled && settings.erDoorsMoon,
     ER_DOORS_MIX_ROOMS: settings.erDoors === 'mixedDungeons',
@@ -26,6 +27,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     OOT_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleOot,
     MM_CROSS_GAME_ENEMIES: settings.crossGameEnemies && settings.enemyShuffleMm,
     ENEMY_INFINITE_RANGE: settings.enemyShuffleInfiniteRange,
+    ENEMY_EASY_TAKKURI: settings.enemyShuffleEasyTakkuri,
     GANON_NO_BOSS_KEY: settings.ganonBossKey === 'removed',
     SMALL_KEY_SHUFFLE: settings.smallKeyShuffleOot === 'anywhere',
     CSMC: settings.csmc === 'always',

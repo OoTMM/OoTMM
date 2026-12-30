@@ -232,12 +232,14 @@
   dungeon: JJ
   transitions:
     "Jabu-Jabu Basement South Hole to Hole Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "Jabu-Jabu Basement North Hole to Hole Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
@@ -247,12 +249,14 @@
         enter: "true"
         exit: "false"
     "Jabu-Jabu Basement East Hole to Hole Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "Jabu-Jabu Basement Far North Hole to Hole Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
@@ -331,7 +335,7 @@
     "Jabu-Jabu Basement": "true"
   transitions:
     "Jabu-Jabu Before Big Octo Ledge Hole to Hole Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

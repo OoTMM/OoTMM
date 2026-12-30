@@ -1,6 +1,6 @@
 #include <combo.h>
 #include <combo/enemy_native.h>
-#include <combo/common/actors/En_Item00.h>
+#include <combo/enemy_takkuri.h>
 #define NativeTakkuriSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800bb2d0)
 typedef struct
 {
@@ -10,6 +10,35 @@ typedef struct
 } NativeTakkuri;
 _Static_assert(__builtin_offsetof(NativeTakkuri, target) == 0x3ec, "Takkuri collectible target");
 static Actor* sSelectedTakkuri;
+
+static int takkuriTheft(PlayState* play)
+{
+    if (Config_Flag(CFG_ENEMY_EASY_TAKKURI))
+        return takkuriEasyTheft(play);
+
+    int (*original)(PlayState*) = actorAddr(0x291, 0x80c10e98);
+    ActorList* misc = &play->actorCtx.actors[ACTORCAT_MISC];
+    u32 count = misc->count;
+    if (!original || !original(play))
+        return 0;
+
+    /* MM appends new drops to the miscellaneous actor list during theft. */
+    if (sSelectedTakkuri)
+    {
+        u32 index = 0;
+        for (Actor* entry = misc->first; entry; entry = entry->next, ++index)
+            if (index >= count && entry->id == ACTOR_EN_ITEM00 && entry->update)
+                takkuriCheckDrop(play, entry);
+    }
+    return 1;
+}
+
+PATCH_CALL(0x80c108b8, takkuriSetInfo);
+EXPORT_SYMBOL(ENEMY_NATIVE_TAKKURI_INFO_V1, takkuriSetInfo);
+PATCH_CALL(0x80c11bfc, takkuriTheft);
+EXPORT_SYMBOL(ENEMY_NATIVE_TAKKURI_THEFT_V1, takkuriTheft);
+PATCH_VROM_U32(0x1078734, 0);
+
 void comboEnemyNativeTakkuriItems(Actor* actor, PlayState* play)
 {
     NativeTakkuri* bird = (NativeTakkuri*)actor;
@@ -39,7 +68,7 @@ void comboEnemyNativeTakkuriItems(Actor* actor, PlayState* play)
         dx = entry->world.pos.x - actor->world.pos.x;
         dz = entry->world.pos.z - actor->world.pos.z;
         f32 dy = entry->world.pos.y - actor->world.pos.y, distance = dx * dx + dy * dy + dz * dz;
-        if (distance < nearest)
+        if (distance < nearest && !takkuriWallBetween(play, &actor->world.pos, &entry->world.pos))
         {
             nearest = distance;
             bird->target = item;
@@ -54,6 +83,9 @@ static void takkuriUpdate(Actor* actor, PlayState* play)
     s32 saved = *questTheft;
     Actor* previous = sSelectedTakkuri;
     sSelectedTakkuri = actor;
+    /* Force the native chase to recheck visibility after running into a wall. */
+    if (actor->bgCheckFlags & BGCHECKFLAG_WALL)
+        ((NativeTakkuri*)actor)->target = NULL;
     *questTheft = 0;
     if (update)
         update(actor, play);

@@ -49,6 +49,7 @@ export function GeneratorEntrances() {
           <SettingsSubgroup name="Include in the door shuffle">
             <Setting setting="erDoorsOverworld" label="Overworld" />
             <Setting setting="erDoorsVerticalHoles" label="Include Vertical Holes" />
+            <Setting setting="erDoorsConvertOneWayDrops" />
             <Setting setting="erDoorsHorizontalHoles" label="Include Horizontal Holes" />
             <Setting setting="erDoorsLostWoods" label="Include Lost Woods" />
             <Setting setting="erDoorsWoodsOfMystery" label="Include Woods of Mystery" />

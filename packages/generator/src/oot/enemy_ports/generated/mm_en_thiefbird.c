@@ -242,6 +242,10 @@ extern u8 FOREIGN_ENEMY_API_KILL[];
 #undef Math_Vec3s_ToVec3f
 #define Math_Vec3s_ToVec3f ((void (*)(Vec3f* dest, Vec3s* src))0x80063cccu)
 #define ACTOR_FLAG_MINIMAP_ICON_ENABLED 0
+#undef BgCheck_EntityLineTest1
+#define BgCheck_EntityLineTest1 ((s32 (*)(CollisionContext*, Vec3f*, Vec3f*, Vec3f*, CollisionPoly**, s32, s32, s32, s32, s32*))0x800308b4u)
+#include <combo/enemy_takkuri.h>
+
 #define ITEM00_RUPEE_HUGE ITEM00_RUPEE_ORANGE
 #define ITEM00_BOMBS_B ITEM00_BOMBS_5
 #define ITEM00_NO_DROP (-1)
@@ -388,7 +392,7 @@ void EnThiefbird_Init(Actor* thisx, PlayState* play)
         dim->worldSphere.center.z = this->actor.world.pos.z;
     }
 
-    CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
+    takkuriSetInfo(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
     ActorShape_Init(&this->actor.shape, 1500.0f, ActorShadow_DrawCircle, 35.0f);
     if (this->actor.params == 1)
     {
@@ -474,6 +478,9 @@ s32 func_80C10E98(PlayState* play)
     s32 i;
     s32 dropItem00Ids[8];
     s32 sp5C;
+
+    if (Config_Flag(CFG_ENEMY_EASY_TAKKURI))
+        return takkuriEasyTheft(play);
 
     for (i = 0; i < ARRAY_COUNT(dropItem00Ids); i++)
     {
@@ -577,6 +584,7 @@ s32 func_80C10E98(PlayState* play)
                     temp_s1_5->velocity.y = Rand_ZeroFloat(3.0f) + 6.0f;
                     temp_s1_5->speed = Rand_ZeroFloat(3.0f) + 3.0f;
                     temp_s1_5->world.rot.y = phi_s3;
+                    takkuriCheckDrop(play, temp_s1_5);
                 }
                 phi_s3 += (s16)(0x10000 / (spB0 + spAC + phi_s0_2 + spA0 + phi_s2 + spA8));
             }
@@ -607,7 +615,7 @@ void func_80C11338(EnThiefbird* this, PlayState* play)
             if (actor->params != D_80C13664[i])
                 continue;
             f32 distance = Actor_WorldDistXYZToActor(&this->actor, actor);
-            if (distance < nearest)
+            if (distance < nearest && !takkuriWallBetween(play, &this->actor.world.pos, &actor->world.pos))
             {
                 nearest = distance;
                 this->unk_3EC = item;
@@ -1097,7 +1105,8 @@ void func_80C127F4(EnThiefbird* this, PlayState* play)
         while (item != NULL && item != (Actor*)this->unk_3EC)
             item = item->next;
         if (!item || item->id != ACTOR_EN_ITEM00 || !item->update || this->unk_3EC->isExtended ||
-            this->unk_3EC->timer <= 0 || Actor_WorldDistXZToActor(&player->actor, item) <= 10.f)
+            this->unk_3EC->timer <= 0 || Actor_WorldDistXZToActor(&player->actor, item) <= 10.f ||
+            (this->actor.bgCheckFlags & BGCHECKFLAG_WALL))
         {
             this->unk_3EC = NULL;
         }

@@ -275,7 +275,7 @@
   dungeon: Forest
   transitions:
     "MQ Forest Temple Floormaster Battle Room Below Hallway Hole to Western Twisting Hallway Block Push Side":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (hookshot_anywhere && climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
@@ -639,7 +639,7 @@
   dungeon: Forest
   transitions:
     "MQ Forest Temple Checkerboard Room (Falling Ceiling) Hole to Eastern Twisting Hallway Red Pool Side":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (event(FOREST_MQ_SPINNING_RED_POOLS_FROZEN_EYE) && longshot_anywhere && climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"

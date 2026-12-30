@@ -10,6 +10,10 @@ static u32 sForeignEnemyAudioVrom __attribute__((section(".data"))) = 0;
 #if defined(GAME_OOT)
 EXPORT_SYMBOL(FOREIGN_ENEMY_AUDIO_V2_OOT, sForeignEnemyAudioVrom);
 EXPORT_SYMBOL(FOREIGN_ENEMY_AUDIO_V3_OOT, sForeignEnemyAudioVrom);
+EXPORT_SYMBOL(FOREIGN_ENEMY_AUDIO_V4_OOT, sForeignEnemyAudioVrom);
+#define NATIVE_PLAYER_COUNT 224
+static const u8* sPlayerParameters;
+static u32 sPlayerParameterCount;
 #define NATIVE_VOICE_COUNT 128
 #define NATIVE_ENEMY_COUNT 499
 #define NATIVE_GAME 0
@@ -31,6 +35,10 @@ static const u8* sForeignVoiceParameters;
 
 void* AudioCustom_AllocFontDescriptors(size_t size)
 {
+#if defined(GAME_OOT)
+    if (sPlayerParameters)
+        NATIVE_SFX_PARAMS[0] = (void*)sPlayerParameters;
+#endif
     if (sForeignSfxParameters)
         NATIVE_SFX_PARAMS[3] = (void*)sForeignSfxParameters;
     if (sForeignVoiceParameters)
@@ -49,6 +57,10 @@ int EnemyAudio_IsForeignProgram(const u8* sequence, const u8* pc, u8 seqId)
 const u8* EnemyAudio_GetForeignSfxParameters(u16 id)
 {
     u32 index = id & 0x3ff;
+#if defined(GAME_OOT)
+    if ((id >> 12) == 0 && index >= NATIVE_PLAYER_COUNT && index < sPlayerParameterCount)
+        return sPlayerParameters + index * 4;
+#endif
     if ((id >> 12) != 3 || !sForeignSfxParameters || index < NATIVE_ENEMY_COUNT || index >= sForeignSfxParameterCount)
         return NULL;
     return sForeignSfxParameters + index * 4;
@@ -64,26 +76,37 @@ static u32 EnemyAudio_FileSize(u32 vrom)
 
 int EnemyAudio_Init(AudioTableEntry* sequence)
 {
-    ALIGNED(16) u32 config[10];
+    ALIGNED(16) u32 config[11];
     void* parameters;
     u32 size = EnemyAudio_FileSize(sForeignEnemyAudioVrom);
     u32 voiceCount = 0;
+    u32 playerCount = 0;
 
     if (size < 9 * sizeof(u32))
         return 0;
-    size = size >= sizeof(config) ? sizeof(config) : 9 * sizeof(u32);
+    size = MIN(size, sizeof(config));
     if (comboDmaLoadFilePartial(config, sForeignEnemyAudioVrom, 0, size) != size ||
-        config[0] != 0x46585331 || (config[1] != 2 && config[1] != 3) || config[2] != NATIVE_GAME ||
+        config[0] != 0x46585331 || config[1] < 2 || config[1] > 4 || config[2] != NATIVE_GAME ||
         !config[4] || config[4] > 0x10000 || config[6] < NATIVE_ENEMY_COUNT || config[6] > 1024 ||
         config[7] >= config[8] || config[8] > config[4])
         return 0;
-    if (config[1] == 3)
+    if (config[1] >= 3)
     {
-        if (size != sizeof(config) || config[9] <= NATIVE_VOICE_COUNT || config[9] > 1024)
+        if (size < 10 * sizeof(u32) || config[9] <= NATIVE_VOICE_COUNT || config[9] > 1024)
             return 0;
         voiceCount = config[9];
     }
-    size = (config[6] + voiceCount) * 4;
+    if (config[1] == 4)
+    {
+#if defined(GAME_OOT)
+        if (size < sizeof(config) || config[10] <= NATIVE_PLAYER_COUNT || config[10] > 512)
+            return 0;
+        playerCount = config[10];
+#else
+        return 0;
+#endif
+    }
+    size = (config[6] + voiceCount + playerCount) * 4;
     if (EnemyAudio_FileSize(config[3]) < config[4] || EnemyAudio_FileSize(config[5]) < size)
         return 0;
     parameters = malloc(size);
@@ -97,6 +120,10 @@ int EnemyAudio_Init(AudioTableEntry* sequence)
     sForeignSfxParameters = parameters;
     sForeignSfxParameterCount = config[6];
     sForeignVoiceParameters = voiceCount ? (u8*)parameters + config[6] * 4 : NULL;
+#if defined(GAME_OOT)
+    sPlayerParameterCount = playerCount;
+    sPlayerParameters = playerCount ? (u8*)parameters + (config[6] + voiceCount) * 4 : NULL;
+#endif
     sequence->romAddr = config[3];
     sequence->size = config[4];
     sForeignProgramStart = config[7];

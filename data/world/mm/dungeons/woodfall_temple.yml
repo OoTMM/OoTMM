@@ -60,31 +60,31 @@
     "WARP_SONGS": "true"
   transitions:
     "Woodfall Temple Main Entrance Ledge Pit 1 to Pits Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 2 to Pits Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 3 to Pits Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 4 to Pits Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "Woodfall Temple Main Entrance Ledge Pit 5 to Pits Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

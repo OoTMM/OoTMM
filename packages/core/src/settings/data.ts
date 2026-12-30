@@ -376,6 +376,14 @@ export const SETTINGS = [{
   default: false,
   cond: (s: any) => (hasOoT(s) && s.enemyShuffleOot) || (hasMM(s) && s.enemyShuffleMm),
 }, {
+  key: 'enemyShuffleEasyTakkuri',
+  name: "Easy Takkuri's",
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Give Takkuris 12 HP instead of 24 and caps how much rupees they can steal.',
+  default: false,
+  cond: (s: any) => (hasOoT(s) && s.enemyShuffleOot) || (hasMM(s) && s.enemyShuffleMm),
+}, {
   key: 'enemyShuffleInfiniteRange',
   name: 'Infinite Enemy Engagement Range',
   category: 'enemies',
@@ -4423,9 +4431,17 @@ export const SETTINGS = [{
   name: 'Include Vertical Holes',
   category: 'entrances',
   type: 'boolean',
-  description: 'Shuffle vertical dungeon drops with doors. Climb back up drops that have vines. For other drop returns, walk into the glowing light marking a return spot.',
+  description: 'Shuffle vertical dungeon drops with doors. Drops are one way unless you can climb or hookshot back up.',
   default: false,
   cond: (x: any) => x.erDoors !== 'none',
+}, {
+  key: 'erDoorsConvertOneWayDrops',
+  name: 'Convert One Way Drops',
+  category: 'entrances',
+  type: 'boolean',
+  description: 'Add glowing return spots at the bottom of one-way drops. Walk into the light to go back up.',
+  default: false,
+  cond: (x: any) => x.erDoors !== 'none' && x.erDoorsVerticalHoles,
 }, {
   key: 'erDoorsHorizontalHoles',
   name: 'Include Horizontal Holes',

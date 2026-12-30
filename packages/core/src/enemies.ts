@@ -4604,6 +4604,8 @@ export function enemyShuffleTargets(game: Game, crossGame: boolean): EnemyDefini
 }
 
 export function defaultEnemyShuffleWeight(miniboss: boolean, name = ''): number {
+  if (name === 'Takkuri')
+    return 0.7;
   if (name === 'Arwing' || name === 'Big Poe' || name.startsWith('Invisible '))
     return 0.5;
   return miniboss ? 0.35 : 1;

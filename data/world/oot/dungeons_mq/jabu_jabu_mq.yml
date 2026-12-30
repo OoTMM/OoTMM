@@ -183,12 +183,14 @@
     "Jabu-Jabu Basement Ledge Before Big Octo": "climb_anywhere"
   transitions:
     "MQ Jabu-Jabu Ruto Section Bottom Floor South Hole to Vanilla Ruto Falling Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "MQ Jabu-Jabu Ruto Section Bottom Floor North Hole to Vanilla Ruto Falling Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
@@ -198,12 +200,14 @@
         enter: "true"
         exit: "false"
     "MQ Jabu-Jabu Ruto Section Bottom Floor East Hole to Vanilla Ruto Falling Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "MQ Jabu-Jabu Ruto Section Bottom Floor Far North Hole to Vanilla Ruto Falling Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
@@ -267,7 +271,7 @@
 "Jabu-Jabu Basement Ledge Before Big Octo":
   transitions:
     "MQ Jabu-Jabu Basement Ledge Before Big Octo Ledge Hole to Vanilla Ruto Falling Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

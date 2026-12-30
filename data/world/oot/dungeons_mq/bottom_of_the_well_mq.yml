@@ -139,40 +139,43 @@
 "Bottom of the Well Basement":
   transitions:
     "MQ Bottom of the Well Basement Front Hole to Main":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "MQ Bottom of the Well Basement West Hole to Main":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "MQ Bottom of the Well Basement Big Hole to East Center Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "MQ Bottom of the Well Basement East Hole to Main":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
+      vanilla: "true"
       carry:
         enter: "true"
         exit: "true"
     "MQ Bottom of the Well Basement North Hole to Pit Before Cage":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "MQ Bottom of the Well Basement Middle Hole to Pit Before Cage":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "MQ Bottom of the Well Basement South Hole to Pit Before Cage":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -230,7 +233,7 @@
     "Bottom of the Well Basement": "true"
   transitions:
     "MQ Bottom of the Well Basement Switch Ledge Hole to Main Room Center":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

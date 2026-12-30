@@ -372,7 +372,7 @@
 "Stone Tower Temple Garden Floor Opening":
   transitions:
     "Stone Tower Temple Under West Garden Hole to West Garden":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

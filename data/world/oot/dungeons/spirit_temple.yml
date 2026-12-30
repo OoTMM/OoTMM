@@ -374,7 +374,7 @@
     "Spirit Temple Boss": "boss_key(BOSS_KEY_SPIRIT) && event(SPIRIT_LIGHT_STATUE) && (can_hookshot || (climb_anywhere && has_hover_boots && can_jump_slash && trick(OOT_SPIRIT_BOSS_CLIMB_NO_HOOK)))"
   transitions:
     "Spirit Temple Statue Hole to Above Statue Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

@@ -79,19 +79,19 @@
     "Bottom of the Well Basement Grass": "has_explosives_or_hammer || hookshot_anywhere || climb_anywhere"
   transitions:
     "Bottom of the Well Basement Front Hole to Main Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "false"
     "Bottom of the Well Basement Hole to Big Hole Room (Inner East)":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement East Hole to Main Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -231,7 +231,7 @@
 "Bottom of the Well Basement Grass":
   transitions:
     "Bottom of the Well Basement Grass West Hole to Main Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
@@ -253,19 +253,19 @@
 "Bottom of the Well Basement Under Pits Room":
   transitions:
     "Bottom of the Well Basement Under Pits Room North Hole to Three Holes Room Locked Side":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement Under Pits Room Middle Hole to Three Holes Room Unlocked Side":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
       vanilla: "climb_anywhere"
     "Bottom of the Well Basement Under Pits Room South Hole to Three Holes Room Unlocked Side":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"
@@ -394,7 +394,7 @@
 "Bottom of the Well Basement Platform":
   transitions:
     "Bottom of the Well Basement Platform Center Hole to Hidden Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (hookshot_anywhere && climb_anywhere)"
       carry:
         enter: "true"
         exit: "true"

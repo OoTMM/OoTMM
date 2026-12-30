@@ -1352,6 +1352,10 @@ static DamageTable sSourcePresets[23];
 static u8 sHostAttacks[32];
 static u32 sHostCandidates[32];
 static u32 sLoadedVrom;
+#if defined(GAME_OOT)
+static u32 sLastSourceMask;
+static u32 sLastHostMask;
+#endif
 
 static int enemyDamageTablesLoad(void)
 {
@@ -1361,6 +1365,9 @@ static int enemyDamageTablesLoad(void)
     u32 expectedSize;
     if (sLoadedVrom != gForeignEnemyDamageTablesVrom || !sLoadedVrom)
     {
+#if defined(GAME_OOT)
+        sLastSourceMask = 0;
+#endif
         if (!gForeignEnemyDamageTablesVrom || gForeignEnemyDamageTablesVrom < 0x08000000 ||
             !comboDmaLookup(&file, gForeignEnemyDamageTablesVrom) || file.vstart != gForeignEnemyDamageTablesVrom || file.pend ||
             file.vend < file.vstart || file.vend - file.vstart < sizeof(header) ||
@@ -1437,9 +1444,17 @@ u32 comboEnemyDamageMask(u32 sourceMask)
     u32 result = 0;
     if (!sourceMask || !enemyDamageTablesLoad())
         return 0;
+#if defined(GAME_OOT)
+    if (sourceMask == sLastSourceMask)
+        return sLastHostMask;
+#endif
     for (u32 bit = 0; bit < ARRAY_COUNT(sHostAttacks); ++bit)
         if (sourceMask & sHostCandidates[bit])
             result |= 1u << bit;
+#if defined(GAME_OOT)
+    sLastSourceMask = sourceMask;
+    sLastHostMask = result;
+#endif
     return result;
 }
 

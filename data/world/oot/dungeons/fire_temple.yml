@@ -31,7 +31,7 @@
     "Fire Temple Pre-Boss": "has_tunic_goron && ((is_adult && (trick(OOT_FIRE_TEMPLE_BOSS_DOOR_ROLL_JUMP) || air_movement)) || (event(FIRE_TEMPLE_PILLAR_HAMMER) && (is_adult || air_movement)) || has_hover_boots || climb_anywhere || hookshot_anywhere)"
   transitions:
     "Fire Temple Pre-Boss Room Entrance Side Hole to Pillar Ledge":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -134,7 +134,7 @@
   dungeon: Fire
   transitions:
     "Fire Temple Lava Room Lava Bridge Hole to Ledge Above Main":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -305,7 +305,7 @@
         enter: "true"
         exit: "true"
     "Fire Temple Ledge Above Main East Tower Hole to Scarecrow":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"
@@ -509,7 +509,7 @@
   dungeon: Fire
   transitions:
     "Fire Temple Jail Below Hammer Passage West Tower Hole to After Miniboss":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops)"
       carry:
         enter: "true"
         exit: "true"

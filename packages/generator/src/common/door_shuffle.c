@@ -1020,7 +1020,7 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
     if (comboEntranceOverride(key) == ENTR_INVALID)
         return 0;
     drop = Door_Drop(play, index);
-    actor->draw = drop ? Door_DrawPassage : NULL;
+    actor->draw = drop && Config_Flag(CFG_ER_DOORS_CONVERT_ONE_WAY_DROPS) ? Door_DrawPassage : NULL;
     if (play->transitionTrigger || play->transitionMode)
         return 1;
 
@@ -1067,8 +1067,10 @@ int Door_UpdatePassage(PlayState* play, Actor* actor)
         }
         else
         {
-            actor->flags |= ACTOR_FLAG_DRAW_CULLING_DISABLED;
-            if (!Door_ReturnSpot(play, &drop->lower, index) &&
+            int useLight = Config_Flag(CFG_ER_DOORS_CONVERT_ONE_WAY_DROPS);
+            if (useLight)
+                actor->flags |= ACTOR_FLAG_DRAW_CULLING_DISABLED;
+            if (!(useLight && Door_ReturnSpot(play, &drop->lower, index)) &&
                 !(x * x + z * z < 120.f * 120.f && y > 0.f && y < 200.f))
                 return 1;
         }

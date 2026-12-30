@@ -867,15 +867,15 @@ spawns:
     - { room: 0, setup: 2, enemy: Guay, slots: [7, 8, 9, 10, 11], spawnHabitat: air }
 
   OOT_DEATH_MOUNTAIN_TRAIL:
-    - { room: 0, enemy: Skullwalltula, slots: [6, 7], spawnHabitat: air, spawnOffset: [0, 0, 24] }
-    - { room: 0, enemy: Skullwalltula, slots: [8], spawnHabitat: air, spawnOffset: [0, 0, 22] }
+    - { room: 0, enemy: Skullwalltula, slots: [6, 7], spawnHabitat: air, spawnOffset: [0, 0, 24], encounter: OOT_DMT_CLIMB_CHILD }
+    - { room: 0, enemy: Skullwalltula, slots: [8], spawnHabitat: air, spawnOffset: [0, 0, 22], encounter: OOT_DMT_CLIMB_CHILD }
     - { room: 0, enemy: Tektite, slots: [9] }
     - { room: 0, enemy: Tektite, slots: [10], spawnOffset: [0, -15, 68], airOffset: [0, 40, 0] }
     - { room: 0, enemy: Tektite, slots: [11] }
     - { room: 0, enemy: Tektite, slots: [12], spawnOffset: [-35, -66, -85], airOffset: [0, 10, 0], deny: [wide-ground-enemies, burrowing-stinger] }
-    - { room: 0, setup: 2, enemy: Skullwalltula, slots: [2], spawnHabitat: air, spawnOffset: [0, 0, 24] }
-    - { room: 0, setup: 2, enemy: Skullwalltula, slots: [3], spawnHabitat: air, spawnOffset: [0, 0, 22] }
-    - { room: 0, setup: 2, enemy: Skullwalltula, slots: [4], spawnOffset: [-7, -334, 41], airOffset: [0, 0, 24] }
+    - { room: 0, setup: 2, enemy: Skullwalltula, slots: [2], spawnHabitat: air, spawnOffset: [0, 0, 24], encounter: OOT_DMT_CLIMB_ADULT }
+    - { room: 0, setup: 2, enemy: Skullwalltula, slots: [3], spawnHabitat: air, spawnOffset: [0, 0, 22], encounter: OOT_DMT_CLIMB_ADULT }
+    - { room: 0, setup: 2, enemy: Skullwalltula, slots: [4], spawnOffset: [-7, -334, 41], airOffset: [0, 0, 24], encounter: OOT_DMT_CLIMB_ADULT }
     - { room: 0, setup: 2, enemy: Tektite, slots: [6], spawnOffset: [0, -2, 0], airOffset: [0, 38, 0] }
     - { room: 0, setup: 2, enemy: Tektite, slots: [7], spawnOffset: [-52, 12, 0], airOffset: [0, 40, 0] }
     - { room: 0, setup: 2, enemy: Tektite, slots: [8] }
@@ -2147,6 +2147,8 @@ policies:
       - { scene: OOT_DEATH_MOUNTAIN_TRAIL, room: 0, setup: 2, enemies: [Skullwalltula] }
       - { scene: OOT_DEATH_MOUNTAIN_TRAIL, room: 0, enemies: [Skullwalltula] }
     allow: [oot-standard, other-roster-forms, oot-relaxed-native-pool]
+    deny:
+      - { game: mm, actor: Takkuri }
 
   "oot/Death Mountain Trail - Standard spawns - Room 0 Setup 2 Slot 6":
     rooms:

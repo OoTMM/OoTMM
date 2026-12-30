@@ -106,7 +106,7 @@
     "MQ Spirit Temple Statue East Ledge": "can_longshot || hookshot_anywhere || climb_anywhere"
   transitions:
     "MQ Spirit Temple Statue Hole to Above Statue Room":
-      access: "true"
+      access: "setting(erDoorsConvertOneWayDrops) || (event(SPIRIT_TEMPLE_LIGHT) && can_hookshot)"
       carry:
         enter: "true"
         exit: "true"
