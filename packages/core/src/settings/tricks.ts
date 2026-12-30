@@ -380,6 +380,11 @@ export const TRICKS: Tricks = {
     name: "Gerudo Valley Underwater Rocks with Bombs",
     tooltip: "Bombs can be used to destroy the rocks underwater at the Hyrule Field entrance of Gerudo Valley. Stand above them on the bridge and drop a bomb down right as it starts flashing repeatedly."
   },
+  OOT_WATER_HOVER_WATERFALLS: {
+    game: 'oot',
+    name: "Water Temple Path to Waterfalls Room Spikes with Hover Boots",
+    tooltip: "Using hover boots, you can backwalk and then backflip to clear the spikes on the way to the waterfalls room."
+  },
   MM_LENS: {
     game: 'mm',
     name: 'Fewer Lens Requirements (MM)',
