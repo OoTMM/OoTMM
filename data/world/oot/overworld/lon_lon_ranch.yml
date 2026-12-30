@@ -81,7 +81,7 @@
     "GLOBAL": "true"
     "Lon Lon Ranch": "true"
   locations:
-    "Lon Lon Ranch Grotto Left Scrub": "is_child && business_scrub(0x08)"
-    "Lon Lon Ranch Grotto Center Scrub": "is_child && business_scrub(0x09)"
-    "Lon Lon Ranch Grotto Right Scrub": "is_child && business_scrub(0x0a)"
+    "Lon Lon Ranch Grotto Left Scrub": "business_scrub(0x08)"
+    "Lon Lon Ranch Grotto Center Scrub": "business_scrub(0x09)"
+    "Lon Lon Ranch Grotto Right Scrub": "business_scrub(0x0a)"
     "Lon Lon Ranch Grotto Hive": "break_hive_high"
