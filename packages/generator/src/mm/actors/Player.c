@@ -523,6 +523,11 @@ static u8 sMagicSpellLoopTimer[] = { 70, 10, 10 };
 
 s32 Player_CustomItemToItemAction(Player* this, s32 item, s32 itemAction)
 {
+    if (this->transformation == MM_PLAYER_FORM_ZORA && gSave.playerForm == MM_PLAYER_FORM_HUMAN &&
+        ((item >= ITEM_MM_SWORD_RAZOR && item <= ITEM_MM_SWORD_GILDED) ||
+         (item >= ITEM_MM_SWORD_MASTER && item <= ITEM_MM_SWORD_BIGGORON)))
+        return PLAYER_IA_ZORA_FINS;
+
     switch (item)
     {
         case ITEM_MM_SWORD_MASTER:
