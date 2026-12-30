@@ -107,7 +107,7 @@
 "Fire Temple Boss Key Loop End":
   dungeon: Fire
   exits:
-    "Fire Temple Boss Key Loop Jail Exit": "true"
+    "Fire Temple Boss Key Loop Jail Exit": "event(FIRE_TEMPLE_BOSS_KEY_GATE)"
   transitions:
     "Fire Temple Boss Key Loop Jail Door to Boss Key Loop Flare Dancer Room":
       access: "true"
@@ -115,9 +115,9 @@
         enter: "true"
         exit: "true"
   events:
-    FIRE_TEMPLE_BOSS_KEY_GATE: "true"
+    FIRE_TEMPLE_BOSS_KEY_GATE: "can_hammer"
   locations:
-    "Fire Temple Boss Key Chest": "true"
+    "Fire Temple Boss Key Chest": "event(FIRE_TEMPLE_BOSS_KEY_GATE)"
 
 "Fire Temple Boss Key Loop Jail Exit":
   dungeon: Fire
