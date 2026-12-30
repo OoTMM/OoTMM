@@ -382,7 +382,7 @@ export const TRICKS: Tricks = {
   },
   OOT_WATER_HOVER_WATERFALLS: {
     game: 'oot',
-    name: "Water Temple Waterfalls Room with Hover Boots",
+    name: "Water Temple Path to Waterfalls Room Spikes with Hover Boots",
     tooltip: "Using hover boots, you can backwalk and then backflip to clear the spikes on the way to the waterfalls room."
   },
   MM_LENS: {
