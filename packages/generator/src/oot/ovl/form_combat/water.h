@@ -118,6 +118,7 @@ static void waterFailure(FormStrike* this, PlayState* play, Player* p)
         if (++this->waterFailFrames >= 10 && play->transitionTrigger == TRANS_TRIGGER_OFF &&
             play->transitionMode == TRANS_MODE_OFF)
         {
+            gCustomSave.playerForm = 0;
             returnFromWater(play);
             PlaySound(NA_SE_OC_ABYSS);
         }

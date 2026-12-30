@@ -320,17 +320,19 @@ static void Player_SyncCustomSwordSpecialMaskB(
 
 static void Player_CheckEntranceWaterVoid(Player* player, PlayState* play)
 {
-    if (play->transitionTrigger != TRANS_TRIGGER_START || player->unk_3CF ||
+    if (play->transitionTrigger != TRANS_TRIGGER_START ||
         (gSaveContext.respawnFlag != 1 && gSaveContext.respawnFlag != -5))
         return;
 
     if (player->transformation == MM_PLAYER_FORM_GORON &&
         player->skelAnime.animation == &gPlayerAnim_link_swimer_swim_down)
     {
-        if (Entrance_TryWaterReturn(play))
+        gSave.playerForm = MM_PLAYER_FORM_HUMAN;
+        gSave.equippedMask = MASK_NONE;
+        if (!player->unk_3CF && Entrance_TryWaterReturn(play))
             play->transitionType = TRANS_TYPE_FADE_BLACK_FAST;
     }
-    else if (player->transformation == MM_PLAYER_FORM_DEKU && gSaveContext.respawnFlag == 1 &&
+    else if (!player->unk_3CF && player->transformation == MM_PLAYER_FORM_DEKU && gSaveContext.respawnFlag == 1 &&
              !player->remainingHopsCounter && player->actor.depthInWater > player->ageProperties->unk_2C &&
              Entrance_TryWaterReturn(play))
     {
