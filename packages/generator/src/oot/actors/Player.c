@@ -1536,7 +1536,7 @@ static void Player_PostLimbWithFormMask(PlayState* play, s32 limb, Gfx** dl, Vec
     OotForm_DrawMask(play, limb);
 }
 
-static int Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dListCount, void* overrideLimbDraw, void* postLimbDraw, void* arg, s32 lod)
+static int Player_DrawFlexLodImpl(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dListCount, void* overrideLimbDraw, void* postLimbDraw, void* arg, s32 lod)
 {
     Color_RGB8* c;
     void* hookshotObj;
@@ -1619,6 +1619,32 @@ static int Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTabl
         }
     }
     return 0;
+}
+
+static int Player_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dListCount, void* overrideLimbDraw, void* postLimbDraw, void* arg, s32 lod)
+{
+    Player* player = GET_PLAYER(play);
+    int jinx = arg == player && g.jinxTimer && player->invincibilityTimer <= 0;
+
+    if (jinx)
+    {
+        u8 phase = player->damageFlickerAnimCounter + 10;
+        if (player->actor.scale.y >= 0.f)
+            player->damageFlickerAnimCounter = phase;
+
+        OPEN_DISPS(play->state.gfxCtx);
+        POLY_OPA_DISP = Gfx_SetFog(POLY_OPA_DISP, 0, 0, 255, 0, 0, 4000 - (s32)(Math_CosS(phase << 8) * 2000.f));
+        CLOSE_DISPS();
+    }
+
+    int result = Player_DrawFlexLodImpl(play, skeleton, jointTable, dListCount, overrideLimbDraw, postLimbDraw, arg, lod);
+    if (jinx)
+    {
+        OPEN_DISPS(play->state.gfxCtx);
+        POLY_OPA_DISP = Play_SetFog(play, POLY_OPA_DISP);
+        CLOSE_DISPS();
+    }
+    return result;
 }
 
 PATCH_CALL(0x8007a0d0, Player_DrawFlexLod);

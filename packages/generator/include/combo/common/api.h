@@ -560,6 +560,10 @@ void Cutscene_StopManual(PlayState* play, CutsceneContext* csCtx);
 s32 Play_SetCameraAtEye(PlayState* this, s16 camId, Vec3f* at, Vec3f* eye);
 s32 _Play_SetCameraAtEye(PlayState* this, s16 camId, Vec3f* at, Vec3f* eye);
 
+Gfx* Play_SetFog(PlayState* this, Gfx* gfx);
+
+Gfx* Gfx_SetFog(Gfx* gfx, s32 r, s32 g, s32 b, s32 a, s32 n, s32 f);
+
 #if defined(GAME_MM)
 extern u8 gSceneSeqState;
 
@@ -612,7 +616,6 @@ void Matrix_RotateXFNew(f32 x);
 void Matrix_Put(MtxF* src);
 
 s32 Play_SetCameraAtEyeUp(PlayState* this, s16 camId, Vec3f* at, Vec3f* eye, Vec3f* up);
-Gfx* Play_SetFog(PlayState* this, Gfx* gfx);
 
 void Rumble_Override(f32 distSq, u8 sourceIntensity, u8 decayTimer, u8 decayStep);
 
@@ -630,7 +633,6 @@ void SoundSource_PlaySfxAtFixedWorldPos(PlayState* play, Vec3f* worldPos, u32 du
 void SoundSource_PlaySfxEachFrameAtFixedWorldPos(PlayState* play, Vec3f* worldPos, u32 duration, u16 sfxId);
 
 Gfx* Gfx_TwoTexScroll(GraphicsContext* gfxCtx, s32 tile1, u32 x1, u32 y1, s32 width1, s32 height1, s32 tile2, u32 x2, u32 y2, s32 width2, s32 height2);
-Gfx* Gfx_SetFog(Gfx* gfx, s32 r, s32 g, s32 b, s32 a, s32 n, s32 f);
 void Gfx_SetupDL25_Xlu(GraphicsContext* gfxCtx);
 void Gfx_SetupDL25_Xlu2(GraphicsContext* gfxCtx);
 void Gfx_SetupDL44_Xlu(GraphicsContext* gfxCtx);
