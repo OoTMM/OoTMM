@@ -101,18 +101,19 @@
 "Gerudo Training Grounds Water":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Underwater": "can_play_time && has_iron_boots && has_tunic_zora"
+    "Gerudo Training Grounds Underwater": "(can_play_time || is_child) && has_iron_boots && has_tunic_zora"
   locations:
     "Gerudo Training Water": "silver_rupees_gtg_water"
+    "Gerudo Training Grounds SR Water 2": "(can_play_time || is_child) && has_scale_gold" # On the ceiling
 
 "Gerudo Training Grounds Underwater":
   dungeon: GTG
   locations:
-    "Gerudo Training Grounds SR Water 1": "true"
-    "Gerudo Training Grounds SR Water 2": "can_swim || can_hookshot"
-    "Gerudo Training Grounds SR Water 3": "true"
-    "Gerudo Training Grounds SR Water 4": "can_swim || can_hookshot"
-    "Gerudo Training Grounds SR Water 5": "can_swim || hookshot_anywhere"
+    "Gerudo Training Grounds SR Water 1": "true" # In the center on the ground
+    "Gerudo Training Grounds SR Water 2": "can_swim || hookshot_anywhere" # On the ceiling
+    "Gerudo Training Grounds SR Water 3": "can_swim || can_hookshot" # Mid-air near the ground, front-left corner
+    "Gerudo Training Grounds SR Water 4": "can_swim || can_hookshot" # In the back, below the Hookshot target
+    "Gerudo Training Grounds SR Water 5": "can_swim || can_hookshot" # Mid-air near the ground, back-right corner
 
 "Gerudo Training Grounds Hammer":
   dungeon: GTG
