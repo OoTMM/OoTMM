@@ -166,7 +166,7 @@ void comboEnemyCheckWallMovement(PlayState* play, Actor* actor, Vec3f before)
             Actor_UpdateBgCheckInfo(play, actor, 0.f, 60.f, 0.f, UPDBGCHECKINFO_FLAG_WALL);
         return;
     }
-    if (before.x == actor->world.pos.x && before.z == actor->world.pos.z)
+    if (before.x == actor->world.pos.x && before.y == actor->world.pos.y && before.z == actor->world.pos.z)
         return;
     if (actor->id == stinger && actor->params == 10 && actor->speed < 0.f &&
         actor->world.pos.y <= actor->home.pos.y + 2.f)
@@ -196,7 +196,9 @@ void comboEnemyCheckWallMovement(PlayState* play, Actor* actor, Vec3f before)
     int height = flyingEnemyHeight(actor->id);
     if (height)
         enemyFlightCheckWallAt(play, actor, before, height);
-    else if (actor->id != ACTOR_EN_CROW && actor->id != ACTOR_EN_BUBBLE &&
+    else if (actor->id == ACTOR_EN_CROW)
+        enemyFlightCheckWall(play, actor, before);
+    else if (actor->id != ACTOR_EN_BUBBLE && actor->id != ACTOR_EN_BB &&
              actor->id != DRAGONFLY_ID && actor->id != BEE_ID && actor->id != TAKKURI_ID)
         return;
     enemyFlightCheckWallAt(play, actor, before, 0.f);

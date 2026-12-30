@@ -14,7 +14,10 @@ type Game = keyof typeof gameLabels;
 
 function sortedRoster(game: Game) {
   return enemyShuffleRoster(game, true)
-    .map(row => ({ ...row, label: row.donor === game ? row.name : `${row.name} (${gameLabels[row.donor]})` }))
+    .map(row => {
+      const origin = row.key === 'oot:oot-alien' ? 'mm' : row.donor;
+      return { ...row, label: origin === game ? row.name : `${row.name} (${gameLabels[origin]})` };
+    })
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 

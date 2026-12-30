@@ -2460,7 +2460,7 @@ function installMmObjectBufferBudgets(roms: DecompressedRoms, addresses: GameAdd
   patch.meta.enemyObjectBufferBudgets = { setup: 0, alternateSetups: 'vanilla', verified, skipped };
 }
 
-const SCENE_TABLES = {
+export const SCENE_TABLES = {
   oot: { address: 0xb71440, count: 101, stride: 0x14 },
   mm: { address: 0xc5a1e0, count: 113, stride: 0x10 },
 };
@@ -3070,6 +3070,17 @@ function installLilySourceChoices(plan: EnemyPlan, rom: Uint8Array, patch: Patch
   patch.addSymbolPatch('ENEMY_LILY_CHOICES_MM_V1', toU32Buffer([vrom]));
 }
 
+export function goldSkulltulaAnchor(rom: Uint8Array, offset: number, encounterId: string, flying: boolean) {
+  const { spawnOffset, airOffset, spawnHabitat } = spawnEncounter(encounterId);
+  if (!spawnOffset)
+    throw Error('Missing Gold Skulltula spawn offset: ' + encounterId);
+  const delta = flying && airOffset ? airOffset : spawnOffset;
+  const anchor = delta.map((amount, axis) => bufReadI16BE(rom, offset + 2 + axis * 2) + amount);
+  if (flying && !airOffset && !spawnHabitat)
+    anchor[1] += 40;
+  return anchor;
+}
+
 function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, patch: Patchfile, rooms: EnemySupplementalRoom[], foreign: ReadonlyMap<string, ForeignEnemyPlacement>, settings: Settings) {
   for (const game of ['oot', 'mm'] as const) {
     const selected = plan.filter(row => row.kind === 'gold' && enemyDefinition(row.source).game === game).sort((a, b) => {
@@ -3096,16 +3107,9 @@ function installGoldSkulltulaChoices(plan: EnemyPlan, roms: DecompressedRoms, pa
       }
       const choice = dynamicEnemyChoice(game, target, foreign);
       const at = 8 + i * 16;
-      const { spawnOffset, airOffset, spawnHabitat } = spawnEncounter(enemyPlanEncounterId(row));
-      if (!spawnOffset)
-        throw Error(`Missing Gold Skulltula spawn offset: ${source.key}`);
       const slot = source.slots[0];
       const rom = slot.mq ? patch.newFiles.find(file => file.name === 'custom/mq_rooms')!.data : roms[game].rom;
-      const flying = target.habitat === 'air';
-      const delta = flying && airOffset ? airOffset : spawnOffset;
-      const anchor = delta.map((amount, axis) => bufReadI16BE(rom, slot.offset + 2 + axis * 2) + amount);
-      if (flying && !airOffset && !spawnHabitat)
-        anchor[1] += 40;
+      const anchor = goldSkulltulaAnchor(rom, slot.offset, enemyPlanEncounterId(row), target.habitat === 'air');
       const waitForImpact = goldWaitsForImpact(source) ? 0x8000 : 0;
       if (anchor.some(v => v < -0x8000 || v > 0x7fff))
         throw Error(`Gold Skulltula anchor coordinates exceed signed 16-bit range: ${source.key}`);

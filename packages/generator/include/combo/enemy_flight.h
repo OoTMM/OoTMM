@@ -23,17 +23,27 @@ static inline void enemyFlightCheckWallAt(PlayState* play, Actor* actor, Vec3f p
     from.y += height;
     to.y += height;
     Vec3f hit;
-    CollisionPoly* wall;
+    CollisionPoly* poly;
     s32 bgId;
-    if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &wall, 1, 0, 0, 1, &bgId))
+    if (!BgCheck_EntityLineTest1(&play->colCtx, &from, &to, &hit, &poly, 1, 1, 1, 1, &bgId))
         return;
     actor->world.pos = previous;
-    actor->wallPoly = wall;
+    if (COLPOLY_GET_NORMAL(poly->normal.y) > 0.5f)
+    {
+        actor->bgCheckFlags |= BGCHECKFLAG_GROUND;
+        return;
+    }
+    if (COLPOLY_GET_NORMAL(poly->normal.y) < -0.8f)
+    {
+        actor->bgCheckFlags |= BGCHECKFLAG_CEILING;
+        return;
+    }
+    actor->wallPoly = poly;
     actor->wallBgId = bgId;
 #if defined(GAME_MM)
-    actor->wallYaw = Math_Atan2S_XY(wall->normal.z, wall->normal.x);
+    actor->wallYaw = Math_Atan2S_XY(poly->normal.z, poly->normal.x);
 #else
-    actor->wallYaw = Math_Atan2S(wall->normal.z, wall->normal.x);
+    actor->wallYaw = Math_Atan2S(poly->normal.z, poly->normal.x);
 #endif
     actor->bgCheckFlags |= BGCHECKFLAG_WALL;
 }

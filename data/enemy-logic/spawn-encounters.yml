@@ -4591,7 +4591,7 @@ policies:
     allow: [all-enemies]
 
   "oot/Jabu-Jabu GS Bottom Lower - Gold Skulltula":
-    encounter: { key: oot-gold-02-010, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 6, -24] }
+    encounter: { key: oot-gold-02-010, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 0, 60] }
     rooms:
       - { scene: OOT_INSIDE_JABU_JABU, room: 3, slots: [6] }
     allow: [all-enemies]
@@ -4912,7 +4912,7 @@ policies:
     allow: [all-enemies]
 
   "oot/Kokiri Forest GS Night Child - Gold Skulltula":
-    encounter: { key: oot-gold-55-061, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [24, -6, -10] }
+    encounter: { key: oot-gold-55-061, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-70, 38, 0] }
     rooms:
       - { scene: OOT_KOKIRI_FOREST, room: 0, slots: [30] }
     allow: [all-enemies]
@@ -4951,7 +4951,7 @@ policies:
     deny: [red-bubbles]
 
   "oot/Lake Hylia GS Lab Wall - Gold Skulltula":
-    encounter: { key: oot-gold-57-092, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 8, -24] }
+    encounter: { key: oot-gold-57-092, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 0, 60] }
     rooms:
       - { scene: OOT_LAKE_HYLIA, room: 0, slots: [41] }
     allow: [all-enemies]
@@ -4979,7 +4979,7 @@ policies:
     allow: [all-enemies]
 
   "oot/Zora Fountain GS Wall - Gold Skulltula":
-    encounter: { key: oot-gold-59-08a, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-28, -10, 0] }
+    encounter: { key: oot-gold-59-08a, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [60, 0, 0] }
     rooms:
       - { scene: OOT_ZORA_FOUNTAIN, room: 0, setup: 1, slots: [15] }
     allow: [all-enemies]
@@ -5287,7 +5287,7 @@ policies:
     allow: [all-enemies]
 
   "mm/Swamp Skulltula Pot Room Behind Vines - Gold Skulltula":
-    encounter: { key: mm-gold-27-014, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, -116, -96] }
+    encounter: { key: mm-gold-27-014, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-70, 12, 0] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_SWAMP, room: 4, slots: [17] }
     allow: [all-enemies]
@@ -5305,13 +5305,13 @@ policies:
     allow: [all-enemies]
 
   "mm/Swamp Skulltula Tree Room Grass 1 - Gold Skulltula":
-    encounter: { key: mm-gold-27-006, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 18, -12] }
+    encounter: { key: mm-gold-27-006, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 74, -12] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_SWAMP, room: 5, slots: [10] }
     allow: [all-enemies]
 
   "mm/Swamp Skulltula Tree Room Grass 2 - Gold Skulltula":
-    encounter: { key: mm-gold-27-007, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 18, 0] }
+    encounter: { key: mm-gold-27-007, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 74, 0] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_SWAMP, room: 5, slots: [11] }
     allow: [all-enemies]
@@ -5335,19 +5335,19 @@ policies:
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Entrance Right Wall - Gold Skulltula":
-    encounter: { key: mm-gold-28-00c, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [24, 0, -59] }
+    encounter: { key: mm-gold-28-00c, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-30, -45, 0] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 0, slots: [8] }
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Entrance Left Wall - Gold Skulltula":
-    encounter: { key: mm-gold-28-00d, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-17, 64, -41] }
+    encounter: { key: mm-gold-28-00d, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [24, 0, 0] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 0, slots: [9] }
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Entrance Web - Gold Skulltula":
-    encounter: { key: mm-gold-28-00f, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 36, -48] }
+    encounter: { key: mm-gold-28-00f, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [2, -190, 78] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 0, slots: [10] }
     allow: [all-enemies]
@@ -5366,7 +5366,7 @@ policies:
     allow: [all-enemies]
 
   "mm/Ocean Skulltula 2nd Room Ceiling Plank - Gold Skulltula":
-    encounter: { key: mm-gold-28-006, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-20, 38, 0] }
+    encounter: { key: mm-gold-28-006, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-20, -90, 0] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 1, slots: [12] }
     allow: [all-enemies]
@@ -5427,7 +5427,7 @@ policies:
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Library On Corner Bookshelf - Gold Skulltula":
-    encounter: { key: mm-gold-28-004, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-18, 18, -18] }
+    encounter: { key: mm-gold-28-004, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-18, 50, -18] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 2, slots: [16] }
     allow: [all-enemies]
@@ -5439,13 +5439,13 @@ policies:
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Library Behind Bookcase 1 - Gold Skulltula":
-    encounter: { key: mm-gold-28-015, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-92, -28, 0] }
+    encounter: { key: mm-gold-28-015, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [268, 37, 0] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 2, slots: [18] }
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Library Behind Bookcase 2 - Gold Skulltula":
-    encounter: { key: mm-gold-28-01c, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [0, 88, -2] }
+    encounter: { key: mm-gold-28-01c, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [172, 27, -11] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 2, slots: [19] }
     allow: [all-enemies]
@@ -5512,7 +5512,7 @@ policies:
     allow: [all-enemies]
 
   "mm/Ocean Skulltula Storage Room Behind Crate - Gold Skulltula":
-    encounter: { key: mm-gold-28-00a, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [44, 42, 26] }
+    encounter: { key: mm-gold-28-00a, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [13, -28, -146] }
     rooms:
       - { scene: MM_SPIDER_HOUSE_OCEAN, room: 5, slots: [10] }
     allow: [all-enemies]
@@ -5577,13 +5577,13 @@ policies:
     allow: [all-enemies]
 
   "oot/MQ Jabu-Jabu GS Pre-Boss (MQ) - Gold Skulltula":
-    encounter: { key: oot-gold-02-0c1, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [26, -10, 11] }
+    encounter: { key: oot-gold-02-0c1, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [220, 0, 0] }
     rooms:
       - { scene: OOT_INSIDE_JABU_JABU_MQ, room: 5, slots: [8] }
     allow: [all-enemies]
 
   "oot/MQ Jabu-Jabu GS Back (MQ) - Gold Skulltula":
-    encounter: { key: oot-gold-02-0c2, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [20, 20, 0] }
+    encounter: { key: oot-gold-02-0c2, enemy: Gold Skulltula, spawnHabitat: air, spawnOffset: [-70, 12, 0] }
     rooms:
       - { scene: OOT_INSIDE_JABU_JABU_MQ, room: 12, slots: [11] }
     allow: [all-enemies]

@@ -135,12 +135,22 @@
 
 "Ganon Castle Forest 2":
   dungeon: Ganon
+  exits:
+    "Ganon Castle Forest Trial Wind Room Ending Side": "true"
   transitions:
     "Ganon Castle Forest Trial Wind Room Door to Forest Trial Torches Room":
       access: "true"
       carry:
         enter: "true"
         exit: "true"
+  locations:
+    "Ganon Castle SR Forest Front": "true"
+
+"Ganon Castle Forest Trial Wind Room Ending Side":
+  dungeon: Ganon
+  exits:
+    "Ganon Castle Forest 2": "can_longshot || hookshot_anywhere || (has_hover_boots && climb_anywhere)"
+  transitions:
     "Ganon Castle Forest Trial Wind Room Door to Forest Trial End Room":
       access: "silver_rupees_ganon_forest"
       carry:
@@ -148,7 +158,6 @@
         exit: "true"
   locations:
     "Ganon Castle SR Forest Center Right": "true"
-    "Ganon Castle SR Forest Front": "true"
     "Ganon Castle SR Forest Back Right": "true"
     "Ganon Castle SR Forest Back Middle": "true"
     "Ganon Castle SR Forest Center Left": "is_adult || climb_anywhere || can_hookshot"
@@ -169,17 +178,14 @@
 
 "Ganon Castle Fire":
   dungeon: Ganon
+  exits:
+    "Ganon Castle Fire Trial Ending Ledge": "has_tunic_goron_strict && (can_longshot || climb_anywhere)"
   transitions:
     "Ganon Castle Fire Trial Room Door to Main Room":
       access: "true"
       carry:
         enter: "true"
         exit: "true"
-    "Ganon Castle Fire Trial Room Door to Fire Trial End Room":
-      access: "silver_rupees_ganon_fire && has_tunic_goron_strict && (can_longshot || climb_anywhere)"
-      carry:
-        enter: "true"
-        exit: "false"
   locations:
     "Ganon Castle SR Fire Back Right": "has_tunic_goron"
     "Ganon Castle SR Fire Left": "has_tunic_goron"
@@ -187,6 +193,17 @@
     "Ganon Castle SR Fire Front Right": "has_tunic_goron"
     "Ganon Castle SR Fire Black Pillar": "has_tunic_goron && can_lift_gold"
     "Ganon Castle Heart Fire": "has_tunic_goron"
+
+"Ganon Castle Fire Trial Ending Ledge":
+  dungeon: Ganon
+  exits:
+    "Ganon Castle Fire": "has_tunic_goron_strict && (can_longshot || climb_anywhere)"
+  transitions:
+    "Ganon Castle Fire Trial Room Door to Fire Trial End Room":
+      access: "silver_rupees_ganon_fire"
+      carry:
+        enter: "true"
+        exit: "false"
 
 "Ganon Castle Fire End":
   dungeon: Ganon
@@ -339,17 +356,14 @@
 
 "Ganon Castle Shadow":
   dungeon: Ganon
+  exits:
+    "Ganon Castle Shadow Trial Ending Side": "(((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire) && (has_lens || (can_longshot && has_hover_boots))) || (climb_anywhere && (has_hover_boots || hookshot_anywhere || has_lens))"
   transitions:
     "Ganon Castle Shadow Trial Room Door to Main Room":
       access: "true"
       carry:
         enter: "true"
         exit: "true"
-    "Ganon Castle Shadow Trial Room Door to Shadow Trial End Room":
-      access: "can_hammer && ((((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire) && (has_lens || (can_longshot && has_hover_boots))) || (climb_anywhere && (has_hover_boots || hookshot_anywhere || has_lens)))"
-      carry:
-        enter: "true"
-        exit: "false"
   locations:
     "Ganon Castle Shadow Chest 1": "can_play_time || can_hookshot || has_hover_boots || has_fire_arrows"
     "Ganon Castle Shadow Chest 2": "(((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire)) || (climb_anywhere && (has_hover_boots || hookshot_anywhere || has_lens || (air_movement && can_longshot)))"
@@ -358,6 +372,17 @@
     "Ganon Castle Heart Shadow 1": "((((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire)) || climb_anywhere) && has_lens"
     "Ganon Castle Heart Shadow 2": "((((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire)) || climb_anywhere) && has_lens"
     "Ganon Castle Heart Shadow 3": "((((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire)) || climb_anywhere) && has_lens"
+
+"Ganon Castle Shadow Trial Ending Side":
+  dungeon: Ganon
+  exits:
+    "Ganon Castle Shadow": "(((can_longshot && soul_like_like) || has_fire_arrows) && (has_hover_boots || has_fire) && (has_lens || (can_longshot && has_hover_boots))) || (climb_anywhere && (has_hover_boots || hookshot_anywhere || has_lens))"
+  transitions:
+    "Ganon Castle Shadow Trial Room Door to Shadow Trial End Room":
+      access: "can_hammer"
+      carry:
+        enter: "true"
+        exit: "false"
 
 "Ganon Castle Shadow End":
   dungeon: Ganon
