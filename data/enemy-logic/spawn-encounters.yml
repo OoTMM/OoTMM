@@ -1892,6 +1892,46 @@ policies:
       - { scene: OOT_BOTTOM_OF_THE_WELL, layout: both, room: 6 }
     deny: large-enemies
 
+  "Narrow passages - exclude Them":
+    rooms:
+      - { scene: OOT_DODONGO_CAVERN, layout: both, room: 1 }
+      - { scene: OOT_DODONGO_CAVERN, layout: both, room: 10 }
+      - { scene: OOT_INSIDE_JABU_JABU, layout: both, room: 0 }
+      - { scene: OOT_INSIDE_JABU_JABU, layout: both, room: 7 }
+      - { scene: OOT_INSIDE_JABU_JABU, layout: both, room: 14 }
+      - { scene: OOT_TEMPLE_FOREST, room: 5 }
+      - { scene: OOT_TEMPLE_FIRE, layout: both, room: 14 }
+      - { scene: OOT_TEMPLE_WATER_MQ, room: 20 }
+      - { scene: OOT_TEMPLE_SPIRIT, layout: both, room: 9 }
+      - { scene: OOT_TEMPLE_SPIRIT, layout: both, room: 16 }
+      - { scene: OOT_TEMPLE_SPIRIT, layout: both, room: 19 }
+      - { scene: OOT_TEMPLE_SHADOW, layout: both, room: 15 }
+      - { scene: OOT_TEMPLE_SHADOW, layout: both, room: 19 }
+      - { scene: OOT_ICE_CAVERN_MQ, room: 8 }
+      - { scene: OOT_GANON_TOWER, room: 7 }
+      - { scene: OOT_GERUDO_TRAINING_GROUND, layout: both, room: 2 }
+      - { scene: OOT_INSIDE_GANON_CASTLE_COLLAPSING, room: 0 }
+      - { scene: OOT_TOMB_ROYAL, room: 1 }
+      - { scene: OOT_TOMB_DAMPE_WINDMILL, room: 2 }
+      - { scene: OOT_TOMB_DAMPE_WINDMILL, room: 3 }
+      - { scene: OOT_SACRED_FOREST_MEADOW, room: 0 }
+      - { scene: MM_BENEATH_THE_GRAVEYARD, room: 3 }
+      - { scene: MM_TEMPLE_STONE_TOWER, room: 7 }
+      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 1 }
+      - { scene: MM_TEMPLE_STONE_TOWER_INVERTED, room: 2 }
+      - { scene: MM_TEMPLE_WOODFALL, room: 3 }
+      - { scene: MM_TEMPLE_WOODFALL, room: 9 }
+      - { scene: MM_TEMPLE_SNOWHEAD, room: 2 }
+      - { scene: MM_TEMPLE_GREAT_BAY, room: 3 }
+      - { scene: MM_BENEATH_THE_WELL, room: 1 }
+      - { scene: MM_BENEATH_THE_WELL, room: 3 }
+      - { scene: MM_BENEATH_THE_WELL, room: 6 }
+      - { scene: MM_BENEATH_THE_WELL, room: 7 }
+      - { scene: MM_BENEATH_THE_WELL, room: 8 }
+      - { scene: MM_BENEATH_THE_WELL, room: 10 }
+      - { scene: MM_SAKON_HIDEOUT, room: 1 }
+    deny: them
+
   "oot/Temple Shadow - exclude scrubs from spike trap rooms":
     rooms:
       - { scene: OOT_TEMPLE_SHADOW, room: 10 }
@@ -4080,6 +4120,7 @@ policies:
       - { scene: MM_SOUTHERN_SWAMP_CLEAR, room: 0, enemies: [Deku Baba, Mini Baba], slots: [4, 6] }
       - { scene: MM_SOUTHERN_SWAMP_CLEAR, room: 2, enemies: [Deku Baba, Mini Baba], slots: [2, 3] }
     deny:
+      - them
       - { game: mm, actor: Like Like }
       - { game: oot, actor: Like Like }
 

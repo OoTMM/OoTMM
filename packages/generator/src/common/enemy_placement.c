@@ -1204,7 +1204,7 @@ static void nativeResourceCheckDefeat(Actor* actor, PlayState* play, NativePlace
         return;
     }
 #endif
-    if (!actor->update || comboEnemyIsRedeadCorpse(actor))
+    if (!actor->update || comboEnemyIsRedeadCorpse(actor) || comboEnemyIsDefeatedPoe(actor))
         comboEnemyNativeResourceDefeated(play, &state->resource);
 }
 
@@ -2175,12 +2175,13 @@ void comboEnemyGroundGuardBeginNative(Actor* actor, EnemyGroundGuard* guard)
     guard->steps[1].active = 0;
 }
 
-static int enemyGroundIsFighter(s16 id)
+static int enemyGroundStopsAtEdge(s16 id)
 {
 #if defined(GAME_OOT)
     return id == ACTOR_EN_GELDB || id == FOREIGN_ENEMY_ACTOR_BASE + 0x21d;
 #else
-    return id == ACTOR_EN_KAIZOKU || id == FOREIGN_ENEMY_ACTOR_BASE + 0x197;
+    return id == ACTOR_EN_KAIZOKU || id == FOREIGN_ENEMY_ACTOR_BASE + 0x197 ||
+        id == FOREIGN_ENEMY_ACTOR_BASE + 0x099;
 #endif
 }
 
@@ -2237,7 +2238,7 @@ restore:
     actor->floorPoly = step->floor;
     actor->floorHeight = step->floorHeight;
     actor->floorBgId = step->floorBgId;
-    if (enemyGroundIsFighter(actor->id))
+    if (enemyGroundStopsAtEdge(actor->id))
     {
         actor->speed = 0.f;
         if (actor->velocity.y <= 0.f && actor->world.pos.y <= step->floorHeight)
@@ -3239,6 +3240,24 @@ int comboEnemyRoomSlotComplete(s32 room, u32 slot)
 }
 #endif
 
+int comboEnemyBossPending(s32 room)
+{
+    for (Actor* actor = gPlay->actorCtx.actors[ACTORCAT_BOSS].first; actor; actor = actor->next)
+    {
+#if defined(GAME_MM)
+        if (actor->id == ACTOR_BOSS_06 || actor->id == ACTOR_EN_WATER_EFFECT ||
+            (actor->id == ACTOR_BOSS_05 && actor->params == 2))
+            continue;
+#endif
+        if (!comboEnemyActiveInRoom(actor, room) || comboEnemyFamilyNoClear(actor))
+            continue;
+        EnemyEncounter* entry = enemyEncounter(actor);
+        if (!entry || !entry->complete)
+            return 1;
+    }
+    return 0;
+}
+
 int comboEnemyEncounterPending(s32 room)
 {
     if (room < 0 || room >= 32)
@@ -3251,24 +3270,8 @@ int comboEnemyEncounterPending(s32 room)
 #endif
     if (sBlockedRooms & (1u << room))
         return 1;
-    if (sSkippedRooms & (1u << room))
-    {
-        if (sDeferRoomActors)
-            return 1;
-        for (Actor* actor = gPlay->actorCtx.actors[ACTORCAT_BOSS].first; actor; actor = actor->next)
-        {
-#if defined(GAME_MM)
-            if (actor->id == ACTOR_BOSS_06 || actor->id == ACTOR_EN_WATER_EFFECT ||
-                (actor->id == ACTOR_BOSS_05 && actor->params == 2))
-                continue;
-#endif
-            if (!comboEnemyActiveInRoom(actor, room) || comboEnemyFamilyNoClear(actor))
-                continue;
-            EnemyEncounter* entry = enemyEncounter(actor);
-            if (!entry || !entry->complete)
-                return 1;
-        }
-    }
+    if ((sSkippedRooms & (1u << room)) && (sDeferRoomActors || comboEnemyBossPending(room)))
+        return 1;
     for (u32 i = 0; i < ARRAY_COUNT(sRooms[room].remaining); ++i)
         if (sRooms[room].remaining[i])
             return 1;
@@ -3369,7 +3372,7 @@ void comboEnemyEncounterAfterUpdate(Actor* actor, PlayState* play, const EnemyDe
     if (transitioned && actor->id == 0xd6f)
         transitioned = (comboEnemyUsesNativePort(actor) || (t->field == 0x180 && t->from == 0x194c && t->to == 0x10ec)) && actor->params == 1;
 #endif
-    if (!actor->update || transitioned)
+    if (!actor->update || transitioned || comboEnemyIsDefeatedPoe(actor))
     {
         EnemyEncounter* entry = enemyEncounter(actor);
         if (transitioned && actor->update && entry && !entry->complete && enemyCurrentPlacement(&entry->placement) &&

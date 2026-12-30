@@ -128,6 +128,7 @@ void EnElf_GiveItem(Actor_EnElf* this, PlayState* play)
 #if defined(GAME_MM)
         gSaveContext.save.jinxTimer = 0;
 #else
+        g.jinxTimer = 0;
         if (this->extendedGi == EN_ELF_BIG_GI) {
             Magic_Refill(play);
         }

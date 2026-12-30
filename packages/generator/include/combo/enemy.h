@@ -140,8 +140,11 @@ int comboEnemyEncounterRegisterMember(Actor* actor, const EnemyPlacement* placem
 void comboEnemyEncounterBlock(const EnemyPlacement* placement);
 void comboEnemyEncounterRelease(Actor* actor);
 int comboEnemyEncounterPending(s32 room);
+int comboEnemyBossPending(s32 room);
 int comboEnemyActiveInRoom(const Actor* actor, s32 room);
 int comboEnemyIsRedeadCorpse(const Actor* actor);
+int comboEnemyIsDefeatedPoe(const Actor* actor);
+void comboEnemyNativePoeDefeated(Actor* actor, PlayState* play);
 void comboEnemyEncounterComplete(Actor* actor, PlayState* play);
 void comboEnemyEncounterReconcile(PlayState* play);
 void comboEnemyEncounterPostFrame(PlayState* play);

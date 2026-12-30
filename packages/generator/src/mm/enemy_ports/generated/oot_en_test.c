@@ -4,6 +4,7 @@
 #include <combo/matrix.h>
 #include <combo/enemy_native.h>
 #include <combo/enemy_placement.h>
+#include <combo/actors.h>
 #include <combo/common/animation.h>
 
 typedef enum StalfosLimb
@@ -345,7 +346,7 @@ void StalfosPort_EnTest_Init(Actor* thisx, PlayState* play)
     EffectBlureInit1 slashBlure;
     EnTest* this = (EnTest*)thisx;
 
-    if (thisx->params != STALFOS_TYPE_CEILING && thisx->params != STALFOS_TYPE_INVISIBLE)
+    if (thisx->params != STALFOS_TYPE_CEILING && thisx->params != STALFOS_TYPE_INVISIBLE && thisx->params != REVIVING_STALFOS)
     {
         Actor_Kill(thisx);
         return;
@@ -393,7 +394,7 @@ void StalfosPort_EnTest_Init(Actor* thisx, PlayState* play)
 
     Effect_Add(play, &this->effectIndex, EFFECT_BLURE1, 0, 0, &slashBlure);
 
-    if (this->actor.params != STALFOS_TYPE_CEILING)
+    if (this->actor.params != STALFOS_TYPE_CEILING && this->actor.params != REVIVING_STALFOS)
     {
         StalfosPort_EnTest_SetupWaitGround(this);
     }
@@ -2083,7 +2084,7 @@ void StalfosPort_EnTest_UpdateDamage(EnTest* this, PlayState* play)
     }
 }
 
-void StalfosPort_EnTest_Update(Actor* thisx, PlayState* play)
+static void StalfosPort_UpdateCombat(Actor* thisx, PlayState* play)
 {
     EnTest* this = (EnTest*)thisx;
     f32 oldWeight;
@@ -2225,6 +2226,19 @@ void StalfosPort_EnTest_Update(Actor* thisx, PlayState* play)
             this->actor.shape.shadowDraw = NULL;
         }
     }
+}
+
+static void StalfosPort_Revive(Actor* actor)
+{
+    StalfosPort_EnTest_SetupJumpBack((EnTest*)actor);
+}
+
+void StalfosPort_EnTest_Update(Actor* actor, PlayState* play)
+{
+    if (actor->params == REVIVING_STALFOS)
+        comboRevivingStalfosUpdate(actor, play, StalfosPort_UpdateCombat, StalfosPort_Revive);
+    else
+        StalfosPort_UpdateCombat(actor, play);
 }
 
 s32 StalfosPort_EnTest_OverrideLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot,

@@ -129,7 +129,7 @@ void comboOotEnemizerActorKill(Actor* actor)
 {
     if (comboEnemyNativeBurrowRetreat(actor))
         return;
-    if (actor->id != ACTOR_EN_RD || !comboEnemyIsRedeadCorpse(actor))
+    if (!comboEnemyIsRedeadCorpse(actor) && !comboEnemyIsDefeatedPoe(actor))
         comboOotEnemizerCreditActor(gPlay, actor);
     actor->draw = NULL;
     actor->update = NULL;

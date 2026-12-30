@@ -1137,7 +1137,6 @@ void EnGrasshopper_Dead(EnGrasshopper* this, PlayState* play)
 
     if (curFrame >= this->animEndFrame)
     {
-        this->actor.flags &= ~ACTOR_FLAG_UPDATE_CULLING_DISABLED;
         EnGrasshopper_SetupFall(this);
     }
 }
@@ -1156,6 +1155,7 @@ void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play)
     WaterBox* waterBox;
     f32 waterSurface;
     s32 isUnderWater = false;
+    s32 landed;
 
     this->actor.shape.rot.y += 0x1388;
     if ((this->actor.floorHeight <= BGCHECK_Y_MIN) || (this->actor.floorHeight >= BGCHECK_Y_MAX))
@@ -1185,7 +1185,11 @@ void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play)
         }
     }
 
-    if ((BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 40.0f)) &&
+    landed = this->actor.world.pos.y <= this->actor.floorHeight;
+    if (landed)
+        this->actor.world.pos.y = this->actor.floorHeight;
+
+    if ((landed || BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 40.0f)) &&
         (((this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_SFX)) ||
          (this->drawDmgEffType == ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX)) &&
         (this->drawDmgEffTimer != 0))
@@ -1195,7 +1199,7 @@ void EnGrasshopper_Fall(EnGrasshopper* this, PlayState* play)
         this->drawDmgEffType = ACTOR_DRAW_DMGEFF_FIRE;
     }
 
-    if (isUnderWater || (BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 10.0f)))
+    if (isUnderWater || landed || BgCheck_SphVsFirstPoly(&play->colCtx, &this->tailTipPos, 10.0f))
     {
         Vec3f firePos;
         Vec3f sFireVelocityAndAccel[] = {

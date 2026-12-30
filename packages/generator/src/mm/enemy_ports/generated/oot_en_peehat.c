@@ -1395,14 +1395,17 @@ s32 EnPeehat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
     {
         OPEN_DISPS(play->state.gfxCtx);
         Matrix_Push();
-        Matrix_Scale(1.0f, 1.0f, 1.0f, MTXMODE_APPLY);
-        Matrix_RotateX(this->jiggleRot * 0.115f, MTXMODE_APPLY);
-        Matrix_RotateY(this->jiggleRot * 0.13f, MTXMODE_APPLY);
-        Matrix_RotateZ(this->jiggleRot * 0.1f, MTXMODE_APPLY);
-        Matrix_Scale(1.0f - this->scaleShift, this->scaleShift + 1.0f, 1.0f - this->scaleShift, MTXMODE_APPLY);
-        Matrix_RotateZ(-(this->jiggleRot * 0.1f), MTXMODE_APPLY);
-        Matrix_RotateY(-(this->jiggleRot * 0.13f), MTXMODE_APPLY);
-        Matrix_RotateX(-(this->jiggleRot * 0.115f), MTXMODE_APPLY);
+        f32 x = this->jiggleRot * 0.115f;
+        f32 y = this->jiggleRot * 0.13f;
+        f32 z = this->jiggleRot * 0.1f;
+        Matrix_RotateX(x, MTXMODE_APPLY);
+        Matrix_RotateY(y, MTXMODE_APPLY);
+        Matrix_RotateZ(z, MTXMODE_APPLY);
+        if (this->scaleShift != 0.0f)
+            Matrix_Scale(1.0f - this->scaleShift, this->scaleShift + 1.0f, 1.0f - this->scaleShift, MTXMODE_APPLY);
+        Matrix_RotateZ(-z, MTXMODE_APPLY);
+        Matrix_RotateY(-y, MTXMODE_APPLY);
+        Matrix_RotateX(-x, MTXMODE_APPLY);
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, *dList);
         Matrix_Pop();

@@ -308,13 +308,6 @@ export const SETTINGS = [{
   default: false,
   cond: (s: any) => hasMM(s) && (s.enemyShuffleMm || s.enemyShuffleMmMinibossOnly),
 }, {
-  key: 'optimizeCollision',
-  name: 'Experimental Optimizations',
-  category: 'enemies',
-  type: 'boolean',
-  description: 'Enable experimental compression, memory, audio, rendering and collision changes in both games. Leave off for the standard randomizer build.',
-  default: false,
-}, {
   key: 'enemyShuffleLaggySpawns',
   name: 'Shuffle Laggy Enemy Spawns',
   category: 'enemies',
@@ -397,7 +390,7 @@ export const SETTINGS = [{
   name: 'Cross-Game Enemies',
   category: 'enemies',
   type: 'boolean',
-  description: 'Add compatible enemies missing from the receiving game. Shared enemies and their supported native variants are already available through that game’s enemy randomizer.',
+  description: 'Add compatible enemies missing from the receiving game. All Blue Bubbles in OoT gain MM’s sword curse. Shared enemies and their supported native variants are already available through that game’s enemy randomizer.',
   default: false,
   cond: (s: any) => s.enemyShuffleOot || s.enemyShuffleMm,
 }, {

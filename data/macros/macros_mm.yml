@@ -588,6 +588,7 @@
 
 "can_kill_skulltulas_lens": "can_use_lens && can_kill_skulltulas"
 
+"can_kill_peahat_larva": "soul_peahat && (can_fight || has_arrows || can_use_slingshot || has_mask_deku)"
 "can_kill_randomized_peahats": "soul_peahat && (can_fight || has_arrows || deku_stick_fighting || has_mask_deku)"
 
 "can_kill_keese_lens": "can_use_lens && can_kill_keese_close"
@@ -607,6 +608,7 @@
 "can_kill_odolwa_bug": "soul_odolwa_bug && (can_fight || has_explosives)"
 "can_kill_swamp_big_octo": "soul_swamp_big_octo && (has_arrows || can_hookshot || has_mask_zora || has_boomerang)"
 "can_kill_jabu_big_octo": "soul_jabu_big_octo && (can_fight)"
+"can_kill_alien": "soul_alien && (has_arrows || can_use_din)"
 "can_kill_arwing": "soul_arwing && (has_arrows || can_use_deku_bubble || can_use_slingshot)"
 
 "can_kill_keeta_guards": "can_kill_stalchildren"

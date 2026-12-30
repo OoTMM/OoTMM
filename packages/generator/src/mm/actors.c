@@ -292,6 +292,8 @@ static int canSpawnSoul(PlayState *play, s16 actorId, u16 variable)
         return comboHasSoulMm(GI_MM_SOUL_ENEMY_ODOLWA_BUG);
     case ACTOR_ENEMY_BIG_OCTO:
         return comboHasSoulMm(variable ? GI_MM_SOUL_ENEMY_JABU_BIG_OCTO : GI_MM_SOUL_ENEMY_SWAMP_BIG_OCTO);
+    case 0x076:
+        return comboHasSoulMm(GI_MM_SOUL_ENEMY_ALIEN);
     case 0x056:
         return variable ? 1 : comboHasSoulMm(GI_MM_SOUL_ENEMY_ARWING);
     case ACTOR_EN_GINKO_MAN:
@@ -1008,6 +1010,7 @@ ActorProfile *Actor_LoadOverlayCustom(ActorContext *actorCtx, s16 index)
 
 void Actor_RunUpdate(Actor *this, PlayState *play, ActorFunc update)
 {
+    u8 health = this->colChkInfo.health;
     if (this == (Actor*)GET_PLAYER(play) && (Door_FreezePassage(play) || Door_TryStairTransition(play)))
         return;
     if (this->id == ACTOR_EN_HOLL && Door_UpdatePassage(play, this))
@@ -1017,6 +1020,8 @@ void Actor_RunUpdate(Actor *this, PlayState *play, ActorFunc update)
     {
         Actor_Hyper(this, play, update);
     }
+    if (health && !this->colChkInfo.health)
+        comboEnemyNativePoeDefeated(this, play);
 }
 
 PATCH_CALL(0x800bae44, Actor_LoadOverlayCustom);

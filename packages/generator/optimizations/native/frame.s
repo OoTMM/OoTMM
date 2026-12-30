@@ -48,5 +48,5 @@ done:
  jr $ra
   nop
 packed:
- j 0x8077f6b0
+ j MM_SAMPLE
   nop

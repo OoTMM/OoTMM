@@ -79,6 +79,7 @@
 "soul_odolwa_bug": "shared_soul_enemy(SOUL_ENEMY_ODOLWA_BUG, SHARED_SOUL_ENEMY_ODOLWA_BUG)"
 "soul_swamp_big_octo": "shared_soul_enemy(SOUL_ENEMY_SWAMP_BIG_OCTO, SHARED_SOUL_ENEMY_SWAMP_BIG_OCTO)"
 "soul_jabu_big_octo": "shared_soul_enemy(SOUL_ENEMY_JABU_BIG_OCTO, SHARED_SOUL_ENEMY_JABU_BIG_OCTO)"
+"soul_alien": "shared_soul_enemy(SOUL_ENEMY_ALIEN, SHARED_SOUL_ENEMY_ALIEN)"
 "soul_arwing": "shared_soul_enemy(SOUL_ENEMY_ARWING, SHARED_SOUL_ENEMY_ARWING)"
 "soul_skulltula": "shared_soul_enemy(SOUL_ENEMY_SKULLTULA, SHARED_SOUL_ENEMY_SKULLTULA)"
 "soul_armos": "shared_soul_enemy(SOUL_ENEMY_ARMOS, SHARED_SOUL_ENEMY_ARMOS)"

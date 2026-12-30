@@ -247,6 +247,12 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     shared['model/' + host + '/' + actor.object] = align(modelBytes) + 16;
     return finish({ shared, instances: count * actor.instance, actors: count });
   }
+  if (actorId === 0x76) {
+    const alien = facts.helpers[game + '/Alien'];
+    shared['code/' + game + '/' + actorId] = alien.code;
+    shared['model/' + game + '/' + alien.object] = 0x4e60 + 16;
+    return finish({ shared, instances: alien.instance, actors: 1 });
+  }
   if (game === 'oot' && actorId === 0x73 || game === 'mm' && actorId === 0x56) {
     return finish({ shared: { ...shared, arwingModel: 0x10010, arwingCode: 0x4010 }, instances: 0x3000, actors: 3 });
   }
@@ -856,8 +862,16 @@ export type AdaptiveMemoryChoice<T> = {
   family: string;
   variety?: string;
   weight: number;
+  formWeight?: number;
   maxGroupSize?: number;
 };
+
+export function adaptiveFormWeights(choices: readonly Pick<AdaptiveMemoryChoice<unknown>, 'family' | 'weight' | 'formWeight'>[]) {
+  const totals = new Map<string, number>();
+  for (const c of choices)
+    totals.set(c.family, (totals.get(c.family) ?? 0) + (c.formWeight ?? 1));
+  return choices.map(c => c.weight * (c.formWeight ?? 1) / totals.get(c.family)!);
+}
 
 export type AdaptiveMemoryAssessment = {
   excess: number;
@@ -971,10 +985,7 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     return copy;
   };
   const draw = (choices: readonly Choice[]): Choice => {
-    const forms = new Map<string, number>();
-    for (const c of choices)
-      forms.set(c.family, (forms.get(c.family) ?? 0) + 1);
-    const weights = choices.map(c => c.weight / forms.get(c.family)!);
+    const weights = adaptiveFormWeights(choices);
     let point = next(0x1000000) / 0x1000000 * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < choices.length - 1; i++) {
       point -= weights[i];
@@ -1019,10 +1030,8 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
     if (joint.length)
       try {
         const weighted = joint.map(i => {
-          const counts = new Map<string, number>();
-          for (const c of singletons[i])
-            counts.set(c.family, (counts.get(c.family) ?? 0) + 1);
-          return singletons[i].map(c => ({ value: c, family: c.family, weight: c.weight / counts.get(c.family)! }));
+          const weights = adaptiveFormWeights(singletons[i]);
+          return singletons[i].map((c, j) => ({ value: c, family: c.family, weight: weights[j] }));
         });
         const choices = solveWeightedMemory(weighted, next, choices => {
           const values: (T | undefined)[] = [...draft];
@@ -1199,7 +1208,13 @@ export function solveAdaptiveMemory<T>(pools: readonly (readonly AdaptiveMemoryC
       forms.push(c);
       families.set(c.family, forms);
     }
-    return [...families.values()].map(forms => ({ forms: shuffle(forms), priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / forms[0].weight }))
+    const orderForms = (forms: Choice[]) => {
+      if (forms.length < 2 || !forms.some(c => c.formWeight !== undefined))
+        return shuffle(forms);
+      return forms.map(c => ({ c, priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / (c.formWeight ?? 1) }))
+        .sort((a, b) => a.priority - b.priority).map(row => row.c);
+    };
+    return [...families.values()].map(forms => ({ forms: orderForms(forms), priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / forms[0].weight }))
       .sort((a, b) => a.priority - b.priority).slice(0, limit).flatMap(row => row.forms);
   }
   const rollGroups = (groups: Group[], attempts: number, scale?: number): T[] | undefined => {

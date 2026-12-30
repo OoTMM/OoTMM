@@ -1,15 +1,16 @@
+import CRC32 from 'crc-32';
 import type { Game } from '@ootmm/data';
 import type { FileAddress, GameAddresses } from '../addresses';
 import type { PatchGroup } from './group';
 
-import { CONFIG } from '../config';
+import { CONFIG, MM_RUNTIME, MM_RUNTIME_RANGES } from '../config';
 import { Patchfile } from './patchfile';
 import { Addresses } from '../addresses';
 import { PATCH_GROUP_VALUES } from './group';
 import { bufReadU16BE, bufReadU32BE, bufWriteU32BE } from '../util/buffer';
 
 export class Patcher {
-  private ranges: [number, number][];
+  private reserved: [number, number][];
   private files: Set<string>;
   private game: Game;
   private rom: Uint8Array;
@@ -22,7 +23,7 @@ export class Patcher {
   private enabled: boolean;
 
   constructor(game: Game, rom: Uint8Array, patchGroups: PatchGroup[], addresses: GameAddresses, patches: Uint8Array, patchfile: Patchfile) {
-    this.ranges = [];
+    this.reserved = [];
     this.files = new Set;
     this.game = game;
     this.rom = rom;
@@ -55,26 +56,14 @@ export class Patcher {
     return vstart + offset;
   }
 
-  private rangeCheck(start: number, size: number) {
-    if (process.env.NODE_ENV === 'production')
-      return;
+  private patch(fileAddr: FileAddress, data: Uint8Array, capacity = data.length) {
+    if (!this.enabled) return;
 
-    /* Check for an overlap with an existing range, in any order */
-    for (const [rstart, rsize] of this.ranges) {
-      if ((start >= rstart && start < rstart + rsize) || (rstart >= start && rstart < start + size)) {
-        throw new Error(`Overlapping range at VROM 0x${start.toString(16)} (${this.game})`);
-      }
+    for (const [start, end] of this.reserved) {
+      if (fileAddr.addr < end && start < fileAddr.addr + capacity)
+        throw new Error(`Patch overlaps relocated data at VROM 0x${start.toString(16)} (${this.game})`);
     }
-
-    /* Add the range */
-    this.ranges.push([start, size]);
-  }
-
-  private patch(fileAddr: FileAddress, data: Uint8Array) {
-    if (this.enabled) {
-      //this.rangeCheck(romAddr, data.length);
-      this.patchfile.addPatch(fileAddr.name, fileAddr.offset, data);
-    }
+    this.patchfile.addPatch(fileAddr.name, fileAddr.offset, data);
   }
 
   private fileFromRAM(addr: number) {
@@ -89,14 +78,28 @@ export class Patcher {
     return f;
   }
 
-  patchASM(patch: Uint8Array) {
+  patchASM(patch: Uint8Array, type = 0x01) {
     const addr = bufReadU32BE(patch, this.cursor + 0x00);
     const size = bufReadU32BE(patch, this.cursor + 0x04);
     this.cursor += 0x08;
+    const fileAddr = this.fileFromRAM(addr);
+    let capacity = size;
+    if (type === 0x0a || type === 0x0b) {
+      const expected = bufReadU32BE(patch, this.cursor);
+      this.cursor += 4;
+      if (type === 0x0b) {
+        capacity = bufReadU32BE(patch, this.cursor);
+        this.cursor += 4;
+      }
+      const original = this.rom.subarray(fileAddr.addr, fileAddr.addr + capacity);
+      if (!size || size > capacity || original.length !== capacity || this.cursor + size > patch.length || (CRC32.buf(original) >>> 0) !== expected)
+        throw new Error(`Unexpected ${this.game} relocation destination at 0x${addr.toString(16)}`);
+    }
     const data = patch.subarray(this.cursor, this.cursor + size);
     this.cursor += size;
-    const fileAddr = this.fileFromRAM(addr);
-    this.patch(fileAddr, data);
+    this.patch(fileAddr, data, capacity);
+    if (type !== 0x01 && this.enabled)
+      this.reserved.push([fileAddr.addr, fileAddr.addr + capacity]);
   }
 
   patchLoadStore(patch: Uint8Array) {
@@ -281,6 +284,14 @@ export class Patcher {
 
   run() {
     this.cursor = 0;
+    this.reserved = [];
+    if (this.game === 'mm' && this.patchfile.meta.runtimeOptimizations?.routines?.symbols?.['mm.loader'] === MM_RUNTIME.loader) {
+      for (const [pc, size] of MM_RUNTIME_RANGES) {
+        const { addr } = this.addresses.fileFromRAM(pc);
+        this.reserved.push([addr, addr + size]);
+      }
+    }
+    let prefix = true;
     for (;;) {
       /* Align on a 8-byte boundary */
       this.cursor = (this.cursor + 7) & ~7;
@@ -292,6 +303,12 @@ export class Patcher {
       const type = bufReadU32BE(this.patches, this.cursor) >>> 0;
       this.cursor += 4;
 
+      if (type === 0x0a || type === 0x0b) {
+        if (!prefix) throw new Error("Relocated tables must precede ordinary patches");
+        this.patchASM(this.patches, type);
+        continue;
+      }
+      prefix = false;
       switch (type) {
       case 0x01:
         this.patchASM(this.patches);

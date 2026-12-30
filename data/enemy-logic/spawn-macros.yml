@@ -52,6 +52,9 @@
   - water-surface
 
 "stationary":
+  - all:
+      - { actor: [oot/Freezard, mm/Freezard] }
+      - { field: target.params, mask: 0x8000, equals: 0 }
   - { game: oot, actor: [Octorok, Deku Baba, Deku Scrub, Beamos] }
   - { game: mm, actor: [Octorok, Deku Baba, Mad Scrub, Mini Baba, Dexihand] }
   - { game: mm, actor: Bio Baba, params: [0, 1, 2] }
@@ -59,8 +62,8 @@
 "chest-blockers":
   - stationary
   - large-enemies
-  - { game: mm, actor: [Armos, Beamos, Freezard] }
-  - { game: oot, actor: [Armos, Withered Baba, Freezard, Hint Scrub, Business Scrub] }
+  - { game: mm, actor: [Armos, Beamos] }
+  - { game: oot, actor: [Armos, Withered Baba, Hint Scrub, Business Scrub] }
   - frozen-enemies
 
 "redeads-and-gibdos":
@@ -86,7 +89,12 @@
     - { game: oot, actor: Bubble }
     - { field: target.params, mask: 0x00ff, equals: 0x00fb }
 
+"them":
+  - { game: oot, actor: Alien }
+  - { game: mm, actor: Alien }
+
 "large-enemies":
+  - them
   - { actor: oot/Big Octo (ported) }
   - { game: mm, actor: [Wart, Captain Keeta, Great Bay Gekko, Gomess, Eyegore] }
   - { game: oot, actor: Peahat, params: [0, 0xffff] }
@@ -105,6 +113,7 @@
   - { game: mm, actor: Deku Baba, params: 1 }
   - { game: oot, actor: Skulltula, params: 1 }
   - { game: mm, actor: Like Like, params: 3 }
+  - { game: oot, actor: Like Like, params: 3 }
   - all:
       - { game: mm, actor: Eeno }
       - { field: target.params, mask: 0x0001, equals: 1 }
@@ -545,7 +554,7 @@
 "oot-foreign-roster-extras":
   - { game: mm, actor: Pirate Fighter, params: 0x1fc0 }
   - { game: mm, actor: Garo, params: 0 }
-  - { game: mm, actor: Moths, params: 0x7f00 }
+  - { game: mm, actor: Moths, params: 0x14 }
 
 "mm-gold-form":
   - { not: { actor: mm/Bio Baba } }
@@ -745,8 +754,8 @@
   - { game: mm, actor: [Octorok, Shell Blade, Bio Baba, Desbreko, Skullfish, Garahna] }
 
 "placement-type/flying":
-  - { game: oot, actor: [Biri, Skulltula, Bari, Bubble] }
-  - { game: mm, actor: [Keese, Shabom, Arwing, Dragonfly, Bad Bat, Poe Sister, Poe, Hornet, Big Poe, Moths, Takkuri] }
+  - { game: oot, actor: [Alien, Biri, Skulltula, Bari, Bubble] }
+  - { game: mm, actor: [Alien, Keese, Shabom, Arwing, Dragonfly, Bad Bat, Poe Sister, Poe, Hornet, Big Poe, Moths, Takkuri] }
 
 "placement-type/hanging":
   - { game: mm, actor: [Skulltula] }

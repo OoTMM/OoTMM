@@ -40,6 +40,19 @@ ASSERT_OFFSET(DancingRedead, skelAnime, 0x178);
 ASSERT_OFFSET(DancingRedead, actionFunc, 0x2f8);
 ASSERT_OFFSET(DancingRedead, collider, 0x310);
 
+#define EN_RD_FLAG_CANNOT_FREEZE_PLAYER 0x80
+
+static void EnRd_RunAction(DancingRedead* this, PlayState* play)
+{
+    s16 flags = this->rdFlags;
+    if (GET_PLAYER(play)->stateFlags1 & PLAYER_ACTOR_STATE_EPONA)
+        this->rdFlags |= EN_RD_FLAG_CANNOT_FREEZE_PLAYER;
+    this->actionFunc(this, play);
+    this->rdFlags = flags;
+}
+
+PATCH_CALL(0x8093ba2c, EnRd_RunAction);
+
 static void EnRd_EnterCorpseCategory(PlayState* play, ActorContext* ctx, Actor* actor, u8 category)
 {
     s16 flag = ((DancingRedead*)actor)->rdFlags & 0x7f;

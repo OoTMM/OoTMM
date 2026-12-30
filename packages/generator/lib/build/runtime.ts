@@ -1,13 +1,23 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { MM_MASK_CACHE, MM_OVERLAY_LOADER, MM_OVERLAY_LOADER_SIZE } from '../combo/config';
+import { MM_LEGACY_RUNTIME, MM_RUNTIME, MM_OVERLAY_LOADER_SIZE } from '../combo/config';
 
 import { checkRuntimeLayout } from './check-runtime';
 
 type Symbols = Record<string, number>;
 
-export function buildRuntime(compiler: string, buildDir: string, binDir: string) {
+export function buildRuntime(compiler: string, buildDir: string, binDir: string, legacy = false) {
+  const layout = legacy ? MM_LEGACY_RUNTIME : MM_RUNTIME;
+  const hex = (addr: number) => '0x' + addr.toString(16);
+  const mmFlags = [
+    '-DMM_CRC_TABLE=' + hex(layout.crc),
+    '-DMM_COMPACT=' + hex(layout.motion),
+    '-DMM_SAMPLE=' + hex(layout.motion + 0x3f0),
+    '-DMM_FLOOR_CHECK=' + hex(layout.tiles),
+    '-DMM_ACTIVE=' + hex(layout.tiles + 0x828),
+    '-DMM_BANDS=' + hex(layout.tiles + 0x830),
+  ];
   const prefix = compiler.replace(/gcc$/, '');
   const src = path.resolve(import.meta.dirname, '../../optimizations/native');
   const cwd = path.join(buildDir, 'optimization');
@@ -20,7 +30,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
     const target = name + '.o';
     run(compiler, '-EB', '-c', '-mabi=32', '-march=vr4300', '-mtune=vr4300',
       '-G0', '-fno-pic', '-mno-abicalls', '-ffp-contract=off', '-ffreestanding',
-      '-fno-strict-aliasing', opt, '-D' + game.toUpperCase(), ...flags,
+      '-fno-strict-aliasing', opt, '-D' + game.toUpperCase(), ...(game === 'mm' ? mmFlags : []), ...flags,
       ...(name.endsWith('.s') ? ['-x', 'assembler-with-cpp'] : []), path.join(src, name), '-o', target);
     return target;
   }
@@ -57,7 +67,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
   for (const game of ['oot', 'mm'] as const) {
     const mm = game === 'mm';
     const key = game + '.';
-    for (const [name, sections] of [['skeleton', mm ? 'rig copy standard' : 'rig copy'], ['posemath', 'rot'], ['matrix', 'matrix']])
+    for (const [name, sections] of [['skeleton', mm ? 'rig copy standard opaqueLimb transformLimb' : 'rig copy'], ['posemath', 'rot'], ['matrix', 'matrix']])
       assembly(name, sections, game);
     const [seg, blend, cut, plane, wall] = mm ?
       ['8017d2fc', '80135448', '8017d220', '8017ba4c', '800c12a4'] :
@@ -101,18 +111,18 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
       }
       extract(compile('ac.s', game, '-Os', ['-DAC_LIST=' + address('sCollidersAC')]), 'text', 'ac');
       extract(compile('mask.s', game, '-Os', ['-DLOADED=' + address('sLoadedVrom'),
-        '-DMASK_CACHE=' + MM_MASK_CACHE,
+        '-DMASK_CACHE=' + layout.mask,
         '-DTABLES=' + address('gForeignEnemyDamageTablesVrom'),
         '-DMASK_BODY=' + (symbols.comboEnemyDamageMask + 8)]), 'text', 'mask');
     }
     const loader = link([compile('loader.c', game, '-Os', flags)],
-      (mm ? '.text 0x' + MM_OVERLAY_LOADER.toString(16) + ' : { *(.fix*) ' : '.fix 0x8008b0b0 : { *(.fix*) } .text 0x8008fa88 : { ') +
+      (mm ? '.text ' + hex(layout.loader) + ' : { *(.fix*) ' : '.fix 0x8008b0b0 : { *(.fix*) } .text 0x8008fa88 : { ') +
       '*(.text*) *(.rodata*) *(.data*) *(.bss*) }', mm ? 'text' : 'fix text', key);
     symbols[key + 'native'] = loader.native;
     symbols[key + 'oldLoader'] = Number(address(mm ? 'enemyActorOverlayLoad' : 'ActorLoadTrimmed'));
     if (mm) {
       symbols.route = loader.route;
-      symbols['mm.loader'] = MM_OVERLAY_LOADER;
+      symbols['mm.loader'] = layout.loader;
     }
     if (parts[key + 'text'].length / 2 > (mm ? MM_OVERLAY_LOADER_SIZE : 528) || (!mm && parts['oot.fix'].length > 992))
       throw new Error('Oversize ' + game + ' overlay decoder');
@@ -128,7 +138,7 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
     '.channelSound 0x80196a00 : { *(.channelSound) } .channel 0x801992f4 : { *(.channel) }',
     'book sampleEffects envelope block sampleState channelOps channelSound channel');
   assembly('core', 'regslot updateSlots waterSlots');
-  assembly('pair', 'pair sine');
+  assembly('sine', 'sine');
   assembly('bands', 'bands');
   assembly('inner', 'sign');
   const small = ['-fno-guess-branch-probability'];
@@ -139,27 +149,29 @@ export function buildRuntime(compiler: string, buildDir: string, binDir: string)
   link([compile('hot.s'), dyna], '.scan 0x800c734c : { *(.scan) *(.flags) } ' +
     '.animation 0x80134654 : { *(.animation) }', 'animation');
   link([compile('floor.c', 'mm', '-O2', ['-fno-reorder-blocks']), dyna],
-    '.floor 0x8077ed00 : { *(.floor) *(.rodata*) } .get 0x800c6248 : { *(.get) }', 'floor get');
+    '.floor ' + hex(layout.floor) + ' : { *(.floor) *(.rodata*) } .get 0x800c6248 : { *(.get) }', 'floor get');
   link([compile('ray.c', 'mm', '-Os', small)], '.ray 0x800c3d50 : { *(.ray) } .cell 0x800e263c : { *(.cell) } ' +
     '.soft 0x800e2560 : { *(.soft) } .far 0x800e665c : { *(.far) *(.rodata*) }', 'ray cell soft far');
   const motion = link([compile('compact.c', 'mm', '-Os', ['-DLEAN', ...small, '-fno-tree-forwprop']),
     compile('motion.s'), compile('sample.c', 'mm', '-Os', ['-DLEAN'])],
-    '.motion 0x8077f2c0 : { *(.entry) *(.dispatch) . = 0x3f0; *(.sample) *(.text*) *(.rodata*) *(.data*) ' +
+    '.motion ' + hex(layout.motion) + ' : { *(.entry) *(.dispatch) . = 0x3f0; *(.sample) *(.text*) *(.rodata*) *(.data*) ' +
     '*(.bss*) . = ALIGN(16); end = .; }', 'motion');
   const tileReturn = '. = 0x808; LONG(0x03e00008) LONG(0) ';
   const tiles = link([compile('tiles.c')], '.hooks 0x800c0e7c : { *(.initgrid) *(.walls) } ' +
     '.oldac 0x800e652c : { *(.shortline) } .edges 0x800e2748 : { *(.edges) } ' +
-    '.guard 0x80135608 : { *(.guard) } .planes 0x800c1844 : { *(.planes) *(.outside) } .point 0x80144ca0 : { *(.point) *(.rodata*) } .body 0x8077f790 : { *(.floor) *(.fill) *(.edge) *(.text*) *(.rodata*) *(.data*) ' +
+    '.guard 0x80135608 : { *(.guard) } .planes 0x800c1844 : { *(.planes) *(.outside) } .point 0x80144ca0 : { *(.point) *(.rodata*) } ' +
+    '.body ' + hex(layout.tiles) + ' : { *(.floor) *(.fill) *(.edge) *(.text*) *(.rodata*) *(.data*) ' +
     tileReturn + '. = 0x824; *(.bss*) ' +
     '. = ALIGN(16); end = .; }', 'hooks oldac edges body point guard planes');
   for (const [section, bytes] of Object.entries({ 'mm.lists': 524, 'mm.writers': 408, 'mm.meshFail': 68,
     'mm.wall': 1440, inner: 652, below: 232, floor: 1472, ray: 496, planes: 572, point: 472 })) {
     if (parts[section].length > 2 * bytes) throw new Error('Oversize MM routine ' + section);
   }
-  if (motion.sample !== 0x8077f6b0 || motion.end > 0x8077f790 || tiles.end > 0x8077ffc0 || tiles.active !== 0x8077ffb8 ||
-      tiles.floorCheck !== 0x8077f790 || tiles.setup !== 0x800c0e7c || tiles.line !== 0x800e652c)
+  if (motion.sample !== layout.motion + 0x3f0 || motion.end > layout.tiles ||
+      tiles.end > layout.tiles + 0x830 || tiles.active !== layout.tiles + 0x828 ||
+      tiles.floorCheck !== layout.tiles || tiles.setup !== 0x800c0e7c || tiles.line !== 0x800e652c)
     throw new Error('Unexpected MM runtime layout');
   for (const name of ['walls', 'setup', 'line', 'floorCheck']) symbols[name] = tiles[name];
   symbols.dispatch = motion.dispatch;
-  writeFileSync(path.join(binDir, 'runtime.json'), JSON.stringify({ parts, symbols }));
+  writeFileSync(path.join(binDir, legacy ? 'runtime-legacy.json' : 'runtime.json'), JSON.stringify({ parts, symbols }));
 }

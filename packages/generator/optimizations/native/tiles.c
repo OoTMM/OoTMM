@@ -17,7 +17,7 @@ static Ctx* active;
 static u32 seq;
 #define OLD ((float(*)(List*,Ctx*,u16,Poly**,P*,int,float,float,u8*))0x800c10fc)
 #define WALL ((int(*)(List*,Ctx*,u16,float*,float*,P*,float,Poly**,u8*))0x800c12a4)
-#define COMPACT ((void(*)(Ctx*,u8*,List*))0x8077f2c0)
+#define COMPACT ((void(*)(Ctx*,u8*,List*))MM_COMPACT)
 #define EXACT ((int(*)(Poly*,V*,float,float,float*,float))0x800c0474)
 #define FILL __attribute__((section(".fill"),noinline,optimize("no-tree-dominator-opts")))
 #define SIZE 64

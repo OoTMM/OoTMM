@@ -36,6 +36,7 @@ typedef struct
 #if defined(GAME_OOT)
     u8                      triggerWeirdEgg:1;
     u8                      triggerPocketEgg:1;
+    u16                     jinxTimer;
 #endif
     u8                      sharedTrapActive:1;
     u8                      damageLinkBurning:1;

@@ -31,8 +31,8 @@
 static void drawMenuSoulsFrom(PlayState* play, const char* title,
                               const char* const* names, int soulBase, int mm, int offset);
 
-#define OOT_ENEMY_SOULS_NATIVE (GI_OOT_SOUL_ENEMY_POE - GI_OOT_SOUL_ENEMY_STALFOS + 5)
-#define MM_ENEMY_SOULS_NATIVE  (GI_MM_SOUL_ENEMY_POE - GI_MM_SOUL_ENEMY_OCTOROK + 9)
+#define OOT_ENEMY_SOULS_NATIVE (GI_OOT_SOUL_ENEMY_POE - GI_OOT_SOUL_ENEMY_STALFOS + 6)
+#define MM_ENEMY_SOULS_NATIVE  (GI_MM_SOUL_ENEMY_POE - GI_MM_SOUL_ENEMY_OCTOROK + 10)
 
 #define DD_OOT          0x00
 #define DD_MM           0x01
@@ -458,6 +458,7 @@ static const char* const kSoulsEnemyOot[] = {
     "Arwing",
     "Baris",
     "Jabu Big Octos",
+    "Them",
     "Bad Bats",
     "Bio Babas",
     "Boes",
@@ -603,6 +604,7 @@ static const char* const kSoulsEnemyMm[] = {
     "Boss Remains",
     "Odolwa Bugs",
     "Swamp Big Octos",
+    "Them",
     "Anubis",
     "Baby Dodongos",
     "Biris",
@@ -1154,6 +1156,7 @@ static void printSoul(PlayState* play, const char* const* names, int soulBase, i
             GI_OOT_SOUL_ENEMY_ARWING,
             GI_OOT_SOUL_ENEMY_BARI,
             GI_OOT_SOUL_ENEMY_JABU_BIG_OCTO,
+            GI_OOT_SOUL_ENEMY_ALIEN,
             GI_OOT_SOUL_ENEMY_BAD_BAT,
             GI_OOT_SOUL_ENEMY_BIO_BABA,
             GI_OOT_SOUL_ENEMY_BOE,
@@ -1196,6 +1199,7 @@ static void printSoul(PlayState* play, const char* const* names, int soulBase, i
             GI_MM_SOUL_ENEMY_BOSS_REMAINS,
             GI_MM_SOUL_ENEMY_ODOLWA_BUG,
             GI_MM_SOUL_ENEMY_SWAMP_BIG_OCTO,
+            GI_MM_SOUL_ENEMY_ALIEN,
             GI_MM_SOUL_ENEMY_ANUBIS,
             GI_MM_SOUL_ENEMY_BABY_DODONGO,
             GI_MM_SOUL_ENEMY_BIRI,

@@ -2845,12 +2845,12 @@ function dynamicEnemyChoice(host: Game, target: EnemyDefinition, foreign: Readon
       operation = 6;
     else if (id === 0x69 && [0x00fd, 0x02fc, 0x02fb].includes(params))
       operation = 17;
-    else if (id === 0x1d)
+    else if (id === 0x1d && params !== 1)
       operation = 4;
   } else {
     if (id === 0x50)
       operation = 5;
-    else if (id === 0x14)
+    else if (id === 0x14 && params !== 1)
       operation = 4;
   }
   if (host === 'oot' && ['Octorok', 'Stinger', 'Stingray'].includes(target.name))
@@ -3141,6 +3141,14 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
       segment: 6, scale: 0.025, skeletons: [{ offset: skeleton, name: 'bug', flex: true }],
       animations: [{ offset: animation, name: 'crawl' }], lists: [], setup: material });
     meshes.push({ game: 'mm', id: ODOLWA_BUG, name: 'Odolwa Bug', data: bugPreview, fragments: [] });
+    const them = enemyDefinition('mm-alien');
+    const alien = patch.newFiles.find(f => f.name === 'custom/alien');
+    if (!alien)
+      throw Error('Missing Them preview source');
+    const preview = bakeSoulPreview(alien.data, { game: 'mm', id: them.actorId, name: them.name, object: them.objectId,
+      segment: 6, scale: 0.007, skeletons: [{ offset: 0x4e50, name: 'alien', flex: true }],
+      animations: [{ offset: 0x1d80, name: 'float' }], lists: [] });
+    meshes.push({ game: 'mm', id: them.actorId, name: them.name, data: preview, fragments: [] });
     const arwing = patch.newFiles.find(f => f.name === 'custom/arwing');
     if (!arwing)
       throw Error('Missing Arwing preview source');
@@ -3162,6 +3170,7 @@ export function installSoulPreviews(roms: DecompressedRoms, patch: Patchfile, se
   }
 
   for (const [game, id, fromGame, fromId] of [
+    [0, enemyDefinition('oot-alien').actorId, 1, enemyDefinition('mm-alien').actorId],
     ...[0, 1, 2, 3].map(p => [0, bossRemainsPreviewId(p), 1, bossRemainsPreviewId(p)]),
     [0, ODOLWA_BUG, 1, ODOLWA_BUG], [0, BIG_OCTO, 0, 0xc6], [1, BIG_OCTO, 1, 0x1a8],
     [0, 0x69, 1, 0x3e], [0, 0xf6, 0, 0xe0], [0, 0x86, 0, 2], [1, 0x235, 1, 0x4c], [1, 0x181, 1, 0x180], [1, 0x15e, 1, 0x15d], [1, 0x144, 1, 7], [1, 0x212, 1, 0xed]]) {

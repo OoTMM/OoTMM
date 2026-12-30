@@ -1,14 +1,31 @@
 #include <combo.h>
 #include <combo/item.h>
+#include <combo/player.h>
 
 typedef struct
 {
     Actor actor;
-    u8 pad[0x3dc - sizeof(Actor)];
+    u8 pad[0x188 - sizeof(Actor)];
+    ActorFunc actionFunc;
+    u8 pad2[0x3dc - 0x18c];
     s16 flags;
 } EnRd;
 
+ASSERT_OFFSET(EnRd, actionFunc, 0x188);
 ASSERT_OFFSET(EnRd, flags, 0x3dc);
+
+#define EN_RD_FLAG_CANNOT_FREEZE_PLAYER 0x80
+
+static void EnRd_RunAction(EnRd* this, PlayState* play)
+{
+    s16 flags = this->flags;
+    if (GET_PLAYER(play)->stateFlags1 & PLAYER_ACTOR_STATE_EPONA)
+        this->flags |= EN_RD_FLAG_CANNOT_FREEZE_PLAYER;
+    this->actionFunc(&this->actor, play);
+    this->flags = flags;
+}
+
+PATCH_CALL(0x808d6c98, EnRd_RunAction);
 
 static void EnRd_EnterCorpseCategory(PlayState* play, ActorContext* ctx, Actor* actor, u8 category)
 {

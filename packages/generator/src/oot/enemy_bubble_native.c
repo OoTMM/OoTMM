@@ -1,6 +1,8 @@
 #include <combo.h>
 #include <combo/enemy_native.h>
 #include <combo/enemy_placement.h>
+#include <combo/global.h>
+#include <combo/config.h>
 #define NativeBubbleSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800255c4)
 
 typedef struct
@@ -24,6 +26,16 @@ typedef struct
 } NativeBubblePrefix;
 ASSERT_OFFSET(NativeBubblePrefix, action, 0x240);
 ASSERT_OFFSET(NativeBubblePrefix, collider, 0x29c);
+
+void comboCheckBubbleJinx(Actor* actor, PlayState* play)
+{
+    NativeBubblePrefix* bubble = (NativeBubblePrefix*)actor;
+    Collider* body = &bubble->collider.base;
+    if (actor->params == -1 && (Config_Flag(CFG_OOT_CROSS_GAME_ENEMIES) || Config_Flag(CFG_MM_CROSS_GAME_ENEMIES)) &&
+        bubble->flameScaleX > 0.f && (body->atFlags & (AT_HIT | AT_BOUNCED)) == AT_HIT &&
+        body->at == &GET_PLAYER(play)->actor)
+        g.jinxTimer = 1200;
+}
 typedef struct
 {
     Path* paths;

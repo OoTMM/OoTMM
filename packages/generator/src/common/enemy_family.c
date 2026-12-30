@@ -416,9 +416,10 @@ static void familyRun(Actor* actor, PlayState* play, int action)
     if (action != 2 && actor->update)
         familyFloorClamp(actor, play);
     sFamily = previous;
-    if (action == 0 && comboEnemyIsRedeadCorpse(actor) &&
-        !(child->family->flags & (ENEMY_FAMILY_GOLD_SKULLTULA | ENEMY_FAMILY_FIELD_STALCHILD |
-                                  ENEMY_FAMILY_DESERT_LEEVER | ENEMY_FAMILY_FLOOR_ONLY)))
+    int keepCorpse = child->family->flags & (ENEMY_FAMILY_GOLD_SKULLTULA | ENEMY_FAMILY_FIELD_STALCHILD |
+                                             ENEMY_FAMILY_DESERT_LEEVER | ENEMY_FAMILY_FLOOR_ONLY);
+    if (action == 0 && ((!keepCorpse && comboEnemyIsRedeadCorpse(actor)) ||
+        (!(child->family->flags & ENEMY_FAMILY_FLOOR_ONLY) && comboEnemyIsDefeatedPoe(actor))))
     {
         EnemyFamily* family = child->family;
         familyRemoveChild(child);

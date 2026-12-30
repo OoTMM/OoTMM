@@ -34,12 +34,9 @@ include_directories("${CMAKE_SOURCE_DIR}/include" "${CMAKE_SOURCE_DIR}/build/inc
 
 add_compile_definitions("F3DEX_GBI_2=1")
 
-option(OOTMM_OPTIMIZATIONS "Build the experimental ROM payload and matching overlays" OFF)
-if(OOTMM_OPTIMIZATIONS)
-  add_compile_definitions(OOTMM_OPTIMIZATIONS=1)
-  include_directories(BEFORE "${CMAKE_SOURCE_DIR}/optimizations/include")
-  set(LDSCRIPT_DEFINES "-DOOTMM_OPTIMIZATIONS=1")
-endif()
+add_compile_definitions(OOTMM_OPTIMIZATIONS=1)
+include_directories(BEFORE "${CMAKE_SOURCE_DIR}/optimizations/include")
+set(LDSCRIPT_DEFINES "-DOOTMM_OPTIMIZATIONS=1")
 
 # Tools
 set(TOOL_DIR  "${CMAKE_SOURCE_DIR}/../tools/bin")
@@ -183,9 +180,6 @@ function(build game)
   file(GLOB_RECURSE SOURCES_OVL "src/${game}/ovl/*.c" "src/common/ovl/*.c")
   list(REMOVE_ITEM SOURCES ${SOURCES_OVL})
   list(REMOVE_ITEM SOURCES ${NATIVE_PORT_SOURCES})
-  if(NOT OOTMM_OPTIMIZATIONS)
-    list(REMOVE_ITEM SOURCES "${CMAKE_SOURCE_DIR}/src/oot/compact.c" "${CMAKE_SOURCE_DIR}/src/mm/spell_texture.c")
-  endif()
   add_executable(${game} ${SOURCES} ${OVL_OBJECTS})
   target_compile_options(${game} PRIVATE "-ffunction-sections" "-fdata-sections")
   if(game STREQUAL "mm")

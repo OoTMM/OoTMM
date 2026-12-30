@@ -84,7 +84,7 @@ typedef struct EnZf
     s16 timer2;
     s16 frozenTimer;
     s16 noFloorAhead;
-    s16 isSwordSheathed;
+    s16 unusedSwordState;
     s16 switchFlag;
     s16 curPlatform;
     s16 homePlatform;
@@ -125,7 +125,7 @@ typedef struct EnZf
 #define Effect_Delete ((void (*)(PlayState*,s32))0x800afdcc)
 #define EffectBlure_AddSpace ((void (*)(void*))0x800a8514)
 #define Actor_OtherIsLockedOn ((s32 (*)(PlayState*,Actor*))0x800bc5ec)
-#define Actor_SetFeetPos ((void (*)(Actor*,s32,s32,Vec3f*,s32,Vec3f*))0x800b4a98)
+#define EnZf_RaycastStatic ((f32 (*)(PlayState*, CollisionContext*, CollisionPoly**, Vec3f*))0x800c4058)
 #define EnemyLizalfosSkelDraw ((Gfx* (*)(PlayState*,void**,Vec3s*,void*,void*,void*,Gfx*))0x80134990)
 #define UPDBGCHECKINFO_FLAG_0 UPDBGCHECKINFO_FLAG_MM_1
 #define UPDBGCHECKINFO_FLAG_2 UPDBGCHECKINFO_FLAG_MM_4
@@ -141,8 +141,6 @@ typedef struct EnZf
 #define gZfJumpAnim (*(AnimationHeader*)0x06009530)
 #define gZfSlashAnim (*(AnimationHeader*)0x0600a3d4)
 #define gZfIdleAnim (*(AnimationHeader*)0x0600b10c)
-#define gLizalfosRightHandDL ((Gfx*)0x0600e198)
-#define gLizalfosSheathedSwordDL ((Gfx*)0x06010060)
 #define gLizalfosSkel (*(SkeletonHeader*)0x060104b8)
 #define gZfDieAnim (*(AnimationHeader*)0x06014e60)
 #define gZfDamagedAnim (*(AnimationHeader*)0x060157f8)
@@ -254,14 +252,12 @@ static DamageTable sDamageTable = { {
       DMG_ENTRY(0, ENZF_DMG_REACT_NONE),
 } };
 
-static Vec3f D_80B4A298 = { 300.0f, 0.0f, 0.0f };
 static Vec3f D_80B4A2A4 = { 300.0f, -1700.0f, 0.0f };
 static Vec3f D_80B4A2B0 = { -600.0f, 300.0f, 0.0f };
 static Vec3f D_80B4A2BC = { 0.0f, 1500.0f, 0.0f };
 static Vec3f D_80B4A2C8 = { -600.0f, -3000.0f, 1000.0f };
 static Vec3f D_80B4A2D4 = { -600.0f, -3000.0f, -1000.0f };
 static Vec3f D_80B4A2E0 = { 1500.0f, -3000.0f, 0.0f };
-static Vec3f D_80B4A2EC = { 0.0f, 0.0f, 0.0f };
 static Gfx D_80B4A2F8[] = {
     gsSPTexture(0xA00, 0xA00, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
@@ -473,6 +469,9 @@ static void EnZf_SetupAction(EnZf* this, EnZfActionFunc actionFunc)
 static s32 EnZf_TestFloorHeading(EnZf* this, PlayState* play, f32 distance, s16 yaw)
 {
     Actor* actor = &this->actor;
+    if (!(actor->velocity.y <= 0.f))
+        return false;
+
     Vec3f probe = {
         actor->world.pos.x + Math_SinS(yaw) * distance,
         actor->prevPos.y + 50.f,
@@ -480,10 +479,17 @@ static s32 EnZf_TestFloorHeading(EnZf* this, PlayState* play, f32 distance, s16 
     };
     CollisionPoly* floorPoly;
     s32 bgId;
-    f32 floor = BgCheck_EntityRaycastDown4(&play->colCtx, &floorPoly, &bgId, actor, &probe);
-    f32 tolerance = (actor->bgCheckFlags & BGCHECKFLAG_GROUND) && actor->velocity.y < 0.f ? 11.f : 0.f;
+    f32 minimum = actor->world.pos.y;
+    if ((actor->bgCheckFlags & BGCHECKFLAG_GROUND) && actor->velocity.y < 0.f)
+    {
+        minimum -= 11.f;
+        f32 lowerBound = EnZf_RaycastStatic(NULL, &play->colCtx, &floorPoly, &probe) - 1.f;
+        if (lowerBound > BGCHECK_Y_MIN && lowerBound >= minimum)
+            return true;
+    }
 
-    return floor > BGCHECK_Y_MIN && actor->velocity.y <= 0.f && floor >= actor->world.pos.y - tolerance;
+    f32 floor = BgCheck_EntityRaycastDown4(&play->colCtx, &floorPoly, &bgId, actor, &probe);
+    return floor > BGCHECK_Y_MIN && floor >= minimum;
 }
 
 static s32 EnZf_TestNoFloorAhead(EnZf* this, PlayState* play, f32 distance)
@@ -1322,7 +1328,7 @@ static void EnZf_Damaged(EnZf* this, PlayState* play)
         {
             if (!dinolfos)
                 this->actor.world.rot.y = this->actor.shape.rot.y;
-            if (!dinolfos && !EnZf_TestNoFloorAhead(this, play, 135.0f) && this->actor.xzDistToPlayer < 90.0f)
+            if (!dinolfos && this->actor.xzDistToPlayer < 90.0f && !EnZf_TestNoFloorAhead(this, play, 135.0f))
             {
                 EnZf_SetupJumpAttack(this);
             }
@@ -1536,7 +1542,7 @@ static void EnZf_CirclePlayer(EnZf* this, PlayState* play)
                 else
                 {
                     if ((this->actor.xzDistToPlayer < 280.0f) && (this->actor.xzDistToPlayer > 240.0f) &&
-                        !EnZf_TestNoFloorAhead(this, play, 191.9956f) && ((play->gameplayFrames % 2) == 0))
+                        ((play->gameplayFrames % 2) == 0) && !EnZf_TestNoFloorAhead(this, play, 191.9956f))
                     {
                         EnZf_SetupJumpForwards(this);
                     }
@@ -1695,26 +1701,8 @@ static s32 EnZf_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Ve
 {
     EnZf* this = (EnZf*)thisx;
 
-    switch (limbIndex)
-    {
-        case ZF_LIMB_HEAD_ROOT:
-            rot->y -= this->headRot;
-            break;
-
-        case ZF_LIMB_RIGHT_HAND_AND_SWORD:
-            if (this->isSwordSheathed)
-            {
-                *dList = gLizalfosRightHandDL;
-            }
-            break;
-
-        case ZF_LIMB_SHEATH:
-            if (this->isSwordSheathed)
-            {
-                *dList = gLizalfosSheathedSwordDL;
-            }
-            break;
-    }
+    if (limbIndex == ZF_LIMB_HEAD_ROOT)
+        rot->y -= this->headRot;
     return 0;
 }
 
@@ -1734,8 +1722,6 @@ static void EnZf_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s
         Collider_SetQuadVertices(&this->swordCollider, &this->swordCollider.dim.quad[0],
                                  &this->swordCollider.dim.quad[1], &this->swordCollider.dim.quad[2],
                                  &this->swordCollider.dim.quad[3]);
-        Matrix_MultVec3f(&D_80B4A2A4, &sp54);
-        Matrix_MultVec3f(&D_80B4A2B0, &sp48);
         if (this->action == ENZF_ACTION_ATTACK)
         {
             if (this->skelAnime.curFrame < 14.0f)
@@ -1744,23 +1730,21 @@ static void EnZf_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s
             }
             else if (this->skelAnime.curFrame < 20.0f)
             {
+                Matrix_MultVec3f(&D_80B4A2A4, &sp54);
+                Matrix_MultVec3f(&D_80B4A2B0, &sp48);
                 enemyLizBlurVertex(Effect_GetByIndex(this->swordBlureEffectIndex), &sp54, &sp48);
             }
         }
     }
-    else
+    else if (limbIndex == ZF_LIMB_LEFT_FOOT_CLAWS)
     {
-        Actor_SetFeetPos(&this->actor, limbIndex, ZF_LIMB_LEFT_FOOT_CLAWS, &D_80B4A298, ZF_LIMB_RIGHT_FOOT_CLAWS,
-                         &D_80B4A298);
+        Matrix_MultVecX(300.f, &this->leftFootPos);
+        this->actor.shape.feetPos[0] = this->leftFootPos;
     }
-    switch (limbIndex)
+    else if (limbIndex == ZF_LIMB_RIGHT_FOOT_CLAWS)
     {
-        case ZF_LIMB_LEFT_FOOT_CLAWS:
-            Matrix_MultVec3f(&D_80B4A298, &this->leftFootPos);
-            break;
-        case ZF_LIMB_RIGHT_FOOT_CLAWS:
-            Matrix_MultVec3f(&D_80B4A298, &this->rightFootPos);
-            break;
+        Matrix_MultVecX(300.f, &this->rightFootPos);
+        this->actor.shape.feetPos[1] = this->rightFootPos;
     }
     if (this->frozenTimer != 0)
     {
@@ -1796,7 +1780,7 @@ static void EnZf_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s
         }
         if (bodyPartIndex >= 0)
         {
-            Matrix_MultVec3f(&D_80B4A2EC, &this->bodyPartsPos[bodyPartIndex]);
+            Matrix_MultZero(&this->bodyPartsPos[bodyPartIndex]);
         }
     }
 }

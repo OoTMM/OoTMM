@@ -3,6 +3,13 @@
 
 #include <combo.h>
 
+enum {
+    SUNSSONG_INACTIVE,
+    SUNSSONG_START,
+    SUNSSONG_SPEED_TIME,
+    SUNSSONG_SPECIAL,
+};
+
 int Ocarina_CheckSongEventSong(u16 ocarinaSong, int songEventId);
 void Ocarina_ClearLastPlayedSong(PlayState* play);
 void comboSpawnCustomSongTags(PlayState* play);

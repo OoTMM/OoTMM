@@ -510,6 +510,7 @@
 "can_clear_flying_floor_tiles": "true"
 
 "can_kill_randomized_peahats_ground": "soul_peahat && (can_melee_sword_or_stick || has_arrows || can_hammer || can_hookshot || can_use_slingshot)"
+"can_kill_peahat_larva": "soul_peahat && (can_use_slingshot || can_use_bow || has_shield)"
 "can_kill_randomized_peahats_high": "soul_peahat && (can_use_slingshot || can_use_bow)"
 
 "soul_shuffled_tentacle": "true"
@@ -528,6 +529,7 @@
 "can_kill_odolwa_bug": "soul_odolwa_bug && (can_melee_sword_or_stick || has_explosives)"
 "can_kill_swamp_big_octo": "soul_swamp_big_octo && (can_use_bow || can_hookshot || can_boomerang)"
 "can_kill_jabu_big_octo": "soul_jabu_big_octo && (can_melee_sword_or_stick)"
+"can_kill_alien": "soul_alien && (can_use_bow || can_use_din)"
 "can_kill_arwing": "soul_arwing && (can_use_bow || can_use_slingshot)"
 
 "can_kill_redead_lens": "has_lens && can_kill_redead_gibdo"

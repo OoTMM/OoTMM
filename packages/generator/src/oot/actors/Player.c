@@ -787,7 +787,6 @@ PATCH_CALL(0x80847f18, Player_FormSetBodyAT);
 
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
-    Input* input;
     Input* kamaroInput;
     updateKokiriSwordLength();
 
@@ -803,6 +802,21 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     int formInput = OotForm_ControlsInput();
     Input savedInput = play->state.input[0];
     Input nativeInput = savedInput;
+    if (g.jinxTimer)
+    {
+        --g.jinxTimer;
+        u8 item = gSave.info.equips.buttonItems[0];
+        if (OotPlayerForm() == ITEM_NONE && !this->rideActor &&
+            ((item >= ITEM_OOT_SWORD_KOKIRI && item <= ITEM_OOT_SWORD_KNIFE_BIGGORON) ||
+             item == ITEM_OOT_SWORD_KNIFE_BROKEN || item == ITEM_OOT_GREAT_FAIRY_SWORD))
+        {
+            if (nativeInput.press.button & B_BUTTON)
+                PlaySound(NA_SE_SY_ERROR);
+            nativeInput.press.button &= ~B_BUTTON;
+            nativeInput.cur.button &= ~B_BUTTON;
+            formInput = 1;
+        }
+    }
     Dpad_Update(play);
     OotForm_BeforeUpdate(play, this, &nativeInput);
     formInput = formInput || nativeInput.press.button != savedInput.press.button;
@@ -822,8 +836,7 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     if (formOwnsFall && this->actionFunc == actionBeforeUpdate)
         this->state3 &= ~PLAYER_STATE3_1;
     OotForm_AfterUpdate(play, this);
-    input = *(Input**)(OverlayAddr(0x80856734));
-    kamaroInput = sKamaroInputValid ? &sKamaroInput : input;
+    kamaroInput = sKamaroInputValid ? &sKamaroInput : &nativeInput;
     if (!(this->stateFlags1 & (PLAYER_ACTOR_STATE_HOLD_ITEM | PLAYER_ACTOR_STATE_CUTSCENE_FROZEN)) && !Player_UsingItem(this) && GET_PLAYER(play)->rideActor == NULL)
     {
         Player_UpdateKamaroMaskOoT(play, this, kamaroInput);

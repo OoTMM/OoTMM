@@ -876,10 +876,9 @@ class CustomAssetsBuilder {
     private monitor: Monitor,
     private roms: DecompressedRoms,
     private patch: Patchfile,
-    private optimized: boolean,
   ) {
     this.defines = new Map();
-    this.cg = new CodeGen(optimized ? 'optimizations/include/combo/custom.h' : 'include/combo/custom.h', 'CUSTOM_H');
+    this.cg = new CodeGen('optimizations/include/combo/custom.h', 'CUSTOM_H');
     this.vrom = 0x08000000;
     this.objectId = 0x2000;
     this.objectVroms = [];
@@ -1199,18 +1198,7 @@ class CustomAssetsBuilder {
     const keep = new KeepFile();
     const cAssets = await customAssetsKeep();
     const eAssets = await extractedAssets(this.roms);
-    const assets = { ...cAssets, ...eAssets };
-    if (this.optimized)
-      return this.addOptimizedKeepFiles(keep, assets);
-
-    for (const [name, data] of Object.entries(assets)) {
-      const off = await keep.addData(data);
-      this.cg.define('CUSTOM_KEEP_' + name, off);
-    }
-    this.cg.define('CUSTOM_KEEP_VROM', this.addRawData(null, keep.pack(), true));
-  }
-
-  private async addOptimizedKeepFiles(keep: KeepFile, a: Record<string, Uint8Array>) {
+    const a = { ...cAssets, ...eAssets };
     const { codec } = await import('./codec');
     const coder = codec('neural');
     const rgba = a.DPAD;
@@ -1618,6 +1606,10 @@ class CustomAssetsBuilder {
       await this.addCustomObject(`OBJECT_TORCH2_${form}`, shell.data, shell.offsets);
     }
 
+    const alien = await getObjectBuffer(this.roms, 'mm', 'objects/object_uch');
+    if (alien.length !== 0x4e60 || (await this.addCustomObject('ALIEN', alien, [])).objectId !== 0x2061)
+      throw Error('Unexpected Alien model size or object ID');
+
     /* Add the object table */
     const objectTableBuffer = toU32Buffer(this.objectVroms.map(o => [o.vstart, o.vend]).flat());
     const objectTableVrom = this.addRawData('custom/object_table', objectTableBuffer, true);
@@ -1639,7 +1631,7 @@ class CustomAssetsBuilder {
   }
 }
 
-export function custom(monitor: Monitor, roms: DecompressedRoms, patch: Patchfile, optimized = false) {
-  const builder = new CustomAssetsBuilder(monitor, roms, patch, optimized);
+export function custom(monitor: Monitor, roms: DecompressedRoms, patch: Patchfile) {
+  const builder = new CustomAssetsBuilder(monitor, roms, patch);
   return builder.run();
 }

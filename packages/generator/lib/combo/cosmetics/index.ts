@@ -987,5 +987,5 @@ export async function measureMmModelGrowth(monitor: Monitor, opts: Options, roms
       throw new Error('Missing MM cosmetic input: ' + name);
     builder.addFile({ game: 'custom', name: file.name, vaddr: file.vrom, type: 'uncompressed', data: file.data.slice() });
   }
-  return new CosmeticsPass(monitor, opts, builder, MM_MODEL_ENEMY_RESERVE, { oot: new Map(), mm: new Map() }, patch.meta.directEquipmentRoots, opts.settings.optimizeCollision).applyMmModels();
+  return new CosmeticsPass(monitor, opts, builder, MM_MODEL_ENEMY_RESERVE, { oot: new Map(), mm: new Map() }, patch.meta.directEquipmentRoots, true).applyMmModels();
 }

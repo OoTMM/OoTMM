@@ -12,7 +12,7 @@ typedef int (*Check)(Poly*,V*,float,float,float*);
 #define X ((Check)0x800c06a8)
 #define Z ((Check)0x800c074c)
 #define DIST ((float(*)(float,float,float,float,P*))0x8017ba4c)
-#define ACTIVE (*(Ctx**)0x8077ffb8)
+#define ACTIVE (*(Ctx**)MM_ACTIVE)
 #else
 #define X ((Check)0x8002bb64)
 #define Z ((Check)0x8002bc08)

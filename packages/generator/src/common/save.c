@@ -58,7 +58,7 @@ void Save_LoadOptions(void)
 
 #if defined(GAME_MM)
     gSaveContext.options.optionId = 0xa51d;
-    gSaveContext.options.unk_02 = 1;
+    gSaveContext.options.language = 1;
     gSaveContext.options.audio = ootHeader[0];
     gSaveContext.options.unk_04 = 0;
     gSaveContext.options.zTarget = ootHeader[1];

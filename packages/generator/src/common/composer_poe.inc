@@ -4,9 +4,7 @@
 #include <combo/item.h>
 #include <combo/actor_ovl.h>
 
-#if defined(GAME_OOT)
-#include <combo/enemy_oot_enemizer.h>
-#else
+#if defined(GAME_MM)
 #include <combo/enemy_port.h>
 #define NA_SE_EN_PO_APPEAR 0x3873
 #define NA_SE_EN_PO_DEAD2 0x3877
@@ -454,10 +452,6 @@ void func_80ADEAC4(EnPoh* this, PlayState* play)
     {
         EnPoh_SetupIdle(this);
     }
-    if (this->lightColor.a == 255)
-    {
-        Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
-    }
 }
 
 void EnPoh_Idle(EnPoh* this, PlayState* play)
@@ -484,10 +478,6 @@ void EnPoh_Idle(EnPoh* this, PlayState* play)
         {
             func_80ADE114(this);
         }
-    }
-    if (this->lightColor.a == 255)
-    {
-        Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
     }
 }
 
@@ -524,10 +514,6 @@ void func_80ADEC9C(EnPoh* this, PlayState* play)
                ABS((s16)(this->actor.yawTowardsPlayer + 0x8000 - GET_PLAYER(play)->actor.shape.rot.y)) > 0x2AAA)
     {
         EnPoh_SetupAttack(this);
-    }
-    if (this->lightColor.a == 255)
-    {
-        Actor_PlaySfx_Flagged(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
     }
 }
 
@@ -699,7 +685,11 @@ static void EnPoh_DropLantern(Actor* actor, PlayState* play)
         actor->draw = EnPoh_DrawSoul;
         actor->shape.yOffset = 0.f;
         actor->shape.rot.y = 0;
+#if defined(GAME_MM)
+        actor->home.pos.y = actor->floorHeight + 35.f;
+#else
         actor->home.pos.y = actor->world.pos.y + 20.f;
+#endif
         actor->flags |= ACTOR_FLAG_ATTENTION_ENABLED;
 #if defined(GAME_OOT)
         actor->messageId = 0x5005;
@@ -765,11 +755,6 @@ void func_80ADF15C(EnPoh* this, PlayState* play)
         actor->gravity = -1.f;
         actor->velocity.y = 0.f;
         Actor_SetScale(actor, 0.01f);
-#if defined(GAME_OOT)
-        u32 key;
-        if (comboEnemyActorPlacementKey(actor, play, &key))
-            comboOotEnemizerDefeated(play, key);
-#endif
         Actor_ChangeCategory(play, &play->actorCtx, actor, ACTORCAT_MISC);
         this->unk_198 = 60;
     }
@@ -1030,6 +1015,12 @@ void EnPoh_UpdateLiving(Actor* thisx, PlayState* play)
     this->actionFunc(this, play);
     if (this->actor.update == EnPoh_DropLantern)
         return;
+    if (this->lightColor.a == 255 &&
+        (this->actionFunc == EnPoh_ComposerAppear || this->actionFunc == func_80ADEAC4 ||
+         this->actionFunc == EnPoh_Idle || this->actionFunc == func_80ADEC9C))
+    {
+        Actor_PlaySfx(&this->actor, NA_SE_EN_PO_FLY - SFX_FLAG);
+    }
     Actor_MoveXZGravity(&this->actor);
     if (this->actionFunc == EnPoh_Attack && this->unk_198 < 10)
     {
@@ -1195,6 +1186,13 @@ static void EnPoh_DrawSoul(Actor* actor, PlayState* play)
     gDPSetEnvColor(POLY_XLU_DISP++, 100, 0, 150, 255);
     Matrix_ReplaceRotation(&play->billboardMtxF);
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+#if defined(GAME_MM)
+    const u8* nativeKeep = (const u8*)(gSegments[4] + K0BASE);
+    gSPSegment(POLY_XLU_DISP++, 4, nativeKeep + (0x7d710 - 0x52b90));
+#endif
     gSPDisplayList(POLY_XLU_DISP++, this->info->soulDisplayList);
+#if defined(GAME_MM)
+    gSPSegment(POLY_XLU_DISP++, 4, nativeKeep);
+#endif
     CLOSE_DISPS();
 }

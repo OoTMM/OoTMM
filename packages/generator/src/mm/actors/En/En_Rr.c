@@ -2,8 +2,44 @@
 #include <combo/item.h>
 #include <combo/inventory.h>
 #include <combo/player.h>
+#include <combo/mm/ocarina.h>
 
 #include "combo/draw.h"
+
+static int EnRr_SunsSongActive(PlayState* play)
+{
+    if (gSaveContext.sunsSongState == SUNSSONG_START || gSaveContext.sunsSongState == SUNSSONG_SPEED_TIME)
+        return 1;
+
+    for (Actor* effect = play->actorCtx.actors[ACTORCAT_ITEMACTION].first; effect; effect = effect->next)
+    {
+        if (effect->id == ACTOR_OCEFF_SPOT)
+            return 1;
+    }
+    return 0;
+}
+
+static void EnRr_CheckGrab(Actor* actor, PlayState* play)
+{
+    ColliderCylinder* body = (ColliderCylinder*)((u8*)actor + 0x148);
+    ColliderCylinder* mouth = (ColliderCylinder*)((u8*)actor + 0x194);
+    ActorCallback checkGrab;
+
+    if (!((body->base.atFlags | mouth->base.atFlags) & AT_HIT))
+        return;
+
+    if (EnRr_SunsSongActive(play))
+    {
+        body->base.atFlags &= ~AT_HIT;
+        mouth->base.atFlags &= ~AT_HIT;
+        return;
+    }
+
+    checkGrab = actorAddr(ACTOR_EN_RR, 0x808fac80);
+    checkGrab(actor, play);
+}
+
+PATCH_CALL(0x808fb938, EnRr_CheckGrab);
 
 static u8 EnRr_DeleteShield(PlayState* play, s16 equipment)
 {

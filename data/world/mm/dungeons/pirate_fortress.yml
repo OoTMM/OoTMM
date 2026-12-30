@@ -48,7 +48,7 @@
   region: PIRATE_FORTRESS_SEWERS
   transitions:
     "Pirate Fortress Sewers Blocks Passage to Entrance":
-      access: "underwater_walking_strict"
+      access: "has_mask_zora || (underwater_walking_strict && can_lift_silver)"
       carry:
         enter: "false"
         exit: "false"

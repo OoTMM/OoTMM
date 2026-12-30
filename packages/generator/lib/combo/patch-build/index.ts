@@ -122,16 +122,12 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
   const patchedFiles = new Set<string>();
   let ovlAddr = 0xe0000000;
 
-  const optimized = args.settings.optimizeCollision;
-  const fileResolver = new FileResolver(optimized ? 'optimized/' : '');
-  const routines = optimized
-    ? JSON.parse(new TextDecoder().decode(await fileResolver.fetch('runtime.json')))
-    : undefined;
+  const fileResolver = new FileResolver('optimized/');
+  const routines = JSON.parse(new TextDecoder().decode(await fileResolver.fetch('runtime.json')));
 
   for (let world = 0; world < args.settings.players; ++world) {
     const p = args.patch.dup();
-    if (optimized)
-      p.meta.runtimeOptimizations = { version: 2, ootCollision: true, mmCollision: true, routines };
+    p.meta.runtimeOptimizations = { version: 2, ootCollision: true, mmCollision: true, routines };
     const groups = asmPatchGroups(args.logic.worlds[world], args.settings);
 
     for (const game of GAMES) {

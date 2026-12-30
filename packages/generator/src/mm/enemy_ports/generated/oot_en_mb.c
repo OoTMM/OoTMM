@@ -1277,7 +1277,8 @@ void EnMb_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, 
                 EnMb_ClubUpdateAttackCollider(&this->actor, play);
             }
         }
-        moblinFeetPos(&this->actor, limbIndex, ENMB_LIMB_LFOOT, &feetPos, ENMB_LIMB_RFOOT, &feetPos);
+        if (limbIndex == ENMB_LIMB_LFOOT || limbIndex == ENMB_LIMB_RFOOT)
+            moblinFeetPos(&this->actor, limbIndex, ENMB_LIMB_LFOOT, &feetPos, ENMB_LIMB_RFOOT, &feetPos);
     }
 
     if (this->iceEffectTimer != 0)
@@ -1332,15 +1333,11 @@ void EnMb_Draw(Actor* thisx, PlayState* play)
         { 4000.0f, 0.0f, 3500.0f },
         { -4000.0f, 7000.0f, 3500.0f },
     };
-    static Vec3f frontShieldingTriModel1[] = {
-        { -4000.0f, 7000.0f, 3500.0f },
-        { -4000.0f, 0.0f, 3500.0f },
-        { 4000.0f, 0.0f, 3500.0f },
-    };
+    static Vec3f bottomLeft = { -4000.0f, 0.0f, 3500.0f };
     s32 i;
     f32 scale;
     Vec3f frontShieldingTri0[3];
-    Vec3f frontShieldingTri1[3];
+    Vec3f bottomLeftWorld;
     s32 bodyPartIdx;
     EnMb* this = (EnMb*)thisx;
 
@@ -1355,14 +1352,12 @@ void EnMb_Draw(Actor* thisx, PlayState* play)
             EnMb_SpearUpdateAttackCollider(thisx, play);
         }
         for (i = 0; i < 3; i++)
-        {
             Matrix_MultVec3f(&frontShieldingTriModel0[i], &frontShieldingTri0[i]);
-            Matrix_MultVec3f(&frontShieldingTriModel1[i], &frontShieldingTri1[i]);
-        }
+        Matrix_MultVec3f(&bottomLeft, &bottomLeftWorld);
         Collider_SetTrisVertices(&this->frontShieldingCollider, 0, &frontShieldingTri0[0], &frontShieldingTri0[1],
                                  &frontShieldingTri0[2]);
-        Collider_SetTrisVertices(&this->frontShieldingCollider, 1, &frontShieldingTri1[0], &frontShieldingTri1[1],
-                                 &frontShieldingTri1[2]);
+        Collider_SetTrisVertices(&this->frontShieldingCollider, 1, &frontShieldingTri0[2], &bottomLeftWorld,
+                                 &frontShieldingTri0[1]);
     }
 
     if (this->iceEffectTimer != 0)

@@ -2,6 +2,7 @@
 # The ID identifies the actor. The source selects its original form for regular spawns.
 
 oot:
+  Alien:                  { id: 118 }
   Anubis:                 { id: 246, source: oot-anubis-native }
   Armos:                  { id: 84, source: oot-armos }
   Baby Dodongo:           { id: 47, source: oot-baby-dodongo }
@@ -60,6 +61,7 @@ oot:
   Wolfos:                 { id: 431, source: oot-wolfos }
 
 mm:
+  Alien:                  { id: 118 }
   Armos:                  { id: 50, source: mm-placement-armos }
   Arwing:                 { id: 86 }
   Bad Bat:                { id: 347, source: mm-placement-badbat }

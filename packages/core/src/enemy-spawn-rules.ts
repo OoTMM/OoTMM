@@ -1,5 +1,6 @@
 import { enemySpawnAddresses, ENEMY_SPAWN_RULES, parseEnemySpawnRules, type Game, type EnemySpawnHabitat, type EnemySpawnPredicate, type EnemySpawnRoom, type EnemySpawnRules, type EnemySpawnRule, type EnemySpawnEncounter } from '@ootmm/data';
 import type { Settings } from './settings';
+import { ENEMY_LOGIC_ENCOUNTERS } from '@ootmm/data';
 
 export type EnemySpawnLocation = {
   game: Game;
@@ -233,8 +234,25 @@ export function enemySpawnSourceAllowed(settings: Settings, location: EnemySpawn
     !rule.preserve && (!rule.preserveUnless || settings[rule.preserveUnless]));
 }
 
+const otherObjectives = new Set([
+  'OOT_DMT_CLIMB_CHILD', 'OOT_DMT_CLIMB_ADULT', 'OOT_SACRED_MEADOW_CHILD_WOLFOS',
+  'OOT_GERUDO_FIGHTER', 'MM_CAPTAIN_KEETA', 'MM_KEETA_GUARDS', 'MM_SAKON_HIDEOUT',
+  'MM_WFT_MAIN_DEKU_BABA', 'MM_WFT_MAZE_SKULLTULA', 'MM_GBT_WATER_WHEEL_SKULLTULA',
+  'MM_PIRATE_FIGHTER', 'MM_GHOST_HUT',
+]);
+const clearRooms = new Set<string>();
+for (const [name, encounter] of Object.entries(ENEMY_LOGIC_ENCOUNTERS)) {
+  if (otherObjectives.has(name) || /_(STICKS|NUTS|SCRUBS?|JOELLE|BETH|AMY|MEG)$/.test(name))
+    continue;
+  for (const room of encounter.groups)
+    clearRooms.add([encounter.game, +encounter.mq, room.scene, room.room, room.setup].join('/'));
+}
+
 export function enemySpawnTargetAllowed(location: EnemySpawnLocation, source: EnemySpawnSource, target: EnemySpawnTarget,
   settings?: Settings, data: EnemySpawnRules = rules): boolean {
+  if (target.game === 'oot' && target.actorId === 2 && target.spawnParams === 0x4003 &&
+    !clearRooms.has([location.game, +!!location.mq, location.scene, location.room, location.setup ?? 0].join('/')))
+    return false;
   const habitat = source.encounterId && data.encounters?.[source.encounterId]?.spawnHabitat;
   if (habitat && target.habitat !== habitat && !(target.habitat.includes('water') && source.habitat?.includes('water')))
     return false;

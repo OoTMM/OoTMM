@@ -30,22 +30,110 @@ SECTIONS
   ASSERT(SIZEOF(.mm_enemy_state) <= MM_DEBUG_TABLE_BYTES, "MM enemy state exceeds debug reserve")
 #endif
 #ifdef GAME_MM
-  /* mm/drawgi.S redirects the original 118 draw entries to kDrawGi.
-   * Reuse their space for read-only item metadata. The patch header is
-   * stripped by the generator, so link the tables at the write address. */
-  .patch.items 0x801bb170 : {
-    LONG(1) LONG(__item_data_start) LONG(__item_data_end - __item_data_start)
-    __item_data_start = .;
+# define MM_TABLES(name, offset, start, limit, crc, tables) \
+  .patch.name (start - 20) : AT(offset) { \
+    LONG(0x0b) LONG(start) LONG(__end_##name - start) LONG(crc) LONG(limit - start) \
+    tables \
+    __end_##name = .; \
+    . = ALIGN(8); \
+  } \
+  ASSERT(__end_##name > start && __end_##name <= limit, "Invalid MM table size")
+# define AFTER(name) (LOADADDR(.patch.name) + SIZEOF(.patch.name))
+
+  MM_TABLES(jp_draw, 0x80800000, 0x8014adbc, 0x8014c70c, 0x6adb3bf9,
+    KEEP(*(.rodata.kExtendedGetItems)))
+  MM_TABLES(jp_decode, AFTER(jp_draw), 0x8014d87c, 0x80150a1c, 0xcf6f3f92,
+    KEEP(*(.rodata.kDrawGi))
+    KEEP(*(.rodata.sHoverBootsVtx))
+    KEEP(*(.rodata.sIronBootsVtx))
+    KEEP(*(.rodata.kGetItemDrawGiParam)))
+
+  MM_TABLES(items, AFTER(jp_decode), 0x801bb17c, 0x801bc208, 0x12becdeb,
     KEEP(*(.rodata.kAddItemParams))
     KEEP(*(.rodata.kAddItemFuncs))
     KEEP(*(.rodata.kAddItemHandlers))
-    __item_data_end = .;
-    . = ALIGN(8);
-  }
-  ASSERT(__item_data_end <= 0x801bc208, "Item metadata exceeds the original MM draw table")
+    KEEP(*(.rodata.kSoulsEnemyOot))
+    KEEP(*(.rodata.kSoulsEnemyMm)))
+
+  MM_TABLES(debug_path, AFTER(items), 0x800e993c, 0x800e9c90, 0x8e87d0dc,
+    KEEP(*(.rodata.gLinkAdultLeftHoverBootDL))
+    KEEP(*(.rodata.gLinkAdultLeftIronBootDL)))
+  MM_TABLES(circle_line, AFTER(debug_path), 0x8017fb2c, 0x8017feb0, 0x891715ef,
+    KEEP(*(.rodata.gLinkAdultRightHoverBootDL))
+    KEEP(*(.rodata.gLinkAdultRightIronBootDL)))
+  MM_TABLES(water_query, AFTER(circle_line), 0x800ca6fc, 0x800caa14, 0x3ae4b084,
+    KEEP(*(.rodata.sGoronBraceletVtx))
+    KEEP(*(.data.gCustomLinkAdultLeftGauntletPlate1DL))
+    KEEP(*(.data.gCustomLinkAdultRightGauntletPlate1DL)))
+  MM_TABLES(fidget, AFTER(water_query), 0x800bdd04, 0x800bdfb0, 0x6fa1e49d,
+    KEEP(*(.rodata.kObjectPatches)))
+  MM_TABLES(audio_filter, AFTER(fidget), 0x8018c4f4, 0x8018c8e8, 0x4f79c93e,
+    KEEP(*(.rodata.kRegionNamesOot))
+    KEEP(*(.rodata.kRegionNamesMm))
+    KEEP(*(.rodata.kItemNameRules)))
+  MM_TABLES(saria_bgm, AFTER(audio_filter), 0x801a09e4, 0x801a0cb0, 0xcfaa3d04,
+    KEEP(*(.data.gCustomLinkAdultLeftGauntletPlate3DL))
+    KEEP(*(.data.gCustomLinkAdultRightGauntletPlate3DL)))
+
+  MM_TABLES(room_audio, AFTER(saria_bgm), 0x801d1e8c, 0x801d2e80, 0x5c538e34,
+    KEEP(*(.room_audio)))
+# undef MM_TABLES
+#else
+# define OOT_TABLES(name, offset, start, limit, crc, tables) \
+  .patch.name (start - 16) : AT(offset) { \
+    LONG(0x0a) LONG(start) LONG(limit - start) LONG(crc) \
+    tables \
+    __end_##name = .; \
+    . = (16 + ((limit - start + 7) & ~7)); \
+  } \
+  ASSERT(__end_##name > start && __end_##name <= limit, "Invalid OoT table size")
+# define AFTER(name) (LOADADDR(.patch.name) + SIZEOF(.patch.name))
+
+  OOT_TABLES(draw_items, 0x80800000, 0x800efe30, 0x800f0ea4, 0xdb1e5bd4,
+    KEEP(*(.rodata.kAddItemParams))
+    KEEP(*(.rodata.sGauntletVtx))
+    KEEP(*(.rodata.kDefaultInventory)))
+  OOT_TABLES(pak_id, AFTER(draw_items), 0x800d3810, 0x800d4388, 0x0755ba2a,
+    KEEP(*(.rodata.kSimpleSharedItems))
+    KEEP(*(.rodata.kAddItemFuncs))
+    KEEP(*(.rodata.kRegionNamesMm)))
+  OOT_TABLES(legacy_anim, AFTER(pak_id), 0x8008aaf4, 0x8008afb8, 0x866719d4,
+    KEEP(*(.rodata.kGetItemDrawGiParam))
+    KEEP(*(.rodata.kMenuPages)))
+  OOT_TABLES(audio_filter, AFTER(legacy_anim), 0x800b4798, 0x800b4b9c, 0x05da2c72,
+    KEEP(*(.rodata.kAddItemHandlers))
+    KEEP(*(.rodata.kRegionNamesOot))
+    KEEP(*(.rodata.kSongNames)))
+  OOT_TABLES(prerender, AFTER(audio_filter), 0x8009ee1c, 0x8009f194, 0xd60d50a7,
+    KEEP(*(.rodata.kGrottoExits))
+    KEEP(*(.rodata.kSoulsEnemyOot))
+    KEEP(*(.rodata.kSoulsNpcMm)))
+  OOT_TABLES(runtime, AFTER(prerender), 0x800ccfb0, 0x800cd320, 0xf0ac04af,
+    KEEP(*(.rodata.kSoulsEnemyMm))
+    KEEP(*(.rodata.kObjectPatches))
+    KEEP(*(.rodata.kCheckNamesMm)))
+  OOT_TABLES(pak_probe, AFTER(runtime), 0x800d4850, 0x800d4b90, 0x35e53f83,
+    KEEP(*(.data.gCustomLinkAdultLeftGauntletPlate3DL))
+    KEEP(*(.data.gCustomLinkAdultRightGauntletPlate3DL)))
+  OOT_TABLES(matrix, AFTER(pak_probe), 0x800ac6e8, 0x800ac9b0, 0x8918b43f,
+    KEEP(*(.rodata.kItemNameRules))
+    KEEP(*(.rodata.kSoulsNpcOot))
+    KEEP(*(.rodata.kRupeeList)))
+  OOT_TABLES(tris_alloc, AFTER(matrix), 0x8004b1ec, 0x8004b3ec, 0x44ae7a28,
+    KEEP(*(.data.gCustomLinkAdultLeftGauntletPlate1DL))
+    KEEP(*(.data.gCustomLinkAdultRightGauntletPlate1DL)))
+  OOT_TABLES(factorial, AFTER(tris_alloc), 0x800a4410, 0x800a45fc, 0x11bdfea2,
+    KEEP(*(.rodata.kCheckNamesOot))
+    KEEP(*(.rodata.kDungeonNameDefs)))
+  OOT_TABLES(fog, AFTER(factorial), 0x8007ddbc, 0x8007df4c, 0x6e9e88ee,
+    KEEP(*(.rodata.kGrassStandardDlist))
+    KEEP(*(.rodata.kGrassAltDlist)))
+  OOT_TABLES(cube, AFTER(fog), 0x800a65e4, 0x800a6750, 0x91bf721b,
+    KEEP(*(.rodata.kDlistGlitter))
+    KEEP(*(.rodata.kDlistGlitterNoZ)))
 #endif
   . = PAYLOAD_RAM;
-  .text : {
+  .text : AT(PAYLOAD_RAM) {
     SORT(*)(.text*);
     SORT(*)(.data*);
     SORT(*)(.rodata*);
@@ -59,21 +147,23 @@ SECTIONS
     SORT(*)(.MIPS.abiflags*);
   }
 
-  .item_names 0 : { KEEP(*(.item_names)); }
+  .item_names 0 : AT(0) { KEEP(*(.item_names)); }
 
 #ifdef GAME_MM
-  /* Pack both patch records consecutively despite their distinct RAM addresses. */
-  .patch 0x801d1e80 : AT(LOADADDR(.patch.items) + SIZEOF(.patch.items)) {
-    LONG(1) LONG(__room_audio_start) LONG(__room_audio_end - __room_audio_start)
-    __room_audio_start = .;
-    KEEP(*(.room_audio))
-    __room_audio_end = .;
+  .patch 0x80800000 : AT(AFTER(room_audio)) {
+    LONG(0x0a) LONG(0x8014d85c) LONG(4) LONG(0x7fec8054)
+    LONG(0x10000c6f)
+    . = ALIGN(8);
+    LONG(0x0a) LONG(0x80153e94) LONG(4) LONG(0xd9f766c3)
+    LONG(0x10000008)
     . = ALIGN(8);
     KEEP(SORT(*)(.patch));
   }
-  ASSERT(__room_audio_end <= 0x801d2e80, "Room audio exceeds the unused MM waveform table")
+# undef AFTER
 #else
-  .patch 0x80800000 : { KEEP(SORT(*)(.patch)); }
+  .patch 0x80800000 : AT(AFTER(cube)) { KEEP(SORT(*)(.patch)); }
+# undef AFTER
+# undef OOT_TABLES
 #endif
   . = 0x80800000 + SIZEOF(.patch);
   .symbols_addr : { KEEP(SORT(*)(.symbols_addr)); }

@@ -1199,6 +1199,9 @@ void EnGoma_Draw(Actor* thisx, PlayState* play)
     {
         case ENGOMA_NORMAL:
             this->actor.hintId = NAVI_ENEMY_GOHMA_LARVA;
+            if (!this->hurtTimer && !(thisx->flags & ACTOR_FLAG_INSIDE_CULLING_VOLUME) &&
+                thisx->projectedW < -1000.f)
+                break;
             Matrix_Translate(this->actor.world.pos.x,
                              this->actor.world.pos.y +
                                  ((this->actor.shape.yOffset * this->actor.scale.y) + play->mainCamera.quakeOffset.y),

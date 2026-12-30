@@ -49,13 +49,13 @@ test:
  beqz $t5,scan
   lbu $t6,80($a0)
  bnez $t6,scan
-  lui $t5,0x8078
- lw $t6,-32($t5)
+  lui $t5,%hi(MM_BANDS)
+ lw $t6,%lo(MM_BANDS+32)($t5)
  bne $t6,$a0,scan
   srl $t7,$t0,10
  andi $t7,$t7,28
  addu $t5,$t5,$t7
- lw $t7,-64($t5)
+ lw $t7,%lo(MM_BANDS)($t5)
  srl $t8,$t0,7
  srlv $t7,$t7,$t8
  andi $t7,$t7,1

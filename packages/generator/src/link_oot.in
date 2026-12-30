@@ -872,6 +872,7 @@ SurfaceType_IsIgnoredByProjectiles = 0x80034700;
 Actor_PlaySfx_Flagged2 = 0x800230a0;
 DynaPolyActor_TransformCarriedActor = 0x80035180;
 Actor_MoveXYZ = 0x800212b8;
+Player_SetCsAction = 0x800218c8;
 Player_SetCsActionWithHaltedActors = 0x800218ec;
 WaterBox_GetSurface1 = 0x800347fc;
 BgCheck_EntityLineTest1 = 0x800308b4;
@@ -958,3 +959,16 @@ PROVIDE(FOREIGN_ENEMY_API_SPH_FIRST_WALL = BgCheck_SphVsFirstWall);
 PROVIDE(FOREIGN_ENEMY_API_LILYPAD_COLLISION = CollisionHeader_GetVirtual);
 
 gEffectSsTable = 0x800e7b40;
+
+CollisionPoly_LineVsPoly = 0x8002bcac;
+Math3D_DistPlaneToPos = 0x800a69a4;
+CollisionPoly_CheckXIntersectApprox = 0x8002bb64;
+CollisionPoly_CheckZIntersectApprox = 0x8002bc08;
+BgCheck_ComputeWallDisplacement = 0x8002c664;
+Math3D_PointDistSqToLine2D = 0x800a8334;
+Math3D_TriChkPointParaYImpl = 0x800a6a28;
+CollisionPoly_GetVertices = 0x8002b824;
+Math3D_TriChkPointParaXImpl = 0x800a719c;
+Math3D_TriChkPointParaZImpl = 0x800a782c;
+BgCheck_MovingTriangle = 0x8002bcb4;
+CollisionPoly_GetMinY = 0x8002b564;

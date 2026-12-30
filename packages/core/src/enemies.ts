@@ -66,6 +66,7 @@ import {
   solveWeightedMemory,
   solveWeightedMemoryPlan,
   solveAdaptiveMemory,
+  adaptiveFormWeights,
   type AdaptiveMemoryAssessment,
   type AdaptiveMemoryChoice,
   type EnemyMemoryCost,
@@ -436,8 +437,31 @@ const NATIVE_WALLMASTER_TARGETS: readonly EnemyDefinition[] = [
   },
 ];
 
+const revivingStalfos: EnemyDefinition = {
+  key: 'oot-stalfos-reviving', name: 'Reviving Stalfos', game: 'oot', actorId: 2, objectId: 0x32,
+  habitat: 'ground', params: [], spawnParams: 0x4003, killMacro: 'can_kill_stalfos', logicMacros: [], soulMacro: 'soul_stalfos',
+};
+
+function nativeVariants(game: Game): EnemyDefinition[] {
+  const oot = game === 'oot';
+  return [
+    { key: game + '-alien', name: 'Them', game, actorId: 0x76, objectId: 0x2061,
+      habitat: 'air', nativeOnly: true, params: [], spawnParams: 0,
+      killMacro: 'can_kill_alien', logicMacros: [], soulMacro: 'soul_alien', soulItem: 'SOUL_ENEMY_ALIEN' },
+    { key: game + '-freezard-moving', name: 'Moving Freezard', game, actorId: oot ? 0x121 : 0x8f,
+      objectId: oot ? 0x114 : 0xe4, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 0x8000,
+      killMacro: 'can_kill_freezards', logicMacros: [], soulMacro: 'soul_freezard' },
+    { key: game + '-peahat-larva', name: 'Peahat Larva', game, actorId: oot ? 0x1d : 0x14,
+      objectId: oot ? 0x18 : 0x14, habitat: 'air', nativeOnly: true, params: [], spawnParams: 1,
+      killMacro: 'can_kill_peahat_larva', logicMacros: [], soulMacro: 'soul_peahat' },
+    { key: game + '-like-like-large-native-target', name: 'Large Like Like', game, actorId: oot ? 0xdd : 0x6c,
+      objectId: oot ? 0xd4 : 0xab, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 3,
+      killMacro: 'can_kill_like_like', logicMacros: [], soulMacro: 'soul_like_like' },
+  ];
+}
+
 const MM_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
-  { key: 'mm-like-like-large-native-target', name: 'Large Like Like', game: 'mm', actorId: 0x6c, objectId: 0xab, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 3, killMacro: 'can_kill_like_like', logicMacros: [], soulMacro: 'soul_like_like' },
+  ...nativeVariants('mm'),
   { key: 'mm-frozen-wallmaster-native-target', name: 'Frozen Wallmaster', game: 'mm', actorId: 0xa, objectId: 0x9, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 0x7f81, killMacro: 'can_kill_frozen_wallmasters', logicMacros: [], soulMacro: 'soul_wallmaster', requiresNoCutscene: true },
   { key: 'mm-red-ice-wallmaster-native-target', name: 'Red-Ice Wallmaster', game: 'mm', actorId: 0xa, objectId: 0x9, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 0x7e81, killMacro: 'can_kill_red_ice_wallmasters', logicMacros: [], soulMacro: 'soul_wallmaster', requiresNoCutscene: true },
   { key: 'mm-frozen-redead-native-target', name: 'Frozen ReDead', game: 'mm', actorId: 0x4c, objectId: 0x75, habitat: 'ground', nativeOnly: true, params: [], spawnParams: 0x7f04, killMacro: 'can_kill_frozen_redead', logicMacros: [], soulMacro: 'soul_redead_gibdo' },
@@ -480,6 +504,8 @@ function poeHutSlots(settings: Settings) {
 }
 
 const OOT_NATIVE_EXTRA_VARIANTS: readonly EnemyDefinition[] = [
+  ...nativeVariants('oot'),
+  { ...revivingStalfos, nativeOnly: true },
   ...['Sharp', 'Flat'].map((name, index) => ({
     key: `oot-composer-poe-native-${name.toLowerCase()}`, name, game: 'oot' as const,
     actorId: 6, objectId: 0x6e, habitat: 'air' as const, nativeOnly: true, params: [],
@@ -602,7 +628,7 @@ const FORMS: Record<Game, Readonly<Record<number, readonly number[]>>> = {
     0x197: [0],
     0x69: [0xfd, 0x2fc, 0x2fb], 0x1d: [0], 0x37: [1], 0x8a: [0x601], 0x1b0: [5, 10],
     0x33: [0], 0xa4: [0], 0x6b: [0xffff],
-    0x002: [3, 0], 0x025: [0xff80, 0xfffe], 0x02b: [6, 0x4006], 0x02f: [0], 0x034: [0], 0x035: [0xffff],
+    0x002: [3, 0, 0x4003], 0x025: [0xff80, 0xfffe], 0x02b: [6, 0x4006], 0x02f: [0], 0x034: [0], 0x035: [0xffff],
     0x038: [0], 0x03a: [10], 0x04b: [2, 0xffff], 0x063: [0], 0x099: [0], 0x0ec: [0],
     0x0f6: [3], 0x115: [3], 0x18c: [0],
   },
@@ -627,7 +653,7 @@ export function foreignEnemyRuntimeReady(game: Game, actorId: number, params: nu
 const targetParams: Record<Game, Readonly<Record<number, readonly number[]>>> = {
   oot: {
     0x00d: [2, 3],
-    0x002: [0x0003],
+    0x002: [0x0003, 0x4003],
     0x00e: [0x0000],
     0x011: [0x0000],
     0x012: [0x0000],
@@ -1108,7 +1134,7 @@ function dynamicEnemyPool(settings: Settings, host: Game, sourceId: number, scen
   const forms = new Map<string, EnemyDefinition>();
   for (const key of keys) {
     const enemy = enemyDefinition(key);
-    if (enemy.arenaOnly || enemy.targetAllowed === false || enemyNeverShuffled(enemy.game, enemy.actorId) ||
+    if (enemy.name === 'Reviving Stalfos' || enemy.arenaOnly || enemy.targetAllowed === false || enemyNeverShuffled(enemy.game, enemy.actorId) ||
       enemyCanRespawn(enemy.game, enemy.actorId, enemy.spawnParams) || enemyIsPerched(enemy.game, enemy.actorId, enemy.spawnParams) ||
       enemyShuffleExcluded(settings, enemy, host))
       continue;
@@ -1341,16 +1367,19 @@ function ootNativeVariantFitsScene(def: EnemyDefinition, scene: number): boolean
 }
 
 function ootCombinedNativeTargets(defs: readonly EnemyDefinition[], location: OotEnemizerLocation, ignoreRestrictions = false): EnemyDefinition[] {
-  if (!enemySpawnMacroMatches('oot-native-extension-source', { source: location, settings: { enemyShuffleIgnoreRestrictions: ignoreRestrictions } }))
-    return [];
-  const targets = ootNativeExtensions(location).map(form => {
+  const standard = enemySpawnMacroMatches('oot-native-extension-source', { source: location, settings: { enemyShuffleIgnoreRestrictions: ignoreRestrictions } });
+  const targets = (standard ? ootNativeExtensions(location) : []).map(form => {
     const rows = defs.filter(def => def.key === form.key && def.game === 'oot' &&
       def.actorId === form.actorId && def.spawnParams === form.params && def.nativeOnly && def.targetAllowed !== false);
     if (rows.length !== 1)
       throw new Error('Missing combined native counterpart: ' + form.key);
     return rows[0];
   });
-  return targets.concat(OOT_NATIVE_EXTRA_VARIANTS.filter(def => ootNativeVariantFitsScene(def, location.scene)));
+  return targets.concat(OOT_NATIVE_EXTRA_VARIANTS.filter(def => {
+    if (def.key === 'oot-peahat-larva' || def.key === 'oot-alien')
+      return ootArwingSlot(location);
+    return standard && ootNativeVariantFitsScene(def, location.scene);
+  }));
 }
 
 export function isOotEnemizerNativeExtensionChoice(choice: OotEnemizerChoice): boolean {
@@ -1367,6 +1396,7 @@ export function isOotEnemizerNativeExtensionChoice(choice: OotEnemizerChoice): b
       def.name === target.name && def.killMacro === target.killLogic;
   }
   if (!enemySpawnMacroMatches('oot-native-extension-source', { source: location, settings: { enemyShuffleIgnoreRestrictions: choice.ignoreRestrictions } }) &&
+    !(['oot-peahat-larva', 'oot-alien'].includes(choice.targetKey) && ootArwingSlot(location)) &&
     !(target.actorId === ARWING_ENEMIES.oot.actorId && ootArwingSlot(location)) &&
     !ootBossSpawnTargets(location).some(form => form.actorId === target.actorId && form.spawnParams === target.params))
     return false;
@@ -2018,7 +2048,7 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
     const { target } = value;
     return {
       value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
-      weight: enemyWeight(settings, 'oot', target) || 1, maxGroupSize: enemyGroupLimit(target)
+      weight: enemyWeight(settings, 'oot', target) || 1, formWeight: enemyFormWeight(target), maxGroupSize: enemyGroupLimit(target)
     };
   }));
   scenePools.forEach((pool, i) => balance.addPool(pool, sceneUnits[i].copies));
@@ -2428,6 +2458,7 @@ const nativeEnemyDemandObjects: Record<Game, Readonly<Record<number, readonly nu
     0x1c: [0x17], 0x1d: [0x18], 0x25: [0x1b], 0x2b: [0x1e], 0x2d: [0x12], 0x2f: [0x1f], 0x33: [0x20], 0x34: [0x21], 0x35: [0x22], 0x37: [0x24], 0x38: [0x25], 0x3a: [0x26], 0x4b: [0x30], 0x54: [0x38], 0x55: [0x39], 0x60: [0x4a], 0x63: [0x56], 0x6b: [0x5f], 0x69: [0x5d], 0x8a: [0x8b], 0x8e: [0x0b], 0x90: [0x98], 0x91: [0x99], 0x95: [0x24], 0x99: [0x9e], 0xa4: [0xa6],
     0xea: [0x205c], 0xeb: [0x205d], 0xf2: [0x15f],
     0x73: [0x2026],
+    0x76: [0x2061],
     0xc5: [0xb5], 0xc7: [0x39], 0xdd: [0xd4], 0xde: [0xd5], 0xec: [0xe5], 0x113: [0x106], 0x11d: [], 0x115: [0x10a], 0x121: [0x114], 0x175: [0x6d], 0x195: [0x168],
     0x18c: [0x26], 0x197: [0x169], 0x1af: [0x183], 0x1c0: [0x08], 0x1b0: [0x184],
   },
@@ -2438,6 +2469,7 @@ const nativeEnemyDemandObjects: Record<Game, Readonly<Record<number, readonly nu
     0x32: [0x30], 0x33: [0x31], 0x3b: [0x40], 0x3c: [0x51], 0x3e: [0x51], 0x43: [0x52], 0x47: [0x6a], 0x50: [0x20],
     0xea: [0x205c], 0xeb: [0x205d], 0xf2: [0x19e],
     0x56: [0x2026],
+    0x76: [0x2061],
     0x4a: [0x09], 0x4c: [0x75], 0x64: [0x8e], 0x65: [0x128], 0x66: [0x31], 0x6c: [0xab],
     0x84: [0xd8], 0x8d: [], 0x8f: [0xe4], 0xec: [0x141], 0xed: [0x142], 0xf1: [0x06], 0x109: [0x14e], 0x113: [0x155], 0x115: [0x156], 0x12c: [0x15d], 0x12d: [0x15e], 0x13a: [0x161], 0x14a: [0x16a, 0x167], 0x14b: [0x16b], 0x155: [0x171], 0x15b: [0x172], 0x15d: [0x178], 0x164: [0x17a],
     0x16f: [0x181], 0x180: [0x16b], 0x182: [0x155], 0x184: [0x18d], 0x1ba: [0x1a6], 0x1d1: [0x1b5], 0x1e6: [0x1c4], 0x1e8: [0x1c5], 0x1e9: [0x1c6], 0x1f3: [0x1c3], 0x204: [0x1eb], 0x208: [0x1f1], 0x216: [0x201], 0x21d: [0x204], 0x23f: [0x15c], 0x28f: [0x268], 0x291: [0x22],
@@ -2560,7 +2592,7 @@ function solveMmSceneGrouped(scene: MmScene, nativeRoster: readonly MmEnemy[], t
         const target = { ...value, spawnParams: value.variables[0] };
         return {
           value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
-          variety: enemyVarietyFamily(target), weight: weight(target), maxGroupSize: enemyGroupLimit(target)
+          variety: enemyVarietyFamily(target), weight: weight(target), formWeight: enemyFormWeight(target), maxGroupSize: enemyGroupLimit(target)
         };
       })), individual: false, positions: active.map(() => []), finish: selected => {
         result.push(...emit(selected));
@@ -3077,7 +3109,7 @@ function solveMmSceneIndividual(scene: MmScene, nativeRoster: readonly MmEnemy[]
     const target = { ...value, spawnParams: value.variables[0] };
     return {
       value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
-      variety: enemyVarietyFamily(target), weight: weight(target, rows[i].source), maxGroupSize: enemyGroupLimit(target)
+      variety: enemyVarietyFamily(target), weight: weight(target, rows[i].source), formWeight: enemyFormWeight(target), maxGroupSize: enemyGroupLimit(target)
     };
   }));
   const positions = rows.map(row => row.entries.map(({ actor }) => {
@@ -3461,6 +3493,8 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
       !enemyShuffleExcluded(settings, { ...target, spawnParams }, 'mm'))
       .map(spawnParams => ({
         ...target,
+        ...(target.game === 'mm' && target.actorId === 0x14 && spawnParams === 1 ? { type: 2 } : {}),
+        ...(target.game === 'mm' && target.actorId === 0x8f && spawnParams === 0x8000 ? { stationary: false } : {}),
         key: target.game === 'mm' ? MM_NATIVE_EXTRA_VARIANTS.find(def => def.actorId === target.actorId && def.spawnParams === spawnParams)?.key ?? target.key : target.key,
         variables: [spawnParams]
       })));
@@ -3567,7 +3601,8 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
       emitScenes.push(() => {
         for (const change of actorChanges)
           if (change.targetGame === 'oot' && change.targetActorId === 2) {
-            const key = change.targetParams === 0 ? 'oot-stalfos-invisible-foreign' : 'oot-stalfos-foreign';
+            const key = change.targetParams === revivingStalfos.spawnParams ? 'oot-stalfos-reviving-foreign' :
+              change.targetParams === 0 ? 'oot-stalfos-invisible-foreign' : 'oot-stalfos-foreign';
             const form = defs.find(d => d.key === key && d.game === 'oot' && d.actorId === 2 && d.spawnParams === change.targetParams && d.foreignOnly);
             if (!form)
               throw new Error('Missing selected Stalfos foreign form');
@@ -3677,7 +3712,7 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
         };
         return {
           value, key: `${target.game}/${target.actorId}/${target.spawnParams}`, family: enemyWeightFamily(target),
-          variety: enemyVarietyFamily(target), weight: choice.familyWeight, maxGroupSize: enemyGroupLimit(target)
+          variety: enemyVarietyFamily(target), weight: choice.familyWeight, formWeight: enemyFormWeight(target), maxGroupSize: enemyGroupLimit(target)
         };
       }));
     }
@@ -3793,10 +3828,8 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
               records.delete(key);
         const order = bindings.map(g => ({ g, priority: next(0x1000000) })).sort((a, b) => a.priority - b.priority).map(x => x.g);
         const preferences = new Map(bindings.map(g => {
-          const counts = new Map<string, number>();
-          for (const c of pools[g])
-            counts.set(c.family, (counts.get(c.family) ?? 0) + 1);
-          return [g, pools[g].map(c => ({ c, priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / (c.weight / counts.get(c.family)!) }))
+          const weights = adaptiveFormWeights(pools[g]);
+          return [g, pools[g].map((c, j) => ({ c, priority: -Math.log((next(0x1000000) + 1) / 0x1000001) / weights[j] }))
             .sort((a, b) => a.priority - b.priority).map(x => x.c.value)] as const;
         }));
         let nodes = 0;
@@ -3848,13 +3881,8 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
     else {
       const weighted = pools.map((raw, i) => {
         const pool = [...new Map(raw.map(c => [c.key, c])).values()];
-        const counts = new Map<string, Set<string>>();
-        for (const c of pool) {
-          const forms = counts.get(c.family) ?? new Set<string>();
-          forms.add(c.key);
-          counts.set(c.family, forms);
-        }
-        return pool.map(c => ({ value: c.value, family: c.family, copies: copies[i], weight: c.weight / counts.get(c.family)!.size }));
+        const weights = adaptiveFormWeights(pool);
+        return pool.map((c, j) => ({ value: c.value, family: c.family, copies: copies[i], weight: weights[j] }));
       });
       try {
         result = solveWeightedMemoryPlan(weighted, next, fits, balance);
@@ -4201,6 +4229,7 @@ const ENEMY_DEFINITIONS: readonly EnemyDefinition[] = [
   ...NATIVE_ARENA_ENEMIES, ...NATIVE_SKULL_KID_ENEMIES, ...NATIVE_OOT_RESOURCE_ENEMIES, ...NATIVE_RESTORED_FIGHT_ENEMIES, ...NATIVE_WALLMASTER_TARGETS, ...NATIVE_FLOOR_TILE_ENEMIES,
   { key: 'mm-garo', name: 'Garo', game: 'mm', actorId: 0x113, objectId: 0x155, habitat: 'ground', params: [], spawnParams: 0, killMacro: 'can_kill_garo', logicMacros: [], soulMacro: 'soul_garo', foreignOnly: true },
   { key: 'oot-stalfos-foreign', foreignOnly: true, name: 'Stalfos', game: 'oot', actorId: 2, objectId: 0x32, habitat: 'ground', params: [], spawnParams: 3, killMacro: 'can_kill_stalfos', logicMacros: [], soulMacro: 'soul_stalfos' }, ...FOREIGN_STALFOS_VARIANTS,
+  { ...revivingStalfos, key: 'oot-stalfos-reviving-foreign', foreignOnly: true },
   { key: 'oot-lizalfos-foreign', foreignOnly: true, name: 'Lizalfos', game: 'oot', actorId: 0x25, objectId: 0x1b, habitat: 'ground', params: [], spawnParams: 0xff80, killMacro: 'can_kill_lizalfos', logicMacros: [], soulMacro: 'soul_lizalfos' },
   { key: 'oot-club-moblin', foreignOnly: true, name: 'Club Moblin', game: 'oot', actorId: 0x4b, objectId: 0x30, habitat: 'ground', params: [], spawnParams: 2, killMacro: 'can_kill_moblins', logicMacros: [], soulMacro: 'soul_moblins' },
   { key: 'oot-skull-kid', foreignOnly: true, name: 'Skull Kid', game: 'oot', actorId: 0x115, objectId: 0x10a, habitat: 'ground', params: [], spawnParams: 3, killMacro: 'can_kill_skull_kids', logicMacros: [], soulMacro: 'soul_skull_kids' },
@@ -4313,7 +4342,7 @@ export const ENEMIES: readonly EnemyDefinition[] = [
   ...ENEMY_DEFINITIONS.map(enemy => NATIVE_TARGET_FORM_OVERRIDES[enemy.key] ? { ...enemy, ...NATIVE_TARGET_FORM_OVERRIDES[enemy.key], nativeOnly: true } : enemy),
   ...mmEnemyDefinitions(ENEMY_DEFINITIONS),
   ...ootEnemizerDefinitions(ENEMY_DEFINITIONS),
-].map(enemy => enemyNeverShuffled(enemy.game, enemy.actorId) ?
+].map(enemy => enemyNeverShuffled(enemy.game, enemy.actorId) || isSpecialDragonfly(enemy) ?
   { ...enemy, targetAllowed: false } : enemy);
 
 type EnemyReplacement = {
@@ -4404,10 +4433,13 @@ export function enemyPlanVirtualFloor(row: EnemyPlan[number]): boolean {
 
 type EnemyShuffleIdentity = Pick<EnemyDefinition, 'key' | 'game' | 'actorId' | 'objectId' | 'spawnParams'>;
 
+function isIronKnuckle(enemy: EnemyDefinition): boolean {
+  return enemy.actorId === (enemy.game === 'oot' ? 0x113 : 0x84);
+}
+
 function enemyExclusionName(enemy: EnemyDefinition): string {
   const params = enemy.spawnParams;
-  if ((enemy.game === 'oot' && enemy.actorId === 0x113) ||
-    (enemy.game === 'mm' && enemy.actorId === 0x84)) {
+  if (isIronKnuckle(enemy)) {
     const armor = ['', 'Silver', 'Black', 'White'][params & 0x7f];
     if (armor)
       return `${armor} Iron Knuckle`;
@@ -4467,7 +4499,17 @@ function enemyExclusionIdentity(enemy: EnemyShuffleIdentity) {
   return [enemy.game, enemy.actorId, enemy.objectId, enemy.spawnParams].join('/');
 }
 
+function isSpecialDragonfly(enemy: EnemyShuffleIdentity): boolean {
+  return enemy.game === 'mm' && enemy.actorId === 0x109 && enemy.spawnParams !== 0;
+}
+
 function enemyWeightName(enemy: EnemyDefinition): string {
+  if (isSpecialDragonfly(enemy))
+    return 'Dragonfly';
+  if (isIronKnuckle(enemy))
+    return 'Iron Knuckle';
+  if (enemy.game === 'mm' && enemy.actorId === 0x164)
+    return 'Boe';
   if (enemy.actorId === BOSS_REMAINS)
     return 'Boss Remains';
   if (enemy.key.startsWith('oot-composer-poe-'))
@@ -4479,6 +4521,7 @@ function enemyWeightName(enemy: EnemyDefinition): string {
     return 'Poe Sister';
   const name = enemyExclusionName(enemy);
   const family: Record<string, string> = {
+    'Moving Freezard': 'Freezard', 'Large Like Like': 'Like Like', 'Reviving Stalfos': 'Stalfos',
     'Hatched Gohma Larva': 'Gohma Larva', 'Big Green Bubble': 'Green Bubble', 'Big Skulltula': 'Skulltula',
     'Small Beamos': 'Beamos', 'Large Dodongo': 'Dodongo', 'Large Leever': 'Leever',
     'Large Stalchild': 'Stalchild', 'Mega Guay': 'Guay', 'Frozen ReDead': 'ReDead', 'Frozen Wallmaster': 'Wallmaster',
@@ -4491,7 +4534,7 @@ function enemyWeightName(enemy: EnemyDefinition): string {
 function enemyExclusionGroup(enemy: EnemyDefinition) {
   const form = enemyExclusionForms.get(enemyExclusionIdentity(enemy)) ?? enemy;
   const name = enemyWeightName(form);
-  if (['Green Bubble', 'Skulltula', 'Beamos', 'Dodongo', 'Leever', 'Stalchild', 'Guay', 'ReDead', 'Poe'].includes(name))
+  if (['Green Bubble', 'Skulltula', 'Beamos', 'Dodongo', 'Leever', 'Stalchild', 'Guay', 'ReDead', 'Poe', 'Iron Knuckle'].includes(name))
     return `shared-family/${name}`;
   return [form.game, form.actorId, form.objectId, name].join('/');
 }
@@ -4519,6 +4562,8 @@ for (const row of MM_NATIVE_ROSTER) {
       continue;
     const key = `${base.key}-${spawnParams.toString(16)}`;
     const form = { ...base, key, spawnParams, params: [] };
+    if (isSpecialDragonfly(form))
+      form.targetAllowed = false;
     const identity = enemyExclusionIdentity(form);
     const existing = enemyExclusionForms.get(identity);
     const native = ENEMIES.find(enemy => enemyExclusionIdentity(enemy) === identity &&
@@ -4604,6 +4649,8 @@ export function enemyShuffleTargets(game: Game, crossGame: boolean): EnemyDefini
 }
 
 export function defaultEnemyShuffleWeight(miniboss: boolean, name = ''): number {
+  if (name === 'Them')
+    return 0.25;
   if (name === 'Takkuri')
     return 0.7;
   if (name === 'Arwing' || name === 'Big Poe' || name.startsWith('Invisible '))
@@ -4707,8 +4754,18 @@ function enemyBaseFormIdentity(target: EnemyShuffleIdentity): string {
   return enemyExclusionIdentity(red ? { ...target, spawnParams: target.spawnParams | 0x100 } : target);
 }
 
+function enemyFormWeight(target: EnemyShuffleIdentity): number | undefined {
+  if (target.game === 'oot' && target.actorId === revivingStalfos.actorId) {
+    if (target.spawnParams === revivingStalfos.spawnParams)
+      return 3;
+    if (target.spawnParams === 3)
+      return 7;
+  }
+}
+
 export function enemyFormWeights<T>(pool: readonly T[], identity: (entry: T) => EnemyShuffleIdentity, weight: (target: EnemyShuffleIdentity) => number): number[] {
   const forms = new Map<string, Set<string>>();
+  const totals = new Map<string, number>();
   const variants = new Map<string, Set<string>>();
   const copies = new Map<string, number>();
   const ids = pool.map(identity);
@@ -4717,6 +4774,8 @@ export function enemyFormWeights<T>(pool: readonly T[], identity: (entry: T) => 
     const form = enemyExclusionIdentity(target);
     const base = enemyBaseFormIdentity(target);
     const members = forms.get(family) ?? new Set<string>();
+    if (!members.has(base))
+      totals.set(family, (totals.get(family) ?? 0) + (enemyFormWeight(target) ?? 1));
     members.add(base);
     forms.set(family, members);
     const colors = variants.get(base) ?? new Set<string>();
@@ -4724,7 +4783,7 @@ export function enemyFormWeights<T>(pool: readonly T[], identity: (entry: T) => 
     variants.set(base, colors);
     copies.set(form, (copies.get(form) ?? 0) + 1);
   }
-  return ids.map(target => weight(target) / forms.get(enemyWeightFamily(target))!.size /
+  return ids.map(target => weight(target) * (enemyFormWeight(target) ?? 1) / totals.get(enemyWeightFamily(target))! /
     variants.get(enemyBaseFormIdentity(target))!.size / copies.get(enemyExclusionIdentity(target))!);
 }
 
@@ -4751,7 +4810,7 @@ export function enemyShuffleExcluded(settings: Settings, target: EnemyShuffleIde
   const donor = enemyExclusionDefinitions.get(target.key)?.donor;
   if (donor && donor !== host && !settings.crossGameEnemies)
     return true;
-  if (enemyNeverShuffled(target.game, target.actorId) || enemyWeight(settings, host, target) === 0)
+  if (isSpecialDragonfly(target) || enemyNeverShuffled(target.game, target.actorId) || enemyWeight(settings, host, target) === 0)
     return true;
   const exclusions = settings.enemyShuffleExcluded;
   if (!exclusions?.length)
@@ -4886,7 +4945,7 @@ function planEnemySplits(plan: EnemyPlan, settings: Settings, random: Random): v
       const unique = [...new Map(candidates.map(enemy => [`${enemy.game}/${enemy.actorId}/${enemy.spawnParams}`, enemy])).values()];
       const choices = unique.map(value => ({
         value, key: `${value.game}/${value.actorId}/${value.spawnParams}`, family: enemyWeightFamily(value),
-        weight: enemyWeight(settings, host, value), maxGroupSize: enemyGroupLimit(value),
+        weight: enemyWeight(settings, host, value), formWeight: enemyFormWeight(value), maxGroupSize: enemyGroupLimit(value),
       }));
       return [row, choices] as const;
     }));
@@ -5497,7 +5556,7 @@ function addEnemyPlacementLogic(output: Record<string, string>, native: Readonly
         combat = `base_can_kill_shell_blades${underwater ? '_underwater' : ''}`;
       if (target.actorId === 0xec)
         combat = `base_can_kill_spike_enemies${underwater ? '_underwater' : ''}`;
-      if (target.actorId === 0x1d)
+      if (target.actorId === 0x1d && ootPlacement.targetParams !== 1)
         combat = `base_can_kill_shuffled_peahat_${ootPlacement.targetParams === 0 ? 'flying' : 'ground'}`;
     }
     if (ootPlacement && target.game === 'mm' && game === 'oot' && target.actorId === 0x14b &&

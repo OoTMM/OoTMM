@@ -162,6 +162,93 @@ void comboCollisionAT(PlayState* play, CollisionCheckContext* ctx)
     comboCollisionHitEffects(play, ctx);
 }
 
+typedef struct
+{
+    s32 minX, maxX, minZ, maxZ;
+} OcBounds;
+
+static int ocSingleBounds(OcBounds* box, const Vec3s* pos, int r)
+{
+    box->minX = pos->x - r;
+    box->maxX = pos->x + r;
+    box->minZ = pos->z - r;
+    box->maxZ = pos->z + r;
+    return r >= 0;
+}
+
+static int ocBounds(OcBounds* box, Collider* col)
+{
+    if (col->shape == COLSHAPE_CYLINDER)
+    {
+        Cylinder16* c = &((ColliderCylinder*)col)->dim;
+        return ocSingleBounds(box, &c->pos, c->radius);
+    }
+#if defined(GAME_MM)
+    if (col->shape == COLSHAPE_SPHERE)
+    {
+        Sphere16* s = &((ColliderSphere*)col)->dim.worldSphere;
+        return ocSingleBounds(box, &s->center, s->radius);
+    }
+#endif
+    if (col->shape != COLSHAPE_JNTSPH)
+        return 0;
+    ColliderJntSph* joint = (ColliderJntSph*)col;
+    if (!joint->elements || joint->count <= 0)
+        return 0;
+    box->minX = box->minZ = 65536;
+    box->maxX = box->maxZ = -65536;
+    for (int i = 0; i < joint->count; ++i)
+    {
+        ColliderJntSphElement* e = &joint->elements[i];
+        if (!(e->base.ocElemFlags & OCELEM_ON))
+            continue;
+        Sphere16* s = &e->dim.worldSphere;
+        int r = s->radius;
+        if (r < 0)
+            return 0;
+        if (s->center.x - r < box->minX) box->minX = s->center.x - r;
+        if (s->center.x + r > box->maxX) box->maxX = s->center.x + r;
+        if (s->center.z - r < box->minZ) box->minZ = s->center.z - r;
+        if (s->center.z + r > box->maxZ) box->maxZ = s->center.z + r;
+    }
+    return 1;
+}
+
+static inline __attribute__((always_inline)) int ocOutside(const OcBounds* box, const Vec3s* pos, int r)
+{
+    return r >= 0 && (pos->x + r < box->minX || pos->x - r > box->maxX ||
+                      pos->z + r < box->minZ || pos->z - r > box->maxZ);
+}
+
+static int ocSeparated(const OcBounds* box, Collider* col)
+{
+    if (col->shape == COLSHAPE_CYLINDER)
+    {
+        Cylinder16* c = &((ColliderCylinder*)col)->dim;
+        return ocOutside(box, &c->pos, c->radius);
+    }
+#if defined(GAME_MM)
+    if (col->shape == COLSHAPE_SPHERE)
+    {
+        Sphere16* s = &((ColliderSphere*)col)->dim.worldSphere;
+        return ocOutside(box, &s->center, s->radius);
+    }
+#endif
+    if (col->shape != COLSHAPE_JNTSPH)
+        return 0;
+    ColliderJntSph* joint = (ColliderJntSph*)col;
+    if (!joint->elements || joint->count <= 0)
+        return 0;
+    for (int i = 0; i < joint->count; ++i)
+    {
+        ColliderJntSphElement* e = &joint->elements[i];
+        Sphere16* s = &e->dim.worldSphere;
+        if ((e->base.ocElemFlags & OCELEM_ON) && !ocOutside(box, &s->center, s->radius))
+            return 0;
+    }
+    return 1;
+}
+
 void comboCollisionOC(PlayState* play, CollisionCheckContext* ctx)
 {
     Collider** colliders = collisionList(play, ctx, ctx->colOC, sCollidersOC);
@@ -170,10 +257,16 @@ void comboCollisionOC(PlayState* play, CollisionCheckContext* ctx)
         Collider* left = colliders[i];
         if (!left || !(left->ocFlags1 & OC1_ON))
             continue;
+        OcBounds box;
+        int bounded = ocBounds(&box, left);
         for (int j = i + 1; j < ctx->colOCCount; ++j)
         {
             Collider* right = colliders[j];
-            if (!right || !(right->ocFlags1 & OC1_ON) || left->actor == right->actor)
+            if (!right || !(right->ocFlags1 & OC1_ON))
+                continue;
+            if (bounded && ocSeparated(&box, right))
+                continue;
+            if (left->actor == right->actor)
                 continue;
             if (!(left->ocFlags1 & right->ocFlags2 & OC1_TYPE_ALL) ||
                 !(left->ocFlags2 & right->ocFlags1 & OC1_TYPE_ALL) ||

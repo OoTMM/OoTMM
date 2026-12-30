@@ -21,7 +21,7 @@ export function installDebugEnemyCatalog(patch: Patchfile) {
     for (const { enemy, foreign, params } of debugEnemyForms(game)) {
       const id = enemy.actorId + (foreign ? 0xc00 : 0);
       const key = ((habitats[enemy.habitat] << 28) | (id << 16) | (params & 0xffff)) >>> 0;
-      const origin = enemy.donor ?? enemy.game;
+      const origin = enemy.key === 'oot-alien' ? 'mm' : enemy.donor ?? enemy.game;
       const name = (enemy.actorId === BIG_OCTO ? 'Big Octo' : enemy.name).replace(/[^ -~]/g, '').slice(0, 31);
       if (!entries.has(key))
         entries.set(key, origin !== game ? `${origin === 'oot' ? 'OoT' : 'MM'} ${name}` : name);

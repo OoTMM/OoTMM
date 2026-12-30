@@ -147,6 +147,170 @@ static int Bat_HasDynamicGeometry(const PlayState* play, const Vec3f* pos, f32 h
     return 0;
 }
 
+#if defined(GAME_OOT)
+
+typedef struct
+{
+    float x, y, z, d;
+    int head;
+} BatPlane;
+
+typedef struct
+{
+    u32 generation;
+    const void* key;
+    int count;
+    CollisionPoly* base;
+    BatPlane planes[24];
+    u16 ids[112];
+    u8 next[112];
+} BatPlaneList;
+
+static BatPlaneList lists[6];
+static u32 slotFrame;
+static u32 slotGeneration;
+static int slotCount;
+static u8 slots[BG_ACTOR_MAX];
+extern int BgCheck_TestPoint(CollisionPoly*, Vec3s*, const Vec3f*, float);
+
+static int Bat_ListMiss(BatPlaneList* cache, const Vec3f* start, const Vec3f* end, Vec3s* vertices)
+{
+    if (cache->count < 0)
+        return 0;
+    for (int i = 0; i < cache->count; i++)
+    {
+        BatPlane* plane = &cache->planes[i];
+        float a = (plane->x * start->x + plane->y * start->y + plane->z * start->z) * (1.f / 32767.f) + plane->d;
+        float b = (plane->x * end->x + plane->y * end->y + plane->z * end->z) * (1.f / 32767.f) + plane->d;
+        if ((a >= 0.f && b >= 0.f) || (a < 0.f && b < 0.f))
+            continue;
+        float delta = a - b;
+        if (fabsf(delta) < .008f)
+            continue;
+        float t = a / delta;
+        Vec3f hit = {
+            (end->x - start->x) * t + start->x,
+            (end->y - start->y) * t + start->y,
+            (end->z - start->z) * t + start->z,
+        };
+        for (int j = plane->head; j != 255; j = cache->next[j])
+        {
+            if (BgCheck_TestPoint(cache->base + cache->ids[j], vertices, &hit, 1.f))
+                return 0;
+        }
+    }
+    return 1;
+}
+
+static void Bat_IndexList(BatPlaneList* cache, u16 first, u16 second, u16 third,
+                          SSNode* nodes, int count, CollisionPoly* polys, int limit)
+{
+    u16 heads[] = { first, second, third };
+    int n = 0, groups = 0, budget = 160;
+    cache->base = polys;
+    u8 hash[64] = { 0 };
+    cache->count = -1;
+    for (int list = 0; list < 3; list++)
+    {
+        for (u16 h = heads[list]; h != 0xffff; h = nodes[h].next)
+        {
+            if (h >= count || !budget-- || (u16)nodes[h].polyId >= limit || n >= ARRAY_COUNT(cache->ids))
+                return;
+            CollisionPoly* p = polys + nodes[h].polyId;
+            if (p->flags_vIA & 0x4000)
+                continue;
+            int key = p->dist & 63;
+            int group = hash[key] - 1;
+            CollisionPoly* prev = group < 0 ? NULL : polys + cache->ids[cache->planes[group].head];
+            if (!prev || p->normal.x != prev->normal.x || p->normal.y != prev->normal.y ||
+                p->normal.z != prev->normal.z || p->dist != prev->dist)
+            {
+                if (groups >= ARRAY_COUNT(cache->planes))
+                    return;
+                group = groups++;
+                hash[key] = groups;
+                cache->planes[group] = (BatPlane){ p->normal.x, p->normal.y, p->normal.z, p->dist, 255 };
+            }
+            cache->ids[n] = nodes[h].polyId;
+            cache->next[n] = cache->planes[group].head;
+            cache->planes[group].head = n++;
+        }
+    }
+    cache->count = groups;
+}
+
+static int Bat_ClearSegment(PlayState* play, const Vec3f* start, const Vec3f* end, f32 extent)
+{
+    (void)extent;
+    CollisionContext* c = &play->colCtx;
+    DynaCollisionContext* d = &c->dyna;
+    int stride = 1, first = 0, last = 0, crossings = 0;
+    const float from[] = { start->x, start->y, start->z };
+    const float to[] = { end->x, end->y, end->z };
+    const float min[] = { c->minBounds.x, c->minBounds.y, c->minBounds.z };
+    const float inv[] = { c->subdivLengthInv.x, c->subdivLengthInv.y, c->subdivLengthInv.z };
+    const int dims[] = { c->subdivAmount.x, c->subdivAmount.y, c->subdivAmount.z };
+    for (int i = 0; i < 3; ++i)
+    {
+        int a = (from[i] - min[i]) * inv[i];
+        int b = (to[i] - min[i]) * inv[i];
+        int dim = dims[i];
+        if (a < 0 || a >= dim || b < 0 || b >= dim)
+            return 0;
+        first += a * stride;
+        last += b * stride;
+        stride *= dim;
+        crossings += ABS(a - b);
+    }
+    if (crossings > 1 || !c->lookupTbl || !c->colHeader || !c->polyNodes.tbl || !c->colHeader->polyList)
+        return 0;
+    for (;;)
+    {
+        StaticLookup* cell = &c->lookupTbl[first];
+        BatPlaneList* cache = &lists[(first ^ (first >> 6) ^ (first >> 4)) & 3];
+        if (cache->generation != sBatClearCacheGeneration || cache->key != cell)
+        {
+            cache->generation = sBatClearCacheGeneration;
+            cache->key = cell;
+            Bat_IndexList(cache, cell->floor.head, cell->wall.head, cell->ceiling.head,
+                          c->polyNodes.tbl, c->polyNodes.count, c->colHeader->polyList, c->colHeader->numPolygons);
+        }
+        if (!Bat_ListMiss(cache, start, end, c->colHeader->vtxList))
+            return 0;
+        if (first == last)
+            break;
+        first = last;
+    }
+    if (slotFrame != play->gameplayFrames || slotGeneration != sBatClearCacheGeneration)
+    {
+        slotCount = 0;
+        slotFrame = play->gameplayFrames;
+        slotGeneration = sBatClearCacheGeneration;
+        for (int i = 0; i < BG_ACTOR_MAX; ++i)
+            if (d->bgActorFlags[i] & 1)
+                slots[slotCount++] = i;
+        lists[4].key = lists[5].key = NULL;
+    }
+    for (int index = 0; index < slotCount; ++index)
+    {
+        int i = slots[index];
+        BgActor* bg = &d->bgActors[i];
+        if ((start->y < bg->minY && end->y < bg->minY) || (start->y > bg->maxY && end->y > bg->maxY))
+            continue;
+        BatPlaneList* cache = &lists[4 + (i & 1)];
+        if (cache->key != bg)
+        {
+            cache->key = bg;
+            Bat_IndexList(cache, bg->dynaLookup.ceiling.head, bg->dynaLookup.wall.head, bg->dynaLookup.floor.head,
+                          d->polyNodes.tbl, d->polyNodes.count, d->polyList, d->polyListMax);
+        }
+        if (!Bat_ListMiss(cache, start, end, d->vtxList))
+            return 0;
+    }
+    return 1;
+}
+
+#else
 static int Bat_ClearStaticEffectArea(PlayState* play, const Vec3f* pos, f32 fallbackExtent)
 {
     enum
@@ -307,6 +471,8 @@ static int Bat_ClearSegment(PlayState* play, const Vec3f* start, const Vec3f* en
            !Bat_HasDynamicGeometry(play, &midpoint, halfExtent);
 }
 
+#endif
+
 static int Bat_ClearPath(PlayState* play, Vec3f* start, Vec3f* end)
 {
     f32 extent = MAX(fabsf(end->x - start->x), MAX(fabsf(end->y - start->y), fabsf(end->z - start->z))) + .1f;
@@ -353,11 +519,15 @@ static void Bat_PlaceEffect(EnemyGomessBat* bat, PlayState* play, int index, int
     CollisionPoly* poly;
     s32 bgId;
     f32 extent = MAX(fabsf(next.x - pos->x), MAX(fabsf(next.y - pos->y), fabsf(next.z - pos->z))) + .1f;
+#if defined(GAME_OOT)
+    int clear = Bat_ClearSegment(play, pos, &next, extent);
+#else
     if (extent <= 48.f && *clearCell < 0)
         *clearCell = Bat_ClearEffectArea(play, pos, 48.f);
     int clear = extent <= 48.f && *clearCell > 0;
     if (!clear)
         clear = Bat_ClearSegment(play, pos, &next, extent);
+#endif
     if (!clear && BgCheck_EntityLineTest1(&play->colCtx, pos, &next, &hit, &poly, 1, 1, 1, 0, &bgId))
     {
         next.x = pos->x + (hit.x - pos->x) * .8f;

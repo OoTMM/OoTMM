@@ -270,7 +270,7 @@ ASSERT_OFFSET(MmSave, time,             0x000c);
 typedef struct
 {
     u16 optionId;
-    u8  unk_02;
+    u8  language;
     u8  audio;
     u8  unk_04;
     u8  zTarget;

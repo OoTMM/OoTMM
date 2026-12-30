@@ -1,8 +1,7 @@
 import type { Game } from '@ootmm/data';
 import type { Patchfile } from '../patch-build/patchfile';
 import type { RomBuilder } from '../rom-builder';
-import { MM_OVERLAY_LOADER, MM_OVERLAY_LOADER_SIZE } from '../config';
-import { prepareOcRegisters } from './oc-registers';
+import { MM_LEGACY_RUNTIME, MM_RUNTIME, MM_RUNTIME_RANGES, MM_MASK_CACHE_SIZE, MM_OVERLAY_LOADER_SIZE } from '../config';
 import { prepareMmMaskCache } from './mask-cache';
 import { FileResolver } from '../file-resolver';
 import CRC32 from 'crc-32';
@@ -40,6 +39,8 @@ const mmActorCode = [
 ] as const;
 
 const mmDrawCode = [
+  [0x80133948, 500, 0xcd781a3d, 'opaqueLimb'],
+  [0x8013a860, 672, 0x4bcef4b4, 'transformLimb'],
   [0x80134774, 540, 0x10a9d710, 'standard'],
   [0x80139c18,  72, 0xcfab5b1f, 'skinAlloc'],
   [0x801801e8,  36, 0xd30f4301, 'matrixGet'],
@@ -55,6 +56,8 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
   const staticEnd = ram + payload.length;
   const symbol = routines.symbols;
   const loader = symbol['mm.loader'] ?? 0x8077df10;
+  const resident = loader === MM_RUNTIME.loader;
+  const layout = resident ? MM_RUNTIME : MM_LEGACY_RUNTIME;
 
   function part(name: string) {
     const hex = routines.parts[game + '.' + name] ?? routines.parts[name];
@@ -86,6 +89,13 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
     body(pc, capacity, blob, old);
   }
 
+  if (mm && resident) {
+    for (const [pc, size, crc] of MM_RUNTIME_RANGES) {
+      if ((CRC32.buf(code.subarray(pc - base, pc - base + size)) >>> 0) !== crc)
+        throw Error('Unexpected MM code in runtime destination 0x' + pc.toString(16));
+    }
+  }
+
   const alloc = mm ? 0x80102c98 : 0x80066c48;
   check(alloc + 4, mm ? 0x24845100 : 0x2484bef0);
   if (get(alloc) >>> 26 !== 3 || get(alloc - 40) >>> 26 !== 3) throw Error('Unknown arena calls');
@@ -113,20 +123,26 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
   body(blend + 0x360, 128, words(...search));
   body(lookup, 52, words(get(lookup), jump(blend + 0x360), get(lookup + 4)));
 
-  if (mm) {
-    if (loader !== MM_OVERLAY_LOADER && loader !== 0x8077df10) throw Error('Unknown MM loader address');
-    if (staticEnd > (packed ? loader : 0x8077ed00)) throw Error('MM runtime no longer fits its reserved tail');
+  if (mm && resident) {
+    body(layout.motion, layout.tiles - layout.motion, 'motion');
+    body(layout.tiles, layout.mask + MM_MASK_CACHE_SIZE - layout.tiles, 'body');
+    body(layout.floor, 0x5c0, 'floor');
+  } else if (mm) {
+    if (loader !== layout.loader && loader !== 0x8077df10) throw Error('Unknown MM loader address');
+    if (staticEnd > (packed ? loader : layout.floor)) throw Error('MM runtime no longer fits its reserved tail');
     const extended = new Uint8Array(0x7fff0);
     extended.set(payload);
     const motion = part('motion');
-    const start = collision ? 0x8077f2c0 : symbol.dispatch;
-    extended.set(motion.subarray(start - 0x8077f2c0), start - ram);
+    const start = collision ? layout.motion : symbol.dispatch;
+    extended.set(motion.subarray(start - layout.motion), start - ram);
     if (collision) {
-      extended.set(part('floor'), 0x7ed00);
-      extended.set(part('body'), 0x7f790);
+      extended.set(part('floor'), layout.floor - ram);
+      extended.set(part('body'), layout.tiles - ram);
     }
     file.data = payload = extended;
     if (file.vram?.mm) file.vram.mm = [ram, ram + extended.length];
+  }
+  if (mm) {
     body(0x80134648, 8, words(jump(symbol.dispatch), 0), 0x00002025);
     body(0x80134654, 188, part('animation').subarray(0, 188), 0x00603025);
   } else {
@@ -146,16 +162,17 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
 
     edit(mm ? 0x800badc8 : 0x8002520c, jump(symbol[game + '.oldLoader'], true), jump(symbol[game + '.native'], true));
     if (mm) {
-      body(loader, MM_OVERLAY_LOADER_SIZE, 'text', 0);
+      body(loader, MM_OVERLAY_LOADER_SIZE, 'text', resident ? undefined : 0);
       edit(0x800bad90, jump(0x80102c60, true), jump(symbol.route, true));
       const crc = part('crc');
       if (crc.length > 96 || get(symbol.comboEnemyCrc32) >>> 16 !== 0x3c07)
         throw new Error('Unknown enemy CRC routine');
       body(symbol.comboEnemyCrc32, crc.length, crc);
+      const [table, offset] = at(layout.crc);
       for (let i = 0; i < 256; i++) {
         let n = i;
         for (let bit = 0; bit < 8; bit++) n = (n >>> 1) ^ ((n & 1) ? 0xedb88320 : 0);
-        write(payload, 0x7e8c0 + 4 * i, n);
+        write(table, offset + 4 * i, n);
       }
       body(blend, 448, 'blendFast', 0x3c028013);
       check(0x801817fc, 0x3c084780);
@@ -164,9 +181,9 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
       const dust = builder.fileByNameRequired('mm/actors/ovl_Effect_Ss_Dust').data;
       if (read(dust, 0x1d0) !== 0x0c04e5eb) throw new Error('Unknown dust effect');
       write(dust, 0x1d0, jump(0x80139a08, true));
-      body(0x8077e500, 960, 'affine', 0);
+      body(layout.affine, resident ? 0x370 : 960, 'affine', resident ? undefined : 0);
       const rig = code.subarray(0x80133cdc - base, 0x80133cdc - base + 588);
-      edit(0x80133cdc + locate(rig, jump(0x801812fc, true)), jump(0x801812fc, true), jump(0x8077e500, true));
+      edit(0x80133cdc + locate(rig, jump(0x801812fc, true)), jump(0x801812fc, true), jump(layout.affine, true));
       body(0x80134600, 292, 'frame', 0x27bdffd8);
       spare(0x80144a9c, 516, 'interpolate');
       edit(0x80136f2c, jump(0x80134600, true), jump(0x80144a9c, true));
@@ -248,13 +265,7 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
     update - 0x10000, 0x5040ffe4, 0x26100001));
 
   const oc = mm ? 0x800e7308 : 0x80050118;
-  const entry = 0x80000000 + ((get(oc) & 0x3ffffff) << 2);
-  prepareOcRegisters(payload, entry - ram);
-  const pair = part('pair');
-  if (!mm) write(pair, 48, 0);
-  pair.set(words(jump(entry + 0x40), 0), pair.length - 8);
-  spare(oc + 8, 0x160, pair, mm ? 0xafb10018 : 0xafb1001c);
-  body(entry + 0x8c, 216, words(jump(oc + 8), 0), 0x8ca201c0);
+  const sinLookup = oc + 8;
   const sine = part('sine');
   if (!mm) {
     write(sine, 20, 0x3c038010);
@@ -265,9 +276,9 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
   const fastSin = new Uint8Array(80);
   fastSin.set(sine.subarray(0, sine.length - 8));
   fastSin.set(words(...[28,32,36,40,56,48].map(i => get(sin + i))), sine.length - 8);
-  body(entry + 0x94, 80, fastSin);
-  body(sin - 64, 64, words(jump(entry + 0x94), 0x24844000), 0x27bdffe8);
-  body(sin, 64, words(jump(entry + 0x94), 0), 0x27bdffe8);
+  spare(sinLookup, 80, fastSin, mm ? 0xafb10018 : 0xafb1001c);
+  body(sin - 64, 64, words(jump(sinLookup), 0x24844000), 0x27bdffe8);
+  body(sin, 64, words(jump(sinLookup), 0), 0x27bdffe8);
 
   const move = mm ? 0x800e7c6c : 0x80050970;
   spare(move, 316, 'move', 0xafb7003c);
@@ -408,7 +419,7 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
     body(0x8017fee4, 488, 'angle', 0x27bdffc8);
   }
   body(0x800c6248, 116, 'get', 0x27bdffe8);
-  body(0x800c0e74, 8, words(jump(0x8077ed00), 0), 0x27bdff70);
+  body(0x800c0e74, 8, words(jump(layout.floor), 0), 0x27bdff70);
   body(0x800c0e7c, 640, 'hooks');
   if (!packed) spare(0x80144a9c, 516, new Uint8Array());
   body(0x80144ca0, 472, 'point');
@@ -449,7 +460,14 @@ function install(builder: RomBuilder, game: Game, routines: Routines, packed: bo
       for (const [pc, size, , name] of mmActorCode) body(pc, size, name);
     }
     if (mmDrawCode.every(matches) && get(0x80181804) === 0x00a01025) {
-      for (const [pc, size, , name] of mmDrawCode) body(pc, size, name);
+      for (const [pc, size, , name] of mmDrawCode) {
+        body(pc, size, name);
+        if (name === 'opaqueLimb' || name === 'transformLimb') {
+          const limb = code.subarray(pc - base, pc - base + size);
+          const rotate = jump(0x801812fc, true);
+          edit(pc + locate(limb, rotate), rotate, jump(layout.affine, true));
+        }
+      }
     }
     if (routines.parts['mm.project'] && routines.parts.water && routines.parts.angle &&
         part('angle').length <= 0x8017ffa0 - 0x8017fee4 && get(0x800ba4e0) === jump(0x80138ba0, true) &&
@@ -477,8 +495,9 @@ export async function installRuntime(builder: RomBuilder, patch: Patchfile) {
   const compact = (config.ootCompactCollision ?? ootCollision) === true
     ? patch.symbols.oot.get('OOT_COMPACT_COLLISION')?.[0] : undefined;
   let bundle: Routines | undefined;
+  const filename = config.routines?.symbols['mm.loader'] === MM_RUNTIME.loader ? 'runtime.json' : 'runtime-legacy.json';
   const bundled = async (): Promise<Routines> =>
-    bundle ??= JSON.parse(new TextDecoder().decode(await new FileResolver('optimized/').fetch('runtime.json')));
+    bundle ??= JSON.parse(new TextDecoder().decode(await new FileResolver('optimized/').fetch(filename)));
   let routines: Routines = config.routines ?? await bundled();
 
   if ((ootCollision || mmCollision) && !routines.parts.updateSlots) {

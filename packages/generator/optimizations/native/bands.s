@@ -2,9 +2,10 @@
 .set noat
 .set mips3
 #include "slots.h"
+#ifdef MM
 .section .bands,"ax"
- lui $t0,0x8078
- addiu $t0,$t0,-64
+ lui $t0,%hi(MM_BANDS)
+ addiu $t0,$t0,%lo(MM_BANDS)
  sw $zero,0($t0)
  sw $zero,4($t0)
  sw $zero,8($t0)
@@ -41,6 +42,7 @@ inner:
  lw $ra,60($sp)
  j 0x800c7548
   lw $s0,28($sp)
+#endif
 .section .clearfast,"ax"
 #ifdef MM
 #define BG 0x884

@@ -939,7 +939,13 @@ void Play_MainWrapper(PlayState* play)
     else
         Multi_Disconnect();
 
+    int speedingTime = gSaveContext.sunsSongState == SUNSSONG_SPEED_TIME;
     Play_Main(play);
+
+    if (speedingTime && gSaveContext.sunsSongState == SUNSSONG_INACTIVE &&
+        R_TIME_SPEED == 400 && play->envCtx.sceneTimeSpeed && play->state.running)
+        gSaveContext.sunsSongState = SUNSSONG_SPEED_TIME;
+
     Player_ClampHealth();
     if (Save_TryPermadeath(play))
         comboGameSwitch(NULL, ENTR_INVALID);

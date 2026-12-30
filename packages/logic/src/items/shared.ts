@@ -60,6 +60,7 @@ const SOULS_ENEMY: ItemSharedDef[] = [
   { shared: Items.SHARED_SOUL_ENEMY_SWAMP_BIG_OCTO, oot: Items.OOT_SOUL_ENEMY_SWAMP_BIG_OCTO, mm: Items.MM_SOUL_ENEMY_SWAMP_BIG_OCTO },
   { shared: Items.SHARED_SOUL_ENEMY_JABU_BIG_OCTO, oot: Items.OOT_SOUL_ENEMY_JABU_BIG_OCTO, mm: Items.MM_SOUL_ENEMY_JABU_BIG_OCTO },
   { shared: Items.SHARED_SOUL_ENEMY_ARWING, oot: Items.OOT_SOUL_ENEMY_ARWING, mm: Items.MM_SOUL_ENEMY_ARWING },
+  { shared: Items.SHARED_SOUL_ENEMY_ALIEN, oot: Items.OOT_SOUL_ENEMY_ALIEN, mm: Items.MM_SOUL_ENEMY_ALIEN },
   { shared: Items.SHARED_SOUL_ENEMY_SKULLTULA,          oot: Items.OOT_SOUL_ENEMY_SKULLTULA,          mm: Items.MM_SOUL_ENEMY_SKULLTULA },
   { shared: Items.SHARED_SOUL_ENEMY_ARMOS,              oot: Items.OOT_SOUL_ENEMY_ARMOS,              mm: Items.MM_SOUL_ENEMY_ARMOS },
   { shared: Items.SHARED_SOUL_ENEMY_DEKU_BABA,          oot: Items.OOT_SOUL_ENEMY_DEKU_BABA,          mm: Items.MM_SOUL_ENEMY_DEKU_BABA },

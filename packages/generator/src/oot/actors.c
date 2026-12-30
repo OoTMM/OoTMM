@@ -49,6 +49,8 @@ int comboEnemyNativeSoulCheck(PlayState* play, s16 actorId, u16 variable)
         return comboHasSoulOot(GI_OOT_SOUL_ENEMY_ODOLWA_BUG);
     case ACTOR_ENEMY_BIG_OCTO:
         return comboHasSoulOot(variable ? GI_OOT_SOUL_ENEMY_JABU_BIG_OCTO : GI_OOT_SOUL_ENEMY_SWAMP_BIG_OCTO);
+    case 0x076:
+        return comboHasSoulOot(GI_OOT_SOUL_ENEMY_ALIEN);
     case 0x073:
         return variable ? 1 : comboHasSoulOot(GI_OOT_SOUL_ENEMY_ARWING);
     case ACTOR_EN_DS:
@@ -777,6 +779,48 @@ static int DemoKekkai_ClearTrial(Actor* actor, PlayState* play)
     return skip;
 }
 
+void comboCheckBubbleJinx(Actor*, PlayState*);
+
+static void reviveStalfos(Actor* actor)
+{
+    void (*jumpBack)(Actor*) = actorAddr(ACTOR_EN_TEST, 0x8085f670);
+    jumpBack(actor);
+}
+
+typedef struct
+{
+    Actor actor;
+    ActorFunc action;
+    ColliderCylinder body, mouth;
+} OotLikeLike;
+ASSERT_OFFSET(OotLikeLike, body, 0x140);
+ASSERT_OFFSET(OotLikeLike, mouth, 0x18c);
+
+static void enlargeLikeLike(Actor* actor)
+{
+    ColliderCylinder* body = &((OotLikeLike*)actor)->body;
+    ColliderCylinder* mouth = &((OotLikeLike*)actor)->mouth;
+    actor->params = 0;
+    actor->colChkInfo.health = 6;
+    actor->scale.x *= 1.5f;
+    actor->scale.y *= 1.5f;
+    actor->scale.z *= 1.5f;
+    body->dim.radius *= 1.5f;
+    body->dim.height *= 1.5f;
+    mouth->dim.radius *= 1.5f;
+    mouth->dim.height *= 1.5f;
+    mouth->dim.yShift *= 1.5f;
+}
+
+static void updateRevivingStalfos(Actor* actor, PlayState* play)
+{
+    ActorFunc update = actor->update;
+    if (actor->params == REVIVING_STALFOS)
+        comboRevivingStalfosUpdate(actor, play, update, reviveStalfos);
+    else
+        update(actor, play);
+}
+
 void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
     if (this->id == ACTOR_DEMO_KEKKAI && Config_Flag(CFG_ER_DOORS) && DemoKekkai_ClearTrial(this, play))
@@ -813,6 +857,15 @@ void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
         this->yDistanceFromLink = 10000.f;
     }
     Actor_FilterDekuBubbleEyeSwitchHit(this);
+    if (this->id == ACTOR_EN_BB)
+        comboCheckBubbleJinx(this, play);
+    if (this->id == ACTOR_OCEFF_STORM)
+        g.jinxTimer = 0;
+    if (this->id == ACTOR_EN_RR && this->params == 3)
+        enlargeLikeLike(this);
+    if (this->id == ACTOR_EN_TEST && this->params == REVIVING_STALFOS)
+        update = updateRevivingStalfos;
+    u8 health = this->colChkInfo.health;
     update(this, play);
     if (this->id == ACTOR_BG_PO_SYOKUDAI && play->sceneId == SCE_OOT_TEMPLE_FOREST)
         ForestPoeTorch_Talk(this, play);
@@ -831,6 +884,8 @@ void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
     }
     if (shuffledHand)
         play->grabPlayer = sDeadHandGrabPlayer;
+    if (health && !this->colChkInfo.health)
+        comboEnemyNativePoeDefeated(this, play);
 }
 
 void Actor_AfterDrawAll(void)

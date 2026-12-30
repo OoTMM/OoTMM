@@ -942,7 +942,16 @@ void EnFd_Update(Actor* thisx, PlayState* play)
     }
     this->corePosValid = false;
     Actor_MoveXZGravity(&this->actor);
-    Actor_UpdateBgCheckInfo(play, &this->actor, 0.0f, 0.0f, 0.0f, UPDBGCHECKINFO_FLAG_2);
+    if (this->actionFunc == EnFd_JumpToGround)
+    {
+        Actor_UpdateBgCheckInfo(play, &this->actor, 20.0f, 15.0f, 0.0f, UPDBGCHECKINFO_FLAG_0 | UPDBGCHECKINFO_FLAG_2);
+        if (this->actor.bgCheckFlags & BGCHECKFLAG_WALL)
+            this->actor.speed = 0.0f;
+    }
+    else
+    {
+        Actor_UpdateBgCheckInfo(play, &this->actor, 0.0f, 0.0f, 0.0f, UPDBGCHECKINFO_FLAG_2);
+    }
     EnFd_Fade(this, play);
     this->actionFunc(this, play);
     EnFd_UpdateEffectsDots(this);

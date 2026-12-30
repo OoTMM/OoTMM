@@ -28,7 +28,44 @@ export const MM_OVERLAY_LOADER_SIZE = 0x530;
 export const MM_OVERLAY_LOADER = 0x8077e500 - MM_OVERLAY_LOADER_SIZE;
 export const MM_MASK_CACHE_SIZE = 16 * 12;
 export const MM_MASK_CACHE = MM_OVERLAY_LOADER - MM_MASK_CACHE_SIZE;
-export const MM_STATIC_LIMIT = MM_MASK_CACHE - PAYLOAD_LAYOUT.mm.vram;
+
+export const MM_LEGACY_RUNTIME = {
+  loader: MM_OVERLAY_LOADER, mask: MM_MASK_CACHE, affine: 0x8077e500,
+  crc: 0x8077e8c0, floor: 0x8077ed00, motion: 0x8077f2c0, tiles: 0x8077f790,
+} as const;
+
+export const MM_RUNTIME = {
+  loader: 0x80163000,
+  affine: 0x80140970,
+  crc: 0x80135000,
+  floor: 0x8019d8f0,
+  motion: 0x80184640,
+  tiles: 0x80184b10,
+  mask: 0x80185380,
+} as const;
+
+export const MM_RUNTIME_RANGES = [
+  [MM_RUNTIME.motion, MM_RUNTIME.mask + MM_MASK_CACHE_SIZE - MM_RUNTIME.motion, 0x9d17617a],
+  [MM_RUNTIME.floor, 0x5c0, 0xc754efdd],
+  [MM_RUNTIME.loader, MM_OVERLAY_LOADER_SIZE, 0xde514d29],
+  [MM_RUNTIME.crc, 0x400, 0x5c1fddb7],
+  [MM_RUNTIME.affine, 0x370, 0x2ca8b3ad],
+  [0x800e7310, 0x050, 0xb7e1ca01],
+  [0x800e7c6c, 0x13c, 0x099f684b],
+  [0x800f4c14, 0x20c, 0xc4775073],
+  [0x801748a8, 0x198, 0x28f2680f],
+  [0x80144a9c, 0x3dc, 0x9a596713],
+  [0x800e2748, 0x0d4, 0x338e8aa2],
+  [0x800e652c, 0x128, 0xdc23ac51],
+  [0x800e263c, 0x104, 0xde71daab],
+  [0x800e2560, 0x0d4, 0xee58f98f],
+  [0x800e665c, 0x0c8, 0x74d396b8],
+  [0x800e2824, 0x104, 0x8e74011f],
+  [0x800c0e7c, 0x280, 0x5b2aed7b],
+  [0x80139a08, 0x210, 0x08cd084f],
+  [0x80135448, 0x480, 0x7b3905b7],
+  [0x8017fee4, 0x1e8, 0x338b158f],
+] as const;
 
 type GameConfig = {
   crc32: readonly number[];

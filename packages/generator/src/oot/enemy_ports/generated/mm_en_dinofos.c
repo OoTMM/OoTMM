@@ -1,6 +1,9 @@
 #include "mm_native_compat.h"
 #include <combo/effect.h>
 
+extern void EnemyDinofos_GetBodyPos(Vec3f* pos);
+extern void EnemyDinofos_UpdateSphere(s32 limb, ColliderJntSph* collider);
+
 #define EFFECT_BLURE_ELEMENT_FLAG_8 8
 #define EFF_BLURE_DRAW_MODE_SMOOTH 2
 #define NA_SE_EN_BOMCHU_WALK 0x3828
@@ -1656,10 +1659,10 @@ void EnDinofos_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
     Vec3f knifeTipQuadPos;
     Vec3f knifeBaseQuadPos;
 
-    Collider_UpdateSpheres(limbIndex, &this->bodyAndFireCollider);
+    EnemyDinofos_UpdateSphere(limbIndex, &this->bodyAndFireCollider);
     if (sLimbToBodyParts[limbIndex] != BODYPART_NONE)
     {
-        Matrix_MultVec3f(&(Vec3f){ 0, 0, 0 }, &this->bodyPartsPos[sLimbToBodyParts[limbIndex]]);
+        EnemyDinofos_GetBodyPos(&this->bodyPartsPos[sLimbToBodyParts[limbIndex]]);
     }
 
     if ((limbIndex == DINOLFOS_LIMB_RIGHT_HAND) && (this->timer2 != this->attackTimer) &&

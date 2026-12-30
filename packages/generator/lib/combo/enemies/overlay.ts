@@ -1838,6 +1838,11 @@ export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, a
   const staged = patch.dup();
   for (const game of ['oot', 'mm'] as const) {
     const requestedSounds = new Set(game === 'oot' ? formSounds : []);
+    if (game === 'oot' && (patch.symbols.oot.has('DEBUG_ENEMY_PICKER') || settings?.enemyShuffleOot ||
+      settings?.enemyShuffleOotMinibossOnly || plan.some(row => row.target === 'oot-alien'))) {
+      for (const name of ['NA_SE_EN_FOLLOWERS_BEAM_PRE', 'NA_SE_EN_FOLLOWERS_BEAM', 'NA_SE_EN_INVADER_DEAD'])
+        requestedSounds.add(name);
+    }
     if (game === 'oot' && settings?.games === 'ootmm' &&
       (settings.erBoss === 'full' || settings.erDoors === 'mixedDungeons'))
       requestedSounds.add('NA_SE_EV_SIGNAL_BIGBELL');

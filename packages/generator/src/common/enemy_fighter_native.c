@@ -107,6 +107,9 @@ static void fighterDraw(Actor* actor, PlayState* play)
 #define FIGHTER_DRAW 0x80b8a718
 #define FIGHTER_FINI 0x80b85800
 #define FIGHTER_READY 0x80b872a4
+#define FIGHTER_CHANGE_ANIM 0x80b85e18
+#define KAIZOKU_ANIM_THROW_FLASH 18
+#define MM_ARROW_CUTSCENE_NUT (-8)
 #define FIGHTER_RESTORE 0x801a2ed8
 #define NativeFighterSpawnEntry ((Actor* (*)(ActorContext*, ActorEntry*, PlayState*))0x800bb2d0)
 typedef struct
@@ -167,10 +170,34 @@ void comboEnemyNativeFighterSpin(Actor* actor)
 EXPORT_SYMBOL(ENEMY_NATIVE_FIGHTER_SLASH_V1, comboEnemyNativeFighterSlash);
 EXPORT_SYMBOL(ENEMY_NATIVE_FIGHTER_SPIN_V1, comboEnemyNativeFighterSpin);
 
+static void fighterThrowNut(Actor* actor, PlayState* play)
+{
+    NativeFighter* fighter = (NativeFighter*)actor;
+
+    Math_ApproachZeroF(&fighter->swordScaleRight.x, 0.3f, 0.3f);
+    fighter->swordScaleRight.y = fighter->swordScaleRight.z = fighter->swordScaleRight.x;
+    fighter->swordScaleLeft = fighter->swordScaleRight;
+    if (Animation_OnFrame(&fighter->skeleton, 18.f))
+    {
+        Actor_PlaySfx(actor, NA_SE_EN_PIRATE_SHOUT);
+        Actor_Spawn(&play->actorCtx, play, ACTOR_EN_ARROW, actor->world.pos.x,
+                     actor->world.pos.y + 10.f, actor->world.pos.z, 0x4000, actor->shape.rot.y, 0,
+                     MM_ARROW_CUTSCENE_NUT);
+    }
+    if (fighter->skeleton.curFrame >= fighter->skeleton.endFrame)
+        Actor_Kill(actor);
+}
+
 static void fighterDeath(Actor* actor, PlayState* play)
 {
-    if (!((NativeFighter*)actor)->combatTimer)
-        Actor_Kill(actor);
+    NativeFighter* fighter = (NativeFighter*)actor;
+
+    if (fighter->skeleton.curFrame >= fighter->skeleton.endFrame)
+    {
+        void (*changeAnim)(NativeFighter*, s32) = actorAddr(FIGHTER_ID, FIGHTER_CHANGE_ANIM);
+        changeAnim(fighter, KAIZOKU_ANIM_THROW_FLASH);
+        fighter->actionFunc = fighterThrowNut;
+    }
 }
 
 void comboEnemyNativeFighterDeath(Actor* actor, PlayState* play)
@@ -181,7 +208,6 @@ void comboEnemyNativeFighterDeath(Actor* actor, PlayState* play)
     {
         NativeFighter* fighter = (NativeFighter*)actor;
         fighter->actionFunc = fighterDeath;
-        fighter->combatTimer = 60;
         fighter->animationsDisabled = 0;
         actor->flags &= ~(1u << 20);
     }

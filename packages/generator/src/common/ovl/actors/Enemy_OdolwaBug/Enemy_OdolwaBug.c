@@ -134,9 +134,12 @@ static void Bug_Update(Actor* actor, PlayState* play)
     if (!actor->update)
         return;
     Actor_MoveWithGravity(actor);
-    actor->world.pos.x += bug->recoil * Math_SinS(bug->recoilYaw);
-    actor->world.pos.z += bug->recoil * Math_CosS(bug->recoilYaw);
-    Math_StepToF(&bug->recoil, 0.f, 1.f);
+    if (bug->recoil != 0.f)
+    {
+        actor->world.pos.x += bug->recoil * Math_SinS(bug->recoilYaw);
+        actor->world.pos.z += bug->recoil * Math_CosS(bug->recoilYaw);
+        Math_StepToF(&bug->recoil, 0.f, 1.f);
+    }
     Actor_UpdateBgCheckInfo(play, actor, 15.f, 15.f, 15.f, UPDBGCHECKINFO_FLAG_WALL | UPDBGCHECKINFO_FLAG_FLOOR);
     if (bug->state != BUG_DYING)
         bossSpawnCollide(actor, play, &bug->body, bug->state == BUG_CRAWL);
