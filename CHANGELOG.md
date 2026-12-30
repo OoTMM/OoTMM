@@ -61,6 +61,7 @@ All notable changes to this project will be documented in this file.
 - Death Mountain Crater logic has been restructured, which fixes issues that could occur within ER seeds.
 - Fixed a logic issue where MM could expect Powder Keg usage without the ability to use it if it could be bought in OOT.
 - Fix logic for GTG Water Room's Silver Rupees expecting some to be grabbed without the neccesary items or setting.
+- Fix LLR Scrub logic requiring child access with entrance randomization.
 
 ## [33.0] - 2026-10-13
 
