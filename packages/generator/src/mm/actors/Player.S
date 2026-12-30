@@ -1261,7 +1261,8 @@ Player_FinishMaskInit_Hook:
   andi    t0,t0,2
   bnez    t0,1f
    move   a1,s0
-  addiu   ra,ra,(0x808424fc - 0x80841ec4)
+  j       Player_FinishFastForm
+   addiu  ra,ra,(0x808424fc - 0x80841ec4)
 1:
   jr      ra
    nop

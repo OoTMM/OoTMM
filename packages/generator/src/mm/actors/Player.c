@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/common/animation.h>
 #include <combo/enemy.h>
 #include <combo/mm/dark_link.h>
 #include <assets/mm/objects/gameplay_keep.h>
@@ -337,6 +338,9 @@ static void Player_CheckEntranceWaterVoid(Player* player, PlayState* play)
     }
 }
 
+static s8 sNextForm = -1;
+static void Player_ToggleForm(PlayState* play, Player* link, int form);
+
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
     ArrowCycle_Handle(this, play);
@@ -374,6 +378,11 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
     Player_SyncCustomSwordSpecialMaskB(this, play, 1);
     Player_HandleBronzeScale(this, play);
     Ocarina_HandleWarp(this, play);
+    if (sNextForm != -1 && this == GET_PLAYER(play))
+    {
+        Player_ToggleForm(play, this, sNextForm);
+        sNextForm = -1;
+    }
 }
 
 int Player_DpadHook(Player* this, PlayState* play)
@@ -2958,19 +2967,23 @@ static void Player_ToggleForm(PlayState* play, Player* link, int form)
     Player_UpdateForm(link, play);
 }
 
-static s8 sNextForm = -1;
+void Player_FinishFastForm(PlayState* play, Player* player)
+{
+    if (!(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER))
+        return;
+
+    if (player->actionFunc == OverlayAddr(0x808508c8))
+        PlayerAnimation_PlayLoop(play, &player->skelAnime, (PlayerAnimationHeader*)gPlayerAnim_link_swimer_swim_wait);
+    else if (player->actionFunc == OverlayAddr(0x808513ec))
+        PlayerAnimation_PlayLoop(play, &player->skelAnime, (PlayerAnimationHeader*)gPlayerAnim_link_swimer_swim);
+}
 
 void Player_TryUpdateForm(Player* this, PlayState* play)
 {
     if (!Config_Flag(CFG_MM_FAST_MASKS))
         return;
 
-    if (sNextForm != -1)
-    {
-        Player_ToggleForm(play, this, sNextForm);
-        sNextForm = -1;
-    }
-    else if (this->actor.update == Player_UpdateForm && (this->stateFlags1 & PLAYER_ACTOR_STATE_FROZEN))
+    if (this->actor.update == Player_UpdateForm && (this->stateFlags1 & PLAYER_ACTOR_STATE_FROZEN))
     {
         Player_FormChangeDeleteEffects();
         Player_UpdateForm(this, play);
