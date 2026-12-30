@@ -64,6 +64,7 @@ function asmPatchGroups(world: LogicResultWorld, settings: Settings) {
     OOT_BLUE_FIRE_ARROWS: settings.blueFireArrows,
     OOT_SUNLIGHT_ARROWS: settings.sunlightArrows,
     ...doors,
+    OOT_TRIAL_LOBBY_WARP: !doors.ER_DOORS,
     GAME_SWITCH_BUFFER: doors.ER_DOORS_MIX_ROOMS || settings.damageLink || settings.knockbackLink || settings.deathLink,
     OOT_PERSISTENT_SPIRIT_MIRRORS: settings.erDoors !== 'none' || world.roomPresets?.has('PRESET_SPIRIT_MIRRORS') === true,
     ER: isEntranceShuffle(settings),

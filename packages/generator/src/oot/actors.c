@@ -733,8 +733,54 @@ static void JabuTentacle_Talk(Actor* tentacle, PlayState* play)
     }
 }
 
+static int DemoKekkai_ClearTrial(Actor* actor, PlayState* play)
+{
+    typedef struct
+    {
+        Actor actor;
+        ColliderCylinder barrier;
+        ColliderCylinder orb;
+    } DemoKekkai;
+    ASSERT_OFFSET(DemoKekkai, orb, 0x188);
+    ASSERT_OFFSET(DemoKekkai, orb.base.acFlags, 0x199);
+    static const u8 trials[] = {
+        EV_OOT_CHK_TRIAL_WATER, EV_OOT_CHK_TRIAL_LIGHT, EV_OOT_CHK_TRIAL_FIRE,
+        EV_OOT_CHK_TRIAL_SHADOW, EV_OOT_CHK_TRIAL_SPIRIT, EV_OOT_CHK_TRIAL_FOREST,
+    };
+    DemoKekkai* kekkai = (DemoKekkai*)actor;
+    unsigned index = actor->params - 1;
+
+    if (index >= ARRAY_COUNT(trials))
+        return 0;
+    if (GetEventChk(trials[index]))
+    {
+        if (play->csCtx.state != CS_STATE_STOP)
+            return 0;
+        Actor_Kill(actor);
+        return 1;
+    }
+    if (!(kekkai->orb.base.acFlags & AC_HIT))
+        return 0;
+    int skip = Config_Flag(CFG_OOT_SKIP_CUTSCENES);
+    if (skip)
+    {
+        Sfx_PlaySuccessChime();
+        Actor_Kill(actor);
+    }
+    SetEventChk(trials[index]);
+    for (int i = 0; i < ARRAY_COUNT(trials); ++i)
+    {
+        if (!GetEventChk(trials[i]))
+            return skip;
+    }
+    SetEventChk(EN_OOT_CHK_GANON_BARRIER);
+    return skip;
+}
+
 void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
+    if (this->id == ACTOR_DEMO_KEKKAI && Config_Flag(CFG_ER_DOORS) && DemoKekkai_ClearTrial(this, play))
+        return;
     if (this == (Actor*)GET_PLAYER(play) && Door_FreezePassage(play))
         return;
     if (this->id == ACTOR_EN_HOLL && Door_UpdatePassage(play, this))
