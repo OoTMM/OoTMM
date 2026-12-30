@@ -435,7 +435,7 @@
 "Fire Temple Ring":
   dungeon: Fire
   exits:
-    "Fire Temple Before Miniboss": "climb_anywhere || hookshot_anywhere"
+    "Fire Temple North Fire Maze": "climb_anywhere || hookshot_anywhere"
     "Fire Temple Pillar Ledge": "has_hover_boots || (is_adult && air_movement) || hookshot_anywhere || climb_anywhere"
   transitions:
     "Fire Temple Fire Wall Maze Room (Ring) Door to Upper Linking Room":
@@ -484,9 +484,10 @@
   locations:
     "Fire Temple Compass": "true"
 
-"Fire Temple Before Miniboss":
+"Fire Temple North Fire Maze":
   dungeon: Fire
   exits:
+    "Fire Temple Before Miniboss": "true"
     "Fire Temple Pillar Ledge": "can_play_time || hookshot_anywhere || climb_anywhere"
   transitions:
     "Fire Temple Fire Wall Maze Room (Ring) North Door to Jail Below Hammer (Ring Jail)":
@@ -494,8 +495,14 @@
       carry:
         enter: "false"
         exit: "false"
+
+"Fire Temple Before Miniboss":
+  dungeon: Fire
+  exits:
+    "Fire Temple North Fire Maze": "climb_anywhere || hookshot_anywhere"
+  transitions:
     "Fire Temple Fire Wall Maze Room (Ring) Door to Flare Dancer Elevator Room":
-      access: "true"
+      access: "has_explosives_or_hammer"
       carry:
         enter: "true"
         exit: "true"
@@ -544,7 +551,7 @@
 "Fire Temple Pillar Ledge":
   dungeon: Fire
   exits:
-    "Fire Temple Before Miniboss": "can_hammer"
+    "Fire Temple North Fire Maze": "can_hammer"
     "Fire Temple Ring": "true"
     "Fire Temple Fire Wall Maze Room Hammer Landing": "climb_anywhere || hookshot_anywhere"
   transitions:
