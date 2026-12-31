@@ -377,6 +377,7 @@ export const CONFVARS = [
   'ER_DOORS_MOON_HINTS',
   'ENEMY_EASY_TAKKURI',
   'ER_DOORS_CONVERT_ONE_WAY_DROPS',
+  'CROSS_GAME_SWORD_JINX',
 ] as const;
 
 export type Confvar = typeof CONFVARS[number];
