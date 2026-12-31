@@ -484,6 +484,8 @@ static void AdultMask_PlayerReloadUpdateWrapper(Actor* thisx, PlayState* play)
     func_8012301C(thisx, play);
     if (player->actor.update == AdultMask_PlayerReloadUpdateWrapper)
         return;
+    if (Config_Flag(CFG_MM_FAST_MASKS))
+        player->stateFlags1 &= ~PLAYER_ACTOR_STATE_TRANSFORM;
     player->actor.update = AdultMask_PlayerPostReloadUpdateWrapper;
     player->actor.draw = NULL;
     AdultMask_ApplyRuntimeAgeProperties(player, play);
@@ -756,6 +758,7 @@ void AdultMask_StartCsItem(Player* player, PlayState* play)
         sAdultMaskCutsceneMode = ADULT_MASK_CS_NONE;
         sAdultMaskSavedAdjLightSettingsValid = 0;
         sAdultMaskReloadBusy = 1;
+        player->stateFlags1 |= PLAYER_ACTOR_STATE_TRANSFORM;
         player->actor.gravity = 0.0f;
         player->actor.velocity.y = 0.0f;
         player->actor.draw = NULL;

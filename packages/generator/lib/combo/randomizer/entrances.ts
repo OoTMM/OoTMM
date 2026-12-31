@@ -1,7 +1,7 @@
 import { DUNGEONS_BY_KEY, passageHomes, type LogicResult, type LogicResultWorld } from '@ootmm/logic';
 
 import { GI } from '../data';
-import { ENTRANCES, SCENES } from '@ootmm/data';
+import { CHECKS_BY_LOCATION, ENTRANCES, REGIONS, SCENES } from '@ootmm/data';
 import { padBuffer16, toU32Buffer } from '../util';
 
 function entranceId(name: string) {
@@ -89,6 +89,21 @@ export class RandomizerPatcherEntrances {
           throw new Error('Too many locks in dungeon ' + pool);
         data.push([0x30000000 | pool, ids.size]);
       }
+    }
+    for (const [name, region] of this.world.checks.entranceRegions)
+      data.push([(0x60000000 | entranceId(name)) >>> 0, region]);
+
+    const scenes = new Map<string, number>();
+    for (const id of this.world.locations) {
+      const scene = CHECKS_BY_LOCATION[id].scene;
+      const region = REGIONS[this.world.regions[id] as keyof typeof REGIONS];
+      if (region && region < 0xfe)
+        scenes.set(scene, scenes.has(scene) && scenes.get(scene) !== region ? 0 : region);
+    }
+    for (const [scene, id] of Object.entries(SCENES)) {
+      const region = REGIONS[scene as keyof typeof REGIONS] || scenes.get(scene);
+      if (region)
+        data.push([((scene.startsWith('MM_') ? 0xe1000000 : 0x61000000) | id) >>> 0, region]);
     }
     /* Sort ascending */
     data.sort((a, b) => a[0] - b[0]);

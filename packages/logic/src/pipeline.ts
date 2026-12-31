@@ -9,15 +9,17 @@ import type { Location } from './types';
 import { mmModelEnemyReserve, Monitor, Random, enemyDefinition, enemyWeight, enemyPlacementLogicName, enemyLogicMacros } from '@ootmm/core';
 import { physicalRoom } from './world/door-rooms';
 import { physicalEntrances } from './world/doors';
-import { ENTRANCES, MACROS } from '@ootmm/data';
+import { DUNGEONS_BY_KEY } from './data/dungeons';
+import { ENTRANCES, MACROS, REGIONS } from '@ootmm/data';
 import { ExprParser, exprAnd, exprOr, exprTrue, type Expr } from './expr';
+import { makeLocation } from './locations';
 import { ItemGroups } from './items';
 import { EnemyCompatibilityError, LogicError, LogicSeedError } from './error';
 import { Pathfinder } from './pathfind';
 import { logicPassConfig, logicPassFixer, logicPassHash, logicPassSongEvents } from './misc';
 import { logicPassItemProperties } from './items/properties';
 import { logicPassWorld, logicPassWorldTransform } from './world';
-import { logicPassCloak, logicPassEntrances, logicPassMinimize, logicPassSolver } from './solver';
+import { logicPassCloak, logicPassEntrances, logicPassMinimize, logicPassSolver, seedCapacity } from './solver';
 import { logicPassAnalysis, logicPassAnalysisFoolish, logicPassAnalysisPaths } from './analysis';
 import { logicPassHints } from './hints';
 import { logicPassPrice } from './price';
@@ -66,10 +68,48 @@ export type LogicResultWorld = {
   preCompleted: Set<string>;
   roomPresets?: World['roomPresets'];
   dungeonControls?: Uint8Array;
+  checks: ReturnType<typeof worldChecks>;
   locations: Set<string>;
   regions: { [k: string]: string };
   dungeons: { [k: string]: Set<string> };
 };
+
+export function worldChecks(world: Pick<World, 'locations' | 'dungeons' | 'roomExchanges' | 'regions' | 'areas'>, player: number, fixed: Set<Location>) {
+  const locations = new Map<string, { index: number; region: number; dungeon: number }>();
+  const regions = new Array<number>(256).fill(0);
+  const dungeons: Record<string, number> = {};
+  const entranceRegions = new Map<string, number>();
+  for (const id of world.locations) {
+    if (fixed.has(makeLocation(id, player)))
+      continue;
+    const region = REGIONS[world.regions[id] as keyof typeof REGIONS] ?? 0;
+    regions[region]++;
+    locations.set(id, { index: locations.size + 1, region, dungeon: 0xff });
+  }
+  for (const [key, ids] of Object.entries(world.dungeons)) {
+    const home = key === 'IST' && !world.roomExchanges ? 'ST' : key;
+    const dungeon = DUNGEONS_BY_KEY.get(home)?.id ?? 0xff;
+    dungeons[home] ??= 0;
+    for (const id of ids) {
+      const check = locations.get(id);
+      if (check) {
+        check.dungeon = dungeon;
+        dungeons[home]++;
+      }
+    }
+  }
+  if (!world.roomExchanges)
+    dungeons.IST = dungeons.ST ?? 0;
+  for (const [name, entrance] of Object.entries(ENTRANCES)) {
+    if (entrance.type === 'door')
+      continue;
+    const area = world.areas[entrance.type === 'grotto-exit' ? entrance.from : entrance.to];
+    const region = REGIONS[area?.region as keyof typeof REGIONS];
+    if (region && region < 0xfe)
+      entranceRegions.set(name, region);
+  }
+  return { total: locations.size, dungeons, regions, locations, entranceRegions };
+}
 
 export type LogicResult = {
   worlds: LogicResultWorld[];
@@ -121,9 +161,10 @@ export const worldState = (monitor: Monitor, opts: PlanningOptions, compatibilit
   buildWorldState(monitor, opts, false, compatibility, attempt, resolvedWorldFlags);
 
 export async function settingsListData(monitor: Monitor, opts: PlanningOptions) {
-  const { worlds, fixedLocations, pool, itemProperties } = await buildWorldState(monitor, opts, true);
+  const state = await buildWorldState(monitor, opts, true);
+  const { worlds, fixedLocations, pool, itemProperties } = state;
   const { locations, checkItems } = worlds[0];
-  return { locations, checkItems, fixedLocations, pool, itemProperties };
+  return { locations, checkItems, fixedLocations, pool, itemProperties, capacity: seedCapacity(state) };
 }
 
 function enemyCompatibilityRules(world: World, settings: Options['settings']) {
@@ -252,7 +293,8 @@ export async function logic(monitor: Monitor, opts: PlanningOptions): Promise<Lo
     .apply(logicPassHash)
     .exec();
 
-    const worlds: LogicResultWorld[] = data.worlds.map(w => ({
+    const worlds: LogicResultWorld[] = data.worlds.map((w, player) => ({
+      checks: worldChecks(w, player, data.fixedLocations),
       resolvedFlags: w.resolvedFlags,
       enemyPlan: w.enemyPlan,
       prices: w.prices,

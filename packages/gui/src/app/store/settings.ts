@@ -1,4 +1,4 @@
-import type { Items, Settings, SettingsPatch } from '@ootmm/generator';
+import type { Items, SeedCapacity, Settings, SettingsPatch } from '@ootmm/generator';
 import type { StateCreator } from 'zustand';
 import type { Store } from './';
 
@@ -7,6 +7,7 @@ import * as API from '../api';
 
 export interface SettingsSlice {
   settings: Settings;
+  capacity: SeedCapacity | 'pending' | 'error';
   itemPool: Items;
   locations: string[];
   setSettings: (newSettings: Settings | ((s: Settings) => Settings)) => void;
@@ -15,6 +16,7 @@ export interface SettingsSlice {
 
 export const createSettingsSlice: StateCreator<Store, [], [], SettingsSlice> = (set, get) => ({
   settings: API.initialSettings(),
+  capacity: 'pending',
   itemPool: {} as Items,
   locations: [] as string[],
   setSettings: (newSettings) => {

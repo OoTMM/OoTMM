@@ -35,14 +35,17 @@ function onSettingsUpdate() {
   localStoragePrefixedSet('settings', useStore.getState().settings);
   const currentTicket = ++settingsUpdateTicket;
   let state = useStore.getState();
+  useStore.setState({ capacity: 'pending' });
   Promise.all([
+    API.seedCapacity(state.settings),
     API.itemPool(state.settings),
     API.locationList(state.settings),
-  ]).then(([newItemPool, newLocations]) => {
+  ]).then(([capacity, newItemPool, newLocations]) => {
     if (settingsUpdateTicket !== currentTicket) return;
 
     state = useStore.getState();
     useStore.setState({
+      capacity,
       itemPool: newItemPool,
       locations: newLocations,
     });
@@ -50,6 +53,10 @@ function onSettingsUpdate() {
     const startingItems = API.restrictItemsByPool(state.settings.startingItems, newItemPool);
     if (isEqual(state.settings.startingItems, startingItems)) return;
     state.setSettings(state => makeSettings({ ...state, startingItems }));
+  }).catch(error => {
+    if (settingsUpdateTicket !== currentTicket) return;
+    console.error(error);
+    useStore.setState({ capacity: 'error' });
   });
 }
 

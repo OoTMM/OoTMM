@@ -46,7 +46,7 @@ const VALIDATION_CRITICAL_ITEMS = [
 
 const NORMAL_DUNGEONS_OOT = ['DT', 'DC', 'JJ', 'Forest', 'Fire', 'Water', 'Shadow', 'Spirit'];
 const NORMAL_DUNGEONS_MM = ['WF', 'SH', 'GB', 'ST'];
-const ST_SHARED_ITEMS: Item[] = [Items.MM_STRAY_FAIRY_ST, Items.MM_MAP_ST, Items.MM_COMPASS_ST];
+const ST_SHARED_ITEMS: Item[] = [Items.MM_STRAY_FAIRY_ST];
 
 const DUNGEON_ITEMS = {
   DT: [
@@ -152,6 +152,8 @@ const DUNGEON_ITEMS = {
     Items.OOT_KEY_RING_TCG
   ],
   GTG: [
+    Items.OOT_MAP_GTG,
+    Items.OOT_COMPASS_GTG,
     Items.OOT_SMALL_KEY_GTG,
     Items.OOT_KEY_RING_GTG,
     Items.OOT_RUPEE_SILVER_GTG_SLOPES,
@@ -162,6 +164,8 @@ const DUNGEON_ITEMS = {
     Items.OOT_POUCH_SILVER_GTG_WATER,
   ],
   Ganon: [
+    Items.OOT_MAP_GANON,
+    Items.OOT_COMPASS_GANON,
     Items.OOT_SMALL_KEY_GANON,
     Items.OOT_KEY_RING_GANON,
     Items.OOT_RUPEE_SILVER_GANON_LIGHT,
@@ -179,6 +183,8 @@ const DUNGEON_ITEMS = {
     Items.OOT_BOSS_KEY_GANON
   ],
   Tower: [
+    Items.OOT_MAP_TOWER,
+    Items.OOT_COMPASS_TOWER,
     Items.OOT_SMALL_KEY_TOWER,
     Items.OOT_KEY_RING_TOWER,
   ],
@@ -210,27 +216,39 @@ const DUNGEON_ITEMS = {
     Items.MM_SMALL_KEY_ST,
     Items.MM_KEY_RING_ST,
     Items.MM_BOSS_KEY_ST,
+    Items.MM_MAP_ST,
+    Items.MM_COMPASS_ST,
     ...ST_SHARED_ITEMS,
   ],
   SSH: [
+    Items.MM_MAP_SSH,
+    Items.MM_COMPASS_SSH,
     Items.MM_SMALL_KEY_SSH,
     Items.MM_KEY_RING_SSH,
   ],
   OSH: [
+    Items.MM_MAP_OSH,
+    Items.MM_COMPASS_OSH,
     Items.MM_SMALL_KEY_OSH,
     Items.MM_KEY_RING_OSH,
   ],
   PF: [],
   BtW: [
+    Items.MM_MAP_BTW,
+    Items.MM_COMPASS_BTW,
     Items.MM_SMALL_KEY_BTW,
     Items.MM_KEY_RING_BTW,
   ],
   BtWE: [],
   ACoI: [
+    Items.MM_MAP_ACOI,
+    Items.MM_COMPASS_ACOI,
     Items.MM_SMALL_KEY_ACOI,
     Items.MM_KEY_RING_ACOI,
   ],
   SS: [
+    Items.MM_MAP_SS,
+    Items.MM_COMPASS_SS,
     Items.MM_SMALL_KEY_SS,
     Items.MM_KEY_RING_SS,
   ],
@@ -239,8 +257,8 @@ const DUNGEON_ITEMS = {
 
 const MIXED_DUNGEON_ITEMS = {
   ...DUNGEON_ITEMS,
-  ST: [Items.MM_SMALL_KEY_ST, Items.MM_KEY_RING_ST],
-  IST: [Items.MM_SMALL_KEY_IST, Items.MM_KEY_RING_IST, Items.MM_BOSS_KEY_ST],
+  ST: [Items.MM_SMALL_KEY_ST, Items.MM_KEY_RING_ST, Items.MM_MAP_ST, Items.MM_COMPASS_ST],
+  IST: [Items.MM_SMALL_KEY_IST, Items.MM_KEY_RING_IST, Items.MM_BOSS_KEY_ST, Items.MM_MAP_IST, Items.MM_COMPASS_IST],
 };
 
 const REWARDS_DUNGEONS_OOT = [
@@ -366,7 +384,7 @@ export function dungeonSpareSlots(world: World, slots: ReadonlySet<string>, sett
     for (const item of items)
       if (!allowance.has(item))
         count -= cost(item);
-    spare.set(dungeon, Math.max(0, count));
+    spare.set(dungeon, count);
   }
   const puzzleCosts = new Map<string, number>();
   if (settings.silverRupeeShuffle === 'ownDungeon') {
@@ -437,6 +455,75 @@ type LogicPassSolverState = {
   plandoLocations: Map<Location, PlayerItem>;
 };
 
+function makeItemPools(input: LogicPassSolverState) {
+  const pools: ItemPools = { extra: new Map, required: new Map, nice: new Map, junk: new Map, nothing: new Map };
+  const junkDistribution: PlayerItems = new Map;
+  for (const [pi, amount] of input.pool.entries()) {
+    const junk = input.itemProperties.junk.has(pi.item);
+
+    if (pi.item === Items.NOTHING) {
+      pools.nothing.set(pi, amount);
+    } else if (ItemHelpers.isNamedTriforce(pi.item)) {
+      pools.extra.set(pi, amount);
+    } else if (ItemHelpers.isItemMajor(pi.item)) {
+      if (junk && ItemHelpers.isItemConsumable(pi.item)) {
+        const renewableCount = input.renewableJunks.get(pi) || 0;
+        const junkCount = amount - renewableCount;
+
+        if (renewableCount) {
+          pools.required.set(pi, renewableCount);
+        }
+        if (junkCount) {
+          pools.junk.set(pi, junkCount);
+          junkDistribution.set(pi, junkCount);
+        }
+      } else {
+        pools.required.set(pi, amount);
+      }
+    } else if (junk) {
+      pools.junk.set(pi, amount);
+      junkDistribution.set(pi, amount);
+    } else {
+      pools.nice.set(pi, amount);
+    }
+  }
+
+  for (const [pi, count] of input.startingItems.entries()) {
+    if (ItemHelpers.isItemUnlimitedStarting(pi.item))
+      continue;
+    for (let i = 0; i < count; ++i) {
+      removeItemPools(pools, pi);
+    }
+  }
+  return { pools, junkDistribution };
+}
+
+export function seedCapacity(input: LogicPassSolverState, pools = makeItemPools(input).pools) {
+  let checks = 0;
+  let items = 0;
+  let reserved = 0;
+  const junk = new Set(input.settings.junkLocations);
+  if (!input.settings.shuffleMasterSword && mustStartWithMasterSword(input.settings))
+    junk.add('OOT Temple of Time Master Sword');
+  for (const pool of [pools.required, pools.nice, pools.extra])
+    for (const amount of pool.values())
+      items += amount;
+  for (const [player, world] of input.worlds.entries()) {
+    for (const id of world.locations) {
+      const loc = makeLocation(id, player);
+      if (input.fixedLocations.has(loc))
+        continue;
+      checks++;
+      const planned = input.plandoLocations.get(loc);
+      if (planned && planned.item !== Items.NOTHING && !input.itemProperties.junk.has(planned.item))
+        items++;
+      else if (planned || junk.has(id))
+        reserved++;
+    }
+  }
+  return { checks, items, reserved, overflow: Math.max(0, items + reserved - checks) };
+}
+
 class LogicPassSolver {
   private worlds: World[];
   private readonly dungeonItems: Record<string, Item[]>[];
@@ -457,16 +544,20 @@ class LogicPassSolver {
     this.worlds = this.input.worlds.map(x => cloneWorld(x));
     this.dungeonItems = this.worlds.map(world => dungeonItemsForWorld(world, input.settings));
     this.locations = this.worlds.map((x, i) => [...x.locations].map(l => makeLocation(l, i))).flat();
+    const { pools, junkDistribution } = makeItemPools(input);
+    const { overflow } = seedCapacity(input, pools);
+    if (overflow > 0)
+      throw new Error('This layout needs ' + overflow + (overflow === 1 ? ' more check.' : ' more checks.') + ' Enable more shuffles or remove items.');
+    this.junkDistribution = junkDistribution;
     this.state = {
       startingItems: new Map(this.input.startingItems),
       items: new Map,
-      pools: { extra: new Map, required: new Map, nice: new Map, junk: new Map, nothing: new Map },
+      pools,
       criticalRenewables: new Set,
       placedCount: 0,
     }
     this.pathfinder = new Pathfinder(this.worlds, this.input.settings, this.state.startingItems);
     this.pathfinderState = this.pathfinder.run(null, { recursive: true });
-    this.makeItemPools();
   }
 
   private retry(cb: () => void, retries = this.attemptsMax) {
@@ -622,54 +713,6 @@ class LogicPassSolver {
       const item = world.checkItems.get(locD.id)!;
       const pi = makePlayerItem(item, locD.world as number);
       this.place(loc, pi);
-    }
-  }
-
-  private makeItemPools() {
-    this.junkDistribution = new Map;
-
-    /* Assign every item to its sub-pool */
-    for (const [pi, amount] of this.input.pool.entries()) {
-      /*
-       * Some items are both junk and important.
-       * Right now it only concerns sticks.
-       */
-      const junk = this.input.itemProperties.junk.has(pi.item);
-
-      if (pi.item === Items.NOTHING) {
-        this.state.pools.nothing.set(pi, amount);
-      } else if (ItemHelpers.isNamedTriforce(pi.item)) {
-        this.state.pools.extra.set(pi, amount);
-      } else if (ItemHelpers.isItemMajor(pi.item)) {
-        if (junk && ItemHelpers.isItemConsumable(pi.item)) {
-          const renewableCount = this.input.renewableJunks.get(pi) || 0;
-          const junkCount = amount - renewableCount;
-
-          if (renewableCount) {
-            this.state.pools.required.set(pi, renewableCount);
-          }
-          if (junkCount) {
-            this.state.pools.junk.set(pi, junkCount);
-            this.junkDistribution.set(pi, junkCount);
-          }
-        } else {
-          this.state.pools.required.set(pi, amount);
-        }
-      } else if (junk) {
-        this.state.pools.junk.set(pi, amount);
-        this.junkDistribution.set(pi, amount);
-      } else {
-        this.state.pools.nice.set(pi, amount);
-      }
-    }
-
-    /* Remove starting items */
-    for (const [pi, count] of this.state.startingItems.entries()) {
-      if (ItemHelpers.isItemUnlimitedStarting(pi.item))
-        continue;
-      for (let i = 0; i < count; ++i) {
-        removeItemPools(this.state.pools, pi);
-      }
     }
   }
 

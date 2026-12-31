@@ -1808,6 +1808,32 @@ function ootMemoryRooms(scene: number, mq: boolean): number[] {
   });
 }
 
+const emptySpawnCost: EnemyMemoryCost = { shared: {}, instances: 0, actors: 0 };
+
+function fitSingleEnemy<T>(pools: readonly (readonly AdaptiveMemoryChoice<T>[])[],
+  empty: (index: number) => T | undefined, failures: (selected: T[]) => AdaptiveMemoryAssessment[],
+  fits: (selected: T[]) => boolean, error: EnemyMemoryAllocationError): EnemyMemoryPlan<T> {
+  const selected = pools.map(pool => pool[0].value);
+  const removed = new Set<number>();
+  while (!fits(selected)) {
+    const scope = failures(selected).sort((a, b) => b.excess - a.excess)[0];
+    const index = scope?.slots.find(i => !removed.has(i) && empty(i) !== undefined);
+    if (index === undefined)
+      throw error;
+    selected[index] = empty(index)!;
+    removed.add(index);
+  }
+  for (const i of [...removed].reverse()) {
+    for (const choice of pools[i]) {
+      selected[i] = choice.value;
+      if (fits(selected))
+        break;
+      selected[i] = empty(i)!;
+    }
+  }
+  return { selected, rolled: pools.map(pool => pool[0].family), groups: pools.map((_, i) => [i]), protectedSlots: [] };
+}
+
 type OotSceneChoice = {
   target: EnemyDefinition;
   costs: EnemyMemoryCost[];
@@ -2106,16 +2132,32 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
   catch (error) {
     if (!(error instanceof EnemyMemoryAllocationError))
       throw error;
-    if (settings.enemyShuffleOotMode === 'grouped' || !fits(sceneUnits.map(() => undefined)))
+    if (!settings.plando.enemyTargets?.oot && singleEnemyFamily(settings, 'oot')) {
+      allocation = fitSingleEnemy(scenePools, i => {
+        const unit = units[i];
+        if (!unit || unit.members.some(location => candidates.get(location)![0].plando))
+          return undefined;
+        return { target: EMPTY_ENEMIES.oot, costs: unit.members.map(() => emptySpawnCost) };
+      }, selected => {
+        const failures: AdaptiveMemoryAssessment[] = [];
+        assess(selected, failures);
+        return failures;
+      }, fits, error);
+      for (const [i, unit] of units.entries())
+        if (allocation.selected[i].target === EMPTY_ENEMIES.oot)
+          unit.members.forEach(skip);
+    } else if (settings.enemyShuffleOotMode === 'grouped' || !fits(sceneUnits.map(() => undefined)))
       throw new OotEnemyResourceLimit(error.message, { cause: error });
-    onProgress?.('trying weighted fallback for the same scene');
-    try {
-      allocation = solveWeighted();
-    }
-    catch (fallback) {
-      if (!(fallback instanceof EnemyMemoryAllocationError))
-        throw fallback;
-      throw new OotEnemyResourceLimit(`adaptive search: ${error.message}; weighted fallback: ${fallback.message}`, { cause: fallback });
+    else {
+      onProgress?.('trying weighted fallback for the same scene');
+      try {
+        allocation = solveWeighted();
+      }
+      catch (fallback) {
+        if (!(fallback instanceof EnemyMemoryAllocationError))
+          throw fallback;
+        throw new OotEnemyResourceLimit(`adaptive search: ${error.message}; weighted fallback: ${fallback.message}`, { cause: fallback });
+      }
     }
     adaptiveGroups.clear();
     protectedPicks.clear();
@@ -2125,7 +2167,8 @@ function makeOotEnemizerScenePlan(defs: readonly EnemyDefinition[], settings: Se
           protectedPicks.add(location);
   }
   const copies = sceneUnits.map(unit => unit.copies);
-  balance.record(scenePools, allocation, copies, fits, canShare);
+  if (!allocation.selected.some(choice => choice.target === EMPTY_ENEMIES.oot))
+    balance.record(scenePools, allocation, copies, fits, canShare);
   return () => {
     const selectedUnits = allocation.selected;
     const usedMinibosses = new Set([...fixed, ...selectedUnits.map(unit => unit.target)]
@@ -2621,6 +2664,7 @@ function finalMmActorChanges(changes: readonly MmActorChange[]): MmActorChange[]
 }
 
 type MmMemorySlot = {
+  planned?: MmEnemy;
   entries: readonly {
     actor: MmActor;
     maps: readonly number[];
@@ -2895,7 +2939,8 @@ function mmSceneMemory(scene: MmScene, slots: readonly MmMemorySlot[], pools?: r
     const params = target.variables[0], old = targetCache.get(target);
     if (old && old.game === target.game && old.id === target.actorId && old.params === params)
       return old;
-    const cost = enemyMemoryCost('mm', target.game, target.actorId, params, memoryOptions);
+    const cost = target.key === EMPTY_ENEMIES.mm.key ? emptySpawnCost :
+      enemyMemoryCost('mm', target.game, target.actorId, params, memoryOptions);
 
     const identity = target.game === 'mm' && scriptedActorIds.has(target.actorId)
       ? `${target.actorId}/${params}:${costSignature(cost)}` : costSignature(cost);
@@ -3251,7 +3296,7 @@ export function enemyOotSceneMemoryReports(plan: EnemyPlan, options: EnemyMemory
 }
 
 export function enemySceneMemoryReports(plan: EnemyPlan, memoryOptions: EnemyMemoryOptions = {}): EnemySceneMemoryReport[] {
-  plan = plan.filter(row => !isEmptyEnemyPlacement(row));
+  plan = plan.filter(row => row.placement || !isEmptyEnemyPlacement(row));
   if (plan.some(row => row.splitChildren))
     memoryOptions = { ...memoryOptions, enemyShuffleBari: false, enemyShuffleEeno: false };
   const reports: EnemySceneMemoryReport[] = [];
@@ -3653,7 +3698,7 @@ function makeMmEnemyPlan(defs: readonly EnemyDefinition[], settings: Settings, r
   return output;
 }
 
-function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: readonly (readonly MmEncounterChoice[])[], supplemental: EnemyPlan, next: (max: number) => number, options: EnemyMemoryOptions, onProgress?: EnemyPlanProgress): void {
+function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: readonly (readonly MmEncounterChoice[])[], supplemental: EnemyPlan, next: (max: number) => number, options: Settings, onProgress?: EnemyPlanProgress): void {
   const problems = [...input];
   const balance = new EnemyWeightBalance();
   const finish: (() => void)[] = [];
@@ -3866,6 +3911,17 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
         fitsScopes, prepareFitsScopes,
         varietyScopes,
       });
+      const solveWithFallback = () => {
+        try {
+          return solveJoint();
+        } catch (error) {
+          if (!(error instanceof EnemyMemoryAllocationError) || !singleEnemyFamily(options, 'mm'))
+            throw error;
+          const rows = contexts.flatMap(c => c.problem.rows);
+          const empty: MmEnemy = { ...EMPTY_ENEMIES.mm, type: 0, stationary: false, variables: [0] };
+          return fitSingleEnemy(pools, i => rows[i] && !rows[i].planned ? empty : undefined, assessScopes, fits, error);
+        }
+      };
       if (contexts.length > 1 && encounterIndices.size) {
         try {
           result = solveFactored();
@@ -3873,10 +3929,10 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
         catch (error) {
           if (!(error instanceof EnemyMemoryAllocationError))
             throw error;
-          result = solveJoint();
+          result = solveWithFallback();
         }
       } else
-        result = solveJoint();
+        result = solveWithFallback();
     }
     else {
       const weighted = pools.map((raw, i) => {
@@ -3892,7 +3948,8 @@ function solveMmJointEncounters(input: readonly MmSceneProblem[], requests: read
         throw error;
       }
     }
-    balance.record(pools, result, copies, fits, canShare, varietyScopes);
+    if (!result.selected.some(target => target.key === EMPTY_ENEMIES.mm.key))
+      balance.record(pools, result, copies, fits, canShare, varietyScopes);
     finish.push(() => {
       if (!fits(result.selected))
         throw Error('Joint MM encounter plan lost its memory invariant');
@@ -3952,7 +4009,6 @@ export function enemyGoldSkulltulaTargetPool(settings: Settings, source: typeof 
   }
   const targets = dynamicEnemyPool(settings, source.game, source.game === 'oot' ? 0x95 : 0x39, source.scene, encounter.minibossEncounter)
     .filter(target => !(target.game === 'oot' && target.actorId === 0x63))
-    .filter(target => encounter.spawnHabitat === undefined || target.habitat === encounter.spawnHabitat)
     .filter(target => !enemySpawnMacroMatches('large-enemies', { target: { ...target, params: target.spawnParams } }))
     .filter(target => enemyTargetCompatible(settings, source.key.replaceAll('-', '_'), target) && locations.every(where => enemySpawnTargetAllowed(where, { ...where, key: source.key, encounterId: namedSpawnId(source.game, source.key) }, target, settings)));
   if (!targets.length && enemyCompatibilityRule(settings, source.key.replaceAll('-', '_')))
@@ -5270,6 +5326,19 @@ function limitRoomRedIce(plan: EnemyPlan, settings: Settings, random: Random): v
   }
 }
 
+function singleEnemyFamily(settings: Settings, game: Game) {
+  const families = new Set<string>();
+  for (const target of enemyShuffleTargets(game, settings.crossGameEnemies)) {
+    if (enemyShuffleExcluded(settings, target, game) ||
+        (!settings.enemyShuffleMinibosses && !minibossOnly(settings, game) && isMinibossEnemy(target.game, target.actorId, target.spawnParams)))
+      continue;
+    families.add(enemyWeightFamily(target));
+    if (families.size > 1)
+      return false;
+  }
+  return families.size === 1;
+}
+
 function makeEnemyPlanInternal(settings: Settings, random: Random, layouts: {
   mqDungeons?: ReadonlySet<string>;
   compatibility?: EnemyPlanCompatibility;
@@ -5283,6 +5352,10 @@ function makeEnemyPlanInternal(settings: Settings, random: Random, layouts: {
   });
   const progress = settings.enemyShuffleOot || settings.enemyShuffleMm || settings.enemyShuffleOotMinibossOnly || settings.enemyShuffleMmMinibossOnly ? onProgress : undefined;
   const forced = settings.plando.enemyTargets ?? {};
+  if (settings.enemyShuffleOot && settings.enemyShuffleOotMode === 'grouped' && !forced.oot && singleEnemyFamily(settings, 'oot'))
+    settings.enemyShuffleOotMode = 'individual';
+  if (settings.enemyShuffleMm && settings.enemyShuffleMmMode === 'grouped' && !forced.mm && singleEnemyFamily(settings, 'mm'))
+    settings.enemyShuffleMmMode = 'individual';
   for (const [game, key] of Object.entries(forced)) {
     const target = enemyDefinition(key!);
     if (enemyCanRespawn(target.game, target.actorId, target.spawnParams) || enemyIsPerched(target.game, target.actorId, target.spawnParams) || target.targetAllowed === false || target.game !== game && !settings.crossGameEnemies ||

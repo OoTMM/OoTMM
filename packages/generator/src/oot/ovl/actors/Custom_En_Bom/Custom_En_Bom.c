@@ -614,7 +614,7 @@ void EnBomMM_Update(Actor* thisx, PlayState* play)
                 }
                 //! @note Assumes `isPowderKeg` values aligns with clearTag params.
                 //! Here, 0/1 are small/large explosions respectively.
-                Actor_Spawn(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, effPos.x, effPos.y - 10.0f, effPos.z, 0, 0, 0,
+                ClearTag_SpawnBomb(&play->actorCtx, play, ACTOR_EN_CLEAR_TAG, effPos.x, effPos.y - 10.0f, effPos.z, 0, 0, 0,
                             CLEAR_TAG_PARAMS(this->isPowderKeg));
                 Actor_RequestQuakeAndRumble(thisx, play, sQuakeY[this->isPowderKeg],
                                             sQuakeDurations[this->isPowderKeg]);

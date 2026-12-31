@@ -351,6 +351,14 @@ export class RandomizerPatcherChecks {
       bufWriteU16BE(b, 4, playerId(item.player));
       bufWriteU16BE(b, 6, itemGi);
       bufWriteU16BE(b, 8, cloakGi);
+      const progress = this.world.checks.locations.get(locId);
+      if (progress) {
+        if (progress.index > 8192)
+          throw new Error('Shuffled checks exceed the save bitmap capacity');
+        bufWriteU16BE(b, 10, progress.index);
+        b[12] = progress.region;
+        b[13] = progress.dungeon;
+      }
       buffers.push(b);
     }
 

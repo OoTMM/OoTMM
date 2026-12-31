@@ -876,14 +876,14 @@ void Ocarina_HandleLastPlayedSong(PlayState* play, Player* player, s16 lastPlaye
         break;
     /* End displaced code. */
     case OCARINA_SONG_TIME:
-        canChangeAge = Config_Flag(CFG_OOT_AGE_CHANGE) && GetEventChk(EV_OOT_CHK_MASTER_SWORD_CHAMBER) && GetEventChk(EV_OOT_CHK_MASTER_SWORD_PULLED);
-        if (canChangeAge && Config_Flag(CFG_OOT_AGE_CHANGE_NEEDS_OOT) && gSave.info.inventory.items[ITS_OOT_OCARINA] != ITEM_OOT_OCARINA_TIME)
-            canChangeAge = 0;
-#if defined(DEBUG)
-        canChangeAge = 1;
-#endif
         if (play->msgCtx.ocarinaAction != OCARINA_ACTION_FREE_PLAY_DONE)
             break;
+        canChangeAge = gSave.info.inventory.quest.songTime &&
+            Config_Flag(CFG_OOT_AGE_CHANGE) &&
+            GetEventChk(EV_OOT_CHK_MASTER_SWORD_CHAMBER) &&
+            GetEventChk(EV_OOT_CHK_MASTER_SWORD_PULLED) &&
+            (!Config_Flag(CFG_OOT_TIME_TRAVEL_REQUIRES_MS) || (gSave.info.inventory.equipment.swords & EQ_OOT_SWORD_MASTER)) &&
+            (!Config_Flag(CFG_OOT_AGE_CHANGE_NEEDS_OOT) || gSave.info.inventory.items[ITS_OOT_OCARINA] == ITEM_OOT_OCARINA_TIME);
         canReset = gMmSave.info.inventory.quest.songTime && Interface_MmClockActive(play);
         if (canChangeAge)
         {

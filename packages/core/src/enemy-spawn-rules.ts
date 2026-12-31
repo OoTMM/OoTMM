@@ -254,7 +254,8 @@ export function enemySpawnTargetAllowed(location: EnemySpawnLocation, source: En
     !clearRooms.has([location.game, +!!location.mq, location.scene, location.room, location.setup ?? 0].join('/')))
     return false;
   const habitat = source.encounterId && data.encounters?.[source.encounterId]?.spawnHabitat;
-  if (habitat && target.habitat !== habitat && !(target.habitat.includes('water') && source.habitat?.includes('water')))
+  if (habitat && target.habitat !== habitat && !(habitat === 'ground' && target.habitat === 'air') &&
+      !(target.habitat.includes('water') && source.habitat?.includes('water')))
     return false;
   const context = { source: { game: location.game, ...source }, location, settings, target: { ...target, params: target.spawnParams } };
   return compiledRules(data).at(location, source.key, source.encounterId).every(rule => !rule.when(context) ||

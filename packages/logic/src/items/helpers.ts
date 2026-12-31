@@ -1,7 +1,15 @@
+import type { Settings } from '@ootmm/core';
 import type { Item } from './defs';
 
 import * as ItemGroups from './groups';
 import { Items } from './defs';
+
+export function mapCompassEnabled(item: Item, settings: Settings) {
+  if (!ItemGroups.MIXED_MAPS_COMPASSES.has(item))
+    return true;
+  return settings.erDoors === 'mixedDungeons' &&
+    (settings.games === 'ootmm' || item.id.startsWith(settings.games.toUpperCase() + '_'));
+}
 
 export const isCompass = (item: Item) => ItemGroups.COMPASSES.has(item);
 export const isMap = (item: Item) => ItemGroups.MAPS.has(item);

@@ -1,5 +1,6 @@
 #include <combo.h>
 #include <combo/age.h>
+#include <combo/checks.h>
 #include <combo/item.h>
 #include <combo/dungeon.h>
 #include <combo/dma.h>
@@ -114,6 +115,11 @@ static void applyStartingItems(void)
             count = gStartingItemsBuffer[i + 1];
             if (gi == 0xffff)
                 return;
+            if (gi & 0x8000)
+            {
+                Checks_Collect(gi & 0x7fff, count >> 8, count & 0xff);
+                continue;
+            }
             for (u16 j = 0; j < count; ++j)
             {
                 gi = Item_Progressive(gi, 0);

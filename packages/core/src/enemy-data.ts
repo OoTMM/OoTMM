@@ -18273,7 +18273,7 @@ export const enemy_oot_resources = {
     'mm/489': { 'models': { 'mm/454': 76560, 'custom/8319': 11824 }, 'code': { 'mm/489': 16736 }, 'instanceBytes': 1584, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },
     'mm/331': { 'models': { 'mm/363': 17248, 'custom/8319': 11824 }, 'code': { 'mm/331': 6784, 'mm/385': 6288 }, 'instanceBytes': 896, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 688 },
     'mm/385': { 'models': { 'mm/363': 17248 }, 'code': { 'mm/385': 6288 }, 'instanceBytes': 688, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },
-    'mm/265': { 'models': { 'mm/334': 21104, 'custom/8319': 11824 }, 'code': { 'mm/265': 13104 }, 'instanceBytes': 6320, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },
+    'mm/265': { 'models': { 'mm/334': 21104, 'custom/8319': 11824 }, 'code': { 'mm/265': 13104 }, 'instanceBytes': 4688, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },
     'mm/486': { 'models': { 'mm/452': 30624, 'custom/8319': 11824 }, 'code': { 'mm/486': 14800 }, 'instanceBytes': 944, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },
     'mm/301': { 'models': { 'mm/350': 31024 }, 'code': { 'mm/301': 15936 }, 'instanceBytes': 1344, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },
     'mm/367': { 'models': { 'mm/385': 6272 }, 'code': { 'mm/367': 10528 }, 'instanceBytes': 768, 'nativeSupportInstanceBytes': 0, 'supportInstanceBytes': 0 },

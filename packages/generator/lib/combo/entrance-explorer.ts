@@ -60,97 +60,10 @@ export type EntranceGuide = {
   crossings: Record<string, { entrances: number[]; exits: number[] }>;
 };
 
-function physicalGuide(world: EntranceGuide): EntranceGuide {
-  const incoming = world.rooms.map(() => [] as GuideLink[]);
-  const outgoing = world.rooms.map(() => [] as GuideLink[]);
-  for (const e of world.links) {
-    incoming[e.to].push(e);
-    outgoing[e.from].push(e);
-  }
-  const owner = world.rooms.map((_, i) => i);
-  const internal = (e: GuideLink) => !e.ref && !e.items.length && e.via === 'Continue';
-  const collection = / (?:Rupee Arrow|Grass|(?:Child |Adult )?Rupees|Soil(?: Early| Late)? Fairies|Butterflies|Pots|Trees|(?:Red|Silver|Maze) Boulders(?: Upper| Lower)?)$/;
-  const interaction = /^(?:Owl |Tingle |Kotake Reward$|Curiosity Shop 2$)| (?:Wallmaster\b.*|Postbox|Rewards|Heart Piece|Elder|Keaton|Pot Game|Water Void|After Boss)$/;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    world.rooms.forEach((room, i) => {
-      if (owner[i] !== i || !incoming[i].length || !incoming[i].every(internal)) return;
-      const parent = incoming[i][0].from;
-      const base = world.rooms[parent];
-      if (parent === i || owner[parent] !== parent || room.game !== base.game) return;
-      const suffix = room.name.slice(base.name.length);
-      const variant = room.name.startsWith(base.name) && /^ (Child|Adult|Items)$/.test(suffix);
-      const alternate = room.name.endsWith(' Alt') && room.name.slice(0, -4) + ' Normal' === base.name;
-      if (!variant && !alternate && !collection.test(room.name) && !interaction.test(room.name)) return;
-      const transport = / Wallmaster\b/.test(room.name) && incoming[i].every(e =>
-        e.from === parent || world.rooms[e.from].name.replace(/ Alt$/, ' Normal') === base.name.replace(/ Alt$/, ' Normal'));
-      if (!transport) {
-        if (incoming[i].length > 1 && (outgoing[i].length || variant)) return;
-        if (!outgoing[i].every(e => internal(e) && (e.to === parent || owner[e.to] !== e.to ||
-          world.rooms[e.to].name === 'Oath to Order'))) return;
-      }
-      owner[i] = parent;
-      changed = true;
-    });
-  }
-  world.rooms.forEach((room, i) => {
-    if (/ (Owl Flight|Telescope Exit)$/.test(room.name) && incoming[i].length === 1 && internal(incoming[i][0]))
-      owner[i] = incoming[i][0].from;
-    if (!incoming[i].length && !room.checks.length && outgoing[i].length &&
-        outgoing[i].every(e => !e.ref) && / (Fake Exit|Telescope Exit|Throne To Cage|Cage To Throne|Night 1\/2 Exchange)$/.test(room.name))
-      owner[i] = outgoing[i][0].to;
-    if (/^Lost Woods Lost (North|East|South|West|Forest)$/.test(room.name) &&
-        !incoming[i].length && outgoing[i].length === 1 && !outgoing[i][0].ref)
-      owner[i] = outgoing[i][0].to;
-  });
-  const rooms: GuideRoom[] = [];
-  const ids = owner.map((parent, i) => {
-    if (parent !== i) return -1;
-    const room = world.rooms[i];
-    const copy = { ...room, checks: [...room.checks] };
-    if (room.name === 'Oath to Order') copy.area = room.mapRegion ?? "Giant's Dream";
-    if (room.name === 'Woodfall Temple Main Pots') copy.title = 'Main Room Pot Ledge';
-    if (room.name === 'Swamp Rupee Flowers') {
-      copy.area = 'Southern Swamp';
-      copy.title = 'Flower Platforms';
-    }
-    if (room.name === 'Lost Woods Lost Forest') copy.title = 'Forest Exit';
-    if (room.name === 'Beneath The Graveyard Night 1/2 Exchange') copy.title = 'Passage Between Graves';
-    return rooms.push(copy) - 1;
-  });
-  owner.forEach((parent, i) => {
-    if (parent === i) return;
-    while (owner[parent] !== parent) parent = owner[parent];
-    ids[i] = ids[parent];
-    rooms[ids[i]].checks.push(...world.rooms[i].checks);
-  });
-  const links: GuideLink[] = [];
-  const edges = world.links.map(e => {
-    if (!e.ref && owner[e.to] !== e.to) return undefined;
-    if (!e.ref && owner[e.from] !== e.from && (!incoming[e.from].length || ids[e.from] === ids[e.to])) return undefined;
-    const origin = world.rooms[e.from].name;
-    const action = origin.endsWith(' Owl Flight') ? 'Owl flight' : / Wallmaster\b/.test(origin) ? 'Wallmaster' : '';
-    const via = action && !e.via.includes(action) ? action + ' · ' + e.via : e.via;
-    return links.push({ ...e, via, from: ids[e.from], to: ids[e.to] }) - 1;
-  });
-  const remap = (indices: number[]) => indices.flatMap(i => edges[i] ?? []);
-  const crossings = Object.fromEntries(Object.entries(world.crossings).map(([key, group]) =>
-    [key, { entrances: remap(group.entrances), exits: remap(group.exits) }]));
-  const enemies = world.enemies.map(e => ({ ...e, rooms: [...new Set(e.rooms.map(i => ids[i]))] }));
-  const steps: GuideStep[] = [];
-  for (const s of world.steps) {
-    const from = s.from == null ? undefined : ids[s.from];
-    let room = s.room == null ? undefined : ids[s.room];
-    if (s.room != null && incoming[s.room].length > 1 && owner[s.room] !== s.room)
-      room = from ?? steps[s.parents[0]]?.room ?? room;
-    steps.push({ ...s, room, from, link: s.link == null ? undefined : edges[s.link] });
-  }
-  return { ...world, rooms, links, crossings, enemies, steps };
-}
+export type GuideSection = { heading: string; ids: number[] };
 
-export function entranceExplorer(seed: string, hash: string, worlds: EntranceGuide[]) {
-  const payload = JSON.stringify({ seed, hash, worlds: worlds.map(physicalGuide) }).replaceAll('<', '\\u003c');
+export function entranceExplorer(seed: string, hash: string, worlds: (EntranceGuide & { sections: GuideSection[] })[]) {
+  const payload = JSON.stringify({ seed, hash, worlds }).replaceAll('<', '\\u003c');
   return String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -427,16 +340,16 @@ $('seed').textContent = 'Seed '+data.seed+'  ·  '+data.hash;
 $('world').hidden = data.worlds.length < 2;
 data.worlds.forEach((_,i)=>$('world').add(new Option('World '+(i+1),i)));
 
-function byDungeon(a,b){return Number(!a.dungeon)-Number(!b.dungeon)||category(a).localeCompare(category(b))}
 function loadWorld(){
   map=null;
-  ({rooms,links,mixed,crossings,enemies}=data.worlds[Number($('world').value)]);
+  const world=data.worlds[Number($('world').value)];
+  ({rooms,links,mixed,crossings,enemies}=world);
   rooms.forEach((r,i)=>{r.id=i;r.ins=[];r.outs=[];r.enemies=[];});
   enemies.forEach(e=>{
     e.rooms.forEach(id=>rooms[id].enemies.push(e));
     e.search=searchFields([e.game,e.location,e.source,e.target,...e.details,...e.rooms.map(id=>destination(rooms[id]))]);
   });
-  loadPath(data.worlds[Number($('world').value)]);
+  loadPath(world);
   $('enemyTab').hidden=!enemies.length;
   $('enemySearch').value=$('enemyGame').value='';
   view=enemies.length&&!links.some(e=>e.ref)?'enemies':'room';
@@ -444,13 +357,15 @@ function loadWorld(){
   rooms.forEach(r=>{
     const edges=r.ins.concat(r.outs);
     r.shuffled=edges.some(e=>e.ref);
-    r.place=searchFields([r.game,category(r)==='Market'?'Hyrule Market':category(r),label(r),r.name]);
+    r.place=searchFields([r.game,category(r)==='Market'?'Hyrule Market':category(r),'['+r.game+'] '+label(r),r.name]);
     r.loot=searchFields(r.checks.flatMap(c=>[c.name,c.id,c.item]));
     const connections=searchFields([...edges.flatMap(e=>[e.ref,e.src,e.dst,...e.items]),...r.outs.map(e=>e.via)]);
     r.search=[r.place,r.loot,...r.enemies.map(e=>e.search),connections].join('|');
   });
-  order=rooms.slice().sort((a,b)=>Number(b.shuffled)-Number(a.shuffled)||b.game.localeCompare(a.game)||label(a).localeCompare(label(b),undefined,{numeric:true}));
-  if(mixed)order.sort(byDungeon);
+  order=world.sections.flatMap(({heading,ids})=>ids.map(id=>{
+    rooms[id].heading=heading;
+    return rooms[id];
+  }));
   historyIds=[];cursor=-1;start=goal=picking=null;
   $('planner').hidden=true;$('plan').textContent='Find a route';
   $('search').value=$('game').value='';
@@ -500,7 +415,7 @@ function renderList(){
     matches.sort((a,b)=>rank(a)-rank(b));
   }
   let previous;
-  $('count').textContent=matches.length+(matches.length===1?' room':' rooms')+(query.length?' found':' · shuffled connections first');
+  $('count').textContent=matches.length+(matches.length===1?' room':' rooms')+(query.length?' found':'');
   $('list').innerHTML=matches.map(r=>{
     let hit=query.length&&r.checks.find(c=>norm(c.item).includes(phrase));
     if(query.length&&!hit){
@@ -509,8 +424,8 @@ function renderList(){
       if(extra.length)hit=r.checks.find(c=>norm(c.name).includes(phrase))||
         r.checks.find(c=>extra.some(q=>searchFields([c.name,c.item]).includes(q)));
     }
-    const heading=mixed&&previous!==category(r)?'<div class="group">'+esc(category(r))+'</div>':'';
-    previous=category(r);
+    const heading=r.heading&&previous!==r.heading?'<div class="group">'+esc(r.heading)+'</div>':'';
+    previous=r.heading;
     return heading+'<button data-room="'+r.id+'" class="'+(selected===r.id?'active':'')+'">'+badge(r)+esc(title(r))+
       '<small>'+esc([r.title?r.area:'',hit?hit.item:''].filter(Boolean).join(' · '))+'</small></button>';
   }).join('')||'<p class="empty">No matching rooms. Try clearing the filters.</p>';
@@ -1488,7 +1403,7 @@ function show(region){
   const query=roomSearch().query.filter(q=>!norm(label(r)).includes(q));
   const checks=r.checks.map(c=>'<div class="check '+(query.length&&query.every(q=>searchFields([c.name,c.item,c.id]).includes(q))?'hit':'')+'"><span>'+esc(c.name)+'</span><b>'+esc(c.item)+'</b></div>').join('');
   const ids=[...new Set(ins.concat(outs))].map(e=>e.ref+'  '+e.src+' -> '+e.dst);
-  $('room').innerHTML=(mixed||category(r)!==r.area?'<div id="home">'+esc(category(r))+'</div>':'')+'<div class="eyebrow">'+badge(r)+esc(r.title?r.area:'Room guide')+'</div><h1>'+esc(title(r))+'</h1>'+
+  $('room').innerHTML=(r.heading?'<div id="home">'+esc(r.heading)+'</div>':'')+'<div class="eyebrow">'+badge(r)+esc(r.title?r.area:'Room guide')+'</div><h1>'+esc(title(r))+'</h1>'+
     '<div class="actions"><button data-pick="start">Route from here</button><button data-pick="goal">Route here</button></div>'+
     milestones.filter(s=>s.room===selected).map(s=>'<div class="panel proof"><button class="jump" data-branch="'+s.id+'">The Way of the Hero · '+esc(sphereLabel(s))+'</button></div>').join('')+
     dungeonOverview(r)+

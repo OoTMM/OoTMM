@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/clear_tag.h>
 #include <combo/enemy.h>
 #include <combo/audio.h>
 #include <combo/checks.h>
@@ -616,6 +617,7 @@ static void Play_ApplyClock(void)
 void hookPlay_Init(PlayState* play)
 {
     gPlay = play;
+    ClearTag_ResetCollision();
     if (Config_Flag(CFG_ER_BOSS) && !Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
         Audio_SetRoomMusic(play, -1);
     comboEnemyOverlayReset();

@@ -14,6 +14,7 @@ type RandomizerPatcherStartingItemsContext = {
 
 export class RandomizerPatcherStartingItems {
   private world: LogicResultWorld;
+  private startingChecks: number[] = [];
   private ctx: RandomizerPatcherStartingItemsContext;
 
   constructor(ctx: RandomizerPatcherStartingItemsContext) {
@@ -43,7 +44,7 @@ export class RandomizerPatcherStartingItems {
         ids.push(count);
       }
     }
-    return toU16Buffer([...ids, ...ids2, 0xffff, 0xffff]);
+    return toU16Buffer([...ids, ...ids2, ...this.startingChecks, 0xffff, 0xffff]);
   }
 
   private effectiveStartingItems(): ItemsCount {
@@ -62,7 +63,8 @@ export class RandomizerPatcherStartingItems {
 
     if (this.ctx.settings.mapCompassShuffle === 'starting') {
       for (const item of [...ItemGroups.MAPS, ...ItemGroups.COMPASSES]) {
-        itemsCount.set(item, 1);
+        if (ItemHelpers.mapCompassEnabled(item, this.ctx.settings))
+          itemsCount.set(item, 1);
       }
     }
 
@@ -74,6 +76,11 @@ export class RandomizerPatcherStartingItems {
   }
 
   private addStartingItemLocsWorld(locs: string[], items: ItemsCount) {
+    for (const id of locs) {
+      const check = this.world.checks.locations.get(id);
+      if (check)
+        this.startingChecks.push(0x8000 | check.index, (check.region << 8) | check.dungeon);
+    }
     const l = makePlayerLocations(this.ctx.settings, locs);
     const i = l.map(x => this.ctx.logic.items.get(x)!);
 

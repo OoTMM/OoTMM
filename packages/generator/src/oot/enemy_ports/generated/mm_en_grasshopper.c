@@ -76,7 +76,7 @@ typedef struct EnGrasshopperEffect
     s16 lightningIndex;
 } EnGrasshopperEffect;
 
-#define DRAGONFLY_EFFECT_COUNT 100
+#define DRAGONFLY_EFFECT_COUNT 66
 
 typedef enum EnGrasshopperBodyPart
 {

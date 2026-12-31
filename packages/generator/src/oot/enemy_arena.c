@@ -276,7 +276,7 @@ u32 comboEnemyOotGameplayReserve(void)
     { 0x10a, 348 },
     { 0x10b, 348 },
     { 0x10c, 348 },
-    { 0x13b, 11900 },
+    { 0x13b, 8204 },
     { 0x17e, 368 },
     { 0x18a, 320 },
     { 0x18b, 328 },

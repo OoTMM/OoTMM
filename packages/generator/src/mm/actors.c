@@ -14,6 +14,7 @@
 #include <combo/actors.h>
 #include <combo/mm/actors/En_Horse.h>
 #include <combo/enemy_debris.h>
+#include <combo/light_rays.h>
 
 #include "combo/custom.h"
 
@@ -711,7 +712,8 @@ Actor *Actor_SpawnAsChildAndCutsceneWrapper(ActorContext *actorCtx, PlayState *p
     if (actorId == ACTOR_EN_RAF)
         variable = comboEnemyLilyPrepare(play, variable);
     sActorIdToSpawn = actorId;
-    Actor *actor = _Actor_SpawnAsChildAndCutscene(actorCtx, play, comboEnemyMmStandaloneMinibossSlot(actorId, variable), x, y, z, rx, ry, rz, variable, ex1, ex2, ex3);
+    s16 slot = comboEnemyMmStandaloneMinibossSlot(actorId, variable);
+    Actor *actor = _Actor_SpawnAsChildAndCutscene(actorCtx, play, comboLightRaySlot(slot, variable), x, y, z, rx, ry, rz, variable, ex1, ex2, ex3);
     if (actorId == ACTOR_EN_SW)
         comboEnemyGoldSkulltulaWrap(actor, play, variable);
     if (actorId == ACTOR_EN_RAF)

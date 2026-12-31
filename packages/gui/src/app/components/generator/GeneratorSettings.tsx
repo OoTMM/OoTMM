@@ -5,6 +5,7 @@ import { LuFlaskConical, LuGlobe, LuLink, LuSettings, LuShuffle, LuStar, LuTag, 
 import { SETTINGS, SPECIAL_CONDS } from '@ootmm/generator';
 
 import { useStore } from '@/app/store';
+import { SeedCounter } from './SeedCounter';
 import { TabView } from '../nav';
 import { Setting } from '../settings/Setting';
 import { SettingsGroup } from '../settings/SettingsGroup';
@@ -371,5 +372,5 @@ export function GeneratorSettings() {
     { name: 'Misc.', icon: LuFlaskConical, component: PageMisc }
   ];
 
-  return <TabView routes={routes}/>;
+  return <TabView routes={routes} header={<SeedCounter compact />} />;
 }

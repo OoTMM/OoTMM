@@ -1,5 +1,5 @@
 import type { OptionsInput, GeneratorOutput } from '@ootmm/generator';
-import { itemPool, generate, locationList, makeSettings, makeRandomSettings, mergeSettings } from '@ootmm/generator';
+import { itemPool, seedCapacity, generate, locationList, makeSettings, makeRandomSettings, mergeSettings } from '@ootmm/generator';
 
 export type WorkerTaskCall = {
   type: 'call',
@@ -119,6 +119,7 @@ async function onTaskGenerate(task: WorkerTaskGenerate) {
 
 const FUNCS: {[k: string]: (...args: any[]) => any} = {
   'itemPool': itemPool,
+  'seedCapacity': seedCapacity,
   'locationList': locationList,
   'makeSettings': makeSettings,
   'makeRandomSettings': makeRandomSettings,

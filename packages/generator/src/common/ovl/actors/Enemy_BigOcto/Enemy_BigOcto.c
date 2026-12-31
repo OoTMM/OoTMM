@@ -45,8 +45,8 @@ static DamageTable sGroundDamage = {{
     0x10,2,0,0x20,0x10,0,0,0, 1,2,4,0,0,0,0,0,
     0,0,0,0,0,0,1,4,2,2,8,4,0,0,0,0,
 #else
-    0x10,2,0,0x20,0x10,0,0,0, 2,1,2,0,0,0,1,1,
-    0,1,0,0,0,0,0,1,2,0,0,0,0,0,0,0x20,
+    0x10,2,0,0x20,0x10,0,0,0, 0,1,0,0,0,0,1,2,
+    0,0,0,0,0,0,0,1,2,0,1,0,0,0,0,0,
 #endif
 }};
 static DamageTable sWaterDamage = {{
@@ -527,7 +527,7 @@ static void Jabu_Damage(BigOcto* octo, PlayState* play, u32 shellHit, u32 rearHi
         actor->colorFilterTimer = 0;
         Animation_MorphToPlayOnce(&octo->skel, OCTO_RISE, -3.f);
     }
-    else if (octo->state == STUN && rearHit && actor->colChkInfo.damage && ABS((s16)(actor->shape.rot.y - actor->yawTowardsPlayer)) >= 0x4000)
+    else if (rearHit && actor->colChkInfo.damage && ABS((s16)(actor->shape.rot.y - actor->yawTowardsPlayer)) >= 0x4000)
     {
         actor->velocity.y = 8.f;
         if (Actor_ApplyDamage(actor))
@@ -577,6 +577,7 @@ static void Jabu_Update(BigOcto* octo, PlayState* play)
                 Octo_StartLoop(octo, OCTO_WALK, 1.f, -4.f);
                 actor->world.rot.y = actor->shape.rot.y;
                 octo->state = CHASE;
+                octo->nutStun = 0;
                 octo->detourTimer = 0;
             }
         }
@@ -607,9 +608,14 @@ static void Jabu_Update(BigOcto* octo, PlayState* play)
         CollisionCheck_SetAT(play, &play->colChkCtx, &octo->body.base);
     }
     if (octo->state == CHASE || octo->state == TURN || octo->state == STUN)
-        CollisionCheck_SetAC(play, &play->colChkCtx, &octo->body.base);
-    if (octo->state == STUN)
     {
+        CollisionCheck_SetAC(play, &play->colChkCtx, &octo->body.base);
+#if defined(GAME_MM)
+        if (GET_PLAYER(play)->transformation == MM_PLAYER_FORM_GORON)
+            octo->weak.elem.acDmgInfo.dmgFlags |= DMG_NORMAL_ROLL;
+        else
+            octo->weak.elem.acDmgInfo.dmgFlags &= ~DMG_NORMAL_ROLL;
+#endif
         Collider_UpdateCylinder(actor, &octo->weak);
         octo->weak.dim.pos.x -= 32.f * Math_SinS(actor->shape.rot.y);
         octo->weak.dim.pos.z -= 32.f * Math_CosS(actor->shape.rot.y);

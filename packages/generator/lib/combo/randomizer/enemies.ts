@@ -1103,8 +1103,9 @@ function installNativePlacements(game: Game, rom: Uint8Array, patch: Patchfile, 
     } else if (operation === 19) {
       if (game !== 'mm' || row.targetId !== 0x184 || row.targetParams !== 0x1fc0 ||
         (bufReadU16BE(row.replacement, 0) & 0x1fff) !== row.targetId || bufReadU16BE(row.replacement, 14) !== row.targetParams ||
-        patch.symbols.mm.get('ENEMY_NATIVE_EYEGORE_V1')?.length !== 1)
-        throw new Error('Missing native Eyegore chase adapter');
+        patch.symbols.mm.get('ENEMY_NATIVE_EYEGORE_V1')?.length !== 1 ||
+        patch.symbols.mm.get('ENEMY_NATIVE_EYEGORE_STONE_COMPACT_MM_V1')?.length !== 1)
+        throw new Error('Missing native Eyegore chase adapter or compact stone overlay');
       verifySource('Eyegore', () => verifyNativeActivationSource('Eyegore', game, nativeEyegoreFacts[game], rom, addresses, patch));
     } else if (operation === 20) {
       if (game !== 'oot' || row.mq || floor || row.targetId !== 0xde || ![0xff00, 0xff01, 0xff02].includes(row.targetParams) ||

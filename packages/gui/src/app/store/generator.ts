@@ -28,6 +28,9 @@ export const createGeneratorSlice: StateCreator<Store, [], [], GeneratorSlice> =
     warnings: [],
   },
   generate: async () => {
+    const { capacity, config: currentConfig } = get();
+    if (currentConfig.mode === 'create' && (typeof capacity === 'string' || capacity.overflow > 0))
+      return;
     set(state => ({ generator: { ...state.generator, isGenerating: true, message: 'Preparing generator…', progress: null, archive: null, result: null, error: null, warnings: [] } }));
     const state = get();
     const { config } = state;

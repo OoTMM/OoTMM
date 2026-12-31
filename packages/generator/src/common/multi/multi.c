@@ -1,4 +1,5 @@
 #include <combo/mark.h>
+#include <combo/checks.h>
 #include <combo/context.h>
 #include <combo/message.h>
 #include <combo/dungeon.h>
@@ -177,6 +178,7 @@ static int MultiProcessMessageItemWAL(MultiPacketWalItemIn* pkt, int size)
         Multi_GiveItem(play, gi, pkt->wal.from, isSamePlayer ? pkt->key : 0, pkt->flags, (char*)pkt->wal.playerName);
         if (needsMark)
         {
+            Checks_CollectKey(pkt->key);
             if (pkt->key & 0x80000000)
                 Mark_SetMm(play, ovType, sceneId, roomId, id);
             else

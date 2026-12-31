@@ -171,6 +171,12 @@ export const MM_DINOLFOS_EFFECT_OBJECTS = [0x0a] as const;
 
 const costs = new Map<string, EnemyMemoryCost>();
 
+const isolatedRayCallers = new Set([
+  0x08, 0x0a, 0x0b, 0x0c, 0x12, 0x14, 0x19, 0x24, 0x32, 0x33, 0x3b, 0x3c, 0x3e, 0x4a, 0x50,
+  0x66, 0x6c, 0x84, 0xec, 0xf1, 0x109, 0x113, 0x14a, 0x14b, 0x15b, 0x15d, 0x182, 0x1a8,
+  0x1ba, 0x1e6, 0x1e8, 0x1e9, 0x1f3, 0x208, 0x21d, 0x28f, 0x291,
+]);
+
 export function enemyMemoryCost(host: Game, game: Game, actorId: number, params: number, options: EnemyMemoryOptions = {}): EnemyMemoryCost {
   const redIce = game === host && (params === 0x7e04 && (game === 'oot' ? actorId === 0x90 : actorId === 0x4c) ||
     (game === 'oot' ? actorId === 0x11 && params === 0x7e80 : actorId === 0xa && params === 0x7e81));
@@ -216,6 +222,7 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     });
   }
   let instances = 0, actors = 0, dynamicCollisions = 0;
+  const peahatLarva = actorId === (game === 'oot' ? 0x1d : 0x14) && params === 1;
   const add = (id: number, count: number, ancestors: readonly number[]) => {
     const key = `${game}/${id}`, row = facts.actors[key];
     if (!row)
@@ -224,19 +231,52 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     if (foreign)
       shared[`foreign/${key}`] = 0;
     const port = foreign ? facts.foreign[key] : undefined;
-    shared[`code/${key}`] = Math.max(row.code, port?.code ?? 0);
+    const stone = game === 'mm' && id === 0x18e
+      ? facts.buildBounds[host === 'mm' ? 'ovl/mm/mm_ovl_En_Estone.zovlx' : 'ovl/oot/oot_ovl_Native_Enemy_mm_en_estone.zovlx']
+      : undefined;
+    shared[`code/${key}`] = stone ? stone.memory + 16 : Math.max(row.code, port?.code ?? 0);
     if (row.object > 3)
       shared[`model/${game}/${row.object}`] = align(enemyObjectBytes(game, row.object)) + 16;
     const extraObjects = !foreign && game === 'mm' && id === 0x19 ? MM_DINOLFOS_EFFECT_OBJECTS : port?.objects;
     for (const object of extraObjects ?? [])
       shared[`model/${game}/${object}`] = align(enemyObjectBytes(game, object)) + 16;
-    instances += count * (Math.max(row.instance, align(port?.instance ?? 0) + 16) + (foreign ? 128 : 0));
+    const compactSwitch = !foreign && game === 'oot' && id === 0x117 && !ancestors.length && (params & 0xffff) < 0x3000;
+    const instance = compactSwitch ? align(0x1b8) + 16 :
+      stone ? align(stone.instance) + 16 : Math.max(row.instance, align(port?.instance ?? 0) + 16);
+    instances += count * (instance + (foreign ? 128 : 0));
     actors += count;
     if (ENEMY_DYNAMIC_COLLISION.actors[game].includes(id))
       dynamicCollisions += count;
-    for (const [child, n] of Object.entries(port?.children ?? facts.children[key] ?? {}))
-      if (!ancestors.includes(+child) && +child !== id && !(redIce && game === 'mm' && id === actorId && +child === 0x8e))
-        add(+child, count * n, [...ancestors, id]);
+    if (peahatLarva || (game === 'mm' && id === 0x14 && ancestors.includes(id)))
+      return;
+    for (const [child, n] of Object.entries(port?.children ?? facts.children[key] ?? {})) {
+      const childId = +child;
+      if (ancestors.includes(childId) || childId === id)
+        continue;
+      if (game === 'mm' && childId === 0xa2 && (isolatedRayCallers.has(id) || id === 0x184)) {
+        const rays = facts.helpers[host + '/LightRays'];
+        shared[`code/${host}/helper/LightRays`] = rays.code;
+        if (host === 'mm')
+          shared['code/mm/162'] = facts.actors['mm/162'].code;
+        else
+          shared['model/custom/8319'] = 11824;
+        if (isolatedRayCallers.has(id)) {
+          instances += count * n * rays.instance;
+          actors += count * n;
+          continue;
+        }
+      }
+      let copies = n;
+      if (game === 'mm' && !ancestors.length) {
+        if (childId === 0x8e && (redIce || ((id === 0xa || id === 0xec) && !(params & 0x80)) ||
+            (id === 0x4c && (params & 0xff) !== 4)))
+          continue;
+        if (id === 0x14b && childId === 0x181)
+          copies = Math.min(n, (params >>> 8) & 0xff);
+      }
+      if (copies)
+        add(childId, count * copies, [...ancestors, id]);
+    }
   };
   if (actorId === BOSS_REMAINS || actorId === ODOLWA_BUG || actorId === BIG_OCTO) {
     const name = actorId === BOSS_REMAINS ? 'BossRemains' : actorId === ODOLWA_BUG ? 'OdolwaBug' : 'BigOcto';
@@ -295,12 +335,12 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     count = 11;
   if ((game === 'oot' && actorId === 0x91 || game === 'mm' && actorId === 0x1e8) && ((params >>> 8) & 3) === 0)
     count += 3;
-  if (game === 'oot' && [0x35, 0xde].includes(actorId))
+  if (game === 'oot' && actorId === 0x35)
+    count += 7 + 7 * 2;
+  if (game === 'oot' && actorId === 0xde)
     count += 7;
   if (game === 'mm' && actorId === 0x180)
     count += 5;
-  if (game === 'mm' && actorId === 0x14b)
-    count += Math.min(20, (params >>> 8) & 255);
   if (game === 'mm' && actorId === 0x15b && !(params & 0x80))
     count += Math.max(0, (params & 31) === 31 ? 0 : (params & 31) - 1);
   if (game === 'mm' && actorId === 0x1e6 && (params & 255) === 1)
@@ -308,6 +348,8 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
   if (game === 'mm' && actorId === 0x115)
     count += params === 0x807f ? 8 : 2;
   add(actorId, count, []);
+  if (game === 'mm' && actorId === 0x14 && params === 0)
+    add(actorId, 3, [actorId]);
   if (host === 'oot' && game === 'mm' && actorId === 0x21d) {
     for (const id of [0x16, 0x56]) {
       const effect = facts.actors[`oot/${id}`];
@@ -328,12 +370,13 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     code: Record<string, number>;
     models: Record<string, number>;
   }>)[`${game}/${actorId}`];
-  if (legacy) {
-    instances = Math.max(instances, count * legacy.instanceBytes + (legacy.supportInstanceBytes ?? 0) + (legacy.nativeSupportInstanceBytes ?? 0));
+  if (legacy && !peahatLarva) {
+    const groups = game === 'oot' && [0x35, 0xde, 0x91].includes(actorId) ? 1 : count;
+    instances = Math.max(instances, groups * legacy.instanceBytes + (legacy.supportInstanceBytes ?? 0) + (legacy.nativeSupportInstanceBytes ?? 0));
     for (const [key, size] of Object.entries(legacy.code))
       shared[`code/${key}`] = Math.max(shared[`code/${key}`] ?? 0, size);
     for (const [key, size] of Object.entries(legacy.models))
-      if (+key.split('/')[1] > 3)
+      if (+key.split('/')[1] > 3 && !(host === 'mm' && key === 'custom/8319'))
         shared[`model/${key}`] = Math.max(shared[`model/${key}`] ?? 0, size);
   }
   if (redIce) {
@@ -343,13 +386,10 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     instances += ice.instance;
     actors++;
   }
-  if (!redIce && game === host && ((game === 'oot' && actorId === 0x90) || (game === 'mm' && actorId === 0x4c)) && (params & 255) === 4)
-    add(game === 'oot' ? 0x11e : 0x8e, 1, [actorId]);
-  if (game === host && (game === 'oot' ? actorId === 0x11 && params === 0x7f80 : actorId === 0xa && params === 0x7f81)) {
-    const ice = game === 'oot' ? 0x11e : 0x8e;
-    if (!(facts.children[`${game}/${actorId}`]?.[ice]))
-      add(ice, 1, [actorId]);
-  }
+  if (!redIce && game === 'oot' && host === 'oot' && actorId === 0x90 && (params & 255) === 4)
+    add(0x11e, 1, [actorId]);
+  if (host === 'oot' && game === 'oot' && actorId === 0x11 && params === 0x7f80)
+    add(0x11e, 1, [actorId]);
   if (game === 'oot' && actorId === 0x1d && params === 0) {
     const row = facts.actors['oot/29'], port = host === 'mm' ? facts.foreign['oot/29'] : undefined;
     instances += 3 * (Math.max(row.instance, align(port?.instance ?? 0) + 16) + (host === 'mm' ? 128 : 0));
@@ -370,7 +410,15 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
       number
     ][] = [['oot', 0x13, 0], ['oot', 0x34, 0], ['oot', 0x12, 0], ['oot', 0x1b, 0], ['oot', 0x1af, 0xff00],
     ['mm', 0x0c, 0], ['mm', 0x109, 0], ['mm', 0x0b, 0], ['mm', 0x12, 0xffff], ['mm', 0xec, 0]];
-    instances += 3 * Math.max(...children.map(([g, id, p]) => enemyMemoryTotal([enemyMemoryCost(host, g, id, p)]).bytes));
+    const costs = children.map(([g, id, p]) => enemyMemoryCost(host, g, id, p, {
+      ...options, enemyShuffleBari: false, enemyShuffleEeno: false,
+    }));
+    let reserve = 0;
+    for (const [i, first] of costs.entries())
+      for (let j = i; j < costs.length; j++)
+        for (let k = j; k < costs.length; k++)
+          reserve = Math.max(reserve, enemyMemoryTotal([first, costs[j], costs[k]]).bytes);
+    instances += reserve;
     actors += 3;
   }
   return finish({ shared, instances, actors, debrisActors, dynamicCollisions });

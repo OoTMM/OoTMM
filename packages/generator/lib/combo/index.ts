@@ -11,6 +11,6 @@ export { PRESETS } from './presets';
 export { locationList } from './location-list';
 export { generate } from './generator';
 export { readEquipmentKeep } from './decompress';
-export { itemPool } from './item-pool';
+export { itemPool, seedCapacity, type SeedCapacity } from './item-pool';
 export { itemName } from './names';
 export { inspectEquipmentInput, stripEquipmentConfig, type EquipmentFileConfig, type EquipmentSourceItem } from './cosmetics/equipment-input';

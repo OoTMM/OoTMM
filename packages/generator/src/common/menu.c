@@ -4,6 +4,8 @@
 #include <combo/dungeon_controls.h>
 #include <combo/entrance.h>
 #include <combo/menu.h>
+#include <combo/play.h>
+#include <combo/text.h>
 #include <combo/sr.h>
 #include <combo/souls.h>
 #include <combo/config.h>
@@ -158,7 +160,23 @@ int Menu_BeginDungeonMap(PlayState* play)
         else
             key = gOotSave.info.inventory.dungeonItems[def->id].bossKey;
     }
-    saved = gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey;
+    int map;
+    int compass;
+    if (def->flags & DD_MM)
+    {
+        map = gMmSave.info.inventory.dungeonItems[def->id].map;
+        compass = gMmSave.info.inventory.dungeonItems[def->id].compass;
+    }
+    else
+    {
+        map = gOotSave.info.inventory.dungeonItems[def->id].map;
+        compass = gOotSave.info.inventory.dungeonItems[def->id].compass;
+    }
+    saved = gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey |
+        (gSave.info.inventory.dungeonItems[MAP_INDEX].map << 1) |
+        (gSave.info.inventory.dungeonItems[MAP_INDEX].compass << 2);
+    gSave.info.inventory.dungeonItems[MAP_INDEX].map = map;
+    gSave.info.inventory.dungeonItems[MAP_INDEX].compass = compass;
     gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey = key;
     return saved;
 }
@@ -166,7 +184,11 @@ int Menu_BeginDungeonMap(PlayState* play)
 void Menu_EndDungeonMap(int saved)
 {
     if (saved >= 0)
-        gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey = saved;
+    {
+        gSave.info.inventory.dungeonItems[MAP_INDEX].bossKey = saved & 1;
+        gSave.info.inventory.dungeonItems[MAP_INDEX].map = (saved >> 1) & 1;
+        gSave.info.inventory.dungeonItems[MAP_INDEX].compass = (saved >> 2) & 1;
+    }
 }
 
 #undef MAP_INDEX
@@ -383,8 +405,7 @@ void menuInit()
                 addDefs(kDungeonDefsMm + i, 1);
     if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && !Config_Flag(CFG_ONLY_OOT))
         for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
-            if (g.maxKeysMm[kSideDungeonsMm[i].id])
-                addDefs(kSideDungeonsMm + i, 1);
+            addDefs(kSideDungeonsMm + i, 1);
     addDefs(&kDungeonDataTokens, 1);
 
     if (Config_Flag(CFG_MM_CLOCKS))
@@ -998,6 +1019,27 @@ static void printNum(PlayState* play, int num, int max, int digits, float x, flo
     }
 }
 
+static void printChecks(PlayState* play, int collected, int total, float right, float y)
+{
+    int digits = total >= 1000 ? 4 : digitCount(total);
+    printNum(play, collected, total, digits, right - (2 * digits + 1) * 8, y, 1);
+}
+
+static void printAreaChecks(PlayState* play, int collected, int total, float right, float y)
+{
+    OPEN_DISPS(play->state.gfxCtx);
+    if (total > 0 && collected == total)
+    {
+        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 100, 255, 120, 255);
+    }
+    else
+    {
+        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 100, 220, 255, 255);
+    }
+    CLOSE_DISPS();
+    printChecks(play, collected, total, right, y);
+}
+
 static void printNumColored(PlayState* play, int num, int max, int digits, float x, float y, int showMax)
 {
     u8 r;
@@ -1080,7 +1122,7 @@ static void printDungeonSilverRupees(PlayState* play, float x, float y, int srBa
         digits = digitCount(data->count);
         count = SilverRupees_GetCount(sr);
         printNumColored(play, count, data->count, digits, x, y, 0);
-        x += 8.f * digits + 3.f;
+        x += 8.f * digits + 2.f;
     }
     CLOSE_DISPS();
 }
@@ -1325,7 +1367,7 @@ static void printDungeonData(PlayState* play, int base, int index)
         break;
     }
 
-    x = -110.f;
+    x = -94.f;
     y = 42.f - 12 * index;
     int dungeon = def->dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED ? DUNGEONID_TEMPLE_STONE_TOWER : def->dungeonId;
     if (dungeon != -1 && gComboConfig.preCompleted & (1 << dungeon))
@@ -1420,12 +1462,17 @@ static void printDungeonData(PlayState* play, int base, int index)
             dungeonDataMm(&data, def);
         else
             dungeonDataOot(&data, def);
-        if (def->flags & DD_MAP_COMPASS)
+        if ((def->flags & DD_MAP_COMPASS) || (def->dungeonId >= 0 && Config_Flag(CFG_ER_DOORS_MIX_ROOMS)))
         {
             if (data.map)
                 drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_MAP), x + 104.f, y);
             if (data.compass)
+            {
                 drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_COMPASS), x + 116.f, y);
+                printAreaChecks(play, gSharedCustomSave.dungeonCollected[def->dungeonId],
+                                gComboConfig.dungeonChecks[def->dungeonId], -94.f, y);
+                gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 255, 255);
+            }
         }
         if ((def->flags & DD_BOSS_KEY) && data.bossKey)
         {
@@ -1445,7 +1492,7 @@ static void printDungeonData(PlayState* play, int base, int index)
         }
 
         if (Config_Flag(CFG_OOT_SILVER_RUPEE_SHUFFLE) && srBase != -1)
-            printDungeonSilverRupees(play, x + 170.f, y, srBase, srCount);
+            printDungeonSilverRupees(play, x + 173.f, y, srBase, srCount);
     }
     CLOSE_DISPS();
 }
@@ -1605,21 +1652,54 @@ static void drawMenuBitmap(PlayState* play, const char* title, const char* const
     CLOSE_DISPS();
 }
 
+static int currentRegion(PlayState* play)
+{
+    u32 entrance = g.inGrotto ? Play_GrottoExitEntrance(play) : (u16)gSave.entrance;
+    u32 region = comboEntranceOverride(0x60000000 | entrance);
+    if (region == ENTR_INVALID)
+        region = comboEntranceOverride(0x61000000 | play->sceneId);
+    return region == ENTR_INVALID ? 0 : Entrance_ToAbsolute(region);
+}
+
 static void drawMenuInfo(PlayState* play)
 {
+    int home = Door_RoomHome(play);
+    int dungeon = home >= 0 ? home : Dungeon_Current(play);
+    if (dungeon == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED && !Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+        dungeon = DUNGEONID_TEMPLE_STONE_TOWER;
+    const DungeonDef* def = homeDefinition(dungeon);
+
     OPEN_DISPS(play->state.gfxCtx);
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 255, 255, 0, 255);
-    printStr(play, "Information", -110.f, 54.f);
-    int home = Door_RoomHome(play);
-    const DungeonDef* def = homeDefinition(home);
+    printStr(play, "World checks", -156.f, 68.f);
+    printChecks(play, gSharedCustomSave.totalCollected, gComboConfig.totalChecks, 26.f, 68.f);
+    int keys = Menu_HomeKeys(home);
+    if (keys >= 0)
+    {
+        drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_KEY), 114.f, 68.f);
+        printNum(play, keys, 0, 2, 128.f, 68.f, 0);
+    }
+
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 100, 220, 255, 255);
     if (def)
     {
-        int keys = Menu_HomeKeys(home);
-        printStr(play, def->name, -10.f, 54.f);
-        if (keys >= 0)
+        DungeonData data;
+        if (def->flags & DD_MM)
+            dungeonDataMm(&data, def);
+        else
+            dungeonDataOot(&data, def);
+        printStr(play, def->name, -156.f, 54.f);
+        if (data.compass)
+            printAreaChecks(play, gSharedCustomSave.dungeonCollected[dungeon], gComboConfig.dungeonChecks[dungeon], 144.f, 54.f);
+    }
+    else if (dungeon < 0)
+    {
+        int region = currentRegion(play);
+        const char* name = Text_RegionLabel(region);
+        if (name)
         {
-            drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_KEY), 90.f, 54.f);
-            printNum(play, keys, 0, keys >= 10 ? 2 : 1, 104.f, 54.f, 0);
+            printStr(play, name, -156.f, 54.f);
+            printAreaChecks(play, gSharedCustomSave.regionCollected[region], gComboConfig.regionChecks[region], 144.f, 54.f);
         }
     }
     for (int i = 0; i < min(LINES, g.menuCursorMax); ++i)
@@ -1705,8 +1785,18 @@ void comboMenuDraw(PlayState* play)
         drawControls(play);
         break;
     case MENU_INFO:
+    {
+        OPEN_DISPS(play->state.gfxCtx);
+        Matrix_Push();
+        Matrix_Translate(-1.5f, -6.75f, 0.f, MTXMODE_NEW);
+        Matrix_Scale(0.70f, 0.875f, 1.f, MTXMODE_APPLY);
+        gSPMatrix(POLY_OPA_DISP++, Matrix_Finalize(play->state.gfxCtx), G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
+        Matrix_Pop();
         drawMenuInfo(play);
+        gSPPopMatrix(POLY_OPA_DISP++, G_MTX_MODELVIEW);
+        CLOSE_DISPS();
         break;
+    }
     case MENU_SONG_NOTES_OOT:
         drawMenuSongNotes(play, "OoT Song Notes", gSongNotesOot);
         break;

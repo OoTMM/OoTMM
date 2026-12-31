@@ -27,7 +27,7 @@ export const OOT_GAMEPLAY_MEMORY = {
     { 'id': 266, 'name': 'Fire arrow', 'overlay': 7872, 'allocationType': 1, 'instance': 348, 'count': 6, 'object': 1, 'codeCharge': 7920, 'instanceCharge': 400, 'extraNativeBytes': 0 },
     { 'id': 267, 'name': 'Ice arrow', 'overlay': 7904, 'allocationType': 1, 'instance': 348, 'count': 6, 'object': 1, 'codeCharge': 7952, 'instanceCharge': 400, 'extraNativeBytes': 0 },
     { 'id': 268, 'name': 'Light arrow', 'overlay': 7920, 'allocationType': 1, 'instance': 348, 'count': 6, 'object': 1, 'codeCharge': 7968, 'instanceCharge': 400, 'extraNativeBytes': 0 },
-    { 'id': 315, 'name': 'Explosion particles', 'overlay': 11680, 'allocationType': 0, 'instance': 11900, 'count': 8, 'object': 8227, 'codeCharge': 11728, 'instanceCharge': 11952, 'extraNativeBytes': 0 },
+    { 'id': 315, 'name': 'Explosion particles', 'overlay': 11680, 'allocationType': 0, 'instance': 8204, 'count': 8, 'object': 8227, 'codeCharge': 11728, 'instanceCharge': 8256, 'extraNativeBytes': 0 },
     { 'id': 382, 'name': 'Time / Sun song effect', 'overlay': 3888, 'allocationType': 1, 'instance': 368, 'count': 1, 'object': 1, 'codeCharge': 3936, 'instanceCharge': 416, 'extraNativeBytes': 0 },
     { 'id': 394, 'name': 'Saria / Epona song effect', 'overlay': 3408, 'allocationType': 1, 'instance': 320, 'count': 1, 'object': 1, 'codeCharge': 3456, 'instanceCharge': 368, 'extraNativeBytes': 0 },
     { 'id': 395, 'name': 'Storm song effect', 'overlay': 7072, 'allocationType': 1, 'instance': 328, 'count': 1, 'object': 1, 'codeCharge': 7120, 'instanceCharge': 384, 'extraNativeBytes': 0 },
@@ -35,7 +35,7 @@ export const OOT_GAMEPLAY_MEMORY = {
     { 'id': 409, 'name': 'Warp song effect 3', 'overlay': 5968, 'allocationType': 1, 'instance': 320, 'count': 1, 'object': 1, 'codeCharge': 6016, 'instanceCharge': 368, 'extraNativeBytes': 0 },
     { 'id': 459, 'name': 'Scarecrow song effect', 'overlay': 4064, 'allocationType': 1, 'instance': 320, 'count': 1, 'object': 1, 'codeCharge': 4112, 'instanceCharge': 368, 'extraNativeBytes': 0 },
   ],
-  'summary': { 'overlayTotal': 216528, 'instanceTotal': 143888, 'top32Instances': 114928, 'largestOverlay': 23344, 'countsTotal': 95, 'nativeUnion': 414672, 'extraNativeBytes': 960 },
+  'summary': { 'overlayTotal': 216528, 'instanceTotal': 114320, 'top32Instances': 85360, 'largestOverlay': 23344, 'countsTotal': 95, 'nativeUnion': 385104, 'extraNativeBytes': 960 },
   'policy': {
     'arenaBytes': 1048576,
     'selectedEnemyBytes': 524192,

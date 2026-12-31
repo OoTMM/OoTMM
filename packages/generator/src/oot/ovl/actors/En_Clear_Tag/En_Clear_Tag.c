@@ -657,7 +657,7 @@ void EnClearTag_UpdateEffects(EnClearTag* this, PlayState* play) {
                     sphereCenter.y += 5.0f;
 
                     // Check if the debris has hit the ground.
-                    if (BgCheck_SphVsFirstPoly(&play->colCtx, &sphereCenter, 11.0f)) {
+                    if (ClearTag_DebrisCollision(&play->colCtx, &sphereCenter, 11.0f)) {
                         effect->pos.y = originalYPosition;
 
                         // Bounce the debris effect.
@@ -804,7 +804,7 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
 
     // Draw all Debris effects.
-    for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+    for (i = 0; i < CLEAR_TAG_DEBRIS_END; i++, effect++) {
         if (effect->type == CLEAR_TAG_EFFECT_DEBRIS) {
             // Apply the debris effect material if it has not already been applied.
             if (!isMaterialApplied) {
@@ -813,19 +813,16 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
             }
 
             // Draw the debris effect.
-            Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
-            Matrix_Scale(effect->scale, effect->scale, effect->scale, MTXMODE_APPLY);
-            Matrix_RotateYF(effect->rotationY, MTXMODE_APPLY);
-            Matrix_RotateXF(effect->rotationX, MTXMODE_APPLY);
+            ClearTag_DebrisMatrix(effect);
             gSPMatrix(POLY_OPA_DISP++, Matrix_Finalize(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gSPDisplayList(POLY_OPA_DISP++, kClearTagBurstAssets[1]);
         }
     }
 
-    // Draw all Shockwave effects.
+    u32 shockwaveDL = kClearTagBurstAssets[8];
     effect = firstEffect;
     if (this->actor.floorPoly != NULL) {
-        for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+        for (i = 0; i < CLEAR_TAG_SHOCKWAVE_END; i++, effect++) {
             if (effect->type == CLEAR_TAG_EFFECT_SHOCKWAVE) {
                 // Draw the shockwave effect.
                 gDPPipeSync(POLY_XLU_DISP++);
@@ -835,7 +832,8 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
                 Matrix_Put(&mtxF);
                 Matrix_Scale(effect->scale, 1.0f, effect->scale, MTXMODE_APPLY);
                 gSPMatrix(POLY_XLU_DISP++, Matrix_Finalize(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-                gSPDisplayList(POLY_XLU_DISP++, kClearTagBurstAssets[8]); /* gEffShockwaveDL */
+                gSPDisplayList(POLY_XLU_DISP++, shockwaveDL);
+                shockwaveDL = kClearTagBurstAssets[8] + 11 * sizeof(Gfx);
             }
         }
     }
@@ -844,7 +842,7 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
     effect = firstEffect;
     isMaterialApplied = false;
     if (this->actor.floorPoly != NULL) {
-        for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+        for (i = 0; i < CLEAR_TAG_FLASH_END; i++, effect++) {
             if (effect->type == CLEAR_TAG_EFFECT_FLASH) {
                 // Apply the flash ground effect material if it has not already been applied.
                 if (!isMaterialApplied) {
@@ -867,7 +865,7 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
     // Draw all smoke effects.
     effect = firstEffect;
     isMaterialApplied = false;
-    for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+    for (i = 0; i < CLEAR_TAG_SMOKE_END; i++, effect++) {
         if ((effect->type == CLEAR_TAG_EFFECT_SMOKE) || (effect->type == CLEAR_TAG_EFFECT_ISOLATED_SMOKE)) {
             // Apply the smoke effect material if it has not already been applied.
             if (!isMaterialApplied) {
@@ -892,34 +890,10 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
         }
     }
 
-    // Draw all fire effects.
-    effect = firstEffect;
-    isMaterialApplied = false;
-    for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
-        if (effect->type == CLEAR_TAG_EFFECT_FIRE) {
-            // Apply the fire effect material if it has not already been applied.
-            if (!isMaterialApplied) {
-                gSPDisplayList(POLY_XLU_DISP++, kClearTagBurstAssets[2]);
-                gDPSetEnvColor(POLY_XLU_DISP++, 255, 215, 255, 128);
-                isMaterialApplied++;
-            }
-
-            // Draw the fire effect.
-            gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 200, 20, 0, (s8)effect->primColor.a);
-            gSPSegment(POLY_XLU_DISP++, 0x08,
-                       Gfx_TwoTexScroll(play->state.gfxCtx, 0, 0, -effect->actionTimer * 15, 32, 64, 1, 0, 0, 32, 32));
-            Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
-            Matrix_ReplaceRotation(&play->billboardMtxF);
-            Matrix_Scale(effect->scale, effect->scale, 1.0f, MTXMODE_APPLY);
-            gSPMatrix(POLY_XLU_DISP++, Matrix_Finalize(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-            gSPDisplayList(POLY_XLU_DISP++, kClearTagBurstAssets[3]);
-        }
-    }
-
     // Draw all flash billboard effects.
     effect = firstEffect;
     isMaterialApplied = false;
-    for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+    for (i = 0; i < CLEAR_TAG_FLASH_END; i++, effect++) {
         if (effect->type == CLEAR_TAG_EFFECT_FLASH) {
             // Apply the flash billboard effect material if it has not already been applied.
             if (!isMaterialApplied) {
@@ -938,29 +912,26 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
         }
     }
 
-    // Draw all light ray effects.
+    u8 flashDrawn = isMaterialApplied;
     effect = firstEffect;
     isMaterialApplied = false;
-    for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+    for (i = 0; i < CLEAR_TAG_RAYS_END; i++, effect++) {
         if (effect->type == CLEAR_TAG_EFFECT_LIGHT_RAYS) {
             // Apply the light ray effect material if it has not already been applied.
             if (!isMaterialApplied) {
                 gDPPipeSync(POLY_XLU_DISP++);
                 gDPSetEnvColor(POLY_XLU_DISP++, (u8)effect->envColor.r, (u8)effect->envColor.g, (u8)effect->envColor.b,
                                0);
-                gSPDisplayList(POLY_XLU_DISP++, kClearTagBurstAssets[6]);
+                if (!flashDrawn) {
+                    gSPDisplayList(POLY_XLU_DISP++, kClearTagBurstAssets[6]);
+                }
                 isMaterialApplied++;
             }
 
             // Draw the light ray effect.
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, (u8)effect->primColor.r, (u8)effect->primColor.g,
                             (u8)effect->primColor.b, (u8)effect->primColor.a);
-            Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
-            Matrix_RotateYF(effect->rotationY, MTXMODE_APPLY);
-            Matrix_RotateXF(effect->rotationX, MTXMODE_APPLY);
-            Matrix_RotateZF(effect->rotationZ, MTXMODE_APPLY);
-            Matrix_Scale(effect->scale * 0.5f, effect->scale * 0.5f, effect->maxScale * effect->scale, MTXMODE_APPLY);
-            Matrix_RotateXF(M_PIf / 2, MTXMODE_APPLY);
+            ClearTag_RayMatrix(effect);
             gSPMatrix(POLY_XLU_DISP++, Matrix_Finalize(gfxCtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gSPDisplayList(POLY_XLU_DISP++, kClearTagBurstAssets[7]);
         }
@@ -968,7 +939,7 @@ void EnClearTag_DrawEffects(Actor* thisx, PlayState* play) {
 
     // Draw all splash effects.
     effect = firstEffect;
-    for (i = 0; i < ARRAY_COUNT(this->effect); i++, effect++) {
+    for (i = 0; i < CLEAR_TAG_SPLASH_END; i++, effect++) {
         if (effect->type == CLEAR_TAG_EFFECT_SPLASH) {
             gDPPipeSync(POLY_XLU_DISP++);
             gDPSetEnvColor(POLY_XLU_DISP++, 255, 255, 255, 200);

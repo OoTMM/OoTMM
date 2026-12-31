@@ -1034,3 +1034,22 @@
 - { id: OOT_SOUL_ENEMY_ALIEN, type: SOUL, add: [OOT_SOUL, 0x005c], flags: 0x80, draw: [GS_SOUL, 3], object: [oot, 0x015c], name: "the <C1>Soul of Them" }
 - { id: MM_SOUL_ENEMY_ALIEN, type: SOUL, add: [MM_SOUL, 0x0054], flags: 0xa0, draw: [GS_SOUL, 3], object: [mm, 0x0125], name: "the <C1>Soul of Them" }
 - { id: MM_SCOOP, flags: 0x00 } # Scoop, MUST be the last entry
+
+- { id: OOT_MAP_GTG, type: MAP_COMPASS, add: [OOT_MAP, SCE_OOT_GERUDO_TRAINING_GROUND], flags: 0x80, draw: MAP, object: [oot, 0x00c8], name: "the <C0>Dungeon Map (GTG)" }
+- { id: OOT_COMPASS_GTG, type: MAP_COMPASS, add: [OOT_COMPASS, SCE_OOT_GERUDO_TRAINING_GROUND], flags: 0x80, draw: COMPASS, object: [oot, 0x00b8], name: "the <C0>Compass (GTG)" }
+- { id: OOT_MAP_GANON, type: MAP_COMPASS, add: [OOT_MAP, SCE_OOT_INSIDE_GANON_CASTLE], flags: 0x80, draw: MAP, object: [oot, 0x00c8], name: "the <C0>Dungeon Map (Ganon's Castle)" }
+- { id: OOT_COMPASS_GANON, type: MAP_COMPASS, add: [OOT_COMPASS, SCE_OOT_INSIDE_GANON_CASTLE], flags: 0x80, draw: COMPASS, object: [oot, 0x00b8], name: "the <C0>Compass (Ganon's Castle)" }
+- { id: OOT_MAP_TOWER, type: MAP_COMPASS, add: [OOT_MAP, SCE_OOT_GANON_TOWER], flags: 0x80, draw: MAP, object: [oot, 0x00c8], name: "the <C0>Dungeon Map (Ganon's Tower)" }
+- { id: OOT_COMPASS_TOWER, type: MAP_COMPASS, add: [OOT_COMPASS, SCE_OOT_GANON_TOWER], flags: 0x80, draw: COMPASS, object: [oot, 0x00b8], name: "the <C0>Compass (Ganon's Tower)" }
+- { id: MM_MAP_SSH, type: MAP_COMPASS, add: [MM_MAP, 4], flags: 0xa0, draw: MAP, object: [mm, 0x00a0], name: "the <C0>Dungeon Map (Swamp Spider House)" }
+- { id: MM_COMPASS_SSH, type: MAP_COMPASS, add: [MM_COMPASS, 4], flags: 0xa0, draw: COMPASS, object: [mm, 0x0091], name: "the <C0>Compass (Swamp Spider House)" }
+- { id: MM_MAP_OSH, type: MAP_COMPASS, add: [MM_MAP, 5], flags: 0xa0, draw: MAP, object: [mm, 0x00a0], name: "the <C0>Dungeon Map (Oceanside Spider House)" }
+- { id: MM_COMPASS_OSH, type: MAP_COMPASS, add: [MM_COMPASS, 5], flags: 0xa0, draw: COMPASS, object: [mm, 0x0091], name: "the <C0>Compass (Oceanside Spider House)" }
+- { id: MM_MAP_BTW, type: MAP_COMPASS, add: [MM_MAP, 6], flags: 0xa0, draw: MAP, object: [mm, 0x00a0], name: "the <C0>Dungeon Map (Beneath the Well)" }
+- { id: MM_COMPASS_BTW, type: MAP_COMPASS, add: [MM_COMPASS, 6], flags: 0xa0, draw: COMPASS, object: [mm, 0x0091], name: "the <C0>Compass (Beneath the Well)" }
+- { id: MM_MAP_ACOI, type: MAP_COMPASS, add: [MM_MAP, 7], flags: 0xa0, draw: MAP, object: [mm, 0x00a0], name: "the <C0>Dungeon Map (Ikana Castle)" }
+- { id: MM_COMPASS_ACOI, type: MAP_COMPASS, add: [MM_COMPASS, 7], flags: 0xa0, draw: COMPASS, object: [mm, 0x0091], name: "the <C0>Compass (Ikana Castle)" }
+- { id: MM_MAP_SS, type: MAP_COMPASS, add: [MM_MAP, 8], flags: 0xa0, draw: MAP, object: [mm, 0x00a0], name: "the <C0>Dungeon Map (Secret Shrine)" }
+- { id: MM_COMPASS_SS, type: MAP_COMPASS, add: [MM_COMPASS, 8], flags: 0xa0, draw: COMPASS, object: [mm, 0x0091], name: "the <C0>Compass (Secret Shrine)" }
+- { id: MM_MAP_IST, type: MAP_COMPASS, add: [MM_MAP, 9], flags: 0xa0, draw: MAP, object: [mm, 0x00a0], name: "the <C0>Dungeon Map (Inverted Stone Tower)" }
+- { id: MM_COMPASS_IST, type: MAP_COMPASS, add: [MM_COMPASS, 9], flags: 0xa0, draw: COMPASS, object: [mm, 0x0091], name: "the <C0>Compass (Inverted Stone Tower)" }

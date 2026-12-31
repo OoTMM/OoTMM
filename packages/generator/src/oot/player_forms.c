@@ -44,6 +44,7 @@ _Static_assert(sizeof(FormSharedState) == OOT_FORM_SHARED_BYTES, "Form shared me
 static u8 sTarget;
 static u8 sTransformFrame;
 static u8 sFastHold;
+static u8 sFastGroundMove;
 static u8 sFlash;
 static u8 sRecovery;
 static u8 sTransformSkipRequested;
@@ -220,6 +221,16 @@ void OotForm_SetNow(PlayState* play, Player* player, u8 item)
         LinkAnimation_Change(play, &player->skelAnime, (LinkAnimationHeader*)gPlayerAnim_link_normal_fall_wait,
             1.f, 0.f, 0.f, ANIMMODE_LOOP, 0.f);
     }
+    else if (sFastHold && sFastGroundMove && player->speedXZ != 0.f)
+    {
+        if (player->actionFunc == Player_GetIdleActionOoT() || ((u32)player->skelAnime.animation >> 24) != 4)
+        {
+            void (*setupRun)(Player*, PlayState*) = OverlayAddr(0x8083a908);
+            setupRun(player, play);
+            LinkAnimation_Change(play, &player->skelAnime, player->skelAnime.animation,
+                1.f, 0.f, 0.f, ANIMMODE_LOOP, 0.f);
+        }
+    }
     else if (sFastHold || refreshIdle)
     {
         if (sFastHold)
@@ -367,6 +378,14 @@ void OotForm_LeaveFirstPerson(PlayState* play, Player* player)
     ((void (*)(Player*, PlayState*))OverlayAddr(0x8083a210))(player, play);
 }
 
+static int canKeepGroundMovement(Player* player)
+{
+    return (player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) &&
+        !(player->stateFlags1 & PLAYER_ACTOR_STATE_WATER) &&
+        !sGoronRoll.rolling && !sZoraSwim.phase && !player->meleeWeaponState &&
+        isGroundMovementAction(player);
+}
+
 void OotForm_Use(PlayState* play, Player* player, u8 item)
 {
     u8 current = OotPlayerForm();
@@ -420,8 +439,10 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
         player->actor.world.pos.x, player->actor.world.pos.y, player->actor.world.pos.z,
         0, 0, 0, target))
         return;
+    sFastGroundMove = fast && !firstPerson && canKeepGroundMovement(player);
     interruptCombat(OotForm_CombatActor(play), play, player);
-    stopMaskMovement(player);
+    if (!sFastGroundMove)
+        stopMaskMovement(player);
     player->actor.shape.rot.x = player->actor.shape.rot.z = 0;
     if (fast)
     {
@@ -439,14 +460,16 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
 
 int OotForm_CutsceneFrame(void)
 {
-    return sTransformFrame ? sTransformFrame : -(int)(sRecovery + sFastHold);
+    if (sFastHold)
+        return sFastGroundMove ? 0 : -(int)sFastHold;
+    return sTransformFrame ? sTransformFrame : -(int)sRecovery;
 }
 
 int OotForm_ActorMayUpdate(Actor* actor, Player* player, u32 ocarinaExceptionFlag)
 {
     if (ocarinaExceptionFlag && !(actor->flags & ocarinaExceptionFlag))
         return 0;
-    if (!OotForm_CutsceneFrame())
+    if (!sFastHold && !OotForm_CutsceneFrame())
         return 1;
     return !actor->update || actor == &player->actor || actor->id == ACTOR_OOT_FORM_TRANSFORM_FX ||
         actor == player->naviActor || actor == player->heldActor || actor->parent == &player->actor;
@@ -576,6 +599,18 @@ static int useMovementMask(PlayState* play, Player* player, Input* input, int fo
     return sTransformFrame || sFastHold;
 }
 
+static void maskTransitionInput(Input* input)
+{
+    if (sFastHold && sFastGroundMove)
+    {
+        input->cur.button &= Z_TRIG;
+        input->prev.button &= Z_TRIG;
+        input->press.button = input->rel.button = 0;
+    }
+    else
+        memset(input, 0, sizeof(*input));
+}
+
 void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
 {
     u8 item = OotPlayerForm();
@@ -590,14 +625,14 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
         if (Player_IsFrozenInIceOoT(player))
             player->stateFlags1 |= PLAYER_ACTOR_STATE_CUTSCENE_FROZEN;
     }
-    if (sTransformFrame || sFastHold || sRecovery)
+    if (OotForm_CutsceneFrame())
         stopMaskMovement(player);
     if ((sTransformFrame || sRecovery) && (input->press.button & (A_BUTTON | B_BUTTON |
         U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS | U_JPAD | D_JPAD | L_JPAD | R_JPAD)))
         sTransformSkipRequested = 1;
     if (sFastHold)
     {
-        memset(input, 0, sizeof(*input));
+        maskTransitionInput(input);
         return;
     }
     if (sTransformFrame)
@@ -620,7 +655,7 @@ void OotForm_BeforeUpdate(PlayState* play, Player* player, Input* input)
     }
     if (!(player->stateFlags2 & PLAYER_STATE2_GRABBED) && useMovementMask(play, player, input, formAim))
     {
-        memset(input, 0, sizeof(*input));
+        maskTransitionInput(input);
         return;
     }
     if (item == ITEM_NONE)

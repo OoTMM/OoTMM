@@ -1,4 +1,4 @@
-import type { Items, Settings, OptionsInput, GeneratorOutput } from '@ootmm/generator';
+import type { Items, SeedCapacity, Settings, OptionsInput, GeneratorOutput } from '@ootmm/generator';
 import type { WorkerResult, WorkerResultGenerate, WorkerResultGenerateError } from './worker';
 
 import { makeCosmetics, makeSettings, makeRandomSettings } from '@ootmm/generator';
@@ -93,6 +93,7 @@ function workerCall<T>(func: string, args: any[]): Promise<T> {
   });
 }
 
+export const seedCapacity = (settings: Settings) => workerCall<SeedCapacity>('seedCapacity', [settings]);
 export const itemPool = (settings: Settings) => workerCall<Items>('itemPool', [settings]);
 export const locationList = (settings: Partial<Settings>) => workerCall<string[]>('locationList', [settings]);
 //export const makeSettings = (settings: Partial<Settings>) => workerCall<Settings>('makeSettings', [settings]);

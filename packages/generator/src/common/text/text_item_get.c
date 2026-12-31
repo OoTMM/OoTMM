@@ -26,6 +26,12 @@ static int mapDungeonId(PlayState* play, s16 gi)
         return DUNGEONID_TEMPLE_SPIRIT;
     case GI_OOT_MAP_BOTW:
         return DUNGEONID_BOTTOM_OF_THE_WELL;
+    case GI_OOT_MAP_GTG:
+        return DUNGEONID_GERUDO_TRAINING_GROUNDS;
+    case GI_OOT_MAP_GANON:
+        return DUNGEONID_GANON_CASTLE;
+    case GI_OOT_MAP_TOWER:
+        return DUNGEONID_GANON_TOWER;
     case GI_OOT_MAP_IC:
         return DUNGEONID_ICE_CAVERN;
     case GI_MM_MAP_WF:
@@ -34,6 +40,18 @@ static int mapDungeonId(PlayState* play, s16 gi)
         return DUNGEONID_TEMPLE_SNOWHEAD;
     case GI_MM_MAP_GB:
         return DUNGEONID_TEMPLE_GREAT_BAY;
+    case GI_MM_MAP_SSH:
+        return DUNGEONID_SPIDER_HOUSE_SWAMP;
+    case GI_MM_MAP_OSH:
+        return DUNGEONID_SPIDER_HOUSE_OCEAN;
+    case GI_MM_MAP_BTW:
+        return DUNGEONID_BENEATH_THE_WELL;
+    case GI_MM_MAP_ACOI:
+        return DUNGEONID_IKANA_CASTLE;
+    case GI_MM_MAP_SS:
+        return DUNGEONID_SECRET_SHRINE;
+    case GI_MM_MAP_IST:
+        return DUNGEONID_TEMPLE_STONE_TOWER_INVERTED;
     case GI_MM_MAP_ST:
         return DUNGEONID_TEMPLE_STONE_TOWER;
     case GI_OOT_MAP:
@@ -66,6 +84,12 @@ static int compassDungeonId(PlayState* play, s16 gi)
         return DUNGEONID_TEMPLE_SPIRIT;
     case GI_OOT_COMPASS_BOTW:
         return DUNGEONID_BOTTOM_OF_THE_WELL;
+    case GI_OOT_COMPASS_GTG:
+        return DUNGEONID_GERUDO_TRAINING_GROUNDS;
+    case GI_OOT_COMPASS_GANON:
+        return DUNGEONID_GANON_CASTLE;
+    case GI_OOT_COMPASS_TOWER:
+        return DUNGEONID_GANON_TOWER;
     case GI_OOT_COMPASS_IC:
         return DUNGEONID_ICE_CAVERN;
     case GI_MM_COMPASS_WF:
@@ -74,6 +98,18 @@ static int compassDungeonId(PlayState* play, s16 gi)
         return DUNGEONID_TEMPLE_SNOWHEAD;
     case GI_MM_COMPASS_GB:
         return DUNGEONID_TEMPLE_GREAT_BAY;
+    case GI_MM_COMPASS_SSH:
+        return DUNGEONID_SPIDER_HOUSE_SWAMP;
+    case GI_MM_COMPASS_OSH:
+        return DUNGEONID_SPIDER_HOUSE_OCEAN;
+    case GI_MM_COMPASS_BTW:
+        return DUNGEONID_BENEATH_THE_WELL;
+    case GI_MM_COMPASS_ACOI:
+        return DUNGEONID_IKANA_CASTLE;
+    case GI_MM_COMPASS_SS:
+        return DUNGEONID_SECRET_SHRINE;
+    case GI_MM_COMPASS_IST:
+        return DUNGEONID_TEMPLE_STONE_TOWER_INVERTED;
     case GI_MM_COMPASS_ST:
         return DUNGEONID_TEMPLE_STONE_TOWER;
     case GI_OOT_COMPASS:
@@ -114,7 +150,7 @@ static void comboTextMap(char** b, PlayState* play, s16 gi)
         return;
 
     /* Display the entrance */
-    if (dungeonId == DUNGEONID_TEMPLE_STONE_TOWER || dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && (dungeonId == DUNGEONID_TEMPLE_STONE_TOWER || dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED))
     {
         comboTextAppendStr(b, TEXT_NL "The entrances are ");
         appendDungeonEntrance(b, DUNGEONID_TEMPLE_STONE_TOWER);
@@ -136,13 +172,23 @@ static void comboTextCompass(char** b, PlayState* play, s16 gi)
     int dungeonId;
     int bossId;
 
-    if (!Config_Flag(CFG_ER_BOSS))
-        return;
-
     dungeonId = compassDungeonId(play, gi);
     if (dungeonId < 0)
         return;
-    if (dungeonId == DUNGEONID_TEMPLE_STONE_TOWER)
+    comboTextAppendStr(b, TEXT_NL "Dungeon checks: ");
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED)
+        dungeonId = DUNGEONID_TEMPLE_STONE_TOWER;
+    comboTextAppendNum(b, gSharedCustomSave.dungeonCollected[dungeonId]);
+    comboTextAppendStr(b, "/");
+    comboTextAppendNum(b, gComboConfig.dungeonChecks[dungeonId]);
+    comboTextAppendStr(b, TEXT_NL "World checks: ");
+    comboTextAppendNum(b, gSharedCustomSave.totalCollected);
+    comboTextAppendStr(b, "/");
+    comboTextAppendNum(b, gComboConfig.totalChecks);
+    comboTextAppendStr(b, ".");
+    if (!Config_Flag(CFG_ER_BOSS))
+        return;
+    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && dungeonId == DUNGEONID_TEMPLE_STONE_TOWER)
         dungeonId = DUNGEONID_TEMPLE_STONE_TOWER_INVERTED;
     bossId = Dungeon_Boss(dungeonId);
     if (bossId < 0)

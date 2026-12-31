@@ -221,7 +221,8 @@ static void restoreFierceDeitySpellSlot(void)
 
 static void transferSharedSave(u32 fileIndex, s32 direction)
 {
-    const u32 legacyDamageSize = 0xc1c;
+    enum { legacyDamageSize = 0xc1c };
+    _Static_assert(sizeof(SharedCustomSave) + legacyDamageSize <= 0x4000, "Shared save exceeds file slot");
     u32 addr = 0x18000 + 0x4000 * fileIndex;
     u32 split = offsetof(SharedCustomSave, interiorEntrance);
     Flash_ReadWrite(addr, &gSharedCustomSave, split, direction);

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'preact';
+import type { ComponentChildren, ComponentType } from 'preact';
 import type { IconType } from 'react-icons';
 
 import { useRouter } from '@/app/hooks/useRouter';
@@ -11,11 +11,14 @@ export type TabViewRoute = {
   icon?: IconType;
 };
 
-export function TabView({ routes }: { routes: TabViewRoute[] }) {
+export function TabView({ routes, header }: { routes: TabViewRoute[]; header?: ComponentChildren }) {
   const router = useRouter(routes);
 
   return (
-    <div className="p-4 flex flex-col gap-4 h-full">
+    <div className={cn('p-4 gap-4', header
+      ? 'grid min-h-full grid-cols-1 grid-rows-[auto_auto_1fr]'
+      : 'flex flex-col h-full'
+    )}>
       <nav className="mx-auto ux-bg ux-border inline-flex justify-center max-w-full">
         {router.routes.map((route, i) =>
           <button
@@ -39,6 +42,11 @@ export function TabView({ routes }: { routes: TabViewRoute[] }) {
           </button>
         )}
       </nav>
+      {header && (
+        <div className="sticky top-0 z-20 -mx-4 bg-gray-300 px-4 py-2 dark:bg-gray-900">
+          {header}
+        </div>
+      )}
       <div className="h-full w-full">
         {<router.currentRoute.component/>}
       </div>

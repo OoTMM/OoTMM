@@ -10,6 +10,7 @@ import { Monitor, enemyMemoryBuildBounds, OOT_FORM_BANKS, OOT_FORM_ACTORS, ootFo
 import { isEntranceShuffle } from '@ootmm/logic';
 import { CONFIG, PAYLOAD_LAYOUT } from '../config';
 import { Patcher } from './patcher';
+import { compactMmEffectPools } from './effect-pools';
 import { Patchfile } from './patchfile';
 import { patchRandomizer } from '../randomizer';
 import { patchEnemies } from '../randomizer/enemies';
@@ -138,6 +139,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
       const patches = await fileResolver.fetch(`${game}_patch.bin`);
       const patcher = new Patcher(game, rom, groups, args.addresses, patches, p);
       const { files } = patcher.run();
+      if (game === 'mm')
+        compactMmEffectPools(rom, args.addresses.mm, p);
       for (const f of files) {
         patchedFiles.add(f);
       }
@@ -160,6 +163,8 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
       /* Handle extra overlays */
       const allOverlays = await fileResolver.glob(/^ovl\/(oot|mm)\/.+\.zovlx$/);
       const overlays = allOverlays.filter((f) => f.startsWith(`ovl/${game}`));
+      if (!overlays.includes(`ovl/${game}/${game}_ovl_Enemy_LightRays.zovlx`))
+        throw new Error('Missing compact light ray actor for ' + game);
       const formMemory = ootFormMemory(args.settings, 2);
       const formBanks = new Uint8Array(4 * 32);
       const foundFormBanks = new Set<number>();
@@ -249,6 +254,11 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
           const composerPoe = ov.endsWith('_ovl_Enemy_Poe_Composer.zovlx');
           const bossSpawn = /_ovl_Enemy_(BossRemains|OdolwaBug|BigOcto)\.zovlx$/.test(ov);
           const profileOffset = vramInit - vramStart;
+          const lightRays = ov.endsWith('_ovl_Enemy_LightRays.zovlx');
+          if (lightRays && (actorId !== 0x78 || profileOffset < 0 || profileOffset + 32 > data.length ||
+            bufReadU16BE(data, profileOffset) !== actorId || data[profileOffset + 2] !== 7 ||
+            (game === 'mm' && bufReadU16BE(data, profileOffset + 8) !== 1)))
+            throw new Error('Invalid compact light ray actor profile: ' + ov);
           if (gomessBat && (profileOffset < 0 || profileOffset + 32 > data.length ||
             bufReadU16BE(data, profileOffset) !== actorId))
             throw new Error('Invalid Gomess bat actor profile: ' + ov);
@@ -268,7 +278,7 @@ export async function buildPatchfiles(args: BuildPatchfileIn): Promise<Patchfile
           /* Delete the old overlay if possible */
           const oldHeader = rom.subarray(gc.actorsOvlAddr + actorId * 0x20, gc.actorsOvlAddr + actorId * 0x20 + 0x20);
           const oldVramStart = bufReadU32BE(oldHeader, 0x08);
-          if ((bossSpawn || gomessBat || composerPoe || ov.endsWith('_ovl_Enemy_Poe_Encounter.zovlx') || ov.startsWith('ovl/mm/mm_ovl_Standalone_')) && (oldVramStart || bufReadU32BE(oldHeader, 0x14)))
+          if ((lightRays || bossSpawn || gomessBat || composerPoe || ov.endsWith('_ovl_Enemy_Poe_Encounter.zovlx') || ov.startsWith('ovl/mm/mm_ovl_Standalone_')) && (oldVramStart || bufReadU32BE(oldHeader, 0x14)))
             throw new Error('Standalone enemy overlay requires an unused actor slot: ' + ov);
           if (oldVramStart !== 0) {
             const oldFile = args.addresses[game].fileFromRAM(oldVramStart);

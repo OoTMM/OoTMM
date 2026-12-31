@@ -87,6 +87,7 @@ void comboTextAppendItemNameQuery(char** b, const ComboItemQuery* q, int flags);
 void comboTextAppendItemNameQueryEx(char** b, const ComboItemQuery* q, int flags, int importance);
 void comboTextAppendItemNameOverride(char** b, const ComboItemOverride* o, int flags);
 void comboTextAppendItemNameOverrideEx(char** b, const ComboItemOverride* o, int flags, int importance);
+const char* Text_RegionLabel(u8 regionId);
 void comboTextAppendRegionName(char** b, u8 regionId, u8 world, int flags);
 int  comboTextAppendCheckName(char** b, u8 checkId, u8 world);
 void comboTextAppendNpcReward(char** b, s16 npcId, s16 gi, int importance);

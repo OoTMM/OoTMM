@@ -2,6 +2,7 @@ import type { TabViewRoute } from '../nav';
 import { LuPackage, LuPuzzle, LuClock } from 'react-icons/lu';
 
 import { useStore } from '@/app/store';
+import { SeedCounter } from './SeedCounter';
 import { TabView } from '../nav';
 import { StartingItems } from '../StartingItems';
 import { SettingsEditor } from '../settings';
@@ -22,5 +23,5 @@ export function GeneratorItems() {
     { name: 'Starting Items', icon: LuPackage, component: StartingItems }
   ];
 
-  return <TabView routes={routes}/>;
+  return <TabView routes={routes} header={<SeedCounter compact />} />;
 }

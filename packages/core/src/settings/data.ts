@@ -450,7 +450,7 @@ export const SETTINGS = [{
   name: 'Map / Compass Shuffle',
   category: 'main.shuffle',
   type: 'enum',
-  description: 'Controls where Maps and Compasses can be',
+  description: 'Controls where Maps and Compasses can be found. Mixed Dungeons adds a pair for each dungeon that can receive rooms, including separate pairs for both versions of Stone Tower. Compasses show the number of shuffled checks in their dungeon.',
   values: [
     { value: 'ownDungeon', name: 'Own Dungeon', description: 'Maps and Compasses will be in their own dungeons' },
     { value: 'anywhere', name: 'Anywhere', description: 'Maps and Compasses can be on any location' },

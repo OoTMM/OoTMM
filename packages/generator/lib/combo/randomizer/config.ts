@@ -208,6 +208,10 @@ export class RandomizerPatcherConfig {
     buffers.push(this.world.dungeonControls ?? new Uint8Array(DUNGEON_CONTROL_DEFS.SIZE));
     buffers.push(toU8Buffer([hints.ganonTrialMask, ...hints.ganonTrialDungeons, hints.rutoDungeon]));
     buffers.push(toU8Buffer(hints.moonChildDungeons));
+    if (buffers.reduce((size, buffer) => size + buffer.length, 0) % 2)
+      buffers.push(new Uint8Array(1));
+    const { checks } = this.world;
+    buffers.push(toU16Buffer([checks.total, ...DUNGEONS.map(d => checks.dungeons[d.key] ?? 0), ...checks.regions]));
     return concatUint8Arrays(buffers);
   }
 

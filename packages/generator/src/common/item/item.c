@@ -414,7 +414,10 @@ typedef struct ComboOverrideData
     s16  player;
     u16  value;
     s16  giCloak;
-    s16  unused[3];
+    u16  checkIndex;
+    u8   region;
+    u8   dungeon;
+    u16  unused;
 }
 ComboOverrideData;
 
@@ -512,6 +515,27 @@ static int overrideData(ComboOverrideData* data, u32 key)
     }
 }
 
+void Checks_Collect(u16 index, u8 region, u8 dungeon)
+{
+    if (!index || index > gComboConfig.totalChecks || index > sizeof(gSharedCustomSave.collectedChecks) * 8)
+        return;
+    --index;
+    if (BITMAP8_GET(gSharedCustomSave.collectedChecks, index))
+        return;
+    BITMAP8_SET(gSharedCustomSave.collectedChecks, index);
+    ++gSharedCustomSave.totalCollected;
+    ++gSharedCustomSave.regionCollected[region];
+    if (dungeon < ARRAY_COUNT(gSharedCustomSave.dungeonCollected))
+        ++gSharedCustomSave.dungeonCollected[dungeon];
+}
+
+void Checks_CollectKey(u32 key)
+{
+    ComboOverrideData data;
+    if (overrideData(&data, key))
+        Checks_Collect(data.checkIndex, data.region, data.dungeon);
+}
+
 void comboItemOverride(ComboItemOverride* dst, const ComboItemQuery* q)
 {
     ComboOverrideData data;
@@ -593,6 +617,8 @@ int comboAddItemRawEx(PlayState* play, const ComboItemQuery* q, int updateText)
         key = 0;
     else
         key = Checks_MakeOverrideKey(q);
+    if (key && Item_IsPlayerSelf(o.playerFrom))
+        Checks_CollectKey(key);
     count = Item_AddResolved(play, &o, key, updateText);
 
     /* Mark the item, and add to GI skips in multi */

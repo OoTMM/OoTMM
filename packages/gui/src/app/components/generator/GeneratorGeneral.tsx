@@ -11,6 +11,7 @@ import logoOot from '@/assets/oot.png';
 import logoMm from '@/assets/mm.png';
 import logoOotmm from '@/assets/logo.png';
 import { useStore } from '@/app/store';
+import { SeedCounter } from './SeedCounter';
 import { cn } from '@/app/util';
 
 type ModeCardProps = {
@@ -43,6 +44,7 @@ export function GeneratorGeneral() {
   const setRomConfigFile = useStore(state => state.setRomConfigFile);
 
   const { mode } = config;
+  const capacity = useStore(state => state.capacity);
   const generate = useStore(state => state.generate);
   const { error, result, warnings, archive } = useStore(state => state.generator);
   const randomSettings = useStore(state => state.randomSettings);
@@ -54,6 +56,8 @@ export function GeneratorGeneral() {
   const isModePatch = mode === 'patch';
 
   let isReady = !!config.files.oot && !!config.files.mm;
+  if (isModeCreate)
+    isReady = isReady && typeof capacity !== 'string' && capacity.overflow === 0;
   if (isModePatch) {
     isReady = isReady && !!config.files.patch;
   }
@@ -102,6 +106,7 @@ export function GeneratorGeneral() {
 
           {isModePatch && <FileSelectField imageSrc={logoOotmm} label="Patch File" accept=".ootmm" file={config.files.patch} onInput={(f) => setRomConfigFile('patch', f)} />}
 
+          {isModeCreate && <SeedCounter />}
           <Button variant="submit" disabled={!isReady} onClick={generate}>Generate</Button>
         </div>
       </Card>

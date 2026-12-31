@@ -31,6 +31,12 @@ export function settingsWorld(settings: Settings): ReturnType<typeof settingsLis
   return pending;
 }
 
+export async function seedCapacity(settings: Settings) {
+  return (await settingsWorld(settings)).capacity;
+}
+
+export type SeedCapacity = Awaited<ReturnType<typeof seedCapacity>>;
+
 function collapseBottleGroup(itemPool: Items, group: Set<Item>, replacement: Item, maxCount?: number) {
   let count = 0;
   for (const item of group) {

@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/clear_tag.h>
 
 PATCH_START 0x809480a8
   .word 0x28410045
@@ -193,23 +194,38 @@ PATCH_START 0x80949ba0
 PATCH_END
 
 PATCH_START 0x80949d20
-  .word 0x28a10046
+  slti at, a1, CLEAR_TAG_DEBRIS_END
+PATCH_END
+
+PATCH_START 0x80949d54
+  lui s1, 0x0403
+  addiu s1, s1, 0x100
+  lbu t8, 0(s3)
+  bne s6, t8, . + (0x80949e60 - 0x80949d60)
+   nop
+PATCH_END
+
+PATCH_START 0x80949e5c
+  ori s1, s1, 0x58
+  addiu t0, t0, 1
+  nop
 PATCH_END
 
 PATCH_START 0x80949e68
-  .word 0x29010046
+  slti at, t0, CLEAR_TAG_SHOCKWAVE_END
+  bnez at, . - (0x80949e6c - 0x80949d5c)
 PATCH_END
 
 PATCH_START 0x80949fc0
-  .word 0x29010046
+  slti at, t0, CLEAR_TAG_FLASH_END
 PATCH_END
 
 PATCH_START 0x8094a240
-  .word 0x28a10046
+  slti at, a1, CLEAR_TAG_SMOKE_END
 PATCH_END
 
 PATCH_START 0x8094a3fc
-  .word 0x28a10046
+  slti at, a1, 1
 PATCH_END
 
 PATCH_START 0x8094a46c
@@ -224,18 +240,48 @@ PATCH_START 0x8094a474
   .word 0x92e91ff8
 PATCH_END
 
-PATCH_START 0x8094a554
-  .word 0x29e10046
+PATCH_START 0x8094a540
+  lbu s6, 0x1b7(sp)
+  b . + (0x8094a560 - 0x8094a544)
+   nop
+PATCH_END
+
+PATCH_START 0x8094a77c
+  bnez s6, .LrayReady
+   lw v1, 0x2c0(s4)
+  lui t4, 0xde00
+  addiu t2, v1, 8
+  sw t2, 0x2c0(s4)
+  sw a0, 4(v1)
+  sw t4, 0(v1)
+.LrayReady:
+  li t9, 1
+  sb t9, 0x1b7(sp)
 PATCH_END
 
 PATCH_START 0x8094aa9c
-  .word 0x29410046
+  slti at, t2, CLEAR_TAG_RAYS_END
 PATCH_END
 
 PATCH_START 0x8094acec
-  .word 0x29810046
+  slti at, t4, CLEAR_TAG_SPLASH_END
 PATCH_END
 
 PATCH_START 0x8094ad4c
   .word 0x00002014
+PATCH_END
+
+PATCH_START 0x80949c98
+  move a0, s3
+PATCH_END
+
+PATCH_START 0x80949ca4
+  b . + (0x80949cd0 - 0x80949ca4)
+   nop
+PATCH_END
+
+PATCH_START 0x8094a9f8
+  move a0, s3
+  b . + (0x8094aa4c - 0x8094a9fc)
+   nop
 PATCH_END

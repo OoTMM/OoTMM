@@ -1990,6 +1990,9 @@ class LogicPassWorldTransform {
     }
 
     /* Handle maps/compasses */
+    for (const item of ItemGroups.MIXED_MAPS_COMPASSES)
+      if (ItemHelpers.mapCompassEnabled(item, settings))
+        this.addItem(item);
     if (['starting', 'removed'].includes(this.state.settings.mapCompassShuffle)) {
       for (const item of [...ItemGroups.MAPS, ...ItemGroups.COMPASSES]) {
         this.removeItem(item);

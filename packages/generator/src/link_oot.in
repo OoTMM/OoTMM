@@ -879,6 +879,9 @@ Player_SetCsActionWithHaltedActors = 0x800218ec;
 WaterBox_GetSurface1 = 0x800347fc;
 BgCheck_EntityLineTest1 = 0x800308b4;
 BgCheck_EntityLineTest2 = 0x80030940;
+BgCheck_GetStaticLookup = 0x8002d8ec;
+CollisionPoly_SphVsPoly = 0x8002bf8c;
+BgCheck_SphVsFirstDynaPoly = 0x80033cb8;
 BgCheck_SphVsFirstPoly = 0x80030d08;
 BgCheck_SphVsFirstWall = 0x80030d4c;
 

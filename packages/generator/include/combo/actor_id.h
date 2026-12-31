@@ -4,6 +4,7 @@
 #define ACTOR_ENEMY_BOSS_REMAINS     0x0ea
 #define ACTOR_ENEMY_ODOLWA_BUG       0x0eb
 #define ACTOR_ENEMY_BIG_OCTO         0x0f2
+#define ACTOR_ENEMY_LIGHT_RAYS       0x078
 
 #if defined(GAME_OOT)
 # define ACTOR_PLAYER                  0x000

@@ -52,8 +52,7 @@ SECTIONS
     KEEP(*(.rodata.kAddItemParams))
     KEEP(*(.rodata.kAddItemFuncs))
     KEEP(*(.rodata.kAddItemHandlers))
-    KEEP(*(.rodata.kSoulsEnemyOot))
-    KEEP(*(.rodata.kSoulsEnemyMm)))
+    KEEP(*(.rodata.kSoulsEnemyOot)))
 
   MM_TABLES(debug_path, AFTER(items), 0x800e993c, 0x800e9c90, 0x8e87d0dc,
     KEEP(*(.rodata.gLinkAdultLeftHoverBootDL))
@@ -91,8 +90,7 @@ SECTIONS
 
   OOT_TABLES(draw_items, 0x80800000, 0x800efe30, 0x800f0ea4, 0xdb1e5bd4,
     KEEP(*(.rodata.kAddItemParams))
-    KEEP(*(.rodata.sGauntletVtx))
-    KEEP(*(.rodata.kDefaultInventory)))
+    KEEP(*(.rodata.sGauntletVtx)))
   OOT_TABLES(pak_id, AFTER(draw_items), 0x800d3810, 0x800d4388, 0x0755ba2a,
     KEEP(*(.rodata.kSimpleSharedItems))
     KEEP(*(.rodata.kAddItemFuncs))

@@ -1523,6 +1523,28 @@ void comboTextAppendItemNameOverrideEx(char** b, const ComboItemOverride* o, int
     }
 }
 
+const char* Text_RegionLabel(u8 regionId)
+{
+    unsigned int index = (regionId & 0x7f) - 1;
+    const char* name;
+
+    if (regionId & 0x80)
+    {
+        if (index >= ARRAY_COUNT(kRegionNamesMm))
+            return NULL;
+        name = kRegionNamesMm[index].name;
+    }
+    else
+    {
+        if (index >= ARRAY_COUNT(kRegionNamesOot))
+            return NULL;
+        name = kRegionNamesOot[index].name;
+    }
+    while (*name >= ' ')
+        ++name;
+    return *name ? name + sizeof(TEXT_COLOR_GREEN) - 1 : NULL;
+}
+
 void comboTextAppendRegionName(char** b, u8 regionId, u8 world, int flags)
 {
     char* start;

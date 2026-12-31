@@ -7,7 +7,7 @@ import { ENTRANCES, REGIONS, WORLD, entranceRustyKeys, hintLocations } from '@oo
 import { SETTINGS, TRICKS, MM_GENERIC_GROTTOS, exportSettings, regionData, SONG_EVENT_LOCATIONS_OOT, SONG_EVENT_LOCATIONS_MM, SONG_EVENT_SONGS, enemyPhysicalRoom, enemyDefinition, enemySceneName, ENEMIES, ENEMY_SCRIPTED_ROOMS, ENEMY_GOLD_SKULLTULA_SOURCES, OOT_DESERT_LEEVER_SLOTS, OOT_FIELD_STALCHILD_SLOTS, OOT_FOREST_BOW_SLOTS, OOT_BURIAL_ENEMY_SLOTS, OOT_ENCOUNTER_MEMORY_ROOMS } from '@ootmm/core';
 import { DUNGEONS, DUNGEONS_BY_KEY, PATH_EVENT_DATA, BOSS_METADATA_BY_DUNGEON, ANALYSIS_EVENTS, WORLD_FLAGS, locationData, makeLocation } from '@ootmm/logic';
 
-import { entranceExplorer, type EntranceGuide, type GuideStep, type GuideEnemy, type GuideRoom, type GuideLink } from './entrance-explorer';
+import { entranceExplorer, type EntranceGuide, type GuideSection, type GuideStep, type GuideEnemy, type GuideRoom, type GuideLink } from './entrance-explorer';
 import { itemName } from './names';
 import { regionName } from './regions';
 import { LogWriter } from './util/log-writer';
@@ -951,6 +951,8 @@ function writeGuide(writer: LogWriter, { rooms, links, mixed, crossings }: Entra
   const ordered = sortBy(rooms.map((_, id) => id), id => rooms[id].dungeon,
     id => rooms[id].game === 'OoT' ? 0 : 1, id => rooms[id].area, id => rooms[id].title);
   const listed = new Set<string>();
+  const sections: GuideSection[] = [];
+  const included = new Set<number>();
   let section: string | undefined;
   for (const id of ordered) {
     const room = rooms[id];
@@ -960,7 +962,9 @@ function writeGuide(writer: LogWriter, { rooms, links, mixed, crossings }: Entra
       section = group;
       writer.write('');
       writer.writeSectionHeader();
-      writer.write(room.dungeon ? `Dungeon: ${group}` : group);
+      const heading = room.dungeon ? `Dungeon: ${group}` : group;
+      sections.push({ heading, ids: [] });
+      writer.write(heading);
       writer.writeSectionHeader();
       const boundary = crossings[group];
       if (boundary) {
@@ -976,6 +980,9 @@ function writeGuide(writer: LogWriter, { rooms, links, mixed, crossings }: Entra
       }
     }
     writer.write('');
+    if (!sections.length) sections.push({ heading: '', ids: [] });
+    sections[sections.length - 1].ids.push(id);
+    included.add(id);
     writer.write(place(room));
     if (room.checks.length) {
       writer.write('  ITEMS');
@@ -1000,19 +1007,29 @@ function writeGuide(writer: LogWriter, { rooms, links, mixed, crossings }: Entra
     }
   }
   const other: string[] = [];
+  const otherRooms: number[] = [];
   for (const id of ordered) {
     const room = rooms[id];
     for (const check of room.checks) {
       if (listed.has(check.id)) continue;
       listed.add(check.id);
+      if (!included.has(id)) {
+        otherRooms.push(id);
+        included.add(id);
+      }
       other.push(`  ${place(room)} — ${check.name} → ${check.item}`);
     }
   }
   if (other.length) {
     writer.write('');
-    writer.write('Other checks outside shuffled rooms');
+    const heading = 'Other checks outside shuffled rooms';
+    sections.push({ heading, ids: otherRooms });
+    writer.write(heading);
     for (const line of other) writer.write(line);
   }
+  const remaining = ordered.filter(id => !included.has(id));
+  if (remaining.length) sections.push({ heading: 'Other rooms', ids: remaining });
+  return sections;
 }
 
 export function makeVisualizerSpoilers(result: LogicResult, options: Options) {
@@ -1040,8 +1057,7 @@ export function makeVisualizerSpoilers(result: LogicResult, options: Options) {
     if (worlds.length > 1) writer.write(`World ${i + 1}`);
     writer.write(`${rows.length} exits · ${connections} connections · ${crossGame} cross-game`);
     if (!rows.length) writer.write('No shuffled entrances in this world.');
-    writeGuide(writer, guide);
-    return guide;
+    return { ...guide, sections: writeGuide(writer, guide) };
   });
   writer.write('');
   writer.writeSectionHeader();

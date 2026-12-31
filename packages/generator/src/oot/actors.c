@@ -1,5 +1,6 @@
 #include <combo/enemy_placement.h>
 #include <combo/enemy_native.h>
+#include <combo/light_rays.h>
 #include <combo/enemy_oot_enemizer.h>
 #include <combo/enemy_soul_preview.h>
 #include <combo/enemy_gold_skulltula.h>
@@ -538,7 +539,7 @@ Actor* Actor_SpawnWrapper(ActorContext* actorCtx, PlayState* play, short actorId
     if (hatchedGohma)
         variable = 6;
     sActorIdToSpawn = actorId;
-    actor = _Actor_Spawn(actorCtx, play, actorId, x, y, z, rx, ry, rz, variable);
+    actor = _Actor_Spawn(actorCtx, play, comboLightRaySlot(actorId, variable), x, y, z, rx, ry, rz, variable);
     if (hatchedGohma)
         comboEnemyGohmaHatchedWrap(actor, play);
     if (actorId == ACTOR_EN_SW)

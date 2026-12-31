@@ -567,6 +567,7 @@ Lights_PointNoGlowSetInfo = 0x801019FC;
 
 Actor_DrawLensActors = 0x800B9EF4;
 Actor_LoadOverlay = 0x800bacd4;
+Actor_FreeOverlay = 0x800babfc;
 
 LightContext_InsertLight = 0x80102624;
 
@@ -755,6 +756,9 @@ Actor_MoveWithoutGravity = 0x800b6b24;
 Actor_WorldYawTowardActor = 0x800b6cd4;
 Actor_WorldYawTowardPoint = 0x800b6d2c;
 Actor_WorldPitchTowardPoint = 0x800b6da8;
+BgCheck_GetStaticLookup = 0x800c2514;
+CollisionPoly_SphVsPoly = 0x800c0af0;
+BgCheck_SphVsFirstDynaPoly = 0x800c9380;
 BgCheck_SphVsFirstPoly = 0x800c5a20;
 BgCheck_EntityLineTest1 = 0x800c55c4;
 Actor_WorldDistXZToActor = 0x800b6e1c;

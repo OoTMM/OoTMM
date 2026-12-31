@@ -311,6 +311,9 @@
 # Placement types are 0 ground, 1 aquatic, 2 flying, 3 hanging and 4 flexible.
 "mm-placement-type":
   - all:
+      - { field: source.type, oneOf: [0, 4] }
+      - { field: target.type, equals: 2 }
+  - all:
       - { game: mm, actor: Arwing }
       - { field: source.type, oneOf: [0, 2, 3, 4] }
   - all:

@@ -197,6 +197,27 @@ export const BOSS_KEYS_MM = new Set([
   Items.MM_BOSS_KEY_ST,
 ]);
 
+export const MIXED_MAPS_COMPASSES = new Set([
+  Items.OOT_MAP_GTG,
+  Items.OOT_COMPASS_GTG,
+  Items.OOT_MAP_GANON,
+  Items.OOT_COMPASS_GANON,
+  Items.OOT_MAP_TOWER,
+  Items.OOT_COMPASS_TOWER,
+  Items.MM_MAP_SSH,
+  Items.MM_COMPASS_SSH,
+  Items.MM_MAP_OSH,
+  Items.MM_COMPASS_OSH,
+  Items.MM_MAP_BTW,
+  Items.MM_COMPASS_BTW,
+  Items.MM_MAP_ACOI,
+  Items.MM_COMPASS_ACOI,
+  Items.MM_MAP_SS,
+  Items.MM_COMPASS_SS,
+  Items.MM_MAP_IST,
+  Items.MM_COMPASS_IST,
+]);
+
 export const MAPS = new Set([
   Items.OOT_MAP_DT,
   Items.OOT_MAP_DC,
@@ -208,10 +229,19 @@ export const MAPS = new Set([
   Items.OOT_MAP_SHADOW,
   Items.OOT_MAP_BOTW,
   Items.OOT_MAP_IC,
+  Items.OOT_MAP_TOWER,
+  Items.OOT_MAP_GANON,
+  Items.OOT_MAP_GTG,
   Items.MM_MAP_WF,
   Items.MM_MAP_SH,
   Items.MM_MAP_GB,
   Items.MM_MAP_ST,
+  Items.MM_MAP_IST,
+  Items.MM_MAP_SS,
+  Items.MM_MAP_ACOI,
+  Items.MM_MAP_BTW,
+  Items.MM_MAP_OSH,
+  Items.MM_MAP_SSH,
 ]);
 
 export const COMPASSES = new Set([
@@ -225,10 +255,19 @@ export const COMPASSES = new Set([
   Items.OOT_COMPASS_SHADOW,
   Items.OOT_COMPASS_BOTW,
   Items.OOT_COMPASS_IC,
+  Items.OOT_COMPASS_TOWER,
+  Items.OOT_COMPASS_GANON,
+  Items.OOT_COMPASS_GTG,
   Items.MM_COMPASS_WF,
   Items.MM_COMPASS_SH,
   Items.MM_COMPASS_GB,
   Items.MM_COMPASS_ST,
+  Items.MM_COMPASS_IST,
+  Items.MM_COMPASS_SS,
+  Items.MM_COMPASS_ACOI,
+  Items.MM_COMPASS_BTW,
+  Items.MM_COMPASS_OSH,
+  Items.MM_COMPASS_SSH,
 ]);
 
 export const SONGS = new Set([

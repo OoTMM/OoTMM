@@ -74,6 +74,9 @@ typedef struct
     u8              ganonTrialDungeons[6];
     u8              rutoDungeon;
     u8              moonChildDungeons[3];
+    u16             totalChecks;
+    u16             dungeonChecks[26];
+    u16             regionChecks[256];
 }
 ComboConfig;
 

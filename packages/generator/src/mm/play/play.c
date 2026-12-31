@@ -1,4 +1,5 @@
 #include <combo.h>
+#include <combo/clear_tag.h>
 #include <combo/enemy.h>
 #include <combo/enemy_room_models.h>
 #include <combo/audio.h>
@@ -724,6 +725,7 @@ void hookPlay_Init(PlayState* play)
     u32 entrance;
 
     gPlay = play;
+    ClearTag_ResetCollision();
     comboEnemyOverlayReset();
     comboEnemyCollisionReset();
     comboEnemyEncounterReset();
