@@ -12,7 +12,7 @@
     "GLOBAL": "true"
     "Water Temple": "true"
     "Water Temple Main Ledge": "(is_adult && (has_hover_boots || air_movement)) || hookshot_anywhere"
-    "Water Temple Past Main Room Block": "event(WATER_LEVEL_LOW) && has_goron_bracelet && can_dive_small"
+    "Water Temple Past Main Room Block": "event(LOW_WATER_BLOCK) && can_dive_small"
   transitions:
     "Water Temple Main Passage to Ruto Room":
       access: "underwater_walking || (has_tunic_zora && can_longshot && trick(OOT_WATER_LONGSHOT) && can_swim)"
@@ -99,7 +99,7 @@
         exit: "false"
   exits:
     "Water Temple One Water Pillar Room Near Dragon Room":
-      access: "can_hit_crystal_switch_close || (is_adult && has_hover_boots)"
+      access: "can_hit_crystal_switch_close || (is_adult && has_hover_boots) || climb_anywhere"
       carry:
         enter: "false"
         exit: "false"
@@ -114,7 +114,7 @@
         exit: "false"
   exits:
     "Water Temple One Water Pillar Room Near Main":
-      access: "has_ranged_weapon || has_bombchu || (is_adult && has_hover_boots)"
+      access: "has_ranged_weapon || has_bombchu || (is_adult && has_hover_boots) || climb_anywhere"
       carry:
         enter: "false"
         exit: "false"
@@ -122,7 +122,7 @@
 "Water Temple Main Ledge":
   dungeon: Water
   events:
-    WATER_LEVEL_RESET: "song_event(0x0b)"
+    WATER_LEVEL_RESET: "true"
   exits:
     "Water Temple Main": "true"
   transitions:
@@ -373,13 +373,13 @@
   dungeon: Water
   transitions:
     "Water Temple Three Water Pillars Room Door to Water Current Room (Waterfalls)":
-      access: "can_hookshot || climb_anywhere"
+      access: "event(THREE_WATER_PILLARS_SWITCH)"
       carry:
         enter: "false"
         exit: "false"
   exits:
     "Water Temple Three Water Pillars Room Entrance":
-      access: "event(THREE_WATER_PILLARS_SWITCH)"
+      access: "can_hookshot || climb_anywhere"
       carry:
         enter: "false"
         exit: "false"
@@ -416,7 +416,12 @@
         exit: "false"
   exits:
     "Water Temple Waterfalls Ledge":
-      access: "(is_adult && can_swim) || can_form_zora || (hookshot_anywhere && can_swim_or_sink)" ## Adult can just sidehop into the water to get under the ledge 
+      access: "(is_adult && can_swim) || can_form_zora || (has_iron_boots && hookshot_anywhere)" ## Child can't climb the ledge to the door in the waterfall ledge region, even with iron boots on
+      carry:
+        enter: "false"
+        exit: "false"
+    "Water Temple Waterfalls Near Main Room":
+      access: "can_swim || (has_iron_boots && hookshot_anywhere)"
       carry:
         enter: "false"
         exit: "false"
@@ -434,38 +439,72 @@
     "Water Temple Pot Boss Key Room 1": "true"
     "Water Temple Pot Boss Key Room 2": "true"
 
-"Water Temple Large Pit":
+"Water Temple Large Pit Near Main Room":
   dungeon: Water
   transitions:
     "Water Temple Large Pit Room Door to Main Room":
-      access: "can_hookshot || climb_anywhere"
+      access: "true"
       carry:
         enter: "false"
         exit: "false"
-    "Water Temple Large Pit Room Door to Before Dark Link Room":
+  exits:
+    "Water Temple Large Pit Near Before Dark Link Room":
       access: "can_hookshot"
       carry:
         enter: "false"
         exit: "false"
   locations:
-    "Water Temple GS Large Pit": "gs && (can_longshot || (can_hit_triggers_distance && climb_anywhere) || (climb_anywhere && has_bombchu && trick(OOT_WATER_PIT_GS_CHU)))"
+    "Water Temple GS Large Pit": "gs && (can_longshot || (climb_anywhere && (can_hit_triggers_distance || (has_bombchu && trick(OOT_WATER_PIT_GS_CHU)))))"
 
-"Water Temple Before Dark Link":
+"Water Temple Large Pit Near Before Dark Link Room":
+  dungeon: Water
+  transitions:
+    "Water Temple Large Pit Room Door to Before Dark Link Room":
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  exits:
+    "Water Temple Large Pit Room Door to Main Room":
+      access: "can_hookshot"
+      carry:
+        enter: "false"
+        exit: "false"
+  locations:
+    "Water Temple GS Large Pit": "gs && climb_anywhere && (can_hit_triggers_distance || (has_bombchu && trick(OOT_WATER_PIT_GS_CHU)))"
+
+"Water Temple Before Dark Link Near Large Pit Room":
   dungeon: Water
   transitions:
     "Water Temple Before Dark Link Room Door to Large Pit Room":
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  exits:
+    "Water Temple Before Dark Link Room Near Dark Link Room":
       access: "can_hookshot || climb_anywhere"
       carry:
         enter: "false"
         exit: "false"
+
+"Water Temple Before Dark Link Near Dark Link Room":
+  dungeon: Water
+  transitions:
     "Water Temple Before Dark Link Room Door to Dark Link Room":
-      access: "can_hookshot || climb_anywhere"
+      access: "true"
       carry:
         enter: "true"
+        exit: "true"
+  exits:  
+    "Water Temple Before Dark Link Room Near Large Pit Room":
+      access: "has_hover_boots || can_use_ice_arrow_platforms || ((can_swim || can_deku_water_hop) && (has_ranged_weapon || has_explosives || can_use_mask_blast || can_use_sword_biggoron || can_use_deku_bubble) || can_form_zora || climb_anywhere || hookshot_anywhere"
+      carry:
+        enter: "false"
         exit: "false"
   locations:
-    "Water Temple Pot Before Dark Link 1": "can_hookshot || climb_anywhere"
-    "Water Temple Pot Before Dark Link 2": "can_hookshot || climb_anywhere"
+    "Water Temple Pot Before Dark Link 1": "true"
+    "Water Temple Pot Before Dark Link 2": "true"
 
 "Water Temple Dark Link":
   dungeon: Water
