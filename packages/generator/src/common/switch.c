@@ -3,6 +3,7 @@
 #include <combo/dma.h>
 #include <combo/system.h>
 #include <combo/context.h>
+#include <combo/global.h>
 
 typedef void (*EntryPoint)(void)  __attribute__ ((noreturn));
 
@@ -75,6 +76,11 @@ NORETURN void comboGameSwitch(PlayState* play, u32 entrance)
     gComboCtx.entrance = entrance;
     gComboCtx.saveIndex = gSaveContext.fileNum;
     gComboCtx.musicBuffered = 0;
+#if defined(GAME_OOT)
+    gComboCtx.jinxTimer = play ? g.jinxTimer : 0;
+#else
+    gComboCtx.jinxTimer = play ? gSave.jinxTimer : 0;
+#endif
 
     if (play)
     {

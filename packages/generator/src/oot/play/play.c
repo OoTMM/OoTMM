@@ -847,6 +847,8 @@ void Play_FastInit(GameState* gs)
     /* Load the save */
     gSaveContext.fileNum = gComboCtx.saveIndex;
     Sram_OpenSave(NULL);
+    if (Config_Flag(CFG_CROSS_GAME_SWORD_JINX))
+        g.jinxTimer = gComboCtx.jinxTimer;
 
     /* Set game mode */
     gSaveContext.gameMode = GAMEMODE_NORMAL;

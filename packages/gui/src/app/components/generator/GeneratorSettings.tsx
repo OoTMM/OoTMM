@@ -275,6 +275,11 @@ const PageCross = settingsPage(['main.cross'], [
     rows: [{ crossAge: "Keep Link's age across games" }],
   },
   {
+    title: 'Sword jinx',
+    description: 'The Blue Bubble curse carries over between games.',
+    rows: [{ crossGameSwordJinx: 'Carry sword jinx between games' }],
+  },
+  {
     title: 'Warp points',
     description: "Return to a warp point in the other game with Farore's Wind.",
     rows: [{ crossGameFw: "Allow cross-game Farore's Wind" }],

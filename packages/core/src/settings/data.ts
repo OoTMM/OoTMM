@@ -1753,6 +1753,14 @@ export const SETTINGS = [{
   default: false,
   cond: hasOoTMM,
 }, {
+  key: 'crossGameSwordJinx',
+  name: 'Cross-Game Sword Jinx',
+  category: 'main.cross',
+  type: 'boolean',
+  description: 'Carry the remaining time on the Blue Bubble sword curse between OoT and MM.',
+  default: false,
+  cond: (s: any) => hasOoTMM(s) && s.crossGameEnemies,
+}, {
   key: 'crossGameFw',
   name: 'Cross-Games Farore\'s Wind',
   category: 'main.cross',

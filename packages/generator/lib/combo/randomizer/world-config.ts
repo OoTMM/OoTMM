@@ -299,6 +299,7 @@ export function worldConfig(world: LogicResultWorld, settings: Settings): Set<Co
     ER_INDOORS: settings.erIndoors !== 'none',
     ER_REGIONS_OVERWORLD: settings.erRegions !== 'none' || settings.erOverworld !== 'none',
     CROSS_GAME_FW: settings.crossGameFw,
+    CROSS_GAME_SWORD_JINX: settings.games === 'ootmm' && settings.crossGameEnemies && settings.crossGameSwordJinx,
     RUPEE_SCALING: settings.rupeeScaling,
     OOT_TIME_TRAVEL_REQUIRES_MS: settings.timeTravelSword,
     OOT_EXTRA_CHILD_SWORDS: settings.extraChildSwordsOot,
