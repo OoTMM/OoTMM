@@ -15,7 +15,7 @@
     "Water Temple Past Main Room Block": "event(LOW_WATER_BLOCK) && can_dive_small"
   transitions:
     "Water Temple Main Passage to Ruto Room":
-      access: "underwater_walking || (has_tunic_zora && can_longshot && trick(OOT_WATER_LONGSHOT) && can_swim)"
+      access: "underwater_walking || (has_tunic_zora && can_longshot && trick(OOT_WATER_LONGSHOT) && can_swim) || event(WATER_LEVEL_LOW)"
       carry:
         enter: "event(WATER_LEVEL_LOW)"
         exit: "false"
@@ -25,7 +25,7 @@
         enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
         exit: "false"
     "Water Temple Main Passage to Cage Room":
-      access: "can_breathe_underwater && ((event(WATER_LEVEL_LOW) && (has_explosives || can_use_mask_blast) && can_dive_small) || (has_iron_boots && can_use_mask_blast))"
+      access: "underwater_walking || event(WATER_LEVEL_LOW)"
       carry:
         enter: "event(WATER_LEVEL_LOW)"
         exit: "false"
@@ -492,7 +492,7 @@
   dungeon: Water
   exits:  
     "Water Temple Before Dark Link Room Near Large Pit Room":
-      access: "has_hover_boots || can_use_ice_arrow_platforms || air_movement || ((can_swim || can_deku_water_hop) && (has_ranged_weapon || has_explosives || can_use_mask_blast || can_use_sword_biggoron || can_use_deku_bubble) || can_form_zora || climb_anywhere || hookshot_anywhere"
+      access: "has_hover_boots || can_use_ice_arrow_platforms || air_movement || ((can_swim || can_deku_water_hop) && (has_ranged_weapon || has_explosives || can_use_mask_blast || can_use_sword_biggoron || can_use_deku_bubble)) || can_form_zora || climb_anywhere || hookshot_anywhere"
       carry:
         enter: "false"
         exit: "false"
@@ -602,16 +602,16 @@
     "Water Temple River Chest": "true"
 
 "Water Temple Cage Room":
+  dungeon: Water
   transitions:
     "Water Temple Cage Room Passage to Main":
-      access: "can_sink"
+      access: "can_swim_or_sink || event(WATER_LEVEL_LOW)"
       carry:
         enter: "event(WATER_LEVEL_LOW)"
         exit: "event(WATER_LEVEL_LOW)"
       vanilla: "false"
-  dungeon: Water
   exits:
-    "Water Temple Inside Cage": "can_swim && (can_hookshot || (is_adult && (has_hover_boots || air_movement)) || climb_anywhere)"
+    "Water Temple Inside Cage": "((event(WATER_LEVEL_LOW) && (has_explosives || can_use_mask_blast)) || (has_iron_boots && can_use_mask_blast)) && (has_iron_boots || can_dive_small) && can_swim && (can_hookshot || (is_adult && (has_hover_boots || air_movement)) || climb_anywhere)"
 
 "Water Temple Inside Cage":
   dungeon: Water
