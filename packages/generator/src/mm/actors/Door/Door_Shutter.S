@@ -8,6 +8,21 @@ PATCH_START 0x808a096c
 PATCH_END
 PATCH_GROUP_END
 
+/* Extend shutter interaction depth for Fierce Deity. */
+DoorShutter_SetInteractionDepth:
+  lbu t0,0x14b(t2) /* Player.transformation, Fierce Deity = 0 */
+  bnez t0,1f
+   lui t1,0x4248 /* 50.0f */
+  lui t1,0x4280 /* 64.0f */
+1:
+  jr ra
+   mtc1 t1,$f18
+
+PATCH_START 0x808a0ec0
+  jal DoorShutter_SetInteractionDepth
+   lw t2,0x24(sp) /* Player */
+PATCH_END
+
 /* Remove secret shrine requirements */
 PATCH_START 0x808a11b0
   li t6,0x280

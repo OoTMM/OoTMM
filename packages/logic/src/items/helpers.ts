@@ -7,8 +7,9 @@ import { Items } from './defs';
 export function mapCompassEnabled(item: Item, settings: Settings) {
   if (!ItemGroups.MIXED_MAPS_COMPASSES.has(item))
     return true;
-  return settings.erDoors === 'mixedDungeons' &&
-    (settings.games === 'ootmm' || item.id.startsWith(settings.games.toUpperCase() + '_'));
+  if (settings.games !== 'ootmm' && !item.id.startsWith(settings.games.toUpperCase() + '_'))
+    return false;
+  return isMap(item) ? settings.erDungeons !== 'none' : settings.erDoors === 'mixedDungeons';
 }
 
 export const isCompass = (item: Item) => ItemGroups.COMPASSES.has(item);

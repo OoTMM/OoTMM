@@ -1,4 +1,4 @@
-import { ENEMY_MEMORY_POLICY } from '@ootmm/core';
+import { ENEMY_MEMORY_POLICY, mmHorseObjectReserve } from '@ootmm/core';
 import type { Game } from '@ootmm/data';
 import type { RomBuilder } from '../rom-builder';
 import { bufReadU16BE as half, bufReadU32BE as read, bufWriteU16BE as putHalf, bufWriteU32BE as write } from '../util/buffer';
@@ -179,8 +179,7 @@ export function budgetObjects(builder: RomBuilder, game: Game) {
     try {
       if (mm && table) {
         const { fixed, slots, horse, forms } = requirements(data, 0);
-        const reserve = horse || [0x35, 0x6a, 0x41, 0x42].includes(id) ? 1 :
-          [0x2d, 0x40, 0x45, 0, 0x37, 0x38, 0x22, 0x53, 0x1c].includes(id) ? 0x80000000 : 0;
+        const reserve = mmHorseObjectReserve(id, horse);
         requireLayout(slots + Number(!!reserve) <= 35);
         const p = 16 + id * 16;
         const known = read(table, p + 12) === 1;

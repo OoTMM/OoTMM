@@ -192,14 +192,17 @@ static int isDoorEntrance(u32 source)
 #endif
 }
 
-static int canEnterCrawlspace(void)
+static int prepareCrawlspace(void)
 {
 #if defined(GAME_OOT)
-    u8 form = OotPlayerForm();
-    return form == ITEM_OOT_FORM_DEKU || (form == ITEM_NONE && gSave.age == AGE_CHILD);
+    if (OotPlayerForm() == ITEM_OOT_FORM_DEKU)
+        return 1;
+    if (gSave.age != AGE_CHILD)
+        return 0;
+    gCustomSave.playerForm = 0;
+    return 1;
 #else
-    return gOotSave.age == AGE_CHILD &&
-        (gSave.playerForm == MM_PLAYER_FORM_HUMAN || gSave.playerForm == MM_PLAYER_FORM_DEKU);
+    return gOotSave.age == AGE_CHILD;
 #endif
 }
 
@@ -281,8 +284,9 @@ void Play_TransitionDone(PlayState* play)
     gSharedCustomSave.storedRuto = 0;
     gSharedCustomSave.heldStick = 0;
     gSharedCustomSave.stickTimer = 0;
-    if (Door_IsCrawlspace(Entrance_ToAbsolute(entrance)) && !canEnterCrawlspace())
+    if (Door_IsCrawlspace(Entrance_ToAbsolute(entrance)) && !prepareCrawlspace())
     {
+        gComboCtx.entranceReturnReason = ENTR_RETURN_CRAWL;
         gComboCtx.waterReturn = ENTR_INVALID;
         gSharedCustomSave.fromHole = 0;
 #if defined(GAME_OOT)

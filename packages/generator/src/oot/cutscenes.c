@@ -27,6 +27,8 @@ static s32 OnePointCutscene_ShouldCutscenePlay(PlayState *play, Actor *actor)
 {
     if (!actor || actor->id == ACTOR_PLAYER)
         return true;
+    if (actor->id == ACTOR_EN_PO_SISTERS && actor->params == 0x3f)
+        return false;
 
     if (!Config_Flag(CFG_OOT_CUTSCENE_GLITCH_AID) && !Config_Flag(CFG_OOT_SKIP_CUTSCENES))
         return true;

@@ -18,6 +18,12 @@ enum
     PILLAR_RAISED   = 1 << 6,
     HALL_WEST_SET   = 1 << 7,
     HALL_EAST_SET   = 1 << 8,
+    FOREST_WELL_DRAINED = 1 << 9,
+    FOREST_WEB_BURNED = 1 << 10,
+    FIRE_LAVA_BRIDGE_OPEN = 1 << 11,
+    ICE_ENTRANCE_OPEN = 1 << 12,
+    ICE_MAP_OPEN = 1 << 13,
+    ICE_SECOND_CRYSTAL = 1 << 14,
 };
 
 enum { RELOAD_NONE, RELOAD_UNPAUSE, RELOAD_TRANSITION };
@@ -55,18 +61,102 @@ int DungeonControls_Available(PlayState* play)
 #endif
 }
 
+#if defined(GAME_OOT)
+static void syncIceSwitch(PlayState* play, int init, int flag, int room, int bit, int preset)
+{
+    if (init)
+    {
+        if (Config_Flag(preset))
+            gSharedCustomSave.dungeonControls |= bit;
+        setSwitch(play, flag, !(gSharedCustomSave.dungeonControls & bit));
+    }
+    else if (gSharedCustomSave.dungeonControls & bit)
+        ClearSwitchFlag(play, flag);
+    else if (play->roomCtx.curRoom.num == room && !Flags_GetSwitch(play, flag))
+        gSharedCustomSave.dungeonControls |= bit;
+}
+
+static void syncMqSwitch(PlayState* play, int init, int flag, int bit, int preset)
+{
+    if (!(gSharedCustomSave.mqPuzzleFlags & bit) && Config_Flag(preset))
+        gSharedCustomSave.mqPuzzleFlags |= bit;
+    if (gSharedCustomSave.mqPuzzleFlags & bit)
+    {
+        if (!Flags_GetSwitch(play, flag))
+            Flags_SetSwitch(play, flag);
+    }
+    else if (!init && Flags_GetSwitch(play, flag))
+        gSharedCustomSave.mqPuzzleFlags |= bit;
+}
+
+static void syncMqPuzzles(PlayState* play, int init)
+{
+    switch (play->sceneId)
+    {
+    case SCE_OOT_TEMPLE_FOREST:
+        if (!Config_IsMq(MQ_TEMPLE_FOREST))
+            break;
+        syncMqSwitch(play, init, 0x25, 1 << 0, CFG_PRESET_FOREST_WEST_EYE);
+        syncMqSwitch(play, init, 0x2a, 1 << 1, CFG_PRESET_FOREST_EAST_EYE);
+        break;
+    case SCE_OOT_TEMPLE_FIRE:
+        if (!Config_IsMq(MQ_TEMPLE_FIRE))
+            break;
+        syncMqSwitch(play, init, 0x2a, 1 << 2, CFG_PRESET_FIRE_LAVA_PLATFORMS);
+        syncMqSwitch(play, init, 0x2b, 1 << 3, CFG_PRESET_FIRE_MAZE_TARGET);
+        syncMqSwitch(play, init, 0x2c, 1 << 4, CFG_PRESET_FIRE_RUSTY_SWITCH);
+        if (play->roomCtx.curRoom.num == 8 && play->roomCtx.prevRoom.num < 0)
+            syncMqSwitch(play, init, 0x3d, 1 << 5, CFG_PRESET_FIRE_TOWER_TARGETS);
+        break;
+    case SCE_OOT_TEMPLE_WATER:
+        if (Config_IsMq(MQ_TEMPLE_WATER))
+            syncMqSwitch(play, init, 0x27, 1 << 6, CFG_PRESET_WATER_TORCH_GATE);
+        break;
+    case SCE_OOT_INSIDE_GANON_CASTLE:
+        if (Config_IsMq(MQ_GANON_CASTLE) && play->roomCtx.curRoom.num == 12 && play->roomCtx.prevRoom.num < 0)
+            syncMqSwitch(play, init, 0x3d, 1 << 7, CFG_PRESET_GANON_SHADOW_BLOCK);
+        break;
+    case SCE_OOT_ICE_CAVERN:
+        if (!Config_IsMq(MQ_ICE_CAVERN))
+            break;
+        syncIceSwitch(play, init, 0x28, 1, ICE_ENTRANCE_OPEN, CFG_PRESET_ICE_ENTRANCE);
+        syncIceSwitch(play, init, 0x27, 9, ICE_MAP_OPEN, CFG_PRESET_ICE_MAP);
+        syncIceSwitch(play, init, 0x26, 5, ICE_SECOND_CRYSTAL, CFG_PRESET_ICE_SECOND_CRYSTAL);
+        break;
+    }
+}
+
+int DungeonControls_ForestWellDrained(void)
+{
+    return (gSharedCustomSave.dungeonControls & FOREST_WELL_DRAINED) || Config_Flag(CFG_PRESET_FOREST_WELL);
+}
+#endif
+
 void DungeonControls_Init(PlayState* play)
 {
     if (g.menuScreen == MENU_DUNGEON_CONTROLS)
         g.menuScreen = MENU_NONE;
 #if defined(GAME_OOT)
-    if (play->sceneId == SCE_OOT_TEMPLE_FOREST && Config_Flag(CFG_PRESET_FOREST_WELL))
-        Flags_SetSwitch(play, 0x26);
-    if (play->sceneId == SCE_OOT_TEMPLE_FOREST && Config_Flag(CFG_ER_DOORS) && !Config_IsMq(MQ_TEMPLE_FOREST))
+    int saved = gSharedCustomSave.dungeonControls;
+    if (play->sceneId == SCE_OOT_TEMPLE_FOREST)
     {
-        setSwitch(play, 0x20, gSharedCustomSave.dungeonControls & HALL_WEST_SET);
-        setSwitch(play, 0x21, gSharedCustomSave.dungeonControls & HALL_EAST_SET);
+        if (DungeonControls_ForestWellDrained())
+            Flags_SetSwitch(play, 0x26);
+        if (Config_IsMq(MQ_TEMPLE_FOREST))
+        {
+            if ((saved & FOREST_WEB_BURNED) || Config_Flag(CFG_PRESET_FOREST_WEB))
+                Flags_SetSwitch(play, 0x21);
+        }
+        else if (Config_Flag(CFG_ER_DOORS))
+        {
+            setSwitch(play, 0x20, saved & HALL_WEST_SET);
+            setSwitch(play, 0x21, saved & HALL_EAST_SET);
+        }
     }
+    if (play->sceneId == SCE_OOT_TEMPLE_FIRE && Config_IsMq(MQ_TEMPLE_FIRE) &&
+        ((saved & FIRE_LAVA_BRIDGE_OPEN) || Config_Flag(CFG_PRESET_FIRE_LAVA_BRIDGE)))
+        Flags_SetSwitch(play, 0x29);
+    syncMqPuzzles(play, 1);
 #endif
     if (sReload.state == RELOAD_TRANSITION && play->sceneId == sReload.scene)
         applyOption(play, sReload.index);
@@ -215,8 +305,16 @@ int DungeonControls_HallFlag(int east)
 
 static void trackSwitches(PlayState* play)
 {
+    syncMqPuzzles(play, 0);
+    if (play->sceneId == SCE_OOT_TEMPLE_FIRE && Config_IsMq(MQ_TEMPLE_FIRE) && Flags_GetSwitch(play, 0x29))
+        gSharedCustomSave.dungeonControls |= FIRE_LAVA_BRIDGE_OPEN;
     if (play->sceneId != SCE_OOT_TEMPLE_FOREST)
         return;
+
+    if (Config_IsMq(MQ_TEMPLE_FOREST) && Flags_GetSwitch(play, 0x21))
+        gSharedCustomSave.dungeonControls |= FOREST_WEB_BURNED;
+    if (Flags_GetSwitch(play, 0x26))
+        gSharedCustomSave.dungeonControls |= FOREST_WELL_DRAINED;
 
     for (int i = 0; i < 2; ++i)
     {

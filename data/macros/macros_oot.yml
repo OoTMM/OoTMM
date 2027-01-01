@@ -18,6 +18,7 @@
 "can_deku_water_hop": "can_form_deku"
 "can_crawl": "is_child || can_form_deku"
 "can_use_deku_flower": "can_form_deku && setting(dekuMaskOot, flowers)"
+"mad_scrub_flower": "can_use_deku_flower && can_kill_mad_scrubs"
 "can_form_fierce_deity_anywhere": "can_form_fierce_deity && setting(fierceDeityAnywhere)"
 "is_tall": "is_adult || can_form_zora || can_form_fierce_deity_anywhere"
 
@@ -377,7 +378,7 @@
 "can_kill_stalfos": "shared_soul_enemy(SOUL_ENEMY_STALFOS, SHARED_SOUL_ENEMY_STALFOS) && (can_melee_sword_or_deku_spin || can_hammer)"
 "can_kill_octoroks": "soul_octorok && (can_use_slingshot || has_bomb_bag || can_use_bow || can_hookshot || can_boomerang || has_shield_for_scrubs)"
 "can_kill_octoroks_distance": "soul_octorok && (can_use_slingshot || can_use_bow)"
-"can_kill_big_octo": "soul_octorok && (can_boomerang && (has_sword_kokiri || can_form_zora || has_sword_master || can_melee_stick))"
+"can_kill_big_octo": "soul_octorok && (can_use_sword_goron || (can_boomerang && (has_sword_kokiri || can_form_zora || has_sword_master || can_melee_stick)))"
 "can_kill_wallmasters": "soul_wallmaster && (can_melee_sword_or_stick || can_hammer || can_use_slingshot || can_use_bow || has_bombchu || can_use_din)"
 "can_kill_floormasters": "soul_floormaster && (can_melee_sword_or_stick || can_hammer || can_use_slingshot || can_use_bow || has_bombchu || can_use_din)"
 "can_kill_dodongos": "soul_dodongo && (can_melee_sword_or_stick || can_hammer || can_use_bow || has_explosives)"

@@ -222,8 +222,8 @@
     has_fire: "true"
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || event(GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE) || (trick(OOT_MQ_GTG_FLAMES) && (can_hookshot || has_hover_boots)) || hookshot_anywhere || climb_anywhere"
-    "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (event(GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE) && event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot) || hookshot_anywhere || climb_anywhere"
+    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || can_use_bow || (trick(OOT_MQ_GTG_FLAMES) && (can_hookshot || has_hover_boots)) || hookshot_anywhere || climb_anywhere"
+    "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (can_use_bow && event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot) || hookshot_anywhere || climb_anywhere"
     "Gerudo Training Grounds Lava Room Deep Side Ledge": "(hookshot_anywhere && trick(OOT_MQ_GTG_FLAMES)) || (can_longshot && has_hover_boots && climb_anywhere && event(GTG_LAVA_HOOK_TARGETS))"
   transitions:
     "MQ Gerudo Training Grounds Lava Room Door to Lizalfos Room (Right Side Dinolfos)":
@@ -233,23 +233,20 @@
         exit: "true"
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
-    GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE: "can_use_bow"
-    GTG_MQ_LAVA_TORCH_FAR: "has_fire_arrows"
-    GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE: "(event(GTG_MQ_LAVA_TORCH_ENTRANCE_SIDE) && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
     #GTG_MQ_LAVA_SR_HOOK_ANYWHERE: "settings.silverRupeeShuffle && hookshot_anywhere"
   locations:
-    "MQ Gerudo Training Grounds SR Lava Back-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE)"
-    "MQ Gerudo Training Grounds SR Lava Back-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE)"
-    "MQ Gerudo Training Grounds SR Lava Center": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE)"
-    "MQ Gerudo Training Grounds SR Lava Front-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE)"
-    "MQ Gerudo Training Grounds SR Lava Front-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE)"
-    "MQ Gerudo Training Grounds SR Lava Front": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_ENTRANCE)"
+    "MQ Gerudo Training Grounds SR Lava Back-Left": "(can_use_bow && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Back-Right": "(can_use_bow && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Center": "(can_use_bow && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Right": "(can_use_bow && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Left": "(can_use_bow && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front": "(can_use_bow && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
 
 "Gerudo Training Grounds Lava Room Ledge Before Water Room":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Lava Room Near Beginning": "can_longshot || event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || can_hookshot)) || hookshot_anywhere || climb_anywhere"
-    "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || hookshot_anywhere || (climb_anywhere && event(GTG_LAVA_HOOK_TARGETS) && event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE)) || (event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot && event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE))"
+    "Gerudo Training Grounds Lava Room Near Beginning": "can_longshot || has_fire || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || can_hookshot)) || hookshot_anywhere || climb_anywhere"
+    "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || hookshot_anywhere || (climb_anywhere && event(GTG_LAVA_HOOK_TARGETS) && has_fire) || (event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_hookshot && has_fire)"
     "Gerudo Training Grounds Lava Room Deep Side Ledge": "(hookshot_anywhere && trick(OOT_MQ_GTG_FLAMES)) || climb_anywhere || longshot_anywhere"
   transitions:
     "MQ Gerudo Training Grounds Lava Room Door to Water Room":
@@ -259,16 +256,14 @@
         exit: "true"
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
-    GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE: "has_fire"
-    GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE: "(event(GTG_MQ_LAVA_TORCH_WATER_ROOM_SIDE) && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
     #GTG_MQ_LAVA_SR_HOOK_ANYWHERE: "settings.silverRupeeShuffle && hookshot_anywhere"
   locations:
-    "MQ Gerudo Training Grounds SR Lava Back-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE)"
-    "MQ Gerudo Training Grounds SR Lava Back-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE)"
-    "MQ Gerudo Training Grounds SR Lava Center": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE)"
-    "MQ Gerudo Training Grounds SR Lava Front-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE)"
-    "MQ Gerudo Training Grounds SR Lava Front-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE)"
-    "MQ Gerudo Training Grounds SR Lava Front": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_WATER_SIDE)"
+    "MQ Gerudo Training Grounds SR Lava Back-Left": "(has_fire && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Back-Right": "(has_fire && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Center": "(has_fire && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Right": "(has_fire && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Left": "(has_fire && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front": "(has_fire && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
 
 "Gerudo Training Grounds Lava Room Maze Ledge":
   transitions:
@@ -279,28 +274,26 @@
         exit: "true"
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Lava Room Near Beginning": "can_hookshot || climb_anywhere || event(GTG_MQ_LAVA_TORCH_FAR) || (trick(OOT_MQ_GTG_FLAMES) && has_hover_boots)"
-    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || hookshot_anywhere || event(GTG_MQ_LAVA_TORCH_FAR) || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || (has_hover_boots && event(GTG_LAVA_HOOK_TARGETS) && trick(OOT_MQ_GTG_FLAMES))"
+    "Gerudo Training Grounds Lava Room Near Beginning": "can_hookshot || climb_anywhere || has_fire_arrows || (trick(OOT_MQ_GTG_FLAMES) && has_hover_boots)"
+    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || hookshot_anywhere || has_fire_arrows || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || (has_hover_boots && event(GTG_LAVA_HOOK_TARGETS) && trick(OOT_MQ_GTG_FLAMES))"
     "Gerudo Training Grounds Lava Room Deep Side Ledge": "(hookshot_anywhere && trick(OOT_MQ_GTG_FLAMES)) || climb_anywhere || longshot_anywhere"
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
-    GTG_MQ_LAVA_TORCH_FAR: "has_fire_arrows"
-    GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR: "(event(GTG_MQ_LAVA_TORCH_FAR) && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
     #GTG_MQ_LAVA_SR_HOOK_ANYWHERE: "settings.silverRupeeShuffle && hookshot_anywhere"
   locations:
-    "MQ Gerudo Training Grounds SR Lava Back-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Back-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Center": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Front-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Front-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Front": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
+    "MQ Gerudo Training Grounds SR Lava Back-Left": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Back-Right": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Center": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Right": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Left": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
 
 "Gerudo Training Grounds Lava Room Deep Side Ledge":
   dungeon: GTG
   exits:
-    "Gerudo Training Grounds Lava Room Near Beginning": "hookshot_anywhere || (event(GTG_MQ_LAVA_TORCH_FAR) && (is_adult || (climb_anywhere || has_hover_boots)))"
+    "Gerudo Training Grounds Lava Room Near Beginning": "hookshot_anywhere || (has_fire_arrows && (is_adult || (climb_anywhere || has_hover_boots)))"
     "Gerudo Training Grounds Lava Room Maze Ledge": "(event(GTG_MQ_LAVA_HAMMER_SWITCH) && can_longshot) || (event(GTG_LAVA_HOOK_TARGETS) && event(GTG_MQ_LAVA_HAMMER_SWITCH) && trick(OOT_MQ_GTG_FLAMES) && can_hookshot) || hookshot_anywhere || climb_anywhere"
-    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || hookshot_anywhere || climb_anywhere || (event(GTG_MQ_LAVA_TORCH_FAR) && (can_hookshot || has_hover_boots)) || (event(GTG_LAVA_HOOK_TARGETS) && (is_adult || has_hover_boots) && can_hookshot)"
+    "Gerudo Training Grounds Lava Room Ledge Before Water Room": "can_longshot || hookshot_anywhere || climb_anywhere || (has_fire_arrows && (can_hookshot || has_hover_boots)) || (event(GTG_LAVA_HOOK_TARGETS) && (is_adult || has_hover_boots) && can_hookshot)"
   transitions:
     "MQ Gerudo Training Grounds Lava Room Door to After Statue Room (Torch Slug Room)":
       access: "true"
@@ -310,16 +303,14 @@
   events:
     GTG_LAVA_HOOK_TARGETS: "silver_rupees_gtg_lava_mq"
     GTG_MQ_LAVA_HAMMER_SWITCH: "can_hammer"
-    GTG_MQ_LAVA_TORCH_FAR: "has_fire_arrows"
-    GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR: "(event(GTG_MQ_LAVA_TORCH_FAR) && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
     #GTG_MQ_LAVA_SR_HOOK_ANYWHERE: "settings.silverRupeeShuffle && hookshot_anywhere"
   locations:
-    "MQ Gerudo Training Grounds SR Lava Back-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Back-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Center": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Front-Right": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Front-Left": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
-    "MQ Gerudo Training Grounds SR Lava Front": "event(GTG_MQ_LAVA_TORCH_COMMON_PLATFORMS_FAR)"
+    "MQ Gerudo Training Grounds SR Lava Back-Left": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Back-Right": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Center": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Right": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front-Left": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
+    "MQ Gerudo Training Grounds SR Lava Front": "(has_fire_arrows && (is_adult || has_hover_boots || air_movement || climb_anywhere || (event(GTG_LAVA_HOOK_TARGETS) && can_hookshot) || hookshot_anywhere)) || (trick(OOT_MQ_GTG_FLAMES) && (has_hover_boots || (can_hookshot && event(GTG_LAVA_HOOK_TARGETS)) || hookshot_anywhere))"
 
 "Gerudo Training Grounds Water Room":
   dungeon: GTG

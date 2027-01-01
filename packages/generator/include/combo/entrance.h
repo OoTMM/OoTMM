@@ -27,6 +27,15 @@ int Door_IsShaftLaunch(void);
 void Door_UpdatePlayerArrival(PlayState* play);
 int Door_SkipHammerTotem(PlayState* play, u16 params);
 #endif
+enum
+{
+    ENTR_RETURN_NONE,
+    ENTR_RETURN_CRAWL,
+    ENTR_RETURN_SWIM_OOT,
+    ENTR_RETURN_SWIM_MM,
+};
+
+void Entrance_DrawReturnReason(PlayState* play);
 void Entrance_InitWaterReturn(PlayState* play);
 int Entrance_TryWaterReturn(PlayState* play);
 void Entrance_TrackInterior(void);

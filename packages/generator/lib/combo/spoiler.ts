@@ -1193,7 +1193,10 @@ function makeEnemySpoilerLog(result: LogicResult, options: Options, enemies: Gui
         const sourceParams = row.ootr?.sourceParams ?? row.placement?.sourceParams;
         const sourceLabel = enemySpoilerLabel(game, sourceActorId, sourceParams,
           row.source === 'mm-ikana-throne-scripted' ? 'Igos du Ikana' : source.name, true);
-        const targetLabel = enemySpoilerLabel(target.game, target.actorId, params, target.name, false);
+        const targetLabel = row.team ? row.team.name + ' (' + [row.target, ...row.team.members].map(key => {
+          const member = enemyDefinition(key);
+          return enemySpoilerLabel(member.game, member.actorId, member.spawnParams, member.name, false);
+        }).join(', ') + ')' : enemySpoilerLabel(target.game, target.actorId, params, target.name, false);
         writer.write(`${location}${layout}: ${sourceLabel} → ${targetLabel}`);
         const details: string[] = [];
         for (const [scene, room, setup, slot] of row.ootr?.aliases ?? []) {

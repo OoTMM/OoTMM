@@ -39,6 +39,7 @@ oot:
   Lizalfos:               { id: 37, source: oot-lizalfos }
   Moblin:                 { id: 75, source: oot-moblin }
   Octorok:                { id: 14, source: oot-octorok }
+  Odolwa Bug:             { id: 235 }
   Peahat:                 { id: 29, source: oot-peahat }
   Poe:                    { id: 13, source: oot-graveyard-poe-0 }
   Poe Sister:             { id: 145 }
@@ -108,6 +109,7 @@ mm:
   Moths:                  { id: 573, source: mm-placement-moths }
   Nejiron:                { id: 341, source: mm-placement-nejiron }
   Octorok:                { id: 8, source: mm-placement-octorok }
+  Odolwa Bug:             { id: 235 }
   Peahat:                 { id: 20, source: mm-placement-peahat }
   Pirate Fighter:         { id: 541 }
   Poe:                    { id: 499, source: mm-placement-poe }

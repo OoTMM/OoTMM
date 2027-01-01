@@ -10,6 +10,7 @@ import { pack } from './pack';
 import { buildPatchfiles } from './patch-build';
 import { Patchfile } from './patch-build/patchfile';
 import { makeAddresses } from './addresses';
+import { readOotRoomObjects } from './randomizer/enemies';
 import { makeVisualizerSpoilers, makeSpoilerLog } from './spoiler';
 
 const env = process.env.NODE_ENV || 'development';
@@ -133,7 +134,9 @@ export class Generator {
         ? Math.max(MM_COSMETIC_SHARED_EXPANSION, await measureMmModelGrowth(this.monitor, this.opts, roms, patchfile)) : 0;
       if (mmModelReserve)
         this.monitor.log(`Reserving ${mmModelReserve} bytes for MM player cosmetics during enemy placement`);
-      const logicResult = await logic(this.monitor, { ...this.opts, mmModelReserve });
+      const ootRoomObjects = this.opts.settings.games !== 'mm' && (this.opts.settings.enemyShuffleOot || this.opts.settings.enemyShuffleOotMinibossOnly)
+        ? readOotRoomObjects(roms.oot.rom, addresses, patchfile) : undefined;
+      const logicResult = await logic(this.monitor, { ...this.opts, mmModelReserve, ootRoomObjects });
       patchfile.setHash(logicResult.hash);
       patchfiles = await buildPatchfiles({
         patch: patchfile,

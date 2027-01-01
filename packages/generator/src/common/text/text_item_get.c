@@ -149,21 +149,9 @@ static void comboTextMap(char** b, PlayState* play, s16 gi)
     if (dungeonId < 0)
         return;
 
-    /* Display the entrance */
-    if (!Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && (dungeonId == DUNGEONID_TEMPLE_STONE_TOWER || dungeonId == DUNGEONID_TEMPLE_STONE_TOWER_INVERTED))
-    {
-        comboTextAppendStr(b, TEXT_NL "The entrances are ");
-        appendDungeonEntrance(b, DUNGEONID_TEMPLE_STONE_TOWER);
-        comboTextAppendStr(b, " and ");
-        appendDungeonEntrance(b, DUNGEONID_TEMPLE_STONE_TOWER_INVERTED);
-        comboTextAppendStr(b, ".");
-    }
-    else
-    {
-        comboTextAppendStr(b, TEXT_NL "The entrance is ");
-        appendDungeonEntrance(b, dungeonId);
-        comboTextAppendStr(b, ".");
-    }
+    comboTextAppendStr(b, TEXT_NL "The entrance is ");
+    appendDungeonEntrance(b, dungeonId);
+    comboTextAppendStr(b, ".");
 }
 
 

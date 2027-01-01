@@ -1,6 +1,7 @@
 #include <combo.h>
 #include <combo/entrance.h>
 #include <combo/config.h>
+#include <combo/context.h>
 
 #if defined(GAME_OOT)
 # include <combo/oot/form.h>
@@ -65,6 +66,8 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
 
 #if defined(GAME_OOT)
     u8 form = OotPlayerForm();
+    if (OotForm_IsTransformingToZora())
+        return;
     if (this->currentBoots == 1 || form == ITEM_OOT_FORM_ZORA ||
         form == ITEM_OOT_FORM_GORON || form == ITEM_OOT_FORM_DEKU)
         return;
@@ -87,7 +90,15 @@ void Player_HandleBronzeScale(Player* this, PlayState* play)
 
     /* Player is in deep water with no bronze scale */
     PlaySound(NA_SE_EV_WATER_CONVECTION);
-    if (!g.bronzeScaleSolidGround && Entrance_TryWaterReturn(play))
-        return;
+    if (!g.bronzeScaleSolidGround)
+    {
+#if defined(GAME_OOT)
+        gComboCtx.entranceReturnReason = ENTR_RETURN_SWIM_OOT;
+#else
+        gComboCtx.entranceReturnReason = ENTR_RETURN_SWIM_MM;
+#endif
+        if (Entrance_TryWaterReturn(play))
+            return;
+    }
     Player_RespawnAtLand(play, &sBronzeScaleGroundPos, sBronzeScaleGroundRot, sBronzeScaleGroundRoom);
 }

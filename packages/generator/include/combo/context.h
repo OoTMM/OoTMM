@@ -23,6 +23,7 @@ typedef struct PACKED ALIGNED(4)
     u32     mmInitialEntrancePlusOne:19;
     u32     waterReturn ALIGNED(4);
     u16     jinxTimer;
+    u8      entranceReturnReason;
 }
 ComboContext;
 

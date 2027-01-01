@@ -103,7 +103,9 @@ static int canUseItem(PlayState* play, u8 item, int page)
     {
         int bossRoom = (play->sceneId >= SCE_OOT_LAIR_GOHMA && play->sceneId <= SCE_OOT_LAIR_GANONDORF) ||
                        play->sceneId == SCE_OOT_GANON_BATTLE_ARENA;
-        if (!bossRoom || item < ITEM_OOT_KEATON_MASK || item > ITEM_OOT_MASK_OF_TRUTH)
+        int mask = (item >= ITEM_OOT_KEATON_MASK && item <= ITEM_OOT_MASK_OF_TRUTH) ||
+                   item == ITEM_OOT_MASK_BLAST || item == ITEM_OOT_MASK_STONE || item == ITEM_OOT_MASK_KAMARO;
+        if (!bossRoom || !mask)
             return 0;
     }
     if ((item == ITEM_OOT_OCARINA_FAIRY || item == ITEM_OOT_OCARINA_TIME) && play->interfaceCtx.restrictions.ocarina)

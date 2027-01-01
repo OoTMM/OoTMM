@@ -22,7 +22,9 @@ export function ProgressBar({ value, label, role = 'progressbar', valueText, ove
             role === 'meter' && 'motion-safe:transition-[width,background-color,border-color] motion-safe:duration-300 motion-safe:ease-out',
             overflow
               ? 'bg-red-500 border-red-400 dark:bg-red-700 dark:border-red-600'
-              : 'bg-green-500 border-green-400 dark:bg-green-700 dark:border-green-600'
+              : role === 'meter'
+                ? 'bg-blue-500 border-blue-400 dark:bg-blue-700 dark:border-blue-600'
+                : 'bg-green-500 border-green-400 dark:bg-green-700 dark:border-green-600'
           )} style={{width: `${fill}%`}}/>
           {role === 'progressbar' && (
             <div className="absolute w-full text-center inset-0 z-10">{value.toFixed(1)}%</div>

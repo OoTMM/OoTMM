@@ -87,7 +87,7 @@ function EnemyTable({ game, query }: { game: Game; query: string }) {
             <tbody>
               {rows.length === 0 && <tr><td colSpan={3} className="p-2 text-center">No matching enemies</td></tr>}
               {rows.map(row => {
-                const disabled = !enabled || (row.donor !== game && !settings.crossGameEnemies && !(game === 'oot' ? settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMmMinibossOnly)) ||
+                const disabled = settings.enemyShuffleVanillaWeights || !enabled || (row.donor !== game && !settings.crossGameEnemies && !(game === 'oot' ? settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMmMinibossOnly)) ||
                   (row.miniboss && !settings.enemyShuffleMinibosses && !(game === 'oot' ? settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMmMinibossOnly)) ||
                   (!row.miniboss && (game === 'oot' ? settings.enemyShuffleOotMinibossOnly : settings.enemyShuffleMmMinibossOnly));
                 const keys = settings.enemyShuffleExcluded.filter(key =>
@@ -145,43 +145,56 @@ function EnemyTable({ game, query }: { game: Game; query: string }) {
 }
 
 function EnemySettings() {
+  const preset = useStore(state => state.settings.enemyShuffleVanillaWeights);
+  const locked = preset ? 'pointer-events-none opacity-50' : '';
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
       <SettingsGroup title="Ocarina of Time">
         <div className="grid grid-cols-2 gap-4">
           <Setting setting="enemyShuffleOot" label="Shuffle enemies" />
-          <Setting setting="enemyShuffleOotMinibossOnly" label="Minibosses only" />
+          <fieldset disabled={preset} className={locked}>
+            <Setting setting="enemyShuffleOotMinibossOnly" label="Minibosses only" />
+          </fieldset>
         </div>
-        <Setting setting="enemyShuffleOotMode" label="Enemy placement" />
-        <Setting setting="enemyShuffleOotExcludeScriptedSpawns" label="Keep Hyrule Field and desert spawns vanilla" />
+        <fieldset disabled={preset} className={'grid gap-4 ' + locked}>
+          <Setting setting="enemyShuffleOotMode" label="Enemy placement" />
+          <Setting setting="enemyShuffleOotExcludeScriptedSpawns" label="Keep Hyrule Field and desert spawns vanilla" />
+        </fieldset>
       </SettingsGroup>
 
       <SettingsGroup title="Majora's Mask">
         <div className="grid grid-cols-2 gap-4">
           <Setting setting="enemyShuffleMm" label="Shuffle enemies" />
-          <Setting setting="enemyShuffleMmMinibossOnly" label="Minibosses only" />
+          <fieldset disabled={preset} className={locked}>
+            <Setting setting="enemyShuffleMmMinibossOnly" label="Minibosses only" />
+          </fieldset>
         </div>
-        <Setting setting="enemyShuffleMmMode" label="Enemy placement" />
-        <Setting setting="enemyShuffleMmPoeHut" label="Shuffle Poe Hut" />
-        <Setting setting="enemyShuffleLaggySpawns" label="Shuffle dense enemy groups (may cause lag)" />
+        <fieldset disabled={preset} className={'grid gap-4 ' + locked}>
+          <Setting setting="enemyShuffleMmMode" label="Enemy placement" />
+          <Setting setting="enemyShuffleMmPoeHut" label="Shuffle Poe Hut" />
+          <Setting setting="enemyShuffleLaggySpawns" label="Shuffle dense enemy groups (may cause lag)" />
+        </fieldset>
       </SettingsGroup>
 
       <SettingsGroup title="Shared options">
-        <div className="grid grid-cols-2 items-center gap-4">
-          <Setting setting="crossGameEnemies" label="Cross-game enemies" />
+        <Setting setting="crossGameEnemies" label="Cross-game enemies" />
+        <fieldset disabled={preset} className={'grid grid-cols-2 items-center gap-4 ' + locked}>
           <Setting setting="enemyShuffleGoldSkulltulas" label="Shuffle Gold Skulltulas" />
           <Setting setting="enemyShuffleBari" label="Shuffle Bari splits" />
           <Setting setting="enemyShuffleEeno" label="Shuffle Eeno splits" />
-          <Setting setting="enemyShuffleEasyTakkuri" label="Easy Takkuri's" />
-        </div>
+        </fieldset>
+        <Setting setting="enemyShuffleEasyTakkuri" label="Easy Takkuri's" />
         <Setting setting="enemyShuffleInfiniteRange" label="Infinite enemy engagement range" />
         <Setting setting="soulsEnemyLens" label="Enemy Soul ghosts" />
       </SettingsGroup>
 
       <SettingsGroup title="Miniboss encounters">
-        <Setting setting="enemyShuffleMinibosses" label="Allow minibosses as replacements" />
-        <Setting setting="enemyShufflePreserveMinibosses" label="Keep original miniboss encounters vanilla" />
-        <Setting setting="enemyShuffleMinibossType" label="Miniboss placement" />
+        <fieldset disabled={preset} className={'grid gap-4 ' + locked}>
+          <Setting setting="enemyShuffleMinibosses" label="Allow minibosses as replacements" />
+          <Setting setting="enemyShufflePreserveMinibosses" label="Keep original miniboss encounters vanilla" />
+          <Setting setting="enemyShuffleAdditionalMinibossEncounters" />
+          <Setting setting="enemyShuffleMinibossType" label="Miniboss placement" />
+        </fieldset>
       </SettingsGroup>
     </div>
   );
@@ -193,6 +206,7 @@ function EnemyShuffle() {
 
   return (
     <main className="flex flex-col gap-8 p-4">
+      <Setting setting="enemyShuffleVanillaWeights" />
       <EnemySettings />
       <div className="flex flex-col gap-4">
         <h1 className="text-xl font-bold">Enemy Pool</h1>

@@ -1,4 +1,4 @@
-import type { EnemyPlan, EnemyPlanCompatibility, EnemyDefinition, Options } from '@ootmm/core';
+import type { EnemyRoomOptions, EnemyPlan, EnemyPlanCompatibility, EnemyDefinition, Options } from '@ootmm/core';
 import type { Item, PlayerItem, PlayerItems } from './items';
 import type { ItemPlacement } from './types';
 import type { Hints } from './hints';
@@ -122,7 +122,7 @@ export type LogicResult = {
   hash: string;
 };
 
-type PlanningOptions = Options & { mmModelReserve?: number };
+type PlanningOptions = Options & Pick<EnemyRoomOptions, 'ootRoomObjects'> & { mmModelReserve?: number };
 
 function pipeline<State>(state: State): LogicPipeline<State> {
   return new LogicPipeline(state);
@@ -148,6 +148,7 @@ async function buildWorldState(monitor: Monitor, opts: PlanningOptions, settings
     .apply(logicPassItemProperties)
     .apply(state => logicPassWorld({
       ...state, enemyRandom, settingsListsOnly, resolvedWorldFlags, preservedEnemyPlans,
+      ootRoomObjects: opts.ootRoomObjects,
       mmModelReserve: opts.mmModelReserve ?? mmModelEnemyReserve(opts.cosmetics),
       enemyCompatibility: compatibility,
     }))

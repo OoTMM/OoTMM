@@ -1,5 +1,5 @@
 import type { Game } from '@ootmm/data';
-import type { Settings, SongEventSongs, EnemyPlan, EnemyPlanCompatibility } from '@ootmm/core';
+import type { EnemyRoomOptions, Settings, SongEventSongs, EnemyPlan, EnemyPlanCompatibility } from '@ootmm/core';
 import type { World, WorldArea, ExprMap, ExprParsers } from './types';
 import type { Expr } from '../expr';
 import { buildDungeonControls } from './dungeon-controls';
@@ -216,6 +216,7 @@ type LogicPassWorldState = {
   random: Random;
   enemyRandom?: Random;
   mmModelReserve?: number;
+  ootRoomObjects?: EnemyRoomOptions['ootRoomObjects'];
   settingsListsOnly?: boolean;
   enemyCompatibility?: readonly EnemyPlanCompatibility[];
   preservedEnemyPlans?: readonly (EnemyPlan | undefined)[];
@@ -289,6 +290,7 @@ class LogicPassWorld {
     let lastMessage = '';
     const enemyPlan = settingsListsOnly ? [] : preserved ?? makeEnemyPlan(settings, this.state.enemyRandom ?? this.state.random, {
       mmModelReserve: this.state.mmModelReserve,
+      ootRoomObjects: this.state.ootRoomObjects,
       enemyRoomDoors: settings.enemyShuffleOot || settings.enemyShuffleMm || settings.enemyShuffleOotMinibossOnly || settings.enemyShuffleMmMinibossOnly
         ? enemyRoomDoors(settings, resolvedFlags) : undefined,
       compatibility: this.state.enemyCompatibility?.[worldId],
@@ -329,7 +331,7 @@ class LogicPassWorld {
         }
       }
       const hookshotMacros = ['can_hookshot_enemy_short', 'can_hookshot_enemy_long'] as const;
-      for (const macro of ['ice_block', ...hookshotMacros, 'like_like_spit'])
+      for (const macro of ['ice_block', ...hookshotMacros, 'like_like_spit', 'mad_scrub_flower'])
         parser.addMacro(macro, ['spawn'], 'false');
       if (enemyPlan.length)
         for (const row of enemyPlan) {
@@ -344,6 +346,9 @@ class LogicPassWorld {
           const params = row.placement?.targetParams ?? row.ootr?.targetParams ?? row.field?.targetParams ?? enemy.spawnParams;
           if (enemy.game === 'mm' && enemy.actorId === 0x14a && (params & 255) === 0)
             parser.addMacroSpecialization('ice_block', [name], 'base_ice_block');
+          if ((g === 'oot' && enemy.key === 'oot-deku-scrub' && (params & 255) === 0) ||
+              (g === 'mm' && enemy.key === 'mm-mad-scrub' && ((params & 255) === 0 || (params & 255) === 2)))
+            parser.addMacroSpecialization('mad_scrub_flower', [name], 'base_mad_scrub_flower');
           const soul = enemyHookshotSoul(enemy, params);
           if (soul)
             for (const macro of hookshotMacros)

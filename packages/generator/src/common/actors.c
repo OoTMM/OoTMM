@@ -8,6 +8,34 @@
 #include <combo/enemy_oot_enemizer.h>
 #endif
 
+static void Floormaster_SetupSpawn(Actor* actor)
+{
+#if defined(GAME_OOT)
+    const u32 big = 0x80935420, split = 0x80935898, small = 0x80935a48;
+#else
+    const u32 big = 0x808d0b08, split = 0x808d19d4, small = 0x808d1d0c;
+#endif
+    void (*setup)(Actor*);
+    if (actor->params == 0x11)
+    {
+        s16 yaw = actor->shape.rot.y;
+        setup = actorAddr(ACTOR_EN_FLOORMAS, split);
+        setup(actor);
+        actor->shape.rot.y = yaw;
+        actor->velocity.y = 0.f;
+        setup = actorAddr(ACTOR_EN_FLOORMAS, small);
+    }
+    else
+        setup = actorAddr(ACTOR_EN_FLOORMAS, big);
+    setup(actor);
+}
+
+#if defined(GAME_OOT)
+PATCH_CALL(0x80935398, Floormaster_SetupSpawn);
+#else
+PATCH_CALL(0x808d0888, Floormaster_SetupSpawn);
+#endif
+
 int comboEnemyIsDefeatedPoe(const Actor* actor)
 {
     if (actor->init || actor->colChkInfo.health)

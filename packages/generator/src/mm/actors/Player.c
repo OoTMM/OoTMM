@@ -345,6 +345,8 @@ static void Player_ToggleForm(PlayState* play, Player* link, int form);
 
 void Player_UpdateWrapper(Player* this, PlayState* play)
 {
+    if (!gSave.info.playerData.isMagicAcquired)
+        gSave.info.playerData.magic = 0;
     ArrowCycle_Handle(this, play);
     Player_HandleBurningDekuShield(this, play);
     Player_ClearCustomMaskSpoofBeforeUpdate(this);

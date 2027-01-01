@@ -25,6 +25,7 @@ typedef struct
 DungeonControls;
 
 #if defined(GAME_OOT)
+int DungeonControls_ForestWellDrained(void);
 int DungeonControls_HallFlag(int east);
 #endif
 int DungeonControls_Available(PlayState* play);

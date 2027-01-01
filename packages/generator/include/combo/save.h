@@ -90,6 +90,7 @@ typedef struct ALIGNED(16)
     u16             dungeonControls;
     s8              invertedStoneTowerKeys;
     u8              collectedChecks[8192 / 8];
+    u8              mqPuzzleFlags;
     u16             totalCollected;
     u16             dungeonCollected[26];
     u16             regionCollected[256];

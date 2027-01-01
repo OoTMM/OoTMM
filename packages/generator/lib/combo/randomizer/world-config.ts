@@ -1,18 +1,16 @@
-import { chestGameUsesDungeonKeys, type Settings } from '@ootmm/core';
+import { chestGameUsesDungeonKeys, doorHintFlags, type Settings } from '@ootmm/core';
 import type { LogicResultWorld } from '@ootmm/logic';
 import type { Confvar } from '../confvars';
 import { isEntranceShuffle, mustStartWithMasterSword } from '@ootmm/logic';
 
 export function doorShuffleFlags(settings: Settings) {
   const enabled = settings.erDoors !== 'none';
-  const ownDungeon = settings.erDoors === 'ownDungeon';
   return {
     ER_DOORS: enabled,
     ER_DOORS_CONVERT_ONE_WAY_DROPS: enabled && settings.erDoorsVerticalHoles && settings.erDoorsConvertOneWayDrops,
-    ER_DOORS_MOON_HINTS: settings.erDoors === 'mixedDungeons' && settings.erDoorsMoon,
+    ...doorHintFlags(settings),
     ER_DOORS_MOON: enabled && settings.erDoorsMoon,
     ER_DOORS_MIX_ROOMS: settings.erDoors === 'mixedDungeons',
-    ER_DOORS_HINTS: enabled && !ownDungeon,
     OOT_CHEST_GAME_SHUFFLE: settings.smallKeyShuffleChestGame !== 'vanilla' || chestGameUsesDungeonKeys(settings),
   };
 }

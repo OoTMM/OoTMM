@@ -196,7 +196,7 @@ export function enemyAreaRules(game: Game, plan: EnemyPlan, flags: LayoutFlags) 
     };
     return (rule: string, location?: string) => {
       const target = location && goldSkulltula.get(location);
-      rule = rule.replace(/\b(ice_block|like_like_spit|can_hookshot_enemy_(?:short|long))\b(?:\s*\(([^()]*)\))?/g, spawnRule);
+      rule = rule.replace(/\b(ice_block|like_like_spit|mad_scrub_flower|can_hookshot_enemy_(?:short|long))\b(?:\s*\(([^()]*)\))?/g, spawnRule);
       return target ? '(' + (access?.[location!] ?? rule) + ') && ' + target : rule;
     };
   };

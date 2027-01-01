@@ -186,7 +186,10 @@ function roomsOverlap(entry: RoomOverlaps[number] | undefined, first: number, se
   return entry.pairs.some(([a, b]) => a === low && b === high);
 }
 
-export type EnemyRoomOptions = { enemyRoomDoors?: ReadonlySet<number> };
+export type EnemyRoomOptions = {
+  enemyRoomDoors?: ReadonlySet<number>;
+  ootRoomObjects?: ReadonlyMap<string, ReadonlySet<number>>;
+};
 
 function canOverlap(key: number, doors: ReadonlySet<number>) {
   return !key || !doors.has(key) || !doors.has(key ^ 1);

@@ -824,6 +824,12 @@ static void updateRevivingStalfos(Actor* actor, PlayState* play)
 
 void Actor_RunUpdate(Actor* this, PlayState* play, ActorFunc update)
 {
+    if (this->id == ACTOR_EN_PO_SISTERS && this->params == 0x3f &&
+        *(ActorFunc*)((char*)this + 0x190) == actorAddr(ACTOR_EN_PO_SISTERS, 0x8093e53c))
+    {
+        Actor_Kill(this);
+        return;
+    }
     if (this->id == ACTOR_DEMO_KEKKAI && Config_Flag(CFG_ER_DOORS) && DemoKekkai_ClearTrial(this, play))
         return;
     if (this == (Actor*)GET_PLAYER(play) && Door_FreezePassage(play))

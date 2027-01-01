@@ -36,7 +36,7 @@ export function gi(settings: Settings, game: Game, item: Item, generic: boolean)
       itemId = gameId(game, 'STRAY_FAIRY', '_');
     } else if (ItemHelpers.isDungeonStrayFairy(item) && settings.strayFairyChestShuffle !== 'anywhere' && settings.strayFairyOtherShuffle !== 'anywhere' && settings.erBoss === 'none') {
       itemId = gameId(game, 'STRAY_FAIRY', '_');
-    } else if (ItemHelpers.isMap(item) && settings.mapCompassShuffle === 'ownDungeon' && settings.erBoss === 'none') {
+    } else if (ItemHelpers.isMap(item) && settings.mapCompassShuffle === 'ownDungeon' && settings.erBoss === 'none' && settings.erDungeons === 'none') {
       itemId = gameId(game, 'MAP', '_');
     } else if (ItemHelpers.isCompass(item) && settings.mapCompassShuffle === 'ownDungeon' && settings.erBoss === 'none') {
       itemId = gameId(game, 'COMPASS', '_');

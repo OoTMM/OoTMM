@@ -516,6 +516,7 @@
 #"can_kill_baba_whole": "soul_deku_baba && (can_fight || can_hookshot_short || has_mask_deku || has_explosives || has_arrows)" # commented out until we know how Nax is shuffling the drops for these Deku Babas
 #"can_kill_baba_big": "soul_deku_baba" #Unused actor in MM.
 "can_kill_scrubs_woodfall": "soul_deku_scrub && (has_arrows || can_hookshot || can_use_deku_bubble || can_use_slingshot || (has_mask_deku && has_nuts))" #Deku flying can drop nuts to kill them; relevant for action shuffle when you can’t spin.
+"mad_scrub_flower": "has_mask_deku && can_kill_scrubs_anywhere"
 "can_kill_scrubs_anywhere": "soul_deku_scrub && (has_mask_deku || can_fight || has_arrows || can_hookshot || can_use_din || can_use_deku_bubble || can_use_slingshot || has_nuts || deku_stick_fighting)"
 "can_kill_bubbles": "soul_bubble && (can_fight || has_arrows || can_use_deku_bubble || can_use_slingshot || has_explosives || deku_stick_fighting)"
 "can_kill_beamos": "soul_beamos && (has_explosives)"

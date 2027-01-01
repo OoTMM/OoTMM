@@ -379,7 +379,6 @@
         exit: "false"
   events:
     FIRE_MQ_MAZE_ROOM_LOWER_CAGE_SWITCH: "can_jump_slash || (has_weapon && has_magic)" #Not too sure about this.
-    FIRE_MQ_MAZE_ROOM_LOWER_RUSTY_SWITCH: "trick(OOT_HAMMER_WALLS) && can_hammer"
   locations:
     "MQ Fire Temple Maze Lower Chest": "event(FIRE_MQ_MAZE_ROOM_LOWER_CAGE_SWITCH)"
     "MQ Fire Temple Wonder Item East Maze": "can_hookshot"
@@ -391,21 +390,17 @@
   dungeon: Fire
   exits:
     "Fire Temple Maze Room Lower": "true"
-  events:
-    FIRE_MQ_MAZE_ROOM_LOWER_RUSTY_SWITCH: "can_hammer"
 
 "Fire Temple Maze Room Blue Switch Behind Bombable Wall":
   dungeon: Fire
   exits:
-    "Fire Temple Maze Room Lower": "true" #Might be solid from other side, need to see in door rando.
+    "Fire Temple Maze Room Lower": "true"
   transitions:
     "MQ Fire Temple Boulder Maze Room Door to Boulder Maze Jail (Maze Side Room)":
-      access: "event(FIRE_MQ_MAZE_ROOM_BLUE_SWITCH)"
+      access: "can_play_emptiness || (has_explosives && temp_flag_event(FIRE_MQ_UPPER_CAGE_ACCESS_CHILD, FIRE_MQ_UPPER_CAGE_ACCESS_ADULT))"
       carry:
         enter: "true"
         exit: "true"
-  events:
-   FIRE_MQ_MAZE_ROOM_BLUE_SWITCH: "can_play_emptiness"
 
 "Fire Temple Maze Room Upper Switch Cage Alcove":
   dungeon: Fire
@@ -413,7 +408,8 @@
     "Fire Temple Maze Room Lower": "true"
     "Fire Temple Maze Room Upper": "true"
   events:
-    FIRE_MQ_MAZE_ROOM_BLUE_SWITCH: "has_explosives"
+    FIRE_MQ_UPPER_CAGE_ACCESS_CHILD: "is_child"
+    FIRE_MQ_UPPER_CAGE_ACCESS_ADULT: "is_adult"
   locations:
     "MQ Fire Temple Maze Upper Chest": "true"
     "MQ Fire Temple Maze Room Upper Cage Large Crate 1": "true"

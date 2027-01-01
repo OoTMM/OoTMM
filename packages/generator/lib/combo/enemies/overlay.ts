@@ -1480,7 +1480,7 @@ const FACTS: readonly (readonly [Game, number, number, number, readonly (readonl
   ['oot', 41979904, 41995584, 3772543354, [[94, 2, 258, 2], [110, 2, 258, 2]]],
   ['mm', 37126144, 37209680, 1058700328, [[9860, 4, 903, 100], [11182, 4, 80, 16], [11230, 4, 5243140, 1048675], [11278, 4, 17039735, 6488164], [11350, 4, 80, 16], [11398, 4, 5243130, 1048675], [11446, 4, 16384375, 6488164]]],
   ['mm', 41881600, 41939408, 4115665958, [[8179, 1, 254, 255], [258, 2, 4095, 3071]]],
-  ['mm', 42831872, 42948416, 2198482389, [[6671, 1, 254, 255]]],
+  ['mm', 42831872, 42948416, 2198482389, [[6671, 1, 254, 255], [0xa6, 1, 0x0f, 0x0b], [0xb6, 1, 0x0f, 0x0b]]],
   ['mm', 0x02d4b000, 0x02d4def0, 1017253972, [[0x1c, 4, 0xffff0000, 0xffff0300]]],
 ];
 
@@ -1794,7 +1794,7 @@ function ootFormSounds(settings?: Settings): string[] {
 }
 
 export function prepareForeignEnemies(plan: EnemyPlan, roms: DecompressedRoms, addresses: GameAddresses, patch: Patchfile, settings?: Settings) {
-  plan = plan.flatMap(row => [row, ...[...new Set([...(row.splitChildren ?? []), ...(row.splitPool ?? [])])]
+  plan = plan.flatMap(row => [row, ...[...new Set([...(row.team?.members ?? row.splitChildren ?? []), ...(row.splitPool ?? [])])]
     .map(target => ({ ...row, target }))]);
   const targets = new Map<string, ForeignEnemyPlacement>();
   const roots: Record<Game, Map<number, ReturnType<typeof enemyDefinition>>> = { oot: new Map(), mm: new Map() };

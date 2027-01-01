@@ -700,6 +700,7 @@ void Play_MainWrapper(PlayState* play)
     Message_UpdateBlocking(play);
     Dpad_Draw(play);
     Audio_DisplayMusicName(play);
+    Entrance_DrawReturnReason(play);
 
     if (play->pauseCtx.state == 0)
     {

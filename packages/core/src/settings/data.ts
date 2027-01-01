@@ -252,6 +252,14 @@ export const SETTINGS = [{
   default: false,
   cond: (s: any) => hasOoT(s) && !s.enemyShuffleOot,
 }, {
+  key: 'enemyShuffleVanillaWeights',
+  name: 'Vanilla enemy frequencies',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Weight ordinary enemies by their original spawn frequency. Shuffle all marked miniboss slots with their original counts. Cross-game enemies combines both games for weights and miniboss counts. Otherwise each game uses its own counts. Enemy plando takes priority. Custom spawn options, exclusions and weights are ignored.',
+  default: false,
+  cond: (s: any) => (s.enemyShuffleOot || s.enemyShuffleMm) && !s.enemyShuffleOotMinibossOnly && !s.enemyShuffleMmMinibossOnly,
+}, {
   key: 'enemyShuffleOotMode',
   name: 'Enemy Placement (OoT)',
   category: 'enemies',
@@ -340,6 +348,15 @@ export const SETTINGS = [{
   default: false,
   cond: (s: any) => (hasOoT(s) && s.enemyShuffleOot) || (hasMM(s) && s.enemyShuffleMm),
 }, {
+  key: 'enemyShuffleAdditionalMinibossEncounters',
+  name: 'Additional Mini Boss Encounters',
+  category: 'enemies',
+  type: 'boolean',
+  description: 'Allow a premade team to replace an entire compatible miniboss room. Requires cross-game enemies and is unavailable with vanilla weighting.',
+  default: false,
+  cond: (s: any) => s.crossGameEnemies && !s.enemyShuffleVanillaWeights && !s.enemyShufflePreserveMinibosses &&
+    (s.enemyShuffleMinibosses || s.enemyShuffleOotMinibossOnly || s.enemyShuffleMmMinibossOnly),
+}, {
   key: 'enemyShuffleMinibossType',
   name: 'Mini Boss Shuffle Type',
   category: 'enemies',
@@ -392,7 +409,7 @@ export const SETTINGS = [{
   type: 'boolean',
   description: 'Add compatible enemies missing from the receiving game. All Blue Bubbles in OoT gain MM’s sword curse. Shared enemies and their supported native variants are already available through that game’s enemy randomizer.',
   default: false,
-  cond: (s: any) => s.enemyShuffleOot || s.enemyShuffleMm,
+  cond: (s: any) => s.enemyShuffleOot || s.enemyShuffleMm || s.enemyShuffleOotMinibossOnly || s.enemyShuffleMmMinibossOnly,
 }, {
   key: 'songs',
   name: 'Song Shuffle',
@@ -450,7 +467,7 @@ export const SETTINGS = [{
   name: 'Map / Compass Shuffle',
   category: 'main.shuffle',
   type: 'enum',
-  description: 'Controls where Maps and Compasses can be found. Mixed Dungeons adds a pair for each dungeon that can receive rooms, including separate pairs for both versions of Stone Tower. Compasses show the number of shuffled checks in their dungeon.',
+  description: 'Controls where Maps and Compasses can be found. Dungeon Entrance Shuffle adds missing maps and Mixed Dungeons adds missing compasses, including separate items for Inverted Stone Tower. Compasses show the number of shuffled checks in their dungeon.',
   values: [
     { value: 'ownDungeon', name: 'Own Dungeon', description: 'Maps and Compasses will be in their own dungeons' },
     { value: 'anywhere', name: 'Anywhere', description: 'Maps and Compasses can be on any location' },

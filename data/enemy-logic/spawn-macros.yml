@@ -15,6 +15,25 @@
 # Habitats and enemy groups
 "all-enemies": true
 
+"quick-kills":
+  - { game: oot, actor: [Baby Dodongo, Biri, Gohma Larva, Ground Stinger, Guay, Keese, Odolwa Bug, Shabom, Skulltula, Stalchild, Tailpasaran, Withered Baba] }
+  - { game: oot, actor: [Deku Baba, Tektite], params: 0 }
+  - { game: oot, actor: Bubble, params: 0x02fc }
+  - { game: oot, actor: Moblin, params: 0xffff }
+  - { game: oot, actor: Peahat, params: 1 }
+  - { game: oot, actor: [Armos, Beamos, Business Scrub, Deku Scrub, Flying Floor Tile, Flying Pot, Hint Scrub] }
+  - { game: oot, actor: [Shell Blade, Skullwalltula, Spike, Water Stinger] }
+
+  - { game: mm, actor: [Blue Bubble, Boe, ChuChu, Dragonfly, Guay, Hornet, Keese, Mini Baba, Odolwa Bug, Red Bubble, Shabom, Skulltula, Stalchild] }
+  - { game: mm, actor: [Deku Baba, Leever], params: 0 }
+  - { game: mm, actor: Tektite, params: [0xffff, 0xfffd] }
+  - { game: mm, actor: Peahat, params: 1 }
+  - { game: mm, actor: Bio Baba, params: 4 }
+  - { game: mm, actor: Eeno, params: [0, 0xff00] }
+  - { game: mm, actor: Bad Bat, params: [0x101, 0x102] }
+  - { game: mm, actor: [Armos, Beamos, Death Armos, Dexihand, Flying Pot, Mad Scrub, Nejiron, Real Bombchu] }
+  - { game: mm, actor: [Shell Blade] }
+
 "flying": { habitat: air }
 
 "wide-ground-enemies":

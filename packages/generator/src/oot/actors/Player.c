@@ -797,6 +797,8 @@ void Player_UpdateWrapper(Player* this, PlayState* play)
             Interface_LoadItemIconImpl(play, 0);
     }
 
+    if (!gSave.info.playerData.isMagicAcquired)
+        gSave.info.playerData.magic = 0;
     ArrowCycle_Handle(this, play);
     sKamaroInputValid = 0;
     int formInput = OotForm_ControlsInput();

@@ -6,6 +6,8 @@
 #include <combo/config.h>
 #include <combo/context.h>
 #include <combo/global.h>
+#include <combo/draw.h>
+#include <combo/play.h>
 
 #if defined(GAME_OOT)
 # define ENTRANCES_ADDR 0x03ff4000
@@ -140,9 +142,67 @@ int Entrance_TryReturnToDungeon(PlayState* play)
 
 static u32 sWaterReturn = ENTR_INVALID;
 static s8 sArrivalRoom;
+static u8 sReturnFrames;
+static u8 sReturnReason;
+
+void Entrance_DrawReturnReason(PlayState* play)
+{
+    if (!sReturnFrames || !play->state.running || play->pauseCtx.state || play->msgCtx.msgMode ||
+        play->transitionTrigger != TRANS_TRIGGER_OFF || play->transitionMode != TRANS_MODE_OFF)
+        return;
+
+    --sReturnFrames;
+    const int water = sReturnReason == ENTR_RETURN_SWIM_OOT || sReturnReason == ENTR_RETURN_SWIM_MM;
+    const char* badge = sReturnReason == ENTR_RETURN_SWIM_OOT ? "OoT" : "MM";
+    const char* text = water ? "The water is too deep" : "The passage is too narrow for you...";
+    int badgeWidth = water ? 7 * ((int)strlen(badge) + 2) + 8 : 0;
+    int x = (320 - badgeWidth - 7 * (int)strlen(text)) / 2;
+    int y = water ? 160 : 167;
+    int bottom = y + (water ? 29 : 15);
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx* start = POLY_OPA_DISP;
+    Gfx* dl = Gfx_Open(start);
+    gSPDisplayList(OVERLAY_DISP++, dl);
+    gDPPipeSync(dl++);
+    Draw_Init2D(&dl);
+    gDPSetCombineMode(dl++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
+    gDPSetPrimColor(dl++, 0, 0, 0, 0, 0, 192);
+    gSPTextureRectangle(dl++, (x - 5) * 4, (y - 3) * 4, (325 - x) * 4, bottom * 4, 0, 0, 0, 0, 0);
+    gDPPipeSync(dl++);
+    gDPSetCombineMode(dl++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
+    if (water)
+    {
+        FontCustom_DrawChar(&dl, x, 167, '(');
+        gDPPipeSync(dl++);
+        if (sReturnReason == ENTR_RETURN_SWIM_OOT)
+        {
+            gDPSetPrimColor(dl++, 0, 0, 96, 255, 240, 255);
+        }
+        else
+        {
+            gDPSetPrimColor(dl++, 0, 0, 255, 144, 208, 255);
+        }
+        FontCustom_DrawStr(&dl, x + 7, 167, badge);
+        gDPPipeSync(dl++);
+        gDPSetPrimColor(dl++, 0, 0, 255, 255, 255, 255);
+        FontCustom_DrawChar(&dl, x + badgeWidth - 15, 167, ')');
+        x += badgeWidth;
+    }
+    FontCustom_DrawStr(&dl, x, y, text);
+    if (water)
+        FontCustom_DrawStr(&dl, x, y + 14, "for you to swim...");
+    gSPEndDisplayList(dl++);
+    Gfx_Close(start, dl);
+    POLY_OPA_DISP = dl;
+    CLOSE_DISPS();
+}
 
 void Entrance_InitWaterReturn(PlayState* play)
 {
+    sReturnReason = gComboCtx.entranceReturnReason;
+    gComboCtx.entranceReturnReason = ENTR_RETURN_NONE;
+    sReturnFrames = sReturnReason ? 80 : 0;
     sWaterReturn = gComboCtx.waterReturn;
     gComboCtx.waterReturn = ENTR_INVALID;
     sArrivalRoom = play->roomCtx.curRoom.num;

@@ -458,6 +458,11 @@ void OotForm_Use(PlayState* play, Player* player, u8 item)
     sTransformFrame = 1;
 }
 
+int OotForm_IsTransformingToZora(void)
+{
+    return sTransformFrame && sTarget == ITEM_OOT_FORM_ZORA;
+}
+
 int OotForm_CutsceneFrame(void)
 {
     if (sFastHold)

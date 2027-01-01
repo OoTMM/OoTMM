@@ -393,17 +393,18 @@ static const char* kRustyKeysNamesMm[] = {
 
 void menuInit()
 {
+    const int extraDungeons = Config_Flag(CFG_ER_DOORS_MIX_ROOMS) || Config_Flag(CFG_ER_DUNGEONS);
     gDungeonDefCount = 0;
 
     if (!Config_Flag(CFG_ONLY_MM))
         for (int i = 0; i < ARRAY_COUNT(kDungeonDefsOot); ++i)
-            if (kDungeonDefsOot[i].id != SCE_OOT_GANON_TOWER || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+            if (kDungeonDefsOot[i].id != SCE_OOT_GANON_TOWER || extraDungeons)
                 addDefs(kDungeonDefsOot + i, 1);
     if (!Config_Flag(CFG_ONLY_OOT))
         for (int i = 0; i < ARRAY_COUNT(kDungeonDefsMm); ++i)
-            if (kDungeonDefsMm[i].id != MM_KEY_POOL_IST || Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
+            if (kDungeonDefsMm[i].id != MM_KEY_POOL_IST || extraDungeons)
                 addDefs(kDungeonDefsMm + i, 1);
-    if (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && !Config_Flag(CFG_ONLY_OOT))
+    if (extraDungeons && !Config_Flag(CFG_ONLY_OOT))
         for (int i = 0; i < ARRAY_COUNT(kSideDungeonsMm); ++i)
             addDefs(kSideDungeonsMm + i, 1);
     addDefs(&kDungeonDataTokens, 1);
@@ -1090,7 +1091,7 @@ static void dungeonDataMm(DungeonData* out, const DungeonDef* def)
     out->keys = gMmSave.info.inventory.dungeonItems[def->id].maxKeys;
     out->bossKey = gMmSave.info.inventory.dungeonItems[def->id].bossKey;
     if (def->id == MM_KEY_POOL_IST)
-        out->bossKey = gMmSave.info.inventory.dungeonItems[3].bossKey;
+        out->bossKey = Config_Flag(CFG_ER_DOORS_MIX_ROOMS) && gMmSave.info.inventory.dungeonItems[3].bossKey;
     else if (def->dungeonId == DUNGEONID_TEMPLE_STONE_TOWER && Config_Flag(CFG_ER_DOORS_MIX_ROOMS))
         out->bossKey = 0;
     out->fairies = gMmSave.info.inventory.strayFairies[def->id];
@@ -1462,7 +1463,7 @@ static void printDungeonData(PlayState* play, int base, int index)
             dungeonDataMm(&data, def);
         else
             dungeonDataOot(&data, def);
-        if ((def->flags & DD_MAP_COMPASS) || (def->dungeonId >= 0 && Config_Flag(CFG_ER_DOORS_MIX_ROOMS)))
+        if ((def->flags & DD_MAP_COMPASS) || (def->dungeonId >= 0 && (Config_Flag(CFG_ER_DOORS_MIX_ROOMS) || Config_Flag(CFG_ER_DUNGEONS))))
         {
             if (data.map)
                 drawTexRGBA16_12x12(play, CK_PTR(CUSTOM_KEEP_SMALL_ICON_MAP), x + 104.f, y);

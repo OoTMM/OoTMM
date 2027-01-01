@@ -2758,6 +2758,50 @@ void comboEnemyBeginSpawnBatch(void)
     sDeferRoomActors = 1;
 }
 
+typedef struct
+{
+    u8 scene, room, slot, count;
+    struct { s16 id, params, x, z; } members[3];
+} EnemyTeam;
+
+static EnemyTeam sEnemyTeams[8] __attribute__((section(".data")));
+#if defined(GAME_OOT)
+EXPORT_SYMBOL(ENEMY_TEAMS_OOT, sEnemyTeams);
+#else
+EXPORT_SYMBOL(ENEMY_TEAMS_MM, sEnemyTeams);
+#endif
+
+static void spawnEnemyTeam(ActorContext* ctx, PlayState* play)
+{
+    for (u32 i = 0; i < ARRAY_COUNT(sEnemyTeams); ++i)
+    {
+        EnemyTeam* team = &sEnemyTeams[i];
+        if (!team->count)
+            break;
+        if (team->scene != play->sceneId || team->room != sListRoom || team->slot >= sRoomCount)
+            continue;
+        if (Flags_GetClear(play, sListRoom))
+            return;
+        for (u32 j = 0; j < team->count; ++j)
+        {
+            ActorEntry entry = sRoomList[team->slot];
+            entry.id = team->members[j].id;
+            entry.params = team->members[j].params;
+            entry.pos.x += team->members[j].x;
+            entry.pos.z += team->members[j].z;
+#if defined(GAME_MM)
+            entry.rot.x = 7;
+            entry.rot.z = 0x7f;
+#else
+            entry.rot.x = entry.rot.z = 0;
+#endif
+            if (!comboEnemyDynamicSpawn(ctx, &entry, play, 0xffff))
+                g.roomEnemyLackSoul = 1;
+        }
+        return;
+    }
+}
+
 void comboEnemyEndSpawnBatch(ActorContext* ctx, PlayState* play)
 {
     u8 previous = gCurrentSpawnActorNum;
@@ -2824,6 +2868,8 @@ void comboEnemyEndSpawnBatch(ActorContext* ctx, PlayState* play)
             gCurrentSpawnActorNum = slot;
             comboEnemySpawnRoomEntry(ctx, &sRoomList[slot], play);
         }
+    if (sAllocationRetryPhase && sEnemyTeams[0].count)
+        spawnEnemyTeam(ctx, play);
     sAllocationRetryPhase = sAllocationRetryPhase ? 2 : 0;
     gCurrentSpawnActorNum = previous;
 }

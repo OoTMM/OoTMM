@@ -194,7 +194,7 @@ spawns:
     - { room: 2, enemy: Biri, slots: [2, 3], spawnHabitat: air }
     - { room: 3, enemy: Biri, slots: [3], spawnOffset: [0, -61, 0], airOffset: [0, 0, 0] }
     - { room: 3, enemy: Shabom, slots: [10], spawnOffset: [-24, -39, -24], airOffset: [0, 1, 0] }
-    - { room: 4, enemy: Lizalfos, slots: [7], minibossEncounter: true, spawnHabitat: air }
+    - { room: 4, enemy: Lizalfos, slots: [7], minibossEncounter: true, spawnOffset: [0, -672, 0], airOffset: [0, 0, 0] }
     - { room: 5, enemy: Like Like, slots: [4], spawnHabitat: air, spawnOffset: [-7, -12, 17] }
     - { room: 5, enemy: Like Like, slots: [5], spawnHabitat: air }
     - { room: 6, enemy: Bari, slots: [0], spawnHabitat: air }
@@ -363,16 +363,17 @@ spawns:
     - { room: 3, enemy: Stalfos, slots: [5] }
     - { room: 3, enemy: Stalfos, slots: [6], spawnOffset: [0, 0, -8], airOffset: [0, 40, 0] }
     - { room: 6, enemy: Stalfos, slots: [2, 3, 4], encounter: OOT_MQ_WATER_BEFORE_DARK_LINK, unchanged: base_can_kill_stalfos }
-    - { room: 10, enemy: Lizalfos, slots: [0], minibossEncounter: true, spawnHabitat: air }
+    - { room: 10, enemy: Lizalfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -624, 0], airOffset: [0, 0, 0] }
     - { room: 14, enemy: Dodongo, slots: [1, 2, 3, 4], encounter: OOT_MQ_WATER_SIDE_LOOP_DODONGO, unchanged: base_can_kill_dodongos }
     - { room: 14, enemy: Dodongo, slots: [5], encounter: OOT_MQ_WATER_SIDE_LOOP_DODONGO, unchanged: base_can_kill_dodongos, spawnOffset: [0, 0, 4], airOffset: [0, 40, 0] }
     - { room: 14, enemy: Dodongo, slots: [6], encounter: OOT_MQ_WATER_SIDE_LOOP_DODONGO, unchanged: base_can_kill_dodongos }
     - { room: 14, enemy: Dodongo, slots: [7], encounter: OOT_MQ_WATER_SIDE_LOOP_DODONGO, unchanged: base_can_kill_dodongos, spawnOffset: [0, -36, 0], airOffset: [0, 4, 0] }
     - { room: 16, enemy: Stalfos, slots: [1] }
     - { room: 18, enemy: Spike, slots: [0], deny: chest-blockers, encounter: OOT_MQ_WATER_COMPASS_ROOM, unchanged: base_can_kill_spike_enemies }
-    - { room: 18, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_MQ_WATER_COMPASS_ROOM, unchanged: base_can_kill_lizalfos, spawnHabitat: air, spawnOffset: [0, -46, 0] }
+    - { room: 18, enemy: Lizalfos, slots: [1, 2], minibossEncounter: true, encounter: OOT_MQ_WATER_COMPASS_ROOM, unchanged: base_can_kill_lizalfos, spawnOffset: [0, -335, 0], airOffset: [0, -46, 0] }
     - { room: 19, enemy: Stalfos, slots: [0, 1, 2], deny: chest-blockers }
-    - { room: 20, enemy: Lizalfos, slots: [0, 1], minibossEncounter: true, spawnHabitat: air }
+    - { room: 20, enemy: Lizalfos, slots: [0], minibossEncounter: true, spawnOffset: [0, -236, 0], airOffset: [0, 0, 0] }
+    - { room: 20, enemy: Lizalfos, slots: [1], minibossEncounter: true, spawnOffset: [0, -532, 0], airOffset: [0, 0, 0] }
 
   OOT_TEMPLE_SPIRIT:
     - { room: 0, enemy: Armos, slots: [0, 1] }
@@ -459,7 +460,7 @@ spawns:
     - { room: 15, enemy: Stalfos, slots: [0, 1], encounter: OOT_MQ_SPIRIT_WALLMASTERS, unchanged: base_can_kill_stalfos }
     - { room: 15, enemy: Wallmaster, slots: [2, 7, 9, 11], encounter: OOT_MQ_SPIRIT_WALLMASTERS, unchanged: base_can_kill_wallmasters }
     - { room: 17, enemy: Beamos, slots: [6, 7, 8, 9], encounter: OOT_MQ_SPIRIT_BEAMOS, unchanged: base_can_kill_beamos }
-    - { room: 18, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true, spawnHabitat: air }
+    - { room: 18, enemy: Dinolfos, slots: [0, 1], minibossEncounter: true, spawnOffset: [0, -320, 0], airOffset: [0, 0, 0] }
     - { room: 19, enemy: Floormaster, slots: [0], encounter: OOT_MQ_SPIRIT_FLOORMASTER, unchanged: base_has_lens && base_can_kill_floormasters }
     - { room: 20, enemy: Iron Knuckle, slots: [5], minibossEncounter: true, encounter: OOT_MQ_SPIRIT_ADULT_KNUCKLE }
     - { room: 21, enemy: ReDead, slots: [0], deny: chest-blockers }
@@ -470,7 +471,7 @@ spawns:
     - { room: 23, enemy: Keese, slots: [2, 3, 4], spawnHabitat: air }
     - { room: 23, enemy: Keese, slots: [5], spawnOffset: [0, -108, 0], airOffset: [0, 0, 0] }
     - { room: 26, enemy: Torch Slug, slots: [0] }
-    - { room: 26, enemy: Dinolfos, slots: [1], minibossEncounter: true, spawnHabitat: air }
+    - { room: 26, enemy: Dinolfos, slots: [1], minibossEncounter: true, spawnOffset: [0, -200, 0], airOffset: [0, 0, 0] }
     - { room: 26, enemy: Bubble, slots: [6], spawnOffset: [0, -39, 0], airOffset: [0, 1, 0] }
     - { room: 26, enemy: Bubble, slots: [7], spawnHabitat: air }
     - { room: 27, enemy: Stalfos, slots: [7], encounter: OOT_MQ_SPIRIT_STALFOS, spawnOffset: [51, -20, 51], airOffset: [0, 0, 0], deny: wide-ground-enemies }
@@ -1059,7 +1060,7 @@ spawns:
     - { room: 6, enemy: Snapper, slots: [0], encounter: MM_WFT_MAP_ROOM_ENEMIES, unchanged: can_kill_snappers_flowers }
     - { room: 6, enemy: Snapper, slots: [2], encounter: MM_WFT_MAP_ROOM_ENEMIES, unchanged: can_kill_snappers_flowers, airOffset: [0, 33, 0] }
     - { room: 6, enemy: Snapper, slots: [1], deny: chest-blockers, encounter: MM_WFT_MAP_ROOM_ENEMIES, unchanged: can_kill_snappers_flowers }
-    - { room: 7, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_WFT_BOW_ROOM_ENEMIES, unchanged: can_kill_dinolfos, spawnHabitat: air, spawnOffset: [0, -413, 0] }
+    - { room: 7, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_WFT_BOW_ROOM_ENEMIES, unchanged: can_kill_dinolfos, spawnOffset: [0, -413, 0], airOffset: [0, -413, 0] }
     - { room: 9, enemy: Boe, slots: [1], encounter: MM_WFT_DARK_ROOM_ENEMIES, unchanged: can_kill_boes, spawnOffset: [12, 0, 0], airOffset: [12, 24, 0] }
     - { room: 9, enemy: Boe, slots: [2], encounter: MM_WFT_DARK_ROOM_ENEMIES, unchanged: can_kill_boes }
     - { room: 9, enemy: Boe, slots: [3, 4], encounter: MM_WFT_DARK_ROOM_ENEMIES, unchanged: can_kill_boes, spawnOffset: [0, 0, 12], airOffset: [0, 40, 12] }
@@ -1466,9 +1467,9 @@ spawns:
     - { room: 0, enemy: Guay, slots: [6], spawnOffset: [24, -64, -24], airOffset: [0, 0, 0] }
 
   MM_SECRET_SHRINE:
-    - { room: 2, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos, spawnHabitat: air, spawnOffset: [0, -421, 0] }
-    - { room: 2, enemy: Dinolfos, slots: [1], minibossEncounter: true, deny: chest-blockers, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos, spawnHabitat: air, spawnOffset: [0, -417, 0] }
-    - { room: 2, enemy: Dinolfos, slots: [2], minibossEncounter: true, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos, spawnHabitat: air, spawnOffset: [11, -411, 21] }
+    - { room: 2, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos, spawnOffset: [0, -421, 0], airOffset: [0, -421, 0] }
+    - { room: 2, enemy: Dinolfos, slots: [1], minibossEncounter: true, deny: chest-blockers, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos, spawnOffset: [0, -417, 0], airOffset: [0, -417, 0] }
+    - { room: 2, enemy: Dinolfos, slots: [2], minibossEncounter: true, encounter: MM_SECRET_SHRINE_DINOLFOS, unchanged: soul_dinolfos, spawnOffset: [11, -411, 21], airOffset: [11, -411, 21] }
 
   MM_WOODS_MYSTERY:
     - { room: 3, enemy: Snapper, slots: [0] }
@@ -1477,7 +1478,7 @@ spawns:
     - { room: 7, enemy: Snapper, slots: [0] }
 
   MM_MOON_LINK:
-    - { room: 1, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_MOON_DINOLFOS, spawnHabitat: air }
+    - { room: 1, enemy: Dinolfos, slots: [0], minibossEncounter: true, encounter: MM_MOON_DINOLFOS, spawnOffset: [0, -400, 0], airOffset: [0, 0, 0] }
     - { room: 3, enemy: Iron Knuckle, slots: [1], minibossEncounter: true, deny: chest-blockers, encounter: MM_MOON_IRON_KNUCKLE }
 
 # A scripted encounter can control several locations. A missing slot means the whole room.
@@ -5103,13 +5104,13 @@ policies:
     encounter: { key: oot-gold-61-078, enemy: Gold Skulltula, spawnOffset: [0, 0, 60] }
     rooms:
       - { scene: OOT_DEATH_MOUNTAIN_CRATER, room: 1, slots: [26] }
-    allow: [all-enemies]
+    allow: [quick-kills]
 
   "oot/Death Mountain Crater GS Crate - Gold Skulltula":
     encounter: { key: oot-gold-61-07f, enemy: Gold Skulltula, spawnOffset: [31, 0, 51] }
     rooms:
       - { scene: OOT_DEATH_MOUNTAIN_CRATER, room: 1, slots: [38] }
-    allow: [all-enemies]
+    allow: [quick-kills]
 
   "oot/Goron City GS Maze - Gold Skulltula":
     encounter: { key: oot-gold-62-07e, enemy: Gold Skulltula, deny: chest-blockers, spawnOffset: [-12, 0, 60], airOffset: [0, 40, 60] }

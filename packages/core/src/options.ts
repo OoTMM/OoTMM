@@ -2,6 +2,7 @@ import type { Cosmetics } from './cosmetics';
 import type { OptionRandomSettings } from './random-settings';
 import type { Settings } from './settings';
 
+import { applyEnemySpawnPreset } from './enemies';
 import { randString } from './random';
 import { makeSettings } from './settings';
 import { makeCosmetics } from './cosmetics';
@@ -36,7 +37,7 @@ export const options = (opts: OptionsInput): Options => {
     newOpts.seed = randString();
   }
 
-  newOpts.settings = makeSettings(opts.settings || {});
+  newOpts.settings = applyEnemySpawnPreset(makeSettings(opts.settings || {}));
   newOpts.cosmetics = makeCosmetics(opts.cosmetics || {});
   newOpts.random = makeRandomSettings(opts.random || {});
 

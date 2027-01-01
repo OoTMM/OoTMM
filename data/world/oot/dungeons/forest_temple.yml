@@ -280,13 +280,13 @@
     "Forest Temple Well Hole to Garden East":
       access: "event(FOREST_WELL) || can_swim"
       carry:
-        enter: "event(FOREST_WELL_DRY_ON_ENTRY)"
+        enter: "event(FOREST_WELL)"
         exit: "false"
       vanilla: "true"
     "Forest Temple Well Hole to Garden West":
       access: "event(FOREST_WELL) || can_swim"
       carry:
-        enter: "event(FOREST_WELL_DRY_ON_ENTRY)"
+        enter: "event(FOREST_WELL)"
         exit: "false"
       vanilla: "true"
   dungeon: Forest

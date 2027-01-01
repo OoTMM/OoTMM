@@ -108,6 +108,12 @@ const align = (n: number) => Math.ceil(n / 16) * 16;
 
 export const enemyMemoryBuildBounds = facts.buildBounds;
 
+export function mmHorseObjectReserve(scene: number, horse: boolean) {
+  if (horse || [0x35, 0x6a, 0x41, 0x42].includes(scene))
+    return 1;
+  return [0x2d, 0x40, 0x45, 0, 0x37, 0x38, 0x22, 0x53, 0x1c].includes(scene) ? 0x80000000 : 0;
+}
+
 export const enemySceneObjectBounds = facts.mmObjectBounds;
 
 export const enemyScriptedRootOffsets = facts.scriptedRoots;
@@ -158,7 +164,16 @@ export function enemyScriptedControllerCost(): EnemyMemoryCost {
   return scriptedControllerCost;
 }
 
-export type EnemyMemoryOptions = OotFormOptions & EnemyRoomOptions & {
+type DoorHintOptions = Partial<Pick<Settings, 'erDoors' | 'erDoorsMoon'>>;
+
+export function doorHintFlags(settings: DoorHintOptions) {
+  return {
+    ER_DOORS_HINTS: !!settings.erDoors && settings.erDoors !== 'none' && settings.erDoors !== 'ownDungeon',
+    ER_DOORS_MOON_HINTS: settings.erDoors === 'mixedDungeons' && !!settings.erDoorsMoon,
+  };
+}
+
+export type EnemyMemoryOptions = OotFormOptions & EnemyRoomOptions & DoorHintOptions & {
   mmModelReserve?: number;
   gerudoFortress?: Settings['gerudoFortress'];
   soulsEnemyLens?: 'none' | 'always' | 'lens';
@@ -189,7 +204,8 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     return cached;
   const shared: Record<string, number> = {};
 
-  shared.enemyUtilityModule = ENEMY_UTILITY_MODULE_BYTES;
+  if (previews)
+    shared.enemyUtilityModule = ENEMY_UTILITY_MODULE_BYTES;
   const finish = (cost: EnemyMemoryCost): EnemyMemoryCost => {
     const previewKey = game + '/' + (actorId === BOSS_REMAINS ? bossRemainsPreviewId(params) : actorId);
     const size = previews ? ENEMY_SOUL_PREVIEW_MEMORY[previewKey] : 0;
@@ -326,11 +342,14 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
       instances += members * port.instance;
       actors += members;
     }
-    instances += 0x3000;
+    instances += standaloneName === 'Igos' && host === 'mm' ? port.instance : 0x3000;
     actors++;
     return finish({ shared, instances, actors, dynamicCollisions });
   }
   let count = 1;
+  const floormaster = actorId === (game === 'oot' ? 0x8e : 0x4a);
+  if (floormaster && (params & 0x7fff) !== 0x10)
+    count = 3;
   if (game === 'mm' && actorId === 0x23f && params === 0)
     count = 11;
   if ((game === 'oot' && actorId === 0x91 || game === 'mm' && actorId === 0x1e8) && ((params >>> 8) & 3) === 0)
@@ -371,7 +390,7 @@ export function enemyMemoryCost(host: Game, game: Game, actorId: number, params:
     models: Record<string, number>;
   }>)[`${game}/${actorId}`];
   if (legacy && !peahatLarva) {
-    const groups = game === 'oot' && [0x35, 0xde, 0x91].includes(actorId) ? 1 : count;
+    const groups = game === 'oot' && [0x35, 0xde, 0x91, 0x8e].includes(actorId) ? 1 : count;
     instances = Math.max(instances, groups * legacy.instanceBytes + (legacy.supportInstanceBytes ?? 0) + (legacy.nativeSupportInstanceBytes ?? 0));
     for (const [key, size] of Object.entries(legacy.code))
       shared[`code/${key}`] = Math.max(shared[`code/${key}`] ?? 0, size);

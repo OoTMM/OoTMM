@@ -99,7 +99,7 @@
   events:
     BLUE_FIRE: "has_bottle && event(ICE_MQ_MAP_STALAGMITES)"
     ICE_MQ_MAP_STALAGMITES: "true" #Need to get past ice stalagmites to reach Blue Fire, trivial until action shuffle is implemented as we can roll between them (albeit finnickly).
-    ICE_MQ_MAP_SWITCH: "has_weapon || has_bombs || can_use_mask_blast || has_bombchu || can_use_bow || can_use_slingshot || can_hookshot || can_use_sticks || can_hammer || can_boomerang" #Many ways to hit crystal switch
+    ICE_MQ_MAP_SWITCH: "has_weapon || has_bombs || can_use_mask_blast || has_bombchu || can_use_bow || can_use_slingshot || can_hookshot || can_use_sticks || can_hammer || can_boomerang"
   locations:
     "MQ Ice Cavern Map Chest": "event(ICE_MQ_MAP_SWITCH) && has_blue_fire"
     "MQ Ice Cavern Icicle Map Room 1": "break_icicle_ice_cavern"
@@ -153,7 +153,7 @@
     "Ice Cavern Vanilla Push Block Room Scarecrow Ledge": "climb_anywhere || hookshot_anywhere || scarecrow_hookshot || (is_adult && trick(OOT_MQ_ICE_SCARE_NOTHING)) || (has_hover_boots && (can_longshot || (is_adult && trick(OOT_MQ_ICE_SCARE_HOVER))))"
   events:
     BLUE_FIRE: "has_bottle && (climb_anywhere || hookshot_anywhere || can_play_time)"
-    ICE_MQ_SECOND_CRYSTAL: "has_ranged_weapon || has_explosives || (is_adult && (has(SWORD_BIGGORON) || can_use_mask_blast))" #Biggoron Jump Slash as Adult hits it, so does Adult Blast Mask.
+    ICE_MQ_SECOND_CRYSTAL: "has_ranged_weapon || has_explosives || (is_adult && (has(SWORD_BIGGORON) || can_use_mask_blast))"
   locations:
     "MQ Ice Cavern GS Clear Blocks": "gs && event(ICE_MQ_SECOND_CRYSTAL) && can_damage_skull"
     "MQ Ice Cavern Red Ice Block Room 1": "has_blue_fire && (is_adult || hookshot_anywhere || climb_anywhere || (can_play_time && has_hover_boots))"

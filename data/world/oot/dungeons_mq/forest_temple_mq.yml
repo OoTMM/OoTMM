@@ -311,8 +311,7 @@
         enter: "true"
         exit: "true"
   events:
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows"
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
+    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY: "has_fire_arrows"
 
 "Forest Temple West Garden Pillar With Items":
   dungeon: Forest
@@ -343,8 +342,7 @@
     "Forest Temple West Garden Ground Area": "true"
     "Forest Temple West Garden Upper Ledge Hallway": "can_use_deku_flower || hookshot_anywhere"
   events:
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows"
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
+    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY: "has_fire_arrows"
   locations:
     "MQ Forest Temple GS West Garden": "gs && can_damage_skull"
 
@@ -354,7 +352,7 @@
     "Forest Temple West Garden Upper Ledge Hallway": "hookshot_anywhere || climb_anywhere"
     "Forest Temple West Garden Pillar With Items": "hookshot_anywhere || climb_anywhere"
     "Forest Temple West Garden Ledge Above Well": "true"
-    "Forest Temple West Garden Webbed Alcove": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT) && (can_kill_skulltulas || (is_child && can_use_mask_stone))" # 5% of the time, adult link with stone mask gets knocked down. 95% of the time he gets knocked INTO the alcove.
+    "Forest Temple West Garden Webbed Alcove": "event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY) && (can_kill_skulltulas || (is_child && can_use_mask_stone))" # 5% of the time, adult link with stone mask gets knocked down. 95% of the time he gets knocked INTO the alcove.
   transitions:
     "MQ Forest Temple West Garden Ground Area Hole to Gardens Well":
       access: "underwater_walking || event(FOREST_MQ_DRAIN_WELL) || (can_breathe_underwater && can_dive_big)"
@@ -367,13 +365,12 @@
         enter: "true"
         exit: "true"
   events:
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire_arrows" #Maybe another way to destroy web with glitches?
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire_arrows"
+    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY: "has_fire_arrows" #Maybe another way to destroy web with glitches?
 
 "Forest Temple West Garden Webbed Alcove":
   dungeon: Forest
   exits:
-    "Forest Temple West Garden Ground Area": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT) || trick(OOT_PASS_COLLISION)"
+    "Forest Temple West Garden Ground Area": "event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY) || trick(OOT_PASS_COLLISION)"
   transitions:
     "MQ Forest Temple West Garden Door to Garden Link Room":
       access: "true"
@@ -381,8 +378,7 @@
         enter: "true"
         exit: "true"
   events:
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire" # These events will be a problem in door rando
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire" # since we have one event, one temp flag and two webs in two different rooms.
+    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY: "has_fire"
 
 "Forest Temple Linking Room Between Gardens Behind Web":
   dungeon: Forest
@@ -395,15 +391,14 @@
         enter: "true"
         exit: "true"
   events:
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && has_fire"
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && has_fire"
+    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY: "has_fire"
 
 "Forest Temple Linking Room Between Gardens":
   resources:
     has_fire: "true"
   dungeon: Forest
   exits:
-    "Forest Temple Linking Room Between Gardens Behind Web": "temp_flag_event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD, FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT)"
+    "Forest Temple Linking Room Between Gardens Behind Web": "event(FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY)"
   transitions:
     "MQ Forest Temple Garden Link Room Door to East Garden":
       access: "true"
@@ -411,20 +406,19 @@
         enter: "true"
         exit: "true"
   events:
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_CHILD: "is_child && (can_use_din || has_arrows || has_sticks)"
-    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY_ADULT: "is_adult && (can_use_din || has_arrows || has_sticks)"
+    FOREST_MQ_WEST_GARDEN_HIGH_WEB_DESTROY: "can_use_din || can_use_bow || can_use_sticks"
 
 "Forest Temple Gardens Well":
   transitions:
     "MQ Forest Temple Gardens Well Hole to East Garden Ground Area":
       access: "can_swim || event(FOREST_MQ_DRAIN_WELL) || longshot_anywhere"
       carry:
-        enter: "event(FOREST_WELL_DRY_ON_ENTRY)"
+        enter: "event(FOREST_MQ_DRAIN_WELL)"
         exit: "false"
     "MQ Forest Temple Gardens Well Hole to West Garden Ground Area":
       access: "can_swim || event(FOREST_MQ_DRAIN_WELL) || can_longshot"
       carry:
-        enter: "event(FOREST_WELL_DRY_ON_ENTRY)"
+        enter: "event(FOREST_MQ_DRAIN_WELL)"
         exit: "false"
   dungeon: Forest
   exits:

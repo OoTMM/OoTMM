@@ -333,8 +333,16 @@ function silverPuzzles(world: World) {
 }
 
 function dungeonItemsForWorld(world: World, settings: Settings): Record<string, Item[]> {
-  if (!world.roomExchanges)
-    return DUNGEON_ITEMS;
+  if (!world.roomExchanges) {
+    if (settings.erDungeons === 'none')
+      return DUNGEON_ITEMS;
+    // Without mixed rooms, each tower shares its placement pool with its other half.
+    return {
+      ...DUNGEON_ITEMS,
+      Ganon: [...DUNGEON_ITEMS.Ganon, Items.OOT_MAP_TOWER],
+      ST: [...DUNGEON_ITEMS.ST, Items.MM_MAP_IST],
+    };
+  }
   if (settings.silverRupeeShuffle !== 'ownDungeon' || !world.roomExchanges.length)
     return MIXED_DUNGEON_ITEMS;
 

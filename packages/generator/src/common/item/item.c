@@ -217,7 +217,8 @@ void comboSyncItems(void)
 
     if (Config_Flag(CFG_SHARED_MAGIC))
     {
-        gForeignSave.info.playerData.magic = gSave.info.playerData.magic;
+        gForeignSave.info.playerData.magic = gSave.info.playerData.isMagicAcquired &&
+            gForeignSave.info.playerData.isMagicAcquired ? gSave.info.playerData.magic : 0;
 #if defined(GAME_OOT)
         if (gCustomSave.chateauActive)
         {
