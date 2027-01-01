@@ -465,7 +465,7 @@
         enter: "false"
         exit: "false"
   exits:
-    "Water Temple Large Pit Room Door to Main Room":
+    "Water Temple Large Pit Near Main Room":
       access: "can_hookshot"
       carry:
         enter: "false"
