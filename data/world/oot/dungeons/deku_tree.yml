@@ -136,7 +136,7 @@
   events:
     DEKU_BURN_WEB_BASEMENT: "has_fire_or_sticks"
     SEEDS: "is_child && can_cut_grass"
-    ARROWS: "is_adult && can_cut_grass" ## You can climb up and down the vines to respawn the deku baba for nuts and sticks, but that sounds annoying
+    ARROWS: "is_adult && can_cut_grass"
   locations:
     "Deku Tree Basement Chest": "true"
     "Deku Tree GS Basement Gate": "gs && can_damage_skull"
