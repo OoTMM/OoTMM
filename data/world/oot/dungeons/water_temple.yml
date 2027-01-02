@@ -140,12 +140,12 @@
     WATER_LEVEL_RESET: "true"
   exits:
     "Water Temple Main 3F": "true"
-## transitions:
-##   "Water Temple Main Room Upper Door to Elevator Room":
-##      access: "true" # Leaving this here in case you can't just remove a transition like this. The door is always locked, so you can never take the door this way.
-##      carry:
-##        enter: "true"
-##        exit: "true"
+  transitions:
+    "Water Temple Main Room Upper Door to Elevator Room":
+      access: "false" # The door gets barred behind you, so you can never enter the door from this side.
+      carry:
+        enter: "true"
+        exit: "false"
 
 "Water Temple Main Near Passage to Ruto Room":
   dungeon: Water
