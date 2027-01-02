@@ -2,44 +2,71 @@
   dungeon: Water
   exits:
     "Lake Hylia Near Water Temple": "can_swim_or_sink"
-    "Water Temple Main": "can_swim || (hookshot_anywhere && has_iron_boots)"
+    "Water Temple Main 3F": "can_swim || (hookshot_anywhere && has_iron_boots)"
 
-"Water Temple Main":
-  resources:
-    has_fire: "true"
+"Water Temple Main 3F":
   dungeon: Water
+  transitions:
+    "Water Temple Main Room Door to Large Pit Room":
+      access: "event(WATER_LEVEL_RESET) && (is_adult || can_swim || can_use_ice_arrow_platforms || can_form_deku || air_movement || hookshot_anywhere)"
+      carry:
+        enter: "false"
+        exit: "false"
   exits:
     "GLOBAL": "true"
-    "Water Temple": "true"
+    "Water Temple": "(can_longshot && can_swim_or_sink) || has_hover_boots || (event(WATER_LEVEL_RESET) && (can_swim || can_use_ice_arrow_platforms || can_form_deku || hookshot_anywhere))"
     "Water Temple Main Ledge": "(is_adult && (has_hover_boots || air_movement)) || hookshot_anywhere"
-    "Water Temple Past Main Room Block": "event(LOW_WATER_BLOCK) && can_dive_small"
+    "Water Temple Outside Antichamber Room": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement) || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && has_scale_bronze)) && event(WATER_LEVEL_RESET)) || climb_anywhere || longshot_anywhere"
+    "Water Temple Main Near Upper Corridor": "((can_swim || can_form_deku || can_use_ice_arrow_platforms) && event(WATER_LEVEL_RESET)) || has_hover_boots || hookshot_anywhere"
+    "Water Temple Main 2F": "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE) || (event(WATER_LEVEL_RESET) && (can_form_zora || (has_iron_boots && can_swim)))"
+    "Water Temple Main 1F": "event(WATER_LEVEL_LOW) || underwater_walking"
+    "Water Temple Main Near Passage to Ruto Room": "has_tunic_zora && can_longshot && trick(OOT_WATER_LONGSHOT) && can_swim"
+    "Water Temple Main Near Elevator Lower": "event(WATER_LEVEL_MIDDLE)"
+
+"Water Temple Main 2F":
+  resources:
+    has_fire: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
+  dungeon: Water
   transitions:
-    "Water Temple Main Passage to Ruto Room":
-      access: "underwater_walking || (has_tunic_zora && can_longshot && trick(OOT_WATER_LONGSHOT) && can_swim) || event(WATER_LEVEL_LOW)"
-      carry:
-        enter: "event(WATER_LEVEL_LOW)"
-        exit: "false"
     "Water Temple Main Passage to Compass Room":
       access: "(has_tunic_zora && can_hookshot_underwater) || (event(WATER_LEVEL_LOW) && (can_hookshot || climb_anywhere))"
       carry:
         enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
         exit: "false"
-    "Water Temple Main Passage to Cage Room":
-      access: "underwater_walking || event(WATER_LEVEL_LOW)"
-      carry:
-        enter: "event(WATER_LEVEL_LOW)"
-        exit: "false"
     "Water Temple Main Passage to Corridor":
-      access: "(((can_longshot || has_hover_boots || can_form_deku || hookshot_anywhere || (is_adult && air_movement)) && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))) || (can_use_ice_arrow_platforms && event(WATER_LEVEL_MIDDLE))) && can_hit_eye_switch"
+      access: "(((can_longshot || has_hover_boots || hookshot_anywhere || (is_adult && air_movement)) && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))) || ((can_use_ice_arrow_platforms || can_form_deku) && event(WATER_LEVEL_MIDDLE))) && can_hit_eye_switch"
       carry:
         enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
         exit:
           carried: "has_hover_boots"
           burning_stick: "false"
-    "Water Temple Main Room Door to Large Pit Room":
-      access: "event(WATER_LEVEL_RESET)"
+    "Water Temple Main Room Upper Door to Center Room":
+      access: "(event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)) && (can_use_din || can_use_bow)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
+  exits:
+    "Water Temple Main 3F": "(event(WATER_LEVEL_RESET) && (can_swim || (has_iron_boots && hookshot_anywhere)) || ((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)) && hookshot_anywhere)"
+    "Water Temple Main 1F": 
+      access: "event(WATER_LEVEL_LOW) || underwater_walking"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "false"
+    "Water Temple Main Near Elevator Lower":
+      access: "event(WATER_LEVEL_MIDDLE) && (is_adult || can_swim || can_use_ice_arrow_platforms || can_form_deku || air_movement || hookshot_anywhere)" ## Adult can grab the ledge to the door from the middle without swim but child can't.
       carry:
         enter: "false"
+        exit: "false"
+
+"Water Temple Main 1F":
+  resources:
+    has_fire: "event(WATER_LEVEL_LOW)"
+  dungeon: Water
+  transitions:
+    "Water Temple Main Passage to Cage Room":
+      access: "underwater_walking || event(WATER_LEVEL_LOW)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
         exit: "false"
     "Water Temple Main Room Door to Water Current Room (Waterfalls)":
       access: "can_breathe_underwater && (((can_longshot || can_use_ice_arrow_platforms || can_form_deku || climb_anywhere) && can_swim) || hookshot_anywhere) && (can_sink || (event(WATER_LEVEL_LOW) && can_swim))"
@@ -51,28 +78,16 @@
       carry:
         enter: "false"
         exit: "false"
-    "Water Temple Main Room Upper Door to Center Room":
-      access: "(event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)) && (can_use_din || can_use_bow)"
-      carry:
-        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
-        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
-    "Water Temple Main Room Door to Pre-Boss Room":
-      access: "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement) || (trick(OOT_WATER_BOSSBOOTS) && is_adult && has_iron_boots && has_scale_bronze)) && event(WATER_LEVEL_RESET)) || climb_anywhere || longshot_anywhere"
-      carry:
-        enter: "false"
-        exit: "false"
-    "Water Temple Main Room Lower Door to Elevator Room":
-      access: "event(WATER_LEVEL_MIDDLE)"
-      carry:
-        enter: "false"
-        exit: "false"
+  exits:
+    "Water Temple Main 2F": "((event(WATER_LEVEL_RESET) || event(WATER_LEVEL_MIDDLE)) && (can_swim || (has_iron_boots && hookshot_anywhere)) || (event(WATER_LEVEL_LOW) && hookshot_anywhere)"
+    "Water Temple Main Near Passage to Ruto Room": "underwater_walking || event(WATER_LEVEL_LOW)"
+    "Water Temple Main Near Upper Corridor": "event(WATER_LEVEL_LOW) && climb_anywhere" ## This should handle connecting from 1F to the upper floors with climb_anywhere
+    "Water Temple Past Main Room Block": "event(LOW_WATER_BLOCK) && can_dive_small"
   events:
     LOW_WATER_BLOCK: "event(WATER_LEVEL_LOW) && has_goron_bracelet"
   locations:
     "Water Temple Pot Main Room Near Block 1": "event(WATER_LEVEL_LOW) || can_hookshot_underwater || can_form_zora"
     "Water Temple Pot Main Room Near Block 2": "event(WATER_LEVEL_LOW) || can_hookshot_underwater || can_form_zora"
-    "Water Temple Pot Main Room Near Boss 1": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement)) && event(WATER_LEVEL_RESET)) || climb_anywhere"
-    "Water Temple Pot Main Room Near Boss 2": "((can_longshot || can_use_ice_arrow_platforms || (can_form_deku && air_movement)) && event(WATER_LEVEL_RESET)) || climb_anywhere"
 
 "Water Temple Past Main Room Block":
   dungeon: Water
@@ -83,7 +98,7 @@
         enter: "false"
         exit: "false"
   exits:
-    "Water Temple Main":
+    "Water Temple Main 1F":
       access: "(event(LOW_WATER_BLOCK) && (can_hookshot_underwater || (can_swim && (event(WATER_LEVEL_MIDDLE) || event(WATER_LEVEL_RESET) || climb_anywhere)))) || ((event(WATER_LEVEL_MIDDLE) || event(WATER_LEVEL_RESET)) && (can_form_zora || (has_iron_boots && has_strength_raw(1) && (can_swim || hookshot_anywhere))))"
       carry:
         enter: "false"
@@ -124,47 +139,64 @@
   events:
     WATER_LEVEL_RESET: "true"
   exits:
-    "Water Temple Main": "true"
-  transitions:
-    "Water Temple Main Ledge Passage to Corridor":
-      access: "true"
-      carry:
-        enter: "true"
-        exit: "true"
-      vanilla: "false"
-    "Water Temple Main Room Upper Door to Elevator Room":
-      access: "true"
-      carry:
-        enter: "true"
-        exit: "true"
+    "Water Temple Main 3F": "true"
+## transitions:
+##   "Water Temple Main Room Upper Door to Elevator Room":
+##      access: "true" # Leaving this here in case you can't just remove a transition like this. The door is always locked, so you can never take the door this way.
+##      carry:
+##        enter: "true"
+##        exit: "true"
 
-"Water Temple Ruto Room":
+"Water Temple Main Near Passage to Ruto Room":
+  dungeon: Water
+  transitions:
+    "Water Temple Main Passage to Ruto Room":
+      access: "can_swim_or_sink || event(WATER_LEVEL_LOW)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "false"
+  exits:
+    "Water Temple Main 1F":
+      access: "can_swim_or_sink || event(WATER_LEVEL_LOW)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW)"
+        exit: "event(WATER_LEVEL_LOW)"
+
+"Water Temple Ruto Room Bottom":
   resources:
     has_fire: "event(WATER_LEVEL_LOW)"
   dungeon: Water
   transitions:
     "Water Temple Ruto Room Passage to Main":
-      access: "true"
+      access: "event(WATER_LEVEL_LOW) || can_swim_or_sink"
       carry:
         enter: "event(WATER_LEVEL_LOW)"
         exit: "event(WATER_LEVEL_LOW)"
       vanilla: "false"
-    "Water Temple Ruto Room Door to Map Room":
-      access: "event(WATER_LEVEL_RESET) || climb_anywhere || longshot_anywhere"
-      carry:
-        enter: "true"
-        exit: "false"
     "Water Temple Ruto Room Door to Shell Blade Room":
       access: "event(WATER_LEVEL_LOW) && (can_use_bow || has_fire)"
       carry:
         enter: "event(WATER_LEVEL_LOW)"
         exit: "event(WATER_LEVEL_LOW)"
-  events:
-    WATER_LEVEL_LOW: "song_event(0x0b)"
+  exits:
+    "Water Temple Ruto Room Top": "event(WATER_LEVEL_RESET) || climb_anywhere || longshot_anywhere"
   locations:
-    "Water Temple Bombable Chest": "(event(WATER_LEVEL_MIDDLE) || (event(WATER_LEVEL_LOW) && (climb_anywhere || longshot_anywhere))) && has_explosives"
+    "Water Temple Bombable Chest": "((event(WATER_LEVEL_MIDDLE) || (event(WATER_LEVEL_LOW) && (climb_anywhere || longshot_anywhere))) && (has_explosives || can_use_mask_blast)) || (event(WATER_LEVEL_RESET) && has_iron_boots && (has_scale_bronze || longshot_anywhere) && can_use_mask_blast)"
     "Water Temple Pot Ruto Room 1": "event(WATER_LEVEL_LOW) || can_hookshot_underwater || can_form_zora"
     "Water Temple Pot Ruto Room 2": "event(WATER_LEVEL_LOW) || can_hookshot_underwater || can_form_zora"
+
+"Water Temple Ruto Room Top":
+  dungeon: Water
+  transitions:
+    "Water Temple Ruto Room Door to Map Room":
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "false"
+  exits:
+    "Water Temple Ruto Room Bottom": "event(WATER_LEVEL_LOW) || underwater_walking"
+  events:
+    WATER_LEVEL_LOW: "song_event(0x0b)"
 
 "Water Temple Map Room":
   dungeon: Water
@@ -259,7 +291,20 @@
   locations:
     "Water Temple Dragon Chest": "(can_hookshot_underwater && (can_swim || hookshot_anywhere)) || can_form_zora"
 
-"Water Temple Elevator":
+"Water Temple Main Near Elevator Lower":
+  dungeon: Water
+  transitions:
+    "Water Temple Main Room Lower Door to Elevator Room":
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  exits:
+    "Water Temple Main 3F": "event(WATER_LEVEL_RESET) && can_swim"
+    "Water Temple Main 2F": "event(WATER_LEVEL_MIDDLE) && (is_adult || can_swim || can_use_ice_arrow_platforms || can_form_deku || air_movement || can_hookshot)"
+    "Water Temple Main 1F": "(event(WATER_LEVEL_RESET) && can_sink) || event(WATER_LEVEL_LOW)"
+
+"Water Temple Elevator Lower":
   dungeon: Water
   transitions:
     "Water Temple Elevator Room Lower Door to Main Room":
@@ -267,31 +312,68 @@
       carry:
         enter: "false"
         exit: "false"
+  exits:
+    "Water Temple Elevator Upper": "has_ranged_weapon || has_explosives"
+
+"Water Temple Elevator Upper":
+  dungeon: Water
+  transitions:
     "Water Temple Elevator Room Upper Door to Main Room":
-      access: "has_ranged_weapon || has_explosives"
+      access: "true"
       carry:
         enter: "true"
         exit: "true"
+  exits:
+    "Water Temple Elevator Lower": 
+      access: "true"
+      carry:
+        enter: "true"
+        exit: "false"
 
-"Water Temple Corridor":
+"Water Temple Corridor Before Block":
+  dungeon: Water
+  transitions:
+    "Water Temple Corridor Passage to Main":
+      access: "can_swim_or_sink || event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
+      carry:
+        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
+        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
+      vanilla: "false"
+  exits:
+    "Water Temple Corridor After Block": "can_swim_or_sink || event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)" ## Reverse is not available because pulling the block locks the pathway from that side
+  locations:
+    "Water Temple Corridor Chest": "(has_strength_raw(1) && underwater_walking) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))"
+    "Water Temple Pot Corridor 1": "((has_strength_raw(1) && can_hookshot_underwater) || can_form_zora) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))"
+    "Water Temple Pot Corridor 2": "((has_strength_raw(1) && can_hookshot_underwater) || can_form_zora) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))"
+
+"Water Temple Corridor After Block":
+  dungeon: Water
+  exits:
+    "Water Temple Corridor Ledge":
+      access: "((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE) && (can_hookshot || climb_anywhere)) || (event(WATER_LEVEL_RESET) && (can_swim || (has_iron_boots && has_tunic_zora && ((is_adult && can_hookshot) || (is_child && hookshot_anywhere)))))"
+      carry:
+        enter: "false"
+        exit: "false"
+
+"Water Temple Corridor Ledge": ## Separate region for decoupled ER
+  dungeon: Water
   transitions:
     "Water Temple Corridor Passage to Main Ledge":
       access: "true"
       carry:
         enter: "true"
         exit: "true"
-      vanilla: "false"
-    "Water Temple Corridor Passage to Main":
+
+"Water Temple Main Near Upper Corridor":
+  dungeon: Water
+  transitions:
+    "Water Temple Main Ledge Passage to Corridor":
       access: "true"
       carry:
-        enter: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
-        exit: "event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)"
-      vanilla: "false"
-  dungeon: Water
-  locations:
-    "Water Temple Corridor Chest": "has_goron_bracelet"
-    "Water Temple Pot Corridor 1": "has_goron_bracelet"
-    "Water Temple Pot Corridor 2": "has_goron_bracelet"
+        enter: "true"
+        exit: "true"
+  exits:
+    "Water Temple Main 3F": "((can_swim || can_form_deku || can_use_ice_arrow_platforms) && event(WATER_LEVEL_RESET)) || has_hover_boots || can_hookshot"
 
 "Water Temple Waterfalls Near Main Room":
   dungeon: Water
@@ -621,6 +703,22 @@
     "Water Temple Pot Skull Cage 2": "can_use_sword_or_sticks"
     "Water Temple Pot Skull Cage 3": "can_use_sword_or_sticks"
     "Water Temple Pot Skull Cage 4": "can_use_sword_or_sticks"
+
+"Water Temple Outside Antichamber Room":
+  dungeon: Water
+  transitions:
+    "Water Temple Main Room Door to Pre-Boss Room":
+      access: "true"
+      carry:
+        enter: "false"
+        exit: "false"
+  exits:
+    "Water Temple Main 3F": "can_longshot || (event(WATER_LEVEL_RESET) && (can_swim || can_use_ice_arrow_platforms || can_form_deku))"
+    "Water Temple Main 2F": "(event(WATER_LEVEL_LOW) && (has_hover_boots || longshot_anywhere)) || (event(WATER_LEVEL_MIDDLE) && (can_swim || can_use_ice_arrow_platforms || can_form_deku || has_hover_boots || longshot_anywhere)) || (event(WATER_LEVEL_RESET) && (can_form_zora || (has_iron_boots && can_longshot)))"
+    "Water Temple Main 1F": "event(WATER_LEVEL_LOW) || underwater_walking"
+  locations:
+    "Water Temple Pot Main Room Near Boss 1": "true"
+    "Water Temple Pot Main Room Near Boss 2": "true"
 
 "Water Temple Antichamber Room":
   dungeon: Water
