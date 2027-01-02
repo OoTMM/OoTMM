@@ -79,7 +79,7 @@
         enter: "false"
         exit: "false"
   exits:
-    "Water Temple Main 2F": "((event(WATER_LEVEL_RESET) || event(WATER_LEVEL_MIDDLE)) && (can_swim || (has_iron_boots && hookshot_anywhere)) || (event(WATER_LEVEL_LOW) && hookshot_anywhere)"
+    "Water Temple Main 2F": "((event(WATER_LEVEL_RESET) || event(WATER_LEVEL_MIDDLE)) && (can_swim || (has_iron_boots && hookshot_anywhere))) || (event(WATER_LEVEL_LOW) && hookshot_anywhere)"
     "Water Temple Main Near Passage to Ruto Room": "underwater_walking || event(WATER_LEVEL_LOW)"
     "Water Temple Main Near Upper Corridor": "event(WATER_LEVEL_LOW) && climb_anywhere" ## This should handle connecting from 1F to the upper floors with climb_anywhere
     "Water Temple Past Main Room Block": "event(LOW_WATER_BLOCK) && can_dive_small"
