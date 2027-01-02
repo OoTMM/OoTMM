@@ -342,9 +342,9 @@
   exits:
     "Water Temple Corridor After Block": "can_swim_or_sink || event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)" ## Reverse is not available because pulling the block locks the pathway from that side
   locations:
-    "Water Temple Corridor Chest": "(has_strength_raw(1) && underwater_walking) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))"
-    "Water Temple Pot Corridor 1": "((has_strength_raw(1) && can_hookshot_underwater) || can_form_zora) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))"
-    "Water Temple Pot Corridor 2": "((has_strength_raw(1) && can_hookshot_underwater) || can_form_zora) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE))"
+    "Water Temple Corridor Chest": "(has_strength_raw(1) && underwater_walking) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)))"
+    "Water Temple Pot Corridor 1": "((has_strength_raw(1) && can_hookshot_underwater) || can_form_zora) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)))"
+    "Water Temple Pot Corridor 2": "((has_strength_raw(1) && can_hookshot_underwater) || can_form_zora) || (has_goron_bracelet && (event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)))"
 
 "Water Temple Corridor After Block":
   dungeon: Water
