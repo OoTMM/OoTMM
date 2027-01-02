@@ -350,7 +350,7 @@
   dungeon: Water
   exits:
     "Water Temple Corridor Ledge":
-      access: "((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE) && (can_hookshot || climb_anywhere)) || (event(WATER_LEVEL_RESET) && (can_swim || (has_iron_boots && has_tunic_zora && ((is_adult && can_hookshot) || (is_child && hookshot_anywhere)))))"
+      access: "((event(WATER_LEVEL_LOW) || event(WATER_LEVEL_MIDDLE)) && (can_hookshot || climb_anywhere)) || (event(WATER_LEVEL_RESET) && (can_swim || (has_iron_boots && has_tunic_zora && ((is_adult && can_hookshot) || (is_child && hookshot_anywhere)))))"
       carry:
         enter: "false"
         exit: "false"
